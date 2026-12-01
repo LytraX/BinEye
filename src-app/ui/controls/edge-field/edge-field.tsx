@@ -65,6 +65,8 @@ export interface EdgeFieldProps {
   chips: (state: EdgeFieldState) => React.ReactNode;
   /** A confirmed text the check passes, when it differs from the value */
   onConfirm: (text: string) => void;
+  /** Lets the owning document commit the current draft when typing pauses. */
+  onTyping?: (field: HTMLTextAreaElement, confirm: () => void) => void;
   /**
    * The problem of the text the field holds in place of the value (a draft, or one typed), and that
    * text; null and null when it holds none
@@ -147,6 +149,7 @@ export function EdgeField({
   className,
   chips,
   onConfirm,
+  onTyping,
   onDraft,
   initialDraft = null,
   frameProps,
@@ -328,7 +331,13 @@ export function EdgeField({
             rows={1}
             spellCheck={false}
             autoComplete="off"
-            onChange={e => setTyped(e.target.value)}
+            onChange={e => {
+              const next = e.target.value;
+              setTyped(next);
+              onTyping?.(e.target, () => {
+                if (!leavingRef.current && next !== text && !check?.(next)) onConfirm(next);
+              });
+            }}
             onKeyDown={onKeyDown}
             onPaste={e => {
               if (lines && !multiline && /[\r\n]/.test(e.clipboardData.getData('text'))) {
@@ -337,6 +346,7 @@ export function EdgeField({
             }}
             onBlur={() => {
               if (leavingRef.current) return;
+              leavingRef.current = true;
               finish('confirm');
             }}
           />

@@ -1,3 +1,4 @@
+import { nameHistoryEdit } from './history-hint';
 /**
  * The page's chain actions that aren't a sheet's own edit (bitsmixer-chains.md 1.2, 1.5, 1.6):
  * Collapse and Expand (computed by `collapse.ts`, applied here), promoted parameters, and the
@@ -63,7 +64,6 @@ import {
   shownLocalIds,
   shownReadOnly,
   tellChainsChanged,
-  collapseCheckpoint,
   useOpenChain,
 } from './open-chain';
 import { collapseAllIds, collapseSelection, expandInstance, type CollapseSheet } from './collapse';
@@ -240,19 +240,6 @@ function prepareCollapse(
   return { ...result, nextId: nextId + 1 };
 }
 
-let undoLastCollapse: (() => boolean) | undefined;
-
-useSheetsStore.subscribe((state, prev) => {
-  if (state.documentLoad !== prev.documentLoad) undoLastCollapse = undefined;
-});
-
-/** Undo one collapse as a unit, including the definition and its instance. */
-export function undoCollapse(): boolean {
-  const undone = undoLastCollapse?.() ?? false;
-  if (undone) undoLastCollapse = undefined;
-  return undone;
-}
-
 /** Move the selection into a new definition and open its instance for editing. */
 export function collapse(ids: readonly string[] = useSheetStore.getState().selected): boolean {
   if (shownReadOnly()) {
@@ -263,7 +250,7 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
   const store = useSheetStore.getState();
   const result = prepareCollapse(store, ids, isOpen(), newChainName(), true);
   if (!result) return false;
-  const checkpoint = collapseCheckpoint();
+  nameHistoryEdit('collapse');
   const chains = useChainsStore.getState();
   const before = { versions: chains.versions, bases: chains.bases };
   const commit = commitDefinition(chains, null, result.definition);
@@ -295,7 +282,6 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
     tellChainsChanged();
   }
   openInstance(result.instance.id, undefined, omittedOutputText(result.omitted));
-  undoLastCollapse = checkpoint(result.instance.id);
   return true;
 }
 
@@ -327,6 +313,7 @@ export function chainFromSheet(tabId: string, onOmitted?: (text: string) => void
 
 /** Open a duplicate under its own id, with the versions its definition uses. */
 export function duplicateChain(version: ChainDoc, uses: readonly ChainDoc[] = []): boolean {
+  nameHistoryEdit('duplicateChain', version.card.name);
   commitPendingTyping();
   const copy = newChainCopy(version);
   goTo(0);
@@ -385,6 +372,7 @@ function putSource(form: 'text' | 'hex', value: string, encoding?: string): stri
  * values unchanged. The version it used stays while something uses it
  */
 export function expand(instanceId: string): boolean {
+  nameHistoryEdit('expand', instanceId);
   if (shownReadOnly()) {
     refuse();
     return false;
@@ -522,6 +510,7 @@ export function joinable(definition: ChainDoc | undefined, node: OpNode, param: 
 
 /** *Show on the chain*: a new promoted parameter for the row, named as its label, its id never reused */
 export function showOnChain(node: string, param: string, name: string): boolean {
+  nameHistoryEdit('showOnChain', name);
   return editShown(body => {
     const id = nextParamId(body);
     return {
@@ -551,6 +540,7 @@ export function showOnChain(node: string, param: string, name: string): boolean 
  * target that value (the parameter's default), so each computes with it
  */
 export function joinPromoted(promoted: string, node: string, param: string): boolean {
+  nameHistoryEdit('showOnChain', param);
   const shown = shownChain();
   const first = (shown && versionOf(shown))?.params.find(p => p.id === promoted)?.targets[0];
   const takeFirst = () => {
@@ -596,6 +586,7 @@ export function joinPromoted(promoted: string, node: string, param: string): boo
  * parameter goes, and the instances' values for it with it
  */
 export function stopShowing(node: string, param: string): boolean {
+  nameHistoryEdit('stopShowing', param);
   return editShown(body => ({
     ...body,
     params: body.params.flatMap(p => {
@@ -611,11 +602,13 @@ export type ChainCard = ChainDoc['card'];
 
 /** A version's card: outside the hash (2.1), so no new version, but a change of the document */
 export function setCard(ref: ChainRef, card: ChainCard): boolean {
+  nameHistoryEdit('setCard', card.name);
   return editVersion(ref, v => ({ ...v, card }));
 }
 
 /** A chain's name, renamed in place (an instance's title) */
 export function renameChain(ref: ChainRef, name: string): boolean {
+  nameHistoryEdit('renameChain', name);
   const trimmed = name.trim();
   if (!trimmed || [...trimmed].length > 64) return false;
   const version = versionOf(ref);
@@ -631,6 +624,7 @@ export function setInterfaceOrder(
   kind: 'inputs' | 'outputs' | 'params',
   ids: readonly string[]
 ): boolean {
+  nameHistoryEdit('setInterfaceOrder');
   if (kind === 'params')
     return editShown(body => ({
       ...body,
@@ -658,6 +652,7 @@ export function setInterfaceOrder(
 
 /** The pair for bypass and repeat: part of the hash, so a new version */
 export function setPair(pair: ChainDoc['pair']): boolean {
+  nameHistoryEdit('setPair');
   return editShown(body => ({ ...body, pair }));
 }
 

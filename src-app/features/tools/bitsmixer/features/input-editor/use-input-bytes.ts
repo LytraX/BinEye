@@ -1,3 +1,4 @@
+import { historyTyping } from '@/bitsmixer/stores/history';
 /**
  * The Input node's bytes as its editor holds them (UI.md, "The value the editor holds"):
  *
@@ -393,6 +394,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   }, [commitMemory, commitWindowed]);
 
   const edited = useCallback(() => {
+    if (document.activeElement) historyTyping(document.activeElement, flush);
     bump();
     const hh = held.current;
     if (!hh) return;
@@ -408,7 +410,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       if (held.current?.windowed) commitWindowed();
       else commitMemory();
     }, COMMIT_DELAY_MS);
-  }, [commitMemory, commitWindowed]);
+  }, [commitMemory, commitWindowed, flush]);
 
   // Leaving (the node deleted, the tool left): what's waiting is committed. The document commits
   // it too before it writes (a fold, a save)

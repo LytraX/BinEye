@@ -65,7 +65,7 @@ export const SHARED_SLOT = 4 << 20;
  * 4: the working copies are named by the document's file (`docPath`), and `workMove`.
  * 5: the chain library (`library`)
  */
-export const BM_HOST_BINDINGS = 5;
+export const BM_HOST_BINDINGS = 6;
 
 /** How the host's bindings compare with this page's: the same, older (or without a version), newer */
 export type HostMatch = 'same' | 'older' | 'newer';

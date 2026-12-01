@@ -65,6 +65,7 @@ import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
 import { useEntries, Glyph } from '@/bitsmixer/features/picker/picker';
 import { dropCandidates, everyCandidate, type DropCandidate, type DropDrag } from './drop-add';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
+import { finishHistoryPlacement, onHistoryRestore } from '@/bitsmixer/stores/history';
 import { inField, isTyping, onControl } from './sheet-keys';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
@@ -76,7 +77,7 @@ import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { isBypassKey, toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { isCollapseKey } from '@/bitsmixer/features/nodes/node-menu';
-import { collapse, undoCollapse } from '@/bitsmixer/stores/chain-actions';
+import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
@@ -126,26 +127,31 @@ function dropConnection(
       store.connect(from, to, sockets);
       return;
     }
-    if (pickedUp) store.disconnect(pickedUp);
-    if (store.connect(from, to, sockets)) return;
-    const refusal = dropRefusal(useSheetStore.getState(), from, to);
-    // Text on a number port: Text to number between them
-    if (refusal?.kind === 'toNumber' && insertTextToNumber(engine, from, to, sockets)) return;
-    if (refusal?.kind === 'parseJson') {
-      const now = parserNow(useSheetStore.getState(), from);
-      if (now) {
-        if (insertParseJson(engine, from, to.node, now, sockets)) return;
-      } else {
-        const tree = to.node;
-        void parserFromEngine(from).then(op => {
-          if (!insertParseJson(engine, from, tree, op, sockets) && pickedUp) {
-            useSheetStore.getState().connect(from, pickedUp, pickedUpSockets);
-          }
-        });
+    const tryDrop = (parser?: string) => {
+      const current = useSheetStore.getState();
+      if (pickedUp) current.disconnect(pickedUp);
+      if (current.connect(from, to, sockets)) return;
+      const refusal = dropRefusal(useSheetStore.getState(), from, to);
+      if (refusal?.kind === 'toNumber' && insertTextToNumber(engine, from, to, sockets)) return;
+      if (
+        refusal?.kind === 'parseJson' &&
+        parser &&
+        insertParseJson(engine, from, to.node, parser, sockets)
+      )
         return;
+      if (pickedUp) current.connect(from, pickedUp, pickedUpSockets);
+    };
+    if (dropRefusal(store, from, to)?.kind === 'parseJson') {
+      const parser = parserNow(store, from);
+      if (parser) tryDrop(parser);
+      else {
+        const { loads, edges } = store;
+        void parserFromEngine(from).then(op => {
+          const current = useSheetStore.getState();
+          if (current.loads === loads && current.edges === edges) tryDrop(op);
+        });
       }
-    }
-    if (pickedUp) store.connect(from, pickedUp, pickedUpSockets);
+    } else tryDrop();
   } else if (pickedUp) {
     store.disconnect(pickedUp);
   }
@@ -167,14 +173,16 @@ function roughAt(node: NewNode, at: { x: number; y: number }): { x: number; y: n
  * keep the rough position. This listens for that one node until the place has happened.
  */
 function keepStoreInStepWithEngine(engine: NodeCanvasEngine, id: string) {
+  const { loads } = useSheetStore.getState();
   const sync = () => {
     const st = useSheetStore.getState();
+    if (st.loads !== loads) return;
     const n = st.nodes.find(x => x.id === id);
     if (!n) return;
     const p = engine.getNodePosition(id);
     if (!p) return;
     if (Math.round(p.x) !== n.x || Math.round(p.y) !== n.y) {
-      st.moveNode(id, Math.round(p.x), Math.round(p.y));
+      finishHistoryPlacement(id, () => st.moveNode(id, Math.round(p.x), Math.round(p.y)));
     }
   };
   if (!engine.alignPending(id)) {
@@ -274,10 +282,6 @@ function popupOpen(): boolean {
   ].some(e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
 }
 
-function undoCollapseByKey(target: EventTarget | null): boolean {
-  return !isTyping(target) && !popupOpen() && undoCollapse();
-}
-
 /** Ctrl+G: the selection into one chain (the node menu's *Collapse selection into a chain*) */
 function collapseByKey(target: EventTarget | null): boolean {
   const store = useSheetStore.getState();
@@ -298,12 +302,6 @@ function useSelectionKeys() {
     () =>
       onPageCommand(command => {
         if (command === 'collapse') collapseByKey(document.activeElement);
-        if (command === 'undoCollapse' && document.hasFocus()) {
-          const field = document.activeElement;
-          // The webview leaves Undo to VS Code, which normally sends native undo to the field.
-          if (isTyping(field)) document.execCommand('undo');
-          else undoCollapseByKey(field);
-        }
       }),
     []
   );
@@ -316,15 +314,6 @@ function useSelectionKeys() {
         if (store.selected.length > 0) toggleBypassOf(store.selected);
       } else if (isCollapseKey(e)) {
         if (!isVSCode && collapseByKey(e.target)) e.preventDefault();
-      } else if (
-        !isVSCode &&
-        (e.ctrlKey || e.metaKey) &&
-        !e.altKey &&
-        !e.shiftKey &&
-        e.code === 'KeyZ' &&
-        undoCollapseByKey(e.target)
-      ) {
-        e.preventDefault();
       } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR') {
         // Alt+R: the quarter turn (the menu's *Turn a quarter*); Alt is what the webview leaves
         const dots = store.selected.filter(
@@ -496,6 +485,15 @@ export function BitsMixerSheet() {
   useLayoutEffect(() => {
     engine.setViewport(useSheetStore.getState().viewport, { commit: false });
   }, [engine, loads]);
+
+  useEffect(
+    () =>
+      onHistoryRestore(ids => {
+        if (!ids.length) return;
+        requestAnimationFrame(() => engine.revealNodes(ids));
+      }),
+    [engine]
+  );
 
   const handleDelete = useCallback((e: React.MouseEvent, nodeId: string) => {
     e.stopPropagation();

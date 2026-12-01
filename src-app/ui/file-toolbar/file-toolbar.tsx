@@ -29,6 +29,8 @@ export interface FileToolbarButton {
   key: string;
   label: string;
   onClick: () => void;
+  icon?: React.ReactNode;
+  hint?: string;
   disabled?: boolean;
   /** `data-*` attributes for the button (the e2e checks find them) */
   data?: Record<`data-${string}`, string>;
@@ -78,11 +80,26 @@ export function FileToolbar({
             '& .MuiButton-root:disabled': { '--ButtonGroup-separatorColor': SEPARATOR },
           }}
         >
-          {buttons.map(b => (
-            <Button key={b.key} disabled={b.disabled} onClick={b.onClick} {...b.data}>
-              {b.label}
-            </Button>
-          ))}
+          {buttons.map(b =>
+            b.icon ? (
+              <Tooltip key={b.key} title={b.hint ?? b.label} variant="plain">
+                <span style={{ display: 'inline-flex' }}>
+                  <IconButton
+                    disabled={b.disabled}
+                    onClick={b.onClick}
+                    aria-label={b.label}
+                    {...b.data}
+                  >
+                    {b.icon}
+                  </IconButton>
+                </span>
+              </Tooltip>
+            ) : (
+              <Button key={b.key} disabled={b.disabled} onClick={b.onClick} {...b.data}>
+                {b.label}
+              </Button>
+            )
+          )}
         </ButtonGroup>
         <Box sx={{ mr: 1, display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
           {marks}

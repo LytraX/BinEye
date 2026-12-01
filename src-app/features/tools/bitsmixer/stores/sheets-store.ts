@@ -1,3 +1,4 @@
+import { nameHistoryEdit } from './history-hint';
 /**
  * The document's sheets (UI.md, "Sheets"): the tabs in the manifest's order, the active
  * one, and every other sheet as it was left.
@@ -126,7 +127,7 @@ export function setOpenHooks(hooks: OpenHooks): void {
 }
 
 /** The active tab's sheet, as it is now: the sheet store's, or the one a definition is open over */
-function heldActive(): HeldSheet {
+export function heldActive(): HeldSheet {
   return openHooks.root() ?? heldShown();
 }
 
@@ -167,6 +168,12 @@ export function onBeforeSwitch(fn: () => void): () => void {
   };
 }
 
+const documentLoadListeners = new Set<() => void>();
+
+export function onDocumentLoaded(fn: () => void): void {
+  documentLoadListeners.add(fn);
+}
+
 export const useSheetsStore = create<SheetsState>()((set, get) => ({
   tabs: [{ id: 'sheet-1', displayName: 'Sheet 1' }],
   activeId: 'sheet-1',
@@ -192,6 +199,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
     if (openHooks.root()) openHooks.leave();
     const { tabs } = get();
     const id = nextSheetId(tabs);
+    nameHistoryEdit('addTab', nextSheetName(tabs));
     const sheet: HeldSheet = heldOf({
       chains: useSheetStore.getState().chains,
       nodes: [],
@@ -211,6 +219,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
     const { tabs, activeId } = get();
     const at = tabs.findIndex(t => t.id === id);
     if (at < 0 || tabs.length <= 1) return;
+    nameHistoryEdit('closeTab', tabs[at].displayName);
     if (id === activeId) {
       // The tab before it, or after it when it's the first
       get().select((tabs[at - 1] ?? tabs[at + 1]).id);
@@ -223,6 +232,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
   },
 
   rename(id, displayName) {
+    nameHistoryEdit('renameTab', get().tabs.find(t => t.id === id)?.displayName);
     set(s => ({
       tabs: s.tabs.map(t =>
         t.id === id && t.displayName !== displayName ? { ...t, displayName } : t
@@ -254,6 +264,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
       held,
     });
     showHeld(heldOf(active));
+    for (const fn of documentLoadListeners) fn();
   },
 }));
 

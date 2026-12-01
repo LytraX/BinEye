@@ -1,3 +1,4 @@
+import { historyTyping } from '@/bitsmixer/stores/history';
 /**
  * A `number` parameter's control (bitsmixer-nodes.md 4.2): Words' compact number input, without
  * its width chip and bit strip (a parameter has no bit width), with its base chip as a toggle
@@ -106,6 +107,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
   return (
     <span className={styles.numberField} data-bm-number-param={param.id}>
       <CompactNumberInput
+        onTyping={historyTyping}
         type="integer"
         base={baseOf(form)}
         intValue={pending ?? stored}

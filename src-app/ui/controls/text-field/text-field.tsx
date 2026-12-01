@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { EdgeChip } from '../edge-frame/edge-frame';
-import { EdgeField } from '../edge-field/edge-field';
+import { EdgeField, type EdgeFieldProps } from '../edge-field/edge-field';
 import { HoverHint } from '../hint-tooltip';
 import styles from './text-field.module.scss';
 
@@ -22,6 +22,7 @@ export interface TextFieldProps {
   /** The quiet text of the empty field (what it takes) */
   placeholder?: string;
   disabled?: boolean;
+  onTyping?: EdgeFieldProps['onTyping'];
   onChange: (value: string) => void;
   /**
    * The problem of a text the field holds in place of the value, and the text; nulls when none (the
@@ -75,6 +76,7 @@ export const TextField: React.FC<TextFieldProps> = ({
   placeholder,
   disabled = false,
   onChange,
+  onTyping,
   onDraft,
   initialDraft,
 }) => {
@@ -101,6 +103,7 @@ export const TextField: React.FC<TextFieldProps> = ({
       label={label}
       disabled={disabled}
       className={styles.text}
+      onTyping={onTyping}
       onConfirm={onChange}
       onDraft={onDraft}
       initialDraft={initialDraft}

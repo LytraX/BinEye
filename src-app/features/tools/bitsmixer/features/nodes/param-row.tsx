@@ -1,3 +1,4 @@
+import { historyTyping } from '@/bitsmixer/stores/history';
 /**
  * One parameter's row of an op node (bitsmixer-nodes.md 4.1, 4.2): its label left, with the
  * parameter's description as its hover text, and its control right, the one its spec names. A
@@ -370,6 +371,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           disabled={off}
           label={label}
           {...(empty ? { placeholder: empty } : {})}
+          onTyping={historyTyping}
           onChange={h => setParam({ hex: h })}
           onFormChange={f => useSheetStore.getState().setBytesForm(nodeId, paramId, f)}
         />
@@ -413,6 +415,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
                 }
               : undefined
           }
+          onTyping={historyTyping}
           onChange={setParam}
         />
       );

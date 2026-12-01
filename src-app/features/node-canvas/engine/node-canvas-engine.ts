@@ -218,6 +218,33 @@ export class NodeCanvasEngine {
     return { x: (clientX - left - x) / zoom, y: (clientY - top - y) / zoom };
   }
 
+  revealNodes(ids: readonly string[]): void {
+    const rect = this.getContainerRect();
+    const { x, y, zoom } = this.getViewport();
+    const nodes = ids.flatMap(id => {
+      const node = this.getNodeRect(id);
+      return node ? [node] : [];
+    });
+    if (
+      !rect ||
+      !nodes.length ||
+      nodes.some(
+        node =>
+          (node.x + node.width) * zoom + x >= 0 &&
+          (node.y + node.height) * zoom + y >= 0 &&
+          node.x * zoom + x <= rect.width &&
+          node.y * zoom + y <= rect.height
+      )
+    )
+      return;
+    const first = nodes[0];
+    this.setViewport({
+      x: rect.width / 2 - (first.x + first.width / 2) * zoom,
+      y: rect.height / 2 - (first.y + first.height / 2) * zoom,
+      zoom,
+    });
+  }
+
   getContainerRect(): DOMRect | null {
     return this.container?.getBoundingClientRect() ?? null;
   }

@@ -72,7 +72,18 @@ import {
   splitPatch,
   type PatchPiece,
 } from '@/bitsmixer/features/input-editor/patched-bytes';
-import { isRealSheetChange, isRealTabsChange, sheetSnapshot } from './view-changes';
+import {
+  applyHistory,
+  flushHistory,
+  historyActionLabel,
+  historyDirty,
+  historyEntries,
+  historySnapshot,
+  markHistorySaved,
+  onHistoryChange,
+  rewriteHistorySource,
+  type HistorySnapshot,
+} from '@/bitsmixer/stores/history';
 import { fromManifest, toManifest } from './manifest-glue';
 import { chainsForManifest, useChainsStore } from '@/bitsmixer/stores/chains';
 import {
@@ -80,7 +91,6 @@ import {
   isOpen,
   isScopedSource,
   onChainViewChanged,
-  onChainsChanged,
 } from '@/bitsmixer/stores/open-chain';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
@@ -290,6 +300,8 @@ export class Documents {
   private homes = new Map<string, string>();
   /** The manifest read or last written: what the app doesn't show is kept from it */
   private manifest: ManifestDoc = createManifest();
+  private openedChains: ManifestDoc['chains'];
+  private historyArchive: { container: Container; owner: string } | null = null;
   private pending = new Map<string, PendingEmbed>();
   /** The web: the user's file's handle (Chromium) */
   private fileHandle: FileSystemFileHandle | null = null;
@@ -309,8 +321,6 @@ export class Documents {
   private vsWorkGen = '';
   private vsWorkSize = 0;
   /** VS Code: a save is between its two asks (`save`, then `saved`) */
-  private vsSaving = false;
-  private vsEditedWhileSaving = false;
   private vsSavedWait: ((a: Extract<BmAsk, { op: 'saved' }>) => void) | null = null;
   /** VS Code: names of files in the editor's folder are numbered */
   private vsN = 0;
@@ -384,55 +394,32 @@ export class Documents {
     // Real changes mark the document and go to the working copy; looking around doesn't: a pan, a
     // zoom and another tab shown are kept in the stores, so the next write (a real change's, or
     // Save's) takes them, but they write nothing and mark nothing by themselves
-    let sheet = sheetSnapshot(useSheetStore.getState());
-    let viewport = useSheetStore.getState().viewport;
-    useSheetStore.subscribe(s => {
-      const next = sheetSnapshot(s);
-      const real = isRealSheetChange(sheet, next);
-      const view = s.viewport !== viewport;
-      sheet = next;
-      viewport = s.viewport;
-      // A chain's definition shown: its commits say what changed (onChainsChanged), and a
-      // built-in chain's view or a refused edit changes nothing of the document's
-      if (isOpen()) return;
-      if (real) this.changed();
-      else if (view) this.viewChanged();
+    useSheetStore.subscribe((state, previous) => {
+      if (!isOpen() && state.viewport !== previous.viewport && state.loads === previous.loads)
+        this.viewChanged();
     });
-    // The tabs (a sheet added, closed, renamed, reordered) are the document's too; the one shown
-    // is a view change
-    let tabs = useSheetsStore.getState().tabs;
-    let active = useSheetsStore.getState().activeId;
-    useSheetsStore.subscribe(s => {
-      const real = isRealTabsChange(tabs, s.tabs);
-      const view = s.activeId !== active;
-      tabs = s.tabs;
-      active = s.activeId;
-      if (real) this.changed();
-      else if (view) this.viewChanged();
+    useSheetsStore.subscribe((state, previous) => {
+      if (state.activeId !== previous.activeId) this.viewChanged();
     });
-    // A sheet left keeps its Input editors' waiting edits (they're its sources')
     onBeforeSwitch(flushInputs);
-    // A constant typed into an open chain's definition commits before anything reads it
     onInputFlush(commitPendingTyping);
-    // A chain's copy made for an instance changes sheets the sheet store doesn't show
-    onChainsChanged(() => this.changed());
-    // A pan or a zoom inside a definition: kept with it, a view change as on a tab
     onChainViewChanged(() => this.viewChanged());
-    let refs = useSourceStore.getState().sources;
-    useSourceStore.subscribe(s => {
-      if (s.sources === refs) return;
-      const before = refs;
-      refs = s.sources;
-      // Only a reference's change is the document's; a state change isn't
-      const ids = new Set([...Object.keys(before), ...Object.keys(refs)]);
-      for (const id of ids) {
-        // An open definition's own constants are the definition's: its commit says so
-        if (isScopedSource(id)) continue;
-        if (before[id]?.ref !== refs[id]?.ref) {
-          this.changed();
-          return;
-        }
+    onHistoryChange((step, restored) => {
+      if (this.retired || this.loading || this.reopenSession || this.hostOff) return;
+      if (restored) {
+        this.revalue();
+        void resolveAll();
       }
+      if (step && this.host === 'vscode') {
+        void vs
+          .request({
+            op: 'edit',
+            step: step.id,
+            label: historyActionLabel(step.name).slice(0, 2048),
+          })
+          .catch(error => this.fail(error));
+      }
+      this.changed(historyDirty());
     });
     installFocusChecks();
     if (this.host === 'vscode') {
@@ -502,16 +489,13 @@ export class Documents {
   }
 
   /** The sheet or a source changed: written to the working copy shortly */
-  changed(): void {
+  changed(dirty = true): void {
     if (this.retired) return;
     // Nothing is written while the session's file waits for the user (its working copy is theirs),
     // nor to a host whose bindings aren't this page's
     if (this.loading || this.reopenSession || this.hostOff) return;
-    if (this.host === 'vscode') {
-      // VS Code marks the document dirty now; the working copy is written shortly
-      if (this.vsSaving) this.vsEditedWhileSaving = true;
-      void vs.request({ op: 'edit' }).catch(() => undefined);
-    }
+    const doc = useDocStore.getState();
+    if (doc.dirty !== dirty) doc.set({ dirty, viewChanged: doc.viewChanged });
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = null;
@@ -536,7 +520,8 @@ export class Documents {
    */
   unsavedChanges(): boolean {
     flushInputs();
-    return useDocStore.getState().dirty || this.timer !== null;
+    flushHistory();
+    return useDocStore.getState().dirty;
   }
 
   /** Writes what's waiting now (the tests, and before a Save) */
@@ -618,6 +603,8 @@ export class Documents {
     this.loading++;
     try {
       this.manifest = m;
+      this.openedChains = m.chains;
+      void this.releaseHistoryArchive().catch(error => console.warn(error));
       const read = fromManifest(m);
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
@@ -632,6 +619,7 @@ export class Documents {
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
+      if (useDocStore.getState().dirty) markHistorySaved(undefined);
       this.pending.clear();
     } finally {
       this.loading--;
@@ -644,7 +632,7 @@ export class Documents {
     const store = useSourceStore.getState();
     for (const [id, s] of Object.entries(store.sources)) {
       if (!isEmbedded(s.ref) || this.pending.has(id)) continue;
-      const value = this.embeddedValue(s.ref);
+      const value = this.embeddedValue(s.ref) ?? (s.value && 'file' in s.value ? s.value : null);
       if (JSON.stringify(value) !== JSON.stringify(s.value)) {
         store.patch(
           id,
@@ -775,6 +763,14 @@ export class Documents {
       // An open chain definition's own constants are its own, never the document's
       if (isScopedSource(id)) continue;
       let ref = s.ref;
+      if (isEmbedded(ref) && !this.homes.has(ref.entry) && s.value && 'file' in s.value) {
+        if (this.pending.get(id)?.entry !== ref.entry)
+          this.pending.set(id, {
+            entry: ref.entry,
+            from: { file: s.value.file },
+            mask: ref.masking?.seed ?? null,
+          });
+      }
       // Typed bytes past 4 KiB go into an entry (bitsmixer-nodes.md 2.3)
       if (
         isKnownSourceDoc(ref) &&
@@ -812,10 +808,11 @@ export class Documents {
       }
       refs.push(ref);
       const p = this.pending.get(id);
-      if (p) add.push({ name: p.entry, from: p.from, mask: p.mask });
+      if (p && (p.before === s.ref || (isEmbedded(ref) && p.entry === ref.entry)))
+        add.push({ name: p.entry, from: p.from, mask: p.mask });
     }
     const manifest = toManifest(this.manifest, sheets, useSheetsStore.getState().activeId, refs);
-    const chains = chainsForManifest(this.manifest.chains);
+    const chains = chainsForManifest(this.openedChains);
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
     return { manifest, add };
@@ -867,7 +864,7 @@ export class Documents {
       ...lostChainValues(
         useChainsStore.getState().edited
           ? chainReadOf(useChainsStore.getState().versions)
-          : chainsOf(this.manifest.chains)
+          : chainsOf(this.openedChains)
       ),
     ];
     if (lost.length) throw new LostValueError(lost, target);
@@ -907,7 +904,11 @@ export class Documents {
   private nextEntry(sourceId: string): string {
     const re = new RegExp(`^sources/${sourceId.replace(/[.]/g, '\\.')}/(\\d+)\\.bin$`);
     let n = 0;
-    const names = [...this.homes.keys(), ...[...this.pending.values()].map(p => p.entry)];
+    const names = [
+      ...this.homes.keys(),
+      ...historyEntries(),
+      ...[...this.pending.values()].map(p => p.entry),
+    ];
     for (const s of this.manifest.sources) if (isEmbedded(s)) names.push(s.entry);
     for (const name of names) {
       const m = re.exec(name);
@@ -925,6 +926,7 @@ export class Documents {
     if (this.reopenSession || this.retired) return;
     // An Input's edit waiting on its delay goes in first: a fold reads the patch it makes
     flushInputs();
+    flushHistory();
     // The guard before anything is made: a refused write leaves no empty working copy behind
     this.guard('work');
     const client = await this.client();
@@ -937,6 +939,16 @@ export class Documents {
       await this.noteWork();
     }
     const { manifest, add } = this.current(fold);
+    const archive = this.historyArchive?.container.doc;
+    if (archive) {
+      for (const source of manifest.sources.filter(isEmbedded)) {
+        if (
+          this.homes.get(source.entry) === archive &&
+          !add.some(entry => entry.name === source.entry)
+        )
+          add.push({ name: source.entry, from: { doc: archive, entry: source.entry } });
+      }
+    }
     const t0 = performance.now();
     // VS Code: the working copy is the backup, so it names the file its other entries are in
     // (VSCODE.md, "Backups"); the field never reaches the user's file (`current()` drops it)
@@ -956,7 +968,6 @@ export class Documents {
     }
     this.applyWritten(add, r.entries);
     useDocStore.getState().set({
-      dirty: true,
       lastWrite: {
         to: 'work',
         bytes: r.written,
@@ -970,7 +981,7 @@ export class Documents {
       folded &&
       Object.values(useSourceStore.getState().sources).some(s => foldDue(patchOfRef(s.ref)))
     ) {
-      this.changed();
+      this.changed(historyDirty());
     }
   }
 
@@ -1003,9 +1014,11 @@ export class Documents {
         };
       }
       const value = isEmbedded(withHash) ? this.embeddedValue(withHash) : s.value;
+      const next: SourceRuntime = { ...s, ref: withHash, value, state: value ? 'ready' : s.state };
+      rewriteHistorySource(s.ref, next);
       this.loading++;
       try {
-        store.patch(id, { ref: withHash, value, state: value ? 'ready' : s.state });
+        store.put(id, next);
       } finally {
         this.loading--;
       }
@@ -1127,7 +1140,7 @@ export class Documents {
               hasFile: this.host === 'desktop' ? !!this.base?.writable : !!this.fileHandle,
               // The desktop keeps a working copy only while there are changes; the web always
               // has one, and the session says whether the file has them all
-              dirty: this.host === 'desktop' ? true : session.dirty !== false,
+              dirty: session.dirty !== false,
               message: r.truncated
                 ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
                 : null,
@@ -1652,6 +1665,82 @@ export class Documents {
 
   // ---- save ---------------------------------------------------------------------------------------
 
+  private async releaseHistoryArchive(): Promise<void> {
+    const archive = this.historyArchive;
+    this.historyArchive = null;
+    if (!archive) return;
+    await this.closeContainer(archive.container);
+    if (this.host === 'desktop') {
+      await docFile(globalThis, {
+        op: 'workRemove',
+        doc: archive.owner,
+        docPath: '',
+        keepMeta: false,
+      });
+    } else {
+      await web.removeEditorEntry(archive.owner);
+    }
+  }
+
+  private async preserveHistoryEntries(manifest: ManifestDoc): Promise<void> {
+    if (this.host === 'web') return;
+    const live = new Set(manifest.sources.filter(isEmbedded).map(source => source.entry));
+    const retained = historyEntries();
+    const previous = this.historyArchive?.container.doc;
+    const add: BmDocAdd[] = [];
+    for (const entry of retained) {
+      const home = this.homes.get(entry);
+      if (home && home !== previous && !live.has(entry))
+        add.push({ name: entry, from: { doc: home, entry } });
+    }
+    if (!add.length) return;
+    const client = await this.client();
+    if (!this.historyArchive) {
+      const id = createManifest().id;
+      const owner = this.host === 'desktop' ? id : `history-${id}.bitsmixer.bineye`;
+      let file: string;
+      if (this.host === 'desktop') {
+        const opened = await docFile(globalThis, {
+          op: 'work',
+          doc: owner,
+          docPath: '',
+          create: true,
+        });
+        file = String(opened.file);
+      } else {
+        const handle = await web.editorHandle(owner, true);
+        if (!handle) throw new Error('Cannot create the document history container');
+        file = (await client.openFile(handle, { writable: true })).file;
+      }
+      this.historyArchive = {
+        owner,
+        container: { doc: this.nextId('history'), file, writable: true },
+      };
+      try {
+        await client.docCreate(this.historyArchive.container.doc, file);
+      } catch (error) {
+        await this.releaseHistoryArchive().catch(() => undefined);
+        throw error;
+      }
+    }
+    const { doc } = this.historyArchive.container;
+    const names = new Set((await client.docInfo(doc)).entries.map(entry => entry.name));
+    const drop = [...names].filter(name => !retained.has(name));
+    await client.docSave(doc, {
+      manifest: serializeManifest(createManifest()),
+      add: add.filter(entry => !names.has(entry.name)),
+      drop,
+    });
+    for (const { name } of add) this.homes.set(name, doc);
+    for (const name of drop) if (this.homes.get(name) === doc) this.homes.delete(name);
+  }
+
+  private recordSave(snapshot: HistorySnapshot): boolean {
+    markHistorySaved(snapshot);
+    flushHistory();
+    return historyDirty();
+  }
+
   /** Entries no source of the manifest refers to (left out of the next directory) */
   private unreferenced(names: string[], m: ManifestDoc): string[] {
     const live = new Set(m.sources.filter(isEmbedded).map(s => s.entry));
@@ -1690,7 +1779,9 @@ export class Documents {
     const client = await this.client();
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
+      const checkpoint = historySnapshot();
       const { manifest, add: waiting } = this.current('all', 'save');
+      await this.preserveHistoryEntries(manifest);
       const info = await client.docInfo(base.doc);
       const inBase = new Set(info.entries.map(e => e.name));
       const add: BmDocAdd[] = [...waiting];
@@ -1711,7 +1802,7 @@ export class Documents {
       this.applyWritten(add, r.entries);
       this.revalue();
       useDocStore.getState().set({
-        dirty: false,
+        dirty: this.recordSave(checkpoint),
         lastWrite: {
           to: 'file',
           bytes: r.written,
@@ -1777,10 +1868,15 @@ export class Documents {
     // Links relative to the new folder, before the manifest is written (2.2)
     this.loading++;
     try {
+      const sources = useSourceStore.getState().sources;
       relink(path);
+      for (const [id, source] of Object.entries(useSourceStore.getState().sources)) {
+        if (sources[id]) rewriteHistorySource(sources[id].ref, source);
+      }
     } finally {
       this.loading--;
     }
+    const checkpoint = historySnapshot();
     const { manifest, add: waiting } = this.current('all', 'save');
     const from = this.base ?? this.work;
     if (!from) {
@@ -1788,6 +1884,7 @@ export class Documents {
       await this.persist();
       return this.compactDesktop(path);
     }
+    await this.preserveHistoryEntries(manifest);
     const opened = await docFile(globalThis, { op: 'open', path, create: true }).catch(
       (error: unknown) => {
         throw markDocumentFile(error);
@@ -1820,7 +1917,7 @@ export class Documents {
       name: baseName(path),
       path,
       hasFile: true,
-      dirty: false,
+      dirty: this.recordSave(checkpoint),
       lastWrite: {
         to: 'file',
         bytes: res.written,
@@ -1830,7 +1927,11 @@ export class Documents {
   }
 
   /** The web: the working copy compacted into a scratch file in OPFS, as a File */
-  private async compactedFile(): Promise<{ file: File; scratch: string }> {
+  private async compactedFile(): Promise<{
+    file: File;
+    scratch: string;
+    checkpoint: HistorySnapshot;
+  }> {
     const client = await this.client();
     if (!this.work) await this.persist();
     const work = this.work as Container;
@@ -1840,6 +1941,7 @@ export class Documents {
     const out = this.nextId('out');
     // A patch made since the folds before the save is folded into the saved copy only: the
     // working copy keeps it (its pending writes are this copy's, not the working copy's)
+    const checkpoint = historySnapshot();
     const waiting = new Map(this.pending);
     const { manifest, add } = this.current('all', 'save');
     this.pending = waiting;
@@ -1854,7 +1956,7 @@ export class Documents {
     });
     await client.docClose(out);
     await client.closeFile(f.file);
-    return { file: await h.getFile(), scratch };
+    return { file: await h.getFile(), scratch, checkpoint };
   }
 
   /** Chromium: written into the user's file through its handle, with progress */
@@ -1872,7 +1974,7 @@ export class Documents {
       ) {
         if ((await perm.requestPermission?.({ mode: 'readwrite' })) !== 'granted') return;
       }
-      const { file, scratch } = await this.compactedFile();
+      const { file, scratch, checkpoint } = await this.compactedFile();
       try {
         const total = file.size;
         const long = total > LONG_SAVE_BYTES;
@@ -1888,7 +1990,7 @@ export class Documents {
         const writable = await handle.createWritable();
         await file.stream().pipeThrough(count).pipeTo(writable);
         useDocStore.getState().set({
-          dirty: false,
+          dirty: this.recordSave(checkpoint),
           hasFile: true,
           name: (await handle.getFile()).name,
           lastWrite: { to: 'file', bytes: total, ms: Math.round(performance.now() - t0) },
@@ -1929,7 +2031,7 @@ export class Documents {
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
       const t0 = performance.now();
-      const { file, scratch } = await this.compactedFile();
+      const { file, scratch, checkpoint } = await this.compactedFile();
       const url = URL.createObjectURL(file);
       const a = document.createElement('a');
       a.href = url;
@@ -1940,7 +2042,7 @@ export class Documents {
         void web.removeEntry(scratch);
       }, 60_000);
       useDocStore.getState().set({
-        dirty: false,
+        dirty: this.recordSave(checkpoint),
         lastWrite: { to: 'file', bytes: file.size, ms: Math.round(performance.now() - t0) },
       });
       this.writeSession();
@@ -2163,6 +2265,9 @@ export class Documents {
         return Promise.resolve({});
       case 'backup':
         return this.run(() => this.vsBackup(a.have));
+      case 'history':
+        applyHistory(a.direction, a.step);
+        return Promise.resolve({});
       case 'revert':
         return this.run(async () => {
           await this.vsRevert();
@@ -2186,12 +2291,9 @@ export class Documents {
       void this.run(async () => {
         let prepared: Awaited<ReturnType<Documents['vsPrepareSave']>>;
         try {
-          this.vsSaving = true;
-          this.vsEditedWhileSaving = false;
           useDocStore.getState().set({ busy: 'saving', message: null });
           prepared = await this.vsPrepareSave();
         } catch (error) {
-          this.vsSaving = false;
           useDocStore.getState().set({ busy: null });
           reject(error instanceof Error ? error : new Error(String(error)));
           return;
@@ -2201,9 +2303,7 @@ export class Documents {
         try {
           await this.vsFinishSave(prepared, await saved);
         } finally {
-          this.vsSaving = false;
           useDocStore.getState().set({ busy: null });
-          if (this.vsEditedWhileSaving) void vs.request({ op: 'edit' }).catch(() => undefined);
         }
       });
     });
@@ -2215,6 +2315,7 @@ export class Documents {
     into: Container;
     handle: FileSystemFileHandle;
     manifest: ManifestDoc;
+    checkpoint: HistorySnapshot;
     add: BmDocAdd[];
     entries: { name: string; blake3?: string }[];
     t0: number;
@@ -2224,7 +2325,9 @@ export class Documents {
     await this.foldAll();
     const client = await this.client();
     if (!this.base && !this.work) await this.persist();
+    const checkpoint = historySnapshot();
     const { manifest, add: waiting } = this.current('all', 'save');
+    await this.preserveHistoryEntries(manifest);
     const from = (this.base ?? this.work) as Container;
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));
@@ -2250,6 +2353,7 @@ export class Documents {
       into: { doc: into, file: f.file, writable: true },
       handle,
       manifest,
+      checkpoint,
       add,
       entries: res.entries,
       t0,
@@ -2293,7 +2397,7 @@ export class Documents {
       ...(a.name ? { name: a.name } : {}),
       ...(a.path ? { path: a.path } : {}),
       hasFile: true,
-      dirty: false,
+      dirty: this.recordSave(p.checkpoint),
       lastWrite: {
         to: 'file',
         bytes: Number(a.size ?? 0),

@@ -1,3 +1,5 @@
+import { opText } from '@/bitsmixer/engine/ops';
+import { nameHistoryEdit } from './history-hint';
 /**
  * BitsMixer's sheet and its canvas state: the sheet shown (the active one of the
  * document's sheets, the others are held in sheets-store.ts). One store for the
@@ -305,7 +307,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   removeNode(id) {
-    if (!editable('removeNode')) return;
+    if (!editable('removeNode', id)) return;
     const gone = get().nodes.find(n => n.id === id);
     set(s => {
       // A Reroute is only a bend: deleting it dissolves it, its wires carry on
@@ -328,7 +330,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   moveNode(id, x, y) {
-    if (!editable('moveNode')) return;
+    if (!editable('moveNode', id)) return;
     set(s => {
       const nodes = mapNode(s.nodes, id, n => ({ ...n, x, y }));
       if (nodes !== s.nodes) {
@@ -341,7 +343,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   resizeNode(id, width, height) {
-    if (!editable('resizeNode')) return;
+    if (!editable('resizeNode', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'monitor.hex'
@@ -392,7 +394,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setParam(id, param, value) {
-    if (!editable('setParam')) return;
+    if (!editable('setParam', id, param)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op'
@@ -405,7 +407,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setConverterParam(to, param, value) {
-    if (!editable('setConverterParam')) return;
+    if (!editable('setConverterParam', to.node, param)) return;
     set(s => {
       const edge = s.edges.find(e => e.to.node === to.node && e.to.port === to.port);
       const op = edge ? converterOf(s, edge)?.op : undefined;
@@ -417,7 +419,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setInputFields(id, fields) {
-    if (!editable('setInputFields')) return;
+    if (!editable('setInputFields', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'input.number' || n.kind === 'input.list' ? ({ ...n, ...fields } as BmUiNode) : n
@@ -426,7 +428,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   addPin(tree, pin) {
-    if (!editable('addPin')) return '';
+    if (!editable('addPin', tree)) return '';
     const node = get().nodes.find(n => n.id === tree);
     if (node?.kind !== 'monitor.tree') return '';
     const used = new Set(node.pins.map(p => p.id));
@@ -442,7 +444,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   updatePin(tree, pin, patch) {
-    if (!editable('updatePin')) return;
+    if (!editable('updatePin', tree)) return;
     set(s => ({
       nodes: mapNode(s.nodes, tree, n =>
         n.kind === 'monitor.tree'
@@ -453,7 +455,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   removePin(tree, pin) {
-    if (!editable('removePin')) return;
+    if (!editable('removePin', tree)) return;
     set(s => ({
       nodes: mapNode(s.nodes, tree, n =>
         n.kind === 'monitor.tree' ? { ...n, pins: n.pins.filter(p => p.id !== pin) } : n
@@ -463,7 +465,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   addCheckRow(check, row, at) {
-    if (!editable('addCheckRow')) return null;
+    if (!editable('addCheckRow', check)) return null;
     const node = get().nodes.find(n => n.id === check);
     if (node?.kind !== 'monitor.check' || node.rows.length >= MAX_ROWS) return null;
     const used = new Set(node.rows.map(r => r.id));
@@ -483,7 +485,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   updateCheckRow(check, row, patch) {
-    if (!editable('updateCheckRow')) return;
+    if (!editable('updateCheckRow', check)) return;
     set(s => ({
       nodes: tidyChecks(
         mapNode(s.nodes, check, n =>
@@ -497,7 +499,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   removeCheckRow(check, row) {
-    if (!editable('removeCheckRow')) return;
+    if (!editable('removeCheckRow', check)) return;
     set(s => ({
       nodes: tidyChecks(
         mapNode(s.nodes, check, n =>
@@ -509,7 +511,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   moveCheckRow(check, row, to) {
-    if (!editable('moveCheckRow')) return;
+    if (!editable('moveCheckRow', check)) return;
     set(s => ({
       nodes: mapNode(s.nodes, check, n => {
         if (n.kind !== 'monitor.check') return n;
@@ -524,7 +526,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   duplicateCheckRow(check, row) {
-    if (!editable('duplicateCheckRow')) return null;
+    if (!editable('duplicateCheckRow', check)) return null;
     const node = get().nodes.find(n => n.id === check);
     if (node?.kind !== 'monitor.check') return null;
     const at = node.rows.findIndex(r => r.id === row);
@@ -536,7 +538,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setEntropyView(id, change) {
-    if (!editable('setEntropyView')) return;
+    if (!editable('setEntropyView', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => {
         if (n.kind !== 'monitor.entropy') return n;
@@ -571,14 +573,14 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setMonitorEncoding(id, encoding) {
-    if (!editable('setMonitorEncoding')) return;
+    if (!editable('setMonitorEncoding', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'monitor.text' ? { ...n, encoding } : n)),
     }));
   },
 
   setBytesForm(id, param, form) {
-    if (!editable('setBytesForm')) return;
+    if (!editable('setBytesForm', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op' || n.kind === 'chain' ? { ...n, forms: { ...n.forms, [param]: form } } : n
@@ -587,7 +589,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setNumberBase(id, param, base) {
-    if (!editable('setNumberBase')) return;
+    if (!editable('setNumberBase', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => {
         if (n.kind !== 'op' && n.kind !== 'chain') return n;
@@ -601,7 +603,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setAdvanced(id, shown) {
-    if (!editable('setAdvanced')) return;
+    if (!editable('setAdvanced', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'op' ? { ...n, advanced: shown } : n)),
     }));
@@ -625,7 +627,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setRerouteDirections(id, directions) {
-    if (!editable('setRerouteDirections')) return;
+    if (!editable('setRerouteDirections', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'reroute' ? { ...n, ...directions } : n)),
     }));
@@ -737,7 +739,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setSource(id, source) {
-    if (!editable('setSource')) return;
+    if (!editable('setSource', id)) return;
     const before = get().nodes.find(n => n.id === id);
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
@@ -809,7 +811,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     if (get().spacePressed !== spacePressed) set({ spacePressed });
   },
   setHideSpeedNotes(hideSpeedNotes) {
-    set({ hideSpeedNotes });
+    if (editable('setHideSpeedNotes')) set({ hideSpeedNotes });
   },
   reset() {
     set({ ...EMPTY });
@@ -933,8 +935,12 @@ export function setEditGuard(fn: (action: SheetAction) => boolean): void {
   editGuard = fn;
 }
 
-function editable(action: SheetAction): boolean {
-  return editGuard(action);
+function editable(action: SheetAction, id?: string, param?: string): boolean {
+  if (!editGuard(action)) return false;
+  const node = id ? nodeById(id) : undefined;
+  const subject = node?.kind === 'op' && param ? opText(node.op, `params.${param}.label`) : id;
+  nameHistoryEdit(action, subject);
+  return true;
 }
 
 /** The sheet store's actions that change the sheet, by name (the edit guard tells them apart) */
@@ -958,6 +964,7 @@ export type SheetAction =
   | 'setBytesForm'
   | 'setConverterParam'
   | 'setEntropyView'
+  | 'setHideSpeedNotes'
   | 'setInputFields'
   | 'setMonitorEncoding'
   | 'setNumberBase'

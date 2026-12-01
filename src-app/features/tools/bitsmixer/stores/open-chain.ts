@@ -23,6 +23,7 @@
  * A tab switch, or another document, leaves every level.
  */
 import { create } from 'zustand';
+import { nameHistoryEdit } from './history-hint';
 import i18n from 'i18next';
 import type {
   ChainDoc,
@@ -31,7 +32,7 @@ import type {
   SourceDoc,
 } from '@shared/format/bitsmixer/schema';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
-import { canonicalJson, hashChain, nestedRefs } from '@shared/format/bitsmixer/chains';
+import { hashChain, nestedRefs } from '@shared/format/bitsmixer/chains';
 import { chainInputDefaultEnd } from '@shared/tools/bitsmixer/projection';
 import {
   chainReadOf,
@@ -544,6 +545,10 @@ export function deleteRefusal(
  * when it's refused (`deleteRefusal`)
  */
 export function deleteChain(id: string): boolean {
+  nameHistoryEdit(
+    'deleteChain',
+    useChainsStore.getState().versions.find(v => v.id === id)?.card.name
+  );
   if (deleteRefusal(id)) return false;
   const chains = useChainsStore.getState();
   const kept = chains.versions.filter(v => v.id !== id);
@@ -862,103 +867,30 @@ export function commitShownNow(): boolean {
   return reverts === before;
 }
 
-const withoutView = (chain: ChainDoc) => ({ ...chain, view: undefined });
+export type HistoryLevel = Pick<OpenLevel, 'chain' | 'instance'>;
 
-/** A viewport commit can refresh an instance with the same definition and a different viewport. */
-function sameCollapseNodes(now: BmUiNode[], then: BmUiNode[]): boolean {
-  if (now === then) return true;
-  return (
-    now.length === then.length &&
-    now.every((node, i) => {
-      const previous = then[i];
-      if (node === previous) return true;
-      if (node.kind !== 'chain' || previous?.kind !== 'chain') return false;
-      return (
-        canonicalJson({ ...node, definition: withoutView(node.definition) }) ===
-        canonicalJson({ ...previous, definition: withoutView(previous.definition) })
-      );
-    })
-  );
-}
-
-/** Capture one collapse across the sheet and chain stores, including the parent of a nested collapse. */
-export function collapseCheckpoint(): (instance: string) => () => boolean {
-  const chainState = useChainsStore.getState();
-  const sheet = heldShown();
-  const { selected } = useSheetStore.getState();
-  const { tabs, activeId, documentLoad, held } = useSheetsStore.getState();
-  const { levels, above } = useOpenChain.getState();
-  const { sources } = snapshot();
-  const depth = levels.length;
-  return instance => {
-    const collapsed = useChainsStore.getState();
-    const after = useOpenChain.getState();
-    const parent = after.above[depth] ?? heldShown();
-    const child = useSheetStore.getState();
-    const otherTabs = useSheetsStore.getState().held;
-    return () => {
-      commitPendingTyping();
-      const current = useSheetsStore.getState();
-      const open = useOpenChain.getState();
-      const inside = open.levels.length === depth + 1 && open.levels[depth]?.instance === instance;
-      const here = inside ? open.above[depth] : useSheetStore.getState();
-      const chains = useChainsStore.getState();
-      // The inverse applies while the collapsed sheet and its versions are still current.
-      if (
-        current.documentLoad !== documentLoad ||
-        current.tabs !== tabs ||
-        current.activeId !== activeId ||
-        (!inside && open.levels.length !== depth) ||
-        here?.edges !== parent.edges ||
-        !sameCollapseNodes(here.nodes, parent.nodes) ||
-        (inside && !sameCollapseNodes(useSheetStore.getState().nodes, child.nodes))
-      )
-        return false;
-      if (
-        current.held !== otherTabs &&
-        Object.entries(otherTabs).some(([id, tab]) => {
-          const now = current.held[id];
-          return (
-            !now ||
-            now.viewport !== tab.viewport ||
-            now.edges !== tab.edges ||
-            !sameCollapseNodes(now.nodes, tab.nodes)
-          );
-        })
-      )
-        return false;
-      if (
-        chains.revision !== collapsed.revision &&
-        (canonicalJson(chains.versions.map(withoutView)) !==
-          canonicalJson(collapsed.versions.map(withoutView)) ||
-          canonicalJson(chains.bases) !== canonicalJson(collapsed.bases))
-      )
-        return false;
-      if (inside) goTo(depth);
-      quietly(() => {
-        for (const [id, source] of Object.entries(sources)) {
-          if (source && !useSourceStore.getState().sources[id])
-            useSourceStore.getState().put(id, source);
-        }
-        useChainsStore.setState({
-          versions: chainState.versions,
-          bases: chainState.bases,
-          superseded: chainState.superseded,
-          remembered: chainState.remembered,
-          edited: chainState.edited,
-          revision: useChainsStore.getState().revision + 1,
-        });
-        useSheetsStore.setState({ held });
-        useOpenChain.setState({ levels, above, refusal: null });
-        showHeld(sheet);
-        useSheetStore.setState({ selected });
-      });
-      settle();
-      if (isOpen()) markCommitted();
-      chainsChanged();
-      return true;
-    };
-  };
+export function restoreHistoryLevels(
+  levels: readonly HistoryLevel[],
+  restoreRoot: () => void
+): void {
+  const open = useOpenChain.getState();
+  flushShownSheet();
+  const views = [...open.above.slice(1), heldShown()];
+  quietly(() => {
+    useOpenChain.setState({ levels: [], above: [], refusal: null });
+    committed = null;
+    before = null;
+    restoreRoot();
+    for (const [i, level] of levels.entries()) {
+      if (!pushLevel(level.chain, level.instance)) break;
+      const previous = open.levels[i];
+      if (previous?.instance === level.instance && previous.chain.id === level.chain.id) {
+        useSheetStore.setState({ viewport: views[i].viewport });
+      }
+    }
+    spreadCatalogue();
+    if (isOpen()) markCommitted();
+  });
 }
 
 /** The version shown, when a definition is */
@@ -1224,6 +1156,7 @@ export function copyOffered(): boolean {
  * its place. Never inside a built-in chain (`copyOffered`)
  */
 export function copyHere(): void {
+  nameHistoryEdit('copyHere');
   if (!copyOffered()) return;
   const open = useOpenChain.getState();
   const depth = open.levels.length;
@@ -1301,6 +1234,7 @@ function newChainName(): string {
  * It's the chain's latest version, so the document keeps it though nothing uses it yet (2.2)
  */
 export function newChain(): void {
+  nameHistoryEdit('newChain');
   goTo(0);
   const body: ChainDoc = {
     id: newChainId(),

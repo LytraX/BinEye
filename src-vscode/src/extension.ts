@@ -48,9 +48,6 @@ export function activate(context: vscode.ExtensionContext) {
       vscode.commands.registerCommand('bineye.bitsmixer.collapse', () =>
         bitsMixer.pageCommand('collapse')
       ),
-      vscode.commands.registerCommand('bineye.bitsmixer.undoCollapse', () =>
-        bitsMixer.pageCommand('undoCollapse')
-      ),
       vscode.commands.registerCommand('bineye.bitsmixer.newSheet', async () => {
         try {
           await newBitsMixerSheet();

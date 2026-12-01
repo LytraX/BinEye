@@ -1,3 +1,4 @@
+import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
 /**
  * A bytes or text wire dropped on a Tree view: the Tree view takes parsed data, so
  * the drop puts a parser between them, already wired, where it overlaps nothing: to the Tree view's
@@ -182,6 +183,7 @@ export function insertParseJson(
   op: string = PARSE_JSON,
   sockets: EdgeSockets = {}
 ): string | null {
+  nameHistoryEdit('insertParse');
   const store = useSheetStore.getState();
   const target = store.nodes.find(n => n.id === tree);
   if (target?.kind !== 'monitor.tree') return null;
@@ -244,6 +246,7 @@ export function insertTextToNumber(
   to: PortRef,
   sockets: EdgeSockets = {}
 ): string | null {
+  nameHistoryEdit('insertParse');
   const store = useSheetStore.getState();
   const target = store.nodes.find(n => n.id === to.node);
   if (!target) return null;

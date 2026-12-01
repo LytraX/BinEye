@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { EdgeChip } from '../edge-frame/edge-frame';
-import { EdgeField } from '../edge-field/edge-field';
+import { EdgeField, type EdgeFieldProps } from '../edge-field/edge-field';
 import { HoverHint } from '../hint-tooltip';
 import {
   LengthConstraint,
@@ -36,6 +36,7 @@ export interface BytesFieldProps {
   label: string;
   /** What it says while it's empty, instead of the usual "empty" */
   placeholder?: string;
+  onTyping?: EdgeFieldProps['onTyping'];
   onChange: (hex: string) => void;
   onFormChange: (form: BytesFieldForm) => void;
 }
@@ -59,6 +60,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
   label,
   placeholder,
   onChange,
+  onTyping,
   onFormChange,
 }) => {
   const { t } = useTranslation();
@@ -103,6 +105,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
       label={label}
       disabled={disabled}
       className={cc([styles.bytes, form === 'text' && styles.text])}
+      onTyping={onTyping}
       onConfirm={confirm}
       frameProps={{ 'data-bm-bytes-field': true }}
       chips={state => {

@@ -44,7 +44,8 @@ constexpr const char* kScheme = "bineye-bm";
 //   working copy by it, and `workMove` is new. A host before it keys them by the id alone: its
 //   `work` would hand a copy of a file its original's working copy, which the page now opens.
 // - 5: __bmDocFile's `library`, the chain library (Library.h).
-constexpr int kBindingsVersion = 5;
+// - 6: __bmHistoryMenu, the macOS Edit menu state.
+constexpr int kBindingsVersion = 6;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

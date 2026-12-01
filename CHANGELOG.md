@@ -24,7 +24,9 @@ own; their changes are listed under the release they lead to. Versions follow
   passes inside; bypass it to pass its main input on.
 - BitsMixer: *Save as a chain in the library…* copies a sheet into the library. *Duplicate chain*
   opens an editable copy from the instance, picker, library or breadcrumb.
-- BitsMixer: Ctrl+Z (Cmd+Z on macOS) restores the sheet after a Collapse.
+- BitsMixer: undo and redo work across a document’s sheets and chain definitions. Use the toolbar
+  buttons, Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y, or Cmd+Z and Cmd+Shift+Z on macOS. The macOS desktop
+  and VS Code also support document undo and redo in their Edit menus.
 - BitsMixer: Detect format identifies binaries from their signatures and exposes matches as a
   record. Bytes outputs show the matches in a badge with signature offsets and shortcuts to the
   op that reads them: Parse media, List archive, or the gzip, zlib, bzip2, XZ, LZMA and Zstandard

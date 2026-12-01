@@ -1,5 +1,9 @@
 export class ShortcutManager {
   private shortcuts: Map<string, { shortcut: string[]; callback: () => void; namespace: string }>;
+  private exact = new Map<
+    string,
+    { callback: () => void; when: (event: KeyboardEvent) => boolean }
+  >();
   private sequenceBuffer: string[];
   private sequenceTimeout: number | null;
 
@@ -12,6 +16,16 @@ export class ShortcutManager {
   register(shortcut: string[], callback: () => void, namespace = 'global'): void {
     const key = shortcut.join('+').toLowerCase();
     this.shortcuts.set(key, { shortcut, callback, namespace });
+  }
+
+  registerKey(
+    shortcut: string[],
+    callback: () => void,
+    when: (event: KeyboardEvent) => boolean
+  ): () => void {
+    const key = shortcut.join('+');
+    this.exact.set(key, { callback, when });
+    return () => this.exact.delete(key);
   }
 
   unregister(shortcut: string[], namespace = 'global'): void {
@@ -35,6 +49,7 @@ export class ShortcutManager {
   }
 
   handleKeyDown(e: KeyboardEvent): void {
+    if (e.defaultPrevented) return;
     const keys: string[] = [];
 
     if (e.ctrlKey || e.metaKey) keys.push('ctrl');
@@ -47,6 +62,13 @@ export class ShortcutManager {
 
     if (keys.length === 0 || keys[keys.length - 1] === keys[0]) return;
 
+    const exact = this.exact.get(keys.join('+'));
+    if (exact?.when(e)) {
+      e.preventDefault();
+      exact.callback();
+      this.sequenceBuffer = [];
+      return;
+    }
     this.sequenceBuffer.push(...keys);
 
     if (this.sequenceTimeout) clearTimeout(this.sequenceTimeout);

@@ -6,6 +6,9 @@
  * newer sheet) is one line under the row, dismissed with its ×.
  */
 import { useState } from 'react';
+import { LuRedo2, LuUndo2 } from 'react-icons/lu';
+import { historyLabel, useHistoryStore } from '@/bitsmixer/stores/history';
+import { historyKeys, runHistory, useHistoryControls } from './history-controls';
 import { Box, Tooltip, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { useDialogSystem } from '@shared/ui/dialog-system';
@@ -60,6 +63,22 @@ export function DocBar() {
   // (features/sheets/bitsmixer-sheet/host-notice.tsx)
   const hostOff = useDocStore(s => s.hostMatch !== 'same');
   const confirmLeave = useConfirmLeave();
+  useHistoryControls();
+  const undo = useHistoryStore(s => s.undo);
+  const redo = useHistoryStore(s => s.redo);
+  const historyButtons = (['undo', 'redo'] as const).map(direction => {
+    const step = direction === 'undo' ? undo : redo;
+    const label = historyLabel(direction, step);
+    return {
+      key: direction,
+      label,
+      hint: t('tools.bitsmixer.history.hint', { label, keys: historyKeys(direction) }),
+      disabled: !step || hostOff || reopen || busy !== null,
+      icon: direction === 'undo' ? <LuUndo2 /> : <LuRedo2 />,
+      data: { 'data-bm-doc': direction },
+      onClick: () => runHistory(direction),
+    };
+  });
   const web = documents.host === 'web';
 
   const run = (fn: () => Promise<void>) => () => {
@@ -97,9 +116,8 @@ export function DocBar() {
   // VS Code owns the file (its tab, Save, Save As, Revert): only a long copy or save's progress and
   // a message show, and the bar takes no room otherwise (VSCODE.md)
   if (documents.host === 'vscode') {
-    if (!progress && !message && !libraryWarning) return null;
     return (
-      <div className={styles.root} data-bm-docbar>
+      <FileToolbar className={styles.root} data={{ 'data-bm-docbar': '' }} buttons={historyButtons}>
         {progress && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1, py: 0.25 }}>
             <Typography level="body-xs" sx={{ color: 'text.tertiary' }} data-bm-doc-busy={busy}>
@@ -113,7 +131,7 @@ export function DocBar() {
           </Box>
         )}
         {below}
-      </div>
+      </FileToolbar>
     );
   }
 
@@ -181,6 +199,7 @@ export function DocBar() {
           data: { 'data-bm-doc': 'saveAs' },
           onClick: run(() => documents.saveAs()),
         },
+        ...historyButtons,
       ]}
       name={name}
       dirty={dirty}

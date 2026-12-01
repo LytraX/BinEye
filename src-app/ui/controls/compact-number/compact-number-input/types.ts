@@ -36,6 +36,7 @@ export interface CompactNumberInputProps {
    * An edit: the value, and for integers its sign and width and where it came from (`text`: typed;
    * `bit`: a bit of the strip toggled at the shown width)
    */
+  onTyping?: (field: HTMLTextAreaElement, confirm: () => void) => void;
   onChange?: (
     value: bigint,
     metadata?: { signed: boolean; bits: BitIntResolution; source: 'text' | 'bit' }

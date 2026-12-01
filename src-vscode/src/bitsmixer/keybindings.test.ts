@@ -44,10 +44,12 @@ describe('Chain shortcuts in the BitsMixer editor', () => {
     });
   });
 
-  it('binds Undo Collapse only in the focused BitsMixer editor', () => {
-    expect(manifest.contributes.keybindings.filter(k => k.key === 'ctrl+z')).toEqual([
-      { command: 'bineye.bitsmixer.undoCollapse', key: 'ctrl+z', mac: 'cmd+z', when: focused },
-    ]);
+  it('binds the standard redo command on Ctrl+Shift+Z in the BitsMixer editor', () => {
+    expect(
+      manifest.contributes.keybindings.filter(k =>
+        ['ctrl+z', 'ctrl+y', 'ctrl+shift+z'].includes(k.key)
+      )
+    ).toEqual([{ command: 'redo', key: 'ctrl+shift+z', mac: 'cmd+shift+z', when: focused }]);
   });
 
   it('sends the page a command event, which the page reads as one', async () => {
@@ -59,12 +61,8 @@ describe('Chain shortcuts in the BitsMixer editor', () => {
     ch.receive({ type: 'bm', id: 1, op: 'ready', protocol: BM_VSCODE_PROTOCOL });
     await new Promise(r => setTimeout(r, 0));
     ch.event({ event: 'command', command: 'collapse' });
-    ch.event({ event: 'command', command: 'undoCollapse' });
     const events = posted.filter(isBmEvent);
-    expect(events).toEqual([
-      { type: 'bmEvent', event: 'command', command: 'collapse' },
-      { type: 'bmEvent', event: 'command', command: 'undoCollapse' },
-    ]);
+    expect(events).toEqual([{ type: 'bmEvent', event: 'command', command: 'collapse' }]);
     // Only the page's commands: another name isn't an event the page takes
     expect(isBmEvent({ type: 'bmEvent', event: 'command', command: 'goToLine' })).toBe(false);
   });

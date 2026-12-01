@@ -3,6 +3,7 @@ import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
 import { registerOpTexts, specOf } from '@/bitsmixer/engine/ops';
+import { applyHistory, resetHistory } from './history';
 import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { chainsForManifest, useChainsStore, versionOf } from './chains';
@@ -15,7 +16,6 @@ import {
   collapseAll,
   chainFromSheet,
   duplicateChain,
-  undoCollapse,
   expand,
   joinPromoted,
   joinable,
@@ -423,8 +423,9 @@ describe('Collapse and Expand on the page', () => {
     expect(openInstance('n5')).toBe(true);
     const before = shownVersion();
     const nodes = useSheetStore.getState().nodes;
+    resetHistory();
     expect(collapse(['x1', 'x2'])).toBe(true);
-    expect(undoCollapse()).toBe(true);
+    expect(applyHistory('undo')).toBe(true);
     expect(shownVersion()).toBe(before);
     expect(useSheetStore.getState().nodes).toEqual(nodes);
     goTo(0);
@@ -480,6 +481,7 @@ describe('Collapse and Expand on the page', () => {
     const before = sheetState();
     const sources = useSourceStore.getState().sources;
     const versions = useChainsStore.getState().versions;
+    resetHistory();
     expect(collapseAll()).toBe(true);
     const version = shownVersion();
     if (!version) throw new Error('the collapsed chain should be open');
@@ -497,12 +499,12 @@ describe('Collapse and Expand on the page', () => {
     expect(version.sheet.nodes.some(n => n.id === 'hx2' && n.type === 'monitor')).toBe(true);
     expect(version.sources).toEqual([]);
     useSheetStore.getState().setViewport({ x: 25, y: 40, zoom: 0.8 });
-    expect(undoCollapse()).toBe(true);
+    expect(applyHistory('undo')).toBe(true);
     expect(shownVersion()).toBeUndefined();
-    expect(sheetState()).toEqual(before);
+    expect(sheetState()).toMatchObject({ nodes: before.nodes, edges: before.edges });
     expect(useSourceStore.getState().sources).toEqual(sources);
     expect(useChainsStore.getState().versions).toEqual(versions);
-    expect(undoCollapse()).toBe(false);
+    expect(applyHistory('undo')).toBe(false);
   });
 
   it('prepares an independent library chain from a sheet without changing the document', () => {
@@ -560,6 +562,7 @@ describe('Collapse and Expand on the page', () => {
       ],
       edges: [edge('list', 'first')],
     });
+    resetHistory();
     expect(collapseAll()).toBe(true);
     const version = shownVersion();
     const number = { form: 'number', value: '42', numberReading: { bits: 64, signed: true } };

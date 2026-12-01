@@ -22,8 +22,8 @@
  * extension showed, and the page gets a token for it, not a path to use.
  */
 
-/** Raised on any change to these messages or their fields. 2: the chain library (`library`) */
-export const BM_VSCODE_PROTOCOL = 2;
+/** Raised on any change to these messages or their fields. 3: custom document edit events */
+export const BM_VSCODE_PROTOCOL = 3;
 
 /** The largest piece of a file one message carries (as the web's copy into OPFS) */
 export const BM_PIECE = 4 << 20;
@@ -68,7 +68,8 @@ export type BmRequest =
   | { op: 'read'; token: string; offset: number; length: number }
   | { op: 'close'; token: string }
   /** The sheet changed: VS Code marks the document dirty */
-  | { op: 'edit' }
+  | { op: 'edit'; step: number; label: string }
+  | { op: 'historyCommand'; direction: HistoryDirection }
   /**
    * The open dialog: a file for a File node, an Input node, or a link's Locate…; with `document`,
    * a BitsMixer document (a chain import), the dialog's filter named `document` (the app's words
@@ -120,6 +121,8 @@ export type BmReplyMessage =
   | { type: 'bmReply'; id: number; ok: false; error: BmErrorBody };
 
 /** The asks the extension sends */
+export type HistoryDirection = 'undo' | 'redo';
+
 export type BmAsk =
   /** Save (and Save As): the page compacts the sheet into a file it serves; the answer is its `src`
    * and `size` */
@@ -140,6 +143,7 @@ export type BmAsk =
   | { op: 'backup'; have: { gen: string; size: number } | null }
   /** Revert: the document from its file again */
   | { op: 'revert' }
+  | { op: 'history'; direction: HistoryDirection; step: number }
   /** A piece of a file the page serves */
   | { op: 'pull'; src: string; offset: number; length: number }
   /** A file the page served is written: it may go */
@@ -152,7 +156,7 @@ export type BmAnswerMessage =
   | { type: 'bmAnswer'; id: number; ok: false; error: BmErrorBody };
 
 /** A command of the page a host's key runs (VS Code's keybinding for Ctrl+G: Collapse) */
-const PAGE_COMMANDS = ['collapse', 'undoCollapse'] as const;
+const PAGE_COMMANDS = ['collapse'] as const;
 export type BmPageCommand = (typeof PAGE_COMMANDS)[number];
 
 export type BmEventMessage =
@@ -229,7 +233,9 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'close':
         return isBmToken(v.token);
       case 'edit':
-        return true;
+        return isBmId(v.step) && typeof v.label === 'string' && v.label.length <= 2048;
+      case 'historyCommand':
+        return v.direction === 'undo' || v.direction === 'redo';
       case 'pick':
         return typeof v.title === 'string' && v.title.length <= 200 && isFilterName(v.document);
       case 'pickSave':
@@ -296,6 +302,8 @@ export function parseBmAsk(v: unknown): BmAskMessage | null {
         );
       case 'revert':
         return true;
+      case 'history':
+        return isBmId(v.step) && (v.direction === 'undo' || v.direction === 'redo');
       case 'pull':
         return isBmToken(v.src) && isBmOffset(v.offset) && isLength(v.length);
       case 'release':

@@ -42,6 +42,7 @@ export function useCompactNumberInputHandler({
   onTextProblem,
   onBaseChange,
   onChange,
+  onTyping,
   onWidthWillChange,
 }: CompactNumberInputProps) {
   // Calculate optimal state directly from intValue (no useState, always fresh)
@@ -379,144 +380,157 @@ export function useCompactNumberInputHandler({
     [type, propBits, propSigned, base, bits, signed, internalSigned, internalBits, readInteger]
   );
 
-  const handleCommit = useCallback(() => {
-    if (type === 'integer') {
-      // In auto-adapt mode, validate with max resolution to allow any valid number
-      const validationBits = propBits == null ? 1024 : bits;
-      // When auto-adapting sign, use signed for validation (more permissive)
-      const validationSigned: SignMode =
-        propSigned == null ? 'signed' : signed ? 'signed' : 'unsigned';
-      const validation = readInteger(value, {
-        base,
-        bits: validationBits,
-        signed: validationSigned,
-      });
+  const handleCommit = useCallback(
+    (typed = value, keepEditing = false) => {
+      if (type === 'integer') {
+        // In auto-adapt mode, validate with max resolution to allow any valid number
+        const validationBits = propBits == null ? 1024 : bits;
+        // When auto-adapting sign, use signed for validation (more permissive)
+        const validationSigned: SignMode =
+          propSigned == null ? 'signed' : signed ? 'signed' : 'unsigned';
+        const validation = readInteger(typed, {
+          base,
+          bits: validationBits,
+          signed: validationSigned,
+        });
 
-      if (validation.isValid && validation.value !== undefined) {
-        setTextProblem(null);
-        setTypedValue(null);
-        let finalSigned = signed;
-        let finalBits = bits;
+        if (validation.isValid && validation.value !== undefined) {
+          setTextProblem(null);
+          setTypedValue(null);
+          let finalSigned = signed;
+          let finalBits = bits;
 
-        // If auto-adapt mode, calculate required resolution and sign
-        if (propBits == null || propSigned == null) {
-          const optimal = determineOptimalSignAndResolution(validation.value, propSigned, propBits);
+          // If auto-adapt mode, calculate required resolution and sign
+          if (propBits == null || propSigned == null) {
+            const optimal = determineOptimalSignAndResolution(
+              validation.value,
+              propSigned,
+              propBits
+            );
 
-          finalSigned = propSigned ?? optimal.signed;
-          finalBits = propBits ?? optimal.resolution;
+            finalSigned = propSigned ?? optimal.signed;
+            finalBits = propBits ?? optimal.resolution;
 
-          // Update committed bits and sign to change width - ONLY if it actually changes
-          if (
-            (propBits == null && optimal.resolution !== committedBits) ||
-            (propSigned == null && optimal.signed !== committedSigned)
-          ) {
-            // Calculate width delta and notify parent BEFORE committing
-            const oldWidth = getWidthFromBits(committedBits);
-            const newWidth = getWidthFromBits(optimal.resolution);
-            const widthDelta = newWidth - oldWidth;
+            // Update committed bits and sign to change width - ONLY if it actually changes
+            if (
+              (propBits == null && optimal.resolution !== committedBits) ||
+              (propSigned == null && optimal.signed !== committedSigned)
+            ) {
+              // Calculate width delta and notify parent BEFORE committing
+              const oldWidth = getWidthFromBits(committedBits);
+              const newWidth = getWidthFromBits(optimal.resolution);
+              const widthDelta = newWidth - oldWidth;
 
-            if (widthDelta !== 0) {
-              onWidthWillChangeRef.current?.(widthDelta);
+              if (widthDelta !== 0) {
+                onWidthWillChangeRef.current?.(widthDelta);
+              }
+
+              if (propBits == null) setCommittedBits(optimal.resolution);
+              if (propSigned == null) setCommittedSigned(optimal.signed);
             }
-
-            if (propBits == null) setCommittedBits(optimal.resolution);
-            if (propSigned == null) setCommittedSigned(optimal.signed);
           }
-        }
-
-        // Clear editing state
-        setEditingBits(null);
-        setEditingSigned(null);
-
-        // A prefix's base becomes the field's when its owner keeps one: the text stays
-        // as typed
-        const nextBase =
-          validation.prefixBase !== null && onBaseChangeRef.current ? validation.prefixBase : base;
-
-        // Update display value with final sign and bits
-        const finalDisplayValue = printToBase({
-          value: validation.value,
-          base: nextBase,
-          signed: finalSigned,
-          bits: finalBits,
-        });
-
-        // Convert to unsigned bit pattern for storage (BitInt stores unsigned values)
-        const mask = (1n << BigInt(finalBits)) - 1n;
-        const unsignedValue = validation.value & mask;
-
-        setLastValidValue(finalDisplayValue);
-        setValue(finalDisplayValue);
-        setIsValid(true);
-        setIsEditing(false);
-        // Pass metadata so parent knows the sign and resolution
-        onChangeRef.current?.(unsignedValue, {
-          signed: finalSigned,
-          bits: finalBits,
-          source: 'text',
-        });
-        if (nextBase !== base) onBaseChangeRef.current?.(nextBase);
-        return;
-      }
-
-      // Invalid input
-      setIsValid(false);
-    } else if (type === 'float') {
-      // In auto-adapt mode, validate with max resolution
-      const validationBits = propBits == null ? 64 : bits;
-      const validationMode: FloatStandard = validationBits === 8 ? 'E4M3' : 'IEEE754';
-      const validation = validateFloatNumber(value, {
-        bits: validationBits,
-        standard: validationMode,
-      });
-
-      if (validation.isValid && validation.encoded !== undefined) {
-        // If auto-adapt mode, calculate required resolution and adapt
-        if (propBits == null) {
-          const requiredResolution = pickFloatResolution(validation.encoded);
 
           // Clear editing state
           setEditingBits(null);
+          setEditingSigned(null);
 
-          // Update committed bits to change width - ONLY if it actually changes
-          if (requiredResolution !== committedBits) {
-            // Calculate width delta and notify parent BEFORE committing
-            const oldWidth = getWidthFromBits(committedBits);
-            const newWidth = getWidthFromBits(requiredResolution);
-            const widthDelta = newWidth - oldWidth;
+          // A prefix's base becomes the field's when its owner keeps one: the text stays
+          // as typed
+          const nextBase =
+            validation.prefixBase !== null && onBaseChangeRef.current
+              ? validation.prefixBase
+              : base;
 
-            if (widthDelta !== 0) {
-              onWidthWillChangeRef.current?.(widthDelta);
-            }
+          // Update display value with final sign and bits
+          const finalDisplayValue = printToBase({
+            value: validation.value,
+            base: nextBase,
+            signed: finalSigned,
+            bits: finalBits,
+          });
 
-            setCommittedBits(requiredResolution);
+          // Convert to unsigned bit pattern for storage (BitInt stores unsigned values)
+          const mask = (1n << BigInt(finalBits)) - 1n;
+          const unsignedValue = validation.value & mask;
+
+          setLastValidValue(finalDisplayValue);
+          setIsValid(true);
+          if (!keepEditing) {
+            setValue(finalDisplayValue);
+            setIsEditing(false);
           }
+          // Pass metadata so parent knows the sign and resolution
+          onChangeRef.current?.(unsignedValue, {
+            signed: finalSigned,
+            bits: finalBits,
+            source: 'text',
+          });
+          if (nextBase !== base) onBaseChangeRef.current?.(nextBase);
+          return;
         }
 
-        const displayValue = validation.value;
-        setValue(displayValue);
-        setLastValidValue(displayValue);
-        setIsValid(true);
-        setIsEditing(false);
-        onChangeRef.current?.(validation.encoded);
-        return;
-      }
+        // Invalid input
+        setIsValid(false);
+      } else if (type === 'float') {
+        // In auto-adapt mode, validate with max resolution
+        const validationBits = propBits == null ? 64 : bits;
+        const validationMode: FloatStandard = validationBits === 8 ? 'E4M3' : 'IEEE754';
+        const validation = validateFloatNumber(typed, {
+          bits: validationBits,
+          standard: validationMode,
+        });
 
-      // Invalid input
-      setIsValid(false);
-    }
-  }, [
-    type,
-    propBits,
-    propSigned,
-    base,
-    bits,
-    signed,
-    value,
-    committedBits,
-    committedSigned,
-    readInteger,
-  ]);
+        if (validation.isValid && validation.encoded !== undefined) {
+          // If auto-adapt mode, calculate required resolution and adapt
+          if (propBits == null) {
+            const requiredResolution = pickFloatResolution(validation.encoded);
+
+            // Clear editing state
+            setEditingBits(null);
+
+            // Update committed bits to change width - ONLY if it actually changes
+            if (requiredResolution !== committedBits) {
+              // Calculate width delta and notify parent BEFORE committing
+              const oldWidth = getWidthFromBits(committedBits);
+              const newWidth = getWidthFromBits(requiredResolution);
+              const widthDelta = newWidth - oldWidth;
+
+              if (widthDelta !== 0) {
+                onWidthWillChangeRef.current?.(widthDelta);
+              }
+
+              setCommittedBits(requiredResolution);
+            }
+          }
+
+          const displayValue = validation.value;
+          setLastValidValue(displayValue);
+          setIsValid(true);
+          if (!keepEditing) {
+            setValue(displayValue);
+            setIsEditing(false);
+          }
+          onChangeRef.current?.(validation.encoded);
+          return;
+        }
+
+        // Invalid input
+        setIsValid(false);
+      }
+    },
+    [
+      type,
+      propBits,
+      propSigned,
+      base,
+      bits,
+      signed,
+      value,
+      committedBits,
+      committedSigned,
+      readInteger,
+    ]
+  );
 
   /**
    * A spin step (`spin` only): from the number typed (or the value while the text
@@ -693,7 +707,14 @@ export function useCompactNumberInputHandler({
     colorCssValue,
     colorPart,
     handleViewClick,
-    handleChange,
+    handleChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+      handleChange(event);
+      const field = event.target;
+      const typed = field.value;
+      onTyping?.(field, () => {
+        if (document.activeElement === field) handleCommit(typed, true);
+      });
+    },
     handleKeyDown,
     handleBlur,
     handleBitToggle,

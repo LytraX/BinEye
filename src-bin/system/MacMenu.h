@@ -10,13 +10,11 @@
 //    so they reach the focused text field - WKWebView implements these actions for the web
 //    content and enables the items from the page's editor state;
 //  - Window: Minimize, Zoom and the standard window list (NSApp.windowsMenu).
-// No app commands (New/Open/Save): the web app has its own menus, and AppKit matches a menu key
-// equivalent before the key reaches the web page, so an item here would steal the app's own
-// shortcuts. An item whose action no responder validates (Undo over the canvas, say) stays
-// disabled and does not consume its key, so the key still arrives at the page as a plain keydown.
+// The BitsMixer page supplies history availability while its canvas has focus.
 // The other platforms get empty inline versions.
 
 #include <string>
+#include <webview.h>
 
 #ifdef __APPLE__
 
@@ -24,9 +22,41 @@
 
 #include "../infrastructure/Console.h"
 
+#include <nlohmann/json.hpp>
+
+@interface BinEyeHistoryMenuTarget : NSObject <NSMenuItemValidation> {
+@public
+    webview::webview* page;
+    BOOL canUndo;
+    BOOL canRedo;
+}
+- (void)undo:(id)sender;
+- (void)redo:(id)sender;
+@end
+
+@implementation BinEyeHistoryMenuTarget
+- (BOOL)validateMenuItem:(NSMenuItem*)item {
+    return page && (item.action == @selector(undo:) ? canUndo : canRedo);
+}
+- (void)undo:(id)sender {
+    (void)sender;
+    if (page && canUndo)
+        page->eval("window.dispatchEvent(new CustomEvent('bineye-history', { detail: 'undo' }))");
+}
+- (void)redo:(id)sender {
+    (void)sender;
+    if (page && canRedo)
+        page->eval("window.dispatchEvent(new CustomEvent('bineye-history', { detail: 'redo' }))");
+}
+@end
+
 namespace MacMenu {
 
 namespace impl {
+
+inline BinEyeHistoryMenuTarget* historyTarget = nil;
+inline NSMenuItem* undoItem = nil;
+inline NSMenuItem* redoItem = nil;
 
 // A menu item with the standard action and key. Items are autoreleased and kept by the menu.
 inline NSMenuItem* addItem(NSMenu* menu, NSString* title, SEL action, NSString* key,
@@ -36,7 +66,9 @@ inline NSMenuItem* addItem(NSMenu* menu, NSString* title, SEL action, NSString* 
     return item;
 }
 
-inline void addSeparator(NSMenu* menu) { [menu addItem:[NSMenuItem separatorItem]]; }
+inline void addSeparator(NSMenu* menu) {
+    [menu addItem:[NSMenuItem separatorItem]];
+}
 
 } // namespace impl
 
@@ -73,9 +105,10 @@ inline void install(const std::string& appName) {
         NSMenuItem* editItem = [mainMenu addItemWithTitle:@"Edit" action:nullptr keyEquivalent:@""];
         NSMenu* editMenu = [[NSMenu alloc] init];
         [editItem setSubmenu:editMenu];
-        impl::addItem(editMenu, @"Undo", @selector(undo:), @"z", NSEventModifierFlagCommand);
-        impl::addItem(editMenu, @"Redo", @selector(redo:), @"z",
-                      NSEventModifierFlagCommand | NSEventModifierFlagShift);
+        impl::undoItem =
+            impl::addItem(editMenu, @"Undo", @selector(undo:), @"z", NSEventModifierFlagCommand);
+        impl::redoItem = impl::addItem(editMenu, @"Redo", @selector(redo:), @"z",
+                                       NSEventModifierFlagCommand | NSEventModifierFlagShift);
         impl::addSeparator(editMenu);
         impl::addItem(editMenu, @"Cut", @selector(cut:), @"x", NSEventModifierFlagCommand);
         impl::addItem(editMenu, @"Copy", @selector(copy:), @"c", NSEventModifierFlagCommand);
@@ -98,13 +131,46 @@ inline void install(const std::string& appName) {
     fmtprint("[Mac] Installed the main menu: {}, Edit, Window\n", appName);
 }
 
+inline void bindHistory(webview::webview& w) {
+    if (!impl::undoItem || !impl::redoItem) return;
+    impl::historyTarget = [[BinEyeHistoryMenuTarget alloc] init];
+    impl::historyTarget->page = &w;
+    w.bind(
+        "__bmHistoryMenu",
+        [&w](std::string seq, std::string args, void*) {
+            const auto state = nlohmann::json::parse(args, nullptr, false);
+            if (!state.is_array() || state.size() != 3 || !state[0].is_boolean() ||
+                !state[1].is_boolean() || !state[2].is_boolean()) {
+                w.resolve(seq, 1, R"("invalid Edit menu state")");
+                return;
+            }
+            impl::historyTarget->canUndo = state[1].get<bool>();
+            impl::historyTarget->canRedo = state[2].get<bool>();
+            id target = state[0].get<bool>() ? nil : impl::historyTarget;
+            impl::undoItem.target = target;
+            impl::redoItem.target = target;
+            w.resolve(seq, 0, "null");
+        },
+        nullptr);
+}
+
+inline void detachHistory() {
+    if (!impl::historyTarget) return;
+    impl::undoItem.target = nil;
+    impl::redoItem.target = nil;
+    [impl::historyTarget release];
+    impl::historyTarget = nil;
+}
+
 } // namespace MacMenu
 
 #else // !__APPLE__
 
 namespace MacMenu {
-    // Windows and Linux keep the menu-less window; the app's own menus are the only menus.
-    inline void install(const std::string&) {}
+// Windows and Linux keep the menu-less window; the app's own menus are the only menus.
+inline void install(const std::string&) {}
+inline void bindHistory(webview::webview&) {}
+inline void detachHistory() {}
 } // namespace MacMenu
 
 #endif

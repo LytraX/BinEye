@@ -271,6 +271,7 @@ int main(int argc, char* argv[]) {
 #ifdef BINEYE_HAS_ENGINE
     // BitsMixer's bindings (src-bin/bitsmixer/Bindings.h)
     BitsMixerBindings::registerBindings(w, bmOptions);
+    MacMenu::bindHistory(w);
 #endif
 
     // A document the Finder handed over during launch opens like one from argv (macOS only)
@@ -299,6 +300,7 @@ int main(int argc, char* argv[]) {
 
 #ifdef BINEYE_HAS_ENGINE
     // Nothing of BitsMixer's may reach the window once it starts to go; the engine ends with it
+    MacMenu::detachHistory();
     BitsMixerBindings::detach();
     bineye::bitsmixer::host::EngineHost::instance().shutdown();
 #endif

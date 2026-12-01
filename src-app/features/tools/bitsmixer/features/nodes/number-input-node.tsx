@@ -1,3 +1,4 @@
+import { historyTyping } from '@/bitsmixer/stores/history';
 /**
  * The Number input (UI.md, "The Number input"; bitsmixer-lists.md 5.4): one number typed
  * the calculator's way, in the calculator's own field (Words' CompactNumberInput): an integer with
@@ -100,6 +101,7 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
           <div className={styles.numberInputField} data-bm-number-input-field>
             {float ? (
               <CompactNumberInput
+                onTyping={historyTyping}
                 type="float"
                 base={10}
                 intValue={floatPattern(node.text)}
@@ -112,6 +114,7 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
               />
             ) : (
               <CompactNumberInput
+                onTyping={historyTyping}
                 type="integer"
                 base={base}
                 intValue={integerPattern(node)}

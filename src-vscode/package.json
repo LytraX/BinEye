@@ -125,12 +125,6 @@
         "title": "Collapse Selection into a Chain",
         "category": "BinEye",
         "enablement": "activeCustomEditorId == 'bineye.bitsmixer.editor'"
-      },
-      {
-        "command": "bineye.bitsmixer.undoCollapse",
-        "title": "Undo Collapse",
-        "category": "BinEye",
-        "enablement": "activeCustomEditorId == 'bineye.bitsmixer.editor'"
       }
     ],
     "keybindings": [
@@ -141,9 +135,9 @@
         "when": "activeCustomEditorId == 'bineye.bitsmixer.editor' && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus"
       },
       {
-        "command": "bineye.bitsmixer.undoCollapse",
-        "key": "ctrl+z",
-        "mac": "cmd+z",
+        "command": "redo",
+        "key": "ctrl+shift+z",
+        "mac": "cmd+shift+z",
         "when": "activeCustomEditorId == 'bineye.bitsmixer.editor' && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus"
       }
     ],
