@@ -2829,31 +2829,33 @@ says what each does. Their hovers say a character is a code point and that no lo
 
 ## The Tree node
 
-The Parse picker's **Tree** builds a record. Object rows have key and value cells. Array rows show
-their index beside the value. The kind and cells are on the first line. Rules and actions appear
-under the value when applicable or when the row is hovered, selected or focused. A Text value
-takes line breaks with Shift+Enter or paste and displays them as `↵`. Number keeps its JSON
-spelling, including long decimals and exponents.
+The Parse picker's **Tree** builds a record. Object rows have keys and array rows show their
+indices. The first line holds the cells and the row actions. The actions appear at the right on
+hover, selection or keyboard focus. A second line appears only for rules. Rows share the Tree
+view's full-width hover and selection styling. Text takes line breaks with Shift+Enter or paste
+and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spelling.
 
-- Drop an output wire on the **key** or **value** cell. The highlighted cell names the target.
-  Drop on the root or empty outline to append a wired value. For an Object, the new key uses the
-  output label or source node title, numbered if needed.
-- The row menu offers **Wire the key…** and **Wire the value…** with a searchable list of compatible
-  outputs. Use the row menu button or press Shift+F10 on a selected row. The key accepts text and
-  UTF-8 bytes.
+- Drag an output wire to the **key** or **value** socket. A drop on the corresponding cell also
+  connects it. A lit socket takes precedence over the cell under the pointer. Drop on the root or
+  empty outline to append a wired value. For an Object, the new key uses the output label or source
+  node title, numbered if needed.
+- Sockets are visible before wiring. Members of an object have a key socket. Leaf rows, including
+  empty Objects and Arrays, have a value socket. A populated container takes its value from its
+  children. Key and value sockets stack along the left edge, with the key above the value. Fold a
+  container to gather up to three visible sockets and show an overflow count. The record output
+  is on the right at the result strip.
 - A wired cell shows its source. Its × restores the literal. The kind chip shows the incoming
   type for a wired value. Edit on either side of the source chip to include it in text, for
   example `user-${value}`. A value containing just its chip uses the input's type. The available
   words are `${key}` and `${value}`. Write `$${` for a literal `${`.
 - Add a child or sibling with the row actions. Move rows by dragging a grip or pressing Alt+Up or
-  Alt+Down. Up and Down select rows, and Enter focuses the selected row's field. The row menu also
-  duplicates, moves and removes rows. Edits to wires, literals, kinds, ordering and rules are undoable.
-- Key and value ports sit side by side at the left of their row. Fold a container to gather its
-  descendants' ports and display a count for overflow. Port identities and wires survive folds
-  and reordering. The record output is on the right at the result strip.
+  Alt+Down. Up and Down select rows, and Enter focuses the selected row's field. A row using its
+  key stays in an Object. The row menu duplicates, moves and removes rows. Duplicating a row
+  also copies its incoming wires in one undoable edit.
 - Choose Base64, Hex or Text for bytes. A missing value can fail, yield null or leave the row out.
-  A missing key can fail or leave the member out. An Array with one child can use it as the template
-  for each item of its wired lists.
+  A missing key, including a key that depends on a missing value, can fail or leave the member
+  out. Keys accept text or UTF-8 bytes. Inside a per-item array template, a list of compatible
+  keys pairs by position with the value lists.
 - The result strip previews the record. Wire it to a formatter or the Tree view for more detail.
   An engine error appears under the affected row. Its entry in the node status opens folded
   ancestors and scrolls the row into view.

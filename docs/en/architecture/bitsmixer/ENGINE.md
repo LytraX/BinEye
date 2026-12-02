@@ -1668,9 +1668,10 @@ underflowing values such as `1e-999`.
 - **Missing inputs** include failed sources and optional slots without wires. A missing key
   reports `treeNameMissing` or leaves out the member. A missing value reports `treeMissing`,
   writes null, or leaves out the member or item. A key expression that references a missing
-  value under the null rule uses the text `null` at that reference.
+  value follows the key's rule. A wired value cannot also have child rows.
 - **One item per list item** pairs the template's list inputs by position. Inner per-item arrays
-  pair their own lists. Single values apply to every item, and `listLengths` names the two rows
+  pair their own lists. Key lists pair like value lists. Single values apply to every item, and
+  `listLengths` names the two rows
   when lengths differ. With no list the template runs once, and with an empty list it runs zero
   times.
 - **Duplicate names** made by the Tree's own rows produce `treeNameTwice` with the name and both
