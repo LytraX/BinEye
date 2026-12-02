@@ -72,11 +72,18 @@
   top: 75%;
 }
 
-.keySizer {
+.keyMeasure {
   position: absolute;
-  width: max-content;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
   visibility: hidden;
   overflow: clip;
+}
+
+.keySizer {
+  display: block;
+  width: max-content;
   white-space: pre;
   padding-inline: 8px;
 }
@@ -154,32 +161,49 @@
 }
 
 .wiredCell {
+  --before-width: 2ch;
+  --after-width: 2ch;
   gap: 0;
 }
 
-.prefix,
+.wiredCell:has(.prefix[data-empty]) {
+  --before-width: 4px;
+}
+
+.wiredCell:has(.suffix[data-empty]) {
+  --after-width: 5px;
+}
+
+.wiredCell:has(.prefix:focus-within) {
+  --before-width: 24px;
+}
+
+.wiredCell:has(.suffix:focus-within) {
+  --after-width: 24px;
+}
+
+.prefix {
+  flex: 0 1 auto;
+  min-width: var(--before-width);
+}
+
 .suffix {
-  min-width: 3ch;
-  flex: 0 1000 auto;
+  flex: 0 1 auto;
+  min-width: var(--after-width);
 }
 
 .prefix[data-empty] {
-  min-width: 0;
-  flex: 0 1 4px;
+  flex-basis: var(--before-width);
 }
 
 .suffix[data-empty] {
-  flex: 1 1 5px;
-  min-width: 5px;
-}
-
-.prefix:focus-within,
-.suffix:focus-within {
-  min-width: 24px;
+  flex: 1 1 var(--after-width);
 }
 
 .wiredCell > span {
-  flex: 0 1 auto;
+  box-sizing: border-box;
+  flex: none;
+  max-inline-size: calc(100% - var(--before-width) - var(--after-width));
 }
 
 .index,

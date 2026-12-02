@@ -189,20 +189,21 @@ export function TreeRowView({
           )}
         </div>
         {objectName && (
-          <span
-            className={styles.keySizer}
-            data-tree-key-width
-            data-key-source={
-              row.wiredName
-                ? '◂ ' +
-                  (keySource
-                    ? [keySource.title, keySource.portLabel].filter(Boolean).join(' · ')
-                    : t(K + '.fromWire'))
-                : undefined
-            }
-            data-key-text={row.wiredName ? (row.keyText ?? '').replace('${key}', '') : row.name}
-            aria-hidden
-          />
+          <span className={styles.keyMeasure} aria-hidden>
+            <span
+              className={styles.keySizer}
+              data-tree-key-width
+              data-key-source={
+                row.wiredName
+                  ? '◂ ' +
+                    (keySource
+                      ? [keySource.title, keySource.portLabel].filter(Boolean).join(' · ')
+                      : t(K + '.fromWire'))
+                  : undefined
+              }
+              data-key-text={row.wiredName ? (row.keyText ?? '').replace('${key}', '') : row.name}
+            />
+          </span>
         )}
         <WireDropCell
           className={styles.name}
