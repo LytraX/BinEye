@@ -1573,6 +1573,9 @@ text, and each reader gives the same output on both).
 - **The Tree node's text is canonical and minified:** the rows' literals and slot values written
   by the engine, a wired record's root written by Format JSON's walker, minified (JSON's own
   tokens as written; YAML's, TOML's and JSON5's values as Format JSON writes them).
+- A Tree row with the bytes rule `detect` checks up to 64 KiB of each value or list item using
+  Detect encoding's UTF-8 content check. It uses Text for a readable sample and Base64 otherwise.
+  The Text writer validates the whole value. Chain instances apply the rule during evaluation.
 - **Set, Delete and Merge** copy what they don't change: from a **strict JSON record** (no
   dialect, no comment table, not Parse media's scattered record: `record::jsonItself`) a value's
   own bytes as written, **shared with the input past 64 KiB** (`kShareAt`), copied under it;

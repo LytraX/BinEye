@@ -2864,8 +2864,9 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
   the suffix beside the chip, for example `${key} 2`.
 - When scalar bytes are wired to a key or value, the engine samples at most 64 KiB of the first
   available value. It chooses Text for valid UTF-8 without control characters other than tab,
-  carriage return and line feed, and Base64 otherwise. The Tree waits while the choice is pending.
-  The row stores the choice, and later changes to the source value leave it in place. Choose
+  carriage return and line feed, and Base64 otherwise. While the rule is pending, the engine
+  applies detection per value, including in a Chain instance whose definition is closed. The row
+  saves the first result the editor observes. Later source values use that choice. Choose
   Base64, Hex or Text to change it. A different source starts detection again. Undo restores the
   previous wire and rule together. A missing value can fail, yield null or leave the row out.
   A missing key, including a key that depends on a missing value, can fail or leave the member
