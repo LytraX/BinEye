@@ -692,9 +692,9 @@ async function fuzzOne(id) {
     fs.mkdirSync(fresh, { recursive: true });
     const doc = '{"a":[1,{"b":"x","b":2},[3,4]],"c":{"d":null,"e":true},"f":"\\u00e9"}';
     const rows = [
-      '{"treeVersion":1,"root":{"kind":"object","children":[{"kind":"input","name":"t","slot":0},{"kind":"input","name":"r","slot":4,"missing":"null"}]}}',
-      '{"treeVersion":1,"root":{"kind":"array","perItem":true,"children":[{"kind":"object","children":[{"kind":"input","nameSlot":5,"slot":6},{"kind":"text","name":"s","value":"x${a}$${","slots":{"a":1}}]}]}}',
-      '{"treeVersion":1,"root":{"kind":"object","children":[{"kind":"input","name":"b","slot":3,"bytes":"hex","missing":"omit"},{"kind":"number","name":"n","value":"1e400"}]}}',
+      '{"treeVersion":1,"outline":{"kind":"object","children":[{"kind":"text","name":"t","slot":0},{"kind":"text","name":"r","slot":4,"missing":"null"}]}}',
+      '{"treeVersion":1,"outline":{"kind":"array","perItem":true,"children":[{"kind":"object","children":[{"kind":"text","nameSlot":5,"slot":6},{"kind":"text","name":"s","value":"x${value}$${","slot":1}]}]}}',
+      '{"treeVersion":1,"outline":{"kind":"object","children":[{"kind":"text","name":"b","slot":3,"bytes":"hex","missing":"omit"},{"kind":"number","name":"n","value":"1e400"}]}}',
     ];
     const paths = ['$.a[1].b', '$..b', '$.c.new', '$.a[*]', '$'];
     let k = 0;

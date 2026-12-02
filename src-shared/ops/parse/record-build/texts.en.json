@@ -4,7 +4,7 @@
   "ports": {
     "slot": {
       "label": "Slot",
-      "tooltip": "A wired value for a row: its value, its name, or a slot in its text"
+      "tooltip": "A wired key or value for a row"
     },
     "out": {
       "label": "Tree",
@@ -18,26 +18,29 @@
     }
   },
   "errors": {
-    "treeTemplate": "The tree's rows can't be read ({{reason}}): lay the tree out again",
+    "treeTemplate": "{{row}}: the tree's rows can't be read ({{reason}}).",
     "treeTemplateSize": "The tree's rows are more than {{limit}} of text: lay out fewer rows or shorter texts",
-    "treeVersion": "The tree was laid out by a newer BitsMixer (rows version {{version}}); this one reads version 1",
+    "treeVersion": "The template uses rows version {{version}}. This Tree reads version 1.",
     "treeRows": "The tree has more than {{limit}} rows",
-    "treeDepth": "Row {{row}}: the rows nest more than {{limit}} deep",
-    "treeNameTwice": "Row {{row}}: the name {{name}} is there twice in one object (rows {{rows}})",
-    "treeNameType": "Row {{row}}: a name is text; its wire gives {{type}}",
-    "treeNameMissing": "Row {{index}} of {{container}}: its name's input gives no value. Wire a name or choose Leave out to skip this member.",
-    "treeSlotType": "Row {{row}}: the slot {{slot}} takes text, a number, a bool or bytes; its wire gives {{type}}",
-    "treeMissing": "Row {{row}}: its input gives no value (its source failed, or nothing is wired); choose null or leave out on the row to go on without it",
-    "treeNumber": "Row {{row}}: {{text}} isn't a JSON number",
-    "slotUnclosed": "Row {{row}}: the slot opened at character {{position}} isn't closed: a slot is a dollar sign, an opening brace, a name and a closing brace. For a dollar sign and an opening brace as they are, write two dollar signs",
-    "slotName": "Row {{row}}: the slot at character {{position}} needs a name of letters, digits and underscores, not starting with a digit",
-    "listLengths": "Rows {{a}} and {{b}}: one item per list item pairs lists of one length; these have {{aCount}} and {{bCount}} items",
-    "treeNotUtf8": "Row {{row}}: the bytes aren't valid UTF-8 text: write them as Base64 or Hex",
-    "treeNonFinite": "Row {{row}}: the number is an infinity or NaN, which JSON has no number for",
-    "nonFinite": "Row {{row}}: the wired tree's value at {{path}} is a number JSON can't hold ({{text}})",
-    "complexKey": "Row {{row}}: the wired tree's name at {{path}} is a mapping or a sequence (YAML), which a JSON name can't be",
-    "notRecord": "Row {{row}}: the wired value isn't a tree",
-    "tooDeep": "The tree would nest more than {{limit}} levels",
-    "tooManyValues": "The tree would hold more than {{limit}} values"
+    "treeDepth": "{{row}}: the rows nest more than {{limit}} deep",
+    "treeNameTwice": "{{row}}: the name {{name}} is there twice in one object (rows {{rows}})",
+    "treeNameType": "{{row}}: a key takes text or UTF-8 bytes. Its wire gives {{type}}.",
+    "treeNameUtf8": "{{row}}: a key needs valid UTF-8 bytes.",
+    "treeNameMissing": "{{row}}: its key's input gives no value. Wire a key or choose Leave out to skip this member.",
+    "treeSlotType": "{{row}}: the slot {{slot}} takes text, a number, a bool or bytes; its wire gives {{type}}",
+    "treeMissing": "{{row}}: its input gives no value (its source failed, or nothing is wired); choose null or leave out on the row to go on without it",
+    "treeNumber": "{{row}}: {{text}} isn't a JSON number",
+    "slotUnclosed": "{{row}}: the slot opened at character {{position}} needs a closing brace. Start with two dollar signs to write the opening sequence literally.",
+    "listLengths": "{{a}} and {{b}}: one item per list item pairs lists of one length; these have {{aCount}} and {{bCount}} items",
+    "treeNotUtf8": "{{row}}: the bytes aren't valid UTF-8 text: write them as Base64 or Hex",
+    "treeNonFinite": "{{row}}: the number is an infinity or NaN, which JSON has no number for",
+    "nonFinite": "{{row}}: the wired tree's value at {{path}} is a number JSON can't hold ({{text}})",
+    "complexKey": "{{row}}: the wired tree's name at {{path}} is a mapping or a sequence (YAML), which a JSON name can't be",
+    "notRecord": "{{row}}: the wired value isn't a tree",
+    "tooDeep": "{{row}}: the tree would nest more than {{limit}} levels",
+    "tooManyValues": "{{row}}: the tree would hold more than {{limit}} values",
+    "treeSlotWord": "{{row}}: only {{keyWord}} and {{valueWord}} can go in a row's text. Use a Template node to combine more inputs.",
+    "treeSlotUnwired": "{{row}}: wire the value before using {{valueWord}}.",
+    "treeSlotKey": "{{row}}: {{keyWord}} needs a typed or wired key. A typed key cannot refer to itself."
   }
 }

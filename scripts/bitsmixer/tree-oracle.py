@@ -285,12 +285,6 @@ def member_step(name):
     return "." + name if ident(name) else normalized_name(name)
 
 
-def child_step(row, index, in_object):
-    if not in_object:
-        return f"[{index}]"
-    return member_step(row["name"]) if "name" in row else f"[#{index + 1}]"
-
-
 def text_slots(text):
     """`${name}` and `$${`: the pieces (str, or (name,)) and the names in order of first use"""
     pieces, names, lit, i = [], [], "", 0
@@ -300,7 +294,8 @@ def text_slots(text):
             i += 3
         elif text.startswith("${", i):
             close = text.find("}", i + 2)
-            assert close >= 0
+            if close < 0:
+                raise Refused("slotUnclosed", position=i + 1)
             name = text[i + 2 : close]
             if lit:
                 pieces.append(lit)
@@ -317,158 +312,134 @@ def text_slots(text):
     return pieces, names
 
 
-def row_paths(row, path, in_object, index, parent_per_item):
-    """The rows' paths: a member by its name, an array's row by its place, `[*]` a per-item
-    template, a member whose name is wired by its place"""
-    if parent_per_item:
-        p = path + "[*]"
-    elif in_object and "name" in row:
-        p = path + member_step(row["name"])
-    else:
-        p = path + "[" + str(index) + "]"
-    return p
-
-
 def build(tpl, slots):
-    """The expected tree, or Refused"""
+    """Build the expected raw-preserving JSON from the checked cells."""
     elems = {}
 
     def at(k):
-        s = slots.get(k, ("absent",))
-        if s[0] in ("absent", "failed"):
+        source = slots.get(k, ("absent",))
+        if source[0] in ("absent", "failed"):
             return None
-        if s[0] == "list" and k in elems:
-            return (s[1], s[2][elems[k]])
-        return s
+        if source[0] == "list" and k in elems:
+            return (source[1], source[2][elems[k]])
+        return source
 
-    def missing(row, path):
-        rule = row.get("missing", "fail")
-        if rule == "fail":
-            raise Refused("treeMissing", row=path)
-        return rule
-
-    def pair_slots(row, out):
+    def paired_refs(row):
         for key in ("nameSlot", "slot"):
             if key in row:
-                out.append((row[key], row))
-        for k in row.get("slots", {}).values():
-            out.append((k, row))
-        for c in row.get("children", []):
-            if c.get("perItem"):
-                if "nameSlot" in c:
-                    out.append((c["nameSlot"], c))
-            else:
-                pair_slots(c, out)
+                yield row[key], row
+        if "slot" not in row:
+            for child in row.get("children", []):
+                if not child.get("perItem"):
+                    yield from paired_refs(child)
+                else:
+                    for key in ("nameSlot", "slot"):
+                        if key in child:
+                            yield child[key], child
 
-    def value(row, path):
-        # A value's refusal names its row
+    def fill(cell, key, source, rule):
+        pieces, words = cell
+        values = {"key": key}
+        if "value" in words:
+            if source is not None and source[0] in ("list", "record"):
+                raise Refused("treeSlotType", type=type_word(source), slot="value")
+            values["value"] = "null" if source is None else slot_scalar_text(source, rule)
+        return "".join(piece if isinstance(piece, str) else values[piece[0]] for piece in pieces)
+
+    def visit(row, in_object=False, names=None):
+        where = row["_where"]
+        rule = row.get("bytes", "base64")
         try:
-            return value_of(row, path)
+            key_source = at(row.get("nameSlot"))
+            if "nameSlot" in row:
+                if key_source is None:
+                    if row.get("nameMissing") == "omit":
+                        return None
+                    raise Refused("treeNameMissing")
+                if key_source[0] not in ("text", "bytes"):
+                    raise Refused("treeNameType", type=type_word(key_source))
+            source = at(row.get("slot"))
+            missing = "slot" in row and source is None
+            if missing:
+                if row.get("missing") == "omit":
+                    return None
+                if row.get("missing") != "null":
+                    raise Refused("treeMissing")
+
+            key = None
+            if in_object:
+                raw_key = ""
+                if key_source is not None:
+                    try:
+                        raw_key = slot_scalar_text(key_source, "text")
+                    except Refused as e:
+                        if e.name == "treeNotUtf8":
+                            raise Refused("treeNameUtf8") from e
+                        raise
+                key = fill(row["_key"], raw_key, source, rule)
+                if key in names:
+                    raise Refused("treeNameTwice", name=key, rows=names[key] + ", " + where["row"])
+                names[key] = where["row"]
+
+            kind = row["kind"]
+            if missing:
+                value = Scalar("null")
+            elif "slot" in row and row.get("value", "${value}") == "${value}":
+                value = slot_json(source, rule)
+            elif "slot" in row or kind == "text":
+                value = Scalar(quoted(fill(row["_value"], key, source, rule)))
+            elif kind in ("object", "array"):
+                value = container(row)
+            elif kind == "number":
+                value = Scalar(row["value"])
+            elif kind == "bool":
+                value = Scalar("true" if row["value"] else "false")
+            else:
+                value = Scalar("null")
+            return key, value
         except Refused as e:
-            if e.name in ("treeNonFinite", "treeNotUtf8") and "row" not in e.values:
-                e.values = {"row": path, **e.values}
+            if "row" not in e.values and e.name != "listLengths":
+                e.values = {**where, **e.values}
             raise
 
-    def value_of(row, path):
-        kind = row["kind"]
-        rule = row.get("bytes", "base64")
-        if kind in ("object", "array"):
-            obj = kind == "object"
-            node = Obj() if obj else Arr()
-            names = {}
-            kids = row.get("children", [])
-            if row.get("perItem"):
-                refs = []
-                for c in kids:
-                    pair_slots(c, refs)
-                count, first, paired = None, None, []
-                for k, r in refs:
-                    s = slots.get(k, ("absent",))
-                    if s[0] != "list" or k in elems:
-                        continue
-                    if count is None:
-                        count, first = len(s[2]), r
-                    elif len(s[2]) != count:
-                        raise Refused(
-                            "listLengths", a=first["_path"], aCount=count, b=r["_path"], bCount=len(s[2])
-                        )
-                    if k not in paired:
-                        paired.append(k)
-                for item in range(1 if count is None else count):
-                    for k in paired:
-                        elems[k] = item
-                    got = place(kids[0], path + "[*]", False, names)
-                    if got is not None:
-                        node.items.append(got[1])
-                for k in paired:
-                    elems.pop(k, None)
-                return node
-            for i, c in enumerate(kids):
-                cp = path + child_step(c, i, obj)
-                got = place(c, cp, obj, names, path, i + 1)
-                if got is None:
+    def container(row):
+        children = row.get("children", [])
+        if row.get("perItem"):
+            paired, count, first = [], None, None
+            for index, owner in paired_refs(children[0]):
+                source = slots.get(index, ("absent",))
+                if source[0] != "list" or index in elems:
                     continue
-                if obj:
-                    node.pairs.append([quoted(got[0]), got[0], got[1]])
-                else:
-                    node.items.append(got[1])
-            return node
-        if kind == "text":
-            pieces, used = text_slots(row["value"])
-            if not used:
-                return Scalar(quoted("".join(pieces)))
-            vals = {}
-            for name in used:
-                s = at(row["slots"][name])
-                if s[0] in ("record", "list"):
-                    raise Refused("treeSlotType", row=path, type=type_word(s), slot=name)
-                vals[name] = slot_scalar_text(s, rule)
-            return Scalar(quoted("".join(p if isinstance(p, str) else vals[p[0]] for p in pieces)))
-        if kind == "number":
-            return Scalar(row["value"])
-        if kind == "bool":
-            return Scalar("true" if row["value"] else "false")
-        if kind == "null":
-            return Scalar("null")
-        if kind == "input":
-            s = at(row["slot"])
-            return slot_json(s, rule)
-        raise AssertionError(kind)
+                length = len(source[2])
+                if count is None:
+                    count, first = length, owner["_where"]
+                elif count != length:
+                    second = owner["_where"]
+                    raise Refused("listLengths", a=first["row"], aRef=first["rowRef"], aCount=count,
+                                  b=second["row"], bRef=second["rowRef"], bCount=length)
+                if index not in paired:
+                    paired.append(index)
+            out = Arr()
+            for item in range(1 if count is None else count):
+                elems.update(dict.fromkeys(paired, item))
+                result = visit(children[0])
+                if result is not None:
+                    out.items.append(result[1])
+            for index in paired:
+                elems.pop(index, None)
+            return out
+        is_object = row["kind"] == "object"
+        names = {}
+        values = [pair for child in children if (pair := visit(child, is_object, names)) is not None]
+        if is_object:
+            out = Obj()
+            out.pairs = [[quoted(key), key, value] for key, value in values]
+        else:
+            out = Arr()
+            out.items = [value for _, value in values]
+        return out
 
-    def place(row, path, in_object, names, parent=None, index=None):
-        name = None
-        if in_object:
-            if "name" in row:
-                name = row["name"]
-            else:
-                s = at(row["nameSlot"])
-                if s is None:
-                    if row.get("nameMissing", row.get("missing")) == "omit":
-                        return None
-                    container = "the root" if parent == "$" else "the object at " + parent
-                    raise Refused("treeNameMissing", row=path, index=index, container=container)
-                if s[0] not in ("text", "bytes"):
-                    raise Refused("treeNameType", row=path, type=type_word(s))
-                try:
-                    name = slot_scalar_text(s, "text")
-                except Refused as e:
-                    e.values = {"row": path, **e.values}
-                    raise
-        null = False
-        absent = (row["kind"] == "input" and at(row["slot"]) is None) or (
-            row["kind"] == "text" and any(at(k) is None for k in row.get("slots", {}).values())
-        )
-        if absent:
-            if missing(row, path) == "omit":
-                return None
-            null = True
-        if in_object:
-            if name in names:
-                raise Refused("treeNameTwice", row=path, name=name, rows=names[name] + ", " + path)
-            names[name] = path
-        return name, Scalar("null") if null else value(row, path)
-
-    return value(tpl["root"], "$")
+    return visit(tpl["outline"])[1]
 
 
 # ---- JSONPath, the subset the cases use ------------------------------------------------------------
@@ -736,11 +707,11 @@ def num(value, **kw):
 
 
 def inp(slot, **kw):
-    return {"kind": "input", "slot": slot, **kw}
+    return {"kind": "text", "slot": slot, **kw}
 
 
 def tree(root):
-    return {"treeVersion": 1, "root": root}
+    return {"treeVersion": 1, "outline": root}
 
 
 ASCII_ALL = "".join(chr(c) for c in range(0x20)) + '"\\/ \x7f'
@@ -811,23 +782,36 @@ def build_cases():
         ("a missing value as null", tree(obj(inp(0, name="v", missing="null"), text("x", name="w"))), {}),
         ("a missing value left out", tree(obj(text("x", name="w"), inp(0, name="v", missing="omit"))), {}),
         ("a missing array item left out", tree(arr(num("1"), inp(0, missing="omit"), num("3"))), {}),
-        ("a missing name left out", tree(obj({"kind": "null", "nameSlot": 0, "missing": "omit"}, num("1", name="k"))), {}),
+        ("a missing name left out", tree(obj({"kind": "null", "nameSlot": 0, "nameMissing": "omit"}, num("1", name="k"))), {}),
         ("a missing name fails", tree(obj({"kind": "null", "nameSlot": 0})), {}),
-        ("text with slots", tree(obj(text("user-${n} (${who})", name="t", slots={"n": 0, "who": 1}))),
-         {0: ("number", 42), 1: ("text", "Ann")}),
-        ("text with slots: a slot twice, $${ for a literal", tree(obj(text("$${x} ${a}${a} $$ $ {}", name="t", slots={"a": 0}))),
-         {0: ("text", "A")}),
-        ("text with slots: a quote and a line break in a value", tree(obj(text('say: ${q}', name="t", slots={"q": 0}))),
+        ("both words in a value with a typed key", tree(obj(inp(
+            0, name="t", value="user-${value} (${key})"))), {0: ("number", 42)}),
+        ("both words in both cells", tree(obj(inp(
+            1, nameSlot=0, name="user-${key}-${value}", value="${key}=${value}"))),
+         {0: ("text", "Ann"), 1: ("number", 7)}),
+        ("a key word alone in a value uses the key text", tree(obj(text("${key}", name="t"))), {}),
+        ("a literal escape and a repeated value word", tree(obj(inp(
+            0, name="t", value="$${value} ${value}${value} $$ $ {}"))), {0: ("text", "A")}),
+        ("a quote and a line break in a value", tree(obj(inp(0, name="t", value='say: ${value}'))),
          {0: ("text", 'he said "no"\nthen left')}),
-        ("text with slots: bytes by the rule, a bool, a float", tree(obj(
-            text("${b}|${c}|${f}", name="t", slots={"b": 0, "c": 1, "f": 2}, bytes="hex"))),
+        ("text around a bool, float, or hex bytes", tree(obj(
+            inp(0, name="bytes", value="bytes=${value}", bytes="hex"),
+            inp(1, name="bool", value="bool=${value}"),
+            inp(2, name="float", value="float=${value}"))),
          {0: ("bytes", b"\xde\xad"), 1: ("bool", False), 2: ("number", 0.25)}),
-        ("text with slots: a record is refused", tree(obj(text("x${r}", name="t", slots={"r": 0}))), {0: J("[1]")}),
-        ("text with slots: a list is refused", tree(obj(text("x${r}", name="t", slots={"r": 0}))), {0: ("list", "text", ["a"])}),
-        ("text with slots: missing as null", tree(obj(text("x${r}", name="t", slots={"r": 0}, missing="null"))), {}),
-        ("text with slots: missing left out", tree(obj(text("x${r}", name="t", slots={"r": 0}, missing="omit"))), {}),
-        ("text with slots: unclosed refused", tree(obj(text("ab ${x", name="t"))), {}),
-        ("text with slots: a bad name refused", tree(obj(text("é ${1x}", name="t", slots={}))), {}),
+        ("a record is refused within value text", tree(obj(inp(0, name="t", value="x${value}"))), {0: J("[1]")}),
+        ("a list is refused within value text", tree(obj(inp(0, name="t", value="x${value}"))), {0: ("list", "text", ["a"])}),
+        ("a record is refused within key text", tree(obj(inp(0, name="x${value}"))), {0: J("[1]")}),
+        ("missing value text as null", tree(obj(inp(0, name="t", value="x${value}", missing="null"))), {}),
+        ("a null value word used in a key is text", tree(obj(inp(0, name="t-${value}", missing="null"))), {}),
+        ("missing value text left out", tree(obj(inp(0, name="t", value="x${value}", missing="omit"))), {}),
+        ("an unclosed word is refused", tree(obj(text("ab ${value", name="t"))), {}),
+        ("a free name is refused", tree(obj(text("é ${n}", name="t"))), {}),
+        ("a malformed word is refused", tree(obj(text("é ${1x}", name="t"))), {}),
+        ("a missing value wire is refused", tree(obj(text("${value}", name="t"))), {}),
+        ("a typed key cannot refer to itself", tree(obj(text("x", name="${key}"))), {}),
+        ("an array item cannot refer to its key", tree(arr(text("${key}"))), {}),
+        ("an escaped word in a key is literal", tree(obj(text("$${value}", name="$${key}"))), {}),
         ("one item per list item: equal lengths", tree(obj(arr(obj(inp(0, name="name"), inp(1, name="id")), name="users", perItem=True))),
          {0: ("list", "text", ["ann", "bob", "cy"]), 1: ("list", "number", [1, 2, 3])}),
         ("one item per list item: a single value applied to all", tree(obj(arr(obj(inp(0, name="name"), inp(1, name="org")), name="users", perItem=True))),
@@ -835,7 +819,7 @@ def build_cases():
         ("one item per list item: unequal lengths refused", tree(obj(arr(obj(inp(0, name="name"), obj(inp(1, name="id"), name="x")), name="users", perItem=True))),
          {0: ("list", "text", ["ann", "bob"]), 1: ("list", "number", [1, 2, 3])}),
         ("one item per list item: names and text slots from the lists", tree(obj(arr(obj(
-            {"kind": "text", "value": "id-${i}", "nameSlot": 0, "slots": {"i": 1}}), name="m", perItem=True))),
+            {"kind": "text", "value": "id-${value}", "nameSlot": 0, "slot": 1}), name="m", perItem=True))),
          {0: ("list", "text", ["a", "b"]), 1: ("list", "number", [10, 20])}),
         ("one item per list item: no list gives one item", tree(arr(obj(inp(0, name="v")), perItem=True)), {0: ("text", "only")}),
         ("one item per list item: an empty list gives none", tree(obj(arr(inp(0), name="l", perItem=True))), {0: ("list", "text", [])}),
@@ -859,7 +843,8 @@ def build_cases():
         ("$${ is read leftmost first: $${a}, $$${a}, $$$${a}",
          tree(obj(text("$${a} $$${a} $$$${a}", name="t"))), {}),
         ("a float slot that is infinite is refused", tree(obj(inp(0, name="f"))), {0: ("number", float("inf"))}),
-        ("a newer rows version is refused", {"treeVersion": 2, "root": obj()}, {}),
+        ("an unknown rows version is refused", {"treeVersion": 2, "outline": obj()}, {}),
+        ("an earlier template shape is refused", {"treeVersion": 1, "root": obj()}, {}),
         ("rows that aren't JSON are refused", "{not json", {}),
         ("a slot index past 255 is refused", tree(obj(inp(256, name="x"))), {}),
     ]
@@ -873,9 +858,9 @@ def build_cases():
     cases.append(("256 rows", tree(arr(*[num(str(i)) for i in range(255)])), {}))
     cases.append(("257 rows are refused", tree(arr(*[num(str(i)) for i in range(256)])), {}))
     # 256 slots, every index
-    cases.append(("256 slots, every index", tree(arr(*[
-        text("${a}-${b}", slots={"a": 2 * i, "b": 2 * i + 1}) for i in range(128)])),
-        {i: ("number", i) for i in range(256)}))
+    cases.append(("256 slots, every index", tree(obj(*[
+        inp(2 * i + 1, nameSlot=2 * i, value="${key}=${value}") for i in range(128)])),
+        {i: ("number", i) if i % 2 else ("text", str(i)) for i in range(256)}))
     cases.extend([
         ("a missing name is independent of a missing value",
          tree(obj(inp(1, nameSlot=0, nameMissing="fail", missing="omit"))), {}),
@@ -892,73 +877,86 @@ def build_cases():
 
 
 def expected_build(tpl, slots):
+    root = {"row": "the root", "rowRef": "1"}
     if isinstance(tpl, str):
-        raise Refused("treeTemplate")
+        raise Refused("treeTemplate", **root)
     if tpl["treeVersion"] != 1:
         raise Refused("treeVersion", version=tpl["treeVersion"])
-    # The checks the engine makes as it reads the rows, before anything is written
-    rows = [0]
+    if "outline" not in tpl:
+        raise Refused("treeTemplate", **root)
+    rows = 0
 
-    def walk(row, path, depth, in_object, index, per_item):
-        row["_path"] = path
-        rows[0] += 1
-        if rows[0] > 256:
-            raise Refused("treeRows", limit=256)
+    def cell(text, row, own_key, where, has_key):
+        try:
+            pieces, words = text_slots(text)
+        except Refused as e:
+            raise Refused(e.name, **where, **e.values) from e
+        for word in words:
+            if word not in ("key", "value"):
+                raise Refused("treeSlotWord", **where, keyWord="${key}", valueWord="${value}")
+            if word == "value" and "slot" not in row:
+                raise Refused("treeSlotUnwired", **where, valueWord="${value}")
+            if word == "key" and (not has_key or (own_key and "nameSlot" not in row)):
+                raise Refused("treeSlotKey", **where, keyWord="${key}")
+        return pieces, words
+
+    def walk(row, path, location, depth, in_object):
+        nonlocal rows
+        rows += 1
+        where = row["_where"] = {"row": location, "rowRef": str(rows)}
         if depth > 64:
-            raise Refused("treeDepth", row=path, limit=64)
+            raise Refused("treeDepth", **where, limit=64)
         for key in ("slot", "nameSlot"):
             if key in row and not (0 <= row[key] < 256):
-                raise Refused("treeTemplate")
+                raise Refused("treeTemplate", **where)
         if "nameMissing" in row and ("nameSlot" not in row or row["nameMissing"] not in ("fail", "omit")):
-            raise Refused("treeTemplate")
-        if row["kind"] == "text":
-            v = row["value"]
-            i = 0
-            while i < len(v):
-                if v.startswith("$${", i):
-                    i += 3
-                    continue
-                if v.startswith("${", i):
-                    close = v.find("}", i + 2)
-                    pos = len(v[:i]) + 1
-                    if close < 0:
-                        raise Refused("slotUnclosed", row=path, position=pos)
-                    if not ident(v[i + 2 : close]) or not v[i + 2].isascii() or v[i + 2].isdigit():
-                        raise Refused("slotName", row=path, position=pos)
-                    i = close + 1
-                    continue
-                i += 1
-        if row["kind"] == "number":
+            raise Refused("treeTemplate", **where)
+        if in_object:
+            row["_key"] = cell(row.get("name", "${key}"), row, True, where, True)
+        if row["kind"] == "text" or "slot" in row:
+            row["_value"] = cell(row.get("value", "${value}"), row, False, where, in_object)
+        if row["kind"] == "number" and "slot" not in row:
             try:
                 ok = isinstance(json.loads(row["value"]), (int, float)) and not row["value"].startswith("+")
             except ValueError:
                 ok = False
             if not ok:
-                raise Refused("treeNumber", row=path, text=row["value"])
-            # A typed number past binary64's range is refused, as a wired infinity is
+                raise Refused("treeNumber", **where, text=row["value"][:40])
             if math.isinf(float(row["value"])):
-                raise Refused("treeNonFinite", row=path)
+                raise Refused("treeNonFinite", **where)
         obj_ = row["kind"] == "object"
         typed = {}
-        for i, c in enumerate(row.get("children", [])):
-            cp = path + ("[*]" if row.get("perItem") else child_step(c, i, obj_))
-            walk(c, cp, depth + 1, obj_, i, row.get("perItem"))
-            # Typed names twice in one object: refused as the rows are read, whatever the rows'
-            # missing rules
-            if obj_ and "name" in c:
-                if c["name"] in typed:
-                    raise Refused("treeNameTwice", row=cp, name=c["name"], rows=typed[c["name"]] + ", " + cp)
-                typed[c["name"]] = cp
+        for i, child in enumerate(row.get("children", [])):
+            cp = ""
+            if path:
+                if row.get("perItem"):
+                    cp = path + "[*]"
+                elif not obj_:
+                    cp = path + f"[{i}]"
+                elif "nameSlot" not in child:
+                    try:
+                        pieces, words = text_slots(child["name"])
+                        if not words:
+                            cp = path + member_step("".join(pieces))
+                    except Refused:
+                        pass
+            owner = "the root" if path == "$" else chr(96) + path[2 if path.startswith("$.") else 1:] + chr(96) if path else location
+            label = cp or f"row {i + 1} of {owner}"
+            walk(child, cp, label, depth + 1, obj_)
+            if obj_ and "nameSlot" not in child and not child["_key"][1]:
+                key = "".join(child["_key"][0])
+                if key in typed:
+                    raise Refused("treeNameTwice", **child["_where"], name=key, rows=typed[key] + ", " + label)
+                typed[key] = label
 
-    tpl = json.loads(json.dumps(tpl))  # the case's rows stay as they are
+    tpl = json.loads(json.dumps(tpl))
 
-    # The rows are counted as the text is read, before any row is looked at
     def count(row):
-        return 1 + sum(count(c) for c in row.get("children", []))
+        return 1 + sum(count(child) for child in row.get("children", []))
 
-    if count(tpl["root"]) > 256:
+    if count(tpl["outline"]) > 256:
         raise Refused("treeRows", limit=256)
-    walk(tpl["root"], "$", 1, False, 0, False)
+    walk(tpl["outline"], "$", "the root", 1, False)
     return build(tpl, slots)
 
 
@@ -1387,7 +1385,7 @@ def readers_graph():
         text("Ann", name="name"), inp(0, name="id"), inp(1, name="key", bytes="hex"),
         arr(obj(inp(2, name="tag"), inp(3, name="n")), name="items", perItem=True),
         obj(inp(4, name="src"), name="nested"),
-        text("user-${id}", name="label", slots={"id": 0})))
+        inp(0, name="label", value="user-${value}")))
     # TOML holds 64-bit integers: the other cases have the wider ones
     slots = {0: ("number", 1234567890123456789), 1: ("bytes", b"\x01\xab"),
              2: ("list", "text", ["a", "b\"c"]), 3: ("list", "number", [1, 2]),
@@ -1468,7 +1466,7 @@ def vectors():
             continue
         cases.append({"name": name, "params": {"template": json.dumps(tpl, ensure_ascii=False)},
                       "in": {}, "out": {"out": {"json": loaded}}})
-    out["record-build"] = {"source": "made (task 180): the Tree node's rows with no slot, every expected tree by scripts/bitsmixer/tree-oracle.py's own reading of the rows; the slots' cases are graph scenarios (graphs/tree-build.json), whose inputs are typed", "made": True, "cases": cases}
+    out["record-build"] = {"source": "made: the Tree node's rows with no slot, every expected tree by scripts/bitsmixer/tree-oracle.py's own reading of the rows; the slots' cases are graph scenarios (graphs/tree-build.json), whose inputs are typed", "made": True, "cases": cases}
 
     sets, deletes, merges = edit_cases()
     cases = []

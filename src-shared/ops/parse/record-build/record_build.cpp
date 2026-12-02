@@ -4,14 +4,10 @@
 // - The record is a JSON record (format 1) over the tree's own canonical JSON text, minified:
 //   this op writes the text, and Parse JSON's tokenizer makes the items over it (record/edit.h's
 //   TextRecord), so every reader of records reads it unchanged and there is one layout writer.
-// - The rows come as the `template` parameter (canonical JSON, `treeVersion` 1): each row's kind
-//   (object, array, text, number, bool, null, input), its name or the slot that gives it, its
-//   literal or the slot that gives its value, the slots of a text with slots, the bytes rule, the
-//   missing value and name rules, and an array's *one item per list item*.
-// - A slot is the variadic input `slot` (slot1 .. slot256), absent when nothing is wired or its
-//   source failed (absentWhenFailed), so the missing rule can act.
-// - Errors name the row by its path (`$.users[*].name`): a member by its name, an array's row by
-//   its place, a per-item array's template as `[*]`, and a wired member by its place as `[#1]`.
+// - The template gives each cell a literal or a slot index with optional text.
+//   Slot references in that text are local to the row: key and value.
+// - Slot inputs are optional, so a failed source can be handled by the cell's missing rule.
+// - A row's readable location and its preorder index travel together in errors.
 // - A run in steps: the rows a row at a time, a long wired value 64 KiB at a time, then the
 //   items, so a slice stays short whatever the tree holds.
 #include "bm_ops_gen.h"
@@ -56,30 +52,45 @@ constexpr uint64_t kNone = UINT64_MAX;
 // once into a value of its own and shared wherever it goes
 constexpr uint64_t kSmall = 4096;
 
-enum class RowKind : uint8_t { Object, Array, Text, Number, Bool, Null, Input };
+enum class RowKind : uint8_t { Object, Array, Text, Number, Bool, Null };
 enum class Missing : uint8_t { Fail, Null, Omit };
 
 struct Row {
     RowKind kind = RowKind::Object;
     std::string path;
+    std::string location;
+    std::string ref;
     bool named = false;
     std::string name;
     int nameSlot = -1;
     std::string literal; // a number's text; a text without slots
     bool boolValue = false;
-    bool hasSlots = false;
-    record::TextSlots slots;
-    std::vector<int> slotIndex; // per slots.names
-    int slot = -1;              // an input row's
+    record::TextSlots nameText;
+    record::TextSlots valueText;
+    bool passValue = false;
+    bool nameUsesValue = false;
+    int slot = -1;
     tree::BytesRule bytes = tree::BytesRule::Base64;
     Missing missing = Missing::Fail;
-    std::optional<Missing> nameMissing;
+    Missing nameMissing = Missing::Fail;
     bool perItem = false;
     std::vector<Row> children;
 };
 
-[[noreturn]] void bad(const std::string& reason) {
-    throw InputError(spec::errors::treeTemplate, {{"reason", reason}});
+std::vector<ErrorValue> rowValues(const Row& r) {
+    return {{"row", r.location}, {"rowRef", r.ref}};
+}
+
+std::vector<ErrorValue> rowValues(const Row& r, std::initializer_list<ErrorValue> extra) {
+    auto values = rowValues(r);
+    values.insert(values.end(), extra);
+    return values;
+}
+
+[[noreturn]] void bad(const std::string& reason, const Row* row = nullptr) {
+    if (row) throw InputError(spec::errors::treeTemplate, rowValues(*row, {{"reason", reason}}));
+    throw InputError(spec::errors::treeTemplate,
+                     {{"row", "the root"}, {"rowRef", "1"}, {"reason", reason}});
 }
 
 // A typed number that reads as an infinity in binary64 (1e999, a 400-digit integer): JSON's
@@ -164,63 +175,93 @@ public:
         if (!version || !version->isNumber()) bad("no treeVersion");
         if (version->text != "1")
             throw InputError(spec::errors::treeVersion, {{"version", version->text}});
-        const record::JsonValue* r = v.find("root");
-        if (!r) bad("no root");
+        const record::JsonValue* r = v.find("outline");
+        if (!r) bad("the template needs an outline");
         for (const auto& [k, _] : v.members) {
-            if (k != "treeVersion" && k != "root") bad("an unknown field " + k);
+            if (k != "treeVersion" && k != "outline") bad("an unknown field " + k);
         }
-        root = row(*r, "$", 1, false);
+        root = row(*r, "$", "the root", 1, false);
         if (root.kind != RowKind::Object && root.kind != RowKind::Array)
             bad("the root is an object or an array");
         if (root.named || root.nameSlot >= 0) bad("the root has no name");
     }
 
 private:
-    static int slotOf(const record::JsonValue& v, const std::string& what) {
+    static int slotOf(const record::JsonValue& v, const std::string& what, const Row& row) {
         if (!v.isNumber() || v.text.empty() || v.text.size() > 3 ||
             v.text.find_first_not_of("0123456789") != std::string::npos)
-            bad(what + " is a slot's index, 0 to 255");
+            bad(what + " is a slot's index, 0 to 255", &row);
         int k = std::stoi(v.text);
-        if (k < 0 || k >= static_cast<int>(kMaxSlots)) bad(what + " is a slot's index, 0 to 255");
+        if (k >= static_cast<int>(kMaxSlots)) bad(what + " is a slot's index, 0 to 255", &row);
         return k;
     }
 
-    Row row(const record::JsonValue& v, std::string path, uint32_t depth, bool inObject) {
-        if (++rows > kMaxRows)
+    static record::TextSlots cell(const std::string& text, const Row& row, bool key) {
+        constexpr const char* keyWord = "${key}";
+        constexpr const char* valueWord = "${value}";
+        const auto badWord = [&] {
+            throw InputError(spec::errors::treeSlotWord,
+                             rowValues(row, {{"keyWord", keyWord}, {"valueWord", valueWord}}));
+        };
+        record::TextSlots parsed;
+        try {
+            parsed = record::parseTextSlots(text);
+        } catch (const record::SlotError& e) {
+            if (e.name != "slotUnclosed") badWord();
+            throw InputError(
+                spec::errors::slotUnclosed,
+                rowValues(row,
+                          {{"position", std::to_string(jsonpath::charPosition(text, e.offset))}}));
+        }
+        for (const auto& word : parsed.names) {
+            if (word != "key" && word != "value") badWord();
+            if (word == "value" && row.slot < 0)
+                throw InputError(spec::errors::treeSlotUnwired,
+                                 rowValues(row, {{"valueWord", valueWord}}));
+            if (word == "key" &&
+                ((key && row.nameSlot < 0) || (!key && !row.named && row.nameSlot < 0)))
+                throw InputError(spec::errors::treeSlotKey, rowValues(row, {{"keyWord", keyWord}}));
+        }
+        return parsed;
+    }
+
+    Row row(const record::JsonValue& v, std::string path, std::string location, uint32_t depth,
+            bool inObject) {
+        Row out;
+        out.path = std::move(path);
+        out.location = std::move(location);
+        out.ref = std::to_string(++rows);
+        const auto invalid = [&](const std::string& reason) { bad(reason, &out); };
+        if (rows > kMaxRows)
             throw LimitError(spec::errors::treeRows, {{"limit", std::to_string(kMaxRows)}});
         if (depth > kMaxRowDepth)
             throw LimitError(spec::errors::treeDepth,
-                             {{"row", path}, {"limit", std::to_string(kMaxRowDepth)}});
-        if (!v.isObject()) bad("a row isn't an object");
-        Row out;
-        out.path = std::move(path);
+                             rowValues(out, {{"limit", std::to_string(kMaxRowDepth)}}));
+        if (!v.isObject()) invalid("a row isn't an object");
         const record::JsonValue* kind = v.find("kind");
-        if (!kind || !kind->isString()) bad("a row has no kind");
+        if (!kind || !kind->isString()) invalid("a row has no kind");
         static const std::map<std::string, RowKind> kinds = {
             {"object", RowKind::Object}, {"array", RowKind::Array}, {"text", RowKind::Text},
-            {"number", RowKind::Number}, {"bool", RowKind::Bool},   {"null", RowKind::Null},
-            {"input", RowKind::Input}};
+            {"number", RowKind::Number}, {"bool", RowKind::Bool},   {"null", RowKind::Null}};
         auto kd = kinds.find(kind->text);
-        if (kd == kinds.end()) bad("an unknown kind " + kind->text);
+        if (kd == kinds.end()) invalid("an unknown kind " + kind->text);
         out.kind = kd->second;
         const record::JsonValue* children = nullptr;
         const record::JsonValue* value = nullptr;
-        const record::JsonValue* slots = nullptr;
+        bool hasNameMissing = false;
         for (const auto& [k, f] : v.members) {
             if (k == "kind") {
             } else if (k == "name") {
-                if (!f.isString()) bad("a name is a string");
+                if (!f.isString()) invalid("a name is a string");
                 out.named = true;
                 out.name = f.text;
             } else if (k == "nameSlot") {
-                out.nameSlot = slotOf(f, "nameSlot");
+                out.nameSlot = slotOf(f, "nameSlot", out);
                 used[static_cast<size_t>(out.nameSlot)] = true;
             } else if (k == "value") {
                 value = &f;
-            } else if (k == "slots") {
-                slots = &f;
             } else if (k == "slot") {
-                out.slot = slotOf(f, "slot");
+                out.slot = slotOf(f, "slot", out);
                 used[static_cast<size_t>(out.slot)] = true;
             } else if (k == "bytes") {
                 if (f.text == "base64" && f.isString())
@@ -230,7 +271,7 @@ private:
                 else if (f.text == "text" && f.isString())
                     out.bytes = tree::BytesRule::Text;
                 else
-                    bad("bytes is base64, hex or text");
+                    invalid("bytes is base64, hex or text");
             } else if (k == "missing") {
                 if (f.text == "fail" && f.isString())
                     out.missing = Missing::Fail;
@@ -239,113 +280,114 @@ private:
                 else if (f.text == "omit" && f.isString())
                     out.missing = Missing::Omit;
                 else
-                    bad("missing is fail, null or omit");
+                    invalid("missing is fail, null or omit");
             } else if (k == "nameMissing") {
+                hasNameMissing = true;
                 if (f.isString() && f.text == "fail")
                     out.nameMissing = Missing::Fail;
                 else if (f.isString() && f.text == "omit")
                     out.nameMissing = Missing::Omit;
                 else
-                    bad("nameMissing is fail or omit");
+                    invalid("nameMissing is fail or omit");
             } else if (k == "perItem") {
-                if (!f.isBool()) bad("perItem is true or false");
+                if (!f.isBool()) invalid("perItem is true or false");
                 out.perItem = f.type == record::JsonValue::Type::True;
             } else if (k == "children") {
-                if (!f.isArray()) bad("children is an array");
+                if (!f.isArray()) invalid("children is an array");
                 children = &f;
             } else {
-                bad("an unknown field " + k);
+                invalid("an unknown field " + k);
             }
         }
-        if (inObject && out.named == (out.nameSlot >= 0)) bad("a member has a name or a name slot");
-        if (!inObject && (out.named || out.nameSlot >= 0)) bad("an array's item has no name");
-        if (out.nameMissing && out.nameSlot < 0) bad("nameMissing needs a name slot");
+        if (inObject && !out.named && out.nameSlot < 0) invalid("a member needs a key");
+        if (!inObject && (out.named || out.nameSlot >= 0)) invalid("an array's item has no name");
+        if (hasNameMissing && out.nameSlot < 0) invalid("nameMissing needs a name slot");
         bool container = out.kind == RowKind::Object || out.kind == RowKind::Array;
-        if (children && !container) bad("only an object or an array has children");
+        if (children && !container) invalid("only an object or an array has children");
         if (out.perItem && out.kind != RowKind::Array)
-            bad("only an array is one item per list item");
-        if ((out.kind == RowKind::Input) != (out.slot >= 0)) bad("an input row has a slot");
-        if (slots && out.kind != RowKind::Text) bad("only a text has slots");
-        switch (out.kind) {
-        case RowKind::Text: {
-            if (!value || !value->isString()) bad("a text's value is a string");
-            record::TextSlots t;
-            try {
-                t = record::parseTextSlots(value->text);
-            } catch (const record::SlotError& e) {
-                ErrorId id =
-                    e.name == "slotUnclosed" ? spec::errors::slotUnclosed : spec::errors::slotName;
-                throw InputError(
-                    id,
-                    {{"row", out.path},
-                     {"position", std::to_string(jsonpath::charPosition(value->text, e.offset))}});
-            }
-            if (t.names.empty()) {
-                if (slots && !slots->members.empty()) bad("a text's slots aren't in its text");
-                out.literal = record::substituteSlots(t, {});
+            invalid("only an array is one item per list item");
+        if (inObject) {
+            out.nameText = cell(out.named ? out.name : "${key}", out, true);
+            out.nameUsesValue = std::find(out.nameText.names.begin(), out.nameText.names.end(),
+                                          "value") != out.nameText.names.end();
+            if (out.nameText.names.empty()) out.name = record::substituteSlots(out.nameText, {});
+        }
+        if (out.slot >= 0) {
+            if (depth == 1) invalid("the root cannot take a value wire");
+            if (value && !value->isString()) invalid("a wired value's text is a string");
+            const std::string text = value ? value->text : "${value}";
+            out.valueText = cell(text, out, false);
+            out.passValue = text == "${value}";
+        } else
+            switch (out.kind) {
+            case RowKind::Text:
+                if (!value || !value->isString()) invalid("a text's value is a string");
+                out.valueText = cell(value->text, out, false);
                 break;
+            case RowKind::Number:
+                if (!value || !value->isString()) invalid("a number's value is its text");
+                if (!record::convert::isJsonNumber(value->text))
+                    throw InputError(spec::errors::treeNumber,
+                                     rowValues(out, {{"text", value->text.substr(0, 40)}}));
+                if (infiniteAsDouble(value->text))
+                    throw InputError(spec::errors::treeNonFinite, rowValues(out));
+                out.literal = value->text;
+                break;
+            case RowKind::Bool:
+                if (!value || !value->isBool()) invalid("a bool's value is true or false");
+                out.boolValue = value->type == record::JsonValue::Type::True;
+                break;
+            default:
+                if (value) invalid("only a text, a number or a bool has a value");
             }
-            if (!slots || !slots->isObject()) bad("a text's slots need their indexes");
-            out.hasSlots = true;
-            for (const auto& n : t.names) {
-                const record::JsonValue* k = slots->find(n);
-                if (!k) bad("the slot " + n + " has no index");
-                int idx = slotOf(*k, "a text's slot");
-                used[static_cast<size_t>(idx)] = true;
-                out.slotIndex.push_back(idx);
-            }
-            if (slots->members.size() != t.names.size()) bad("a text names slots it hasn't");
-            out.slots = std::move(t);
-            break;
-        }
-        case RowKind::Number:
-            if (!value || !value->isString()) bad("a number's value is its text");
-            if (!record::convert::isJsonNumber(value->text))
-                throw InputError(spec::errors::treeNumber,
-                                 {{"row", out.path}, {"text", value->text.substr(0, 40)}});
-            if (infiniteAsDouble(value->text))
-                throw InputError(spec::errors::treeNonFinite, {{"row", out.path}});
-            out.literal = value->text;
-            break;
-        case RowKind::Bool:
-            if (!value || !value->isBool()) bad("a bool's value is true or false");
-            out.boolValue = value->type == record::JsonValue::Type::True;
-            break;
-        default:
-            if (value) bad("only a text, a number or a bool has a value");
-        }
         if (container && children) {
             if (out.perItem && children->items.size() != 1)
-                bad("one item per list item has one row");
+                invalid("one item per list item has one row");
             bool object = out.kind == RowKind::Object;
             // Typed names are unique in their object whatever the rows' missing rules (spec 9.1):
             // refused as the rows are read, both rows named. Wired names are checked as written
             std::map<std::string, std::string> typed;
             for (size_t i = 0; i < children->items.size(); ++i) {
-                const record::JsonValue& c = children->items[i];
-                std::string step;
-                if (out.perItem) {
-                    step = "[*]";
-                } else if (object) {
-                    const record::JsonValue* n = c.isObject() ? c.find("name") : nullptr;
-                    step = n && n->isString() ? memberStep(n->text)
-                                              : "[#" + std::to_string(i + 1) + "]";
-                } else {
-                    step = "[" + std::to_string(i) + "]";
+                const auto& c = children->items[i];
+                const auto* name = c.isObject() ? c.find("name") : nullptr;
+                std::string childPath;
+                if (!out.path.empty()) {
+                    if (out.perItem)
+                        childPath = out.path + "[*]";
+                    else if (!object)
+                        childPath = out.path + "[" + std::to_string(i) + "]";
+                    else if (name && name->isString() && !c.find("nameSlot")) {
+                        try {
+                            auto parsed = record::parseTextSlots(name->text);
+                            if (parsed.names.empty())
+                                childPath =
+                                    out.path + memberStep(record::substituteSlots(parsed, {}));
+                        } catch (const record::SlotError&) {
+                            // Invalid key text is reported against the row's position.
+                        }
+                    }
                 }
-                out.children.push_back(row(c, out.path + step, depth + 1, object));
+                std::string place =
+                    "row " + std::to_string(i + 1) + " of " +
+                    (out.path == "$" ? "the root"
+                     : out.path.empty()
+                         ? out.location
+                         : "`" + out.path.substr(out.path.starts_with("$.") ? 2 : 1) + "`");
+                if (!childPath.empty()) place = childPath;
+                out.children.push_back(
+                    row(c, std::move(childPath), std::move(place), depth + 1, object));
                 const Row& made = out.children.back();
-                if (object && made.named) {
-                    auto [it, fresh] = typed.emplace(made.name, made.path);
+                if (object && made.nameSlot < 0 && !made.nameUsesValue) {
+                    auto [it, fresh] = typed.emplace(made.name, made.location);
                     if (!fresh)
-                        throw InputError(spec::errors::treeNameTwice,
-                                         {{"row", made.path},
-                                          {"name", made.name},
-                                          {"rows", it->second + ", " + made.path}});
+                        throw InputError(
+                            spec::errors::treeNameTwice,
+                            rowValues(made, {{"name", made.name},
+                                             {"rows", it->second + ", " + made.location}}));
                 }
             }
         } else if (out.perItem) {
-            bad("one item per list item has one row");
+            invalid("one item per list item has one row");
         }
         return out;
     }
@@ -355,12 +397,13 @@ private:
 void pairSlots(const Row& r, std::vector<std::pair<int, const Row*>>& out) {
     if (r.nameSlot >= 0) out.push_back({r.nameSlot, &r});
     if (r.slot >= 0) out.push_back({r.slot, &r});
-    for (int s : r.slotIndex) out.push_back({s, &r});
+    if (r.slot >= 0) return;
     for (const Row& c : r.children) {
         if (!c.perItem) {
             pairSlots(c, out);
         } else {
             if (c.nameSlot >= 0) out.push_back({c.nameSlot, &c});
+            if (c.slot >= 0) out.push_back({c.slot, &c});
         }
     }
 }
@@ -402,11 +445,13 @@ public:
             return false;
         } catch (const record::ParseError& e) {
             if (e.name == "limitDepth")
-                throw LimitError(spec::errors::tooDeep,
-                                 {{"limit", std::to_string(record::kMaxWalkDepth)}});
+                throw LimitError(
+                    spec::errors::tooDeep,
+                    rowValues(tpl_->root, {{"limit", std::to_string(record::kMaxWalkDepth)}}));
             if (e.name == "limitItems")
-                throw LimitError(spec::errors::tooManyValues,
-                                 {{"limit", std::to_string(uint64_t{1} << 31)}});
+                throw LimitError(
+                    spec::errors::tooManyValues,
+                    rowValues(tpl_->root, {{"limit", std::to_string(uint64_t{1} << 31)}}));
             throw std::logic_error("the tree's text isn't JSON: " + e.name);
         }
     }
@@ -448,7 +493,7 @@ private:
 
     [[noreturn]] void refuse(const Row& r, const tree::Refusal& e,
                              const std::string& slotName = "") {
-        std::vector<ErrorValue> values{{"row", r.path}};
+        auto values = rowValues(r);
         for (auto& [k, v] : e.values) values.push_back({k, v});
         if (e.name == "treeSlotType") {
             values.push_back({"slot", slotName});
@@ -459,10 +504,10 @@ private:
             throw InputError(spec::errors::treeNonFinite, std::move(values));
         if (e.name == "nonFinite") throw InputError(spec::errors::nonFinite, std::move(values));
         if (e.name == "complexKey") throw InputError(spec::errors::complexKey, std::move(values));
-        if (e.name == "notRecord") throw InputError(spec::errors::notRecord, {{"row", r.path}});
+        if (e.name == "notRecord") throw InputError(spec::errors::notRecord, rowValues(r));
         if (e.name == "treeDepth")
             throw LimitError(spec::errors::tooDeep,
-                             {{"limit", std::to_string(record::kMaxWalkDepth)}});
+                             rowValues(r, {{"limit", std::to_string(record::kMaxWalkDepth)}}));
         throw std::logic_error("a value's refusal without words: " + e.name);
     }
 
@@ -509,9 +554,11 @@ private:
                 first = row;
             } else if (s.items->count() != count) {
                 throw InputError(spec::errors::listLengths,
-                                 {{"a", first->path},
+                                 {{"a", first->location},
+                                  {"aRef", first->ref},
                                   {"aCount", std::to_string(count)},
-                                  {"b", row->path},
+                                  {"b", row->location},
+                                  {"bRef", row->ref},
                                   {"bCount", std::to_string(s.items->count())}});
             }
             if (std::find(paired.begin(), paired.end(), k) == paired.end()) paired.push_back(k);
@@ -534,8 +581,55 @@ private:
         text_->text().appendShared(r);
     }
 
-    // A row's value, its name written: a container opened, a value written or a render begun
-    void value(const Row& r) {
+    std::string slotText(const Row& r, const At& a) {
+        if (a.type == ValueType::Record || a.type == ValueType::List)
+            refuse(r, {"treeSlotType", {{"type", tree::typeWord(a.type, a.value)}}}, "value");
+        try {
+            return tree::scalarText(a.value, a.type, r.bytes);
+        } catch (const tree::Refusal& e) {
+            refuse(r, e, "value");
+        }
+    }
+
+    std::string cellText(const record::TextSlots& cell, const Row& r, const std::string& name,
+                         const At& input) {
+        std::vector<std::string> values;
+        for (const auto& word : cell.names)
+            values.push_back(word == "key" ? name : input.present ? slotText(r, input) : "null");
+        return record::substituteSlots(cell, values);
+    }
+
+    void wiredValue(const Row& r, const At& a) {
+        try {
+            bool scalar = a.type != ValueType::Record && a.type != ValueType::List;
+            if (a.item || (scalar && a.value.size() < kSmall)) {
+                buf_ += tree::scalarJson(a.value, a.type, r.bytes);
+                return;
+            }
+        } catch (const tree::Refusal& e) {
+            refuse(r, e);
+        }
+        // A whole input can be written once and shared. Paired items have their own values.
+        auto key = std::make_pair(r.slot, static_cast<int>(r.bytes));
+        if (auto it = rendered_.find(key); it != rendered_.end()) {
+            emit(it->second);
+            return;
+        }
+        render_ = std::make_unique<tree::ValueJson>(a.value, a.type, r.bytes, true);
+        renderSink_ = std::make_unique<ChunkSink>(*store_, UINT64_MAX);
+        renderKey_ = key;
+        renderRow_ = &r;
+    }
+
+    // A row's name has already been resolved when its value is emitted.
+    void value(const Row& r, const std::string& name, const At& input) {
+        if (r.slot >= 0) {
+            if (r.passValue)
+                wiredValue(r, input);
+            else
+                buf_ += record::jsonQuoted(cellText(r.valueText, r, name, input));
+            return;
+        }
         switch (r.kind) {
         case RowKind::Object:
         case RowKind::Array:
@@ -549,25 +643,7 @@ private:
             }
             return;
         case RowKind::Text:
-            if (!r.hasSlots) {
-                buf_ += record::jsonQuoted(r.literal);
-                return;
-            }
-            {
-                std::vector<std::string> values;
-                for (size_t i = 0; i < r.slotIndex.size(); ++i) {
-                    At a = at(r.slotIndex[i]);
-                    if (a.type == ValueType::Record || a.type == ValueType::List)
-                        refuse(r, {"treeSlotType", {{"type", tree::typeWord(a.type, a.value)}}},
-                               r.slots.names[i]);
-                    try {
-                        values.push_back(tree::scalarText(a.value, a.type, r.bytes));
-                    } catch (const tree::Refusal& e) {
-                        refuse(r, e, r.slots.names[i]);
-                    }
-                }
-                buf_ += record::jsonQuoted(record::substituteSlots(r.slots, values));
-            }
+            buf_ += record::jsonQuoted(cellText(r.valueText, r, name, input));
             return;
         case RowKind::Number:
             buf_ += r.literal;
@@ -578,101 +654,67 @@ private:
         case RowKind::Null:
             buf_ += "null";
             return;
-        case RowKind::Input: {
-            At a = at(r.slot);
-            try {
-                bool scalar = a.type != ValueType::Record && a.type != ValueType::List;
-                if (a.item || (scalar && a.value.size() < kSmall)) {
-                    buf_ += tree::scalarJson(a.value, a.type, r.bytes);
-                    return;
-                }
-            } catch (const tree::Refusal& e) {
-                refuse(r, e);
-            }
-            // Written once into a value of its own, then shared wherever the slot goes
-            auto key = std::make_pair(r.slot, static_cast<int>(r.bytes));
-            if (auto it = rendered_.find(key); it != rendered_.end()) {
-                emit(it->second);
-                return;
-            }
-            render_ = std::make_unique<tree::ValueJson>(a.value, a.type, r.bytes, true);
-            renderSink_ = std::make_unique<ChunkSink>(*store_, UINT64_MAX);
-            renderKey_ = key;
-            renderRow_ = &r;
-            return;
-        }
         }
     }
 
-    // A row in its container: its name, whether it's left out, then its value. False: left out
-    bool place(Frame& f, const Row& r, bool object) {
-        std::string name;
-        if (object) {
-            if (r.named) {
-                name = r.name;
-            } else {
-                At a = at(r.nameSlot);
-                if (!a.present) {
-                    if (r.nameMissing.value_or(r.missing) == Missing::Omit) return false;
-                    const auto& parent = f.row->path;
-                    throw InputError(
-                        spec::errors::treeNameMissing,
-                        {{"row", r.path},
-                         {"index", std::to_string(f.child)},
-                         {"container", parent == "$" ? "the root" : "the object at " + parent}});
-                }
-                if (a.type != ValueType::Text && a.type != ValueType::Bytes)
-                    throw InputError(spec::errors::treeNameType,
-                                     {{"row", r.path}, {"type", tree::typeWord(a.type, a.value)}});
+    void place(Frame& f, const Row& r, bool object) {
+        At key;
+        if (r.nameSlot >= 0) {
+            key = at(r.nameSlot);
+            if (!key.present) {
+                if (r.nameMissing == Missing::Omit) return;
+                throw InputError(spec::errors::treeNameMissing, rowValues(r));
+            }
+            if (key.type != ValueType::Text && key.type != ValueType::Bytes)
+                throw InputError(spec::errors::treeNameType,
+                                 rowValues(r, {{"type", tree::typeWord(key.type, key.value)}}));
+        }
+
+        At input;
+        if (r.slot >= 0) input = at(r.slot);
+        bool null = false;
+        if (r.slot >= 0 && !input.present) {
+            if (r.missing == Missing::Omit) return;
+            if (r.missing == Missing::Fail)
+                throw InputError(spec::errors::treeMissing, rowValues(r));
+            null = true;
+        }
+
+        std::string name = r.name;
+        if (object && !r.nameText.names.empty()) {
+            if (key.present) {
                 try {
-                    name = tree::scalarText(a.value, a.type, tree::BytesRule::Text);
+                    name = tree::scalarText(key.value, key.type, tree::BytesRule::Text);
                 } catch (const tree::Refusal& e) {
+                    if (e.name == "treeNotUtf8")
+                        throw InputError(spec::errors::treeNameUtf8, rowValues(r));
                     refuse(r, e);
                 }
             }
-        }
-        // A missing value: the row's rule
-        bool null = false;
-        auto missing = [&]() {
-            if (r.missing == Missing::Omit) return false;
-            if (r.missing == Missing::Fail)
-                throw InputError(spec::errors::treeMissing, {{"row", r.path}});
-            null = true;
-            return true;
-        };
-        if (r.kind == RowKind::Input && !at(r.slot).present && !missing()) return false;
-        if (r.hasSlots) {
-            for (int k : r.slotIndex) {
-                if (!at(k).present) {
-                    if (!missing()) return false;
-                    break;
-                }
-            }
+            name = cellText(r.nameText, r, name, input);
         }
         if (f.wrote) buf_ += ',';
         f.wrote = true;
         if (object) {
-            // Names the rows make are unique in their object (spec 9.1)
-            auto [it, fresh] = f.names.emplace(name, r.path);
+            auto [it, fresh] = f.names.emplace(name, r.location);
             if (!fresh)
                 throw InputError(
                     spec::errors::treeNameTwice,
-                    {{"row", r.path}, {"name", name}, {"rows", it->second + ", " + r.path}});
+                    rowValues(r, {{"name", name}, {"rows", it->second + ", " + r.location}}));
             buf_ += record::jsonQuoted(name);
             buf_ += ':';
         }
         if (null)
             buf_ += "null";
         else
-            value(r);
-        return true;
+            value(r, name, input);
     }
 
     bool write(OpContext& ctx, uint64_t steps) {
         (void)ctx;
         if (!begun_) {
             begun_ = true;
-            value(tpl_->root);
+            value(tpl_->root, {}, At{});
         }
         while (steps) {
             if (render_) {

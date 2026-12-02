@@ -118,11 +118,11 @@ void canonical(Tally& t) {
         return opRunKey(*spec, ChunkHashAlgo::Xxh3_128Secret, p, {}, EffectiveLimits{});
     };
     std::string a =
-        R"({"treeVersion":1,"root":{"kind":"object","children":[{"kind":"number","name":"n","value":"1"}]}})";
+        R"({"treeVersion":1,"outline":{"kind":"object","children":[{"kind":"number","name":"n","value":"1"}]}})";
     std::string b =
-        R"({ "root" : { "children" : [ { "value":"1", "name":"n", "kind":"number" } ], "kind":"object" }, "treeVersion" : 1 })";
+        R"({ "outline" : { "children" : [ { "value":"1", "name":"n", "kind":"number" } ], "kind":"object" }, "treeVersion" : 1 })";
     std::string c =
-        R"({"treeVersion":1,"root":{"kind":"object","children":[{"kind":"number","name":"n","value":"2"}]}})";
+        R"({"treeVersion":1,"outline":{"kind":"object","children":[{"kind":"number","name":"n","value":"2"}]}})";
     t.check(key(a) == key(b), "the template's key: white space and member order don't change it");
     t.check(key(a) != key(c), "the template's key: another value is another key");
 }
@@ -438,7 +438,7 @@ void templateBounds(Tally& t, const std::string& spillRoot) {
         }
         return std::string("no error");
     };
-    const std::string head = R"({"treeVersion":1,"root":{"kind":"array","children":[)";
+    const std::string head = R"({"treeVersion":1,"outline":{"kind":"array","children":[)";
     // A literal past 1 MiB: refused before the text is read
     std::string big =
         head + R"({"kind":"text","value":")" + std::string((1u << 20) + 1, 'x') + "\"}]}}";
