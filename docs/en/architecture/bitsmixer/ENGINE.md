@@ -1544,7 +1544,7 @@ refused (`notMarkup`: "Use Format JSON").
 
 ## Trees: built and changed (task 180)
 
-The Tree node (its page is the next task) builds a record from rows; Set at path, Delete at path
+The Tree node builds a record from rows; Set at path, Delete at path
 and Merge change one. The spec is `docs/local/specs/bitsmixer-trees.md`.
 
 ### One layout writer: JSON text, then Parse JSON's items
@@ -1621,20 +1621,21 @@ one output, `record`. It runs in steps: the rows a row at a time, a long wired v
 time (written once into a value of its own and shared wherever the slot goes, so a single value in
 a list of a million items isn't written a million times), then the items.
 
-**The template** (`"canonical": "json"`, below), version 1:
+**The template** uses canonical JSON with `treeVersion: 1` and an `outline` rooted in an Object or
+Array. This is the only Tree template shape accepted by the op.
 
 ```json
 {
   "treeVersion": 1,
-  "root": {
+  "outline": {
     "kind": "object",
     "children": [
-      { "kind": "text", "name": "id", "value": "user-${n}", "slots": { "n": 0 } },
-      { "kind": "input", "nameSlot": 1, "slot": 2, "bytes": "hex", "nameMissing": "omit" },
+      { "kind": "text", "name": "id", "value": "user-${value}", "slot": 0 },
+      { "kind": "text", "name": "item-${key}", "nameSlot": 1, "slot": 2, "bytes": "hex" },
       {
         "kind": "array", "name": "users", "perItem": true,
         "children": [
-          { "kind": "object", "children": [{ "kind": "input", "name": "name", "slot": 3 }] }
+          { "kind": "object", "children": [{ "kind": "text", "name": "name", "slot": 3 }] }
         ]
       }
     ]
@@ -1642,56 +1643,45 @@ a list of a million items isn't written a million times), then the items.
 }
 ```
 
-| Field | Rows | Means |
-| --- | --- | --- |
-| `kind` | all | `object`, `array`, `text`, `number`, `bool`, `null`, `input` |
-| `name` / `nameSlot` | an object's members (one of the two); never an array's items or the root | the member's name, typed, or from slot k (0 to 255: port `slot<k+1>`) |
-| `value` | text: a string (with slots, below); number: its text, a JSON number (RFC 8259 6, else `treeNumber`) finite as a binary64 (else `treeNonFinite`, as a wired infinity is: `1e999`, a 400-digit integer; `1e-999` reads as a zero and stays as written); bool: true or false | the literal |
-| `slots` | a text with `${…}` | each slot name to its slot index; every name in the text, none else |
-| `slot` | input | the slot whose value it is |
-| `bytes` | input, text with slots | `base64` (default), `hex`, `text` |
-| `missing` | a row with a value or text slot | `fail` (default), `null`, `omit` |
-| `nameMissing` | a row with a name slot | `fail` or `omit` |
-| `children` | object, array | the rows, in order |
-| `perItem` | array | one item per list item: exactly one child, the item's template |
+| Field | Meaning |
+| --- | --- |
+| `kind` | The literal kind, one of `object`, `array`, `text`, `number`, `bool`, `null` |
+| `name` and `nameSlot` | An object member's key. Provide its text, its input slot, or both for a key wrapped in text. |
+| `value` and `slot` | A literal of the row's kind or the value input slot. With a slot, an optional string is the text to render with that value. |
+| `bytes` | Value bytes as `base64` (default), `hex` or UTF-8 `text` |
+| `missing` and `nameMissing` | Missing value rules are `fail`, `null` and `omit`. Missing key rules are `fail` and `omit`. Both default to `fail`. |
+| `children` | Object or array rows in order |
+| `perItem` | An array with exactly one child uses that row as the template for each list item. |
 
-Any other field, a wrong type or a slot past 255 is `treeTemplate` (the reason in its values: a
-forged template, the page never writes one); a newer `treeVersion`, `treeVersion`. The root is an
-object or an array.
+Slot indexes are 0 to 255 and correspond to input ports `slot1` to `slot256`. Invalid fields, types
+and slot indexes produce `treeTemplate`. An unsupported version produces `treeVersion`. A typed
+number is a JSON number that reads as finite in binary64. Its spelling is preserved, including
+underflowing values such as `1e-999`.
 
-**Read within bounds:** the template's text is at most 1 MiB (`treeTemplateSize`, checked before
-it's read: 256 rows with long literals fit in far less), and it's read with its rows counted as
-they come (the root and every object an array holds), refused at the 257th (`treeRows`) before
-the rest is in memory, and at most 65,536 values (`treeTemplate`). The parameter's canonical text
-is made within the same bounds; a text past them is kept as it is, for the op to refuse.
-
-- **The missing rule:** a slot that is absent (nothing wired, or its source failed): `fail` names
-  the row (`treeMissing`), `null` writes null, `omit` leaves the member or the item out. In a text
-  with slots, any absent slot applies the rule to the whole member. For an absent name slot,
-  `nameMissing: "omit"` leaves out the member and `"fail"` reports `treeNameMissing` with the
-  member's position in its object. A template without `nameMissing` uses `omit` when `missing`
-  is `omit`, and `fail` otherwise.
-- **Text with slots** (`record/text_slots.h`, the Template op's later too): `${name}`, an
-  identifier (`[A-Za-z_][A-Za-z0-9_]*`); `$${` is a literal `${`, read from the left (`$$${a}`
-  is `$${a}`, `$$$${a}` is `$$${a}`: the first `$${` found is the escape); any other `$` is itself; a
-  `${` without `}` (`slotUnclosed`) or with another name (`slotName`) is refused with its 1-based
-  character position. The values (as text, by the table) are put in, then the whole string is
-  escaped as JSON. A record or a list in a text slot is `treeSlotType`, naming the slot.
-- **One item per list item:** every slot the template reads (its rows' values, names and text
-  slots, not an inner per-item array's, which pairs its own) that is a list pairs by position, as
-  the lifting rule pairs lists: a single value applies to every item, lists of other lengths are
-  refused (`listLengths`, naming the two rows and their counts). No list: one item. An empty list:
-  no item. A list already paired by an outer per-item array is that array's item inside it.
-- **Names twice:** names the rows make (typed or wired) are unique in each object they make
-  (`treeNameTwice`: the name and both rows); a wired record keeps its own, as parsed. Typed names
-  are checked as the rows are read, whatever their rows' missing rules (a member that would be
-  left out still has its name); wired ones as they're written.
-- **Errors name the row** by its path: a member by its name (`$.users`, `$['a b']`), an array's
-  row by its zero-based place (`$[2]`), a member whose name is wired by its one-based place
-  among its siblings (`$[#1]`), a
-  per-item array's template as `[*]` (`$.users[*].name`).
-- **Limits:** 256 rows (`treeRows`), rows 64 deep (`treeDepth`, the row), slot indexes 0 to 255
-  (so at most 256 slots), the template's 1 MiB and 65,536 values (above), the output budget.
+- **Cell text** uses the slot parser in `record/text_slots.h`. Tree permits `${key}` and `${value}`.
+  `${key}` refers to the incoming key in a wired key cell and to the resolved key in a value cell.
+  `${value}` refers to the value input. A value consisting of `${value}` preserves the input's
+  type. Other text renders the referenced scalars using the row's conversion rules and then
+  escapes the result for JSON. A record or list inside text is `treeSlotType`. Write `$${` for a
+  literal `${`. An unknown word is `treeSlotWord`, an unclosed word is `slotUnclosed`, and a
+  reference to an unavailable cell is `treeSlotUnwired` or `treeSlotKey`.
+- **Missing inputs** include failed sources and optional slots without wires. A missing key
+  reports `treeNameMissing` or leaves out the member. A missing value reports `treeMissing`,
+  writes null, or leaves out the member or item. A key expression that references a missing
+  value under the null rule uses the text `null` at that reference.
+- **One item per list item** pairs the template's list inputs by position. Inner per-item arrays
+  pair their own lists. Single values apply to every item, and `listLengths` names the two rows
+  when lengths differ. With no list the template runs once, and with an empty list it runs zero
+  times.
+- **Duplicate names** made by the Tree's own rows produce `treeNameTwice` with the name and both
+  row locations. Literal names are checked when the template is read. Computed names are
+  checked when the member is written. A wired record keeps the names it was parsed with.
+- **Row errors** carry the human-readable location and a separate one-based preorder `rowRef`.
+  A known location is a path such as `$.meta.note` or `$.users[*].name`. An unresolved
+  key uses the row's place, such as “row 2 of `meta`” or “row 1 of the root”.
+- **Limits** are 256 rows, 64 levels, 256 slot indexes, 1 MiB and 65,536 parsed values in the
+  template, and the normal output budget. The JSON reader counts rows and values as it reads
+  them. Canonicalization uses the same bounds and leaves oversized text for the op to refuse.
 
 **`"canonical": "json"`** (a new op.json field on a text parameter, `op-spec.ts`, the op table's
 `ParamSpec::canonicalJson`): `ParamSet::validate` reads the text as JSON (`record/json_value.h`, a

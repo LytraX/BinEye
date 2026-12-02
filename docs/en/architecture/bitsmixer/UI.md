@@ -2829,48 +2829,43 @@ says what each does. Their hovers say a character is a code point and that no lo
 
 ## The Tree node
 
-The Parse picker's **Tree** builds a record. The root is an Object or an Array. An Object's rows
-take a typed name or a name from a wire. An Array's rows show their positions. Names and Text
-use compact inline fields. Enter commits. Text accepts line breaks with Shift+Enter or paste and
-shows them as `↵` in the outline. Number retains its JSON spelling, including long decimals and
-exponents.
+The Parse picker's **Tree** builds a record. Object rows have key and value cells. Array rows show
+their index beside the value. The kind and cells are on the first line. Rules and actions appear
+under the value when applicable or when the row is hovered, selected or focused. A Text value
+takes line breaks with Shift+Enter or paste and displays them as `↵`. Number keeps its JSON
+spelling, including long decimals and exponents.
 
-- Use the child and sibling add buttons to extend the outline. Row actions appear on hover,
-  selection or keyboard focus within the row. Drag a grip to move a subtree. The
-  drop line marks the new position. Arrow keys select rows, Enter opens the selected field, and
-  Alt+Up or Alt+Down moves among siblings. The row menu duplicates, moves and removes subtrees.
-  Duplicating an object member numbers its copied name when needed. Changing an Array to an
-  Object gives unnamed children and duplicate names free `item` names.
-- To wire a value, open the row's kind menu and choose **Input**, or drop an output wire on the
-  value area to switch the row to Input and connect it in one step. The member keeps its name.
-  Drop the output on the root row or the empty outline to append an Input. An Object uses the
-  source output's label, or the source node's title, with a suffix if the name is taken. For a
-  wired name, turn on **Name from a wire** beside the name and connect to the name port.
-- Fold a container to bring its descendants' inputs to its row. Unfold it to spread the inputs back
-  to their rows. Each input keeps its port ID, so a fold or a reorder preserves its wires. Folding
-  belongs to the view. Edits to names, values, kinds, ordering and rules are undoable.
-- Text such as `user-${id}` gets a port for each distinct slot. Write `$${` for a literal `${`.
-  Renaming one slot in place keeps its wire. Removing a row or changing its kind can remove its
-  value ports, text slots or descendant ports. Turning off a wired name removes its name port.
-  Replacing a slot expression while changing the surrounding text can remove a slot port. These
-  edits report removed wires in the node until the next outline edit. Undo restores those ports
-  and their wires.
-- Bytes can be written as Base64, Hex or Text. Missing values can fail, yield null or leave the
-  row out. A missing wired name can fail or leave the member out, and its error gives the row's
-  position in the object. An Array with one child can use it as a template for each item of the
-  wired lists.
-- The result strip shows the record. Wire it to a formatter or the Tree view for more detail.
-  When the engine names an erroneous row, its words appear below the row. Its entry in the node
-  status opens folded ancestors and scrolls the row into view.
-- **Lay out from JSON…** in the header menu uses Parse JSON to turn an object or array into rows.
-  It keeps number spellings, reports duplicate names and parse positions, and replaces the outline
-  and its incoming wires in one undo step.
+- Drop an output wire on the **key** or **value** cell. The highlighted cell names the target.
+  Drop on the root or empty outline to append a wired value. For an Object, the new key uses the
+  output label or source node title, numbered if needed.
+- The row menu offers **Wire the key…** and **Wire the value…** with a searchable list of compatible
+  outputs. Use the row menu button or press Shift+F10 on a selected row. The key accepts text and
+  UTF-8 bytes.
+- A wired cell shows its source. Its × restores the literal. The kind chip shows the incoming
+  type for a wired value. Edit on either side of the source chip to include it in text, for
+  example `user-${value}`. A value containing just its chip uses the input's type. The available
+  words are `${key}` and `${value}`. Write `$${` for a literal `${`.
+- Add a child or sibling with the row actions. Move rows by dragging a grip or pressing Alt+Up or
+  Alt+Down. Up and Down select rows, and Enter focuses the selected row's field. The row menu also
+  duplicates, moves and removes rows. Edits to wires, literals, kinds, ordering and rules are undoable.
+- Key and value ports sit side by side at the left of their row. Fold a container to gather its
+  descendants' ports and display a count for overflow. Port identities and wires survive folds
+  and reordering. The record output is on the right at the result strip.
+- Choose Base64, Hex or Text for bytes. A missing value can fail, yield null or leave the row out.
+  A missing key can fail or leave the member out. An Array with one child can use it as the template
+  for each item of its wired lists.
+- The result strip previews the record. Wire it to a formatter or the Tree view for more detail.
+  An engine error appears under the affected row. Its entry in the node status opens folded
+  ancestors and scrolls the row into view.
+- **Lay out from JSON…** in the header menu uses Parse JSON to build literal rows. It preserves
+  number spellings, escapes literal `${`, reports duplicate keys and parse positions, and replaces
+  the outline and incoming wires as one undoable edit.
 
-The page projects Tree to `parse.record.build` at the node's ID, with a canonical template and
-positional slots assigned in outline order. The sheet keeps row IDs and stable port roles, so the
-engine sees the same graph when rows are folded, selected or scrolled. A Tree can be wired inside a
-chain using Chain inputs. Its template stays internal. The document stores the Tree node and its
-row format at version 1.
+The page projects the outline to `parse.record.build` using positional slots in outline order.
+The sheet keeps stable row IDs and port roles. Folding, selection, and scrolling are view state.
+A Tree can use Chain inputs. Its template stays internal. Saved Tree nodes store their editable
+rows under `outline` with `treeVersion: 1`. An earlier Tree shape opens as an opaque node with a
+short rebuild note. The document preserves that node and its wire references on save.
 
 ## The Check monitor (task 134)
 
