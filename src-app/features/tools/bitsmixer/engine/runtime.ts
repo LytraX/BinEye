@@ -51,7 +51,6 @@ import {
   converterOf,
   missingInput,
   outputTypeOf,
-  pinHasValue,
   setBoundaryHasValue,
 } from '@/bitsmixer/stores/ports';
 import { engineClient, isEngineOffline } from './engine-client';
@@ -617,6 +616,7 @@ class Runtime {
   private forgetNodes(): void {
     for (const r of this.strips.values()) r.cancel();
     this.strips.clear();
+    this.treeDetections.clear();
     for (const t of this.retryTimers.values()) clearTimeout(t);
     this.retryTimers.clear();
     this.sizeAsked.clear();
@@ -852,8 +852,6 @@ class Runtime {
         const edge = sheet.edges.find(edge => edge.to.node === node.id && edge.to.port === port);
         if (!edge || missingInput(sheet, edge.from.node) !== null) continue;
         const fromEnd = engineEndOf(sheet, edge.from);
-        const from = sheet.nodes.find(source => source.id === edge.from.node);
-        if (from?.kind === 'monitor.tree' && !pinHasValue(from.id, edge.from.port)) continue;
         const input = sheet.nodes.find(source => source.id === fromEnd?.node);
         // Opening an empty Input's editor creates its source before the first bytes are committed.
         if (
@@ -987,6 +985,7 @@ class Runtime {
           // The same key and content as the strip shown: setResult keeps that one
           ...(key !== undefined ? { key } : {}),
         });
+        if (isPinNode(id)) this.detectTreeBytes();
         this.pinAnswered(id);
       },
       (error: unknown) => {
