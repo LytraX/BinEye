@@ -1580,9 +1580,15 @@ text, and each reader gives the same output on both).
   `complexKey`) and their paths. A changed record over strict JSON keeps the input's white space
   inside what it copied.
 - **Any record in, a JSON record out:** YAML's and TOML's comments, tags, anchors and styles are
-  lost (spec 9.3, accepted for this version). An alias is its anchor's node: a change through it,
-  or at the anchor, shows wherever the anchor's value is written. XML and HTML are refused
-  (`treeXmlRecord`: "Convert it with XML to JSON first").
+  lost (spec 9.3, accepted for this version). XML and HTML are refused (`treeXmlRecord`:
+  "Convert it with XML to JSON first").
+- **YAML's aliases: each position is its own value.** The output writes an alias as a copy of its
+  anchor's value, so a path names positions: an edit of an alias changes that alias only, an edit
+  of an anchor changes the anchor only and its aliases keep the value they had, and Count counts
+  what changed. A record with aliases is expanded first (`record::Expansion`: the text Format JSON
+  writes, then its items, in steps), and the path and the edit run on that, where every position
+  is an item of its own: JSONPath and the edit both key by items, and in a YAML record an alias's
+  children are its anchor's items. Merge writes positions anyway.
 
 ### A wired value as JSON (`engine/tree_value.h`)
 
@@ -1640,7 +1646,7 @@ a list of a million items isn't written a million times), then the items.
 | --- | --- | --- |
 | `kind` | all | `object`, `array`, `text`, `number`, `bool`, `null`, `input` |
 | `name` / `nameSlot` | an object's members (one of the two); never an array's items or the root | the member's name, typed, or from slot k (0 to 255: port `slot<k+1>`) |
-| `value` | text: a string (with slots, below); number: its text, a JSON number (RFC 8259 6, else `treeNumber`); bool: true or false | the literal |
+| `value` | text: a string (with slots, below); number: its text, a JSON number (RFC 8259 6, else `treeNumber`) finite as a binary64 (else `treeNonFinite`, as a wired infinity is: `1e999`, a 400-digit integer; `1e-999` reads as a zero and stays as written); bool: true or false | the literal |
 | `slots` | a text with `${…}` | each slot name to its slot index; every name in the text, none else |
 | `slot` | input | the slot whose value it is |
 | `bytes` | input, text with slots | `base64` (default), `hex`, `text` |
@@ -1652,12 +1658,19 @@ Any other field, a wrong type or a slot past 255 is `treeTemplate` (the reason i
 forged template, the page never writes one); a newer `treeVersion`, `treeVersion`. The root is an
 object or an array.
 
+**Read within bounds:** the template's text is at most 1 MiB (`treeTemplateSize`, checked before
+it's read: 256 rows with long literals fit in far less), and it's read with its rows counted as
+they come (the root and every object an array holds), refused at the 257th (`treeRows`) before
+the rest is in memory, and at most 65,536 values (`treeTemplate`). The parameter's canonical text
+is made within the same bounds; a text past them is kept as it is, for the op to refuse.
+
 - **The missing rule:** a slot that is absent (nothing wired, or its source failed): `fail` names
   the row (`treeMissing`), `null` writes null, `omit` leaves the member or the item out. A name
   slot that is absent: `omit` leaves the member out, `fail` and `null` fail (a member needs a
   name). In a text with slots, any absent slot applies the rule to the whole member.
 - **Text with slots** (`record/text_slots.h`, the Template op's later too): `${name}`, an
-  identifier (`[A-Za-z_][A-Za-z0-9_]*`); `$${` is a literal `${`; any other `$` is itself; a
+  identifier (`[A-Za-z_][A-Za-z0-9_]*`); `$${` is a literal `${`, read from the left (`$$${a}`
+  is `$${a}`, `$$$${a}` is `$$${a}`: the first `$${` found is the escape); any other `$` is itself; a
   `${` without `}` (`slotUnclosed`) or with another name (`slotName`) is refused with its 1-based
   character position. The values (as text, by the table) are put in, then the whole string is
   escaped as JSON. A record or a list in a text slot is `treeSlotType`, naming the slot.
@@ -1667,12 +1680,14 @@ object or an array.
   refused (`listLengths`, naming the two rows and their counts). No list: one item. An empty list:
   no item. A list already paired by an outer per-item array is that array's item inside it.
 - **Names twice:** names the rows make (typed or wired) are unique in each object they make
-  (`treeNameTwice`: the name and both rows); a wired record keeps its own, as parsed.
+  (`treeNameTwice`: the name and both rows); a wired record keeps its own, as parsed. Typed names
+  are checked as the rows are read, whatever their rows' missing rules (a member that would be
+  left out still has its name); wired ones as they're written.
 - **Errors name the row** by its path: a member by its name (`$.users`, `$['a b']`), an array's
   row by its place (`$[2]`), a member whose name is wired by its place among its siblings, a
   per-item array's template as `[*]` (`$.users[*].name`).
 - **Limits:** 256 rows (`treeRows`), rows 64 deep (`treeDepth`, the row), slot indexes 0 to 255
-  (so at most 256 slots), the output budget.
+  (so at most 256 slots), the template's 1 MiB and 65,536 values (above), the output budget.
 
 **`"canonical": "json"`** (a new op.json field on a text parameter, `op-spec.ts`, the op table's
 `ParamSpec::canonicalJson`): `ParamSet::validate` reads the text as JSON (`record/json_value.h`, a
@@ -1687,7 +1702,8 @@ refuses it.
 Category Parse, since 4.3.0, each passing its first tree through when bypassed.
 
 - **Set at path:** a tree, a value (any type, the table above, with *Bytes as*); a JSONPath (the
-  path ops' reader: Query's errors), *Create missing*. Every match is replaced by the value (its
+  path ops' reader: Query's errors; `$` is the root, and Set there replaces the whole tree),
+  *Create missing*. Every match is replaced by the value (its
   text written once, shared at every match); a match inside another match changes nothing more.
   With *Create missing*, a path whose last segment is one name (`$.a.b`, `$..x['b']`) adds the
   member, at the end, to every object its parent path finds that hasn't the name. Count: the
@@ -1702,8 +1718,8 @@ Category Parse, since 4.3.0, each passing its first tree through when bypassed.
   a shadowed one never comes back to light; Merge matches B's names against A's last member of
   each (A's shadowed ones stay as they were), and takes each of B's names once, at its first place
   in B, with its last value (what a JSON reader sees of B).
-- **An empty path:** nothing is changed: Set and Delete pass the tree through as it is (in its own
-  format), Count 0.
+- **An empty path** is refused in words (`pathEmpty`), as the path ops refuse it: every output is a
+  JSON record, and `$` names the root.
 - **How each reads its input:** all in steps. Set and Delete: the path's evaluation
   (`jsonpath::Evaluation`, about the slice's bytes / 16 steps), the value, then the edit
   (`record::EditRun`): one pass up the items marks every container that holds a match (children
@@ -1725,20 +1741,24 @@ Category Parse, since 4.3.0, each passing its first tree through when bypassed.
 
 **A JSONPath fix on the way:** JSONPath's name selector compared a JSON5 record's names as quoted
 JSON names, so an unquoted (`{a: 1}`) or single-quoted name was never found by Query, the pins or
-these ops; a JSON5 name is now read by its style (`jsonpath.cpp`'s `keyIs`).
+these ops; a JSON5 name is now read by its style (`jsonpath.cpp`'s `keyIs`). Query (version 7)
+and the pins (`parse.path.text` 5, `.number` 5, `.bool` 4, `.record` 4, `.bytes` 5, `.list` 2) were
+bumped for it, each with `vectors/json5-names.json` (unquoted, single-quoted and double-quoted
+names, from `tree-oracle.py`, the records `json5-oracle.py`'s).
 
 ### The proofs
 
 - **The oracle** `scripts/bitsmixer/tree-oracle.py` (Python's standard library: `json`, `base64`,
   `struct`, `tomllib`): its own reading of the rows and of the three edits on its own
   raw-preserving tree (every token as written, every member kept), the duplicate names' rule
-  written out in its docstring. It writes `graphs/tree-build.json` (78 cases, 54 values and 24 refusals: every kind, slot
+  written out in its docstring. It writes `graphs/tree-build.json` (85 cases, 56 values and 29 refusals: every kind, slot
   type, bytes rule and missing rule, text with slots with escapes, `$${`, a quote and a line break
   in a value, one item per list item, nesting to the limits and past them, names twice refused
   when made and kept when wired, numbers past 2^64 and long decimals, wired JSON, YAML, TOML,
   JSON5 and XML records, every refusal with its values), `graphs/tree-edit.json` (Set, Delete,
-  Merge on JSON, YAML, TOML, JSON5 and a Query's matches, names twice, tokens as written, every
-  value type, the refusals: 59 cases, 88 steps with Set's and Delete's counts) and
+  Merge on JSON, JSONC and JSON5 with comments, YAML (aliases of a scalar, a mapping and a
+  sequence, nested), TOML and a Query's matches, names twice, tokens as written, every
+  value type, the refusals: 76 cases, 116 steps with Set's and Delete's counts) and
   `graphs/tree-readers.json` (13 steps); each value is the op's record
   formatted by Format JSON minified, compared byte for byte, and for the edits `json.loads` of the
   text is checked against the same edit done on `json.loads`'s own tree. It also writes the four
