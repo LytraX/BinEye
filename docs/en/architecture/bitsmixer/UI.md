@@ -2830,19 +2830,35 @@ says what each does. Their hovers say a character is a code point and that no lo
 ## The Tree node
 
 The Parse picker's **Tree** builds a record. The root is an Object or an Array. An Object's rows
-take a typed name or a name from input. An Array's rows show their positions. Text, Number and
-True/False use fields in the row. Input gives the row a port. Number retains its JSON spelling,
-including long decimals and exponents.
+take a typed name or a name from a wire. An Array's rows show their positions. Names and Text
+use compact inline fields. Enter commits. Text accepts line breaks with Shift+Enter or paste and
+shows them as `↵` in the outline. Number retains its JSON spelling, including long decimals and
+exponents.
 
-- Use the child and sibling add buttons to extend the outline. Drag a grip to move a subtree. The
+- Use the child and sibling add buttons to extend the outline. Row actions appear on hover,
+  selection or keyboard focus within the row. Drag a grip to move a subtree. The
   drop line marks the new position. Arrow keys select rows, Enter opens the selected field, and
   Alt+Up or Alt+Down moves among siblings. The row menu duplicates, moves and removes subtrees.
+  Duplicating an object member numbers its copied name when needed. Changing an Array to an
+  Object gives unnamed children and duplicate names free `item` names.
+- To wire a value, open the row's kind menu and choose **Input**, or drop an output wire on the
+  value area to switch the row to Input and connect it in one step. The member keeps its name.
+  Drop the output on the root row or the empty outline to append an Input. An Object uses the
+  source output's label, or the source node's title, with a suffix if the name is taken. For a
+  wired name, turn on **Name from a wire** beside the name and connect to the name port.
 - Fold a container to bring its descendants' inputs to its row. Unfold it to spread the inputs back
   to their rows. Each input keeps its port ID, so a fold or a reorder preserves its wires. Folding
   belongs to the view. Edits to names, values, kinds, ordering and rules are undoable.
 - Text such as `user-${id}` gets a port for each distinct slot. Write `$${` for a literal `${`.
-  Bytes can be written as Base64, Hex or Text. Missing values can fail, yield null or leave the row
-  out. An Array with one child can use it as a template for each item of the wired lists.
+  Renaming one slot in place keeps its wire. Removing a row or changing its kind can remove its
+  value ports, text slots or descendant ports. Turning off a wired name removes its name port.
+  Replacing a slot expression while changing the surrounding text can remove a slot port. These
+  edits report removed wires in the node until the next outline edit. Undo restores those ports
+  and their wires.
+- Bytes can be written as Base64, Hex or Text. Missing values can fail, yield null or leave the
+  row out. A missing wired name can fail or leave the member out, and its error gives the row's
+  position in the object. An Array with one child can use it as a template for each item of the
+  wired lists.
 - The result strip shows the record. Wire it to a formatter or the Tree view for more detail.
   When the engine names an erroneous row, its words appear below the row. Its entry in the node
   status opens folded ancestors and scrolls the row into view.
@@ -2964,8 +2980,9 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 - **Task 135's follow-ups** (134's report):
   - **A row dragged by its grip:** a grip (`LuGripVertical`) at the row's left edge, shown on
     hover (and hidden on every row while a drag is under way); the drop place is a line in the gap
-    between two rows; Escape cancels; the list scrolls while the pointer is at its top or bottom
-    edge. It moves the row as _Move up_ and _Move down_ do (`useRowDrag`, `dropPlace`, tested).
+    between two rows. Escape and a release outside the window cancel. The list scrolls on animation
+    frames while the pointer is at its top or bottom edge. It moves the row as _Move up_ and
+    _Move down_ do (`useRowDrag`, `dropPlace`, tested). Revealing a row from status focuses the list.
   - **A _starts with_ or _ends with_ failure** highlights the compared range at the value's start
     or end (the typed value's length, or the other input's size: `edgeRange`), in the Hex and Text
     views of the left value, as a difference is.

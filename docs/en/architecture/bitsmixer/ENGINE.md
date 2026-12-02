@@ -1630,7 +1630,7 @@ a list of a million items isn't written a million times), then the items.
     "kind": "object",
     "children": [
       { "kind": "text", "name": "id", "value": "user-${n}", "slots": { "n": 0 } },
-      { "kind": "input", "nameSlot": 1, "slot": 2, "bytes": "hex", "missing": "omit" },
+      { "kind": "input", "nameSlot": 1, "slot": 2, "bytes": "hex", "nameMissing": "omit" },
       {
         "kind": "array", "name": "users", "perItem": true,
         "children": [
@@ -1650,7 +1650,8 @@ a list of a million items isn't written a million times), then the items.
 | `slots` | a text with `${…}` | each slot name to its slot index; every name in the text, none else |
 | `slot` | input | the slot whose value it is |
 | `bytes` | input, text with slots | `base64` (default), `hex`, `text` |
-| `missing` | a row with a slot | `fail` (default), `null`, `omit` |
+| `missing` | a row with a value or text slot | `fail` (default), `null`, `omit` |
+| `nameMissing` | a row with a name slot | `fail` or `omit` |
 | `children` | object, array | the rows, in order |
 | `perItem` | array | one item per list item: exactly one child, the item's template |
 
@@ -1665,9 +1666,11 @@ the rest is in memory, and at most 65,536 values (`treeTemplate`). The parameter
 is made within the same bounds; a text past them is kept as it is, for the op to refuse.
 
 - **The missing rule:** a slot that is absent (nothing wired, or its source failed): `fail` names
-  the row (`treeMissing`), `null` writes null, `omit` leaves the member or the item out. A name
-  slot that is absent: `omit` leaves the member out, `fail` and `null` fail (a member needs a
-  name). In a text with slots, any absent slot applies the rule to the whole member.
+  the row (`treeMissing`), `null` writes null, `omit` leaves the member or the item out. In a text
+  with slots, any absent slot applies the rule to the whole member. For an absent name slot,
+  `nameMissing: "omit"` leaves out the member and `"fail"` reports `treeNameMissing` with the
+  member's position in its object. A template without `nameMissing` uses `omit` when `missing`
+  is `omit`, and `fail` otherwise.
 - **Text with slots** (`record/text_slots.h`, the Template op's later too): `${name}`, an
   identifier (`[A-Za-z_][A-Za-z0-9_]*`); `$${` is a literal `${`, read from the left (`$$${a}`
   is `$${a}`, `$$$${a}` is `$$${a}`: the first `$${` found is the escape); any other `$` is itself; a
@@ -1684,7 +1687,8 @@ is made within the same bounds; a text past them is kept as it is, for the op to
   are checked as the rows are read, whatever their rows' missing rules (a member that would be
   left out still has its name); wired ones as they're written.
 - **Errors name the row** by its path: a member by its name (`$.users`, `$['a b']`), an array's
-  row by its place (`$[2]`), a member whose name is wired by its place among its siblings, a
+  row by its zero-based place (`$[2]`), a member whose name is wired by its one-based place
+  among its siblings (`$[#1]`), a
   per-item array's template as `[*]` (`$.users[*].name`).
 - **Limits:** 256 rows (`treeRows`), rows 64 deep (`treeDepth`, the row), slot indexes 0 to 255
   (so at most 256 slots), the template's 1 MiB and 65,536 values (above), the output budget.
