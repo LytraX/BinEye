@@ -179,18 +179,34 @@
       }
     },
     {
-      "name": "a null value word used in a key is text",
+      "name": "a missing value used in a key fails by the key rule",
       "params": {
-        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t-${value}\", \"missing\": \"null\"}]}}"
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"${value}\", \"missing\": \"null\"}, {\"kind\": \"text\", \"value\": \"literal\", \"name\": \"null\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNameMissing"
+    },
+    {
+      "name": "a missing value used in a key leaves out its member",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"${value}\", \"missing\": \"null\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"literal\", \"name\": \"null\"}]}}"
       },
       "in": {},
       "out": {
         "out": {
           "json": {
-            "t-null": null
+            "null": "literal"
           }
         }
       }
+    },
+    {
+      "name": "a wired value with children is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"value\": \"child\"}], \"name\": \"arr\", \"slot\": 0}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeTemplate"
     },
     {
       "name": "missing value text left out",

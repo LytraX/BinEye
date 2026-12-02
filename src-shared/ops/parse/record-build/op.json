@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.record.build",
-  "version": 4,
+  "version": 5,
   "paramsVersion": 1,
   "category": "parse",
   "internal": true,

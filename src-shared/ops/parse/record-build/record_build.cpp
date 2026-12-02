@@ -301,7 +301,6 @@ private:
         }
         if (inObject && !out.named && out.nameSlot < 0) invalid("a member needs a key");
         if (!inObject && (out.named || out.nameSlot >= 0)) invalid("an array's item has no name");
-        if (hasNameMissing && out.nameSlot < 0) invalid("nameMissing needs a name slot");
         bool container = out.kind == RowKind::Object || out.kind == RowKind::Array;
         if (children && !container) invalid("only an object or an array has children");
         if (out.perItem && out.kind != RowKind::Array)
@@ -312,6 +311,10 @@ private:
                                           "value") != out.nameText.names.end();
             if (out.nameText.names.empty()) out.name = record::substituteSlots(out.nameText, {});
         }
+        if (hasNameMissing && out.nameSlot < 0 && !out.nameUsesValue)
+            invalid("nameMissing needs a wired key or a key that uses the value wire");
+        if (out.slot >= 0 && children && !children->items.empty())
+            invalid("a wired value cannot also have children");
         if (out.slot >= 0) {
             if (depth == 1) invalid("the root cannot take a value wire");
             if (value && !value->isString()) invalid("a wired value's text is a string");
@@ -595,7 +598,7 @@ private:
                          const At& input) {
         std::vector<std::string> values;
         for (const auto& word : cell.names)
-            values.push_back(word == "key" ? name : input.present ? slotText(r, input) : "null");
+            values.push_back(word == "key" ? name : slotText(r, input));
         return record::substituteSlots(cell, values);
     }
 
@@ -672,6 +675,10 @@ private:
 
         At input;
         if (r.slot >= 0) input = at(r.slot);
+        if (r.nameUsesValue && !input.present) {
+            if (r.nameMissing == Missing::Omit) return;
+            throw InputError(spec::errors::treeNameMissing, rowValues(r));
+        }
         bool null = false;
         if (r.slot >= 0 && !input.present) {
             if (r.missing == Missing::Omit) return;

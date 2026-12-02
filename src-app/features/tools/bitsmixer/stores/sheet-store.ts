@@ -25,7 +25,12 @@ import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { withParam } from './custom-alphabet';
 import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
-import { TREE_ROOT, treePorts } from '@shared/tools/bitsmixer/projection/tree-rows';
+import {
+  TREE_ROOT,
+  treeOutline,
+  treePorts,
+  treeSockets,
+} from '@shared/tools/bitsmixer/projection/tree-rows';
 import { editTreeRows, treeRemovedWires, type TreeEdit } from './tree-edits';
 import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
@@ -509,8 +514,21 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       edges = connectEdge(edges, wire.from, to, socketsOf({ fromTwin: wire.sockets?.fromTwin }));
       nodes = tidyChecks(nodes, edges);
     }
+    if (result.copies) {
+      const byPort = new Map<string, string>();
+      for (const [original, copy] of result.copies) {
+        for (const role of ['name', 'value']) byPort.set(original + ':' + role, copy + ':' + role);
+      }
+      edges = [
+        ...edges,
+        ...edges.flatMap(edge => {
+          const port = edge.to.node === id && byPort.get(edge.to.port);
+          return port ? [{ ...edge, to: { node: id, port } }] : [];
+        }),
+      ];
+    }
     if (!editable(edit.action, id)) return;
-    if (removed) treeRemovedWires.set(result.rows, removed);
+    if (removed && edit.action !== 'unwireTreeCell') treeRemovedWires.set(result.rows, removed);
     set({ nodes, edges });
     return { selected: result.selected };
   },
@@ -827,6 +845,22 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
 
   connect(from, to, sockets) {
     if (!editable('connect')) return false;
+    const receiver = get().nodes.find(node => node.id === to.node);
+    if (receiver?.kind === 'tree') {
+      const socket = treeSockets(treeOutline(receiver.rows)).find(port => port.id === to.port);
+      return (
+        !!socket &&
+        !!get().editTree(
+          to.node,
+          {
+            action: 'wireTreeCell',
+            row: socket.row,
+            cell: socket.role,
+          },
+          { from, pickedUp: null, sockets: sockets ?? {} }
+        )
+      );
+    }
     // A Chain input's or output's first wire gives it its type
     const typed = firstWireTyped(get(), from, to);
     const state = typed ? { ...get(), nodes: typed } : get();

@@ -60,6 +60,15 @@ export function treeTextSlots(
   return { names: [...names] };
 }
 
+export function treeUsesWord(text: string | undefined, word: 'key' | 'value'): boolean {
+  const parsed = treeTextSlots(text ?? '');
+  return 'names' in parsed && parsed.names.includes(word);
+}
+
+export function treeKeyUsesValue(row: TreeRow): boolean {
+  return treeUsesWord(row.wiredName ? row.keyText : row.name, 'value');
+}
+
 export function escapeTreeText(text: string): string {
   return text.replace(/\$\{/g, () => '$' + '$' + '{');
 }
@@ -103,6 +112,8 @@ export interface TreeRowPosition {
   depth: number;
   path: string;
   location: string;
+  childCount: number;
+  paired: boolean;
 }
 
 function memberStep(name: string): string {
@@ -118,10 +129,12 @@ export function treeOutline(rows: readonly TreeRow[]): TreeRowPosition[] {
     index: number,
     depth: number,
     path: string,
-    location: string
+    location: string,
+    paired: boolean
   ) => {
-    outline.push({ row, parent, index, depth, path, location });
-    children.get(row.id)?.forEach((child, i) => {
+    const kids = children.get(row.id) ?? [];
+    outline.push({ row, parent, index, depth, path, location, paired, childCount: kids.length });
+    kids.forEach((child, i) => {
       const key = child.name ?? '';
       const parsed = treeTextSlots(key);
       const knownKey = !child.wiredName && 'names' in parsed && !parsed.names.length;
@@ -145,11 +158,12 @@ export function treeOutline(rows: readonly TreeRow[]): TreeRowPosition[] {
         i,
         depth + 1,
         childPath,
-        childPath || 'row ' + (i + 1) + ' of ' + container
+        childPath || 'row ' + (i + 1) + ' of ' + container,
+        paired || !!row.perItem
       );
     });
   };
-  if (rows.length) visit(rows[0], undefined, 0, 1, '$', 'the root');
+  if (rows.length) visit(rows[0], undefined, 0, 1, '$', 'the root', false);
   return outline;
 }
 
@@ -169,6 +183,18 @@ export function treeRowPorts(row: TreeRow, parent: TreeRow | undefined): TreePor
 
 export function treePorts(rows: readonly TreeRow[]): TreePort[] {
   return treeOutline(rows).flatMap(({ row, parent }) => treeRowPorts(row, parent));
+}
+
+/** Canvas sockets include free cells. Only wired cells occupy engine slots. */
+export function treeSockets(outline: readonly TreeRowPosition[]) {
+  return outline.flatMap(({ row, parent, paired, childCount }) => {
+    const sockets: (TreePort & { paired: boolean })[] = [];
+    if (parent?.kind === 'object')
+      sockets.push({ id: row.id + ':name', row: row.id, role: 'name', paired });
+    if (parent && childCount === 0)
+      sockets.push({ id: row.id + ':value', row: row.id, role: 'value', paired });
+    return sockets;
+  });
 }
 
 export type TreeLimit = 'rows' | 'depth' | 'slots';
@@ -194,10 +220,12 @@ export function validTreeRows(rows: readonly TreeRow[]): boolean {
   for (const row of rows) {
     if (row !== root) {
       const parent = row.parent === null ? undefined : byId.get(row.parent);
-      if (!parent || !treeContainer(parent.kind)) return false;
+      if (!parent || !treeContainer(parent.kind) || (row.wiredName && parent.kind !== 'object'))
+        return false;
     }
     if (row.perItem && (row.kind !== 'array' || children.get(row.id)?.length !== 1)) return false;
     if (row === root && (row.wiredName || row.wiredValue)) return false;
+    if (row.wiredValue && children.has(row.id)) return false;
     if (row.kind === 'text' && typeof row.value !== 'string') return false;
     if (row.kind === 'number' && (typeof row.value !== 'string' || !JSON_NUMBER.test(row.value)))
       return false;

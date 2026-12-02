@@ -4,7 +4,7 @@ import { isList, itemOf, listOf, typing, type Typing } from '../list-types';
 import { bypassRules } from './bypass';
 import { chainPorts, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
-import { treePorts } from './tree-rows';
+import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
 import { convertedType, converterOpFor, converterRules, type ActiveConverter } from './converters';
 import {
   FILE_OUT,
@@ -27,6 +27,7 @@ export interface BmPort {
   /** A parameter's port, anchored to the parameter's row */
   param?: boolean;
   scalarOnly?: boolean;
+  atTreeSlotLimit?: boolean;
   /** Other types an input takes as they are (its spec's `accepts`), besides `portTakes` */
   accepts?: readonly string[];
   /** A list port's item types (its spec's `items`) */
@@ -135,16 +136,19 @@ export function portRules(specOf: OpLookup) {
           { id: MONITOR_IN, direction: 'in', type: 'record' },
           ...node.pins.map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
         ];
-      case 'tree':
+      case 'tree': {
+        const used = new Set(treePorts(node.rows).map(port => port.id));
         return [
-          ...treePorts(node.rows).map(p => ({
+          ...treeSockets(treeOutline(node.rows)).map(p => ({
             id: p.id,
             direction: 'in' as const,
             type: p.role === 'name' ? 'bytes' : 'any',
-            ...(p.role === 'name' ? { accepts: ['text'], scalarOnly: true } : {}),
+            ...(p.role === 'name' ? { accepts: ['text'], scalarOnly: !p.paired } : {}),
+            atTreeSlotLimit: used.size >= TREE_SLOTS_MAX && !used.has(p.id),
           })),
           { id: 'out', direction: 'out', type: 'record' },
         ];
+      }
       case 'monitor.check': {
         // Its letters (wired, or kept while a row uses them) and one empty port at the end; its two
         // outputs

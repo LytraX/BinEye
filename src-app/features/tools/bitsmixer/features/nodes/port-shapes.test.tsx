@@ -27,6 +27,7 @@ import { HexMonitorNode } from './hex-monitor-node';
 import { TextMonitorNode } from './text-monitor-node';
 import { TreeMonitorNode } from './tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
+import { treeOutline } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { TreeNode, treeErrorRows } from '@/bitsmixer/features/tree-builder/tree-node';
 
 void i18n;
@@ -51,6 +52,7 @@ jest.mock('@features/node-canvas/nodes/base-node', () => ({
             data-test-hover={p.portHover?.(d) ?? ''}
             data-test-anchor={d.anchorId}
             data-test-offset={d.anchorOffset?.x}
+            data-test-y={d.anchorOffset?.y}
             data-test-side={d.x}
             data-test-fallback={d.anchorFallbackToBounds ? d.anchorBoundsId : undefined}
           >
@@ -177,6 +179,7 @@ function ports() {
       hover: box.dataset.testHover ?? '',
       anchor: box.dataset.testAnchor,
       offset: box.dataset.testOffset,
+      y: box.dataset.testY,
       side: box.dataset.testSide,
       fallback: box.dataset.testFallback,
     };
@@ -207,12 +210,18 @@ it('gathers a wired descendant on the visible Tree row with the same port identi
   const base = document.querySelector('[data-test-base="' + tree + '"]');
   expect(base).not.toHaveAttribute('data-test-twins');
   const inputs = [...(base?.querySelectorAll('[data-test-fallback]') ?? [])];
-  expect(inputs).toHaveLength(4);
+  expect(inputs).toHaveLength(7);
   expect(new Set(inputs.map(el => el.getAttribute('data-test-port'))).size).toBe(inputs.length);
   expect(inputs.every(el => el.getAttribute('data-test-side') === '0')).toBe(true);
-  expect(port(tree + '.' + slot)).toMatchObject({ offset: '0', side: '0', fallback: 'viewport' });
+  expect(port(tree + '.' + slot)).toMatchObject({
+    offset: '0',
+    y: '45',
+    side: '0',
+    fallback: 'viewport',
+  });
   expect(port(tree + '.' + leaf + ':name')).toMatchObject({
-    offset: '-16',
+    offset: '0',
+    y: '17',
     side: '0',
     fallback: 'viewport',
   });
@@ -228,7 +237,7 @@ it('gathers a wired descendant on the visible Tree row with the same port identi
   fireEvent.keyDown(editor, { key: 'Escape' });
   fireEvent.click(screen.getAllByRole('button', { name: 'Fold children' })[1]);
   expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: object, glyph: 'square', wired: true });
-  expect(document.querySelector('[data-bm-tree-gathered]')).toHaveTextContent('+1');
+  expect(document.querySelector('[data-bm-tree-gathered]')).toHaveTextContent('+4');
   expect(base?.querySelectorAll('[data-test-fallback]')).toHaveLength(3);
   expect(useSheetStore.getState().edges).toBe(edges);
   fireEvent.click(screen.getByRole('button', { name: 'Unfold children' }));
@@ -255,35 +264,24 @@ it('shows invalid text slot drafts before they can replace the Tree field', () =
   );
 });
 
-it('wires both Tree cells from a searchable row menu and shows the edit around the source', () => {
+it('renders free sockets, keeps wiring out of the row menu and shows the edit around a source', () => {
   const tree = add({ kind: 'tree' });
   const number = add({ kind: 'input.number' });
   const input = add({ kind: 'input' });
   const state = useSheetStore.getState();
   const leaf = state.editTree(tree, { action: 'addTreeRow', parent: 'root' })?.selected;
   assert(leaf);
-  ports();
-  const menu = screen.getByRole('button', { name: 'Row menu' });
-  fireEvent.click(menu);
-  const wireKey = screen.getByRole('button', { name: 'Wire the key…' });
-  expect(wireKey).toHaveFocus();
-  fireEvent.click(wireKey);
-  const keySearch = screen.getByPlaceholderText('Search outputs');
-  fireEvent.change(keySearch, { target: { value: 'number' } });
-  expect(screen.getByText('No matching outputs')).toBeVisible();
-  fireEvent.change(keySearch, { target: { value: 'input' } });
-  fireEvent.keyDown(keySearch, { key: 'Enter' });
-  expect(useSheetStore.getState().edges.find(e => e.to.port === leaf + ':name')?.from.node).toBe(
-    input
-  );
-  fireEvent.click(menu);
-  fireEvent.click(screen.getByRole('button', { name: 'Wire the value…' }));
-  const search = screen.getByPlaceholderText('Search outputs');
-  fireEvent.change(search, { target: { value: 'number' } });
-  fireEvent.keyDown(search, { key: 'Enter' });
-  expect(useSheetStore.getState().edges.find(e => e.to.port === leaf + ':value')?.from.node).toBe(
-    number
-  );
+  const port = ports();
+  expect(port(tree + '.' + leaf + ':name')).toMatchObject({ wired: false, y: '9' });
+  expect(port(tree + '.' + leaf + ':value')).toMatchObject({ wired: false, y: '25' });
+  expect(screen.getByPlaceholderText('empty')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Row menu' }));
+  expect(screen.getByRole('button', { name: 'Duplicate row' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Wire the/ })).not.toBeInTheDocument();
+  act(() => {
+    wire(input, 'out', tree, leaf + ':name');
+    wire(number, 'out', tree, leaf + ':value');
+  });
   const before = screen.getByRole('textbox', { name: 'Value before source' });
   act(() => before.focus());
   fireEvent.change(before, { target: { value: 'user-' } });
@@ -296,17 +294,7 @@ it('wires both Tree cells from a searchable row menu and shows the edit around t
 
 it('shows the readable status row from its preorder reference', () => {
   const root = { id: 'root', kind: 'object', parent: null } as const;
-  const outline = [
-    { row: root, parent: undefined, index: 0, depth: 1, path: '$', location: 'the root' },
-    {
-      row: { id: 'second', kind: 'null', parent: 'root' } as const,
-      parent: root,
-      index: 0,
-      depth: 2,
-      path: '',
-      location: 'row 1 of the root',
-    },
-  ];
+  const outline = treeOutline([root, { id: 'second', kind: 'null', parent: 'root' }]);
   expect(
     treeErrorRows(outline, {
       key: 'parse.record.build.errors.treeNameMissing',

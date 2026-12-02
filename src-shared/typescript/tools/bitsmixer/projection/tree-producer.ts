@@ -2,6 +2,7 @@ import { canonicalJson } from '../../../format/bitsmixer/chains';
 import {
   TREE_VERSION,
   treeChildren,
+  treeKeyUsesValue,
   treeNameMissing,
   treeRowPorts,
   type TreeRow,
@@ -25,7 +26,10 @@ export function treeProducer(rows: readonly TreeRow[]) {
     }
     if (row.wiredValue && row.bytes && row.bytes !== 'base64') result.bytes = row.bytes;
     if (row.wiredValue && row.missing && row.missing !== 'fail') result.missing = row.missing;
-    if (result.nameSlot !== undefined && treeNameMissing(row) !== 'fail')
+    if (
+      (result.nameSlot !== undefined || (parent?.kind === 'object' && treeKeyUsesValue(row))) &&
+      treeNameMissing(row) !== 'fail'
+    )
       result.nameMissing = treeNameMissing(row);
     if (row.wiredValue) {
       if (row.valueText !== undefined) result.value = row.valueText;

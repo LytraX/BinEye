@@ -7,6 +7,7 @@ import {
   treeContainer,
   treeOutline,
   treePorts,
+  treeUsesWord,
   escapeTreeText,
   validTreeRows,
   type TreeLimit,
@@ -46,7 +47,8 @@ export function treeAddProblem(
   target: TreeRowPosition,
   rowCount: number,
   slotCount?: number
-): TreeLimit | 'templateChild' | undefined {
+): TreeLimit | 'templateChild' | 'wiredContainer' | undefined {
+  if (target.row.wiredValue) return 'wiredContainer';
   if (target.depth >= TREE_DEPTH_MAX) return 'depth';
   if (target.row.perItem) return 'templateChild';
   if (rowCount >= TREE_ROWS_MAX) return 'rows';
@@ -103,10 +105,20 @@ function withValidTemplates(rows: TreeRow[]): TreeRow[] {
 }
 
 /** Apply an outline edit as a unit, so invalid moves and edits never remove a wire. */
+export function treeMoveLosesKey(row: TreeRow, parent: TreeRow): boolean {
+  return (
+    parent.kind === 'array' &&
+    (row.wiredName === true ||
+      treeUsesWord(row.name, 'key') ||
+      treeUsesWord(row.valueText, 'key') ||
+      (row.kind === 'text' && treeUsesWord(String(row.value ?? ''), 'key')))
+  );
+}
+
 export function editTreeRows(
   rows: TreeRow[],
   edit: TreeEdit
-): { rows: TreeRow[]; selected?: string } | undefined {
+): { rows: TreeRow[]; selected?: string; copies?: ReadonlyMap<string, string> } | undefined {
   if (edit.action === 'layOutTree')
     return validTreeRows(edit.rows) ? { rows: edit.rows } : undefined;
 
@@ -114,6 +126,7 @@ export function editTreeRows(
   const children = treeChildren(rows);
   let next: TreeRow[];
   let selected: string | undefined;
+  let copiesById: ReadonlyMap<string, string> | undefined;
   const replace = (row: TreeRow) => rows.map(old => (old.id === row.id ? row : old));
 
   if (edit.action === 'addTreeRow') {
@@ -161,6 +174,7 @@ export function editTreeRows(
         const parent = row.parent && byId.get(row.parent);
         if (!parent || (edit.cell === 'name' && parent.kind !== 'object')) return;
         const wiring = edit.action === 'wireTreeCell';
+        if (wiring && edit.cell === 'value' && children.has(row.id)) return;
         const field = edit.cell === 'name' ? 'wiredName' : 'wiredValue';
         if (!wiring && !row[field]) return;
         next = replace({
@@ -186,8 +200,20 @@ export function editTreeRows(
           parent: r.parent === null ? null : (ids.get(r.parent) ?? r.parent),
         }));
         const siblings = children.get(row.parent) ?? [];
-        if (byId.get(row.parent)?.kind === 'object' && !row.wiredName)
-          copies[0].name = freeName(typedNames(siblings), row.name || 'item');
+        if (byId.get(row.parent)?.kind === 'object') {
+          if (row.wiredName) {
+            const key = row.keyText ?? '${key}';
+            const used = new Set(
+              siblings.map(sibling =>
+                sibling.wiredName ? (sibling.keyText ?? '${key}') : sibling.name
+              )
+            );
+            copies[0].keyText = freeName(used, key, ' ');
+          } else {
+            copies[0].name = freeName(typedNames(siblings), row.name || 'item');
+          }
+        }
+        copiesById = ids;
         next = [
           ...insert(rows, copies[0], siblings, siblings.indexOf(row) + 1),
           ...copies.slice(1),
@@ -197,7 +223,14 @@ export function editTreeRows(
       }
       case 'moveTreeRow': {
         const parent = byId.get(edit.parent);
-        if (!row.parent || !parent || !treeContainer(parent.kind)) return;
+        if (
+          !row.parent ||
+          !parent ||
+          !treeContainer(parent.kind) ||
+          parent.wiredValue ||
+          treeMoveLosesKey(row, parent)
+        )
+          return;
         if (row === parent || branch().includes(parent)) return;
         if (parent.perItem && row.parent !== parent.id) return;
         const siblings = children.get(parent.id) ?? [];
@@ -250,5 +283,5 @@ export function editTreeRows(
     }
   }
   if (!validTreeRows(next)) return;
-  return { rows: next, selected };
+  return { rows: next, selected, ...(copiesById ? { copies: copiesById } : {}) };
 }

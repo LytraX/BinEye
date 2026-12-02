@@ -223,6 +223,7 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   const out = portOf(a, from.port);
   const inp = portOf(b, to.port);
   if (!out || !inp || out.direction !== 'out' || inp.direction !== 'in') return false;
+  if (inp.atTreeSlotLimit) return false;
   const carried = outputTypeOf(sheet, from);
   // The edge the new one replaces doesn't count for the loop check
   const existing = edgeTo(sheet.edges, to);
@@ -260,6 +261,7 @@ export type DropRefusal =
   | { kind: 'parseJson' }
   | { kind: 'tree'; carries: string }
   | { kind: 'decode' }
+  | { kind: 'treeSlots' }
   | { kind: 'types'; takes: string[]; carries: string }
   | { kind: 'loop' }
   /**
@@ -285,6 +287,7 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
   const out = a && portOf(a, from.port);
   const inp = b && portOf(b, to.port);
   if (!a || !b || !out || !inp || out.direction !== 'out' || inp.direction !== 'in') return null;
+  if (inp.atTreeSlotLimit) return { kind: 'treeSlots' };
   if (from.node === to.node) return { kind: 'loop' };
   const carried = outputTypeOf(sheet, from);
   if (!inputTakes(inp, carried)) {

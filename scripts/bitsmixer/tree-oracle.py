@@ -343,7 +343,7 @@ def build(tpl, slots):
         if "value" in words:
             if source is not None and source[0] in ("list", "record"):
                 raise Refused("treeSlotType", type=type_word(source), slot="value")
-            values["value"] = "null" if source is None else slot_scalar_text(source, rule)
+            values["value"] = slot_scalar_text(source, rule)
         return "".join(piece if isinstance(piece, str) else values[piece[0]] for piece in pieces)
 
     def visit(row, in_object=False, names=None):
@@ -359,6 +359,10 @@ def build(tpl, slots):
                 if key_source[0] not in ("text", "bytes"):
                     raise Refused("treeNameType", type=type_word(key_source))
             source = at(row.get("slot"))
+            if in_object and "value" in row["_key"][1] and source is None:
+                if row.get("nameMissing") == "omit":
+                    return None
+                raise Refused("treeNameMissing")
             missing = "slot" in row and source is None
             if missing:
                 if row.get("missing") == "omit":
@@ -803,7 +807,12 @@ def build_cases():
         ("a list is refused within value text", tree(obj(inp(0, name="t", value="x${value}"))), {0: ("list", "text", ["a"])}),
         ("a record is refused within key text", tree(obj(inp(0, name="x${value}"))), {0: J("[1]")}),
         ("missing value text as null", tree(obj(inp(0, name="t", value="x${value}", missing="null"))), {}),
-        ("a null value word used in a key is text", tree(obj(inp(0, name="t-${value}", missing="null"))), {}),
+        ("a missing value used in a key fails by the key rule", tree(obj(
+            inp(0, name="${value}", missing="null"), text("literal", name="null"))), {}),
+        ("a missing value used in a key leaves out its member", tree(obj(
+            inp(0, name="${value}", missing="null", nameMissing="omit"), text("literal", name="null"))), {}),
+        ("a wired value with children is refused", tree(obj(
+            arr(text("child"), name="arr", slot=0))), {}),
         ("missing value text left out", tree(obj(inp(0, name="t", value="x${value}", missing="omit"))), {}),
         ("an unclosed word is refused", tree(obj(text("ab ${value", name="t"))), {}),
         ("a free name is refused", tree(obj(text("é ${n}", name="t"))), {}),
@@ -909,10 +918,13 @@ def expected_build(tpl, slots):
         for key in ("slot", "nameSlot"):
             if key in row and not (0 <= row[key] < 256):
                 raise Refused("treeTemplate", **where)
-        if "nameMissing" in row and ("nameSlot" not in row or row["nameMissing"] not in ("fail", "omit")):
-            raise Refused("treeTemplate", **where)
         if in_object:
             row["_key"] = cell(row.get("name", "${key}"), row, True, where, True)
+        if "nameMissing" in row and (row["nameMissing"] not in ("fail", "omit") or
+            ("nameSlot" not in row and "value" not in row.get("_key", ([], []))[1])):
+            raise Refused("treeTemplate", **where)
+        if "slot" in row and row.get("children"):
+            raise Refused("treeTemplate", **where)
         if row["kind"] == "text" or "slot" in row:
             row["_value"] = cell(row.get("value", "${value}"), row, False, where, in_object)
         if row["kind"] == "number" and "slot" not in row:

@@ -55,8 +55,8 @@ own; their changes are listed under the release they lead to. Versions follow
   place a JSONPath finds, and with *Create missing* adds the member where an object lacks it. Delete
   removes what the path finds, and Merge merges one tree into another, deeply. They take JSON,
   YAML and TOML trees and give JSON ones, ready for Format JSON, YAML or TOML.
-- BitsMixer: the Tree node builds a record from typed and wired rows. Drop a wire on a key or value
-  or pick a source from the row menu. Add text around a wired cell, such as `user-${value}`.
+- BitsMixer: the Tree node builds a record from typed and wired rows. Wire a key or value at its left-edge socket or drop a wire
+  on the cell. Add text around a wired cell, such as `user-${value}`.
   Add, move or fold nested objects and arrays, keep every digit of a typed number, and lay out
   literal rows from a pasted JSON sample.
 

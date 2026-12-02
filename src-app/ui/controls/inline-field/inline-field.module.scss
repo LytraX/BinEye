@@ -61,3 +61,13 @@
   padding-inline: 1px;
   opacity: 0.6;
 }
+
+.field textarea::placeholder {
+  color: transparent;
+}
+
+.field textarea:focus::placeholder,
+.placeholder {
+  color: var(--app-secondary-text-color, #b3b0be);
+  opacity: 0.72;
+}

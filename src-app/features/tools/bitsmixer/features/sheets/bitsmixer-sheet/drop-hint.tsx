@@ -48,6 +48,8 @@ export function dropHintText(t: T, refusal: DropRefusal, target: string): string
           op: refusal.name ?? (refusal.op ? opTitle(refusal.op) : ''),
         }
       );
+    case 'treeSlots':
+      return t('tools.bitsmixer.nodes.treeBuilder.limits.slots');
     case 'loop':
       return t(`${base}.loop`);
     case 'types': {

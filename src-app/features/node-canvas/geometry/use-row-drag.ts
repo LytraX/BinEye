@@ -15,6 +15,7 @@ interface RowDrop<T> {
   target: T;
   edge: number;
   indent?: number;
+  refused?: boolean;
 }
 
 /** Reorder rows by their grip, with a drop line, Escape cancellation and edge scrolling. */
@@ -53,7 +54,7 @@ export function useRowDrag<T>(
       target = current.current.locate(row, items, point);
       setState({
         row,
-        lineY: target ? (target.edge - box.top) / zoom + list.scrollTop : null,
+        lineY: target && !target.refused ? (target.edge - box.top) / zoom + list.scrollTop : null,
         indent: target?.indent,
         target: target?.target,
       });

@@ -5,6 +5,8 @@ import styles from './inline-field.module.scss';
 interface InlineFieldProps {
   value: string;
   label: string;
+  placeholder?: string;
+  fixedHeight?: boolean;
   multiline?: boolean;
   disabled?: boolean;
   editRequest?: number;
@@ -18,6 +20,8 @@ interface InlineFieldProps {
 export function InlineField({
   value,
   label,
+  placeholder,
+  fixedHeight,
   multiline = false,
   disabled,
   editRequest,
@@ -48,10 +52,11 @@ export function InlineField({
       <textarea
         ref={editor}
         value={shown}
+        placeholder={placeholder}
         aria-label={label}
         aria-invalid={!!problem}
         aria-multiline={multiline}
-        rows={focused && multiline ? Math.min(lines.length, 5) : 1}
+        rows={!fixedHeight && focused && multiline ? Math.min(lines.length, 5) : 1}
         wrap="off"
         spellCheck={false}
         readOnly={disabled}
@@ -102,6 +107,7 @@ export function InlineField({
         }}
       />
       <span className={styles.preview} aria-hidden>
+        {!shown && placeholder && <span className={styles.placeholder}>{placeholder}</span>}
         {lines.map((line, index) => (
           <Fragment key={index}>
             {index > 0 && <span className={styles.break}>↵</span>}

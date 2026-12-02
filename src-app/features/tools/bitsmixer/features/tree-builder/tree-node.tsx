@@ -20,6 +20,8 @@ import {
   treeContainer,
   treeOutline,
   treePorts,
+  treeSockets,
+  treeKeyUsesValue,
   treeRowPorts,
   type TreeRowPosition,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
@@ -33,11 +35,13 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { TREE_NODE_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { outlineRow, useRequestedRow, useRowSelection } from '@/bitsmixer/stores/row-selection';
+import { sayRefused } from '@/bitsmixer/stores/chain-actions';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   editTreeRows,
   treeAddProblem,
   treeRemovedWires,
+  treeMoveLosesKey,
   type TreeEdit,
 } from '@/bitsmixer/stores/tree-edits';
 import { BmNodeFrame, type BmNodeProps } from '../nodes/bm-node-frame';
@@ -54,7 +58,6 @@ const K = TREE_WORDS;
 const OUT = 'out';
 const VIEWPORT = 'viewport';
 const FIXED = [OUT, VIEWPORT];
-const GATHERED_PORTS = 3;
 
 export function treeErrorRows(outline: readonly TreeRowPosition[], error?: BmErrorInfo) {
   if (!error) return [];
@@ -111,16 +114,36 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     [folded, outline]
   );
   const visible = outline.filter(({ row }) => visibleRows.get(row.id) === row.id);
-  const { anchors, positions, groups } = useRowAnchors(visibleRows, ports, FIXED, GATHERED_PORTS);
+  const sockets = useMemo(
+    () =>
+      treeSockets(outline).map(port => {
+        const position = byId.get(port.row);
+        const row = position?.row;
+        const rules = row && (row.wiredName || row.wiredValue || treeKeyUsesValue(row));
+        const both = position?.parent?.kind === 'object' && position.childCount === 0;
+        const offset = rules
+          ? port.role === 'value'
+            ? 45
+            : 17
+          : both
+            ? port.role === 'value'
+              ? 25
+              : 9
+            : 17;
+        return { ...port, offset };
+      }),
+    [byId, outline]
+  );
+  const { anchors, positions, stacks } = useRowAnchors(visibleRows, sockets, FIXED, folded);
   const { wired, types } = useNodePortWiring(node.id);
   const definitions = useMemo(
     () => [
-      ...ports.map(port => ({
+      ...sockets.map(port => ({
         ...nodePoint(
           port.id,
           'receiver',
           0.1,
-          'any',
+          port.role === 'name' ? 'bytes' : 'any',
           types.ins.get(port.id),
           portDescription(
             t(port.role === 'name' ? K + '.keyPort' : K + '.valuePort', {
@@ -135,7 +158,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       })),
       nodePoint(OUT, 'transmitter', 0.9, 'record', undefined, portDescription(t(`${K}.record`))),
     ],
-    [byId, ports, positions, t, types]
+    [byId, sockets, positions, t, types]
   );
   const error = useEngineStore(s => {
     const status = s.status[node.id];
@@ -171,6 +194,14 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
   useRequestedRow(node.id, listRef, TREE_ROW_ATTRIBUTE, reveal);
 
   const edit = (change: TreeEdit) => {
+    if (change.action === 'moveTreeRow') {
+      const row = byId.get(change.row)?.row;
+      const parent = byId.get(change.parent)?.row;
+      if (row && parent && treeMoveLosesKey(row, parent)) {
+        sayRefused(t(K + '.moveLosesKey'));
+        return false;
+      }
+    }
     const result = useSheetStore.getState().editTree(node.id, change);
     if (result?.selected) {
       useRowSelection.getState().selectRow(node.id, result.selected);
@@ -184,6 +215,9 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       const drop = treeDrop(row, boxes, point, byId, children);
       if (!drop) return null;
       const edit = { action: 'moveTreeRow', row, ...drop.target } as const;
+      const source = byId.get(row)?.row;
+      const parent = byId.get(edit.parent)?.row;
+      if (source && parent && treeMoveLosesKey(source, parent)) return { ...drop, refused: true };
       const next = editTreeRows(node.rows, edit);
       if (!next) return null;
       const kept = new Set(treePorts(next.rows).map(p => p.id));
@@ -316,7 +350,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
                 Math.min(
                   175,
                   Math.max(
-                    116,
+                    96,
                     ...outline.map(({ row }) => Math.min((row.name ?? '').length, 24) * 7 + 12)
                   )
                 ) + 'px',
@@ -356,7 +390,8 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
                 childCount={children.get(row.id)?.length ?? 0}
                 siblingCount={parent ? (children.get(parent.id)?.length ?? 0) : 1}
                 nodeId={node.id}
-                gathered={Math.max(0, (groups.get(row.id)?.length ?? 0) - GATHERED_PORTS)}
+                gathered={stacks.get(row.id)?.overflow ?? 0}
+                stacked={stacks.get(row.id)?.visible ?? 0}
                 types={types.ins}
                 problem={errorRows.has(row.id) ? problem : undefined}
                 addChildProblem={whyAdd(row.id)}

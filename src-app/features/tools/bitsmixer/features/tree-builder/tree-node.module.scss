@@ -1,3 +1,5 @@
+@use '../tree/outline-row';
+
 .body {
   position: relative;
   display: flex;
@@ -9,7 +11,7 @@
   position: relative;
   flex: 1;
   overflow: auto;
-  padding: 5px 7px;
+  padding-block: 4px;
   scrollbar-width: thin;
 }
 
@@ -18,14 +20,12 @@
   outline-offset: -2px;
 }
 
-.row {
-  padding: 1px 3px;
-  border-radius: 4px;
+.row:hover {
+  @include outline-row.hover;
 }
 
-.row:hover,
 .row[data-bm-tree-selected] {
-  background: color-mix(in srgb, var(--node-accent-color) 13%, transparent);
+  @include outline-row.selected;
 }
 
 .row[data-bm-tree-dragging] {
@@ -34,52 +34,57 @@
 
 .line {
   display: grid;
-  grid-template-columns: 40px var(--tree-key-width, 116px) 94px minmax(100px, 1fr);
+  grid-template-columns: 40px var(--tree-key-width, 96px) 88px minmax(90px, 1fr) 82px;
   column-gap: 5px;
-  min-width: 315px;
+  min-width: 415px;
+  padding-inline: 8px;
   align-items: center;
   font-size: 12px;
 }
 
-.line > :nth-child(-n + 4):not(.wiredKind) {
-  min-height: 30px;
+.outlineTools {
+  min-height: 34px;
 }
 
 .outlineTools,
 .rules,
-.rowActions,
-.details {
+.rowActions {
   display: flex;
   align-items: center;
   gap: 2px;
 }
 
-.details {
-  display: flex;
-  visibility: hidden;
-  height: 0;
-  overflow: hidden;
-  grid-column: 4;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  min-width: 0;
+.row[data-tree-stack='3'] .line {
+  min-height: 50px;
 }
 
-.details[data-rules],
-.details[data-open],
-.row:hover .details,
-.row:focus-within .details,
-.row[data-bm-tree-selected] .details,
-.row:has(:focus-visible) .details {
-  visibility: visible;
-  height: auto;
-  overflow: visible;
-  padding-bottom: 3px;
+.details {
+  grid-column: 4 / -1;
+  grid-row: 2;
+  min-height: 22px;
+  min-width: 0;
+  padding-bottom: 2px;
 }
 
 .rules {
   position: relative;
   flex-wrap: wrap;
+}
+
+.rowActions {
+  justify-content: flex-end;
+  grid-column: 5;
+  grid-row: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row:hover .rowActions,
+.row:focus-within .rowActions,
+.row[data-bm-tree-selected] .rowActions,
+.rowActions[data-open] {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .name,
@@ -103,9 +108,19 @@
   min-width: 11px;
 }
 
+.wiredCell[data-word='value'] .prefix,
 .suffix {
   flex: 1;
-  min-width: 11px;
+  min-width: 22px;
+}
+
+.wiredCell[data-word='value'] .prefix {
+  flex: 2 1 0;
+}
+
+.wiredCell[data-word='value'] {
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
 }
 
 .index,
@@ -127,39 +142,8 @@
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
-.picker {
-  width: min(320px, calc(100vw - 32px));
-  padding: 12px;
-  box-sizing: border-box;
-  font-size: 12px;
-}
-
-.picker label,
-.outputs {
-  display: grid;
-  gap: 5px;
-}
-
-.picker input {
-  min-width: 0;
-  padding: 6px;
-  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-  border-radius: 4px;
-  background: transparent;
-  color: inherit;
-}
-
-.outputs {
-  max-height: 240px;
-  overflow: auto;
-  margin-top: 8px;
-}
-
-.outputs button,
 .rowMenu button {
   display: flex;
-  justify-content: space-between;
-  gap: 10px;
   padding: 5px;
   border: 0;
   border-radius: 3px;
@@ -168,15 +152,9 @@
   text-align: left;
 }
 
-.outputs button:hover,
-.outputs button:focus-visible,
 .rowMenu button:hover,
 .rowMenu button:focus-visible {
   background: color-mix(in srgb, currentColor 12%, transparent);
-}
-
-.outputs small {
-  opacity: 0.8;
 }
 
 .rowMenu {
