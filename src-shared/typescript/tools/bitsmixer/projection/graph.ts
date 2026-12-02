@@ -149,12 +149,13 @@ export function graphProjection(specOf: OpLookup) {
       } else if (n.kind === 'tree') {
         const { template, slots } = treeProducer(n.rows);
         const spec = specOf(TREE_ROWS_OP);
-        nodes[n.id] = {
-          type: 'op',
-          op: TREE_ROWS_OP,
-          ...(spec ? { opVersion: spec.version } : {}),
-          params: { template },
-        };
+        if (!n.rows.some(row => row.bytesPending))
+          nodes[n.id] = {
+            type: 'op',
+            op: TREE_ROWS_OP,
+            ...(spec ? { opVersion: spec.version } : {}),
+            params: { template },
+          };
         treeSlots.set(n.id, slots);
       }
     }
@@ -353,7 +354,7 @@ export function graphProjection(specOf: OpLookup) {
         const e = inputs.get(port);
         const from = e && !e.converter?.raw ? intoEnd(e) : null;
         if (!from || !e) continue;
-        wires.push({ from, to: `${id}.${slot}` });
+        if (nodes[id]) wires.push({ from, to: `${id}.${slot}` });
         const carried = outputTypeOf(sheet, e.from);
         const conv = converterOf(sheet, e);
         const type = conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;

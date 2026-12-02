@@ -14,6 +14,7 @@ import { listDefaultId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import {
   chainInputHasValue,
+  chainInputOrigin,
   chainInputSource,
   nodeOfEnginePath,
   engineScope,
@@ -649,9 +650,15 @@ describe('an unwired Chain input inside an instance', () => {
     for (const id of path) expect(openInstance(id)).toBe(true);
     expect(holderOf(holder.id)).toBeDefined();
     // A scalar default: the boundary itself; a list default: its producer
-    expect(chainInputSource('c1')).toEqual({ end: { node: prefix + 'c1', port: 'out' } });
+    expect(chainInputSource('c1')).toEqual({
+      end: { node: prefix + 'c1', port: 'out' },
+      ownDefault: true,
+    });
+    const input = useSheetStore.getState().nodes.find(n => n.id === 'c1');
+    expect(input?.kind === 'chainInput' && chainInputOrigin(input.raw)).toBe('instanceDefault');
     expect(chainInputSource('c3')).toEqual({
       end: { node: prefix + listDefaultId('c3'), port: 'out' },
+      ownDefault: true,
     });
     // Neither: nothing, and what it feeds says "no input"
     expect(chainInputSource('c4')).toEqual({ none: true });
@@ -736,6 +743,13 @@ describe('a Chain input of a definition opened on its own', () => {
     const version = useChainsStore.getState().versions.find(v => v.id === defaults.id) as ChainDoc;
     // c1: a default only; c3: a list default; c4: neither
     expect(openAlone({ id: version.id, hash: version.hash })).toBe(true);
+    const origin = (id: string) => {
+      const node = useSheetStore.getState().nodes.find(n => n.id === id);
+      return node?.kind === 'chainInput' ? chainInputOrigin(node.raw) : undefined;
+    };
+    expect(origin('c1')).toBe('default');
+    expect(origin('c3')).toBe('default');
+    expect(origin('c4')).toBeUndefined();
     expect(chainInputHasValue('c1')).toBe(true);
     expect(chainInputHasValue('c3')).toBe(true);
     expect(chainInputHasValue('c4')).toBe(false);
@@ -745,6 +759,7 @@ describe('a Chain input of a definition opened on its own', () => {
     expect(missingInput(sheet, 'r1')).toBeNull();
     // A test value alone gives it one
     useSheetStore.getState().setBoundary('c4', { test: { form: 'hex', value: '41' } } as never);
+    expect(origin('c4')).toBe('test');
     expect(chainInputHasValue('c4')).toBe(true);
     expect(missingInput(useSheetStore.getState(), 'r4')).toBeNull();
     goTo(0);

@@ -52,6 +52,18 @@
   color: var(--app-secondary-text-color, #b3b0be);
 }
 
+// Edge bundles sit beside the header and result strip. Keep the count clear of their text.
+.portBundle[data-port-bundle='~top'],
+.portBundle[data-port-bundle='~bottom'] {
+  > span:nth-child(2) {
+    position: absolute;
+    right: calc(100% + 4px);
+    border-radius: 3px;
+    background: var(--node-background-color);
+    padding: 2px 3px;
+  }
+}
+
 .bundleDot {
   display: block;
   box-sizing: border-box;

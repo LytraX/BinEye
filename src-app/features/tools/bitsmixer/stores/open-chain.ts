@@ -1334,7 +1334,7 @@ export function setWireSource(fn: typeof wireSource): void {
  */
 export function chainInputSource(
   id: string
-): { end: { node: string; port: string } } | { none: true } | null {
+): { end: { node: string; port: string }; ownDefault?: boolean } | { none: true } | null {
   const { levels, above } = useOpenChain.getState();
   const base = baseLevel(levels);
   let level = levels.length - 1;
@@ -1351,7 +1351,10 @@ export function chainInputSource(
       const own = chainInputDefaultEnd(boundary.raw, boundary.id);
       if (!own) return { none: true };
       const path = levels.slice(base + 1, level + 1).map(l => l.instance as string);
-      return { end: { node: [...path, own.node].join('/'), port: own.port } };
+      return {
+        end: { node: [...path, own.node].join('/'), port: own.port },
+        ownDefault: level === levels.length - 1,
+      };
     }
     const end = wireSource({ nodes: sheet.nodes, edges: sheet.edges, chains: sheet.chains }, edge);
     if (!end) return { none: true };
@@ -1381,7 +1384,19 @@ function aloneValue(raw: ChainInputNodeDoc): boolean {
   return !!(raw.test ?? raw.default);
 }
 
-/** The engine's end a Chain input of the definition shown reads (`chainInputSource`), or null */
+/** The local label for the source a Chain input is using. */
+export function chainInputOrigin(
+  raw: ChainInputNodeDoc
+): 'instance' | 'instanceDefault' | 'test' | 'default' | undefined {
+  if (useOpenChain.getState().levels.at(-1)?.instance) {
+    const source = chainInputSource(raw.id);
+    if (source && 'end' in source) return source.ownDefault ? 'instanceDefault' : 'instance';
+    return;
+  }
+  return raw.test ? 'test' : raw.default ? 'default' : undefined;
+}
+
+/** The engine's end a Chain input of the definition shown reads, or null. */
 export function chainInputEnd(id: string): { node: string; port: string } | null {
   const source = chainInputSource(id);
   return source && 'end' in source ? source.end : null;

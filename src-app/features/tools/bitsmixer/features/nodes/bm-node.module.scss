@@ -914,6 +914,26 @@
   .fileFailure {
     padding-inline: 0;
   }
+
+  &[data-muted='true'] > :not(.portConstantNote, .fileFailure) {
+    opacity: 0.6;
+  }
+
+  &[data-muted='true']:focus-within > :not(.portConstantNote, .fileFailure) {
+    opacity: 1;
+  }
+}
+
+.portConstantNote {
+  color: var(--node-muted-color, #94a3b8);
+  font-size: 11px;
+  padding-bottom: 4px;
+}
+
+.stripSource {
+  color: var(--node-muted-color, #94a3b8);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .portValue {

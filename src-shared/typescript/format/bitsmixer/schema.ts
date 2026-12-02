@@ -498,6 +498,7 @@ const TreeRowSchema = looseObject({
   wiredValue: optional(boolean()),
   keyText: optional(string()),
   valueText: optional(string()),
+  bytesPending: optional(looseObject({ role: zEnum(['name', 'value']), token: Id })),
 });
 
 const treeNodeHeader = {

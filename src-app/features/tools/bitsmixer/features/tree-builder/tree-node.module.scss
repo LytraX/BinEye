@@ -15,11 +15,8 @@
 }
 
 .rows {
-  position: relative;
-  flex: 1;
+  @include outline-row.viewport;
   overflow: auto;
-  padding-block: 4px;
-  scrollbar-width: thin;
 }
 
 .rows:focus-visible {

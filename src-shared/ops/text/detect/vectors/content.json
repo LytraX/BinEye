@@ -20,6 +20,18 @@
       "out": { "content": { "text": "text" } }
     },
     {
+      "name": "tab and line endings are text",
+      "params": {},
+      "in": { "in": { "hex": "6109620d0a63" } },
+      "out": { "content": { "text": "text" } }
+    },
+    {
+      "name": "UTF-8 with a control character is not classified as text",
+      "params": {},
+      "in": { "in": { "hex": "6e61c3af76650c" } },
+      "out": { "content": { "text": "" } }
+    },
+    {
       "name": "a different text encoding",
       "params": {},
       "in": { "in": { "hex": "fffe41004200" } },

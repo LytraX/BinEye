@@ -11,7 +11,8 @@ import { nameHistoryEdit } from './history-hint';
  * Every action is plain: what it changes in the graph reaches the engine through the glue
  * (`use-engine-sync.ts`), which diffs the graph after each change.
  */
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
+import { nanoid } from 'nanoid';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import {
@@ -32,10 +33,15 @@ import {
   treePorts,
   treeSockets,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { tidyTreeWires } from '@shared/tools/bitsmixer/projection/tree-wires';
 import { editTreeRows, treeRemovedWires, type TreeEdit } from './tree-edits';
 import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
-import { tidyConverters } from '@shared/tools/bitsmixer/projection/converters';
+import {
+  convertedType,
+  passesThrough,
+  tidyConverters,
+} from '@shared/tools/bitsmixer/projection/converters';
 import { withConverterParam } from './converters';
 import { useSourceStore } from './source-store';
 import {
@@ -290,7 +296,28 @@ function mapNode(nodes: BmUiNode[], id: string, f: (n: BmUiNode) => BmUiNode): B
   return nodes.map(n => (n.id === id ? f(n) : n));
 }
 
-export const useSheetStore = create<SheetState>()((set, get) => ({
+function withTreeWires(createSheet: StateCreator<SheetState>): StateCreator<SheetState> {
+  return (baseSet, get, api) => {
+    type Update = Partial<SheetState> | ((state: SheetState) => Partial<SheetState>);
+    function set(update: Update, replace?: false): void;
+    function set(update: SheetState | ((state: SheetState) => SheetState), replace: true): void;
+    function set(update: Update, replace = false): void {
+      const previous = get();
+      const patch = typeof update === 'function' ? update(previous) : update;
+      if (patch === previous) return;
+      const next = replace ? (patch as SheetState) : { ...previous, ...patch };
+      const nodes =
+        next.nodes !== previous.nodes || next.edges !== previous.edges
+          ? tidyTreeWires(next.nodes, next.edges)
+          : next.nodes;
+      baseSet(nodes === next.nodes ? next : { ...next, nodes }, true);
+    }
+    api.setState = set;
+    return createSheet(set, get, api);
+  };
+}
+
+const createSheet: StateCreator<SheetState> = (set, get) => ({
   ...EMPTY,
   loads: 0,
 
@@ -543,6 +570,28 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       if (!canConnect({ ...state, nodes, edges }, wire.from, to)) return;
       edges = connectEdge(edges, wire.from, to, socketsOf({ fromTwin: wire.sockets?.fromTwin }));
       nodes = tidyChecks(nodes, edges);
+      const previous = state.edges.find(edge => samePort(edge.to, to));
+      if (!previous || !samePort(previous.from, wire.from)) {
+        const sheet = { ...state, nodes, edges };
+        const edge = edges.find(edge => samePort(edge.to, to));
+        const conv = edge && converterOf(sheet, edge);
+        const carried = outputTypeOf(sheet, wire.from);
+        const type =
+          conv && carried && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
+        const role = edit.action === 'wireTreeCell' ? edit.cell : 'value';
+        nodes = mapNode(nodes, id, n =>
+          n.kind === 'tree'
+            ? {
+                ...n,
+                rows: n.rows.map(r => {
+                  if (r.id !== row) return r;
+                  if (type === 'bytes') return { ...r, bytesPending: { role, token: nanoid() } };
+                  return r.bytesPending?.role === role ? { ...r, bytesPending: undefined } : r;
+                }),
+              }
+            : n
+        );
+      }
     }
     if (result.copies) {
       const byPort = new Map<string, string>();
@@ -931,7 +980,9 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   reset() {
     set({ ...EMPTY });
   },
-}));
+});
+
+export const useSheetStore = create<SheetState>()(withTreeWires(createSheet));
 
 /**
  * A wire's converter goes when its types stop differing (converters.ts), whatever changed

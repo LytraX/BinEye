@@ -9,8 +9,8 @@ export interface RowPortMarker {
 }
 
 /**
- * Place measured markers in outline order. The viewport excludes the fixed edge insets,
- * so a socket that enters the viewport has room even when both edges contain bundles.
+ * Place measured markers in outline order. Bundles sit outside the outline so the first
+ * and last visible sockets have room even when both edges contain bundles.
  */
 export function layoutRowPorts(markers: readonly RowPortMarker[], top: number, bottom: number) {
   const above: string[] = [];

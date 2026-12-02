@@ -29,7 +29,12 @@ import { bytesToHex, hexToBytes } from '@shared/tools/bitsmixer/projection/inlin
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { canConnect } from '@/bitsmixer/stores/ports';
-import { dropScratch, scratchSource, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import {
+  chainInputOrigin,
+  dropScratch,
+  scratchSource,
+  useOpenChain,
+} from '@/bitsmixer/stores/open-chain';
 import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { NodeFold } from './node-fold';
@@ -233,9 +238,11 @@ function ListConstant({
 function ConstantRow({
   node,
   field,
+  muted = false,
 }: {
   node: Extract<ChainBoundaryNode, { kind: 'chainInput' }>;
   field: Field;
+  muted?: boolean;
 }) {
   const { t } = useTranslation();
   const type = node.raw.valueType;
@@ -256,7 +263,11 @@ function ConstantRow({
     [node.id, field, type, value, t]
   );
   return (
-    <div className={styles.portConstant} data-bm-chain-constant={field}>
+    <div
+      className={styles.portConstant}
+      data-bm-chain-constant={field}
+      data-muted={muted || undefined}
+    >
       <div className={styles.row}>
         <span className={styles.paramLabel}>{label}</span>
         <span className={styles.control}>
@@ -308,6 +319,9 @@ function ConstantRow({
           )}
         </div>
       )}
+      {muted && (
+        <div className={styles.portConstantNote}>{t('tools.bitsmixer.chainEdit.port.testUse')}</div>
+      )}
       {problem && (
         <div className={styles.fileFailure} data-bm-chain-constant-problem={field}>
           {problem}
@@ -322,6 +336,18 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
   const { t } = useTranslation();
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const input = node.kind === 'chainInput';
+  const levels = useOpenChain(s => s.levels);
+  const instance = !!levels.at(-1)?.instance;
+  const origin = useOpenChain(() =>
+    node.kind === 'chainInput' ? chainInputOrigin(node.raw) : undefined
+  );
+  const sources = {
+    instance: t('tools.bitsmixer.chainEdit.port.sourceInstance'),
+    instanceDefault: t('tools.bitsmixer.chainEdit.port.sourceInstanceDefault'),
+    test: t('tools.bitsmixer.chainEdit.port.sourceTest'),
+    default: t('tools.bitsmixer.chainEdit.port.sourceDefault'),
+  };
+  const valueSource = origin && sources[origin];
   const type = node.raw.valueType;
   const portRef = useRef<HTMLDivElement>(null);
   const port = input ? 'out' : 'in';
@@ -426,14 +452,14 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
               {open && (
                 <>
                   <ConstantRow node={node} field="default" />
-                  <ConstantRow node={node} field="test" />
+                  <ConstantRow node={node} field="test" muted={instance} />
                 </>
               )}
             </>
           )}
         </div>
         {input ? (
-          <ResultStrip ref={portRef} nodeId={node.id} type={type} />
+          <ResultStrip ref={portRef} nodeId={node.id} type={type} valueSource={valueSource} />
         ) : (
           <div ref={portRef} className={styles.portEnd} data-node-canvas-port-row>
             {t('tools.bitsmixer.chainEdit.port.gives', { type: hoverType(type) })}

@@ -27,7 +27,6 @@ import {
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { useRowAnchors, visibleRowAnchors } from '@features/node-canvas/geometry/row-anchors';
-import { ROW_PORT_SPACING } from '@features/node-canvas/geometry/row-port-layout';
 import { useRowDrag, type RowDragBox } from '@features/node-canvas/geometry/use-row-drag';
 import { ContextMenu } from '@ui/menu';
 import { PasteField } from '@ui/controls/paste-field/paste-field';
@@ -337,7 +336,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       }}
     >
       <div className={styles.body} style={{ height: corner.height }} data-bm-tree-node={node.id}>
-        <div className={styles.rowFrame} style={{ paddingBlock: ROW_PORT_SPACING + 8 }}>
+        <div className={styles.rowFrame}>
           <div
             ref={el => {
               listRef.current = el;
@@ -423,6 +422,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
           nodeId={node.id}
           opId={TREE_ROWS_OP}
           type="record"
+          idleText={node.rows.some(row => row.bytesPending) ? t(`${K}.bytes.pending`) : undefined}
         />
         <span
           className={nodeStyles.resize}

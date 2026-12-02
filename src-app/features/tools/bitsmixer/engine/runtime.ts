@@ -31,6 +31,7 @@ import {
   useChainStep,
 } from '@/bitsmixer/stores/chain-step';
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
+import { finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
 /** A linked source whose file failed a read: changed (the web's files throw once they change) */
@@ -50,19 +51,21 @@ import {
   converterOf,
   missingInput,
   outputTypeOf,
+  pinHasValue,
   setBoundaryHasValue,
 } from '@/bitsmixer/stores/ports';
 import { engineClient, isEngineOffline } from './engine-client';
 import { GraphSync } from './graph-sync';
 import {
   entropyId,
+  treeDetectId,
   textDetectId,
   frequencyId,
   isHiddenNode,
   isPinNode,
   isRecordJsonNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { projectAlone, projectGraph, wireSource } from './graph-glue';
+import { engineEndOf, projectAlone, projectGraph, wireSource } from './graph-glue';
 import {
   chainInputEnd,
   chainInputHasValue,
@@ -308,6 +311,7 @@ class Runtime {
   private statsTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Strips asked again once for their size: a value that finished before its strip's reply */
+  private treeDetections = new Map<string, string>();
   private sizeAsked = new Set<string>();
   /** Graphs computed beside the sheet's, by name (`setProbe`) */
   private probes = new Map<string, BmGraph>();
@@ -822,6 +826,7 @@ class Runtime {
     // The keys first: what reads a node's value asks again only when its key changed
     useEngineStore.getState().setKeys(this.scopedKeys(graph));
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
+    this.detectTreeBytes();
     this.sizeAsked.clear();
     for (const id of Object.keys(nodes)) this.refreshStrip(id);
     // Strips of nodes no longer in the engine (a file node without its file) go
@@ -829,6 +834,78 @@ class Runtime {
       if (!nodes[id]) useEngineStore.getState().setResult(id, null);
     }
     if (this.scope.prefix) void this.innerStatus();
+  }
+
+  private detectTreeBytes(): void {
+    const client = this.client;
+    if (!client) return;
+    const prefix = this.scope.prefix;
+    const { keys, cancelled } = useEngineStore.getState();
+    const seen = new Set<string>();
+    const sheet = currentSheet();
+    for (const node of sheet.nodes) {
+      if (node.kind !== 'tree' || cancelled[node.id]) continue;
+      for (const row of node.rows) {
+        const pending = row.bytesPending;
+        if (!pending) continue;
+        const port = row.id + ':' + pending.role;
+        const edge = sheet.edges.find(edge => edge.to.node === node.id && edge.to.port === port);
+        if (!edge || missingInput(sheet, edge.from.node) !== null) continue;
+        const fromEnd = engineEndOf(sheet, edge.from);
+        const from = sheet.nodes.find(source => source.id === edge.from.node);
+        if (from?.kind === 'monitor.tree' && !pinHasValue(from.id, edge.from.port)) continue;
+        const input = sheet.nodes.find(source => source.id === fromEnd?.node);
+        // Opening an empty Input's editor creates its source before the first bytes are committed.
+        if (
+          input?.kind === 'input' &&
+          input.source &&
+          useSourceStore.getState().sources[input.source]?.size === 0
+        )
+          continue;
+        const id = treeDetectId(node.id, port);
+        const key = keys[id];
+        if (!key) continue;
+        const { token } = pending;
+        seen.add(token);
+        if (this.treeDetections.get(token) === key) continue;
+        this.treeDetections.set(token, key);
+        const end = engineEnd(prefix, id, 'content');
+        const request = client.request(end.node, end.port, 0, 4, {
+          priority: STRIP_PRIORITY,
+          ...stepOptions(end.node),
+        });
+        void request.result.then(
+          window => {
+            if (
+              this.client !== client ||
+              this.scope.prefix !== prefix ||
+              this.treeDetections.get(token) !== key ||
+              useEngineStore.getState().keys[id] !== key
+            )
+              return;
+            const content = new TextDecoder().decode(window.bytes);
+            finishTreeBytes(
+              node.id,
+              token,
+              content === 'text' || content === 'json' ? 'text' : 'base64'
+            );
+          },
+          error => {
+            if (this.treeDetections.get(token) !== key) return;
+            if (
+              error instanceof BmError &&
+              (error.code === 'stale' || error.code === 'engine-gone')
+            ) {
+              this.treeDetections.delete(token);
+              if (error.code === 'stale' && this.client === client) this.detectTreeBytes();
+            }
+          }
+        );
+      }
+    }
+    for (const token of this.treeDetections.keys()) {
+      if (!seen.has(token)) this.treeDetections.delete(token);
+    }
   }
 
   refreshStrip(id: string): void {

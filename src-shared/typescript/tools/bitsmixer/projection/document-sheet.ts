@@ -1,3 +1,4 @@
+import { tidyTreeWires } from './tree-wires';
 import {
   ChainNodeSchema,
   ChainOutputNodeSchema,
@@ -442,29 +443,30 @@ export function documentSheetReader(specOf: OpLookup) {
       return chainNodes.has(node);
     };
     const trees = new Set(nodes.filter(node => node.kind === 'tree').map(node => node.id));
+    const edges = withTwinSockets(
+      [
+        ...doc.edges.map(e => ({
+          from: { node: e.from.node, port: e.from.port },
+          to: { node: e.to.node, port: e.to.port },
+        })),
+        ...(doc.convertedEdges ?? []).map(edge =>
+          edgeFromConverted(edge, chainNodes.has(edge.to.node) || startsAtChain(edge.from.node))
+        ),
+      ],
+      doc.twinSockets
+    ).map(edge => {
+      const { fromTwin, toTwin, ...wire } = edge;
+      return {
+        ...wire,
+        ...(fromTwin && !trees.has(wire.from.node) ? { fromTwin } : {}),
+        ...(toTwin && !trees.has(wire.to.node) ? { toTwin } : {}),
+      };
+    });
     return {
       id: doc.id,
       displayName: doc.displayName,
-      nodes,
-      edges: withTwinSockets(
-        [
-          ...doc.edges.map(e => ({
-            from: { node: e.from.node, port: e.from.port },
-            to: { node: e.to.node, port: e.to.port },
-          })),
-          ...(doc.convertedEdges ?? []).map(edge =>
-            edgeFromConverted(edge, chainNodes.has(edge.to.node) || startsAtChain(edge.from.node))
-          ),
-        ],
-        doc.twinSockets
-      ).map(edge => {
-        const { fromTwin, toTwin, ...wire } = edge;
-        return {
-          ...wire,
-          ...(fromTwin && !trees.has(wire.from.node) ? { fromTwin } : {}),
-          ...(toTwin && !trees.has(wire.to.node) ? { toTwin } : {}),
-        };
-      }),
+      nodes: tidyTreeWires(nodes, edges),
+      edges,
       viewport: { x: doc.pan.x, y: doc.pan.y, zoom: doc.zoom },
       hideSpeedNotes: doc.hideSpeedNotes ?? false,
     };

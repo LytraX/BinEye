@@ -22,11 +22,9 @@
 }
 
 .rows {
-  position: relative;
-  flex: 1;
+  @include outline-row.viewport;
   min-width: 0;
   overflow: hidden;
-  padding-top: 3px;
 }
 
 .row {

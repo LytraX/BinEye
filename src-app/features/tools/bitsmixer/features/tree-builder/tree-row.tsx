@@ -104,7 +104,9 @@ export function TreeRowView({
   const canEditValue = row.wiredValue || row.kind === 'text' || row.kind === 'number';
   const valueType = types.get(row.id + ':value');
   const keyType = types.get(row.id + ':name');
-  const bytes = valueType === 'bytes' || (!!valueType && itemOf(valueType) === 'bytes');
+  const plainHint = !row.bytesPending && row.bytes !== 'text';
+  const bytes =
+    keyType === 'bytes' || valueType === 'bytes' || (!!valueType && itemOf(valueType) === 'bytes');
   const keyHint = useTreeByteHint(
     nodeId,
     row.id + ':name',
@@ -405,21 +407,27 @@ export function TreeRowView({
             )}
             <div className={styles.rules}>
               {valueType === 'record' && <HoverHint hint={() => t(K + '.markup')} />}
-              {bytes && (
-                <ChoiceChip
-                  label={t(`${K}.bytes.${row.bytes ?? 'base64'}`)}
-                  choices={TREE_BYTES.map(value => ({ value, label: t(`${K}.bytes.${value}`) }))}
-                  current={row.bytes ?? 'base64'}
-                  data="tree-bytes"
-                  tone="quiet"
-                  disabled={readOnly}
-                  hint={t(`${K}.bytes.hint`)}
-                  onPick={value =>
-                    edit({ action: 'setTreeRule', row: row.id, fields: { bytes: value } })
-                  }
-                />
+              {row.bytesPending ? (
+                <span className={styles.byteHint} data-bm-tree-bytes-pending>
+                  {t(K + '.bytes.pending')}
+                </span>
+              ) : (
+                bytes && (
+                  <ChoiceChip
+                    label={t(`${K}.bytes.${row.bytes ?? 'base64'}`)}
+                    choices={TREE_BYTES.map(value => ({ value, label: t(`${K}.bytes.${value}`) }))}
+                    current={row.bytes ?? 'base64'}
+                    data="tree-bytes"
+                    tone="quiet"
+                    disabled={readOnly}
+                    hint={t(`${K}.bytes.hint`)}
+                    onPick={value =>
+                      edit({ action: 'setTreeRule', row: row.id, fields: { bytes: value } })
+                    }
+                  />
+                )
               )}
-              {valueHint && (
+              {(valueHint === 'json' || (valueHint === 'text' && plainHint)) && (
                 <ByteHint
                   text={t(K + (valueHint === 'json' ? '.bytes.jsonHint' : '.bytes.textHint'))}
                 />
@@ -441,7 +449,7 @@ export function TreeRowView({
                   }
                 />
               )}
-              {keyHint && (
+              {(keyHint === 'json' || (keyHint === 'text' && plainHint)) && (
                 <ByteHint
                   text={t(K + (keyHint === 'json' ? '.bytes.jsonHint' : '.bytes.keyTextHint'))}
                 />

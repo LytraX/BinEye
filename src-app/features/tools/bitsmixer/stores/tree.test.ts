@@ -26,6 +26,7 @@ import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import { specOf } from '@/bitsmixer/engine/ops';
 import {
   applyHistory,
+  finishTreeBytes,
   flushHistory,
   historyActionLabel,
   resetHistory,
@@ -38,7 +39,9 @@ import { serializeManifest } from '@shared/format/bitsmixer/serialize';
 import { readChains } from '@shared/format/bitsmixer/chains';
 import { treeDocumentProblem, type ChainDoc } from '@shared/format/bitsmixer/schema';
 import { editTreeRows, treeEditProblem, treeRemovedWires } from './tree-edits';
-import { useSheetStore } from './sheet-store';
+import { currentSheet, useSheetStore } from './sheet-store';
+import { projectGraph } from '../engine/graph-glue';
+import { treeDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { canConnect, dropRefusal } from './ports';
 
 const root: TreeRow = { id: TREE_ROOT, parent: null, kind: 'object' };
@@ -607,6 +610,116 @@ it('unwires a cell back to its literal and undoes the entire edit', () => {
   expect(applyHistory('undo')).toBe(true);
   expect(store().edges[0]).toMatchObject({ from, fromTwin: true });
   expect(storedTree(id).rows[1].valueText).toBe('user-${value}');
+});
+
+it.each(['name', 'value'] as const)(
+  'keeps the first bytes rule on a %s wire and undoes it with the wire',
+  cell => {
+    const id = store().addNode({ kind: 'tree' }, { x: 0, y: 0 });
+    const row = selected(store().editTree(id, { action: 'addTreeRow', parent: TREE_ROOT }));
+    const receiver = { node: id, port: row + ':' + cell };
+    const input = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
+    const other = store().addNode({ kind: 'op', op: 'encode.base64.encode' }, { x: 0, y: 0 });
+    const choice = () => storedTree(id).rows[1];
+    store().editTree(id, { action: 'setTreeRule', row, fields: { bytes: 'hex' } });
+    flushHistory();
+
+    expect(store().connect({ node: input, port: 'out' }, receiver)).toBe(true);
+    const pending = choice().bytesPending;
+    assert(pending);
+    expect(pending.role).toBe(cell);
+    expect(projectGraph(currentSheet()).nodes[id]).toBeUndefined();
+    const detector = treeDetectId(id, receiver.port);
+    expect(projectGraph(currentSheet(), () => null).nodes[detector]).toBeUndefined();
+    expect(projectGraph(currentSheet()).nodes[detector]).toMatchObject({
+      op: 'text.encoding.detect',
+    });
+    finishTreeBytes(id, pending.token, 'text');
+    expect(choice()).toMatchObject({ bytes: 'text', bytesPending: undefined });
+    expect(projectGraph(currentSheet()).nodes[id]).toBeDefined();
+    expect(applyHistory('undo')).toBe(true);
+    expect(store().edges).toHaveLength(0);
+    expect(choice()).toMatchObject({ bytes: 'hex' });
+    expect(applyHistory('redo')).toBe(true);
+    expect(choice()).toMatchObject({ bytes: 'text', bytesPending: undefined });
+
+    expect(store().connect({ node: other, port: 'out' }, receiver)).toBe(true);
+    const replacement = choice().bytesPending;
+    assert(replacement);
+    expect(replacement.token).not.toBe(pending.token);
+    finishTreeBytes(id, pending.token, 'hex');
+    expect(choice().bytesPending).toBe(replacement);
+    finishTreeBytes(id, replacement.token, 'base64');
+    expect(choice().bytes).toBe('base64');
+    expect(applyHistory('undo')).toBe(true);
+    expect(choice()).toMatchObject({ bytes: 'text', bytesPending: undefined });
+    expect(store().edges[0].from.node).toBe(input);
+  }
+);
+
+it.each(['disconnect', 'source', 'edge edit'] as const)(
+  'restores a Tree literal on %s and undoes it with its wire',
+  removal => {
+    const id = store().addNode({ kind: 'tree' }, { x: 0, y: 0 });
+    const row = selected(store().editTree(id, { action: 'addTreeRow', parent: TREE_ROOT }));
+    const from = { node: store().addNode({ kind: 'input.number' }, { x: 0, y: 0 }), port: 'out' };
+    const to = { node: id, port: row + ':value' };
+    store().editTree(id, { action: 'setTreeValue', row, fields: { value: 'before' } });
+    store().editTree(id, { action: 'setTreeRule', row, fields: { bytes: 'hex' } });
+    expect(store().connect(from, to)).toBe(true);
+    store().editTree(id, { action: 'setTreeValue', row, fields: { valueText: 'prefix-${value}' } });
+    flushHistory();
+
+    if (removal === 'disconnect') store().disconnect(to);
+    else if (removal === 'source') store().removeNode(from.node);
+    else useSheetStore.setState({ edges: [] });
+    flushHistory();
+    expect(storedTree(id).rows[1]).toMatchObject({
+      wiredValue: undefined,
+      valueText: undefined,
+      value: 'before',
+      bytes: 'hex',
+    });
+    expect(store().edges).toHaveLength(0);
+    expect(applyHistory('undo')).toBe(true);
+    expect(store().edges).toEqual([{ from, to }]);
+    expect(storedTree(id).rows[1]).toMatchObject({
+      wiredValue: true,
+      valueText: 'prefix-${value}',
+    });
+  }
+);
+
+it('repairs dangling cells when reading the document and keeps the literals and bytes rule', () => {
+  const manifest = createManifest();
+  const sheet = manifest.sheets[0];
+  const row: TreeRow = {
+    id: 'member',
+    parent: TREE_ROOT,
+    kind: 'text',
+    name: 'before',
+    value: 'literal',
+    wiredName: true,
+    wiredValue: true,
+    keyText: '${key}',
+    valueText: '${value}',
+    bytes: 'hex',
+    bytesPending: { role: 'value', token: 'waiting' },
+  };
+  sheet.nodes = [nodeToDoc(tree([root, row]))];
+  const loaded = documentSheetReader(specOf)(sheet);
+  const node = loaded.nodes[0];
+  assert(node.kind === 'tree');
+  expect(node.rows[1]).toMatchObject({
+    name: 'before',
+    value: 'literal',
+    bytes: 'hex',
+    wiredName: undefined,
+    wiredValue: undefined,
+    keyText: undefined,
+    valueText: undefined,
+    bytesPending: undefined,
+  });
 });
 
 it('makes a value wire with its row in one undo step and restores all wires after layout', () => {

@@ -10,6 +10,7 @@ import {
   treeUsesWord,
   escapeTreeText,
   validTreeRows,
+  unwireTreeCell,
   type TreeLimit,
   type TreeRow,
   type TreeRowPosition,
@@ -208,11 +209,7 @@ export function editTreeRows(
         if (wiring && edit.cell === 'value' && children.has(row.id)) return;
         const field = edit.cell === 'name' ? 'wiredName' : 'wiredValue';
         if (!wiring && !row[field]) return;
-        next = replace({
-          ...row,
-          [field]: wiring || undefined,
-          ...(!wiring ? { [edit.cell === 'name' ? 'keyText' : 'valueText']: undefined } : {}),
-        });
+        next = replace(wiring ? { ...row, [field]: true } : unwireTreeCell(row, edit.cell));
         selected = row.id;
         break;
       }
@@ -228,6 +225,7 @@ export function editTreeRows(
         const copies = originals.map(r => ({
           ...r,
           id: ids.get(r.id) ?? r.id,
+          ...(r.bytesPending ? { bytesPending: { ...r.bytesPending, token: nanoid() } } : {}),
           parent: r.parent === null ? null : (ids.get(r.parent) ?? r.parent),
         }));
         const siblings = children.get(row.parent) ?? [];
@@ -307,10 +305,15 @@ export function editTreeRows(
       }
       default: {
         if (
+          !(row.bytesPending && 'bytes' in edit.fields) &&
           Object.entries(edit.fields).every(([key, value]) => row[key as keyof TreeRow] === value)
         )
           return;
-        next = replace({ ...row, ...edit.fields });
+        next = replace({
+          ...row,
+          ...edit.fields,
+          ...('bytes' in edit.fields ? { bytesPending: undefined } : {}),
+        });
       }
     }
   }

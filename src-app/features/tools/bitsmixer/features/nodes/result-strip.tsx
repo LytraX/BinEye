@@ -55,6 +55,7 @@ interface ResultStripProps {
    * and Extract file's format found on Detect)
    */
   note?: React.ReactNode;
+  valueSource?: string;
 }
 
 /**
@@ -69,7 +70,7 @@ function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | nu
 }
 
 const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
-  { nodeId, opId, firstPortId, label, port, idleText, summary, type, note },
+  { nodeId, opId, firstPortId, label, port, idleText, summary, type, note, valueSource },
   ref
 ) {
   const { t } = useTranslation();
@@ -348,6 +349,11 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
 
   return (
     <div ref={ref} className={cc([styles.strip, tone])} data-node-canvas-port-row>
+      {valueSource && shown && !noInput && !unwired && !error && !cancelled && (
+        <span className={styles.stripSource} data-bm-value-source>
+          {valueSource} ·
+        </span>
+      )}
       {content}
       {label && <span className={styles.chainOutputLabel}>{label}</span>}
       {waitingOn && (

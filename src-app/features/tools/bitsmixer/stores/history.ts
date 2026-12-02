@@ -4,6 +4,7 @@ import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { isBuiltInChainId, isEmbedded, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { baseSizeOf, type PatchPiece } from '@/bitsmixer/features/input-editor/patched-bytes';
 import { patchOfRef } from '@/bitsmixer/features/input-editor/input-value';
+import type { TreeRow } from '@shared/tools/bitsmixer/projection/tree-rows';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { catalogueOf, useChainsStore, type ChainsState } from './chains';
@@ -451,6 +452,62 @@ setHistoryHint((action, subject) => {
   }
   watch();
 });
+
+/** The engine's first classification completes the connection that requested it. */
+export function finishTreeBytes(
+  nodeId: string,
+  token: string,
+  bytes: NonNullable<TreeRow['bytes']>
+): void {
+  const hasPending = (node: BmUiNode) =>
+    node.kind === 'tree' &&
+    node.id === nodeId &&
+    node.rows.some(row => row.bytesPending?.token === token);
+  if (!useSheetStore.getState().nodes.some(hasPending)) return;
+  const resolve = (nodes: BmUiNode[]) => {
+    if (!nodes.some(hasPending)) return nodes;
+    return nodes.map(node =>
+      node.kind === 'tree' && hasPending(node)
+        ? {
+            ...node,
+            rows: node.rows.map(row =>
+              row.bytesPending?.token === token ? { ...row, bytes, bytesPending: undefined } : row
+            ),
+          }
+        : node
+    );
+  };
+  flushHistory();
+  const before = capture();
+  const sheet = useSheetStore.getState();
+  const nodes = resolve(sheet.nodes);
+  if (nodes === sheet.nodes) return;
+  applying++;
+  try {
+    useSheetStore.setState({ nodes });
+    settle();
+  } finally {
+    applying--;
+  }
+  const after = capture();
+  const update = (snapshot: HistorySnapshot): HistorySnapshot => {
+    if (sameHistoryContent(snapshot, before.content)) return after.content;
+    let sheets = snapshot.sheets;
+    for (const [id, content] of Object.entries(snapshot.sheets)) {
+      const nodes = resolve(content.nodes);
+      if (nodes !== content.nodes) sheets = { ...sheets, [id]: { ...content, nodes } };
+    }
+    return sheets === snapshot.sheets ? snapshot : { ...snapshot, sheets };
+  };
+  for (const steps of [past, future]) {
+    for (const step of steps) {
+      step.before = update(step.before);
+      step.after = update(step.after);
+    }
+  }
+  observed = after;
+  publishChange();
+}
 
 export function flushHistory(): void {
   if (applying) return;

@@ -23,9 +23,20 @@ export interface TreeRow {
   valueText?: string;
   value?: string | boolean;
   bytes?: (typeof TREE_BYTES)[number];
+  bytesPending?: { role: 'name' | 'value'; token: string };
   missing?: (typeof TREE_MISSING)[number];
   nameMissing?: (typeof TREE_NAME_MISSING)[number];
   perItem?: boolean;
+}
+
+export function unwireTreeCell(row: TreeRow, role: 'name' | 'value'): TreeRow {
+  return {
+    ...row,
+    ...(role === 'name'
+      ? { wiredName: undefined, keyText: undefined }
+      : { wiredValue: undefined, valueText: undefined }),
+    ...(row.bytesPending?.role === role ? { bytesPending: undefined } : {}),
+  };
 }
 
 export function treeNameMissing(row: TreeRow): (typeof TREE_NAME_MISSING)[number] {
