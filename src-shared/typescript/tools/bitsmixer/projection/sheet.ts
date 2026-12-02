@@ -350,7 +350,7 @@ export type BmUiNode =
 export type BmNodeKind = BmUiNode['kind'];
 
 /** A wire's converter (`converters.ts`): Decode text or Encode text */
-export type ConverterOp = 'text.encoding.decode' | 'text.encoding.encode';
+export type ConverterOp = 'text.encoding.decode' | 'text.encoding.encode' | 'parse.json.format';
 
 /** A wire's converter as the sheet keeps it: its op and the parameters set on it */
 export interface WireConverter {

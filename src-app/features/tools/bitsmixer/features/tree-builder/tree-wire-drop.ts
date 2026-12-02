@@ -11,7 +11,7 @@ import {
 import { treeAddProblem, type TreeEdit } from '@/bitsmixer/stores/tree-edits';
 import { useRowSelection } from '@/bitsmixer/stores/row-selection';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { inputTakes, outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
+import { inputAcceptsWire, outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
 import { outputLabel } from '../nodes/node-look';
 
 /** A Tree cell creates its receiving port in the same edit as its wire. */
@@ -53,7 +53,7 @@ export function dropOnTree(
   }
   const port = !append && portOf(tree, row + ':' + cell);
   const type = outputTypeOf(store, drop.from);
-  if (port && cell === 'name' && type !== 'any' && !inputTakes(port, type)) {
+  if (port && cell === 'name' && type !== 'any' && !inputAcceptsWire(port, type)) {
     refuse(port.scalarOnly && isList(type) ? 'wireKeyType' : 'wireKeyScalarType');
     return true;
   }

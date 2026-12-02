@@ -41,10 +41,9 @@
 
 .line {
   display: grid;
-  grid-template-columns: 40px min(var(--tree-key-width, 50px), 37%) 88px minmax(
-      48px,
-      1fr
-    ) max-content;
+  grid-template-columns:
+    40px min(var(--tree-key-width, 50px), 38%) minmax(48px, max-content) minmax(48px, 1fr)
+    max-content;
   column-gap: 5px;
   position: relative;
   padding-inline: 8px;
@@ -85,53 +84,11 @@
 .keySizer[data-key-source]::before {
   content: attr(data-key-source);
   font-size: 11px;
-  margin-inline-end: 20px;
+  margin-inline-end: 33px;
 }
 
 .keySizer::after {
   content: attr(data-key-text);
-}
-
-.edgeStack,
-.foldStack {
-  display: grid;
-  padding-inline-start: 10px;
-  pointer-events: none;
-}
-
-.edgeStack > span,
-.foldStack > span {
-  grid-column: 1;
-  min-height: 14px;
-}
-
-.edgeStack {
-  flex: none;
-  grid-template-columns: 0 1fr;
-}
-
-.edgeStack[data-tree-edge='top'] {
-  order: -1;
-}
-
-.edgeStack[data-tree-edge='bottom'] {
-  order: 1;
-}
-
-.foldStack > .gathered,
-.edgeStack > .gathered {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: start;
-  align-self: center;
-}
-
-.foldStack {
-  grid-template-columns: 0 1fr;
-}
-
-.foldStack > .gathered {
-  pointer-events: auto;
 }
 
 .outlineTools,
@@ -202,11 +159,12 @@
 
 .prefix,
 .suffix {
-  min-width: 0;
-  flex: 0 1 auto;
+  min-width: 3ch;
+  flex: 0 1000 auto;
 }
 
 .prefix[data-empty] {
+  min-width: 0;
   flex: 0 1 4px;
 }
 
@@ -225,8 +183,7 @@
 }
 
 .index,
-.wiredKind,
-.gathered {
+.wiredKind {
   font-size: 11px;
   color: var(--app-secondary-text-color, #b3b0be);
   white-space: nowrap;
@@ -235,7 +192,7 @@
 .wiredKind {
   display: flex;
   justify-self: start;
-  max-width: 100%;
+  max-width: 88px;
   align-items: center;
   overflow: hidden;
   padding: 2px 6px;
@@ -331,16 +288,6 @@
 .boolean[aria-checked='true']::before {
   background: radial-gradient(circle at 15px center, currentColor 3px, transparent 3.5px);
 }
-.gathered {
-  padding: 1px 4px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-}
-
-.gathered {
-  position: relative;
-}
-
 .wireNotice {
   padding: 2px 8px;
   color: var(--app-secondary-text-color, #b3b0be);

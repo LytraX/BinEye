@@ -36,6 +36,9 @@ export function dropHintText(t: T, refusal: DropRefusal, target: string): string
       return t(`${base}.tree`, { target, carries: carried(t, refusal.carries) });
     case 'decode':
       return t(`${base}.decode`);
+    case 'formatJson':
+    case 'recordListJson':
+      return t(`${base}.${refusal.kind}`);
     case 'toNumber':
       return t(`${base}.toNumber`);
     case 'perItem':
@@ -116,7 +119,8 @@ export function DropHint() {
   // A record refused on a parameter that says what to wire instead (Extract file's
   // Entry, "pin the entry's name")
   const instead =
-    refusal.kind === 'types' && refusal.carries === 'record' && target?.kind === 'op'
+    (refusal.kind === 'formatJson' || (refusal.kind === 'types' && refusal.carries === 'record')) &&
+    target?.kind === 'op'
       ? fromRecordText(target.op, to.port)
       : null;
   return (

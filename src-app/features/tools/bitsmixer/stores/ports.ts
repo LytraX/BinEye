@@ -26,8 +26,8 @@ import {
   convertedType,
   converterId,
   converterOpFor,
+  FORMAT_JSON,
   converterReceiver,
-  DECODE_TEXT,
   passesThrough,
 } from '@shared/tools/bitsmixer/projection/converters';
 import { type ConverterOp } from '@shared/tools/bitsmixer/projection/sheet';
@@ -99,7 +99,7 @@ export function wiredInputType(sheet: FlowSheet, to: PortRef): string {
   const carried = outputTypeOf(sheet, e.from);
   const toNode = sheet.nodes.find(n => n.id === to.node);
   const inp = toNode && portOf(toNode, to.port);
-  const op = inp ? converterOpFor(carried, inp.type) : null;
+  const op = inp ? converterOpFor(carried, inp.type, inp.accepts) : null;
   return op ? convertedType(carried, op) : carried;
 }
 
@@ -161,6 +161,15 @@ export function converterOpAt(sheet: FlowSheet, id: string): ConverterOp | null 
 /** Whether new wires from bytes into a text port get a Decode text chip (the canvas's setting) */
 export function insertingConverters(): boolean {
   return useBmSettings.getState().sheet.insertConverters;
+}
+
+export function inputAcceptsWire(inp: BmPort, type: string): boolean {
+  return (
+    inputTakes(inp, type) ||
+    (insertingConverters() &&
+      !(inp.scalarOnly && isList(type)) &&
+      converterOpFor(type, inp.type, inp.accepts) !== null)
+  );
 }
 
 /**
@@ -235,14 +244,11 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
       const node = sheet.nodes.find(n => n.id === t.node);
       const port = node && portOf(node, t.port);
       if (!port) return false;
-      if (insertingConverters() && converterOpFor(carried, port.type) === DECODE_TEXT) return true;
-      return inputTakes(port, carried);
+      return inputAcceptsWire(port, carried);
     });
   }
   if (carried === 'any') return true;
-  // Bytes into a text port gets a Decode text chip, unless the setting is off
-  const decoded = insertingConverters() && converterOpFor(carried, inp.type) === DECODE_TEXT;
-  if (!decoded && !inputTakes(inp, carried)) return false;
+  if (!inputAcceptsWire(inp, carried)) return false;
   // A list flowing on mustn't reach an op that would give a list or a record per item
   return brokenFrom(withWire(sheet, from, to), to.node) === null;
 }
@@ -261,6 +267,7 @@ export type DropRefusal =
   | { kind: 'parseJson' }
   | { kind: 'tree'; carries: string }
   | { kind: 'decode' }
+  | { kind: 'formatJson' | 'recordListJson' }
   | { kind: 'treeSlots' }
   | { kind: 'treeKeyList' }
   | { kind: 'types'; takes: string[]; carries: string }
@@ -299,6 +306,8 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
         : { kind: 'tree', carries: carried };
     }
     const item = itemOf(carried) ?? carried;
+    if (item === 'record' && converterOpFor(item, inp.type, inp.accepts) === FORMAT_JSON)
+      return { kind: carried === item ? 'formatJson' : 'recordListJson' };
     if (inp.type === 'list' && !itemOf(carried) && (inp.items ?? []).includes(carried))
       return { kind: 'perItem', bools: (inp.items ?? []).every(i => i === 'bool') };
     if (inp.type === 'text' && item === 'bytes') return { kind: 'decode' };

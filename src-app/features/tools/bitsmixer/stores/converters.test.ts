@@ -12,8 +12,10 @@ import { useBmSettings } from './bm-settings';
 import { converterOf, dropRefusal, outputTypeOf, wiredSource } from './ports';
 import {
   converterId,
+  converterOpFor,
   DECODE_TEXT,
   ENCODE_TEXT,
+  FORMAT_JSON,
 } from '@shared/tools/bitsmixer/projection/converters';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { turnIntoNode } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
@@ -61,6 +63,71 @@ const chipOf = (node: string, port = 'in') => {
 };
 
 describe('the converter on a wire', () => {
+  it('formats a single record for bytes or text and leaves record-aware receivers alone', () => {
+    expect(converterOpFor('record', 'bytes')).toBe(FORMAT_JSON);
+    expect(converterOpFor('record', 'text')).toBe(FORMAT_JSON);
+    expect(converterOpFor('record', 'any')).toBeNull();
+    expect(converterOpFor('record', 'bytes', ['record'])).toBeNull();
+    expect(converterOpFor('list<record>', 'bytes')).toBeNull();
+    const tree = add({ kind: 'tree' });
+    const base64 = add({ kind: 'op', op: 'encode.base64.encode' });
+    const view = add({ kind: 'monitor.text' });
+    const from = { node: tree, port: 'out' };
+    const to = { node: base64, port: 'in' };
+    const store = useSheetStore.getState();
+    useBmSettings.getState().setSheetSetting('insertConverters', false);
+    expect(store.connect(from, to)).toBe(false);
+    expect(dropRefusal(useSheetStore.getState(), from, to)).toEqual({ kind: 'formatJson' });
+    useBmSettings.getState().setSheetSetting('insertConverters', true);
+    expect(store.connect(from, to)).toBe(true);
+    expect(store.connect(from, { node: view, port: 'in' })).toBe(true);
+    expect(chipOf(view)).toBeNull();
+    expect(chipOf(base64)?.params.style).toBe('minified');
+    const id = converterId(to);
+    const graph = graphOf(useSheetStore.getState());
+    expect(graph.nodes[id]).toMatchObject({
+      type: 'op',
+      op: FORMAT_JSON,
+      opVersion: 6,
+      params: { style: 'minified' },
+    });
+    expect(graph.wires).toEqual(
+      expect.arrayContaining([
+        { from: tree + '.out', to: id + '.in' },
+        { from: id + '.out', to: base64 + '.in' },
+      ])
+    );
+    store.setConverterParam(to, 'style', 'pretty');
+    store.setConverterParam(to, 'indent', 'four');
+    const m = createManifest('record-format');
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    const current = useSheetStore.getState();
+    const saved = toManifest(
+      m,
+      [{ ...sheets[0], nodes: current.nodes, edges: current.edges }],
+      activeSheet,
+      sources
+    );
+    expect(saved.sheets[0].convertedEdges).toEqual([
+      {
+        from,
+        to,
+        converter: {
+          op: FORMAT_JSON,
+          opVersion: 6,
+          params: { style: 'pretty', indent: 'four', bytesItems: 'refuse' },
+        },
+      },
+    ]);
+    const parsed = parseManifest(JSON.stringify(saved));
+    if (!parsed.success) throw new Error(JSON.stringify(parsed.error));
+    const read = fromManifest(parsed.manifest);
+    expect(read.sheets[0].edges.find(e => e.to.node === base64)?.converter).toEqual({
+      op: FORMAT_JSON,
+      params: { style: 'pretty', indent: 'four' },
+    });
+  });
+
   it('accepts bytes into a text port with a Decode text chip: UTF-8, invalid bytes an error', () => {
     const i = input();
     const fix = add({ kind: 'op', op: FIX });

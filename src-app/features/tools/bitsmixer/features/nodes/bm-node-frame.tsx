@@ -16,6 +16,7 @@ import { LuEllipsisVertical, LuX } from 'react-icons/lu';
 import { NodeHeader, type NodeHeaderActions } from '@features/node-canvas/nodes/node-header';
 import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { NodeBodyOptions } from '@features/node-canvas/engine/node-canvas-engine';
 import type { NodeProps } from '@features/node-canvas/nodes/types';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -55,6 +56,7 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   minWidth?: number;
   connectionDefinitions: ConnectionPointDefinition[];
   anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
+  layoutPorts?: NodeBodyOptions['layoutPorts'];
   /** An op node: its header has the node's menu */
   menu?: boolean;
   /** Bypassed: dimmed, the header muted */
@@ -90,6 +92,7 @@ export function BmNodeFrame({
   onClick,
   connectionDefinitions,
   anchorRefs,
+  layoutPorts,
   menu = false,
   bypassed = false,
   underlay,
@@ -235,6 +238,7 @@ export function BmNodeFrame({
         spacePressed={spacePressed}
         connectionDefinitions={connectionDefinitions}
         anchorRefs={anchorRefs}
+        layoutPorts={layoutPorts}
         hoveredPointId={hoveredPointId}
         activePortKey={activePortKey}
         invalidPorts={invalidPorts}

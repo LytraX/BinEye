@@ -1,13 +1,14 @@
 /**
  * The converter on a wire (bitsmixer-nodes.md 1.2): a
  * wire whose two ends' types differ, where a conversion needs a choice, carries a converter, drawn
- * as a small chip on the wire (`wire-chip.tsx`). Two pairs have one:
+ * as a small chip on the wire (`wire-chip.tsx`):
  * - **`bytes` into a port that takes only `text`:** *Decode text*, UTF-8 and *Invalid bytes: Error*
  *   by default: binary data is the chip's error, naming the first byte that
  *   isn't UTF-8, never U+FFFD flowing on. Never *Detect* by default: nothing is guessed;
  * - **`text` into a `bytes` port:** *Encode text*, UTF-8 by default. At UTF-8 without a BOM it's a
  *   pass-through: a text is UTF-8 inside, so its own bytes go on, with no op run and no copy.
  *   Another encoding, or a BOM, runs Encode text.
+ * - **`record` into a bytes or text port:** *Format JSON*, minified by default.
  *
  * It belongs to the wire: its parameters are on the edge (`BmEdge.converter`, left out while they
  * are the defaults), it can't be deleted, moved or bypassed alone, and removing the wire removes it.
@@ -27,11 +28,13 @@ import type { BmEdge, ConverterOp } from './sheet';
 
 export const DECODE_TEXT = 'text.encoding.decode';
 export const ENCODE_TEXT = 'text.encoding.encode';
+export const FORMAT_JSON = 'parse.json.format';
 
 /** The converter's own defaults over its op's: Decode text's invalid bytes are an error (1.2) */
 const OWN_DEFAULTS: Record<ConverterOp, Record<string, BmParam>> = {
   [DECODE_TEXT]: { encoding: 'utf-8', invalid: 'error' },
   [ENCODE_TEXT]: { encoding: 'utf-8' },
+  [FORMAT_JSON]: { style: 'minified' },
 };
 
 /**
@@ -39,7 +42,21 @@ const OWN_DEFAULTS: Record<ConverterOp, Record<string, BmParam>> = {
  * text for bytes into a `text` port, Encode text for text into a `bytes` port (a list of either,
  * per item)
  */
-export function converterOpFor(carried: string, portType: string | undefined): ConverterOp | null {
+export function converterOpFor(
+  carried: string,
+  portType: string | undefined,
+  accepts?: readonly string[]
+): ConverterOp | null {
+  const takesText = (type: string | undefined) => type === 'bytes' || type === 'text';
+  if (
+    carried === 'record' &&
+    portType &&
+    portType !== 'any' &&
+    portType !== 'record' &&
+    !accepts?.includes('record') &&
+    (takesText(portType) || accepts?.includes('text'))
+  )
+    return FORMAT_JSON;
   const item = itemOf(carried) ?? carried;
   if (item === 'bytes' && portType === 'text') return DECODE_TEXT;
   if (item === 'text' && portType === 'bytes') return ENCODE_TEXT;
@@ -48,7 +65,7 @@ export function converterOpFor(carried: string, portType: string | undefined): C
 
 /** The type a converted wire gives its port: the carried type, its item converted */
 export function convertedType(carried: string, op: ConverterOp): string {
-  const to = op === DECODE_TEXT ? 'text' : 'bytes';
+  const to = op === ENCODE_TEXT ? 'bytes' : 'text';
   return itemOf(carried) !== null ? `list<${to}>` : to;
 }
 

@@ -260,10 +260,8 @@ export function portRules(specOf: OpLookup) {
       if (e.to.node !== nodeId) continue;
       const carried = outputTypeOf(sheet, e.from, seen);
       // A wire's converter: its port gets the converted type
-      const op = converterOpFor(
-        carried,
-        portsOf(node).find(p => p.id === e.to.port && p.direction === 'in')?.type
-      );
+      const port = portsOf(node).find(p => p.id === e.to.port && p.direction === 'in');
+      const op = converterOpFor(carried, port?.type, port?.accepts);
       inputs[e.to.port] = op ? convertedType(carried, op) : carried;
     }
     const t = typing(spec, inputs, node.params);
@@ -293,8 +291,9 @@ export function portRules(specOf: OpLookup) {
     for (const e of sheet.edges) {
       if (e.to.node !== node.id) continue;
       const carried = outputTypeOf(sheet, e.from, seen);
-      inputs[e.to.port] = carried;
       const port = ports.find(p => p.id === e.to.port && p.direction === 'in');
+      const op = converterOpFor(carried, port?.type, port?.accepts);
+      inputs[e.to.port] = op ? convertedType(carried, op) : carried;
       if (port && !isList(port.type) && itemOf(carried) !== null) liftedPorts.push(e.to.port);
     }
     const outputs: Record<string, string> = { ...fixed.outputs };
@@ -328,7 +327,8 @@ export function portRules(specOf: OpLookup) {
     if (!b || !sheet.nodes.some(n => n.id === edge.from.node)) return null;
     // A newer BinEye's converter: none this build runs
     if (edge.converter?.raw) return null;
-    return converterOpFor(outputTypeOf(sheet, edge.from), portOf(b, edge.to.port)?.type);
+    const port = portOf(b, edge.to.port);
+    return converterOpFor(outputTypeOf(sheet, edge.from), port?.type, port?.accepts);
   }
 
   /** A wire's converter with its parameters (the defaults under what it keeps), or null */

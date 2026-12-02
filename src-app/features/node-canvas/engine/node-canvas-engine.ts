@@ -47,6 +47,13 @@ export interface NodeLayout {
   bodyX: number;
   bodyY: number;
   ports: ReadonlyMap<string, PortLayout>;
+  bundles?: readonly PortBundle[];
+}
+
+export interface PortBundle {
+  id: string;
+  y: number;
+  ports: readonly string[];
 }
 
 export interface PortRef {
@@ -71,6 +78,11 @@ export interface NodeBodyOptions {
   twins?: boolean;
   title?: HTMLElement | null;
   twinHitWidth?: number;
+  /** Resolve scrolling ports and their bundles from the same measurements as the wires. */
+  layoutPorts?: (
+    ports: Map<string, PortLayout>,
+    anchor: (id: string) => { top: number; height: number } | undefined
+  ) => readonly PortBundle[];
 }
 
 type AnchorRefs = Map<string, RefObject<HTMLElement | null>>;
@@ -109,6 +121,8 @@ const EMPTY_PORTS: ReadonlyMap<string, PortLayout> = new Map();
 
 export class NodeCanvasEngine {
   private viewport: Viewport = { x: 0, y: 0, zoom: 1 };
+  private pendingMeasurements = new Set<string>();
+  private measurementFrame: number | null = null;
   private world: HTMLElement | null = null;
   private container: HTMLElement | null = null;
   private commitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -304,7 +318,7 @@ export class NodeCanvasEngine {
     entry.root = root;
     this.applyNodePosition(entry);
     this.observeNode(entry);
-    this.measureNode(id);
+    this.measureAttachedNode(entry);
 
     return () => {
       if (entry.root !== root) return;
@@ -328,7 +342,7 @@ export class NodeCanvasEngine {
     entry.anchors = anchors;
     entry.bodyOptions = options;
     this.observeNode(entry);
-    this.measureNode(id);
+    this.measureAttachedNode(entry);
 
     return () => {
       if (entry.body !== body) return;
@@ -500,6 +514,16 @@ export class NodeCanvasEngine {
 
     const body = entry.body ? local(entry.body.getBoundingClientRect()) : null;
     const ports = new Map<string, PortLayout>();
+    const measured = new Map<string, ReturnType<typeof local>>();
+    const readAnchor = (id: string) => {
+      const known = measured.get(id);
+      if (known) return known;
+      const el = entry.anchors?.get(id)?.current;
+      if (!el) return;
+      const rect = local(el.getBoundingClientRect());
+      measured.set(id, rect);
+      return rect;
+    };
 
     if (body) {
       for (const def of entry.defs) {
@@ -509,13 +533,11 @@ export class NodeCanvasEngine {
         let y = body.top + fy * body.height;
 
         const anchorEl =
-          def.positionMode === 'anchor' && def.anchorId
-            ? entry.anchors?.get(def.anchorId)?.current
-            : null;
+          def.positionMode === 'anchor' && def.anchorId ? readAnchor(def.anchorId) : null;
 
         const bounds = def.anchorBoundsId ? entry.anchors?.get(def.anchorBoundsId)?.current : null;
         if (anchorEl) {
-          const anchor = local(anchorEl.getBoundingClientRect());
+          const anchor = anchorEl;
 
           if (def.anchorAlign) {
             x =
@@ -573,12 +595,14 @@ export class NodeCanvasEngine {
       );
     }
 
+    const bundles = entry.bodyOptions?.layoutPorts?.(ports, readAnchor);
     const next: NodeLayout = {
       width,
       height,
       bodyX: body?.left ?? 0,
       bodyY: body?.top ?? 0,
       ports: ports.size > 0 ? ports : EMPTY_PORTS,
+      ...(bundles?.length && { bundles }),
     };
 
     if (entry.layout && layoutsEqual(entry.layout, next)) {
@@ -591,6 +615,22 @@ export class NodeCanvasEngine {
     this.updateNodeEdges(entry);
     entry.listeners.forEach(listener => listener());
     this.layoutListeners.forEach(listener => listener());
+  }
+
+  scheduleNodeMeasurement(id: string) {
+    this.pendingMeasurements.add(id);
+    if (this.measurementFrame !== null) return;
+    this.measurementFrame = requestAnimationFrame(() => {
+      this.measurementFrame = null;
+      const pending = this.pendingMeasurements;
+      this.pendingMeasurements = new Set();
+      for (const node of pending) this.measureNode(node);
+    });
+  }
+
+  private measureAttachedNode(entry: NodeEntry) {
+    if (entry.bodyOptions?.layoutPorts) this.scheduleNodeMeasurement(entry.id);
+    else this.measureNode(entry.id);
   }
 
   /**
@@ -667,7 +707,7 @@ export class NodeCanvasEngine {
 
     if (!entry.root || typeof ResizeObserver === 'undefined') return;
 
-    const observer = new ResizeObserver(() => this.measureNode(entry.id));
+    const observer = new ResizeObserver(() => this.measureAttachedNode(entry));
     observer.observe(entry.root);
     if (entry.body) {
       observer.observe(entry.body);
@@ -781,6 +821,9 @@ export class NodeCanvasEngine {
   }
 
   destroy() {
+    if (this.measurementFrame !== null) cancelAnimationFrame(this.measurementFrame);
+    this.measurementFrame = null;
+    this.pendingMeasurements.clear();
     this.flushViewportCommit();
     this.nodes.forEach(entry => entry.observer?.disconnect());
     this.nodes.clear();
@@ -899,5 +942,18 @@ function layoutsEqual(a: NodeLayout, b: NodeLayout): boolean {
     }
   }
 
-  return true;
+  return (
+    (a.bundles?.length ?? 0) === (b.bundles?.length ?? 0) &&
+    (a.bundles?.every((bundle, i) => {
+      const other = b.bundles?.[i];
+      return (
+        other &&
+        bundle.id === other.id &&
+        Math.abs(bundle.y - other.y) <= EPSILON &&
+        bundle.ports.length === other.ports.length &&
+        bundle.ports.every((port, p) => port === other.ports[p])
+      );
+    }) ??
+      true)
+  );
 }

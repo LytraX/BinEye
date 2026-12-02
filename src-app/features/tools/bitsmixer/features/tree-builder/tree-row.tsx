@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import {
   LuChevronDown,
@@ -25,7 +26,7 @@ import {
   treeCellProblem,
   type TreeRowPosition,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
-import { rowStackAnchor } from '@features/node-canvas/geometry/row-anchors';
+import { foldAnchor } from '@features/node-canvas/geometry/row-anchors';
 import { WireDropCell, WireSource } from '@features/node-canvas/components/wire-cell';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { nodeTitle, outputLabel } from '../nodes/node-look';
@@ -55,8 +56,6 @@ interface TreeRowProps {
   readOnly: boolean;
   childCount: number;
   siblingCount: number;
-  gathered: number;
-  stacked: number;
   nodeId: string;
   types: ReadonlyMap<string, string>;
   problem?: string;
@@ -79,8 +78,6 @@ export function TreeRowView({
   readOnly,
   childCount,
   siblingCount,
-  gathered,
-  stacked,
   nodeId,
   types,
   problem,
@@ -103,6 +100,7 @@ export function TreeRowView({
   const showRules = treeShowsRules(position);
   const keyAnchor = anchors.get(row.id + ':name');
   const valueAnchor = anchors.get(row.id + ':value');
+  const foldedAnchor = anchors.get(foldAnchor(row.id));
   const canEditValue = row.wiredValue || row.kind === 'text' || row.kind === 'number';
   const valueType = types.get(row.id + ':value');
   const keyType = types.get(row.id + ':name');
@@ -118,8 +116,8 @@ export function TreeRowView({
     row.wiredValue === true && valueType === 'bytes'
   );
   const container = treeContainer(row.kind);
-  const keySource = useSheetStore(s => treeSourceLabel(s, nodeId, row.id + ':name'));
-  const valueSource = useSheetStore(s => treeSourceLabel(s, nodeId, row.id + ':value'));
+  const keySource = useSheetStore(useShallow(s => treeSourceLabel(s, nodeId, row.id + ':name')));
+  const valueSource = useSheetStore(useShallow(s => treeSourceLabel(s, nodeId, row.id + ':value')));
   const error = nameDraft ?? valueDraft ?? problem;
   const addChild = () => edit({ action: 'addTreeRow', parent: row.id });
   const move = (offset: number) => {
@@ -156,6 +154,13 @@ export function TreeRowView({
     >
       <div className={styles.line} style={{ marginInlineStart: (depth - 1) * TREE_INDENT }}>
         <div className={styles.outlineTools} data-node-canvas-port-row>
+          {foldedAnchor && (
+            <span
+              className={styles.cellAnchor}
+              data-anchor={keyAnchor ? 'value' : 'center'}
+              ref={foldedAnchor}
+            />
+          )}
           {parent && !readOnly ? (
             <RowButton
               label={t(`${K}.grip`)}
@@ -187,7 +192,14 @@ export function TreeRowView({
           <span
             className={styles.keySizer}
             data-tree-key-width
-            data-key-source={row.wiredName ? '◂ ' + (keySource || t(K + '.fromWire')) : undefined}
+            data-key-source={
+              row.wiredName
+                ? '◂ ' +
+                  (keySource
+                    ? [keySource.title, keySource.portLabel].filter(Boolean).join(' · ')
+                    : t(K + '.fromWire'))
+                : undefined
+            }
             data-key-text={row.wiredName ? (row.keyText ?? '').replace('${key}', '') : row.name}
             aria-hidden
           />
@@ -200,7 +212,7 @@ export function TreeRowView({
           {keyAnchor && (
             <span
               className={styles.cellAnchor}
-              data-anchor={valueAnchor && !showRules ? 'key' : 'center'}
+              data-anchor={foldedAnchor || (valueAnchor && !showRules) ? 'key' : 'center'}
               ref={keyAnchor}
             />
           )}
@@ -213,7 +225,7 @@ export function TreeRowView({
               word="key"
               value={row.keyText}
               label={t(K + '.name')}
-              source={keySource || t(K + '.fromWire')}
+              source={keySource ?? { title: t(K + '.fromWire') }}
               disabled={readOnly}
               editRequest={editRequest}
               check={value => checkSlots('name', value)}
@@ -277,7 +289,7 @@ export function TreeRowView({
               word="value"
               value={row.valueText}
               label={t(K + '.value')}
-              source={valueSource || t(K + '.fromWire')}
+              source={valueSource ?? { title: t(K + '.fromWire') }}
               disabled={readOnly}
               multiline
               editRequest={!objectName ? editRequest : undefined}
@@ -456,19 +468,6 @@ export function TreeRowView({
           </div>
         )}
       </div>
-      {!!stacked && (
-        <div className={styles.foldStack} data-bm-tree-fold-stack>
-          {Array.from({ length: stacked }, (_, index) => (
-            <span key={index} ref={anchors.get(rowStackAnchor(row.id, index))} />
-          ))}
-          {gathered > 0 && (
-            <span className={styles.gathered} data-bm-tree-gathered={gathered}>
-              +{gathered}
-              <HoverHint hint={() => t(K + '.gathered', { count: gathered })} />
-            </span>
-          )}
-        </div>
-      )}
       {error && (
         <div className={styles.problem}>
           <LuCircleAlert aria-hidden />
@@ -535,17 +534,22 @@ export function TreeRowView({
   );
 }
 
+interface TreeSourceLabel {
+  title: string;
+  portLabel?: string;
+}
+
 function treeSourceLabel(
   state: ReturnType<typeof useSheetStore.getState>,
   node: string,
   port: string
-) {
+): TreeSourceLabel | null {
   const edge = state.edges.find(wire => wire.to.node === node && wire.to.port === port);
   const source = state.nodes.find(candidate => candidate.id === edge?.from.node);
-  if (!source || !edge) return '';
+  if (!source || !edge) return null;
   const title = nodeTitle(source);
   const label = outputLabel(source, edge.from.port);
-  return label === title ? title : title + ' · ' + label;
+  return { title, ...(label !== title && { portLabel: label }) };
 }
 
 function ByteHint({ text }: { text: string }) {
@@ -560,7 +564,7 @@ function ByteHint({ text }: { text: string }) {
 interface WiredCellProps {
   word: 'key' | 'value';
   value?: string;
-  source: string;
+  source: TreeSourceLabel;
   label: string;
   disabled: boolean;
   multiline?: boolean;
@@ -616,7 +620,8 @@ function WiredCell({
         />
       </div>
       <WireSource
-        label={source}
+        label={source.title}
+        portLabel={source.portLabel}
         unwireLabel={unwireLabel}
         onUnwire={disabled ? undefined : onUnwire}
       />

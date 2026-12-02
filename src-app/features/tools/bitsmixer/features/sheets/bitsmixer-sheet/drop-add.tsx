@@ -17,8 +17,7 @@ import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { howTaken, takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { opText } from '@/bitsmixer/engine/ops';
 import { Glyph, pickerOrder, type Entry } from '@/bitsmixer/features/picker/picker';
-import { converterOpFor, DECODE_TEXT } from '@shared/tools/bitsmixer/projection/converters';
-import { inputTakes, insertingConverters, portsOf } from '@/bitsmixer/stores/ports';
+import { inputAcceptsWire, portsOf } from '@/bitsmixer/stores/ports';
 import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import {
   firstWireTypes,
@@ -70,9 +69,8 @@ function takeTier(port: BmPort, carried: string): 0 | 1 | 2 | null {
   if (how === 'each') return 1;
   if (how) return 0;
   // Bytes into a text port: the Decode text chip the canvas puts on the wire
-  if (insertingConverters() && converterOpFor(carried, port.type) === DECODE_TEXT) return 2;
   // inputTakes also says yes where the port's own rule is looser than howTaken (a Tree view's)
-  return inputTakes(port, carried) ? 2 : null;
+  return inputAcceptsWire(port, carried) ? 2 : null;
 }
 
 /**

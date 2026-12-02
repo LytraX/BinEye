@@ -6,7 +6,7 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
-import { canConnect, dropRefusal, flowOf, liftedPorts, outputTypeOf } from './ports';
+import { canConnect, converterOf, dropRefusal, flowOf, liftedPorts, outputTypeOf } from './ports';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { howTaken, typing } from '@shared/tools/bitsmixer/list-types';
 import { specOf } from '@/bitsmixer/engine/ops';
@@ -110,12 +110,14 @@ describe('lists on the sheet', () => {
     });
   });
 
-  it('keeps a record out of a text port, and offers Text to number on text into a number', () => {
+  it('formats a record for a text port and offers Text to number on a number port', () => {
     const input = add({ kind: 'input' });
     const parse = add({ kind: 'op', op: 'parse.json.parse' });
     const url = add({ kind: 'op', op: 'encode.url.decode' });
     sheet().connect(out(input), { node: parse, port: 'in' });
-    expect(canConnect(sheet(), out(parse), { node: url, port: 'in' })).toBe(false);
+    expect(sheet().connect(out(parse), { node: url, port: 'in' })).toBe(true);
+    const formatted = sheet().edges.find(edge => edge.to.node === url);
+    expect(formatted && converterOf(sheet(), formatted)?.op).toBe('parse.json.format');
     // Query's Values as text into a number port: the drop puts Text to number between them
     const query = add({ kind: 'op', op: 'parse.record.query' });
     sheet().connect(out(parse), { node: query, port: 'in' });

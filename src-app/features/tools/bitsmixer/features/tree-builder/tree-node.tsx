@@ -26,12 +26,8 @@ import {
   type TreeRowPosition,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import {
-  ROW_STACK_LIMIT,
-  viewportStackAnchor,
-  useRowAnchors,
-  visibleRowAnchors,
-} from '@features/node-canvas/geometry/row-anchors';
+import { useRowAnchors, visibleRowAnchors } from '@features/node-canvas/geometry/row-anchors';
+import { ROW_PORT_SPACING } from '@features/node-canvas/geometry/row-port-layout';
 import { useRowDrag, type RowDragBox } from '@features/node-canvas/geometry/use-row-drag';
 import { ContextMenu } from '@ui/menu';
 import { PasteField } from '@ui/controls/paste-field/paste-field';
@@ -120,13 +116,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
   const visible = outline.filter(({ row }) => visibleRows.get(row.id) === row.id);
   const sockets = useMemo(() => treeSockets(outline), [outline]);
   const { wired, types } = useNodePortWiring(node.id);
-  const { anchors, positions, stacks, edgeStacks, measure } = useRowAnchors(
-    visibleRows,
-    sockets,
-    wired,
-    FIXED,
-    VIEWPORT
-  );
+  const { anchors, layoutPorts } = useRowAnchors(visibleRows, sockets, wired, FIXED, VIEWPORT);
   const definitions = useMemo(
     () => [
       ...sockets.map(port => ({
@@ -142,12 +132,11 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
             })
           )
         ),
-        ...positions.get(port.id),
         showHoverHint: true,
       })),
       nodePoint(OUT, 'transmitter', 0.9, 'record', undefined, portDescription(t(`${K}.record`))),
     ],
-    [byId, sockets, positions, t, types]
+    [byId, sockets, t, types]
   );
   const error = useEngineStore(s => {
     const status = s.status[node.id];
@@ -324,6 +313,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       icon={<LuListTree aria-hidden size={13} />}
       width={corner.width}
       anchorRefs={anchors}
+      layoutPorts={layoutPorts}
       connectionDefinitions={definitions}
       statusRows={affected.map(({ id, path }) => ({
         id,
@@ -347,7 +337,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       }}
     >
       <div className={styles.body} style={{ height: corner.height }} data-bm-tree-node={node.id}>
-        <div className={styles.rowFrame}>
+        <div className={styles.rowFrame} style={{ paddingBlock: ROW_PORT_SPACING + 8 }}>
           <div
             ref={el => {
               listRef.current = el;
@@ -360,10 +350,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
             tabIndex={0}
             onKeyDownCapture={e => onKey(e, true)}
             onKeyDown={e => onKey(e, false)}
-            onScroll={() => {
-              measure();
-              canvas.measureNode(node.id);
-            }}
+            onScroll={() => canvas.scheduleNodeMeasurement(node.id)}
             onWheel={e => {
               if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
             }}
@@ -395,8 +382,6 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
                   childCount={children.get(row.id)?.length ?? 0}
                   siblingCount={parent ? (children.get(parent.id)?.length ?? 0) : 1}
                   nodeId={node.id}
-                  gathered={stacks.get(row.id)?.overflow ?? 0}
-                  stacked={stacks.get(row.id)?.visible ?? 0}
                   types={types.ins}
                   problem={errorRows.has(row.id) ? problem : undefined}
                   addChildProblem={whyAdd(row.id)}
@@ -427,24 +412,6 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
               />
             )}
           </div>
-          {(['top', 'bottom'] as const).map(edge => {
-            const count = edgeStacks[edge];
-            return (
-              <div key={edge} className={styles.edgeStack} data-tree-edge={edge}>
-                {Array.from({ length: Math.min(count, ROW_STACK_LIMIT) }, (_, index) => (
-                  <span key={index} ref={anchors.get(viewportStackAnchor(edge, index))} />
-                ))}
-                {count > ROW_STACK_LIMIT && (
-                  <span
-                    className={styles.gathered}
-                    data-bm-tree-edge-count={count - ROW_STACK_LIMIT}
-                  >
-                    +{count - ROW_STACK_LIMIT}
-                  </span>
-                )}
-              </div>
-            );
-          })}
         </div>
         {removedWires && (
           <div className={styles.wireNotice} role="status">

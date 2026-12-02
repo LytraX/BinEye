@@ -25,16 +25,22 @@ import { converterOf } from '@/bitsmixer/stores/ports';
 import {
   converterId,
   DECODE_TEXT,
+  FORMAT_JSON,
   passesThrough,
   type ActiveConverter,
 } from '@shared/tools/bitsmixer/projection/converters';
 import type { BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
+import { NodeFold } from '@/bitsmixer/features/nodes/node-fold';
 import { turnIntoNode } from './insert-parse';
 import styles from './bitsmixer-sheet.module.scss';
 
 /** The chip's words: the encoding's short name, and a BOM when Encode text writes one */
 export function chipLabel(c: Pick<ActiveConverter, 'op' | 'params'>): string {
+  if (c.op === FORMAT_JSON)
+    return c.params.style === 'pretty'
+      ? 'JSON · ' + (c.params.indent === 'four' ? '4' : c.params.indent === 'tab' ? 'Tab' : '2')
+      : 'JSON';
   const id = typeof c.params.encoding === 'string' ? c.params.encoding : 'utf-8';
   const name = encodingOf(id)?.short ?? id;
   return c.op !== DECODE_TEXT && c.params.bom === true ? `${name} +BOM` : name;
@@ -63,6 +69,7 @@ export function WireChip({ edge }: { edge: BmEdge }) {
     return e && (!e.node || e.node === id) ? e : undefined;
   });
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [advanced, setAdvanced] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const open = anchor !== null;
   useEffect(() => {
@@ -86,14 +93,18 @@ export function WireChip({ edge }: { edge: BmEdge }) {
   }, [open, anchor]);
   if (!conv) return null;
   const spec = specOf(conv.op);
+  const json = conv.op === FORMAT_JSON;
+  const params = spec?.params.filter(p => paramShown(spec, p, conv.params)) ?? [];
   const errorWords = error ? errorText({ ...error, node: id }, conv.op) : null;
   const hint = () =>
     errorWords ??
-    (conv.op === DECODE_TEXT
-      ? t('tools.bitsmixer.sheet.converter.decodeHint', { encoding: chipLabel(conv) })
-      : runs
-        ? t('tools.bitsmixer.sheet.converter.encodeHint', { encoding: chipLabel(conv) })
-        : t('tools.bitsmixer.sheet.converter.utf8Hint'));
+    (json
+      ? t('tools.bitsmixer.sheet.converter.jsonHint')
+      : conv.op === DECODE_TEXT
+        ? t('tools.bitsmixer.sheet.converter.decodeHint', { encoding: chipLabel(conv) })
+        : runs
+          ? t('tools.bitsmixer.sheet.converter.encodeHint', { encoding: chipLabel(conv) })
+          : t('tools.bitsmixer.sheet.converter.utf8Hint'));
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const set = (param: string) => (value: BmParam) =>
     useSheetStore.getState().setConverterParam(edge.to, param, value);
@@ -103,7 +114,7 @@ export function WireChip({ edge }: { edge: BmEdge }) {
       <button
         type="button"
         className={wireChipClass({ error: !!error, open })}
-        data-bm-wire-chip={conv.op === DECODE_TEXT ? 'decode' : 'encode'}
+        data-bm-wire-chip={json ? 'json' : conv.op === DECODE_TEXT ? 'decode' : 'encode'}
         data-bm-wire-chip-error={error ? error.key : undefined}
         aria-label={title}
         aria-expanded={open}
@@ -134,8 +145,8 @@ export function WireChip({ edge }: { edge: BmEdge }) {
                   {errorWords}
                 </div>
               )}
-              {spec.params
-                .filter(p => paramShown(spec, p, conv.params))
+              {params
+                .filter(p => !json || !p.advanced || advanced)
                 .map(p => (
                   <ParamRow
                     key={p.id}
@@ -147,6 +158,17 @@ export function WireChip({ edge }: { edge: BmEdge }) {
                     onSet={set(p.id)}
                   />
                 ))}
+              {json && params.some(p => p.advanced) && (
+                <NodeFold
+                  open={advanced}
+                  label={t(
+                    advanced
+                      ? 'tools.bitsmixer.nodes.fewerOptions'
+                      : 'tools.bitsmixer.nodes.moreOptions'
+                  )}
+                  onToggle={() => setAdvanced(open => !open)}
+                />
+              )}
               <button
                 type="button"
                 className={styles.converterAction}

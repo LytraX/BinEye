@@ -4,6 +4,9 @@ import { ConnectionPointDefinition, PortType, twinPortId } from '../geometry/por
 import { portKey } from '../graph/edges';
 import { useNodeCanvasEngine, useNodeLayout } from '../engine/engine-context';
 import { ConnectionDot } from '../ui/connection-dot';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { useTranslation } from 'react-i18next';
+import type { NodeBodyOptions } from '../engine/node-canvas-engine';
 import styles from './base-node.module.scss';
 
 export interface BaseNodeProps {
@@ -26,6 +29,7 @@ export interface BaseNodeProps {
   ) => void;
   // Optional map of anchor IDs to their element refs for anchor-based positioning
   anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
+  layoutPorts?: NodeBodyOptions['layoutPorts'];
   // Keys (`portKey`) of this node's ports whose connection is invalid
   invalidPorts: ReadonlySet<string>;
   /**
@@ -65,6 +69,7 @@ export function BaseNode({
   children,
   onConnectionMouseDown,
   anchorRefs,
+  layoutPorts,
   invalidPorts,
   wiredPorts,
   portGround,
@@ -72,8 +77,13 @@ export function BaseNode({
   twinSockets,
 }: BaseNodeProps) {
   const engine = useNodeCanvasEngine();
+  const { t } = useTranslation();
   const bodyRef = useRef<HTMLDivElement>(null);
   const layout = useNodeLayout(nodeId);
+  const descriptions = useMemo(
+    () => new Map(connectionDefinitions.map(def => [def.id, def.description])),
+    [connectionDefinitions]
+  );
   // One callback for every dot, so a dot's memo holds
   const hoverOf = useMemo(
     () =>
@@ -95,8 +105,9 @@ export function BaseNode({
       twins,
       title: titleRef?.current,
       twinHitWidth: dotRadius * 3,
+      layoutPorts,
     });
-  }, [engine, nodeId, connectionDefinitions, anchorRefs, twins, titleRef, dotRadius]);
+  }, [engine, nodeId, connectionDefinitions, anchorRefs, twins, titleRef, dotRadius, layoutPorts]);
 
   // The socket the pointer is on: the port's other socket and its row are lit with it
   const [linked, setLinked] = useState<{ id: string; twin: boolean } | null>(null);
@@ -136,7 +147,7 @@ export function BaseNode({
         {layout &&
           connectionDefinitions.map(def => {
             const port = layout.ports.get(def.id);
-            if (!port || def.hidden) return null;
+            if (!port || port.hidden) return null;
 
             const pointKey = portKey({ node: nodeId, port: def.id });
 
@@ -172,6 +183,32 @@ export function BaseNode({
               />
             );
           })}
+
+        {layout?.bundles?.map(bundle => {
+          const names = () =>
+            bundle.ports
+              .map(id => {
+                const description = descriptions.get(id);
+                return description ? t(description.key, description.values ?? {}) : id;
+              })
+              .join(', ');
+          return (
+            <span
+              key={bundle.id}
+              className={styles.portBundle}
+              data-port-bundle={bundle.id}
+              data-port-count={bundle.ports.length}
+              style={{ top: bundle.y - layout.bodyY }}
+              tabIndex={0}
+              aria-label={names()}
+              onMouseDown={event => event.stopPropagation()}
+            >
+              <span aria-hidden className={styles.bundleDot} />
+              <span aria-hidden>{bundle.ports.length}</span>
+              <HoverHint hint={names} placement="right" />
+            </span>
+          );
+        })}
 
         {/* Twin sockets: shown by their wire, the node's hover or a dragged wire near it */}
         {layout &&

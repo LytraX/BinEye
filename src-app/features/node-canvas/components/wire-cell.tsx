@@ -28,18 +28,26 @@ export function WireDropCell({
 
 export function WireSource({
   label,
+  portLabel,
   unwireLabel,
   onUnwire,
 }: {
   label: string;
+  portLabel?: string;
   unwireLabel: string;
   onUnwire?: () => void;
 }) {
   return (
-    <span className={styles.source}>
-      <span className={styles.label} title={label}>
+    <span className={styles.source} title={portLabel ? label + ' · ' + portLabel : label}>
+      <span className={styles.label}>
         {'\u25c2'} {label}
       </span>
+      {portLabel && (
+        <span className={styles.portLabel}>
+          {' · '}
+          {portLabel}
+        </span>
+      )}
       {onUnwire && (
         <button type="button" aria-label={unwireLabel} title={unwireLabel} onClick={onUnwire}>
           <LuX aria-hidden />

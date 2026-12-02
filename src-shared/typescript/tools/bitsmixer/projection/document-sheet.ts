@@ -13,7 +13,7 @@ import {
   DEFAULT_JUNCTION_DIRECTIONS,
   JUNCTION_MIN_SEPARATION,
 } from '../../../format/common/junction';
-import { converterRules, DECODE_TEXT, ENCODE_TEXT } from './converters';
+import { converterRules, DECODE_TEXT, ENCODE_TEXT, FORMAT_JSON } from './converters';
 import { readRepeat } from './repeat-form';
 import { lettersUsed, type CheckRow } from './check';
 import {
@@ -394,7 +394,7 @@ export function documentSheetReader(specOf: OpLookup) {
     const spec = specOf(c.op);
     if (
       opaqueChainEnd ||
-      (c.op !== DECODE_TEXT && c.op !== ENCODE_TEXT) ||
+      (c.op !== DECODE_TEXT && c.op !== ENCODE_TEXT && c.op !== FORMAT_JSON) ||
       !spec ||
       c.opVersion > spec.version
     ) {

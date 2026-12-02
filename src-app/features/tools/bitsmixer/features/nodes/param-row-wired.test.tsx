@@ -10,6 +10,7 @@ import { registerOpTexts, specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { dropRefusal } from '@/bitsmixer/stores/ports';
+import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import {
   dropHintText,
   fromRecordText,
@@ -27,6 +28,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 beforeAll(() => registerOpTexts());
 
 beforeEach(() => {
+  useBmSettings.getState().setSheetSetting('insertConverters', true);
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
 });
@@ -118,11 +120,12 @@ describe('a wired parameter shows the wired value', () => {
   });
 
   it('a record refused on Entry says to pin the entry’s name', () => {
+    useBmSettings.getState().setSheetSetting('insertConverters', false);
     const parse = add({ kind: 'op', op: 'parse.json.parse' });
     const extract = add({ kind: 'op', op: 'compress.archive.extract' });
     const to = { node: extract, port: 'entry' };
     const refusal = dropRefusal(useSheetStore.getState(), { node: parse, port: 'out' }, to);
-    expect(refusal).toEqual({ kind: 'types', takes: ['text'], carries: 'record' });
+    expect(refusal).toEqual({ kind: 'formatJson' });
     const instead = fromRecordText('compress.archive.extract', 'entry');
     expect(instead).toMatch(/^Pin the entry's name instead/);
     if (!refusal) return;
@@ -130,7 +133,9 @@ describe('a wired parameter shows the wired value', () => {
       why: dropHintText(i18n.t.bind(i18n), refusal, ''),
       instead,
     });
-    expect(words).toBe(`This takes text; this wire carries a record. ${String(instead)}`);
+    expect(words).toBe(
+      `Add Format JSON or turn on converter chips to write this record as text. ${String(instead)}`
+    );
     // Another parameter has no such words
     expect(fromRecordText('compress.archive.extract', 'occurrence')).toBeNull();
   });

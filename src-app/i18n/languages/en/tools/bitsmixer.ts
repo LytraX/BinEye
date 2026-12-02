@@ -1684,6 +1684,7 @@ export default {
       title: '{{op}} on this wire',
       decodeHint: 'Decode text: the bytes read as {{encoding}}. Click to choose the encoding',
       encodeHint: 'Encode text: the text written as {{encoding}}. Click to choose the encoding',
+      jsonHint: 'Format JSON writes the record as JSON text. Click to choose the formatting.',
       utf8Hint: 'The text’s UTF-8 bytes, as they are. Click to choose another encoding',
       turnIntoNode: 'Turn into a node',
       turnHint:
@@ -1698,6 +1699,8 @@ export default {
       types: 'This takes {{takes}}; this wire carries {{carries}}',
       // a record refused on a parameter that says what to wire instead
       instead: '{{why}}. {{instead}}',
+      formatJson: 'Add Format JSON or turn on converter chips to write this record as text',
+      recordListJson: 'Use a chain to format a list of records one item at a time.',
       decode:
         'This takes text; this wire carries bytes. Put Decode text between them to choose the encoding',
       toNumber:

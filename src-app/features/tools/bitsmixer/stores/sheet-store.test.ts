@@ -127,7 +127,7 @@ describe('the sheet store', () => {
     expect(why(f, tree)).toEqual({ kind: 'parseJson' });
     expect(why(dec, tree)).toEqual({ kind: 'parseJson' });
     expect(why(b, enc)).toEqual({ kind: 'decode' });
-    expect(why(pj, b)).toEqual({ kind: 'types', takes: ['bytes', 'text'], carries: 'record' });
+    expect(why(pj, b)).toEqual({ kind: 'formatJson' });
     expect(why(b, b)).toEqual({ kind: 'loop' });
     expect(why(f, dec)).toBeNull();
     // A loop through another node

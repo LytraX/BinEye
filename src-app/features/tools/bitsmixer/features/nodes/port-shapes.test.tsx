@@ -233,12 +233,12 @@ it('gathers a wired descendant on the visible Tree row with the same port identi
   fireEvent.keyDown(editor, { key: 'Escape' });
   fireEvent.click(screen.getAllByRole('button', { name: 'Fold children' })[1]);
   expect(port(`${tree}.${slot}`)).toMatchObject({
-    anchor: object + ':stack:1',
+    anchor: slot,
     glyph: 'square',
     wired: true,
   });
-  expect(document.querySelector('[data-bm-tree-gathered]')).toHaveTextContent('+1');
-  expect(base?.querySelectorAll('[data-test-side="0"]')).toHaveLength(4);
+  expect(document.querySelector(`[data-bm-tree-row="${leaf}"]`)).toBeNull();
+  expect(base?.querySelectorAll('[data-test-side="0"]')).toHaveLength(7);
   expect(useSheetStore.getState().edges).toBe(edges);
   fireEvent.click(screen.getByRole('button', { name: 'Unfold children' }));
   expect(port(`${tree}.${slot}`).anchor).toBe(slot);
