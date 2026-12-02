@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -20,13 +21,17 @@ import {
   treeContainer,
   treeOutline,
   treePorts,
-  treeSockets,
-  treeKeyUsesValue,
   treeRowPorts,
+  treeSockets,
   type TreeRowPosition,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { useRowAnchors, visibleRowAnchors } from '@features/node-canvas/geometry/row-anchors';
+import {
+  ROW_STACK_LIMIT,
+  viewportStackAnchor,
+  useRowAnchors,
+  visibleRowAnchors,
+} from '@features/node-canvas/geometry/row-anchors';
 import { useRowDrag, type RowDragBox } from '@features/node-canvas/geometry/use-row-drag';
 import { ContextMenu } from '@ui/menu';
 import { PasteField } from '@ui/controls/paste-field/paste-field';
@@ -41,7 +46,7 @@ import {
   editTreeRows,
   treeAddProblem,
   treeRemovedWires,
-  treeMoveLosesKey,
+  treeEditProblem,
   type TreeEdit,
 } from '@/bitsmixer/stores/tree-edits';
 import { BmNodeFrame, type BmNodeProps } from '../nodes/bm-node-frame';
@@ -102,7 +107,6 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     s => s.connectionState?.type === 'transmitter' && s.connectionState.nodeId !== node.id
   );
   const outline = useMemo(() => treeOutline(node.rows), [node.rows]);
-  const ports = useMemo(() => treePorts(node.rows), [node.rows]);
   const children = useMemo(() => treeChildren(node.rows), [node.rows]);
   const byId = useMemo(() => new Map(outline.map(entry => [entry.row.id, entry])), [outline]);
   const visibleRows = useMemo(
@@ -114,28 +118,15 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     [folded, outline]
   );
   const visible = outline.filter(({ row }) => visibleRows.get(row.id) === row.id);
-  const sockets = useMemo(
-    () =>
-      treeSockets(outline).map(port => {
-        const position = byId.get(port.row);
-        const row = position?.row;
-        const rules = row && (row.wiredName || row.wiredValue || treeKeyUsesValue(row));
-        const both = position?.parent?.kind === 'object' && position.childCount === 0;
-        const offset = rules
-          ? port.role === 'value'
-            ? 45
-            : 17
-          : both
-            ? port.role === 'value'
-              ? 25
-              : 9
-            : 17;
-        return { ...port, offset };
-      }),
-    [byId, outline]
-  );
-  const { anchors, positions, stacks } = useRowAnchors(visibleRows, sockets, FIXED, folded);
+  const sockets = useMemo(() => treeSockets(outline), [outline]);
   const { wired, types } = useNodePortWiring(node.id);
+  const { anchors, positions, stacks, edgeStacks, measure } = useRowAnchors(
+    visibleRows,
+    sockets,
+    wired,
+    FIXED,
+    VIEWPORT
+  );
   const definitions = useMemo(
     () => [
       ...sockets.map(port => ({
@@ -153,8 +144,6 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
         ),
         ...positions.get(port.id),
         showHoverHint: true,
-        anchorBoundsId: VIEWPORT,
-        anchorFallbackToBounds: true,
       })),
       nodePoint(OUT, 'transmitter', 0.9, 'record', undefined, portDescription(t(`${K}.record`))),
     ],
@@ -194,13 +183,10 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
   useRequestedRow(node.id, listRef, TREE_ROW_ATTRIBUTE, reveal);
 
   const edit = (change: TreeEdit) => {
-    if (change.action === 'moveTreeRow') {
-      const row = byId.get(change.row)?.row;
-      const parent = byId.get(change.parent)?.row;
-      if (row && parent && treeMoveLosesKey(row, parent)) {
-        sayRefused(t(K + '.moveLosesKey'));
-        return false;
-      }
+    const problem = treeEditProblem(node.rows, change);
+    if (problem) {
+      sayRefused(t(K + '.' + problem.key, 'values' in problem ? problem.values : undefined));
+      return false;
     }
     const result = useSheetStore.getState().editTree(node.id, change);
     if (result?.selected) {
@@ -215,9 +201,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       const drop = treeDrop(row, boxes, point, byId, children);
       if (!drop) return null;
       const edit = { action: 'moveTreeRow', row, ...drop.target } as const;
-      const source = byId.get(row)?.row;
-      const parent = byId.get(edit.parent)?.row;
-      if (source && parent && treeMoveLosesKey(source, parent)) return { ...drop, refused: true };
+      if (treeEditProblem(node.rows, edit)) return { ...drop, refused: true };
       const next = editTreeRows(node.rows, edit);
       if (!next) return null;
       const kept = new Set(treePorts(next.rows).map(p => p.id));
@@ -245,6 +229,21 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       event.stopPropagation();
       button.focus();
       button.click();
+      return;
+    }
+    if (capture && key === 'ArrowRight' && selected && !readOnly) {
+      const current = byId.get(selected);
+      const siblings = current?.parent && children.get(current.parent.id);
+      const target = current && siblings?.[current.index - 1];
+      if (!target || !treeContainer(target.kind)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      edit({
+        action: 'moveTreeRow',
+        row: selected,
+        parent: target.id,
+        index: children.get(target.id)?.length ?? 0,
+      });
       return;
     }
     if (key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'Enter') return;
@@ -287,11 +286,10 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     return why ? t(`${K}.limits.${why}`) : undefined;
   };
   const sizes = useMemo(() => {
-    const counts = new Map<string, { rows: number; ports: number; ownPorts: number }>();
+    const counts = new Map<string, { rows: number; ports: number }>();
     for (let i = outline.length - 1; i >= 0; i--) {
       const { row, parent } = outline[i];
-      const ownPorts = treeRowPorts(row, parent).length;
-      const total = { rows: 1, ports: ownPorts, ownPorts };
+      const total = { rows: 1, ports: treeRowPorts(row, parent).length };
       for (const child of children.get(row.id) ?? []) {
         const size = counts.get(child.id);
         if (!size) continue;
@@ -302,6 +300,20 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     }
     return counts;
   }, [children, outline]);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const elements = list.querySelectorAll<HTMLElement>('[data-tree-key-width]');
+    const measureKeys = () => {
+      const widest = Math.max(50, ...Array.from(elements, el => el.offsetWidth));
+      list.style.setProperty('--tree-key-width', widest + 'px');
+    };
+    measureKeys();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measureKeys);
+    for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, [visibleRows]);
   const removedWires = treeRemovedWires.get(node.rows);
 
   return (
@@ -335,90 +347,104 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       }}
     >
       <div className={styles.body} style={{ height: corner.height }} data-bm-tree-node={node.id}>
-        <div
-          ref={el => {
-            listRef.current = el;
-            const viewport = anchors.get(VIEWPORT);
-            if (viewport) viewport.current = el;
-          }}
-          className={styles.rows}
-          data-bm-tree-rows
-          data-wire-drop-active={draggingWire && !readOnly ? '' : undefined}
-          style={
-            {
-              '--tree-key-width':
-                Math.min(
-                  175,
-                  Math.max(
-                    96,
-                    ...outline.map(({ row }) => Math.min((row.name ?? '').length, 24) * 7 + 12)
-                  )
-                ) + 'px',
-            } as React.CSSProperties
-          }
-          tabIndex={0}
-          onKeyDownCapture={e => onKey(e, true)}
-          onKeyDown={e => onKey(e, false)}
-          onScroll={() => canvas.measureNode(node.id)}
-          onWheel={e => {
-            if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
-          }}
-          onMouseDown={e => {
-            if (!props.spacePressed) e.stopPropagation();
-          }}
-        >
-          {visible.map(position => {
-            const { row, parent } = position;
-            const size = sizes.get(row.id);
-            if (!size) return null;
-            const duplicateReason = parent?.perItem
-              ? 'templateChild'
-              : node.rows.length + size.rows > TREE_ROWS_MAX
-                ? 'rows'
-                : ports.length + size.ports > TREE_SLOTS_MAX
+        <div className={styles.rowFrame}>
+          <div
+            ref={el => {
+              listRef.current = el;
+              const viewport = anchors.get(VIEWPORT);
+              if (viewport) viewport.current = el;
+            }}
+            className={styles.rows}
+            data-bm-tree-rows
+            data-wire-drop-active={draggingWire && !readOnly ? '' : undefined}
+            tabIndex={0}
+            onKeyDownCapture={e => onKey(e, true)}
+            onKeyDown={e => onKey(e, false)}
+            onScroll={() => {
+              measure();
+              canvas.measureNode(node.id);
+            }}
+            onWheel={e => {
+              if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
+            }}
+            onMouseDown={e => {
+              if (!props.spacePressed) e.stopPropagation();
+            }}
+          >
+            {visible.map(position => {
+              const { row, parent } = position;
+              const size = sizes.get(row.id);
+              if (!size) return null;
+              const duplicateReason =
+                (sizes.get(node.rows[0].id)?.ports ?? 0) + size.ports > TREE_SLOTS_MAX
                   ? 'slots'
-                  : undefined;
-            return (
-              <TreeRowView
-                key={row.id}
-                position={position}
-                anchor={anchors.get(row.id) as Ref<HTMLDivElement>}
-                folded={folded.has(row.id)}
-                selected={row.id === selected}
-                dragging={drag.state?.row === row.id}
-                readOnly={readOnly}
-                childCount={children.get(row.id)?.length ?? 0}
-                siblingCount={parent ? (children.get(parent.id)?.length ?? 0) : 1}
-                nodeId={node.id}
-                gathered={stacks.get(row.id)?.overflow ?? 0}
-                stacked={stacks.get(row.id)?.visible ?? 0}
-                types={types.ins}
-                problem={errorRows.has(row.id) ? problem : undefined}
-                addChildProblem={whyAdd(row.id)}
-                addSiblingProblem={whyAdd(parent?.id)}
-                duplicateProblem={duplicateReason ? t(`${K}.limits.${duplicateReason}`) : undefined}
-                editRequest={editing?.row === row.id ? editing.request : undefined}
-                edit={edit}
-                select={focus => {
-                  setSelected(row.id);
-                  if (focus) listRef.current?.focus({ preventScroll: true });
-                }}
-                toggleFold={() => toggleFold(row.id)}
-                onGrip={event => {
-                  if (props.spacePressed) return;
-                  listRef.current?.focus({ preventScroll: true });
-                  drag.start(row.id, event);
-                }}
+                  : node.rows.length + size.rows > TREE_ROWS_MAX
+                    ? 'rows'
+                    : parent?.perItem
+                      ? 'templateChild'
+                      : undefined;
+              return (
+                <TreeRowView
+                  key={row.id}
+                  position={position}
+                  anchors={anchors}
+                  folded={folded.has(row.id)}
+                  selected={row.id === selected}
+                  dragging={drag.state?.row === row.id}
+                  readOnly={readOnly}
+                  childCount={children.get(row.id)?.length ?? 0}
+                  siblingCount={parent ? (children.get(parent.id)?.length ?? 0) : 1}
+                  nodeId={node.id}
+                  gathered={stacks.get(row.id)?.overflow ?? 0}
+                  stacked={stacks.get(row.id)?.visible ?? 0}
+                  types={types.ins}
+                  problem={errorRows.has(row.id) ? problem : undefined}
+                  addChildProblem={whyAdd(row.id)}
+                  addSiblingProblem={whyAdd(parent?.id)}
+                  duplicateProblem={
+                    duplicateReason ? t(K + '.limits.' + duplicateReason) : undefined
+                  }
+                  editRequest={editing?.row === row.id ? editing.request : undefined}
+                  edit={edit}
+                  select={focus => {
+                    setSelected(row.id);
+                    if (focus) listRef.current?.focus({ preventScroll: true });
+                  }}
+                  toggleFold={() => toggleFold(row.id)}
+                  onGrip={event => {
+                    if (props.spacePressed) return;
+                    listRef.current?.focus({ preventScroll: true });
+                    drag.start(row.id, event);
+                  }}
+                />
+              );
+            })}
+            {drag.state?.lineY != null && (
+              <div
+                className={styles.dropLine}
+                style={{ top: drag.state.lineY, left: (drag.state.indent ?? 0) * TREE_INDENT }}
+                data-bm-tree-drop
               />
+            )}
+          </div>
+          {(['top', 'bottom'] as const).map(edge => {
+            const count = edgeStacks[edge];
+            return (
+              <div key={edge} className={styles.edgeStack} data-tree-edge={edge}>
+                {Array.from({ length: Math.min(count, ROW_STACK_LIMIT) }, (_, index) => (
+                  <span key={index} ref={anchors.get(viewportStackAnchor(edge, index))} />
+                ))}
+                {count > ROW_STACK_LIMIT && (
+                  <span
+                    className={styles.gathered}
+                    data-bm-tree-edge-count={count - ROW_STACK_LIMIT}
+                  >
+                    +{count - ROW_STACK_LIMIT}
+                  </span>
+                )}
+              </div>
             );
           })}
-          {drag.state?.lineY != null && (
-            <div
-              className={styles.dropLine}
-              style={{ top: drag.state.lineY, left: (drag.state.indent ?? 0) * TREE_INDENT }}
-              data-bm-tree-drop
-            />
-          )}
         </div>
         {removedWires && (
           <div className={styles.wireNotice} role="status">

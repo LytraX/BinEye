@@ -1,5 +1,5 @@
 // Detect encoding (ENGINE.md, "Detect encoding"): which of the table's encodings bytes
-// are in, from their first 64 KiB (text/detect.h, the method and its words). Two outputs:
+// are in, from their first 64 KiB (text/detect.h, the method and its words).
 // - Encoding: the best candidate's id, as a text (what Decode text's encoding takes);
 // - Candidates: a record (record/match_record.h's shape: an array of objects), each candidate's
 //   encoding, score (0 to 100), errors and why, best first; each object's range is the bytes read,
@@ -10,7 +10,9 @@
 // Only the window is read: a value of any size costs its first 64 KiB.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
+#include "record/json_index.h"
 #include "record/match_record.h"
+#include "text/codec.h"
 #include "text/detect.h"
 
 #include <algorithm>
@@ -19,6 +21,33 @@
 namespace bineye::bitsmixer {
 namespace {
 namespace spec = bineye::bitsmixer::ops::text_encoding_detect;
+
+bool validUtf8Sample(const std::vector<uint8_t>& head, bool truncated) {
+    struct Check {
+        bool valid = true;
+        void codePoint(uint32_t) {}
+        void invalid(const uint8_t*, size_t, uint64_t) { valid = false; }
+    } check;
+    text::Decoder decoder(*text::findEncoding("utf-8"));
+    decoder.push(head.data(), head.size(), check);
+    if (!truncated) decoder.end(check);
+    return check.valid;
+}
+
+bool looksLikeJson(OpContext& ctx, const Value& in) {
+    try {
+        ChunkSink scratch(ctx.store());
+        scratch.appendShared(in.rope());
+        record::JsonIndexer json(in.rope(), scratch, {});
+        while (!json.step(text::detect::kWindow)) {
+            ctx.checkCancel();
+        }
+        json.finish();
+        return true;
+    } catch (const record::ParseError&) {
+        return false;
+    }
+}
 
 class DetectEncoding : public WholeOp {
 public:
@@ -34,6 +63,11 @@ public:
             .write(reinterpret_cast<const uint8_t*>(best.data()), best.size());
         bool found = !r.candidates.empty() && r.candidates[0].score > 0;
         ctx.out(spec::outputs::found).put(found ? 1 : 0);
+        if (found && best == "utf-8" && validUtf8Sample(head, size > n)) {
+            const std::string_view content = size == n && looksLikeJson(ctx, in) ? "json" : "text";
+            ctx.out(spec::outputs::content)
+                .write(reinterpret_cast<const uint8_t*>(content.data()), content.size());
+        }
         record::MatchRecord rec(ctx.store(), in.rope(), ctx.limits.outputBudget);
         for (const auto& c : r.candidates) {
             rec.beginMatch(0, n);

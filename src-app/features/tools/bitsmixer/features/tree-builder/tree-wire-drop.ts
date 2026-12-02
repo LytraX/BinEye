@@ -1,6 +1,7 @@
 import type { useTranslation } from 'react-i18next';
 import type { ConnectionDrop } from '@features/node-canvas/canvas/node-canvas';
 import { WIRE_DROP_CELL } from '@features/node-canvas/components/wire-cell';
+import { isList } from '@shared/tools/bitsmixer/list-types';
 import {
   TREE_ROOT,
   treeOutline,
@@ -53,7 +54,7 @@ export function dropOnTree(
   const port = !append && portOf(tree, row + ':' + cell);
   const type = outputTypeOf(store, drop.from);
   if (port && cell === 'name' && type !== 'any' && !inputTakes(port, type)) {
-    refuse('wireKeyType');
+    refuse(port.scalarOnly && isList(type) ? 'wireKeyType' : 'wireKeyScalarType');
     return true;
   }
   const edit: TreeEdit = append

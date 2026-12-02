@@ -14,6 +14,7 @@ import {
   lineIndexId,
   recordJsonId,
   textDetectId,
+  treeDetectId,
   checkNodeId,
   completeNodeId,
   copyNodeId,
@@ -26,7 +27,7 @@ import {
 import { numberInputHex } from './number-input';
 import { listIndexOf } from './list-index';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
-import { converterId, passesThrough } from './converters';
+import { convertedType, converterId, passesThrough } from './converters';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { TREE_ROWS_OP } from './tree-rows';
 import { treeProducer } from './tree-producer';
@@ -351,7 +352,17 @@ export function graphProjection(specOf: OpLookup) {
       for (const [port, slot] of slots) {
         const e = inputs.get(port);
         const from = e && !e.converter?.raw ? intoEnd(e) : null;
-        if (from) wires.push({ from, to: `${id}.${slot}` });
+        if (!from || !e) continue;
+        wires.push({ from, to: `${id}.${slot}` });
+        const carried = outputTypeOf(sheet, e.from);
+        const conv = converterOf(sheet, e);
+        const type = conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
+        const detector = specOf(DETECT_OP);
+        if (type !== 'bytes' || !detector?.outputs.some(output => output.id === 'content'))
+          continue;
+        const hint = treeDetectId(id, port);
+        nodes[hint] = { type: 'op', op: DETECT_OP, opVersion: detector.version, params: {} };
+        wires.push({ from, to: hint + '.in' });
       }
     }
     // A Query field completing: the prefix's query, from the Query's own record

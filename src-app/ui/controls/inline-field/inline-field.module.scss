@@ -71,3 +71,17 @@
   color: var(--app-secondary-text-color, #b3b0be);
   opacity: 0.72;
 }
+
+.field[data-compact] .preview {
+  position: static;
+  min-width: 0;
+}
+
+.field[data-compact] textarea {
+  position: absolute;
+  inset: 0;
+}
+
+.field[data-compact]:hover:not(:focus-within) {
+  background: transparent;
+}

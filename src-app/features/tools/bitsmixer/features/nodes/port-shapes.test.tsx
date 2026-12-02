@@ -54,7 +54,7 @@ jest.mock('@features/node-canvas/nodes/base-node', () => ({
             data-test-offset={d.anchorOffset?.x}
             data-test-y={d.anchorOffset?.y}
             data-test-side={d.x}
-            data-test-fallback={d.anchorFallbackToBounds ? d.anchorBoundsId : undefined}
+            data-test-vertical={d.anchorVerticalAlign}
           >
             <PortShape
               type={d.type}
@@ -181,7 +181,7 @@ function ports() {
       offset: box.dataset.testOffset,
       y: box.dataset.testY,
       side: box.dataset.testSide,
-      fallback: box.dataset.testFallback,
+      vertical: box.dataset.testVertical,
     };
   };
 }
@@ -209,23 +209,19 @@ it('gathers a wired descendant on the visible Tree row with the same port identi
   const port = ports();
   const base = document.querySelector('[data-test-base="' + tree + '"]');
   expect(base).not.toHaveAttribute('data-test-twins');
-  const inputs = [...(base?.querySelectorAll('[data-test-fallback]') ?? [])];
+  const inputs = [...(base?.querySelectorAll('[data-test-side="0"]') ?? [])];
   expect(inputs).toHaveLength(7);
   expect(new Set(inputs.map(el => el.getAttribute('data-test-port'))).size).toBe(inputs.length);
   expect(inputs.every(el => el.getAttribute('data-test-side') === '0')).toBe(true);
   expect(port(tree + '.' + slot)).toMatchObject({
-    offset: '0',
-    y: '45',
     side: '0',
-    fallback: 'viewport',
+    vertical: 'center',
   });
   expect(port(tree + '.' + leaf + ':name')).toMatchObject({
-    offset: '0',
-    y: '17',
     side: '0',
-    fallback: 'viewport',
+    vertical: 'center',
   });
-  expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: leaf, glyph: 'square', wired: true });
+  expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: slot, glyph: 'square', wired: true });
   expect(port(`${tree}.out`)).toMatchObject({ glyph: 'framedSquare', wired: false });
   const list = document.querySelector('[data-bm-tree-rows]');
   const leafRow = document.querySelector<HTMLElement>(`[data-bm-tree-row="${leaf}"]`);
@@ -236,12 +232,16 @@ it('gathers a wired descendant on the visible Tree row with the same port identi
   expect(editor).toHaveFocus();
   fireEvent.keyDown(editor, { key: 'Escape' });
   fireEvent.click(screen.getAllByRole('button', { name: 'Fold children' })[1]);
-  expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: object, glyph: 'square', wired: true });
-  expect(document.querySelector('[data-bm-tree-gathered]')).toHaveTextContent('+4');
-  expect(base?.querySelectorAll('[data-test-fallback]')).toHaveLength(3);
+  expect(port(`${tree}.${slot}`)).toMatchObject({
+    anchor: object + ':stack:1',
+    glyph: 'square',
+    wired: true,
+  });
+  expect(document.querySelector('[data-bm-tree-gathered]')).toHaveTextContent('+1');
+  expect(base?.querySelectorAll('[data-test-side="0"]')).toHaveLength(4);
   expect(useSheetStore.getState().edges).toBe(edges);
   fireEvent.click(screen.getByRole('button', { name: 'Unfold children' }));
-  expect(port(`${tree}.${slot}`).anchor).toBe(leaf);
+  expect(port(`${tree}.${slot}`).anchor).toBe(slot);
   expect(editor).not.toHaveFocus();
 });
 
@@ -272,8 +272,11 @@ it('renders free sockets, keeps wiring out of the row menu and shows the edit ar
   const leaf = state.editTree(tree, { action: 'addTreeRow', parent: 'root' })?.selected;
   assert(leaf);
   const port = ports();
-  expect(port(tree + '.' + leaf + ':name')).toMatchObject({ wired: false, y: '9' });
-  expect(port(tree + '.' + leaf + ':value')).toMatchObject({ wired: false, y: '25' });
+  expect(port(tree + '.' + leaf + ':name')).toMatchObject({ wired: false, anchor: leaf + ':name' });
+  expect(port(tree + '.' + leaf + ':value')).toMatchObject({
+    wired: false,
+    anchor: leaf + ':value',
+  });
   expect(screen.getByPlaceholderText('empty')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Row menu' }));
   expect(screen.getByRole('button', { name: 'Duplicate row' })).toBeVisible();

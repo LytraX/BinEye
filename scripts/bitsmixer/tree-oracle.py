@@ -350,6 +350,11 @@ def build(tpl, slots):
         where = row["_where"]
         rule = row.get("bytes", "base64")
         try:
+            source = at(row.get("slot"))
+            missing = "slot" in row and source is None
+            if missing and row.get("missing") == "omit":
+                return None
+
             key_source = at(row.get("nameSlot"))
             if "nameSlot" in row:
                 if key_source is None:
@@ -358,15 +363,11 @@ def build(tpl, slots):
                     raise Refused("treeNameMissing")
                 if key_source[0] not in ("text", "bytes"):
                     raise Refused("treeNameType", type=type_word(key_source))
-            source = at(row.get("slot"))
             if in_object and "value" in row["_key"][1] and source is None:
                 if row.get("nameMissing") == "omit":
                     return None
                 raise Refused("treeNameMissing")
-            missing = "slot" in row and source is None
             if missing:
-                if row.get("missing") == "omit":
-                    return None
                 if row.get("missing") != "null":
                     raise Refused("treeMissing")
 
@@ -871,7 +872,7 @@ def build_cases():
         inp(2 * i + 1, nameSlot=2 * i, value="${key}=${value}") for i in range(128)])),
         {i: ("number", i) if i % 2 else ("text", str(i)) for i in range(256)}))
     cases.extend([
-        ("a missing name is independent of a missing value",
+        ("a missing value left out skips a missing wired name",
          tree(obj(inp(1, nameSlot=0, nameMissing="fail", missing="omit"))), {}),
         ("a missing name leaves out a member with a value",
          tree(obj(inp(1, nameSlot=0, nameMissing="omit", missing="null"))), {1: ("text", "value")}),
@@ -881,6 +882,17 @@ def build_cases():
          tree(obj({"kind": "null", "nameSlot": 0, "nameMissing": "null"})), {}),
         ("a missing name in a nested object identifies its sibling position",
          tree(obj(obj(num("1", name="first"), {"kind": "null", "nameSlot": 0}, name="nested"))), {}),
+        *[
+            ("missing value in a key: value %s, key %s" % (value_rule, key_rule),
+             tree(obj(inp(0, name="id-${value}", missing=value_rule, nameMissing=key_rule),
+                      text("kept", name="other"))), {})
+            for value_rule in ("omit", "null", "fail") for key_rule in ("fail", "omit")
+        ],
+        ("one item per list item: three position-paired object members",
+         tree(obj(arr(obj(inp(1, nameSlot=0), text("constant", name="label")),
+                      name="entries", perItem=True))),
+         {0: ("list", "text", ["first", "second", "third"]),
+          1: ("list", "text", ["red", "green", "blue"])}),
     ])
     return cases
 

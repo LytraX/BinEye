@@ -262,6 +262,7 @@ export type DropRefusal =
   | { kind: 'tree'; carries: string }
   | { kind: 'decode' }
   | { kind: 'treeSlots' }
+  | { kind: 'treeKeyList' }
   | { kind: 'types'; takes: string[]; carries: string }
   | { kind: 'loop' }
   /**
@@ -291,6 +292,7 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
   if (from.node === to.node) return { kind: 'loop' };
   const carried = outputTypeOf(sheet, from);
   if (!inputTakes(inp, carried)) {
+    if (b.kind === 'tree' && inp.scalarOnly && isList(carried)) return { kind: 'treeKeyList' };
     if (b.kind === 'monitor.tree') {
       return carried === 'bytes' || carried === 'text'
         ? { kind: 'parseJson' }

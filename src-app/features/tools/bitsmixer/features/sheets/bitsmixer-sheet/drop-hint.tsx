@@ -50,6 +50,8 @@ export function dropHintText(t: T, refusal: DropRefusal, target: string): string
       );
     case 'treeSlots':
       return t('tools.bitsmixer.nodes.treeBuilder.limits.slots');
+    case 'treeKeyList':
+      return t('tools.bitsmixer.nodes.treeBuilder.wireKeyType');
     case 'loop':
       return t(`${base}.loop`);
     case 'types': {

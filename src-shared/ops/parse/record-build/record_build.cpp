@@ -661,6 +661,11 @@ private:
     }
 
     void place(Frame& f, const Row& r, bool object) {
+        At input;
+        if (r.slot >= 0) input = at(r.slot);
+        const bool missing = r.slot >= 0 && !input.present;
+        if (missing && r.missing == Missing::Omit) return;
+
         At key;
         if (r.nameSlot >= 0) {
             key = at(r.nameSlot);
@@ -673,15 +678,12 @@ private:
                                  rowValues(r, {{"type", tree::typeWord(key.type, key.value)}}));
         }
 
-        At input;
-        if (r.slot >= 0) input = at(r.slot);
         if (r.nameUsesValue && !input.present) {
             if (r.nameMissing == Missing::Omit) return;
             throw InputError(spec::errors::treeNameMissing, rowValues(r));
         }
         bool null = false;
-        if (r.slot >= 0 && !input.present) {
-            if (r.missing == Missing::Omit) return;
+        if (missing) {
             if (r.missing == Missing::Fail)
                 throw InputError(spec::errors::treeMissing, rowValues(r));
             null = true;

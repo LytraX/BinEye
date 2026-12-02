@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.encoding.detect",
-  "version": 2,
+  "version": 3,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [
@@ -19,7 +19,8 @@
   "outputs": [
     { "id": "encoding", "type": "text" },
     { "id": "candidates", "type": "record" },
-    { "id": "found", "type": "bool", "internal": true }
+    { "id": "found", "type": "bool", "internal": true },
+    { "id": "content", "type": "text", "internal": true }
   ],
   "params": [],
   "shape": "whole",

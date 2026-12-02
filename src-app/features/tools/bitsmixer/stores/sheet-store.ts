@@ -13,6 +13,7 @@ import { nameHistoryEdit } from './history-hint';
  */
 import { create } from 'zustand';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
+import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import {
   connect as connectEdge,
   disconnectReceiver,
@@ -487,6 +488,35 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     if (node?.kind !== 'tree') return;
     const result = editTreeRows(node.rows, edit);
     if (!result) return;
+    if (edit.action === 'setTreeRule' && edit.fields.perItem === false) {
+      const pairedBefore = new Set(
+        treeOutline(node.rows)
+          .filter(row => row.paired)
+          .map(({ row }) => row.id)
+      );
+      const noLongerPaired = new Set(
+        treeOutline(result.rows)
+          .filter(({ row, paired }) => !paired && pairedBefore.has(row.id))
+          .map(({ row }) => row.id)
+      );
+      const listPorts = new Set(
+        state.edges
+          .filter(edge => edge.to.node === id && !!itemOf(outputTypeOf(state, edge.from)))
+          .map(edge => edge.to.port)
+      );
+      result.rows = result.rows.map(row => {
+        if (!noLongerPaired.has(row.id)) return row;
+        const key = listPorts.has(row.id + ':name');
+        const value = listPorts.has(row.id + ':value');
+        return key || value
+          ? {
+              ...row,
+              ...(key ? { wiredName: undefined, keyText: undefined } : {}),
+              ...(value ? { wiredValue: undefined, valueText: undefined } : {}),
+            }
+          : row;
+      });
+    }
     const ports = new Set(treePorts(result.rows).map(p => p.id));
     let removed = 0;
     const kept = state.edges.filter(edge => {

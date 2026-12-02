@@ -591,12 +591,16 @@
       "error": "parse.record.build.errors.treeRows"
     },
     {
-      "name": "a missing name is independent of a missing value",
+      "name": "a missing value left out skips a missing wired name",
       "params": {
         "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 1, \"nameSlot\": 0, \"nameMissing\": \"fail\", \"missing\": \"omit\"}]}}"
       },
       "in": {},
-      "error": "parse.record.build.errors.treeNameMissing"
+      "out": {
+        "out": {
+          "json": {}
+        }
+      }
     },
     {
       "name": "a name slot refuses a null missing rule",
@@ -613,6 +617,78 @@
       },
       "in": {},
       "error": "parse.record.build.errors.treeNameMissing"
+    },
+    {
+      "name": "missing value in a key: value omit, key fail",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"omit\", \"nameMissing\": \"fail\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "other": "kept"
+          }
+        }
+      }
+    },
+    {
+      "name": "missing value in a key: value omit, key omit",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"omit\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "other": "kept"
+          }
+        }
+      }
+    },
+    {
+      "name": "missing value in a key: value null, key fail",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"null\", \"nameMissing\": \"fail\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNameMissing"
+    },
+    {
+      "name": "missing value in a key: value null, key omit",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"null\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "other": "kept"
+          }
+        }
+      }
+    },
+    {
+      "name": "missing value in a key: value fail, key fail",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"fail\", \"nameMissing\": \"fail\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNameMissing"
+    },
+    {
+      "name": "missing value in a key: value fail, key omit",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"fail\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "other": "kept"
+          }
+        }
+      }
     }
   ]
 }

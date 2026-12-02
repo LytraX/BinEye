@@ -75,6 +75,10 @@ export function textDetectId(monitor: string): string {
   return `${monitor}~autoDetect`;
 }
 
+export function treeDetectId(tree: string, port: string): string {
+  return tree + '~cellDetect~' + port.replace(/\./g, '~');
+}
+
 /** Decode text on Detect reads the encoding and exposes its candidates as JSON. */
 export function detectId(decode: string): string {
   return `${decode}~detect`;

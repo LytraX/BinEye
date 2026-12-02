@@ -1,4 +1,4 @@
-import { createRef, useMemo } from 'react';
+import { createRef, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 
 /** For a parent-first outline, return the row that represents each row on screen. */
 export function visibleRowAnchors(
@@ -13,52 +13,112 @@ export function visibleRowAnchors(
   return visible;
 }
 
-const STACK_LIMIT = 3;
+export const ROW_STACK_LIMIT = 3;
 
-/** Keep every wire anchored to its visible row. Overflow sockets share the last stack position. */
+export function rowStackAnchor(row: string, index: number) {
+  return row + ':stack:' + index;
+}
+
+export function viewportStackAnchor(edge: 'top' | 'bottom', index: number) {
+  return rowStackAnchor('~' + edge, index);
+}
+
+/** Fold wires onto measured stack markers, keeping the visible row's own free cells in place. */
 export function useRowAnchors(
   visibleRows: ReadonlyMap<string, string>,
-  ports: readonly { id: string; row: string; offset: number }[],
+  ports: readonly { id: string; row: string }[],
+  wired: ReadonlyMap<string, string>,
   fixed: readonly string[],
-  folded: ReadonlySet<string>
+  viewport: string
 ) {
-  return useMemo(() => {
-    const groups = new Map<string, (typeof ports)[number][]>();
+  const { anchors, home, stacks } = useMemo(() => {
+    const groups = new Map<string, string[]>();
+    const home = new Map<string, { anchorId: string; hidden?: boolean }>();
+    const anchors = new Map<string, React.RefObject<HTMLElement | null>>();
+    const stacks = new Map<string, { visible: number; overflow: number }>();
+    const reserve = (id: string) => anchors.set(id, createRef<HTMLElement>());
+    for (const id of fixed) reserve(id);
+    for (const edge of ['top', 'bottom'] as const) {
+      for (let i = 0; i < ROW_STACK_LIMIT; i++) reserve(viewportStackAnchor(edge, i));
+    }
     for (const port of ports) {
       const row = visibleRows.get(port.row);
       if (row === undefined) continue;
-      const group = groups.get(row) ?? [];
-      group.push(port);
-      groups.set(row, group);
-    }
-    const anchors = new Map<string, React.RefObject<HTMLElement | null>>();
-    for (const id of [...groups.keys(), ...fixed]) anchors.set(id, createRef<HTMLElement>());
-    const positions = new Map<
-      string,
-      {
-        anchorId: string;
-        anchorVerticalAlign: 'top';
-        anchorOffset: { x: number; y: number };
-        hidden: boolean;
+      if (row === port.row) {
+        home.set(port.id, { anchorId: port.id });
+        reserve(port.id);
+      } else if (wired.has(port.id)) {
+        const group = groups.get(row) ?? [];
+        group.push(port.id);
+        groups.set(row, group);
+      } else {
+        home.set(port.id, { anchorId: port.id, hidden: true });
       }
-    >();
-    const stacks = new Map<string, { visible: number; overflow: number }>();
-    for (const [anchorId, group] of groups) {
-      const stacked = folded.has(anchorId) && group.some(port => port.row !== anchorId);
-      if (stacked)
-        stacks.set(anchorId, {
-          visible: Math.min(group.length, STACK_LIMIT),
-          overflow: Math.max(0, group.length - STACK_LIMIT),
-        });
-      group.forEach((port, i) => {
-        positions.set(port.id, {
-          anchorId,
-          anchorVerticalAlign: 'top',
-          anchorOffset: { x: 0, y: stacked ? 9 + Math.min(i, STACK_LIMIT - 1) * 16 : port.offset },
-          hidden: stacked && i >= STACK_LIMIT,
+    }
+    for (const [row, group] of groups) {
+      const visible = Math.min(group.length, ROW_STACK_LIMIT);
+      stacks.set(row, { visible, overflow: group.length - visible });
+      for (let i = 0; i < visible; i++) reserve(rowStackAnchor(row, i));
+      group.forEach((id, i) => {
+        home.set(id, {
+          anchorId: rowStackAnchor(row, Math.min(i, visible - 1)),
+          hidden: i >= visible,
         });
       });
     }
-    return { anchors, positions, stacks };
-  }, [visibleRows, ports, fixed, folded]);
+    return { anchors, home, stacks };
+  }, [fixed, ports, visibleRows, wired]);
+
+  const [outside, setOutside] = useState('');
+  const measure = useCallback(() => {
+    const bounds = anchors.get(viewport)?.current?.getBoundingClientRect();
+    if (!bounds?.height) return;
+    const displaced: string[] = [];
+    for (const [port, { anchorId, hidden }] of home) {
+      if (hidden && !wired.has(port)) continue;
+      const rect = anchors.get(anchorId)?.current?.getBoundingClientRect();
+      if (!rect) continue;
+      const center = rect.top + rect.height / 2;
+      if (center < bounds.top) displaced.push('top:' + port);
+      if (center >= bounds.bottom) displaced.push('bottom:' + port);
+    }
+    setOutside(displaced.join(' '));
+  }, [anchors, home, viewport, wired]);
+
+  useLayoutEffect(() => {
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    for (const ref of anchors.values()) {
+      if (ref.current) observer.observe(ref.current);
+    }
+    const list = anchors.get(viewport)?.current;
+    if (list) for (const row of list.children) observer.observe(row);
+    return () => observer.disconnect();
+  }, [anchors, measure, viewport]);
+
+  const { positions, edgeStacks } = useMemo(() => {
+    const positions = new Map(home);
+    const edgeStacks = { top: 0, bottom: 0 };
+    for (const entry of outside.split(' ')) {
+      if (!entry) continue;
+      const split = entry.indexOf(':');
+      const edge = entry.slice(0, split) as keyof typeof edgeStacks;
+      const id = entry.slice(split + 1);
+      const position = home.get(id);
+      if (!position) continue;
+      if (!wired.has(id)) {
+        positions.set(id, { ...position, hidden: true });
+        continue;
+      }
+      const index = edgeStacks[edge]++;
+      positions.set(id, {
+        anchorId: viewportStackAnchor(edge, Math.min(index, ROW_STACK_LIMIT - 1)),
+        hidden: index >= ROW_STACK_LIMIT,
+      });
+    }
+    return { positions, edgeStacks };
+  }, [home, outside, wired]);
+
+  return { anchors, positions, stacks, edgeStacks, measure };
 }

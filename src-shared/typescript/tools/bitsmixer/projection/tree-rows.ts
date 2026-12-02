@@ -69,6 +69,14 @@ export function treeKeyUsesValue(row: TreeRow): boolean {
   return treeUsesWord(row.wiredName ? row.keyText : row.name, 'value');
 }
 
+export function treeShowsRules({ row, parent }: TreeRowPosition): boolean {
+  return !!(
+    row.wiredName ||
+    row.wiredValue ||
+    (parent?.kind === 'object' && treeKeyUsesValue(row))
+  );
+}
+
 export function escapeTreeText(text: string): string {
   return text.replace(/\$\{/g, () => '$' + '$' + '{');
 }
@@ -209,29 +217,47 @@ export function treeLimit(outline: readonly TreeRowPosition[]): TreeLimit | unde
     return 'slots';
 }
 
-/** Checks a document's row structure before walking it or using it to build a graph. */
-export function validTreeRows(rows: readonly TreeRow[]): boolean {
-  if (!rows.length || rows.length > TREE_ROWS_MAX) return false;
+/** Report the first broken outline rule before projecting rows into a graph. */
+export function treeRowsProblem(rows: readonly TreeRow[]) {
+  if (!rows.length) return 'root';
+  if (rows.length > TREE_ROWS_MAX) return 'rows';
   const [root] = rows;
-  if (root.id !== TREE_ROOT || root.parent !== null || !treeContainer(root.kind)) return false;
+  if (root.id !== TREE_ROOT || root.parent !== null || !treeContainer(root.kind)) return 'root';
   const byId = new Map(rows.map(row => [row.id, row]));
-  if (byId.size !== rows.length) return false;
+  if (byId.size !== rows.length) return 'duplicate';
   const children = treeChildren(rows);
   for (const row of rows) {
     if (row !== root) {
       const parent = row.parent === null ? undefined : byId.get(row.parent);
-      if (!parent || !treeContainer(parent.kind) || (row.wiredName && parent.kind !== 'object'))
-        return false;
+      if (!parent || !treeContainer(parent.kind)) return 'parent';
+      if (row.wiredName && parent.kind !== 'object') return 'wiredKey';
+      if (
+        parent.kind === 'array' &&
+        treeUsesWord(
+          row.wiredValue
+            ? row.valueText
+            : row.kind === 'text'
+              ? String(row.value ?? '')
+              : undefined,
+          'key'
+        )
+      )
+        return 'arrayKeyText';
     }
-    if (row.perItem && (row.kind !== 'array' || children.get(row.id)?.length !== 1)) return false;
-    if (row === root && (row.wiredName || row.wiredValue)) return false;
-    if (row.wiredValue && children.has(row.id)) return false;
-    if (row.kind === 'text' && typeof row.value !== 'string') return false;
+    if (row.perItem && (row.kind !== 'array' || children.get(row.id)?.length !== 1))
+      return 'template';
+    if (row === root && (row.wiredName || row.wiredValue)) return 'rootWire';
+    if (row.wiredValue && children.has(row.id)) return 'wiredContainer';
+    if (row.kind === 'text' && typeof row.value !== 'string') return 'text';
     if (row.kind === 'number' && (typeof row.value !== 'string' || !JSON_NUMBER.test(row.value)))
-      return false;
-    if (row.kind === 'bool' && typeof row.value !== 'boolean') return false;
+      return 'number';
+    if (row.kind === 'bool' && typeof row.value !== 'boolean') return 'bool';
   }
   // With unique ids and one parent per row, any cycle is disconnected from the root.
   const outline = treeOutline(rows);
-  return outline.length === rows.length && !treeLimit(outline);
+  return outline.length !== rows.length ? 'parent' : treeLimit(outline);
+}
+
+export function validTreeRows(rows: readonly TreeRow[]): boolean {
+  return treeRowsProblem(rows) === undefined;
 }

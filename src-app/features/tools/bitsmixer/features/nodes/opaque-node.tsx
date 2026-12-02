@@ -13,6 +13,7 @@ import { ChainMark } from './chain-node';
 import { chainColor } from './node-look';
 import styles from './bm-node.module.scss';
 import type { OpaqueNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { treeDocumentProblem } from '@shared/format/bitsmixer/schema';
 
 function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
   const { node } = props;
@@ -66,16 +67,21 @@ function OpaqueFrameComponent(props: BmNodeProps<OpaqueNode>) {
     kind === 'tree' &&
     raw.treeVersion === 1 &&
     !Object.prototype.hasOwnProperty.call(raw, 'outline');
+  const treeProblem = kind === 'tree' ? treeDocumentProblem(raw) : undefined;
   return (
     <UnknownNode
       {...props}
-      kindName={earlierTree ? t('tools.bitsmixer.nodes.treeBuilder.title') : kind}
+      kindName={earlierTree || treeProblem ? t('tools.bitsmixer.nodes.treeBuilder.title') : kind}
       text={
         earlierTree
           ? t('tools.bitsmixer.nodes.treeBuilder.earlierShape')
-          : kind === 'monitor.tree' && typeof raw.kindVersion === 'number'
-            ? t('tools.bitsmixer.nodes.opaque.newer', { type: kind, version: raw.kindVersion })
-            : t('tools.bitsmixer.nodes.opaque.hint', { type: kind })
+          : treeProblem
+            ? t('tools.bitsmixer.nodes.treeBuilder.brokenOutline', {
+                rule: t('tools.bitsmixer.nodes.treeBuilder.outlineProblems.' + treeProblem),
+              })
+            : kind === 'monitor.tree' && typeof raw.kindVersion === 'number'
+              ? t('tools.bitsmixer.nodes.opaque.newer', { type: kind, version: raw.kindVersion })
+              : t('tools.bitsmixer.nodes.opaque.hint', { type: kind })
       }
     />
   );

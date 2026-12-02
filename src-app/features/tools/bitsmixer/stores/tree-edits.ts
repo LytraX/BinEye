@@ -104,23 +104,54 @@ function withValidTemplates(rows: TreeRow[]): TreeRow[] {
   );
 }
 
-/** Apply an outline edit as a unit, so invalid moves and edits never remove a wire. */
-export function treeMoveLosesKey(row: TreeRow, parent: TreeRow): boolean {
+function treeTextNeedsKey(row: TreeRow): boolean {
   return (
-    parent.kind === 'array' &&
-    (row.wiredName === true ||
-      treeUsesWord(row.name, 'key') ||
-      treeUsesWord(row.valueText, 'key') ||
-      (row.kind === 'text' && treeUsesWord(String(row.value ?? ''), 'key')))
+    treeUsesWord(row.wiredName ? row.keyText : row.name, 'key') ||
+    treeUsesWord(row.valueText, 'key') ||
+    (row.kind === 'text' && treeUsesWord(String(row.value ?? ''), 'key'))
   );
 }
 
+export function treeMoveLosesKey(row: TreeRow, parent: TreeRow): boolean {
+  return parent.kind === 'array' && (row.wiredName === true || !!row.name || treeTextNeedsKey(row));
+}
+
+export function treeEditProblem(rows: TreeRow[], edit: TreeEdit) {
+  if (edit.action === 'setTreeKind' && edit.kind === 'array') {
+    const child = treeOutline(rows).find(
+      ({ row }) => row.parent === edit.row && treeTextNeedsKey(row)
+    );
+    if (child) return { key: 'kindLosesKey', values: { row: child.location } } as const;
+  }
+  if (edit.action === 'moveTreeRow') {
+    const row = rows.find(row => row.id === edit.row);
+    const parent = rows.find(row => row.id === edit.parent);
+    if (parent?.wiredValue) return { key: 'limits.wiredContainer' } as const;
+    if (row && parent && parent.id !== row.parent && treeMoveLosesKey(row, parent))
+      return { key: 'moveLosesKey' } as const;
+  }
+  if (edit.action === 'duplicateTreeRow') {
+    const children = treeChildren(rows);
+    const outline = treeOutline(rows);
+    const branch = new Set(descendants(edit.row, children).map(row => row.id));
+    branch.add(edit.row);
+    const ports = treePorts(rows);
+    if (ports.length + ports.filter(port => branch.has(port.row)).length > TREE_SLOTS_MAX)
+      return { key: 'limits.slots' } as const;
+    if (rows.length + branch.size > TREE_ROWS_MAX) return { key: 'limits.rows' } as const;
+    if (outline.find(({ row }) => row.id === edit.row)?.parent?.perItem)
+      return { key: 'limits.templateChild' } as const;
+  }
+}
+
+/** Apply an outline edit as a unit, so refused moves and edits never remove a wire. */
 export function editTreeRows(
   rows: TreeRow[],
   edit: TreeEdit
 ): { rows: TreeRow[]; selected?: string; copies?: ReadonlyMap<string, string> } | undefined {
   if (edit.action === 'layOutTree')
     return validTreeRows(edit.rows) ? { rows: edit.rows } : undefined;
+  if (treeEditProblem(rows, edit)) return;
 
   const byId = new Map(rows.map(row => [row.id, row]));
   const children = treeChildren(rows);
@@ -223,14 +254,7 @@ export function editTreeRows(
       }
       case 'moveTreeRow': {
         const parent = byId.get(edit.parent);
-        if (
-          !row.parent ||
-          !parent ||
-          !treeContainer(parent.kind) ||
-          parent.wiredValue ||
-          treeMoveLosesKey(row, parent)
-        )
-          return;
+        if (!row.parent || !parent || !treeContainer(parent.kind)) return;
         if (row === parent || branch().includes(parent)) return;
         if (parent.perItem && row.parent !== parent.id) return;
         const siblings = children.get(parent.id) ?? [];
@@ -238,6 +262,7 @@ export function editTreeRows(
         const others = siblings.filter(r => r !== row);
         if (edit.index < 0 || edit.index > others.length) return;
         const moved = { ...row, parent: parent.id };
+        if (parent.kind === 'array') moved.name = undefined;
         if (parent.kind === 'object' && !moved.wiredName && row.parent !== parent.id) {
           const used = typedNames(others);
           if (!moved.name || used.has(moved.name)) moved.name = freeName(used, 'item');
@@ -270,6 +295,13 @@ export function editTreeRows(
             const name = names.get(child.id);
             return name === undefined || name === child.name ? child : { ...child, name };
           });
+        }
+        if (edit.kind === 'array') {
+          next = next.map(child =>
+            child.parent === row.id
+              ? { ...child, name: undefined, wiredName: undefined, keyText: undefined }
+              : child
+          );
         }
         break;
       }

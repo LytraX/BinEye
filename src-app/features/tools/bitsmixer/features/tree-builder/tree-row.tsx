@@ -7,6 +7,7 @@ import {
   LuCircleAlert,
   LuEllipsis,
   LuGripVertical,
+  LuInfo,
   LuListPlus,
   LuPlus,
   LuX,
@@ -20,9 +21,11 @@ import {
   treeContainer,
   treeNameMissing,
   treeKeyUsesValue,
+  treeShowsRules,
   treeCellProblem,
   type TreeRowPosition,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { rowStackAnchor } from '@features/node-canvas/geometry/row-anchors';
 import { WireDropCell, WireSource } from '@features/node-canvas/components/wire-cell';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { nodeTitle, outputLabel } from '../nodes/node-look';
@@ -35,6 +38,7 @@ import { InlineField } from '@ui/controls/inline-field/inline-field';
 import { historyTyping } from '@/bitsmixer/stores/history';
 import type { TreeEdit } from '@/bitsmixer/stores/tree-edits';
 import { ChoiceChip } from '../check/choice-chip';
+import { useTreeByteHint } from './use-tree-byte-hint';
 import styles from './tree-node.module.scss';
 
 export const TREE_WORDS = 'tools.bitsmixer.nodes.treeBuilder';
@@ -44,7 +48,7 @@ const K = TREE_WORDS;
 
 interface TreeRowProps {
   position: TreeRowPosition;
-  anchor?: Ref<HTMLDivElement>;
+  anchors: ReadonlyMap<string, React.RefObject<HTMLElement | null>>;
   folded: boolean;
   selected: boolean;
   dragging: boolean;
@@ -68,7 +72,7 @@ interface TreeRowProps {
 
 export function TreeRowView({
   position,
-  anchor,
+  anchors,
   folded,
   selected,
   dragging,
@@ -96,12 +100,26 @@ export function TreeRowView({
   const [valueDraft, setValueDraft] = useState<string | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const objectName = parent?.kind === 'object';
+  const showRules = treeShowsRules(position);
+  const keyAnchor = anchors.get(row.id + ':name');
+  const valueAnchor = anchors.get(row.id + ':value');
   const canEditValue = row.wiredValue || row.kind === 'text' || row.kind === 'number';
   const valueType = types.get(row.id + ':value');
+  const keyType = types.get(row.id + ':name');
   const bytes = valueType === 'bytes' || (!!valueType && itemOf(valueType) === 'bytes');
+  const keyHint = useTreeByteHint(
+    nodeId,
+    row.id + ':name',
+    row.wiredName === true && keyType === 'bytes'
+  );
+  const valueHint = useTreeByteHint(
+    nodeId,
+    row.id + ':value',
+    row.wiredValue === true && valueType === 'bytes'
+  );
   const container = treeContainer(row.kind);
-  const keySource = useSheetStore(s => sourceLabel(s, nodeId, row.id + ':name'));
-  const valueSource = useSheetStore(s => sourceLabel(s, nodeId, row.id + ':value'));
+  const keySource = useSheetStore(s => treeSourceLabel(s, nodeId, row.id + ':name'));
+  const valueSource = useSheetStore(s => treeSourceLabel(s, nodeId, row.id + ':value'));
   const error = nameDraft ?? valueDraft ?? problem;
   const addChild = () => edit({ action: 'addTreeRow', parent: row.id });
   const move = (offset: number) => {
@@ -117,8 +135,6 @@ export function TreeRowView({
   return (
     <div
       className={styles.row}
-      ref={anchor}
-      data-tree-stack={stacked || undefined}
       data-node-canvas-layout-row
       data-bm-tree-row={row.id}
       data-bm-tree-depth={depth}
@@ -167,11 +183,27 @@ export function TreeRowView({
             <span className={styles.spacer} />
           )}
         </div>
+        {objectName && (
+          <span
+            className={styles.keySizer}
+            data-tree-key-width
+            data-key-source={row.wiredName ? '◂ ' + (keySource || t(K + '.fromWire')) : undefined}
+            data-key-text={row.wiredName ? (row.keyText ?? '').replace('${key}', '') : row.name}
+            aria-hidden
+          />
+        )}
         <WireDropCell
           className={styles.name}
           target={objectName ? 'name' : undefined}
           hint={objectName ? t(K + '.dropKey') : undefined}
         >
+          {keyAnchor && (
+            <span
+              className={styles.cellAnchor}
+              data-anchor={valueAnchor && !showRules ? 'key' : 'center'}
+              ref={keyAnchor}
+            />
+          )}
           {!objectName ? (
             <span className={styles.index}>
               {parent ? (parent.perItem ? '[*]' : '[' + index + ']') : t(K + '.root')}
@@ -233,6 +265,13 @@ export function TreeRowView({
           target={parent ? 'value' : undefined}
           hint={parent ? t(K + '.dropValue') : undefined}
         >
+          {valueAnchor && !showRules && (
+            <span
+              className={styles.cellAnchor}
+              data-anchor={keyAnchor ? 'value' : 'center'}
+              ref={valueAnchor}
+            />
+          )}
           {row.wiredValue ? (
             <WiredCell
               word="value"
@@ -307,12 +346,6 @@ export function TreeRowView({
               />
             </EdgeChip>
           )}
-          {gathered > 0 && (
-            <span className={styles.gathered} data-bm-tree-gathered={gathered}>
-              +{gathered}
-              <HoverHint hint={() => t(`${K}.gathered`, { count: gathered })} />
-            </span>
-          )}
         </WireDropCell>
         {!readOnly && (
           <div className={styles.rowActions} data-open={!!menu || undefined}>
@@ -352,8 +385,11 @@ export function TreeRowView({
             )}
           </div>
         )}
-        {(row.wiredName || row.wiredValue || (objectName && treeKeyUsesValue(row))) && (
+        {showRules && (
           <div className={styles.details} data-bm-tree-rules>
+            {valueAnchor && (
+              <span className={styles.cellAnchor} data-anchor="center" ref={valueAnchor} />
+            )}
             <div className={styles.rules}>
               {valueType === 'record' && <HoverHint hint={() => t(K + '.markup')} />}
               {bytes && (
@@ -368,6 +404,11 @@ export function TreeRowView({
                   onPick={value =>
                     edit({ action: 'setTreeRule', row: row.id, fields: { bytes: value } })
                   }
+                />
+              )}
+              {valueHint && (
+                <ByteHint
+                  text={t(K + (valueHint === 'json' ? '.bytes.jsonHint' : '.bytes.textHint'))}
                 />
               )}
               {objectName && (row.wiredName || treeKeyUsesValue(row)) && (
@@ -385,6 +426,11 @@ export function TreeRowView({
                   onPick={value =>
                     edit({ action: 'setTreeRule', row: row.id, fields: { nameMissing: value } })
                   }
+                />
+              )}
+              {keyHint && (
+                <ByteHint
+                  text={t(K + (keyHint === 'json' ? '.bytes.jsonHint' : '.bytes.keyTextHint'))}
                 />
               )}
               {row.wiredValue && (
@@ -410,6 +456,19 @@ export function TreeRowView({
           </div>
         )}
       </div>
+      {!!stacked && (
+        <div className={styles.foldStack} data-bm-tree-fold-stack>
+          {Array.from({ length: stacked }, (_, index) => (
+            <span key={index} ref={anchors.get(rowStackAnchor(row.id, index))} />
+          ))}
+          {gathered > 0 && (
+            <span className={styles.gathered} data-bm-tree-gathered={gathered}>
+              +{gathered}
+              <HoverHint hint={() => t(K + '.gathered', { count: gathered })} />
+            </span>
+          )}
+        </div>
+      )}
       {error && (
         <div className={styles.problem}>
           <LuCircleAlert aria-hidden />
@@ -441,7 +500,8 @@ export function TreeRowView({
                 {
                   label: t(K + '.duplicate'),
                   action: () => edit({ action: 'duplicateTreeRow', row: row.id }),
-                  disabled: !!duplicateProblem,
+                  unavailable: !!duplicateProblem,
+                  disabled: false,
                   hint: duplicateProblem,
                 },
                 { label: t(K + '.up'), action: () => move(-1), disabled: index === 0 },
@@ -451,13 +511,14 @@ export function TreeRowView({
                   disabled: index + 1 >= siblingCount,
                 },
                 { label: t(K + '.remove'), action: remove },
-              ].map(({ label, action, disabled, hint }, index) => (
+              ].map(({ label, action, disabled, hint, unavailable }, index) => (
                 <button
                   type="button"
                   key={label}
                   autoFocus={index === 0}
                   disabled={disabled}
                   title={hint}
+                  aria-disabled={unavailable || undefined}
                   onClick={() => {
                     setMenu(null);
                     action();
@@ -474,13 +535,26 @@ export function TreeRowView({
   );
 }
 
-function sourceLabel(state: ReturnType<typeof useSheetStore.getState>, node: string, port: string) {
+function treeSourceLabel(
+  state: ReturnType<typeof useSheetStore.getState>,
+  node: string,
+  port: string
+) {
   const edge = state.edges.find(wire => wire.to.node === node && wire.to.port === port);
   const source = state.nodes.find(candidate => candidate.id === edge?.from.node);
   if (!source || !edge) return '';
   const title = nodeTitle(source);
   const label = outputLabel(source, edge.from.port);
   return label === title ? title : title + ' · ' + label;
+}
+
+function ByteHint({ text }: { text: string }) {
+  return (
+    <span className={styles.byteHint} data-bm-tree-byte-hint aria-label={text} tabIndex={0}>
+      <LuInfo aria-hidden />
+      <HoverHint hint={() => text} />
+    </span>
+  );
 }
 
 interface WiredCellProps {
@@ -524,16 +598,10 @@ function WiredCell({
   useEffect(() => () => onDraft(null), [onDraft]);
   return (
     <div className={styles.wiredCell} data-word={word}>
-      <div
-        className={styles.prefix}
-        style={
-          {
-            '--prefix-width': Math.min(22, Math.max(3, prefix.length + 2)) + 'ch',
-          } as React.CSSProperties
-        }
-      >
+      <div className={styles.prefix} data-empty={!prefix || undefined}>
         <InlineField
           value={prefix}
+          compact
           label={t(K + '.beforeSource', { label })}
           disabled={disabled}
           multiline={multiline}
@@ -552,9 +620,10 @@ function WiredCell({
         unwireLabel={unwireLabel}
         onUnwire={disabled ? undefined : onUnwire}
       />
-      <div className={styles.suffix}>
+      <div className={styles.suffix} data-empty={!suffix || undefined}>
         <InlineField
           value={suffix}
+          compact
           label={t(K + '.afterSource', { label })}
           disabled={disabled}
           multiline={multiline}

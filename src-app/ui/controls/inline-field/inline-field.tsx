@@ -7,6 +7,7 @@ interface InlineFieldProps {
   label: string;
   placeholder?: string;
   fixedHeight?: boolean;
+  compact?: boolean;
   multiline?: boolean;
   disabled?: boolean;
   editRequest?: number;
@@ -22,6 +23,7 @@ export function InlineField({
   label,
   placeholder,
   fixedHeight,
+  compact,
   multiline = false,
   disabled,
   editRequest,
@@ -48,7 +50,11 @@ export function InlineField({
   }, [editRequest]);
 
   return (
-    <div className={styles.field} data-invalid={!!problem || undefined}>
+    <div
+      className={styles.field}
+      data-compact={compact || undefined}
+      data-invalid={!!problem || undefined}
+    >
       <textarea
         ref={editor}
         value={shown}

@@ -14,6 +14,10 @@
     "found": {
       "label": "Found",
       "tooltip": "False when no encoding reads the bytes as text (nothing, errors in every reading, or control characters: a binary): Encoding is then utf-8"
+    },
+    "content": {
+      "label": "UTF-8 content",
+      "tooltip": "Whether the sample is UTF-8 text or a complete JSON document; empty for other bytes"
     }
   },
   "params": {},

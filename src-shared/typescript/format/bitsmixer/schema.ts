@@ -49,9 +49,8 @@ import {
   TREE_KINDS,
   TREE_MISSING,
   TREE_NAME_MISSING,
-  TREE_ROWS_MAX,
   TREE_VERSION,
-  validTreeRows,
+  treeRowsProblem,
 } from '../../tools/bitsmixer/projection/tree-rows';
 
 export const MANIFEST_VERSION = 1;
@@ -501,13 +500,23 @@ const TreeRowSchema = looseObject({
   valueText: optional(string()),
 });
 
-export const TreeNodeSchema = looseObject({
+const treeNodeHeader = {
   ...treeNodeFields,
   treeVersion: literal(TREE_VERSION),
-  outline: array(TreeRowSchema)
-    .check(refine(rows => rows.length <= TREE_ROWS_MAX, 'too many Tree rows'))
-    .check(refine(validTreeRows, 'invalid Tree rows')),
+};
+
+const TreeNodeHeaderSchema = looseObject(treeNodeHeader);
+export const TreeNodeSchema = looseObject({
+  ...treeNodeHeader,
+  outline: array(TreeRowSchema),
 });
+
+export function treeDocumentProblem(node: unknown) {
+  if (!TreeNodeHeaderSchema.safeParse(node).success) return;
+  if (!Object.prototype.hasOwnProperty.call(node, 'outline')) return;
+  const tree = TreeNodeSchema.safeParse(node);
+  return tree.success ? treeRowsProblem(tree.data.outline) : 'rowFormat';
+}
 
 export const OpaqueNodeSchema = looseObject({
   id: string(),
@@ -579,7 +588,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
     case 'tree':
       return node.kindVersion === 1 &&
         node.treeVersion === TREE_VERSION &&
-        Object.prototype.hasOwnProperty.call(node, 'outline')
+        Object.prototype.hasOwnProperty.call(node, 'outline') &&
+        !treeDocumentProblem(node)
         ? TreeNodeSchema
         : null;
     case 'monitor':
