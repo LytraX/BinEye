@@ -5,7 +5,7 @@
       "b0": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"hello\", \"name\": \"t\"}, {\"kind\": \"number\", \"value\": \"42\", \"name\": \"n\"}, {\"kind\": \"bool\", \"value\": true, \"name\": \"yes\"}, {\"kind\": \"bool\", \"value\": false, \"name\": \"no\"}, {\"kind\": \"null\", \"name\": \"nil\"}, {\"kind\": \"object\", \"children\": [], \"name\": \"o\"}, {\"kind\": \"array\", \"children\": [], \"name\": \"a\"}]}}"
         }
@@ -21,7 +21,7 @@
       "b1": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"text\", \"value\": \"two\"}, {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"3\"}]}]}}"
         }
@@ -37,7 +37,7 @@
       "b2": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": []}}"
         }
@@ -53,7 +53,7 @@
       "b3": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"a b\"}, {\"kind\": \"text\", \"value\": \"y\", \"name\": \"é\"}, {\"kind\": \"text\", \"value\": \"z\", \"name\": \"\"}, {\"kind\": \"text\", \"value\": \"q\", \"name\": \"qu\\\"ote\"}]}}"
         }
@@ -69,7 +69,7 @@
       "b4": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"\\u0000\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000b\\f\\r\\u000e\\u000f\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001a\\u001b\\u001c\\u001d\\u001e\\u001f\\\"\\\\/ \", \"name\": \"all\"}, {\"kind\": \"text\", \"value\": \"line\\nbreak\\ttab\", \"name\": \"lb\"}, {\"kind\": \"text\", \"value\": \"😀 ü €  \", \"name\": \"u\"}]}}"
         }
@@ -85,9 +85,9 @@
       "b5": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
-          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"123456789012345678901234567890\", \"name\": \"big\"}, {\"kind\": \"number\", \"value\": \"-18446744073709551617\", \"name\": \"past64\"}, {\"kind\": \"number\", \"value\": \"0.10000000000000000000000000000001\", \"name\": \"dec\"}, {\"kind\": \"number\", \"value\": \"1E+400\", \"name\": \"huge\"}, {\"kind\": \"number\", \"value\": \"-0\", \"name\": \"negzero\"}, {\"kind\": \"number\", \"value\": \"1.5e-7\", \"name\": \"small\"}]}}"
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"123456789012345678901234567890\", \"name\": \"big\"}, {\"kind\": \"number\", \"value\": \"-18446744073709551617\", \"name\": \"past64\"}, {\"kind\": \"number\", \"value\": \"0.10000000000000000000000000000001\", \"name\": \"dec\"}, {\"kind\": \"number\", \"value\": \"1E+308\", \"name\": \"huge\"}, {\"kind\": \"number\", \"value\": \"-0\", \"name\": \"negzero\"}, {\"kind\": \"number\", \"value\": \"1.5e-7\", \"name\": \"small\"}]}}"
         }
       },
       "b5f": {
@@ -101,7 +101,7 @@
       "b6": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"t\"}]}}"
         }
@@ -124,7 +124,7 @@
       "b7": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"n\"}]}}"
         }
@@ -147,7 +147,7 @@
       "b8": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"n\"}]}}"
         }
@@ -170,7 +170,7 @@
       "b9": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"n\"}]}}"
         }
@@ -193,7 +193,7 @@
       "b10": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"n\"}]}}"
         }
@@ -216,7 +216,7 @@
       "b11": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"f\"}]}}"
         }
@@ -239,7 +239,7 @@
       "b12": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"f\"}]}}"
         }
@@ -262,7 +262,7 @@
       "b13": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"b\"}, {\"kind\": \"input\", \"slot\": 1, \"name\": \"c\"}]}}"
         }
@@ -292,7 +292,7 @@
       "b14": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"b\"}]}}"
         }
@@ -314,7 +314,7 @@
       "b15": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"b\"}, {\"kind\": \"input\", \"slot\": 1, \"name\": \"c\"}]}}"
         }
@@ -342,7 +342,7 @@
       "b16": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"hex\"}]}}"
         }
@@ -364,7 +364,7 @@
       "b17": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"text\"}]}}"
         }
@@ -386,7 +386,7 @@
       "b18": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"text\"}]}}"
         }
@@ -400,7 +400,7 @@
       "b19": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"b\"}, {\"kind\": \"input\", \"slot\": 1, \"name\": \"t\"}]}}"
         }
@@ -429,7 +429,7 @@
       "b20": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"l\"}]}}"
         }
@@ -464,7 +464,7 @@
       "b21": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"l\"}]}}"
         }
@@ -502,7 +502,7 @@
       "b22": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"l\"}]}}"
         }
@@ -534,7 +534,7 @@
       "b23": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"l\", \"bytes\": \"hex\"}]}}"
         }
@@ -566,7 +566,7 @@
       "b24": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"l\"}]}}"
         }
@@ -591,7 +591,7 @@
       "b25": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"r\"}, {\"kind\": \"text\", \"value\": \"after\", \"name\": \"z\"}]}}"
         }
@@ -620,7 +620,7 @@
       "b26": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"r\"}]}}"
         }
@@ -649,7 +649,7 @@
       "b27": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"input\", \"slot\": 0}, {\"kind\": \"input\", \"slot\": 1}]}}"
         }
@@ -691,7 +691,7 @@
       "b28": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"y\"}]}}"
         }
@@ -720,7 +720,7 @@
       "b29": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"t\"}]}}"
         }
@@ -749,7 +749,7 @@
       "b30": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"j\"}]}}"
         }
@@ -780,7 +780,7 @@
       "b31": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"x\"}]}}"
         }
@@ -809,7 +809,7 @@
       "b32": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"v\", \"nameSlot\": 0}]}}"
         }
@@ -832,7 +832,7 @@
       "b33": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"v\", \"nameSlot\": 0}]}}"
         }
@@ -854,7 +854,7 @@
       "b34": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"v\", \"nameSlot\": 0}]}}"
         }
@@ -869,7 +869,7 @@
       "b35": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
         }
@@ -884,7 +884,7 @@
       "b36": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
         }
@@ -905,7 +905,7 @@
       "b37": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
         }
@@ -926,7 +926,7 @@
       "b38": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
         }
@@ -940,7 +940,7 @@
       "b39": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"v\"}], \"name\": \"deep\"}]}}"
         }
@@ -948,7 +948,7 @@
       "b40": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"v\"}]}}"
         }
@@ -969,7 +969,7 @@
       "b41": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"v\", \"missing\": \"null\"}, {\"kind\": \"text\", \"value\": \"x\", \"name\": \"w\"}]}}"
         }
@@ -985,7 +985,7 @@
       "b42": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"w\"}, {\"kind\": \"input\", \"slot\": 0, \"name\": \"v\", \"missing\": \"omit\"}]}}"
         }
@@ -1001,7 +1001,7 @@
       "b43": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"input\", \"slot\": 0, \"missing\": \"omit\"}, {\"kind\": \"number\", \"value\": \"3\"}]}}"
         }
@@ -1017,7 +1017,7 @@
       "b44": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0, \"missing\": \"omit\"}, {\"kind\": \"number\", \"value\": \"1\", \"name\": \"k\"}]}}"
         }
@@ -1033,7 +1033,7 @@
       "b45": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
         }
@@ -1041,7 +1041,7 @@
       "b46": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"user-${n} (${who})\", \"name\": \"t\", \"slots\": {\"n\": 0, \"who\": 1}}]}}"
         }
@@ -1071,7 +1071,7 @@
       "b47": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"$${x} ${a}${a} $$ $ {}\", \"name\": \"t\", \"slots\": {\"a\": 0}}]}}"
         }
@@ -1094,7 +1094,7 @@
       "b48": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"say: ${q}\", \"name\": \"t\", \"slots\": {\"q\": 0}}]}}"
         }
@@ -1117,7 +1117,7 @@
       "b49": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"${b}|${c}|${f}\", \"name\": \"t\", \"slots\": {\"b\": 0, \"c\": 1, \"f\": 2}, \"bytes\": \"hex\"}]}}"
         }
@@ -1153,7 +1153,7 @@
       "b50": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x${r}\", \"name\": \"t\", \"slots\": {\"r\": 0}}]}}"
         }
@@ -1174,7 +1174,7 @@
       "b51": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x${r}\", \"name\": \"t\", \"slots\": {\"r\": 0}}]}}"
         }
@@ -1195,7 +1195,7 @@
       "b52": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x${r}\", \"name\": \"t\", \"slots\": {\"r\": 0}, \"missing\": \"null\"}]}}"
         }
@@ -1211,7 +1211,7 @@
       "b53": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x${r}\", \"name\": \"t\", \"slots\": {\"r\": 0}, \"missing\": \"omit\"}]}}"
         }
@@ -1227,7 +1227,7 @@
       "b54": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"ab ${x\", \"name\": \"t\"}]}}"
         }
@@ -1235,7 +1235,7 @@
       "b55": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"é ${1x}\", \"name\": \"t\", \"slots\": {}}]}}"
         }
@@ -1243,7 +1243,7 @@
       "b56": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"name\"}, {\"kind\": \"input\", \"slot\": 1, \"name\": \"id\"}]}], \"name\": \"users\", \"perItem\": true}]}}"
         }
@@ -1297,7 +1297,7 @@
       "b57": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"name\"}, {\"kind\": \"input\", \"slot\": 1, \"name\": \"org\"}]}], \"name\": \"users\", \"perItem\": true}]}}"
         }
@@ -1336,7 +1336,7 @@
       "b58": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"name\"}, {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 1, \"name\": \"id\"}], \"name\": \"x\"}]}], \"name\": \"users\", \"perItem\": true}]}}"
         }
@@ -1379,7 +1379,7 @@
       "b59": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"id-${i}\", \"nameSlot\": 0, \"slots\": {\"i\": 1}}]}], \"name\": \"m\", \"perItem\": true}]}}"
         }
@@ -1427,7 +1427,7 @@
       "b60": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"v\"}]}], \"perItem\": true}}"
         }
@@ -1450,7 +1450,7 @@
       "b61": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"input\", \"slot\": 0}], \"name\": \"l\", \"perItem\": true}]}}"
         }
@@ -1475,7 +1475,7 @@
       "b62": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"bytes\": \"hex\"}], \"perItem\": true}}"
         }
@@ -1507,7 +1507,7 @@
       "b63": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"k\"}, {\"kind\": \"array\", \"children\": [{\"kind\": \"input\", \"slot\": 1}], \"name\": \"inner\", \"perItem\": true}]}], \"perItem\": true}}"
         }
@@ -1558,7 +1558,7 @@
       "b64": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}, {\"kind\": \"number\", \"value\": \"2\", \"name\": \"b\"}, {\"kind\": \"number\", \"value\": \"3\", \"name\": \"a\"}]}}"
         }
@@ -1566,7 +1566,7 @@
       "b65": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}, {\"kind\": \"null\", \"nameSlot\": 0}]}}"
         }
@@ -1581,7 +1581,7 @@
       "b66": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"k\"}, {\"kind\": \"null\", \"nameSlot\": 0}]}], \"perItem\": true}}"
         }
@@ -1605,7 +1605,7 @@
       "b67": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}], \"name\": \"x\"}, {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"2\", \"name\": \"a\"}], \"name\": \"y\"}]}}"
         }
@@ -1621,7 +1621,7 @@
       "b68": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"0x1F\", \"name\": \"n\"}]}}"
         }
@@ -1629,51 +1629,36 @@
       "b69": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
-          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"f\"}]}}"
-        }
-      },
-      "b69s0": {
-        "type": "input",
-        "value": {
-          "hex": "01014000000000000000f07f",
-          "valueType": "number"
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1e999\", \"name\": \"n\"}]}}"
         }
       },
       "b70": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
-          "template": "{\"treeVersion\": 2, \"root\": {\"kind\": \"object\", \"children\": []}}"
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"-1E+400\"}]}}"
         }
       },
       "b71": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
-          "template": "{not json"
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\", \"name\": \"n\"}]}}"
         }
       },
       "b72": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
-          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 256, \"name\": \"x\"}]}}"
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1e-999\", \"name\": \"n\"}]}}"
         }
       },
-      "b73": {
-        "type": "op",
-        "op": "parse.record.build",
-        "opVersion": 1,
-        "params": {
-          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"leaf\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}]}}"
-        }
-      },
-      "b73f": {
+      "b72f": {
         "type": "op",
         "op": "parse.json.format",
         "opVersion": 6,
@@ -1681,20 +1666,28 @@
           "style": "minified"
         }
       },
+      "b73": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
+        "params": {
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}, {\"kind\": \"input\", \"slot\": 0, \"name\": \"a\", \"missing\": \"omit\"}]}}"
+        }
+      },
       "b74": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
-          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"leaf\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}]}}"
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"k\"}, {\"kind\": \"number\", \"value\": \"1\", \"name\": \"k\"}, {\"kind\": \"number\", \"value\": \"0x1\", \"name\": \"bad\"}]}}"
         }
       },
       "b75": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
-          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"0\"}, {\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"2\"}, {\"kind\": \"number\", \"value\": \"3\"}, {\"kind\": \"number\", \"value\": \"4\"}, {\"kind\": \"number\", \"value\": \"5\"}, {\"kind\": \"number\", \"value\": \"6\"}, {\"kind\": \"number\", \"value\": \"7\"}, {\"kind\": \"number\", \"value\": \"8\"}, {\"kind\": \"number\", \"value\": \"9\"}, {\"kind\": \"number\", \"value\": \"10\"}, {\"kind\": \"number\", \"value\": \"11\"}, {\"kind\": \"number\", \"value\": \"12\"}, {\"kind\": \"number\", \"value\": \"13\"}, {\"kind\": \"number\", \"value\": \"14\"}, {\"kind\": \"number\", \"value\": \"15\"}, {\"kind\": \"number\", \"value\": \"16\"}, {\"kind\": \"number\", \"value\": \"17\"}, {\"kind\": \"number\", \"value\": \"18\"}, {\"kind\": \"number\", \"value\": \"19\"}, {\"kind\": \"number\", \"value\": \"20\"}, {\"kind\": \"number\", \"value\": \"21\"}, {\"kind\": \"number\", \"value\": \"22\"}, {\"kind\": \"number\", \"value\": \"23\"}, {\"kind\": \"number\", \"value\": \"24\"}, {\"kind\": \"number\", \"value\": \"25\"}, {\"kind\": \"number\", \"value\": \"26\"}, {\"kind\": \"number\", \"value\": \"27\"}, {\"kind\": \"number\", \"value\": \"28\"}, {\"kind\": \"number\", \"value\": \"29\"}, {\"kind\": \"number\", \"value\": \"30\"}, {\"kind\": \"number\", \"value\": \"31\"}, {\"kind\": \"number\", \"value\": \"32\"}, {\"kind\": \"number\", \"value\": \"33\"}, {\"kind\": \"number\", \"value\": \"34\"}, {\"kind\": \"number\", \"value\": \"35\"}, {\"kind\": \"number\", \"value\": \"36\"}, {\"kind\": \"number\", \"value\": \"37\"}, {\"kind\": \"number\", \"value\": \"38\"}, {\"kind\": \"number\", \"value\": \"39\"}, {\"kind\": \"number\", \"value\": \"40\"}, {\"kind\": \"number\", \"value\": \"41\"}, {\"kind\": \"number\", \"value\": \"42\"}, {\"kind\": \"number\", \"value\": \"43\"}, {\"kind\": \"number\", \"value\": \"44\"}, {\"kind\": \"number\", \"value\": \"45\"}, {\"kind\": \"number\", \"value\": \"46\"}, {\"kind\": \"number\", \"value\": \"47\"}, {\"kind\": \"number\", \"value\": \"48\"}, {\"kind\": \"number\", \"value\": \"49\"}, {\"kind\": \"number\", \"value\": \"50\"}, {\"kind\": \"number\", \"value\": \"51\"}, {\"kind\": \"number\", \"value\": \"52\"}, {\"kind\": \"number\", \"value\": \"53\"}, {\"kind\": \"number\", \"value\": \"54\"}, {\"kind\": \"number\", \"value\": \"55\"}, {\"kind\": \"number\", \"value\": \"56\"}, {\"kind\": \"number\", \"value\": \"57\"}, {\"kind\": \"number\", \"value\": \"58\"}, {\"kind\": \"number\", \"value\": \"59\"}, {\"kind\": \"number\", \"value\": \"60\"}, {\"kind\": \"number\", \"value\": \"61\"}, {\"kind\": \"number\", \"value\": \"62\"}, {\"kind\": \"number\", \"value\": \"63\"}, {\"kind\": \"number\", \"value\": \"64\"}, {\"kind\": \"number\", \"value\": \"65\"}, {\"kind\": \"number\", \"value\": \"66\"}, {\"kind\": \"number\", \"value\": \"67\"}, {\"kind\": \"number\", \"value\": \"68\"}, {\"kind\": \"number\", \"value\": \"69\"}, {\"kind\": \"number\", \"value\": \"70\"}, {\"kind\": \"number\", \"value\": \"71\"}, {\"kind\": \"number\", \"value\": \"72\"}, {\"kind\": \"number\", \"value\": \"73\"}, {\"kind\": \"number\", \"value\": \"74\"}, {\"kind\": \"number\", \"value\": \"75\"}, {\"kind\": \"number\", \"value\": \"76\"}, {\"kind\": \"number\", \"value\": \"77\"}, {\"kind\": \"number\", \"value\": \"78\"}, {\"kind\": \"number\", \"value\": \"79\"}, {\"kind\": \"number\", \"value\": \"80\"}, {\"kind\": \"number\", \"value\": \"81\"}, {\"kind\": \"number\", \"value\": \"82\"}, {\"kind\": \"number\", \"value\": \"83\"}, {\"kind\": \"number\", \"value\": \"84\"}, {\"kind\": \"number\", \"value\": \"85\"}, {\"kind\": \"number\", \"value\": \"86\"}, {\"kind\": \"number\", \"value\": \"87\"}, {\"kind\": \"number\", \"value\": \"88\"}, {\"kind\": \"number\", \"value\": \"89\"}, {\"kind\": \"number\", \"value\": \"90\"}, {\"kind\": \"number\", \"value\": \"91\"}, {\"kind\": \"number\", \"value\": \"92\"}, {\"kind\": \"number\", \"value\": \"93\"}, {\"kind\": \"number\", \"value\": \"94\"}, {\"kind\": \"number\", \"value\": \"95\"}, {\"kind\": \"number\", \"value\": \"96\"}, {\"kind\": \"number\", \"value\": \"97\"}, {\"kind\": \"number\", \"value\": \"98\"}, {\"kind\": \"number\", \"value\": \"99\"}, {\"kind\": \"number\", \"value\": \"100\"}, {\"kind\": \"number\", \"value\": \"101\"}, {\"kind\": \"number\", \"value\": \"102\"}, {\"kind\": \"number\", \"value\": \"103\"}, {\"kind\": \"number\", \"value\": \"104\"}, {\"kind\": \"number\", \"value\": \"105\"}, {\"kind\": \"number\", \"value\": \"106\"}, {\"kind\": \"number\", \"value\": \"107\"}, {\"kind\": \"number\", \"value\": \"108\"}, {\"kind\": \"number\", \"value\": \"109\"}, {\"kind\": \"number\", \"value\": \"110\"}, {\"kind\": \"number\", \"value\": \"111\"}, {\"kind\": \"number\", \"value\": \"112\"}, {\"kind\": \"number\", \"value\": \"113\"}, {\"kind\": \"number\", \"value\": \"114\"}, {\"kind\": \"number\", \"value\": \"115\"}, {\"kind\": \"number\", \"value\": \"116\"}, {\"kind\": \"number\", \"value\": \"117\"}, {\"kind\": \"number\", \"value\": \"118\"}, {\"kind\": \"number\", \"value\": \"119\"}, {\"kind\": \"number\", \"value\": \"120\"}, {\"kind\": \"number\", \"value\": \"121\"}, {\"kind\": \"number\", \"value\": \"122\"}, {\"kind\": \"number\", \"value\": \"123\"}, {\"kind\": \"number\", \"value\": \"124\"}, {\"kind\": \"number\", \"value\": \"125\"}, {\"kind\": \"number\", \"value\": \"126\"}, {\"kind\": \"number\", \"value\": \"127\"}, {\"kind\": \"number\", \"value\": \"128\"}, {\"kind\": \"number\", \"value\": \"129\"}, {\"kind\": \"number\", \"value\": \"130\"}, {\"kind\": \"number\", \"value\": \"131\"}, {\"kind\": \"number\", \"value\": \"132\"}, {\"kind\": \"number\", \"value\": \"133\"}, {\"kind\": \"number\", \"value\": \"134\"}, {\"kind\": \"number\", \"value\": \"135\"}, {\"kind\": \"number\", \"value\": \"136\"}, {\"kind\": \"number\", \"value\": \"137\"}, {\"kind\": \"number\", \"value\": \"138\"}, {\"kind\": \"number\", \"value\": \"139\"}, {\"kind\": \"number\", \"value\": \"140\"}, {\"kind\": \"number\", \"value\": \"141\"}, {\"kind\": \"number\", \"value\": \"142\"}, {\"kind\": \"number\", \"value\": \"143\"}, {\"kind\": \"number\", \"value\": \"144\"}, {\"kind\": \"number\", \"value\": \"145\"}, {\"kind\": \"number\", \"value\": \"146\"}, {\"kind\": \"number\", \"value\": \"147\"}, {\"kind\": \"number\", \"value\": \"148\"}, {\"kind\": \"number\", \"value\": \"149\"}, {\"kind\": \"number\", \"value\": \"150\"}, {\"kind\": \"number\", \"value\": \"151\"}, {\"kind\": \"number\", \"value\": \"152\"}, {\"kind\": \"number\", \"value\": \"153\"}, {\"kind\": \"number\", \"value\": \"154\"}, {\"kind\": \"number\", \"value\": \"155\"}, {\"kind\": \"number\", \"value\": \"156\"}, {\"kind\": \"number\", \"value\": \"157\"}, {\"kind\": \"number\", \"value\": \"158\"}, {\"kind\": \"number\", \"value\": \"159\"}, {\"kind\": \"number\", \"value\": \"160\"}, {\"kind\": \"number\", \"value\": \"161\"}, {\"kind\": \"number\", \"value\": \"162\"}, {\"kind\": \"number\", \"value\": \"163\"}, {\"kind\": \"number\", \"value\": \"164\"}, {\"kind\": \"number\", \"value\": \"165\"}, {\"kind\": \"number\", \"value\": \"166\"}, {\"kind\": \"number\", \"value\": \"167\"}, {\"kind\": \"number\", \"value\": \"168\"}, {\"kind\": \"number\", \"value\": \"169\"}, {\"kind\": \"number\", \"value\": \"170\"}, {\"kind\": \"number\", \"value\": \"171\"}, {\"kind\": \"number\", \"value\": \"172\"}, {\"kind\": \"number\", \"value\": \"173\"}, {\"kind\": \"number\", \"value\": \"174\"}, {\"kind\": \"number\", \"value\": \"175\"}, {\"kind\": \"number\", \"value\": \"176\"}, {\"kind\": \"number\", \"value\": \"177\"}, {\"kind\": \"number\", \"value\": \"178\"}, {\"kind\": \"number\", \"value\": \"179\"}, {\"kind\": \"number\", \"value\": \"180\"}, {\"kind\": \"number\", \"value\": \"181\"}, {\"kind\": \"number\", \"value\": \"182\"}, {\"kind\": \"number\", \"value\": \"183\"}, {\"kind\": \"number\", \"value\": \"184\"}, {\"kind\": \"number\", \"value\": \"185\"}, {\"kind\": \"number\", \"value\": \"186\"}, {\"kind\": \"number\", \"value\": \"187\"}, {\"kind\": \"number\", \"value\": \"188\"}, {\"kind\": \"number\", \"value\": \"189\"}, {\"kind\": \"number\", \"value\": \"190\"}, {\"kind\": \"number\", \"value\": \"191\"}, {\"kind\": \"number\", \"value\": \"192\"}, {\"kind\": \"number\", \"value\": \"193\"}, {\"kind\": \"number\", \"value\": \"194\"}, {\"kind\": \"number\", \"value\": \"195\"}, {\"kind\": \"number\", \"value\": \"196\"}, {\"kind\": \"number\", \"value\": \"197\"}, {\"kind\": \"number\", \"value\": \"198\"}, {\"kind\": \"number\", \"value\": \"199\"}, {\"kind\": \"number\", \"value\": \"200\"}, {\"kind\": \"number\", \"value\": \"201\"}, {\"kind\": \"number\", \"value\": \"202\"}, {\"kind\": \"number\", \"value\": \"203\"}, {\"kind\": \"number\", \"value\": \"204\"}, {\"kind\": \"number\", \"value\": \"205\"}, {\"kind\": \"number\", \"value\": \"206\"}, {\"kind\": \"number\", \"value\": \"207\"}, {\"kind\": \"number\", \"value\": \"208\"}, {\"kind\": \"number\", \"value\": \"209\"}, {\"kind\": \"number\", \"value\": \"210\"}, {\"kind\": \"number\", \"value\": \"211\"}, {\"kind\": \"number\", \"value\": \"212\"}, {\"kind\": \"number\", \"value\": \"213\"}, {\"kind\": \"number\", \"value\": \"214\"}, {\"kind\": \"number\", \"value\": \"215\"}, {\"kind\": \"number\", \"value\": \"216\"}, {\"kind\": \"number\", \"value\": \"217\"}, {\"kind\": \"number\", \"value\": \"218\"}, {\"kind\": \"number\", \"value\": \"219\"}, {\"kind\": \"number\", \"value\": \"220\"}, {\"kind\": \"number\", \"value\": \"221\"}, {\"kind\": \"number\", \"value\": \"222\"}, {\"kind\": \"number\", \"value\": \"223\"}, {\"kind\": \"number\", \"value\": \"224\"}, {\"kind\": \"number\", \"value\": \"225\"}, {\"kind\": \"number\", \"value\": \"226\"}, {\"kind\": \"number\", \"value\": \"227\"}, {\"kind\": \"number\", \"value\": \"228\"}, {\"kind\": \"number\", \"value\": \"229\"}, {\"kind\": \"number\", \"value\": \"230\"}, {\"kind\": \"number\", \"value\": \"231\"}, {\"kind\": \"number\", \"value\": \"232\"}, {\"kind\": \"number\", \"value\": \"233\"}, {\"kind\": \"number\", \"value\": \"234\"}, {\"kind\": \"number\", \"value\": \"235\"}, {\"kind\": \"number\", \"value\": \"236\"}, {\"kind\": \"number\", \"value\": \"237\"}, {\"kind\": \"number\", \"value\": \"238\"}, {\"kind\": \"number\", \"value\": \"239\"}, {\"kind\": \"number\", \"value\": \"240\"}, {\"kind\": \"number\", \"value\": \"241\"}, {\"kind\": \"number\", \"value\": \"242\"}, {\"kind\": \"number\", \"value\": \"243\"}, {\"kind\": \"number\", \"value\": \"244\"}, {\"kind\": \"number\", \"value\": \"245\"}, {\"kind\": \"number\", \"value\": \"246\"}, {\"kind\": \"number\", \"value\": \"247\"}, {\"kind\": \"number\", \"value\": \"248\"}, {\"kind\": \"number\", \"value\": \"249\"}, {\"kind\": \"number\", \"value\": \"250\"}, {\"kind\": \"number\", \"value\": \"251\"}, {\"kind\": \"number\", \"value\": \"252\"}, {\"kind\": \"number\", \"value\": \"253\"}, {\"kind\": \"number\", \"value\": \"254\"}]}}"
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"$${a} $$${a} $$$${a}\", \"name\": \"t\"}]}}"
         }
       },
       "b75f": {
@@ -1708,1812 +1701,1891 @@
       "b76": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
-          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"0\"}, {\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"2\"}, {\"kind\": \"number\", \"value\": \"3\"}, {\"kind\": \"number\", \"value\": \"4\"}, {\"kind\": \"number\", \"value\": \"5\"}, {\"kind\": \"number\", \"value\": \"6\"}, {\"kind\": \"number\", \"value\": \"7\"}, {\"kind\": \"number\", \"value\": \"8\"}, {\"kind\": \"number\", \"value\": \"9\"}, {\"kind\": \"number\", \"value\": \"10\"}, {\"kind\": \"number\", \"value\": \"11\"}, {\"kind\": \"number\", \"value\": \"12\"}, {\"kind\": \"number\", \"value\": \"13\"}, {\"kind\": \"number\", \"value\": \"14\"}, {\"kind\": \"number\", \"value\": \"15\"}, {\"kind\": \"number\", \"value\": \"16\"}, {\"kind\": \"number\", \"value\": \"17\"}, {\"kind\": \"number\", \"value\": \"18\"}, {\"kind\": \"number\", \"value\": \"19\"}, {\"kind\": \"number\", \"value\": \"20\"}, {\"kind\": \"number\", \"value\": \"21\"}, {\"kind\": \"number\", \"value\": \"22\"}, {\"kind\": \"number\", \"value\": \"23\"}, {\"kind\": \"number\", \"value\": \"24\"}, {\"kind\": \"number\", \"value\": \"25\"}, {\"kind\": \"number\", \"value\": \"26\"}, {\"kind\": \"number\", \"value\": \"27\"}, {\"kind\": \"number\", \"value\": \"28\"}, {\"kind\": \"number\", \"value\": \"29\"}, {\"kind\": \"number\", \"value\": \"30\"}, {\"kind\": \"number\", \"value\": \"31\"}, {\"kind\": \"number\", \"value\": \"32\"}, {\"kind\": \"number\", \"value\": \"33\"}, {\"kind\": \"number\", \"value\": \"34\"}, {\"kind\": \"number\", \"value\": \"35\"}, {\"kind\": \"number\", \"value\": \"36\"}, {\"kind\": \"number\", \"value\": \"37\"}, {\"kind\": \"number\", \"value\": \"38\"}, {\"kind\": \"number\", \"value\": \"39\"}, {\"kind\": \"number\", \"value\": \"40\"}, {\"kind\": \"number\", \"value\": \"41\"}, {\"kind\": \"number\", \"value\": \"42\"}, {\"kind\": \"number\", \"value\": \"43\"}, {\"kind\": \"number\", \"value\": \"44\"}, {\"kind\": \"number\", \"value\": \"45\"}, {\"kind\": \"number\", \"value\": \"46\"}, {\"kind\": \"number\", \"value\": \"47\"}, {\"kind\": \"number\", \"value\": \"48\"}, {\"kind\": \"number\", \"value\": \"49\"}, {\"kind\": \"number\", \"value\": \"50\"}, {\"kind\": \"number\", \"value\": \"51\"}, {\"kind\": \"number\", \"value\": \"52\"}, {\"kind\": \"number\", \"value\": \"53\"}, {\"kind\": \"number\", \"value\": \"54\"}, {\"kind\": \"number\", \"value\": \"55\"}, {\"kind\": \"number\", \"value\": \"56\"}, {\"kind\": \"number\", \"value\": \"57\"}, {\"kind\": \"number\", \"value\": \"58\"}, {\"kind\": \"number\", \"value\": \"59\"}, {\"kind\": \"number\", \"value\": \"60\"}, {\"kind\": \"number\", \"value\": \"61\"}, {\"kind\": \"number\", \"value\": \"62\"}, {\"kind\": \"number\", \"value\": \"63\"}, {\"kind\": \"number\", \"value\": \"64\"}, {\"kind\": \"number\", \"value\": \"65\"}, {\"kind\": \"number\", \"value\": \"66\"}, {\"kind\": \"number\", \"value\": \"67\"}, {\"kind\": \"number\", \"value\": \"68\"}, {\"kind\": \"number\", \"value\": \"69\"}, {\"kind\": \"number\", \"value\": \"70\"}, {\"kind\": \"number\", \"value\": \"71\"}, {\"kind\": \"number\", \"value\": \"72\"}, {\"kind\": \"number\", \"value\": \"73\"}, {\"kind\": \"number\", \"value\": \"74\"}, {\"kind\": \"number\", \"value\": \"75\"}, {\"kind\": \"number\", \"value\": \"76\"}, {\"kind\": \"number\", \"value\": \"77\"}, {\"kind\": \"number\", \"value\": \"78\"}, {\"kind\": \"number\", \"value\": \"79\"}, {\"kind\": \"number\", \"value\": \"80\"}, {\"kind\": \"number\", \"value\": \"81\"}, {\"kind\": \"number\", \"value\": \"82\"}, {\"kind\": \"number\", \"value\": \"83\"}, {\"kind\": \"number\", \"value\": \"84\"}, {\"kind\": \"number\", \"value\": \"85\"}, {\"kind\": \"number\", \"value\": \"86\"}, {\"kind\": \"number\", \"value\": \"87\"}, {\"kind\": \"number\", \"value\": \"88\"}, {\"kind\": \"number\", \"value\": \"89\"}, {\"kind\": \"number\", \"value\": \"90\"}, {\"kind\": \"number\", \"value\": \"91\"}, {\"kind\": \"number\", \"value\": \"92\"}, {\"kind\": \"number\", \"value\": \"93\"}, {\"kind\": \"number\", \"value\": \"94\"}, {\"kind\": \"number\", \"value\": \"95\"}, {\"kind\": \"number\", \"value\": \"96\"}, {\"kind\": \"number\", \"value\": \"97\"}, {\"kind\": \"number\", \"value\": \"98\"}, {\"kind\": \"number\", \"value\": \"99\"}, {\"kind\": \"number\", \"value\": \"100\"}, {\"kind\": \"number\", \"value\": \"101\"}, {\"kind\": \"number\", \"value\": \"102\"}, {\"kind\": \"number\", \"value\": \"103\"}, {\"kind\": \"number\", \"value\": \"104\"}, {\"kind\": \"number\", \"value\": \"105\"}, {\"kind\": \"number\", \"value\": \"106\"}, {\"kind\": \"number\", \"value\": \"107\"}, {\"kind\": \"number\", \"value\": \"108\"}, {\"kind\": \"number\", \"value\": \"109\"}, {\"kind\": \"number\", \"value\": \"110\"}, {\"kind\": \"number\", \"value\": \"111\"}, {\"kind\": \"number\", \"value\": \"112\"}, {\"kind\": \"number\", \"value\": \"113\"}, {\"kind\": \"number\", \"value\": \"114\"}, {\"kind\": \"number\", \"value\": \"115\"}, {\"kind\": \"number\", \"value\": \"116\"}, {\"kind\": \"number\", \"value\": \"117\"}, {\"kind\": \"number\", \"value\": \"118\"}, {\"kind\": \"number\", \"value\": \"119\"}, {\"kind\": \"number\", \"value\": \"120\"}, {\"kind\": \"number\", \"value\": \"121\"}, {\"kind\": \"number\", \"value\": \"122\"}, {\"kind\": \"number\", \"value\": \"123\"}, {\"kind\": \"number\", \"value\": \"124\"}, {\"kind\": \"number\", \"value\": \"125\"}, {\"kind\": \"number\", \"value\": \"126\"}, {\"kind\": \"number\", \"value\": \"127\"}, {\"kind\": \"number\", \"value\": \"128\"}, {\"kind\": \"number\", \"value\": \"129\"}, {\"kind\": \"number\", \"value\": \"130\"}, {\"kind\": \"number\", \"value\": \"131\"}, {\"kind\": \"number\", \"value\": \"132\"}, {\"kind\": \"number\", \"value\": \"133\"}, {\"kind\": \"number\", \"value\": \"134\"}, {\"kind\": \"number\", \"value\": \"135\"}, {\"kind\": \"number\", \"value\": \"136\"}, {\"kind\": \"number\", \"value\": \"137\"}, {\"kind\": \"number\", \"value\": \"138\"}, {\"kind\": \"number\", \"value\": \"139\"}, {\"kind\": \"number\", \"value\": \"140\"}, {\"kind\": \"number\", \"value\": \"141\"}, {\"kind\": \"number\", \"value\": \"142\"}, {\"kind\": \"number\", \"value\": \"143\"}, {\"kind\": \"number\", \"value\": \"144\"}, {\"kind\": \"number\", \"value\": \"145\"}, {\"kind\": \"number\", \"value\": \"146\"}, {\"kind\": \"number\", \"value\": \"147\"}, {\"kind\": \"number\", \"value\": \"148\"}, {\"kind\": \"number\", \"value\": \"149\"}, {\"kind\": \"number\", \"value\": \"150\"}, {\"kind\": \"number\", \"value\": \"151\"}, {\"kind\": \"number\", \"value\": \"152\"}, {\"kind\": \"number\", \"value\": \"153\"}, {\"kind\": \"number\", \"value\": \"154\"}, {\"kind\": \"number\", \"value\": \"155\"}, {\"kind\": \"number\", \"value\": \"156\"}, {\"kind\": \"number\", \"value\": \"157\"}, {\"kind\": \"number\", \"value\": \"158\"}, {\"kind\": \"number\", \"value\": \"159\"}, {\"kind\": \"number\", \"value\": \"160\"}, {\"kind\": \"number\", \"value\": \"161\"}, {\"kind\": \"number\", \"value\": \"162\"}, {\"kind\": \"number\", \"value\": \"163\"}, {\"kind\": \"number\", \"value\": \"164\"}, {\"kind\": \"number\", \"value\": \"165\"}, {\"kind\": \"number\", \"value\": \"166\"}, {\"kind\": \"number\", \"value\": \"167\"}, {\"kind\": \"number\", \"value\": \"168\"}, {\"kind\": \"number\", \"value\": \"169\"}, {\"kind\": \"number\", \"value\": \"170\"}, {\"kind\": \"number\", \"value\": \"171\"}, {\"kind\": \"number\", \"value\": \"172\"}, {\"kind\": \"number\", \"value\": \"173\"}, {\"kind\": \"number\", \"value\": \"174\"}, {\"kind\": \"number\", \"value\": \"175\"}, {\"kind\": \"number\", \"value\": \"176\"}, {\"kind\": \"number\", \"value\": \"177\"}, {\"kind\": \"number\", \"value\": \"178\"}, {\"kind\": \"number\", \"value\": \"179\"}, {\"kind\": \"number\", \"value\": \"180\"}, {\"kind\": \"number\", \"value\": \"181\"}, {\"kind\": \"number\", \"value\": \"182\"}, {\"kind\": \"number\", \"value\": \"183\"}, {\"kind\": \"number\", \"value\": \"184\"}, {\"kind\": \"number\", \"value\": \"185\"}, {\"kind\": \"number\", \"value\": \"186\"}, {\"kind\": \"number\", \"value\": \"187\"}, {\"kind\": \"number\", \"value\": \"188\"}, {\"kind\": \"number\", \"value\": \"189\"}, {\"kind\": \"number\", \"value\": \"190\"}, {\"kind\": \"number\", \"value\": \"191\"}, {\"kind\": \"number\", \"value\": \"192\"}, {\"kind\": \"number\", \"value\": \"193\"}, {\"kind\": \"number\", \"value\": \"194\"}, {\"kind\": \"number\", \"value\": \"195\"}, {\"kind\": \"number\", \"value\": \"196\"}, {\"kind\": \"number\", \"value\": \"197\"}, {\"kind\": \"number\", \"value\": \"198\"}, {\"kind\": \"number\", \"value\": \"199\"}, {\"kind\": \"number\", \"value\": \"200\"}, {\"kind\": \"number\", \"value\": \"201\"}, {\"kind\": \"number\", \"value\": \"202\"}, {\"kind\": \"number\", \"value\": \"203\"}, {\"kind\": \"number\", \"value\": \"204\"}, {\"kind\": \"number\", \"value\": \"205\"}, {\"kind\": \"number\", \"value\": \"206\"}, {\"kind\": \"number\", \"value\": \"207\"}, {\"kind\": \"number\", \"value\": \"208\"}, {\"kind\": \"number\", \"value\": \"209\"}, {\"kind\": \"number\", \"value\": \"210\"}, {\"kind\": \"number\", \"value\": \"211\"}, {\"kind\": \"number\", \"value\": \"212\"}, {\"kind\": \"number\", \"value\": \"213\"}, {\"kind\": \"number\", \"value\": \"214\"}, {\"kind\": \"number\", \"value\": \"215\"}, {\"kind\": \"number\", \"value\": \"216\"}, {\"kind\": \"number\", \"value\": \"217\"}, {\"kind\": \"number\", \"value\": \"218\"}, {\"kind\": \"number\", \"value\": \"219\"}, {\"kind\": \"number\", \"value\": \"220\"}, {\"kind\": \"number\", \"value\": \"221\"}, {\"kind\": \"number\", \"value\": \"222\"}, {\"kind\": \"number\", \"value\": \"223\"}, {\"kind\": \"number\", \"value\": \"224\"}, {\"kind\": \"number\", \"value\": \"225\"}, {\"kind\": \"number\", \"value\": \"226\"}, {\"kind\": \"number\", \"value\": \"227\"}, {\"kind\": \"number\", \"value\": \"228\"}, {\"kind\": \"number\", \"value\": \"229\"}, {\"kind\": \"number\", \"value\": \"230\"}, {\"kind\": \"number\", \"value\": \"231\"}, {\"kind\": \"number\", \"value\": \"232\"}, {\"kind\": \"number\", \"value\": \"233\"}, {\"kind\": \"number\", \"value\": \"234\"}, {\"kind\": \"number\", \"value\": \"235\"}, {\"kind\": \"number\", \"value\": \"236\"}, {\"kind\": \"number\", \"value\": \"237\"}, {\"kind\": \"number\", \"value\": \"238\"}, {\"kind\": \"number\", \"value\": \"239\"}, {\"kind\": \"number\", \"value\": \"240\"}, {\"kind\": \"number\", \"value\": \"241\"}, {\"kind\": \"number\", \"value\": \"242\"}, {\"kind\": \"number\", \"value\": \"243\"}, {\"kind\": \"number\", \"value\": \"244\"}, {\"kind\": \"number\", \"value\": \"245\"}, {\"kind\": \"number\", \"value\": \"246\"}, {\"kind\": \"number\", \"value\": \"247\"}, {\"kind\": \"number\", \"value\": \"248\"}, {\"kind\": \"number\", \"value\": \"249\"}, {\"kind\": \"number\", \"value\": \"250\"}, {\"kind\": \"number\", \"value\": \"251\"}, {\"kind\": \"number\", \"value\": \"252\"}, {\"kind\": \"number\", \"value\": \"253\"}, {\"kind\": \"number\", \"value\": \"254\"}, {\"kind\": \"number\", \"value\": \"255\"}]}}"
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 0, \"name\": \"f\"}]}}"
+        }
+      },
+      "b76s0": {
+        "type": "input",
+        "value": {
+          "hex": "01014000000000000000f07f",
+          "valueType": "number"
         }
       },
       "b77": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 1,
+        "opVersion": 2,
+        "params": {
+          "template": "{\"treeVersion\": 2, \"root\": {\"kind\": \"object\", \"children\": []}}"
+        }
+      },
+      "b78": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
+        "params": {
+          "template": "{not json"
+        }
+      },
+      "b79": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
+        "params": {
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 256, \"name\": \"x\"}]}}"
+        }
+      },
+      "b80": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
+        "params": {
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"leaf\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}]}}"
+        }
+      },
+      "b80f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "b81": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
+        "params": {
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"leaf\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}]}}"
+        }
+      },
+      "b82": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
+        "params": {
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"0\"}, {\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"2\"}, {\"kind\": \"number\", \"value\": \"3\"}, {\"kind\": \"number\", \"value\": \"4\"}, {\"kind\": \"number\", \"value\": \"5\"}, {\"kind\": \"number\", \"value\": \"6\"}, {\"kind\": \"number\", \"value\": \"7\"}, {\"kind\": \"number\", \"value\": \"8\"}, {\"kind\": \"number\", \"value\": \"9\"}, {\"kind\": \"number\", \"value\": \"10\"}, {\"kind\": \"number\", \"value\": \"11\"}, {\"kind\": \"number\", \"value\": \"12\"}, {\"kind\": \"number\", \"value\": \"13\"}, {\"kind\": \"number\", \"value\": \"14\"}, {\"kind\": \"number\", \"value\": \"15\"}, {\"kind\": \"number\", \"value\": \"16\"}, {\"kind\": \"number\", \"value\": \"17\"}, {\"kind\": \"number\", \"value\": \"18\"}, {\"kind\": \"number\", \"value\": \"19\"}, {\"kind\": \"number\", \"value\": \"20\"}, {\"kind\": \"number\", \"value\": \"21\"}, {\"kind\": \"number\", \"value\": \"22\"}, {\"kind\": \"number\", \"value\": \"23\"}, {\"kind\": \"number\", \"value\": \"24\"}, {\"kind\": \"number\", \"value\": \"25\"}, {\"kind\": \"number\", \"value\": \"26\"}, {\"kind\": \"number\", \"value\": \"27\"}, {\"kind\": \"number\", \"value\": \"28\"}, {\"kind\": \"number\", \"value\": \"29\"}, {\"kind\": \"number\", \"value\": \"30\"}, {\"kind\": \"number\", \"value\": \"31\"}, {\"kind\": \"number\", \"value\": \"32\"}, {\"kind\": \"number\", \"value\": \"33\"}, {\"kind\": \"number\", \"value\": \"34\"}, {\"kind\": \"number\", \"value\": \"35\"}, {\"kind\": \"number\", \"value\": \"36\"}, {\"kind\": \"number\", \"value\": \"37\"}, {\"kind\": \"number\", \"value\": \"38\"}, {\"kind\": \"number\", \"value\": \"39\"}, {\"kind\": \"number\", \"value\": \"40\"}, {\"kind\": \"number\", \"value\": \"41\"}, {\"kind\": \"number\", \"value\": \"42\"}, {\"kind\": \"number\", \"value\": \"43\"}, {\"kind\": \"number\", \"value\": \"44\"}, {\"kind\": \"number\", \"value\": \"45\"}, {\"kind\": \"number\", \"value\": \"46\"}, {\"kind\": \"number\", \"value\": \"47\"}, {\"kind\": \"number\", \"value\": \"48\"}, {\"kind\": \"number\", \"value\": \"49\"}, {\"kind\": \"number\", \"value\": \"50\"}, {\"kind\": \"number\", \"value\": \"51\"}, {\"kind\": \"number\", \"value\": \"52\"}, {\"kind\": \"number\", \"value\": \"53\"}, {\"kind\": \"number\", \"value\": \"54\"}, {\"kind\": \"number\", \"value\": \"55\"}, {\"kind\": \"number\", \"value\": \"56\"}, {\"kind\": \"number\", \"value\": \"57\"}, {\"kind\": \"number\", \"value\": \"58\"}, {\"kind\": \"number\", \"value\": \"59\"}, {\"kind\": \"number\", \"value\": \"60\"}, {\"kind\": \"number\", \"value\": \"61\"}, {\"kind\": \"number\", \"value\": \"62\"}, {\"kind\": \"number\", \"value\": \"63\"}, {\"kind\": \"number\", \"value\": \"64\"}, {\"kind\": \"number\", \"value\": \"65\"}, {\"kind\": \"number\", \"value\": \"66\"}, {\"kind\": \"number\", \"value\": \"67\"}, {\"kind\": \"number\", \"value\": \"68\"}, {\"kind\": \"number\", \"value\": \"69\"}, {\"kind\": \"number\", \"value\": \"70\"}, {\"kind\": \"number\", \"value\": \"71\"}, {\"kind\": \"number\", \"value\": \"72\"}, {\"kind\": \"number\", \"value\": \"73\"}, {\"kind\": \"number\", \"value\": \"74\"}, {\"kind\": \"number\", \"value\": \"75\"}, {\"kind\": \"number\", \"value\": \"76\"}, {\"kind\": \"number\", \"value\": \"77\"}, {\"kind\": \"number\", \"value\": \"78\"}, {\"kind\": \"number\", \"value\": \"79\"}, {\"kind\": \"number\", \"value\": \"80\"}, {\"kind\": \"number\", \"value\": \"81\"}, {\"kind\": \"number\", \"value\": \"82\"}, {\"kind\": \"number\", \"value\": \"83\"}, {\"kind\": \"number\", \"value\": \"84\"}, {\"kind\": \"number\", \"value\": \"85\"}, {\"kind\": \"number\", \"value\": \"86\"}, {\"kind\": \"number\", \"value\": \"87\"}, {\"kind\": \"number\", \"value\": \"88\"}, {\"kind\": \"number\", \"value\": \"89\"}, {\"kind\": \"number\", \"value\": \"90\"}, {\"kind\": \"number\", \"value\": \"91\"}, {\"kind\": \"number\", \"value\": \"92\"}, {\"kind\": \"number\", \"value\": \"93\"}, {\"kind\": \"number\", \"value\": \"94\"}, {\"kind\": \"number\", \"value\": \"95\"}, {\"kind\": \"number\", \"value\": \"96\"}, {\"kind\": \"number\", \"value\": \"97\"}, {\"kind\": \"number\", \"value\": \"98\"}, {\"kind\": \"number\", \"value\": \"99\"}, {\"kind\": \"number\", \"value\": \"100\"}, {\"kind\": \"number\", \"value\": \"101\"}, {\"kind\": \"number\", \"value\": \"102\"}, {\"kind\": \"number\", \"value\": \"103\"}, {\"kind\": \"number\", \"value\": \"104\"}, {\"kind\": \"number\", \"value\": \"105\"}, {\"kind\": \"number\", \"value\": \"106\"}, {\"kind\": \"number\", \"value\": \"107\"}, {\"kind\": \"number\", \"value\": \"108\"}, {\"kind\": \"number\", \"value\": \"109\"}, {\"kind\": \"number\", \"value\": \"110\"}, {\"kind\": \"number\", \"value\": \"111\"}, {\"kind\": \"number\", \"value\": \"112\"}, {\"kind\": \"number\", \"value\": \"113\"}, {\"kind\": \"number\", \"value\": \"114\"}, {\"kind\": \"number\", \"value\": \"115\"}, {\"kind\": \"number\", \"value\": \"116\"}, {\"kind\": \"number\", \"value\": \"117\"}, {\"kind\": \"number\", \"value\": \"118\"}, {\"kind\": \"number\", \"value\": \"119\"}, {\"kind\": \"number\", \"value\": \"120\"}, {\"kind\": \"number\", \"value\": \"121\"}, {\"kind\": \"number\", \"value\": \"122\"}, {\"kind\": \"number\", \"value\": \"123\"}, {\"kind\": \"number\", \"value\": \"124\"}, {\"kind\": \"number\", \"value\": \"125\"}, {\"kind\": \"number\", \"value\": \"126\"}, {\"kind\": \"number\", \"value\": \"127\"}, {\"kind\": \"number\", \"value\": \"128\"}, {\"kind\": \"number\", \"value\": \"129\"}, {\"kind\": \"number\", \"value\": \"130\"}, {\"kind\": \"number\", \"value\": \"131\"}, {\"kind\": \"number\", \"value\": \"132\"}, {\"kind\": \"number\", \"value\": \"133\"}, {\"kind\": \"number\", \"value\": \"134\"}, {\"kind\": \"number\", \"value\": \"135\"}, {\"kind\": \"number\", \"value\": \"136\"}, {\"kind\": \"number\", \"value\": \"137\"}, {\"kind\": \"number\", \"value\": \"138\"}, {\"kind\": \"number\", \"value\": \"139\"}, {\"kind\": \"number\", \"value\": \"140\"}, {\"kind\": \"number\", \"value\": \"141\"}, {\"kind\": \"number\", \"value\": \"142\"}, {\"kind\": \"number\", \"value\": \"143\"}, {\"kind\": \"number\", \"value\": \"144\"}, {\"kind\": \"number\", \"value\": \"145\"}, {\"kind\": \"number\", \"value\": \"146\"}, {\"kind\": \"number\", \"value\": \"147\"}, {\"kind\": \"number\", \"value\": \"148\"}, {\"kind\": \"number\", \"value\": \"149\"}, {\"kind\": \"number\", \"value\": \"150\"}, {\"kind\": \"number\", \"value\": \"151\"}, {\"kind\": \"number\", \"value\": \"152\"}, {\"kind\": \"number\", \"value\": \"153\"}, {\"kind\": \"number\", \"value\": \"154\"}, {\"kind\": \"number\", \"value\": \"155\"}, {\"kind\": \"number\", \"value\": \"156\"}, {\"kind\": \"number\", \"value\": \"157\"}, {\"kind\": \"number\", \"value\": \"158\"}, {\"kind\": \"number\", \"value\": \"159\"}, {\"kind\": \"number\", \"value\": \"160\"}, {\"kind\": \"number\", \"value\": \"161\"}, {\"kind\": \"number\", \"value\": \"162\"}, {\"kind\": \"number\", \"value\": \"163\"}, {\"kind\": \"number\", \"value\": \"164\"}, {\"kind\": \"number\", \"value\": \"165\"}, {\"kind\": \"number\", \"value\": \"166\"}, {\"kind\": \"number\", \"value\": \"167\"}, {\"kind\": \"number\", \"value\": \"168\"}, {\"kind\": \"number\", \"value\": \"169\"}, {\"kind\": \"number\", \"value\": \"170\"}, {\"kind\": \"number\", \"value\": \"171\"}, {\"kind\": \"number\", \"value\": \"172\"}, {\"kind\": \"number\", \"value\": \"173\"}, {\"kind\": \"number\", \"value\": \"174\"}, {\"kind\": \"number\", \"value\": \"175\"}, {\"kind\": \"number\", \"value\": \"176\"}, {\"kind\": \"number\", \"value\": \"177\"}, {\"kind\": \"number\", \"value\": \"178\"}, {\"kind\": \"number\", \"value\": \"179\"}, {\"kind\": \"number\", \"value\": \"180\"}, {\"kind\": \"number\", \"value\": \"181\"}, {\"kind\": \"number\", \"value\": \"182\"}, {\"kind\": \"number\", \"value\": \"183\"}, {\"kind\": \"number\", \"value\": \"184\"}, {\"kind\": \"number\", \"value\": \"185\"}, {\"kind\": \"number\", \"value\": \"186\"}, {\"kind\": \"number\", \"value\": \"187\"}, {\"kind\": \"number\", \"value\": \"188\"}, {\"kind\": \"number\", \"value\": \"189\"}, {\"kind\": \"number\", \"value\": \"190\"}, {\"kind\": \"number\", \"value\": \"191\"}, {\"kind\": \"number\", \"value\": \"192\"}, {\"kind\": \"number\", \"value\": \"193\"}, {\"kind\": \"number\", \"value\": \"194\"}, {\"kind\": \"number\", \"value\": \"195\"}, {\"kind\": \"number\", \"value\": \"196\"}, {\"kind\": \"number\", \"value\": \"197\"}, {\"kind\": \"number\", \"value\": \"198\"}, {\"kind\": \"number\", \"value\": \"199\"}, {\"kind\": \"number\", \"value\": \"200\"}, {\"kind\": \"number\", \"value\": \"201\"}, {\"kind\": \"number\", \"value\": \"202\"}, {\"kind\": \"number\", \"value\": \"203\"}, {\"kind\": \"number\", \"value\": \"204\"}, {\"kind\": \"number\", \"value\": \"205\"}, {\"kind\": \"number\", \"value\": \"206\"}, {\"kind\": \"number\", \"value\": \"207\"}, {\"kind\": \"number\", \"value\": \"208\"}, {\"kind\": \"number\", \"value\": \"209\"}, {\"kind\": \"number\", \"value\": \"210\"}, {\"kind\": \"number\", \"value\": \"211\"}, {\"kind\": \"number\", \"value\": \"212\"}, {\"kind\": \"number\", \"value\": \"213\"}, {\"kind\": \"number\", \"value\": \"214\"}, {\"kind\": \"number\", \"value\": \"215\"}, {\"kind\": \"number\", \"value\": \"216\"}, {\"kind\": \"number\", \"value\": \"217\"}, {\"kind\": \"number\", \"value\": \"218\"}, {\"kind\": \"number\", \"value\": \"219\"}, {\"kind\": \"number\", \"value\": \"220\"}, {\"kind\": \"number\", \"value\": \"221\"}, {\"kind\": \"number\", \"value\": \"222\"}, {\"kind\": \"number\", \"value\": \"223\"}, {\"kind\": \"number\", \"value\": \"224\"}, {\"kind\": \"number\", \"value\": \"225\"}, {\"kind\": \"number\", \"value\": \"226\"}, {\"kind\": \"number\", \"value\": \"227\"}, {\"kind\": \"number\", \"value\": \"228\"}, {\"kind\": \"number\", \"value\": \"229\"}, {\"kind\": \"number\", \"value\": \"230\"}, {\"kind\": \"number\", \"value\": \"231\"}, {\"kind\": \"number\", \"value\": \"232\"}, {\"kind\": \"number\", \"value\": \"233\"}, {\"kind\": \"number\", \"value\": \"234\"}, {\"kind\": \"number\", \"value\": \"235\"}, {\"kind\": \"number\", \"value\": \"236\"}, {\"kind\": \"number\", \"value\": \"237\"}, {\"kind\": \"number\", \"value\": \"238\"}, {\"kind\": \"number\", \"value\": \"239\"}, {\"kind\": \"number\", \"value\": \"240\"}, {\"kind\": \"number\", \"value\": \"241\"}, {\"kind\": \"number\", \"value\": \"242\"}, {\"kind\": \"number\", \"value\": \"243\"}, {\"kind\": \"number\", \"value\": \"244\"}, {\"kind\": \"number\", \"value\": \"245\"}, {\"kind\": \"number\", \"value\": \"246\"}, {\"kind\": \"number\", \"value\": \"247\"}, {\"kind\": \"number\", \"value\": \"248\"}, {\"kind\": \"number\", \"value\": \"249\"}, {\"kind\": \"number\", \"value\": \"250\"}, {\"kind\": \"number\", \"value\": \"251\"}, {\"kind\": \"number\", \"value\": \"252\"}, {\"kind\": \"number\", \"value\": \"253\"}, {\"kind\": \"number\", \"value\": \"254\"}]}}"
+        }
+      },
+      "b82f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "b83": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
+        "params": {
+          "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"0\"}, {\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"2\"}, {\"kind\": \"number\", \"value\": \"3\"}, {\"kind\": \"number\", \"value\": \"4\"}, {\"kind\": \"number\", \"value\": \"5\"}, {\"kind\": \"number\", \"value\": \"6\"}, {\"kind\": \"number\", \"value\": \"7\"}, {\"kind\": \"number\", \"value\": \"8\"}, {\"kind\": \"number\", \"value\": \"9\"}, {\"kind\": \"number\", \"value\": \"10\"}, {\"kind\": \"number\", \"value\": \"11\"}, {\"kind\": \"number\", \"value\": \"12\"}, {\"kind\": \"number\", \"value\": \"13\"}, {\"kind\": \"number\", \"value\": \"14\"}, {\"kind\": \"number\", \"value\": \"15\"}, {\"kind\": \"number\", \"value\": \"16\"}, {\"kind\": \"number\", \"value\": \"17\"}, {\"kind\": \"number\", \"value\": \"18\"}, {\"kind\": \"number\", \"value\": \"19\"}, {\"kind\": \"number\", \"value\": \"20\"}, {\"kind\": \"number\", \"value\": \"21\"}, {\"kind\": \"number\", \"value\": \"22\"}, {\"kind\": \"number\", \"value\": \"23\"}, {\"kind\": \"number\", \"value\": \"24\"}, {\"kind\": \"number\", \"value\": \"25\"}, {\"kind\": \"number\", \"value\": \"26\"}, {\"kind\": \"number\", \"value\": \"27\"}, {\"kind\": \"number\", \"value\": \"28\"}, {\"kind\": \"number\", \"value\": \"29\"}, {\"kind\": \"number\", \"value\": \"30\"}, {\"kind\": \"number\", \"value\": \"31\"}, {\"kind\": \"number\", \"value\": \"32\"}, {\"kind\": \"number\", \"value\": \"33\"}, {\"kind\": \"number\", \"value\": \"34\"}, {\"kind\": \"number\", \"value\": \"35\"}, {\"kind\": \"number\", \"value\": \"36\"}, {\"kind\": \"number\", \"value\": \"37\"}, {\"kind\": \"number\", \"value\": \"38\"}, {\"kind\": \"number\", \"value\": \"39\"}, {\"kind\": \"number\", \"value\": \"40\"}, {\"kind\": \"number\", \"value\": \"41\"}, {\"kind\": \"number\", \"value\": \"42\"}, {\"kind\": \"number\", \"value\": \"43\"}, {\"kind\": \"number\", \"value\": \"44\"}, {\"kind\": \"number\", \"value\": \"45\"}, {\"kind\": \"number\", \"value\": \"46\"}, {\"kind\": \"number\", \"value\": \"47\"}, {\"kind\": \"number\", \"value\": \"48\"}, {\"kind\": \"number\", \"value\": \"49\"}, {\"kind\": \"number\", \"value\": \"50\"}, {\"kind\": \"number\", \"value\": \"51\"}, {\"kind\": \"number\", \"value\": \"52\"}, {\"kind\": \"number\", \"value\": \"53\"}, {\"kind\": \"number\", \"value\": \"54\"}, {\"kind\": \"number\", \"value\": \"55\"}, {\"kind\": \"number\", \"value\": \"56\"}, {\"kind\": \"number\", \"value\": \"57\"}, {\"kind\": \"number\", \"value\": \"58\"}, {\"kind\": \"number\", \"value\": \"59\"}, {\"kind\": \"number\", \"value\": \"60\"}, {\"kind\": \"number\", \"value\": \"61\"}, {\"kind\": \"number\", \"value\": \"62\"}, {\"kind\": \"number\", \"value\": \"63\"}, {\"kind\": \"number\", \"value\": \"64\"}, {\"kind\": \"number\", \"value\": \"65\"}, {\"kind\": \"number\", \"value\": \"66\"}, {\"kind\": \"number\", \"value\": \"67\"}, {\"kind\": \"number\", \"value\": \"68\"}, {\"kind\": \"number\", \"value\": \"69\"}, {\"kind\": \"number\", \"value\": \"70\"}, {\"kind\": \"number\", \"value\": \"71\"}, {\"kind\": \"number\", \"value\": \"72\"}, {\"kind\": \"number\", \"value\": \"73\"}, {\"kind\": \"number\", \"value\": \"74\"}, {\"kind\": \"number\", \"value\": \"75\"}, {\"kind\": \"number\", \"value\": \"76\"}, {\"kind\": \"number\", \"value\": \"77\"}, {\"kind\": \"number\", \"value\": \"78\"}, {\"kind\": \"number\", \"value\": \"79\"}, {\"kind\": \"number\", \"value\": \"80\"}, {\"kind\": \"number\", \"value\": \"81\"}, {\"kind\": \"number\", \"value\": \"82\"}, {\"kind\": \"number\", \"value\": \"83\"}, {\"kind\": \"number\", \"value\": \"84\"}, {\"kind\": \"number\", \"value\": \"85\"}, {\"kind\": \"number\", \"value\": \"86\"}, {\"kind\": \"number\", \"value\": \"87\"}, {\"kind\": \"number\", \"value\": \"88\"}, {\"kind\": \"number\", \"value\": \"89\"}, {\"kind\": \"number\", \"value\": \"90\"}, {\"kind\": \"number\", \"value\": \"91\"}, {\"kind\": \"number\", \"value\": \"92\"}, {\"kind\": \"number\", \"value\": \"93\"}, {\"kind\": \"number\", \"value\": \"94\"}, {\"kind\": \"number\", \"value\": \"95\"}, {\"kind\": \"number\", \"value\": \"96\"}, {\"kind\": \"number\", \"value\": \"97\"}, {\"kind\": \"number\", \"value\": \"98\"}, {\"kind\": \"number\", \"value\": \"99\"}, {\"kind\": \"number\", \"value\": \"100\"}, {\"kind\": \"number\", \"value\": \"101\"}, {\"kind\": \"number\", \"value\": \"102\"}, {\"kind\": \"number\", \"value\": \"103\"}, {\"kind\": \"number\", \"value\": \"104\"}, {\"kind\": \"number\", \"value\": \"105\"}, {\"kind\": \"number\", \"value\": \"106\"}, {\"kind\": \"number\", \"value\": \"107\"}, {\"kind\": \"number\", \"value\": \"108\"}, {\"kind\": \"number\", \"value\": \"109\"}, {\"kind\": \"number\", \"value\": \"110\"}, {\"kind\": \"number\", \"value\": \"111\"}, {\"kind\": \"number\", \"value\": \"112\"}, {\"kind\": \"number\", \"value\": \"113\"}, {\"kind\": \"number\", \"value\": \"114\"}, {\"kind\": \"number\", \"value\": \"115\"}, {\"kind\": \"number\", \"value\": \"116\"}, {\"kind\": \"number\", \"value\": \"117\"}, {\"kind\": \"number\", \"value\": \"118\"}, {\"kind\": \"number\", \"value\": \"119\"}, {\"kind\": \"number\", \"value\": \"120\"}, {\"kind\": \"number\", \"value\": \"121\"}, {\"kind\": \"number\", \"value\": \"122\"}, {\"kind\": \"number\", \"value\": \"123\"}, {\"kind\": \"number\", \"value\": \"124\"}, {\"kind\": \"number\", \"value\": \"125\"}, {\"kind\": \"number\", \"value\": \"126\"}, {\"kind\": \"number\", \"value\": \"127\"}, {\"kind\": \"number\", \"value\": \"128\"}, {\"kind\": \"number\", \"value\": \"129\"}, {\"kind\": \"number\", \"value\": \"130\"}, {\"kind\": \"number\", \"value\": \"131\"}, {\"kind\": \"number\", \"value\": \"132\"}, {\"kind\": \"number\", \"value\": \"133\"}, {\"kind\": \"number\", \"value\": \"134\"}, {\"kind\": \"number\", \"value\": \"135\"}, {\"kind\": \"number\", \"value\": \"136\"}, {\"kind\": \"number\", \"value\": \"137\"}, {\"kind\": \"number\", \"value\": \"138\"}, {\"kind\": \"number\", \"value\": \"139\"}, {\"kind\": \"number\", \"value\": \"140\"}, {\"kind\": \"number\", \"value\": \"141\"}, {\"kind\": \"number\", \"value\": \"142\"}, {\"kind\": \"number\", \"value\": \"143\"}, {\"kind\": \"number\", \"value\": \"144\"}, {\"kind\": \"number\", \"value\": \"145\"}, {\"kind\": \"number\", \"value\": \"146\"}, {\"kind\": \"number\", \"value\": \"147\"}, {\"kind\": \"number\", \"value\": \"148\"}, {\"kind\": \"number\", \"value\": \"149\"}, {\"kind\": \"number\", \"value\": \"150\"}, {\"kind\": \"number\", \"value\": \"151\"}, {\"kind\": \"number\", \"value\": \"152\"}, {\"kind\": \"number\", \"value\": \"153\"}, {\"kind\": \"number\", \"value\": \"154\"}, {\"kind\": \"number\", \"value\": \"155\"}, {\"kind\": \"number\", \"value\": \"156\"}, {\"kind\": \"number\", \"value\": \"157\"}, {\"kind\": \"number\", \"value\": \"158\"}, {\"kind\": \"number\", \"value\": \"159\"}, {\"kind\": \"number\", \"value\": \"160\"}, {\"kind\": \"number\", \"value\": \"161\"}, {\"kind\": \"number\", \"value\": \"162\"}, {\"kind\": \"number\", \"value\": \"163\"}, {\"kind\": \"number\", \"value\": \"164\"}, {\"kind\": \"number\", \"value\": \"165\"}, {\"kind\": \"number\", \"value\": \"166\"}, {\"kind\": \"number\", \"value\": \"167\"}, {\"kind\": \"number\", \"value\": \"168\"}, {\"kind\": \"number\", \"value\": \"169\"}, {\"kind\": \"number\", \"value\": \"170\"}, {\"kind\": \"number\", \"value\": \"171\"}, {\"kind\": \"number\", \"value\": \"172\"}, {\"kind\": \"number\", \"value\": \"173\"}, {\"kind\": \"number\", \"value\": \"174\"}, {\"kind\": \"number\", \"value\": \"175\"}, {\"kind\": \"number\", \"value\": \"176\"}, {\"kind\": \"number\", \"value\": \"177\"}, {\"kind\": \"number\", \"value\": \"178\"}, {\"kind\": \"number\", \"value\": \"179\"}, {\"kind\": \"number\", \"value\": \"180\"}, {\"kind\": \"number\", \"value\": \"181\"}, {\"kind\": \"number\", \"value\": \"182\"}, {\"kind\": \"number\", \"value\": \"183\"}, {\"kind\": \"number\", \"value\": \"184\"}, {\"kind\": \"number\", \"value\": \"185\"}, {\"kind\": \"number\", \"value\": \"186\"}, {\"kind\": \"number\", \"value\": \"187\"}, {\"kind\": \"number\", \"value\": \"188\"}, {\"kind\": \"number\", \"value\": \"189\"}, {\"kind\": \"number\", \"value\": \"190\"}, {\"kind\": \"number\", \"value\": \"191\"}, {\"kind\": \"number\", \"value\": \"192\"}, {\"kind\": \"number\", \"value\": \"193\"}, {\"kind\": \"number\", \"value\": \"194\"}, {\"kind\": \"number\", \"value\": \"195\"}, {\"kind\": \"number\", \"value\": \"196\"}, {\"kind\": \"number\", \"value\": \"197\"}, {\"kind\": \"number\", \"value\": \"198\"}, {\"kind\": \"number\", \"value\": \"199\"}, {\"kind\": \"number\", \"value\": \"200\"}, {\"kind\": \"number\", \"value\": \"201\"}, {\"kind\": \"number\", \"value\": \"202\"}, {\"kind\": \"number\", \"value\": \"203\"}, {\"kind\": \"number\", \"value\": \"204\"}, {\"kind\": \"number\", \"value\": \"205\"}, {\"kind\": \"number\", \"value\": \"206\"}, {\"kind\": \"number\", \"value\": \"207\"}, {\"kind\": \"number\", \"value\": \"208\"}, {\"kind\": \"number\", \"value\": \"209\"}, {\"kind\": \"number\", \"value\": \"210\"}, {\"kind\": \"number\", \"value\": \"211\"}, {\"kind\": \"number\", \"value\": \"212\"}, {\"kind\": \"number\", \"value\": \"213\"}, {\"kind\": \"number\", \"value\": \"214\"}, {\"kind\": \"number\", \"value\": \"215\"}, {\"kind\": \"number\", \"value\": \"216\"}, {\"kind\": \"number\", \"value\": \"217\"}, {\"kind\": \"number\", \"value\": \"218\"}, {\"kind\": \"number\", \"value\": \"219\"}, {\"kind\": \"number\", \"value\": \"220\"}, {\"kind\": \"number\", \"value\": \"221\"}, {\"kind\": \"number\", \"value\": \"222\"}, {\"kind\": \"number\", \"value\": \"223\"}, {\"kind\": \"number\", \"value\": \"224\"}, {\"kind\": \"number\", \"value\": \"225\"}, {\"kind\": \"number\", \"value\": \"226\"}, {\"kind\": \"number\", \"value\": \"227\"}, {\"kind\": \"number\", \"value\": \"228\"}, {\"kind\": \"number\", \"value\": \"229\"}, {\"kind\": \"number\", \"value\": \"230\"}, {\"kind\": \"number\", \"value\": \"231\"}, {\"kind\": \"number\", \"value\": \"232\"}, {\"kind\": \"number\", \"value\": \"233\"}, {\"kind\": \"number\", \"value\": \"234\"}, {\"kind\": \"number\", \"value\": \"235\"}, {\"kind\": \"number\", \"value\": \"236\"}, {\"kind\": \"number\", \"value\": \"237\"}, {\"kind\": \"number\", \"value\": \"238\"}, {\"kind\": \"number\", \"value\": \"239\"}, {\"kind\": \"number\", \"value\": \"240\"}, {\"kind\": \"number\", \"value\": \"241\"}, {\"kind\": \"number\", \"value\": \"242\"}, {\"kind\": \"number\", \"value\": \"243\"}, {\"kind\": \"number\", \"value\": \"244\"}, {\"kind\": \"number\", \"value\": \"245\"}, {\"kind\": \"number\", \"value\": \"246\"}, {\"kind\": \"number\", \"value\": \"247\"}, {\"kind\": \"number\", \"value\": \"248\"}, {\"kind\": \"number\", \"value\": \"249\"}, {\"kind\": \"number\", \"value\": \"250\"}, {\"kind\": \"number\", \"value\": \"251\"}, {\"kind\": \"number\", \"value\": \"252\"}, {\"kind\": \"number\", \"value\": \"253\"}, {\"kind\": \"number\", \"value\": \"254\"}, {\"kind\": \"number\", \"value\": \"255\"}]}}"
+        }
+      },
+      "b84": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 0, \"b\": 1}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 2, \"b\": 3}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 4, \"b\": 5}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 6, \"b\": 7}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 8, \"b\": 9}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 10, \"b\": 11}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 12, \"b\": 13}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 14, \"b\": 15}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 16, \"b\": 17}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 18, \"b\": 19}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 20, \"b\": 21}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 22, \"b\": 23}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 24, \"b\": 25}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 26, \"b\": 27}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 28, \"b\": 29}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 30, \"b\": 31}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 32, \"b\": 33}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 34, \"b\": 35}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 36, \"b\": 37}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 38, \"b\": 39}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 40, \"b\": 41}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 42, \"b\": 43}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 44, \"b\": 45}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 46, \"b\": 47}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 48, \"b\": 49}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 50, \"b\": 51}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 52, \"b\": 53}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 54, \"b\": 55}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 56, \"b\": 57}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 58, \"b\": 59}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 60, \"b\": 61}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 62, \"b\": 63}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 64, \"b\": 65}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 66, \"b\": 67}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 68, \"b\": 69}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 70, \"b\": 71}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 72, \"b\": 73}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 74, \"b\": 75}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 76, \"b\": 77}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 78, \"b\": 79}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 80, \"b\": 81}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 82, \"b\": 83}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 84, \"b\": 85}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 86, \"b\": 87}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 88, \"b\": 89}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 90, \"b\": 91}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 92, \"b\": 93}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 94, \"b\": 95}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 96, \"b\": 97}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 98, \"b\": 99}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 100, \"b\": 101}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 102, \"b\": 103}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 104, \"b\": 105}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 106, \"b\": 107}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 108, \"b\": 109}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 110, \"b\": 111}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 112, \"b\": 113}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 114, \"b\": 115}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 116, \"b\": 117}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 118, \"b\": 119}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 120, \"b\": 121}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 122, \"b\": 123}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 124, \"b\": 125}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 126, \"b\": 127}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 128, \"b\": 129}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 130, \"b\": 131}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 132, \"b\": 133}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 134, \"b\": 135}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 136, \"b\": 137}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 138, \"b\": 139}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 140, \"b\": 141}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 142, \"b\": 143}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 144, \"b\": 145}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 146, \"b\": 147}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 148, \"b\": 149}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 150, \"b\": 151}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 152, \"b\": 153}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 154, \"b\": 155}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 156, \"b\": 157}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 158, \"b\": 159}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 160, \"b\": 161}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 162, \"b\": 163}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 164, \"b\": 165}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 166, \"b\": 167}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 168, \"b\": 169}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 170, \"b\": 171}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 172, \"b\": 173}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 174, \"b\": 175}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 176, \"b\": 177}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 178, \"b\": 179}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 180, \"b\": 181}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 182, \"b\": 183}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 184, \"b\": 185}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 186, \"b\": 187}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 188, \"b\": 189}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 190, \"b\": 191}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 192, \"b\": 193}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 194, \"b\": 195}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 196, \"b\": 197}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 198, \"b\": 199}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 200, \"b\": 201}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 202, \"b\": 203}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 204, \"b\": 205}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 206, \"b\": 207}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 208, \"b\": 209}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 210, \"b\": 211}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 212, \"b\": 213}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 214, \"b\": 215}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 216, \"b\": 217}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 218, \"b\": 219}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 220, \"b\": 221}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 222, \"b\": 223}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 224, \"b\": 225}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 226, \"b\": 227}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 228, \"b\": 229}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 230, \"b\": 231}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 232, \"b\": 233}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 234, \"b\": 235}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 236, \"b\": 237}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 238, \"b\": 239}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 240, \"b\": 241}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 242, \"b\": 243}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 244, \"b\": 245}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 246, \"b\": 247}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 248, \"b\": 249}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 250, \"b\": 251}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 252, \"b\": 253}}, {\"kind\": \"text\", \"value\": \"${a}-${b}\", \"slots\": {\"a\": 254, \"b\": 255}}]}}"
         }
       },
-      "b77s0": {
+      "b84s0": {
         "type": "input",
         "value": {
           "hex": "0000080000",
           "valueType": "number"
         }
       },
-      "b77s1": {
+      "b84s1": {
         "type": "input",
         "value": {
           "hex": "0000080001",
           "valueType": "number"
         }
       },
-      "b77s2": {
+      "b84s2": {
         "type": "input",
         "value": {
           "hex": "0000080002",
           "valueType": "number"
         }
       },
-      "b77s3": {
+      "b84s3": {
         "type": "input",
         "value": {
           "hex": "0000080003",
           "valueType": "number"
         }
       },
-      "b77s4": {
+      "b84s4": {
         "type": "input",
         "value": {
           "hex": "0000080004",
           "valueType": "number"
         }
       },
-      "b77s5": {
+      "b84s5": {
         "type": "input",
         "value": {
           "hex": "0000080005",
           "valueType": "number"
         }
       },
-      "b77s6": {
+      "b84s6": {
         "type": "input",
         "value": {
           "hex": "0000080006",
           "valueType": "number"
         }
       },
-      "b77s7": {
+      "b84s7": {
         "type": "input",
         "value": {
           "hex": "0000080007",
           "valueType": "number"
         }
       },
-      "b77s8": {
+      "b84s8": {
         "type": "input",
         "value": {
           "hex": "0000080008",
           "valueType": "number"
         }
       },
-      "b77s9": {
+      "b84s9": {
         "type": "input",
         "value": {
           "hex": "0000080009",
           "valueType": "number"
         }
       },
-      "b77s10": {
+      "b84s10": {
         "type": "input",
         "value": {
           "hex": "000008000a",
           "valueType": "number"
         }
       },
-      "b77s11": {
+      "b84s11": {
         "type": "input",
         "value": {
           "hex": "000008000b",
           "valueType": "number"
         }
       },
-      "b77s12": {
+      "b84s12": {
         "type": "input",
         "value": {
           "hex": "000008000c",
           "valueType": "number"
         }
       },
-      "b77s13": {
+      "b84s13": {
         "type": "input",
         "value": {
           "hex": "000008000d",
           "valueType": "number"
         }
       },
-      "b77s14": {
+      "b84s14": {
         "type": "input",
         "value": {
           "hex": "000008000e",
           "valueType": "number"
         }
       },
-      "b77s15": {
+      "b84s15": {
         "type": "input",
         "value": {
           "hex": "000008000f",
           "valueType": "number"
         }
       },
-      "b77s16": {
+      "b84s16": {
         "type": "input",
         "value": {
           "hex": "0000080010",
           "valueType": "number"
         }
       },
-      "b77s17": {
+      "b84s17": {
         "type": "input",
         "value": {
           "hex": "0000080011",
           "valueType": "number"
         }
       },
-      "b77s18": {
+      "b84s18": {
         "type": "input",
         "value": {
           "hex": "0000080012",
           "valueType": "number"
         }
       },
-      "b77s19": {
+      "b84s19": {
         "type": "input",
         "value": {
           "hex": "0000080013",
           "valueType": "number"
         }
       },
-      "b77s20": {
+      "b84s20": {
         "type": "input",
         "value": {
           "hex": "0000080014",
           "valueType": "number"
         }
       },
-      "b77s21": {
+      "b84s21": {
         "type": "input",
         "value": {
           "hex": "0000080015",
           "valueType": "number"
         }
       },
-      "b77s22": {
+      "b84s22": {
         "type": "input",
         "value": {
           "hex": "0000080016",
           "valueType": "number"
         }
       },
-      "b77s23": {
+      "b84s23": {
         "type": "input",
         "value": {
           "hex": "0000080017",
           "valueType": "number"
         }
       },
-      "b77s24": {
+      "b84s24": {
         "type": "input",
         "value": {
           "hex": "0000080018",
           "valueType": "number"
         }
       },
-      "b77s25": {
+      "b84s25": {
         "type": "input",
         "value": {
           "hex": "0000080019",
           "valueType": "number"
         }
       },
-      "b77s26": {
+      "b84s26": {
         "type": "input",
         "value": {
           "hex": "000008001a",
           "valueType": "number"
         }
       },
-      "b77s27": {
+      "b84s27": {
         "type": "input",
         "value": {
           "hex": "000008001b",
           "valueType": "number"
         }
       },
-      "b77s28": {
+      "b84s28": {
         "type": "input",
         "value": {
           "hex": "000008001c",
           "valueType": "number"
         }
       },
-      "b77s29": {
+      "b84s29": {
         "type": "input",
         "value": {
           "hex": "000008001d",
           "valueType": "number"
         }
       },
-      "b77s30": {
+      "b84s30": {
         "type": "input",
         "value": {
           "hex": "000008001e",
           "valueType": "number"
         }
       },
-      "b77s31": {
+      "b84s31": {
         "type": "input",
         "value": {
           "hex": "000008001f",
           "valueType": "number"
         }
       },
-      "b77s32": {
+      "b84s32": {
         "type": "input",
         "value": {
           "hex": "0000080020",
           "valueType": "number"
         }
       },
-      "b77s33": {
+      "b84s33": {
         "type": "input",
         "value": {
           "hex": "0000080021",
           "valueType": "number"
         }
       },
-      "b77s34": {
+      "b84s34": {
         "type": "input",
         "value": {
           "hex": "0000080022",
           "valueType": "number"
         }
       },
-      "b77s35": {
+      "b84s35": {
         "type": "input",
         "value": {
           "hex": "0000080023",
           "valueType": "number"
         }
       },
-      "b77s36": {
+      "b84s36": {
         "type": "input",
         "value": {
           "hex": "0000080024",
           "valueType": "number"
         }
       },
-      "b77s37": {
+      "b84s37": {
         "type": "input",
         "value": {
           "hex": "0000080025",
           "valueType": "number"
         }
       },
-      "b77s38": {
+      "b84s38": {
         "type": "input",
         "value": {
           "hex": "0000080026",
           "valueType": "number"
         }
       },
-      "b77s39": {
+      "b84s39": {
         "type": "input",
         "value": {
           "hex": "0000080027",
           "valueType": "number"
         }
       },
-      "b77s40": {
+      "b84s40": {
         "type": "input",
         "value": {
           "hex": "0000080028",
           "valueType": "number"
         }
       },
-      "b77s41": {
+      "b84s41": {
         "type": "input",
         "value": {
           "hex": "0000080029",
           "valueType": "number"
         }
       },
-      "b77s42": {
+      "b84s42": {
         "type": "input",
         "value": {
           "hex": "000008002a",
           "valueType": "number"
         }
       },
-      "b77s43": {
+      "b84s43": {
         "type": "input",
         "value": {
           "hex": "000008002b",
           "valueType": "number"
         }
       },
-      "b77s44": {
+      "b84s44": {
         "type": "input",
         "value": {
           "hex": "000008002c",
           "valueType": "number"
         }
       },
-      "b77s45": {
+      "b84s45": {
         "type": "input",
         "value": {
           "hex": "000008002d",
           "valueType": "number"
         }
       },
-      "b77s46": {
+      "b84s46": {
         "type": "input",
         "value": {
           "hex": "000008002e",
           "valueType": "number"
         }
       },
-      "b77s47": {
+      "b84s47": {
         "type": "input",
         "value": {
           "hex": "000008002f",
           "valueType": "number"
         }
       },
-      "b77s48": {
+      "b84s48": {
         "type": "input",
         "value": {
           "hex": "0000080030",
           "valueType": "number"
         }
       },
-      "b77s49": {
+      "b84s49": {
         "type": "input",
         "value": {
           "hex": "0000080031",
           "valueType": "number"
         }
       },
-      "b77s50": {
+      "b84s50": {
         "type": "input",
         "value": {
           "hex": "0000080032",
           "valueType": "number"
         }
       },
-      "b77s51": {
+      "b84s51": {
         "type": "input",
         "value": {
           "hex": "0000080033",
           "valueType": "number"
         }
       },
-      "b77s52": {
+      "b84s52": {
         "type": "input",
         "value": {
           "hex": "0000080034",
           "valueType": "number"
         }
       },
-      "b77s53": {
+      "b84s53": {
         "type": "input",
         "value": {
           "hex": "0000080035",
           "valueType": "number"
         }
       },
-      "b77s54": {
+      "b84s54": {
         "type": "input",
         "value": {
           "hex": "0000080036",
           "valueType": "number"
         }
       },
-      "b77s55": {
+      "b84s55": {
         "type": "input",
         "value": {
           "hex": "0000080037",
           "valueType": "number"
         }
       },
-      "b77s56": {
+      "b84s56": {
         "type": "input",
         "value": {
           "hex": "0000080038",
           "valueType": "number"
         }
       },
-      "b77s57": {
+      "b84s57": {
         "type": "input",
         "value": {
           "hex": "0000080039",
           "valueType": "number"
         }
       },
-      "b77s58": {
+      "b84s58": {
         "type": "input",
         "value": {
           "hex": "000008003a",
           "valueType": "number"
         }
       },
-      "b77s59": {
+      "b84s59": {
         "type": "input",
         "value": {
           "hex": "000008003b",
           "valueType": "number"
         }
       },
-      "b77s60": {
+      "b84s60": {
         "type": "input",
         "value": {
           "hex": "000008003c",
           "valueType": "number"
         }
       },
-      "b77s61": {
+      "b84s61": {
         "type": "input",
         "value": {
           "hex": "000008003d",
           "valueType": "number"
         }
       },
-      "b77s62": {
+      "b84s62": {
         "type": "input",
         "value": {
           "hex": "000008003e",
           "valueType": "number"
         }
       },
-      "b77s63": {
+      "b84s63": {
         "type": "input",
         "value": {
           "hex": "000008003f",
           "valueType": "number"
         }
       },
-      "b77s64": {
+      "b84s64": {
         "type": "input",
         "value": {
           "hex": "0000080040",
           "valueType": "number"
         }
       },
-      "b77s65": {
+      "b84s65": {
         "type": "input",
         "value": {
           "hex": "0000080041",
           "valueType": "number"
         }
       },
-      "b77s66": {
+      "b84s66": {
         "type": "input",
         "value": {
           "hex": "0000080042",
           "valueType": "number"
         }
       },
-      "b77s67": {
+      "b84s67": {
         "type": "input",
         "value": {
           "hex": "0000080043",
           "valueType": "number"
         }
       },
-      "b77s68": {
+      "b84s68": {
         "type": "input",
         "value": {
           "hex": "0000080044",
           "valueType": "number"
         }
       },
-      "b77s69": {
+      "b84s69": {
         "type": "input",
         "value": {
           "hex": "0000080045",
           "valueType": "number"
         }
       },
-      "b77s70": {
+      "b84s70": {
         "type": "input",
         "value": {
           "hex": "0000080046",
           "valueType": "number"
         }
       },
-      "b77s71": {
+      "b84s71": {
         "type": "input",
         "value": {
           "hex": "0000080047",
           "valueType": "number"
         }
       },
-      "b77s72": {
+      "b84s72": {
         "type": "input",
         "value": {
           "hex": "0000080048",
           "valueType": "number"
         }
       },
-      "b77s73": {
+      "b84s73": {
         "type": "input",
         "value": {
           "hex": "0000080049",
           "valueType": "number"
         }
       },
-      "b77s74": {
+      "b84s74": {
         "type": "input",
         "value": {
           "hex": "000008004a",
           "valueType": "number"
         }
       },
-      "b77s75": {
+      "b84s75": {
         "type": "input",
         "value": {
           "hex": "000008004b",
           "valueType": "number"
         }
       },
-      "b77s76": {
+      "b84s76": {
         "type": "input",
         "value": {
           "hex": "000008004c",
           "valueType": "number"
         }
       },
-      "b77s77": {
+      "b84s77": {
         "type": "input",
         "value": {
           "hex": "000008004d",
           "valueType": "number"
         }
       },
-      "b77s78": {
+      "b84s78": {
         "type": "input",
         "value": {
           "hex": "000008004e",
           "valueType": "number"
         }
       },
-      "b77s79": {
+      "b84s79": {
         "type": "input",
         "value": {
           "hex": "000008004f",
           "valueType": "number"
         }
       },
-      "b77s80": {
+      "b84s80": {
         "type": "input",
         "value": {
           "hex": "0000080050",
           "valueType": "number"
         }
       },
-      "b77s81": {
+      "b84s81": {
         "type": "input",
         "value": {
           "hex": "0000080051",
           "valueType": "number"
         }
       },
-      "b77s82": {
+      "b84s82": {
         "type": "input",
         "value": {
           "hex": "0000080052",
           "valueType": "number"
         }
       },
-      "b77s83": {
+      "b84s83": {
         "type": "input",
         "value": {
           "hex": "0000080053",
           "valueType": "number"
         }
       },
-      "b77s84": {
+      "b84s84": {
         "type": "input",
         "value": {
           "hex": "0000080054",
           "valueType": "number"
         }
       },
-      "b77s85": {
+      "b84s85": {
         "type": "input",
         "value": {
           "hex": "0000080055",
           "valueType": "number"
         }
       },
-      "b77s86": {
+      "b84s86": {
         "type": "input",
         "value": {
           "hex": "0000080056",
           "valueType": "number"
         }
       },
-      "b77s87": {
+      "b84s87": {
         "type": "input",
         "value": {
           "hex": "0000080057",
           "valueType": "number"
         }
       },
-      "b77s88": {
+      "b84s88": {
         "type": "input",
         "value": {
           "hex": "0000080058",
           "valueType": "number"
         }
       },
-      "b77s89": {
+      "b84s89": {
         "type": "input",
         "value": {
           "hex": "0000080059",
           "valueType": "number"
         }
       },
-      "b77s90": {
+      "b84s90": {
         "type": "input",
         "value": {
           "hex": "000008005a",
           "valueType": "number"
         }
       },
-      "b77s91": {
+      "b84s91": {
         "type": "input",
         "value": {
           "hex": "000008005b",
           "valueType": "number"
         }
       },
-      "b77s92": {
+      "b84s92": {
         "type": "input",
         "value": {
           "hex": "000008005c",
           "valueType": "number"
         }
       },
-      "b77s93": {
+      "b84s93": {
         "type": "input",
         "value": {
           "hex": "000008005d",
           "valueType": "number"
         }
       },
-      "b77s94": {
+      "b84s94": {
         "type": "input",
         "value": {
           "hex": "000008005e",
           "valueType": "number"
         }
       },
-      "b77s95": {
+      "b84s95": {
         "type": "input",
         "value": {
           "hex": "000008005f",
           "valueType": "number"
         }
       },
-      "b77s96": {
+      "b84s96": {
         "type": "input",
         "value": {
           "hex": "0000080060",
           "valueType": "number"
         }
       },
-      "b77s97": {
+      "b84s97": {
         "type": "input",
         "value": {
           "hex": "0000080061",
           "valueType": "number"
         }
       },
-      "b77s98": {
+      "b84s98": {
         "type": "input",
         "value": {
           "hex": "0000080062",
           "valueType": "number"
         }
       },
-      "b77s99": {
+      "b84s99": {
         "type": "input",
         "value": {
           "hex": "0000080063",
           "valueType": "number"
         }
       },
-      "b77s100": {
+      "b84s100": {
         "type": "input",
         "value": {
           "hex": "0000080064",
           "valueType": "number"
         }
       },
-      "b77s101": {
+      "b84s101": {
         "type": "input",
         "value": {
           "hex": "0000080065",
           "valueType": "number"
         }
       },
-      "b77s102": {
+      "b84s102": {
         "type": "input",
         "value": {
           "hex": "0000080066",
           "valueType": "number"
         }
       },
-      "b77s103": {
+      "b84s103": {
         "type": "input",
         "value": {
           "hex": "0000080067",
           "valueType": "number"
         }
       },
-      "b77s104": {
+      "b84s104": {
         "type": "input",
         "value": {
           "hex": "0000080068",
           "valueType": "number"
         }
       },
-      "b77s105": {
+      "b84s105": {
         "type": "input",
         "value": {
           "hex": "0000080069",
           "valueType": "number"
         }
       },
-      "b77s106": {
+      "b84s106": {
         "type": "input",
         "value": {
           "hex": "000008006a",
           "valueType": "number"
         }
       },
-      "b77s107": {
+      "b84s107": {
         "type": "input",
         "value": {
           "hex": "000008006b",
           "valueType": "number"
         }
       },
-      "b77s108": {
+      "b84s108": {
         "type": "input",
         "value": {
           "hex": "000008006c",
           "valueType": "number"
         }
       },
-      "b77s109": {
+      "b84s109": {
         "type": "input",
         "value": {
           "hex": "000008006d",
           "valueType": "number"
         }
       },
-      "b77s110": {
+      "b84s110": {
         "type": "input",
         "value": {
           "hex": "000008006e",
           "valueType": "number"
         }
       },
-      "b77s111": {
+      "b84s111": {
         "type": "input",
         "value": {
           "hex": "000008006f",
           "valueType": "number"
         }
       },
-      "b77s112": {
+      "b84s112": {
         "type": "input",
         "value": {
           "hex": "0000080070",
           "valueType": "number"
         }
       },
-      "b77s113": {
+      "b84s113": {
         "type": "input",
         "value": {
           "hex": "0000080071",
           "valueType": "number"
         }
       },
-      "b77s114": {
+      "b84s114": {
         "type": "input",
         "value": {
           "hex": "0000080072",
           "valueType": "number"
         }
       },
-      "b77s115": {
+      "b84s115": {
         "type": "input",
         "value": {
           "hex": "0000080073",
           "valueType": "number"
         }
       },
-      "b77s116": {
+      "b84s116": {
         "type": "input",
         "value": {
           "hex": "0000080074",
           "valueType": "number"
         }
       },
-      "b77s117": {
+      "b84s117": {
         "type": "input",
         "value": {
           "hex": "0000080075",
           "valueType": "number"
         }
       },
-      "b77s118": {
+      "b84s118": {
         "type": "input",
         "value": {
           "hex": "0000080076",
           "valueType": "number"
         }
       },
-      "b77s119": {
+      "b84s119": {
         "type": "input",
         "value": {
           "hex": "0000080077",
           "valueType": "number"
         }
       },
-      "b77s120": {
+      "b84s120": {
         "type": "input",
         "value": {
           "hex": "0000080078",
           "valueType": "number"
         }
       },
-      "b77s121": {
+      "b84s121": {
         "type": "input",
         "value": {
           "hex": "0000080079",
           "valueType": "number"
         }
       },
-      "b77s122": {
+      "b84s122": {
         "type": "input",
         "value": {
           "hex": "000008007a",
           "valueType": "number"
         }
       },
-      "b77s123": {
+      "b84s123": {
         "type": "input",
         "value": {
           "hex": "000008007b",
           "valueType": "number"
         }
       },
-      "b77s124": {
+      "b84s124": {
         "type": "input",
         "value": {
           "hex": "000008007c",
           "valueType": "number"
         }
       },
-      "b77s125": {
+      "b84s125": {
         "type": "input",
         "value": {
           "hex": "000008007d",
           "valueType": "number"
         }
       },
-      "b77s126": {
+      "b84s126": {
         "type": "input",
         "value": {
           "hex": "000008007e",
           "valueType": "number"
         }
       },
-      "b77s127": {
+      "b84s127": {
         "type": "input",
         "value": {
           "hex": "000008007f",
           "valueType": "number"
         }
       },
-      "b77s128": {
+      "b84s128": {
         "type": "input",
         "value": {
           "hex": "0000080080",
           "valueType": "number"
         }
       },
-      "b77s129": {
+      "b84s129": {
         "type": "input",
         "value": {
           "hex": "0000080081",
           "valueType": "number"
         }
       },
-      "b77s130": {
+      "b84s130": {
         "type": "input",
         "value": {
           "hex": "0000080082",
           "valueType": "number"
         }
       },
-      "b77s131": {
+      "b84s131": {
         "type": "input",
         "value": {
           "hex": "0000080083",
           "valueType": "number"
         }
       },
-      "b77s132": {
+      "b84s132": {
         "type": "input",
         "value": {
           "hex": "0000080084",
           "valueType": "number"
         }
       },
-      "b77s133": {
+      "b84s133": {
         "type": "input",
         "value": {
           "hex": "0000080085",
           "valueType": "number"
         }
       },
-      "b77s134": {
+      "b84s134": {
         "type": "input",
         "value": {
           "hex": "0000080086",
           "valueType": "number"
         }
       },
-      "b77s135": {
+      "b84s135": {
         "type": "input",
         "value": {
           "hex": "0000080087",
           "valueType": "number"
         }
       },
-      "b77s136": {
+      "b84s136": {
         "type": "input",
         "value": {
           "hex": "0000080088",
           "valueType": "number"
         }
       },
-      "b77s137": {
+      "b84s137": {
         "type": "input",
         "value": {
           "hex": "0000080089",
           "valueType": "number"
         }
       },
-      "b77s138": {
+      "b84s138": {
         "type": "input",
         "value": {
           "hex": "000008008a",
           "valueType": "number"
         }
       },
-      "b77s139": {
+      "b84s139": {
         "type": "input",
         "value": {
           "hex": "000008008b",
           "valueType": "number"
         }
       },
-      "b77s140": {
+      "b84s140": {
         "type": "input",
         "value": {
           "hex": "000008008c",
           "valueType": "number"
         }
       },
-      "b77s141": {
+      "b84s141": {
         "type": "input",
         "value": {
           "hex": "000008008d",
           "valueType": "number"
         }
       },
-      "b77s142": {
+      "b84s142": {
         "type": "input",
         "value": {
           "hex": "000008008e",
           "valueType": "number"
         }
       },
-      "b77s143": {
+      "b84s143": {
         "type": "input",
         "value": {
           "hex": "000008008f",
           "valueType": "number"
         }
       },
-      "b77s144": {
+      "b84s144": {
         "type": "input",
         "value": {
           "hex": "0000080090",
           "valueType": "number"
         }
       },
-      "b77s145": {
+      "b84s145": {
         "type": "input",
         "value": {
           "hex": "0000080091",
           "valueType": "number"
         }
       },
-      "b77s146": {
+      "b84s146": {
         "type": "input",
         "value": {
           "hex": "0000080092",
           "valueType": "number"
         }
       },
-      "b77s147": {
+      "b84s147": {
         "type": "input",
         "value": {
           "hex": "0000080093",
           "valueType": "number"
         }
       },
-      "b77s148": {
+      "b84s148": {
         "type": "input",
         "value": {
           "hex": "0000080094",
           "valueType": "number"
         }
       },
-      "b77s149": {
+      "b84s149": {
         "type": "input",
         "value": {
           "hex": "0000080095",
           "valueType": "number"
         }
       },
-      "b77s150": {
+      "b84s150": {
         "type": "input",
         "value": {
           "hex": "0000080096",
           "valueType": "number"
         }
       },
-      "b77s151": {
+      "b84s151": {
         "type": "input",
         "value": {
           "hex": "0000080097",
           "valueType": "number"
         }
       },
-      "b77s152": {
+      "b84s152": {
         "type": "input",
         "value": {
           "hex": "0000080098",
           "valueType": "number"
         }
       },
-      "b77s153": {
+      "b84s153": {
         "type": "input",
         "value": {
           "hex": "0000080099",
           "valueType": "number"
         }
       },
-      "b77s154": {
+      "b84s154": {
         "type": "input",
         "value": {
           "hex": "000008009a",
           "valueType": "number"
         }
       },
-      "b77s155": {
+      "b84s155": {
         "type": "input",
         "value": {
           "hex": "000008009b",
           "valueType": "number"
         }
       },
-      "b77s156": {
+      "b84s156": {
         "type": "input",
         "value": {
           "hex": "000008009c",
           "valueType": "number"
         }
       },
-      "b77s157": {
+      "b84s157": {
         "type": "input",
         "value": {
           "hex": "000008009d",
           "valueType": "number"
         }
       },
-      "b77s158": {
+      "b84s158": {
         "type": "input",
         "value": {
           "hex": "000008009e",
           "valueType": "number"
         }
       },
-      "b77s159": {
+      "b84s159": {
         "type": "input",
         "value": {
           "hex": "000008009f",
           "valueType": "number"
         }
       },
-      "b77s160": {
+      "b84s160": {
         "type": "input",
         "value": {
           "hex": "00000800a0",
           "valueType": "number"
         }
       },
-      "b77s161": {
+      "b84s161": {
         "type": "input",
         "value": {
           "hex": "00000800a1",
           "valueType": "number"
         }
       },
-      "b77s162": {
+      "b84s162": {
         "type": "input",
         "value": {
           "hex": "00000800a2",
           "valueType": "number"
         }
       },
-      "b77s163": {
+      "b84s163": {
         "type": "input",
         "value": {
           "hex": "00000800a3",
           "valueType": "number"
         }
       },
-      "b77s164": {
+      "b84s164": {
         "type": "input",
         "value": {
           "hex": "00000800a4",
           "valueType": "number"
         }
       },
-      "b77s165": {
+      "b84s165": {
         "type": "input",
         "value": {
           "hex": "00000800a5",
           "valueType": "number"
         }
       },
-      "b77s166": {
+      "b84s166": {
         "type": "input",
         "value": {
           "hex": "00000800a6",
           "valueType": "number"
         }
       },
-      "b77s167": {
+      "b84s167": {
         "type": "input",
         "value": {
           "hex": "00000800a7",
           "valueType": "number"
         }
       },
-      "b77s168": {
+      "b84s168": {
         "type": "input",
         "value": {
           "hex": "00000800a8",
           "valueType": "number"
         }
       },
-      "b77s169": {
+      "b84s169": {
         "type": "input",
         "value": {
           "hex": "00000800a9",
           "valueType": "number"
         }
       },
-      "b77s170": {
+      "b84s170": {
         "type": "input",
         "value": {
           "hex": "00000800aa",
           "valueType": "number"
         }
       },
-      "b77s171": {
+      "b84s171": {
         "type": "input",
         "value": {
           "hex": "00000800ab",
           "valueType": "number"
         }
       },
-      "b77s172": {
+      "b84s172": {
         "type": "input",
         "value": {
           "hex": "00000800ac",
           "valueType": "number"
         }
       },
-      "b77s173": {
+      "b84s173": {
         "type": "input",
         "value": {
           "hex": "00000800ad",
           "valueType": "number"
         }
       },
-      "b77s174": {
+      "b84s174": {
         "type": "input",
         "value": {
           "hex": "00000800ae",
           "valueType": "number"
         }
       },
-      "b77s175": {
+      "b84s175": {
         "type": "input",
         "value": {
           "hex": "00000800af",
           "valueType": "number"
         }
       },
-      "b77s176": {
+      "b84s176": {
         "type": "input",
         "value": {
           "hex": "00000800b0",
           "valueType": "number"
         }
       },
-      "b77s177": {
+      "b84s177": {
         "type": "input",
         "value": {
           "hex": "00000800b1",
           "valueType": "number"
         }
       },
-      "b77s178": {
+      "b84s178": {
         "type": "input",
         "value": {
           "hex": "00000800b2",
           "valueType": "number"
         }
       },
-      "b77s179": {
+      "b84s179": {
         "type": "input",
         "value": {
           "hex": "00000800b3",
           "valueType": "number"
         }
       },
-      "b77s180": {
+      "b84s180": {
         "type": "input",
         "value": {
           "hex": "00000800b4",
           "valueType": "number"
         }
       },
-      "b77s181": {
+      "b84s181": {
         "type": "input",
         "value": {
           "hex": "00000800b5",
           "valueType": "number"
         }
       },
-      "b77s182": {
+      "b84s182": {
         "type": "input",
         "value": {
           "hex": "00000800b6",
           "valueType": "number"
         }
       },
-      "b77s183": {
+      "b84s183": {
         "type": "input",
         "value": {
           "hex": "00000800b7",
           "valueType": "number"
         }
       },
-      "b77s184": {
+      "b84s184": {
         "type": "input",
         "value": {
           "hex": "00000800b8",
           "valueType": "number"
         }
       },
-      "b77s185": {
+      "b84s185": {
         "type": "input",
         "value": {
           "hex": "00000800b9",
           "valueType": "number"
         }
       },
-      "b77s186": {
+      "b84s186": {
         "type": "input",
         "value": {
           "hex": "00000800ba",
           "valueType": "number"
         }
       },
-      "b77s187": {
+      "b84s187": {
         "type": "input",
         "value": {
           "hex": "00000800bb",
           "valueType": "number"
         }
       },
-      "b77s188": {
+      "b84s188": {
         "type": "input",
         "value": {
           "hex": "00000800bc",
           "valueType": "number"
         }
       },
-      "b77s189": {
+      "b84s189": {
         "type": "input",
         "value": {
           "hex": "00000800bd",
           "valueType": "number"
         }
       },
-      "b77s190": {
+      "b84s190": {
         "type": "input",
         "value": {
           "hex": "00000800be",
           "valueType": "number"
         }
       },
-      "b77s191": {
+      "b84s191": {
         "type": "input",
         "value": {
           "hex": "00000800bf",
           "valueType": "number"
         }
       },
-      "b77s192": {
+      "b84s192": {
         "type": "input",
         "value": {
           "hex": "00000800c0",
           "valueType": "number"
         }
       },
-      "b77s193": {
+      "b84s193": {
         "type": "input",
         "value": {
           "hex": "00000800c1",
           "valueType": "number"
         }
       },
-      "b77s194": {
+      "b84s194": {
         "type": "input",
         "value": {
           "hex": "00000800c2",
           "valueType": "number"
         }
       },
-      "b77s195": {
+      "b84s195": {
         "type": "input",
         "value": {
           "hex": "00000800c3",
           "valueType": "number"
         }
       },
-      "b77s196": {
+      "b84s196": {
         "type": "input",
         "value": {
           "hex": "00000800c4",
           "valueType": "number"
         }
       },
-      "b77s197": {
+      "b84s197": {
         "type": "input",
         "value": {
           "hex": "00000800c5",
           "valueType": "number"
         }
       },
-      "b77s198": {
+      "b84s198": {
         "type": "input",
         "value": {
           "hex": "00000800c6",
           "valueType": "number"
         }
       },
-      "b77s199": {
+      "b84s199": {
         "type": "input",
         "value": {
           "hex": "00000800c7",
           "valueType": "number"
         }
       },
-      "b77s200": {
+      "b84s200": {
         "type": "input",
         "value": {
           "hex": "00000800c8",
           "valueType": "number"
         }
       },
-      "b77s201": {
+      "b84s201": {
         "type": "input",
         "value": {
           "hex": "00000800c9",
           "valueType": "number"
         }
       },
-      "b77s202": {
+      "b84s202": {
         "type": "input",
         "value": {
           "hex": "00000800ca",
           "valueType": "number"
         }
       },
-      "b77s203": {
+      "b84s203": {
         "type": "input",
         "value": {
           "hex": "00000800cb",
           "valueType": "number"
         }
       },
-      "b77s204": {
+      "b84s204": {
         "type": "input",
         "value": {
           "hex": "00000800cc",
           "valueType": "number"
         }
       },
-      "b77s205": {
+      "b84s205": {
         "type": "input",
         "value": {
           "hex": "00000800cd",
           "valueType": "number"
         }
       },
-      "b77s206": {
+      "b84s206": {
         "type": "input",
         "value": {
           "hex": "00000800ce",
           "valueType": "number"
         }
       },
-      "b77s207": {
+      "b84s207": {
         "type": "input",
         "value": {
           "hex": "00000800cf",
           "valueType": "number"
         }
       },
-      "b77s208": {
+      "b84s208": {
         "type": "input",
         "value": {
           "hex": "00000800d0",
           "valueType": "number"
         }
       },
-      "b77s209": {
+      "b84s209": {
         "type": "input",
         "value": {
           "hex": "00000800d1",
           "valueType": "number"
         }
       },
-      "b77s210": {
+      "b84s210": {
         "type": "input",
         "value": {
           "hex": "00000800d2",
           "valueType": "number"
         }
       },
-      "b77s211": {
+      "b84s211": {
         "type": "input",
         "value": {
           "hex": "00000800d3",
           "valueType": "number"
         }
       },
-      "b77s212": {
+      "b84s212": {
         "type": "input",
         "value": {
           "hex": "00000800d4",
           "valueType": "number"
         }
       },
-      "b77s213": {
+      "b84s213": {
         "type": "input",
         "value": {
           "hex": "00000800d5",
           "valueType": "number"
         }
       },
-      "b77s214": {
+      "b84s214": {
         "type": "input",
         "value": {
           "hex": "00000800d6",
           "valueType": "number"
         }
       },
-      "b77s215": {
+      "b84s215": {
         "type": "input",
         "value": {
           "hex": "00000800d7",
           "valueType": "number"
         }
       },
-      "b77s216": {
+      "b84s216": {
         "type": "input",
         "value": {
           "hex": "00000800d8",
           "valueType": "number"
         }
       },
-      "b77s217": {
+      "b84s217": {
         "type": "input",
         "value": {
           "hex": "00000800d9",
           "valueType": "number"
         }
       },
-      "b77s218": {
+      "b84s218": {
         "type": "input",
         "value": {
           "hex": "00000800da",
           "valueType": "number"
         }
       },
-      "b77s219": {
+      "b84s219": {
         "type": "input",
         "value": {
           "hex": "00000800db",
           "valueType": "number"
         }
       },
-      "b77s220": {
+      "b84s220": {
         "type": "input",
         "value": {
           "hex": "00000800dc",
           "valueType": "number"
         }
       },
-      "b77s221": {
+      "b84s221": {
         "type": "input",
         "value": {
           "hex": "00000800dd",
           "valueType": "number"
         }
       },
-      "b77s222": {
+      "b84s222": {
         "type": "input",
         "value": {
           "hex": "00000800de",
           "valueType": "number"
         }
       },
-      "b77s223": {
+      "b84s223": {
         "type": "input",
         "value": {
           "hex": "00000800df",
           "valueType": "number"
         }
       },
-      "b77s224": {
+      "b84s224": {
         "type": "input",
         "value": {
           "hex": "00000800e0",
           "valueType": "number"
         }
       },
-      "b77s225": {
+      "b84s225": {
         "type": "input",
         "value": {
           "hex": "00000800e1",
           "valueType": "number"
         }
       },
-      "b77s226": {
+      "b84s226": {
         "type": "input",
         "value": {
           "hex": "00000800e2",
           "valueType": "number"
         }
       },
-      "b77s227": {
+      "b84s227": {
         "type": "input",
         "value": {
           "hex": "00000800e3",
           "valueType": "number"
         }
       },
-      "b77s228": {
+      "b84s228": {
         "type": "input",
         "value": {
           "hex": "00000800e4",
           "valueType": "number"
         }
       },
-      "b77s229": {
+      "b84s229": {
         "type": "input",
         "value": {
           "hex": "00000800e5",
           "valueType": "number"
         }
       },
-      "b77s230": {
+      "b84s230": {
         "type": "input",
         "value": {
           "hex": "00000800e6",
           "valueType": "number"
         }
       },
-      "b77s231": {
+      "b84s231": {
         "type": "input",
         "value": {
           "hex": "00000800e7",
           "valueType": "number"
         }
       },
-      "b77s232": {
+      "b84s232": {
         "type": "input",
         "value": {
           "hex": "00000800e8",
           "valueType": "number"
         }
       },
-      "b77s233": {
+      "b84s233": {
         "type": "input",
         "value": {
           "hex": "00000800e9",
           "valueType": "number"
         }
       },
-      "b77s234": {
+      "b84s234": {
         "type": "input",
         "value": {
           "hex": "00000800ea",
           "valueType": "number"
         }
       },
-      "b77s235": {
+      "b84s235": {
         "type": "input",
         "value": {
           "hex": "00000800eb",
           "valueType": "number"
         }
       },
-      "b77s236": {
+      "b84s236": {
         "type": "input",
         "value": {
           "hex": "00000800ec",
           "valueType": "number"
         }
       },
-      "b77s237": {
+      "b84s237": {
         "type": "input",
         "value": {
           "hex": "00000800ed",
           "valueType": "number"
         }
       },
-      "b77s238": {
+      "b84s238": {
         "type": "input",
         "value": {
           "hex": "00000800ee",
           "valueType": "number"
         }
       },
-      "b77s239": {
+      "b84s239": {
         "type": "input",
         "value": {
           "hex": "00000800ef",
           "valueType": "number"
         }
       },
-      "b77s240": {
+      "b84s240": {
         "type": "input",
         "value": {
           "hex": "00000800f0",
           "valueType": "number"
         }
       },
-      "b77s241": {
+      "b84s241": {
         "type": "input",
         "value": {
           "hex": "00000800f1",
           "valueType": "number"
         }
       },
-      "b77s242": {
+      "b84s242": {
         "type": "input",
         "value": {
           "hex": "00000800f2",
           "valueType": "number"
         }
       },
-      "b77s243": {
+      "b84s243": {
         "type": "input",
         "value": {
           "hex": "00000800f3",
           "valueType": "number"
         }
       },
-      "b77s244": {
+      "b84s244": {
         "type": "input",
         "value": {
           "hex": "00000800f4",
           "valueType": "number"
         }
       },
-      "b77s245": {
+      "b84s245": {
         "type": "input",
         "value": {
           "hex": "00000800f5",
           "valueType": "number"
         }
       },
-      "b77s246": {
+      "b84s246": {
         "type": "input",
         "value": {
           "hex": "00000800f6",
           "valueType": "number"
         }
       },
-      "b77s247": {
+      "b84s247": {
         "type": "input",
         "value": {
           "hex": "00000800f7",
           "valueType": "number"
         }
       },
-      "b77s248": {
+      "b84s248": {
         "type": "input",
         "value": {
           "hex": "00000800f8",
           "valueType": "number"
         }
       },
-      "b77s249": {
+      "b84s249": {
         "type": "input",
         "value": {
           "hex": "00000800f9",
           "valueType": "number"
         }
       },
-      "b77s250": {
+      "b84s250": {
         "type": "input",
         "value": {
           "hex": "00000800fa",
           "valueType": "number"
         }
       },
-      "b77s251": {
+      "b84s251": {
         "type": "input",
         "value": {
           "hex": "00000800fb",
           "valueType": "number"
         }
       },
-      "b77s252": {
+      "b84s252": {
         "type": "input",
         "value": {
           "hex": "00000800fc",
           "valueType": "number"
         }
       },
-      "b77s253": {
+      "b84s253": {
         "type": "input",
         "value": {
           "hex": "00000800fd",
           "valueType": "number"
         }
       },
-      "b77s254": {
+      "b84s254": {
         "type": "input",
         "value": {
           "hex": "00000800fe",
           "valueType": "number"
         }
       },
-      "b77s255": {
+      "b84s255": {
         "type": "input",
         "value": {
           "hex": "00000800ff",
           "valueType": "number"
         }
       },
-      "b77f": {
+      "b84f": {
         "type": "op",
         "op": "parse.json.format",
         "opVersion": 6,
@@ -4020,1044 +4092,1052 @@
         "to": "b67f.in"
       },
       {
-        "from": "b69s0.out",
-        "to": "b69.slot1"
-      },
-      {
-        "from": "b73.out",
-        "to": "b73f.in"
+        "from": "b72.out",
+        "to": "b72f.in"
       },
       {
         "from": "b75.out",
         "to": "b75f.in"
       },
       {
-        "from": "b77s0.out",
-        "to": "b77.slot1"
+        "from": "b76s0.out",
+        "to": "b76.slot1"
       },
       {
-        "from": "b77s1.out",
-        "to": "b77.slot2"
+        "from": "b80.out",
+        "to": "b80f.in"
       },
       {
-        "from": "b77s2.out",
-        "to": "b77.slot3"
+        "from": "b82.out",
+        "to": "b82f.in"
       },
       {
-        "from": "b77s3.out",
-        "to": "b77.slot4"
+        "from": "b84s0.out",
+        "to": "b84.slot1"
       },
       {
-        "from": "b77s4.out",
-        "to": "b77.slot5"
+        "from": "b84s1.out",
+        "to": "b84.slot2"
       },
       {
-        "from": "b77s5.out",
-        "to": "b77.slot6"
+        "from": "b84s2.out",
+        "to": "b84.slot3"
       },
       {
-        "from": "b77s6.out",
-        "to": "b77.slot7"
+        "from": "b84s3.out",
+        "to": "b84.slot4"
       },
       {
-        "from": "b77s7.out",
-        "to": "b77.slot8"
+        "from": "b84s4.out",
+        "to": "b84.slot5"
       },
       {
-        "from": "b77s8.out",
-        "to": "b77.slot9"
+        "from": "b84s5.out",
+        "to": "b84.slot6"
       },
       {
-        "from": "b77s9.out",
-        "to": "b77.slot10"
+        "from": "b84s6.out",
+        "to": "b84.slot7"
       },
       {
-        "from": "b77s10.out",
-        "to": "b77.slot11"
+        "from": "b84s7.out",
+        "to": "b84.slot8"
       },
       {
-        "from": "b77s11.out",
-        "to": "b77.slot12"
+        "from": "b84s8.out",
+        "to": "b84.slot9"
       },
       {
-        "from": "b77s12.out",
-        "to": "b77.slot13"
+        "from": "b84s9.out",
+        "to": "b84.slot10"
       },
       {
-        "from": "b77s13.out",
-        "to": "b77.slot14"
+        "from": "b84s10.out",
+        "to": "b84.slot11"
       },
       {
-        "from": "b77s14.out",
-        "to": "b77.slot15"
+        "from": "b84s11.out",
+        "to": "b84.slot12"
       },
       {
-        "from": "b77s15.out",
-        "to": "b77.slot16"
+        "from": "b84s12.out",
+        "to": "b84.slot13"
       },
       {
-        "from": "b77s16.out",
-        "to": "b77.slot17"
+        "from": "b84s13.out",
+        "to": "b84.slot14"
       },
       {
-        "from": "b77s17.out",
-        "to": "b77.slot18"
+        "from": "b84s14.out",
+        "to": "b84.slot15"
       },
       {
-        "from": "b77s18.out",
-        "to": "b77.slot19"
+        "from": "b84s15.out",
+        "to": "b84.slot16"
       },
       {
-        "from": "b77s19.out",
-        "to": "b77.slot20"
+        "from": "b84s16.out",
+        "to": "b84.slot17"
       },
       {
-        "from": "b77s20.out",
-        "to": "b77.slot21"
+        "from": "b84s17.out",
+        "to": "b84.slot18"
       },
       {
-        "from": "b77s21.out",
-        "to": "b77.slot22"
+        "from": "b84s18.out",
+        "to": "b84.slot19"
       },
       {
-        "from": "b77s22.out",
-        "to": "b77.slot23"
+        "from": "b84s19.out",
+        "to": "b84.slot20"
       },
       {
-        "from": "b77s23.out",
-        "to": "b77.slot24"
+        "from": "b84s20.out",
+        "to": "b84.slot21"
       },
       {
-        "from": "b77s24.out",
-        "to": "b77.slot25"
+        "from": "b84s21.out",
+        "to": "b84.slot22"
       },
       {
-        "from": "b77s25.out",
-        "to": "b77.slot26"
+        "from": "b84s22.out",
+        "to": "b84.slot23"
       },
       {
-        "from": "b77s26.out",
-        "to": "b77.slot27"
+        "from": "b84s23.out",
+        "to": "b84.slot24"
       },
       {
-        "from": "b77s27.out",
-        "to": "b77.slot28"
+        "from": "b84s24.out",
+        "to": "b84.slot25"
       },
       {
-        "from": "b77s28.out",
-        "to": "b77.slot29"
+        "from": "b84s25.out",
+        "to": "b84.slot26"
       },
       {
-        "from": "b77s29.out",
-        "to": "b77.slot30"
+        "from": "b84s26.out",
+        "to": "b84.slot27"
       },
       {
-        "from": "b77s30.out",
-        "to": "b77.slot31"
+        "from": "b84s27.out",
+        "to": "b84.slot28"
       },
       {
-        "from": "b77s31.out",
-        "to": "b77.slot32"
+        "from": "b84s28.out",
+        "to": "b84.slot29"
       },
       {
-        "from": "b77s32.out",
-        "to": "b77.slot33"
+        "from": "b84s29.out",
+        "to": "b84.slot30"
       },
       {
-        "from": "b77s33.out",
-        "to": "b77.slot34"
+        "from": "b84s30.out",
+        "to": "b84.slot31"
       },
       {
-        "from": "b77s34.out",
-        "to": "b77.slot35"
+        "from": "b84s31.out",
+        "to": "b84.slot32"
       },
       {
-        "from": "b77s35.out",
-        "to": "b77.slot36"
+        "from": "b84s32.out",
+        "to": "b84.slot33"
       },
       {
-        "from": "b77s36.out",
-        "to": "b77.slot37"
+        "from": "b84s33.out",
+        "to": "b84.slot34"
       },
       {
-        "from": "b77s37.out",
-        "to": "b77.slot38"
+        "from": "b84s34.out",
+        "to": "b84.slot35"
       },
       {
-        "from": "b77s38.out",
-        "to": "b77.slot39"
+        "from": "b84s35.out",
+        "to": "b84.slot36"
       },
       {
-        "from": "b77s39.out",
-        "to": "b77.slot40"
+        "from": "b84s36.out",
+        "to": "b84.slot37"
       },
       {
-        "from": "b77s40.out",
-        "to": "b77.slot41"
+        "from": "b84s37.out",
+        "to": "b84.slot38"
       },
       {
-        "from": "b77s41.out",
-        "to": "b77.slot42"
+        "from": "b84s38.out",
+        "to": "b84.slot39"
       },
       {
-        "from": "b77s42.out",
-        "to": "b77.slot43"
+        "from": "b84s39.out",
+        "to": "b84.slot40"
       },
       {
-        "from": "b77s43.out",
-        "to": "b77.slot44"
+        "from": "b84s40.out",
+        "to": "b84.slot41"
       },
       {
-        "from": "b77s44.out",
-        "to": "b77.slot45"
+        "from": "b84s41.out",
+        "to": "b84.slot42"
       },
       {
-        "from": "b77s45.out",
-        "to": "b77.slot46"
+        "from": "b84s42.out",
+        "to": "b84.slot43"
       },
       {
-        "from": "b77s46.out",
-        "to": "b77.slot47"
+        "from": "b84s43.out",
+        "to": "b84.slot44"
       },
       {
-        "from": "b77s47.out",
-        "to": "b77.slot48"
+        "from": "b84s44.out",
+        "to": "b84.slot45"
       },
       {
-        "from": "b77s48.out",
-        "to": "b77.slot49"
+        "from": "b84s45.out",
+        "to": "b84.slot46"
       },
       {
-        "from": "b77s49.out",
-        "to": "b77.slot50"
+        "from": "b84s46.out",
+        "to": "b84.slot47"
       },
       {
-        "from": "b77s50.out",
-        "to": "b77.slot51"
+        "from": "b84s47.out",
+        "to": "b84.slot48"
       },
       {
-        "from": "b77s51.out",
-        "to": "b77.slot52"
+        "from": "b84s48.out",
+        "to": "b84.slot49"
       },
       {
-        "from": "b77s52.out",
-        "to": "b77.slot53"
+        "from": "b84s49.out",
+        "to": "b84.slot50"
       },
       {
-        "from": "b77s53.out",
-        "to": "b77.slot54"
+        "from": "b84s50.out",
+        "to": "b84.slot51"
       },
       {
-        "from": "b77s54.out",
-        "to": "b77.slot55"
+        "from": "b84s51.out",
+        "to": "b84.slot52"
       },
       {
-        "from": "b77s55.out",
-        "to": "b77.slot56"
+        "from": "b84s52.out",
+        "to": "b84.slot53"
       },
       {
-        "from": "b77s56.out",
-        "to": "b77.slot57"
+        "from": "b84s53.out",
+        "to": "b84.slot54"
       },
       {
-        "from": "b77s57.out",
-        "to": "b77.slot58"
+        "from": "b84s54.out",
+        "to": "b84.slot55"
       },
       {
-        "from": "b77s58.out",
-        "to": "b77.slot59"
+        "from": "b84s55.out",
+        "to": "b84.slot56"
       },
       {
-        "from": "b77s59.out",
-        "to": "b77.slot60"
+        "from": "b84s56.out",
+        "to": "b84.slot57"
       },
       {
-        "from": "b77s60.out",
-        "to": "b77.slot61"
+        "from": "b84s57.out",
+        "to": "b84.slot58"
       },
       {
-        "from": "b77s61.out",
-        "to": "b77.slot62"
+        "from": "b84s58.out",
+        "to": "b84.slot59"
       },
       {
-        "from": "b77s62.out",
-        "to": "b77.slot63"
+        "from": "b84s59.out",
+        "to": "b84.slot60"
       },
       {
-        "from": "b77s63.out",
-        "to": "b77.slot64"
+        "from": "b84s60.out",
+        "to": "b84.slot61"
       },
       {
-        "from": "b77s64.out",
-        "to": "b77.slot65"
+        "from": "b84s61.out",
+        "to": "b84.slot62"
       },
       {
-        "from": "b77s65.out",
-        "to": "b77.slot66"
+        "from": "b84s62.out",
+        "to": "b84.slot63"
       },
       {
-        "from": "b77s66.out",
-        "to": "b77.slot67"
+        "from": "b84s63.out",
+        "to": "b84.slot64"
       },
       {
-        "from": "b77s67.out",
-        "to": "b77.slot68"
+        "from": "b84s64.out",
+        "to": "b84.slot65"
       },
       {
-        "from": "b77s68.out",
-        "to": "b77.slot69"
+        "from": "b84s65.out",
+        "to": "b84.slot66"
       },
       {
-        "from": "b77s69.out",
-        "to": "b77.slot70"
+        "from": "b84s66.out",
+        "to": "b84.slot67"
       },
       {
-        "from": "b77s70.out",
-        "to": "b77.slot71"
+        "from": "b84s67.out",
+        "to": "b84.slot68"
       },
       {
-        "from": "b77s71.out",
-        "to": "b77.slot72"
+        "from": "b84s68.out",
+        "to": "b84.slot69"
       },
       {
-        "from": "b77s72.out",
-        "to": "b77.slot73"
+        "from": "b84s69.out",
+        "to": "b84.slot70"
       },
       {
-        "from": "b77s73.out",
-        "to": "b77.slot74"
+        "from": "b84s70.out",
+        "to": "b84.slot71"
       },
       {
-        "from": "b77s74.out",
-        "to": "b77.slot75"
+        "from": "b84s71.out",
+        "to": "b84.slot72"
       },
       {
-        "from": "b77s75.out",
-        "to": "b77.slot76"
+        "from": "b84s72.out",
+        "to": "b84.slot73"
       },
       {
-        "from": "b77s76.out",
-        "to": "b77.slot77"
+        "from": "b84s73.out",
+        "to": "b84.slot74"
       },
       {
-        "from": "b77s77.out",
-        "to": "b77.slot78"
+        "from": "b84s74.out",
+        "to": "b84.slot75"
       },
       {
-        "from": "b77s78.out",
-        "to": "b77.slot79"
+        "from": "b84s75.out",
+        "to": "b84.slot76"
       },
       {
-        "from": "b77s79.out",
-        "to": "b77.slot80"
+        "from": "b84s76.out",
+        "to": "b84.slot77"
       },
       {
-        "from": "b77s80.out",
-        "to": "b77.slot81"
+        "from": "b84s77.out",
+        "to": "b84.slot78"
       },
       {
-        "from": "b77s81.out",
-        "to": "b77.slot82"
+        "from": "b84s78.out",
+        "to": "b84.slot79"
       },
       {
-        "from": "b77s82.out",
-        "to": "b77.slot83"
+        "from": "b84s79.out",
+        "to": "b84.slot80"
       },
       {
-        "from": "b77s83.out",
-        "to": "b77.slot84"
+        "from": "b84s80.out",
+        "to": "b84.slot81"
       },
       {
-        "from": "b77s84.out",
-        "to": "b77.slot85"
+        "from": "b84s81.out",
+        "to": "b84.slot82"
       },
       {
-        "from": "b77s85.out",
-        "to": "b77.slot86"
+        "from": "b84s82.out",
+        "to": "b84.slot83"
       },
       {
-        "from": "b77s86.out",
-        "to": "b77.slot87"
+        "from": "b84s83.out",
+        "to": "b84.slot84"
       },
       {
-        "from": "b77s87.out",
-        "to": "b77.slot88"
+        "from": "b84s84.out",
+        "to": "b84.slot85"
       },
       {
-        "from": "b77s88.out",
-        "to": "b77.slot89"
+        "from": "b84s85.out",
+        "to": "b84.slot86"
       },
       {
-        "from": "b77s89.out",
-        "to": "b77.slot90"
+        "from": "b84s86.out",
+        "to": "b84.slot87"
       },
       {
-        "from": "b77s90.out",
-        "to": "b77.slot91"
+        "from": "b84s87.out",
+        "to": "b84.slot88"
       },
       {
-        "from": "b77s91.out",
-        "to": "b77.slot92"
+        "from": "b84s88.out",
+        "to": "b84.slot89"
       },
       {
-        "from": "b77s92.out",
-        "to": "b77.slot93"
+        "from": "b84s89.out",
+        "to": "b84.slot90"
       },
       {
-        "from": "b77s93.out",
-        "to": "b77.slot94"
+        "from": "b84s90.out",
+        "to": "b84.slot91"
       },
       {
-        "from": "b77s94.out",
-        "to": "b77.slot95"
+        "from": "b84s91.out",
+        "to": "b84.slot92"
       },
       {
-        "from": "b77s95.out",
-        "to": "b77.slot96"
+        "from": "b84s92.out",
+        "to": "b84.slot93"
       },
       {
-        "from": "b77s96.out",
-        "to": "b77.slot97"
+        "from": "b84s93.out",
+        "to": "b84.slot94"
       },
       {
-        "from": "b77s97.out",
-        "to": "b77.slot98"
+        "from": "b84s94.out",
+        "to": "b84.slot95"
       },
       {
-        "from": "b77s98.out",
-        "to": "b77.slot99"
+        "from": "b84s95.out",
+        "to": "b84.slot96"
       },
       {
-        "from": "b77s99.out",
-        "to": "b77.slot100"
+        "from": "b84s96.out",
+        "to": "b84.slot97"
       },
       {
-        "from": "b77s100.out",
-        "to": "b77.slot101"
+        "from": "b84s97.out",
+        "to": "b84.slot98"
       },
       {
-        "from": "b77s101.out",
-        "to": "b77.slot102"
+        "from": "b84s98.out",
+        "to": "b84.slot99"
       },
       {
-        "from": "b77s102.out",
-        "to": "b77.slot103"
+        "from": "b84s99.out",
+        "to": "b84.slot100"
       },
       {
-        "from": "b77s103.out",
-        "to": "b77.slot104"
+        "from": "b84s100.out",
+        "to": "b84.slot101"
       },
       {
-        "from": "b77s104.out",
-        "to": "b77.slot105"
+        "from": "b84s101.out",
+        "to": "b84.slot102"
       },
       {
-        "from": "b77s105.out",
-        "to": "b77.slot106"
+        "from": "b84s102.out",
+        "to": "b84.slot103"
       },
       {
-        "from": "b77s106.out",
-        "to": "b77.slot107"
+        "from": "b84s103.out",
+        "to": "b84.slot104"
       },
       {
-        "from": "b77s107.out",
-        "to": "b77.slot108"
+        "from": "b84s104.out",
+        "to": "b84.slot105"
       },
       {
-        "from": "b77s108.out",
-        "to": "b77.slot109"
+        "from": "b84s105.out",
+        "to": "b84.slot106"
       },
       {
-        "from": "b77s109.out",
-        "to": "b77.slot110"
+        "from": "b84s106.out",
+        "to": "b84.slot107"
       },
       {
-        "from": "b77s110.out",
-        "to": "b77.slot111"
+        "from": "b84s107.out",
+        "to": "b84.slot108"
       },
       {
-        "from": "b77s111.out",
-        "to": "b77.slot112"
+        "from": "b84s108.out",
+        "to": "b84.slot109"
       },
       {
-        "from": "b77s112.out",
-        "to": "b77.slot113"
+        "from": "b84s109.out",
+        "to": "b84.slot110"
       },
       {
-        "from": "b77s113.out",
-        "to": "b77.slot114"
+        "from": "b84s110.out",
+        "to": "b84.slot111"
       },
       {
-        "from": "b77s114.out",
-        "to": "b77.slot115"
+        "from": "b84s111.out",
+        "to": "b84.slot112"
       },
       {
-        "from": "b77s115.out",
-        "to": "b77.slot116"
+        "from": "b84s112.out",
+        "to": "b84.slot113"
       },
       {
-        "from": "b77s116.out",
-        "to": "b77.slot117"
+        "from": "b84s113.out",
+        "to": "b84.slot114"
       },
       {
-        "from": "b77s117.out",
-        "to": "b77.slot118"
+        "from": "b84s114.out",
+        "to": "b84.slot115"
       },
       {
-        "from": "b77s118.out",
-        "to": "b77.slot119"
+        "from": "b84s115.out",
+        "to": "b84.slot116"
       },
       {
-        "from": "b77s119.out",
-        "to": "b77.slot120"
+        "from": "b84s116.out",
+        "to": "b84.slot117"
       },
       {
-        "from": "b77s120.out",
-        "to": "b77.slot121"
+        "from": "b84s117.out",
+        "to": "b84.slot118"
       },
       {
-        "from": "b77s121.out",
-        "to": "b77.slot122"
+        "from": "b84s118.out",
+        "to": "b84.slot119"
       },
       {
-        "from": "b77s122.out",
-        "to": "b77.slot123"
+        "from": "b84s119.out",
+        "to": "b84.slot120"
       },
       {
-        "from": "b77s123.out",
-        "to": "b77.slot124"
+        "from": "b84s120.out",
+        "to": "b84.slot121"
       },
       {
-        "from": "b77s124.out",
-        "to": "b77.slot125"
+        "from": "b84s121.out",
+        "to": "b84.slot122"
       },
       {
-        "from": "b77s125.out",
-        "to": "b77.slot126"
+        "from": "b84s122.out",
+        "to": "b84.slot123"
       },
       {
-        "from": "b77s126.out",
-        "to": "b77.slot127"
+        "from": "b84s123.out",
+        "to": "b84.slot124"
       },
       {
-        "from": "b77s127.out",
-        "to": "b77.slot128"
+        "from": "b84s124.out",
+        "to": "b84.slot125"
       },
       {
-        "from": "b77s128.out",
-        "to": "b77.slot129"
+        "from": "b84s125.out",
+        "to": "b84.slot126"
       },
       {
-        "from": "b77s129.out",
-        "to": "b77.slot130"
+        "from": "b84s126.out",
+        "to": "b84.slot127"
       },
       {
-        "from": "b77s130.out",
-        "to": "b77.slot131"
+        "from": "b84s127.out",
+        "to": "b84.slot128"
       },
       {
-        "from": "b77s131.out",
-        "to": "b77.slot132"
+        "from": "b84s128.out",
+        "to": "b84.slot129"
       },
       {
-        "from": "b77s132.out",
-        "to": "b77.slot133"
+        "from": "b84s129.out",
+        "to": "b84.slot130"
       },
       {
-        "from": "b77s133.out",
-        "to": "b77.slot134"
+        "from": "b84s130.out",
+        "to": "b84.slot131"
       },
       {
-        "from": "b77s134.out",
-        "to": "b77.slot135"
+        "from": "b84s131.out",
+        "to": "b84.slot132"
       },
       {
-        "from": "b77s135.out",
-        "to": "b77.slot136"
+        "from": "b84s132.out",
+        "to": "b84.slot133"
       },
       {
-        "from": "b77s136.out",
-        "to": "b77.slot137"
+        "from": "b84s133.out",
+        "to": "b84.slot134"
       },
       {
-        "from": "b77s137.out",
-        "to": "b77.slot138"
+        "from": "b84s134.out",
+        "to": "b84.slot135"
       },
       {
-        "from": "b77s138.out",
-        "to": "b77.slot139"
+        "from": "b84s135.out",
+        "to": "b84.slot136"
       },
       {
-        "from": "b77s139.out",
-        "to": "b77.slot140"
+        "from": "b84s136.out",
+        "to": "b84.slot137"
       },
       {
-        "from": "b77s140.out",
-        "to": "b77.slot141"
+        "from": "b84s137.out",
+        "to": "b84.slot138"
       },
       {
-        "from": "b77s141.out",
-        "to": "b77.slot142"
+        "from": "b84s138.out",
+        "to": "b84.slot139"
       },
       {
-        "from": "b77s142.out",
-        "to": "b77.slot143"
+        "from": "b84s139.out",
+        "to": "b84.slot140"
       },
       {
-        "from": "b77s143.out",
-        "to": "b77.slot144"
+        "from": "b84s140.out",
+        "to": "b84.slot141"
       },
       {
-        "from": "b77s144.out",
-        "to": "b77.slot145"
+        "from": "b84s141.out",
+        "to": "b84.slot142"
       },
       {
-        "from": "b77s145.out",
-        "to": "b77.slot146"
+        "from": "b84s142.out",
+        "to": "b84.slot143"
       },
       {
-        "from": "b77s146.out",
-        "to": "b77.slot147"
+        "from": "b84s143.out",
+        "to": "b84.slot144"
       },
       {
-        "from": "b77s147.out",
-        "to": "b77.slot148"
+        "from": "b84s144.out",
+        "to": "b84.slot145"
       },
       {
-        "from": "b77s148.out",
-        "to": "b77.slot149"
+        "from": "b84s145.out",
+        "to": "b84.slot146"
       },
       {
-        "from": "b77s149.out",
-        "to": "b77.slot150"
+        "from": "b84s146.out",
+        "to": "b84.slot147"
       },
       {
-        "from": "b77s150.out",
-        "to": "b77.slot151"
+        "from": "b84s147.out",
+        "to": "b84.slot148"
       },
       {
-        "from": "b77s151.out",
-        "to": "b77.slot152"
+        "from": "b84s148.out",
+        "to": "b84.slot149"
       },
       {
-        "from": "b77s152.out",
-        "to": "b77.slot153"
+        "from": "b84s149.out",
+        "to": "b84.slot150"
       },
       {
-        "from": "b77s153.out",
-        "to": "b77.slot154"
+        "from": "b84s150.out",
+        "to": "b84.slot151"
       },
       {
-        "from": "b77s154.out",
-        "to": "b77.slot155"
+        "from": "b84s151.out",
+        "to": "b84.slot152"
       },
       {
-        "from": "b77s155.out",
-        "to": "b77.slot156"
+        "from": "b84s152.out",
+        "to": "b84.slot153"
       },
       {
-        "from": "b77s156.out",
-        "to": "b77.slot157"
+        "from": "b84s153.out",
+        "to": "b84.slot154"
       },
       {
-        "from": "b77s157.out",
-        "to": "b77.slot158"
+        "from": "b84s154.out",
+        "to": "b84.slot155"
       },
       {
-        "from": "b77s158.out",
-        "to": "b77.slot159"
+        "from": "b84s155.out",
+        "to": "b84.slot156"
       },
       {
-        "from": "b77s159.out",
-        "to": "b77.slot160"
+        "from": "b84s156.out",
+        "to": "b84.slot157"
       },
       {
-        "from": "b77s160.out",
-        "to": "b77.slot161"
+        "from": "b84s157.out",
+        "to": "b84.slot158"
       },
       {
-        "from": "b77s161.out",
-        "to": "b77.slot162"
+        "from": "b84s158.out",
+        "to": "b84.slot159"
       },
       {
-        "from": "b77s162.out",
-        "to": "b77.slot163"
+        "from": "b84s159.out",
+        "to": "b84.slot160"
       },
       {
-        "from": "b77s163.out",
-        "to": "b77.slot164"
+        "from": "b84s160.out",
+        "to": "b84.slot161"
       },
       {
-        "from": "b77s164.out",
-        "to": "b77.slot165"
+        "from": "b84s161.out",
+        "to": "b84.slot162"
       },
       {
-        "from": "b77s165.out",
-        "to": "b77.slot166"
+        "from": "b84s162.out",
+        "to": "b84.slot163"
       },
       {
-        "from": "b77s166.out",
-        "to": "b77.slot167"
+        "from": "b84s163.out",
+        "to": "b84.slot164"
       },
       {
-        "from": "b77s167.out",
-        "to": "b77.slot168"
+        "from": "b84s164.out",
+        "to": "b84.slot165"
       },
       {
-        "from": "b77s168.out",
-        "to": "b77.slot169"
+        "from": "b84s165.out",
+        "to": "b84.slot166"
       },
       {
-        "from": "b77s169.out",
-        "to": "b77.slot170"
+        "from": "b84s166.out",
+        "to": "b84.slot167"
       },
       {
-        "from": "b77s170.out",
-        "to": "b77.slot171"
+        "from": "b84s167.out",
+        "to": "b84.slot168"
       },
       {
-        "from": "b77s171.out",
-        "to": "b77.slot172"
+        "from": "b84s168.out",
+        "to": "b84.slot169"
       },
       {
-        "from": "b77s172.out",
-        "to": "b77.slot173"
+        "from": "b84s169.out",
+        "to": "b84.slot170"
       },
       {
-        "from": "b77s173.out",
-        "to": "b77.slot174"
+        "from": "b84s170.out",
+        "to": "b84.slot171"
       },
       {
-        "from": "b77s174.out",
-        "to": "b77.slot175"
+        "from": "b84s171.out",
+        "to": "b84.slot172"
       },
       {
-        "from": "b77s175.out",
-        "to": "b77.slot176"
+        "from": "b84s172.out",
+        "to": "b84.slot173"
       },
       {
-        "from": "b77s176.out",
-        "to": "b77.slot177"
+        "from": "b84s173.out",
+        "to": "b84.slot174"
       },
       {
-        "from": "b77s177.out",
-        "to": "b77.slot178"
+        "from": "b84s174.out",
+        "to": "b84.slot175"
       },
       {
-        "from": "b77s178.out",
-        "to": "b77.slot179"
+        "from": "b84s175.out",
+        "to": "b84.slot176"
       },
       {
-        "from": "b77s179.out",
-        "to": "b77.slot180"
+        "from": "b84s176.out",
+        "to": "b84.slot177"
       },
       {
-        "from": "b77s180.out",
-        "to": "b77.slot181"
+        "from": "b84s177.out",
+        "to": "b84.slot178"
       },
       {
-        "from": "b77s181.out",
-        "to": "b77.slot182"
+        "from": "b84s178.out",
+        "to": "b84.slot179"
       },
       {
-        "from": "b77s182.out",
-        "to": "b77.slot183"
+        "from": "b84s179.out",
+        "to": "b84.slot180"
       },
       {
-        "from": "b77s183.out",
-        "to": "b77.slot184"
+        "from": "b84s180.out",
+        "to": "b84.slot181"
       },
       {
-        "from": "b77s184.out",
-        "to": "b77.slot185"
+        "from": "b84s181.out",
+        "to": "b84.slot182"
       },
       {
-        "from": "b77s185.out",
-        "to": "b77.slot186"
+        "from": "b84s182.out",
+        "to": "b84.slot183"
       },
       {
-        "from": "b77s186.out",
-        "to": "b77.slot187"
+        "from": "b84s183.out",
+        "to": "b84.slot184"
       },
       {
-        "from": "b77s187.out",
-        "to": "b77.slot188"
+        "from": "b84s184.out",
+        "to": "b84.slot185"
       },
       {
-        "from": "b77s188.out",
-        "to": "b77.slot189"
+        "from": "b84s185.out",
+        "to": "b84.slot186"
       },
       {
-        "from": "b77s189.out",
-        "to": "b77.slot190"
+        "from": "b84s186.out",
+        "to": "b84.slot187"
       },
       {
-        "from": "b77s190.out",
-        "to": "b77.slot191"
+        "from": "b84s187.out",
+        "to": "b84.slot188"
       },
       {
-        "from": "b77s191.out",
-        "to": "b77.slot192"
+        "from": "b84s188.out",
+        "to": "b84.slot189"
       },
       {
-        "from": "b77s192.out",
-        "to": "b77.slot193"
+        "from": "b84s189.out",
+        "to": "b84.slot190"
       },
       {
-        "from": "b77s193.out",
-        "to": "b77.slot194"
+        "from": "b84s190.out",
+        "to": "b84.slot191"
       },
       {
-        "from": "b77s194.out",
-        "to": "b77.slot195"
+        "from": "b84s191.out",
+        "to": "b84.slot192"
       },
       {
-        "from": "b77s195.out",
-        "to": "b77.slot196"
+        "from": "b84s192.out",
+        "to": "b84.slot193"
       },
       {
-        "from": "b77s196.out",
-        "to": "b77.slot197"
+        "from": "b84s193.out",
+        "to": "b84.slot194"
       },
       {
-        "from": "b77s197.out",
-        "to": "b77.slot198"
+        "from": "b84s194.out",
+        "to": "b84.slot195"
       },
       {
-        "from": "b77s198.out",
-        "to": "b77.slot199"
+        "from": "b84s195.out",
+        "to": "b84.slot196"
       },
       {
-        "from": "b77s199.out",
-        "to": "b77.slot200"
+        "from": "b84s196.out",
+        "to": "b84.slot197"
       },
       {
-        "from": "b77s200.out",
-        "to": "b77.slot201"
+        "from": "b84s197.out",
+        "to": "b84.slot198"
       },
       {
-        "from": "b77s201.out",
-        "to": "b77.slot202"
+        "from": "b84s198.out",
+        "to": "b84.slot199"
       },
       {
-        "from": "b77s202.out",
-        "to": "b77.slot203"
+        "from": "b84s199.out",
+        "to": "b84.slot200"
       },
       {
-        "from": "b77s203.out",
-        "to": "b77.slot204"
+        "from": "b84s200.out",
+        "to": "b84.slot201"
       },
       {
-        "from": "b77s204.out",
-        "to": "b77.slot205"
+        "from": "b84s201.out",
+        "to": "b84.slot202"
       },
       {
-        "from": "b77s205.out",
-        "to": "b77.slot206"
+        "from": "b84s202.out",
+        "to": "b84.slot203"
       },
       {
-        "from": "b77s206.out",
-        "to": "b77.slot207"
+        "from": "b84s203.out",
+        "to": "b84.slot204"
       },
       {
-        "from": "b77s207.out",
-        "to": "b77.slot208"
+        "from": "b84s204.out",
+        "to": "b84.slot205"
       },
       {
-        "from": "b77s208.out",
-        "to": "b77.slot209"
+        "from": "b84s205.out",
+        "to": "b84.slot206"
       },
       {
-        "from": "b77s209.out",
-        "to": "b77.slot210"
+        "from": "b84s206.out",
+        "to": "b84.slot207"
       },
       {
-        "from": "b77s210.out",
-        "to": "b77.slot211"
+        "from": "b84s207.out",
+        "to": "b84.slot208"
       },
       {
-        "from": "b77s211.out",
-        "to": "b77.slot212"
+        "from": "b84s208.out",
+        "to": "b84.slot209"
       },
       {
-        "from": "b77s212.out",
-        "to": "b77.slot213"
+        "from": "b84s209.out",
+        "to": "b84.slot210"
       },
       {
-        "from": "b77s213.out",
-        "to": "b77.slot214"
+        "from": "b84s210.out",
+        "to": "b84.slot211"
       },
       {
-        "from": "b77s214.out",
-        "to": "b77.slot215"
+        "from": "b84s211.out",
+        "to": "b84.slot212"
       },
       {
-        "from": "b77s215.out",
-        "to": "b77.slot216"
+        "from": "b84s212.out",
+        "to": "b84.slot213"
       },
       {
-        "from": "b77s216.out",
-        "to": "b77.slot217"
+        "from": "b84s213.out",
+        "to": "b84.slot214"
       },
       {
-        "from": "b77s217.out",
-        "to": "b77.slot218"
+        "from": "b84s214.out",
+        "to": "b84.slot215"
       },
       {
-        "from": "b77s218.out",
-        "to": "b77.slot219"
+        "from": "b84s215.out",
+        "to": "b84.slot216"
       },
       {
-        "from": "b77s219.out",
-        "to": "b77.slot220"
+        "from": "b84s216.out",
+        "to": "b84.slot217"
       },
       {
-        "from": "b77s220.out",
-        "to": "b77.slot221"
+        "from": "b84s217.out",
+        "to": "b84.slot218"
       },
       {
-        "from": "b77s221.out",
-        "to": "b77.slot222"
+        "from": "b84s218.out",
+        "to": "b84.slot219"
       },
       {
-        "from": "b77s222.out",
-        "to": "b77.slot223"
+        "from": "b84s219.out",
+        "to": "b84.slot220"
       },
       {
-        "from": "b77s223.out",
-        "to": "b77.slot224"
+        "from": "b84s220.out",
+        "to": "b84.slot221"
       },
       {
-        "from": "b77s224.out",
-        "to": "b77.slot225"
+        "from": "b84s221.out",
+        "to": "b84.slot222"
       },
       {
-        "from": "b77s225.out",
-        "to": "b77.slot226"
+        "from": "b84s222.out",
+        "to": "b84.slot223"
       },
       {
-        "from": "b77s226.out",
-        "to": "b77.slot227"
+        "from": "b84s223.out",
+        "to": "b84.slot224"
       },
       {
-        "from": "b77s227.out",
-        "to": "b77.slot228"
+        "from": "b84s224.out",
+        "to": "b84.slot225"
       },
       {
-        "from": "b77s228.out",
-        "to": "b77.slot229"
+        "from": "b84s225.out",
+        "to": "b84.slot226"
       },
       {
-        "from": "b77s229.out",
-        "to": "b77.slot230"
+        "from": "b84s226.out",
+        "to": "b84.slot227"
       },
       {
-        "from": "b77s230.out",
-        "to": "b77.slot231"
+        "from": "b84s227.out",
+        "to": "b84.slot228"
       },
       {
-        "from": "b77s231.out",
-        "to": "b77.slot232"
+        "from": "b84s228.out",
+        "to": "b84.slot229"
       },
       {
-        "from": "b77s232.out",
-        "to": "b77.slot233"
+        "from": "b84s229.out",
+        "to": "b84.slot230"
       },
       {
-        "from": "b77s233.out",
-        "to": "b77.slot234"
+        "from": "b84s230.out",
+        "to": "b84.slot231"
       },
       {
-        "from": "b77s234.out",
-        "to": "b77.slot235"
+        "from": "b84s231.out",
+        "to": "b84.slot232"
       },
       {
-        "from": "b77s235.out",
-        "to": "b77.slot236"
+        "from": "b84s232.out",
+        "to": "b84.slot233"
       },
       {
-        "from": "b77s236.out",
-        "to": "b77.slot237"
+        "from": "b84s233.out",
+        "to": "b84.slot234"
       },
       {
-        "from": "b77s237.out",
-        "to": "b77.slot238"
+        "from": "b84s234.out",
+        "to": "b84.slot235"
       },
       {
-        "from": "b77s238.out",
-        "to": "b77.slot239"
+        "from": "b84s235.out",
+        "to": "b84.slot236"
       },
       {
-        "from": "b77s239.out",
-        "to": "b77.slot240"
+        "from": "b84s236.out",
+        "to": "b84.slot237"
       },
       {
-        "from": "b77s240.out",
-        "to": "b77.slot241"
+        "from": "b84s237.out",
+        "to": "b84.slot238"
       },
       {
-        "from": "b77s241.out",
-        "to": "b77.slot242"
+        "from": "b84s238.out",
+        "to": "b84.slot239"
       },
       {
-        "from": "b77s242.out",
-        "to": "b77.slot243"
+        "from": "b84s239.out",
+        "to": "b84.slot240"
       },
       {
-        "from": "b77s243.out",
-        "to": "b77.slot244"
+        "from": "b84s240.out",
+        "to": "b84.slot241"
       },
       {
-        "from": "b77s244.out",
-        "to": "b77.slot245"
+        "from": "b84s241.out",
+        "to": "b84.slot242"
       },
       {
-        "from": "b77s245.out",
-        "to": "b77.slot246"
+        "from": "b84s242.out",
+        "to": "b84.slot243"
       },
       {
-        "from": "b77s246.out",
-        "to": "b77.slot247"
+        "from": "b84s243.out",
+        "to": "b84.slot244"
       },
       {
-        "from": "b77s247.out",
-        "to": "b77.slot248"
+        "from": "b84s244.out",
+        "to": "b84.slot245"
       },
       {
-        "from": "b77s248.out",
-        "to": "b77.slot249"
+        "from": "b84s245.out",
+        "to": "b84.slot246"
       },
       {
-        "from": "b77s249.out",
-        "to": "b77.slot250"
+        "from": "b84s246.out",
+        "to": "b84.slot247"
       },
       {
-        "from": "b77s250.out",
-        "to": "b77.slot251"
+        "from": "b84s247.out",
+        "to": "b84.slot248"
       },
       {
-        "from": "b77s251.out",
-        "to": "b77.slot252"
+        "from": "b84s248.out",
+        "to": "b84.slot249"
       },
       {
-        "from": "b77s252.out",
-        "to": "b77.slot253"
+        "from": "b84s249.out",
+        "to": "b84.slot250"
       },
       {
-        "from": "b77s253.out",
-        "to": "b77.slot254"
+        "from": "b84s250.out",
+        "to": "b84.slot251"
       },
       {
-        "from": "b77s254.out",
-        "to": "b77.slot255"
+        "from": "b84s251.out",
+        "to": "b84.slot252"
       },
       {
-        "from": "b77s255.out",
-        "to": "b77.slot256"
+        "from": "b84s252.out",
+        "to": "b84.slot253"
       },
       {
-        "from": "b77.out",
-        "to": "b77f.in"
+        "from": "b84s253.out",
+        "to": "b84.slot254"
+      },
+      {
+        "from": "b84s254.out",
+        "to": "b84.slot255"
+      },
+      {
+        "from": "b84s255.out",
+        "to": "b84.slot256"
+      },
+      {
+        "from": "b84.out",
+        "to": "b84f.in"
       }
     ]
   },
@@ -5130,7 +5210,7 @@
       "expect": {
         "outcome": "value",
         "out": {
-          "text": "{\"big\":123456789012345678901234567890,\"past64\":-18446744073709551617,\"dec\":0.10000000000000000000000000000001,\"huge\":1E+400,\"negzero\":-0,\"small\":1.5e-7}"
+          "text": "{\"big\":123456789012345678901234567890,\"past64\":-18446744073709551617,\"dec\":0.10000000000000000000000000000001,\"huge\":1E+308,\"negzero\":-0,\"small\":1.5e-7}"
         }
       }
     },
@@ -5947,7 +6027,7 @@
       }
     },
     {
-      "name": "a float slot that is infinite is refused",
+      "name": "a typed number past binary64's range is refused",
       "request": {
         "node": "b69"
       },
@@ -5956,6 +6036,104 @@
         "error": "parse.record.build.errors.treeNonFinite",
         "errorNode": "b69",
         "errorValues": {
+          "row": "$.n"
+        }
+      }
+    },
+    {
+      "name": "a typed negative number past the range is refused",
+      "request": {
+        "node": "b70"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.build.errors.treeNonFinite",
+        "errorNode": "b70",
+        "errorValues": {
+          "row": "$[1]"
+        }
+      }
+    },
+    {
+      "name": "a typed 400-digit integer is refused",
+      "request": {
+        "node": "b71"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.build.errors.treeNonFinite",
+        "errorNode": "b71",
+        "errorValues": {
+          "row": "$.n"
+        }
+      }
+    },
+    {
+      "name": "a typed number under the range stays as written (a zero)",
+      "request": {
+        "node": "b72f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"n\":1e-999}"
+        }
+      }
+    },
+    {
+      "name": "a typed name twice is refused even when one would be left out",
+      "request": {
+        "node": "b73"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.build.errors.treeNameTwice",
+        "errorNode": "b73",
+        "errorValues": {
+          "row": "$.a",
+          "name": "a",
+          "rows": "$.a, $.a"
+        }
+      }
+    },
+    {
+      "name": "a typed name twice is refused before the rows after it are read",
+      "request": {
+        "node": "b74"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.build.errors.treeNameTwice",
+        "errorNode": "b74",
+        "errorValues": {
+          "row": "$.k",
+          "name": "k",
+          "rows": "$.k, $.k"
+        }
+      }
+    },
+    {
+      "name": "$${ is read leftmost first: $${a}, $$${a}, $$$${a}",
+      "request": {
+        "node": "b75f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"t\":\"${a} $${a} $$${a}\"}"
+        }
+      }
+    },
+    {
+      "name": "a float slot that is infinite is refused",
+      "request": {
+        "node": "b76"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.build.errors.treeNonFinite",
+        "errorNode": "b76",
+        "errorValues": {
           "row": "$.f"
         }
       }
@@ -5963,12 +6141,12 @@
     {
       "name": "a newer rows version is refused",
       "request": {
-        "node": "b70"
+        "node": "b77"
       },
       "expect": {
         "outcome": "error",
         "error": "parse.record.build.errors.treeVersion",
-        "errorNode": "b70",
+        "errorNode": "b77",
         "errorValues": {
           "version": "2"
         }
@@ -5977,29 +6155,29 @@
     {
       "name": "rows that aren't JSON are refused",
       "request": {
-        "node": "b71"
+        "node": "b78"
       },
       "expect": {
         "outcome": "error",
         "error": "parse.record.build.errors.treeTemplate",
-        "errorNode": "b71"
+        "errorNode": "b78"
       }
     },
     {
       "name": "a slot index past 255 is refused",
       "request": {
-        "node": "b72"
+        "node": "b79"
       },
       "expect": {
         "outcome": "error",
         "error": "parse.record.build.errors.treeTemplate",
-        "errorNode": "b72"
+        "errorNode": "b79"
       }
     },
     {
       "name": "rows 64 deep",
       "request": {
-        "node": "b73f"
+        "node": "b80f"
       },
       "expect": {
         "outcome": "value",
@@ -6011,12 +6189,12 @@
     {
       "name": "rows 65 deep are refused",
       "request": {
-        "node": "b74"
+        "node": "b81"
       },
       "expect": {
         "outcome": "error",
         "error": "parse.record.build.errors.treeDepth",
-        "errorNode": "b74",
+        "errorNode": "b81",
         "errorValues": {
           "row": "$.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.leaf",
           "limit": "64"
@@ -6026,7 +6204,7 @@
     {
       "name": "256 rows",
       "request": {
-        "node": "b75f"
+        "node": "b82f"
       },
       "expect": {
         "outcome": "value",
@@ -6038,12 +6216,12 @@
     {
       "name": "257 rows are refused",
       "request": {
-        "node": "b76"
+        "node": "b83"
       },
       "expect": {
         "outcome": "error",
         "error": "parse.record.build.errors.treeRows",
-        "errorNode": "b76",
+        "errorNode": "b83",
         "errorValues": {
           "limit": "256"
         }
@@ -6052,7 +6230,7 @@
     {
       "name": "256 slots, every index",
       "request": {
-        "node": "b77f"
+        "node": "b84f"
       },
       "expect": {
         "outcome": "value",

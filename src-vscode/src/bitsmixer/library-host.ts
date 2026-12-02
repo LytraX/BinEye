@@ -189,6 +189,11 @@ export interface FileLockOptions {
   refreshMs?: number;
   waitMs?: number;
   takeoverStaleMs?: number;
+  /**
+   * The holder's heartbeat: `fn` called every `ms` until the returned stop is called
+   * (`setInterval` by default). A test drives it on its own clock
+   */
+  every?: (ms: number, fn: () => void) => () => void;
 }
 
 const sameFile = (a: LockStat, b: LockStat) => a.ino === b.ino && a.mtimeNs === b.mtimeNs;
@@ -234,6 +239,12 @@ export function fileLock(root: string, opts: FileLockOptions = {}): LibraryLock 
   const refreshMs = opts.refreshMs ?? LOCK_REFRESH_MS;
   const waitMs = opts.waitMs ?? LOCK_WAIT_MS;
   const takeoverStaleMs = opts.takeoverStaleMs ?? LOCK_TAKEOVER_STALE_MS;
+  const every =
+    opts.every ??
+    ((ms: number, fn: () => void) => {
+      const timer = setInterval(fn, ms);
+      return () => clearInterval(timer);
+    });
   const file = path.join(root, '.lock');
   const takeoverFile = `${file}.takeover`;
   const isStale = (st: LockStat, ms: number) => now() - Number(st.mtimeNs / 1_000_000n) >= ms;
@@ -290,18 +301,18 @@ export function fileLock(root: string, opts: FileLockOptions = {}): LibraryLock 
     }
     const stillHeld = async () => (await lfs.read(file)) === token;
     let beating: Promise<void> = Promise.resolve();
-    const beat = setInterval(() => {
+    const stopBeating = every(refreshMs, () => {
       beating = (async () => {
         if (await stillHeld()) await lfs.touch(file);
       })().catch(() => undefined);
-    }, refreshMs);
+    });
     try {
       return await fn(stillHeld);
     } catch (e) {
       if (e instanceof LibraryLockLost) throw new BmHostError('busy', e.message);
       throw e;
     } finally {
-      clearInterval(beat);
+      stopBeating();
       await beating;
       // A release that can't have the takeover file in time leaves its lock to go stale
       await insideTakeover(token, now() + 2 * takeoverStaleMs, async () => {

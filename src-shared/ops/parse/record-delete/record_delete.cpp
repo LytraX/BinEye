@@ -5,7 +5,9 @@
 // - A name twice: every member of a name the path finds goes, so a shadowed member never comes
 //   back to light (spec 9.1).
 // - A path that finds nothing isn't an error: the tree comes out as it was (as JSON), Count 0.
-//   Empty path: the record passes through as it is. The root can't be removed (deleteRoot).
+//   An empty path is refused (pathEmpty); the root, `$`, can't be removed (deleteRoot).
+// - YAML's aliases: the record is expanded first (record::Expansion), so each position is its own
+//   value: deleting an alias leaves its anchor, deleting an anchor leaves its aliases' copies.
 // - A run in steps: the path's evaluation, the edit (a scan up the items, then the walk down to
 //   the changes, the rest shared or copied), then the items over the new text.
 #include "bm_ops_gen.h"
@@ -55,11 +57,6 @@ public:
         ctx.checkCancel();
         try {
             if (phase_ == Phase::Start) start(ctx);
-            if (phase_ == Phase::Through) {
-                ctx.out(spec::outputs::out).appendShared(ctx.input(spec::inputs::in).rope());
-                writeCount(ctx.out(spec::outputs::count), 0);
-                return true;
-            }
             uint64_t steps =
                 bytes == UINT64_MAX ? UINT64_MAX : std::max<uint64_t>(bytes / kBytesPerStep, 256);
             while (steps) {
@@ -67,6 +64,14 @@ public:
                 uint64_t take = std::min<uint64_t>(steps, 1u << 16);
                 steps -= take;
                 switch (phase_) {
+                case Phase::Expand:
+                    if (expansion_->step(take * kBytesPerStep)) {
+                        expanded_ = expansion_->record();
+                        expansion_.reset();
+                        reader_ = std::make_unique<record::Reader>(expanded_);
+                        beginFind();
+                    }
+                    break;
                 case Phase::Find:
                     if (find_->step(take)) found();
                     break;
@@ -105,22 +110,29 @@ public:
     }
 
 private:
-    enum class Phase { Start, Through, Find, Edit, Index };
+    enum class Phase { Start, Expand, Find, Edit, Index };
 
     void start(OpContext& ctx) {
         auto p = spec::readParams(ctx.params);
         reader_ = std::make_unique<record::Reader>(ctx.input(spec::inputs::in).rope());
         if (!reader_->valid()) throw InputError(spec::errors::notRecord);
         if (record::markupFormat(reader_->format())) throw InputError(spec::errors::treeXmlRecord);
-        if (p.path.empty()) {
-            phase_ = Phase::Through;
-            return;
-        }
+        // The path's own errors first (an empty one included: `$` is the root)
+        query_ = record::checkPath(p.path);
         limits_.check = cancelCheck;
         limits_.checkArg = &ctx;
-        find_ = std::make_unique<jsonpath::Evaluation>(record::checkPath(p.path), *reader_, false,
-                                                       limits_);
         text_ = std::make_unique<record::TextRecord>(ctx.store(), ctx.limits.outputBudget);
+        if (record::hasAliases(*reader_)) {
+            expansion_ =
+                std::make_unique<record::Expansion>(ctx.store(), *reader_, ctx.limits.outputBudget);
+            phase_ = Phase::Expand;
+            return;
+        }
+        beginFind();
+    }
+
+    void beginFind() {
+        find_ = std::make_unique<jsonpath::Evaluation>(query_, *reader_, false, limits_);
         phase_ = Phase::Find;
     }
 
@@ -136,7 +148,12 @@ private:
     }
 
     Phase phase_ = Phase::Start;
+    // A record with aliases, expanded: what the reader reads then (declared first, so it
+    // outlives the reader and the runs that read it)
+    Rope expanded_;
+    std::unique_ptr<record::Expansion> expansion_;
     std::unique_ptr<record::Reader> reader_;
+    std::shared_ptr<const jsonpath::Query> query_;
     jsonpath::EvalLimits limits_;
     std::unique_ptr<jsonpath::Evaluation> find_;
     std::unique_ptr<record::EditRun> edit_;

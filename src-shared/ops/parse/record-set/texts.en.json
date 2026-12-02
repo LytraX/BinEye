@@ -1,6 +1,6 @@
 {
   "title": "Set at path",
-  "description": "Sets the value at a path in a tree: every value the JSONPath finds is replaced by the wired value (a text, a number, a bool, bytes, a tree or a list). With Create missing, a path that ends in a name an object hasn't gets that member, at the object's end. Any tree in (JSON, YAML, TOML); a JSON tree out, so YAML's and TOML's comments and styles aren't kept. A name twice: the path names the last one, as JSONPath does.",
+  "description": "Sets the value at a path in a tree: every value the JSONPath finds is replaced ($: the whole tree) by the wired value (a text, a number, a bool, bytes, a tree or a list). With Create missing, a path that ends in a name an object hasn't gets that member, at the object's end. Any tree in (JSON, YAML, TOML); a JSON tree out, so YAML's and TOML's comments and styles aren't kept. A name twice: the path names the last one, as JSONPath does.",
   "ports": {
     "in": {
       "label": "Tree",
@@ -22,7 +22,7 @@
   "params": {
     "path": {
       "label": "Path",
-      "tooltip": "A JSONPath (RFC 9535), such as $.users[0].name. Every value it finds is changed. Empty: nothing is changed"
+      "tooltip": "A JSONPath (RFC 9535), such as $.users[0].name; `$` is the whole tree. Every value it finds is changed"
     },
     "create": {
       "label": "Create missing",

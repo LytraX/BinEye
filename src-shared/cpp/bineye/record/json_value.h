@@ -40,7 +40,18 @@ struct JsonValueError {
     size_t offset = 0;
 };
 
-// Throws JsonValueError
+// Bounds checked as the text is read, so a forged text never allocates past them
+struct JsonValueLimits {
+    uint32_t maxDepth = 512;
+    // Every value read counts (a container, a member's value, an item, a scalar)
+    uint64_t maxValues = UINT64_MAX;
+    // Called as each object that is an array's item starts (the Tree node's rows): it may throw
+    void (*onArrayObject)(void* arg) = nullptr;
+    void* arg = nullptr;
+};
+
+// Throws JsonValueError (past maxValues: "more than N values"), or what onArrayObject throws
+JsonValue parseJsonValue(std::string_view text, const JsonValueLimits& limits);
 JsonValue parseJsonValue(std::string_view text, uint32_t maxDepth = 512);
 
 std::string canonicalJson(const JsonValue& v);

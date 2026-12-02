@@ -19,10 +19,10 @@
   },
   "errors": {
     "treeTemplate": "The tree's rows can't be read ({{reason}}): lay the tree out again",
+    "treeTemplateSize": "The tree's rows are more than {{limit}} of text: lay out fewer rows or shorter texts",
     "treeVersion": "The tree was laid out by a newer BitsMixer (rows version {{version}}); this one reads version 1",
     "treeRows": "The tree has more than {{limit}} rows",
     "treeDepth": "Row {{row}}: the rows nest more than {{limit}} deep",
-    "treeSlots": "The tree has more than {{limit}} wired slots",
     "treeNameTwice": "Row {{row}}: the name {{name}} is there twice in one object (rows {{rows}})",
     "treeNameType": "Row {{row}}: a name is text; its wire gives {{type}}",
     "treeSlotType": "Row {{row}}: the slot {{slot}} takes text, a number, a bool or bytes; its wire gives {{type}}",

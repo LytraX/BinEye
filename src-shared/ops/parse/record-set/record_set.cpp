@@ -7,7 +7,9 @@
 //   the bytes rule, a record's root, a list as an array. It's written once, and shared at every
 //   place the path finds.
 // - A name twice: the path names the last member of the name, as JSONPath's name selector does.
-// - Empty path: nothing is changed, the record passes through as it is; Count is 0.
+// - An empty path is refused (pathEmpty); `$` is the root, and Set there replaces the whole tree.
+// - YAML's aliases: the record is expanded first (record::Expansion), so each position is its own
+//   value: a path through an alias changes that alias only, one through its anchor the anchor only.
 // - A run in steps: the path's evaluation, the value, the edit (a scan up the items, then the
 //   walk down to the changes, the rest shared or copied), then the items over the new text.
 #include "bm_ops_gen.h"
@@ -59,11 +61,6 @@ public:
         ctx.checkCancel();
         try {
             if (phase_ == Phase::Start) start(ctx);
-            if (phase_ == Phase::Through) {
-                ctx.out(spec::outputs::out).appendShared(ctx.input(spec::inputs::in).rope());
-                writeCount(ctx.out(spec::outputs::count), 0);
-                return true;
-            }
             uint64_t steps =
                 bytes == UINT64_MAX ? UINT64_MAX : std::max<uint64_t>(bytes / kBytesPerStep, 256);
             while (steps) {
@@ -71,6 +68,14 @@ public:
                 uint64_t take = std::min<uint64_t>(steps, 1u << 16);
                 steps -= take;
                 switch (phase_) {
+                case Phase::Expand:
+                    if (expansion_->step(take * kBytesPerStep)) {
+                        expanded_ = expansion_->record();
+                        expansion_.reset();
+                        reader_ = std::make_unique<record::Reader>(expanded_);
+                        beginFind();
+                    }
+                    break;
                 case Phase::Find:
                     if (find_->step(take)) found();
                     break;
@@ -121,7 +126,7 @@ public:
     }
 
 private:
-    enum class Phase { Start, Through, Find, Parents, Check, Value, Edit, Index };
+    enum class Phase { Start, Expand, Find, Parents, Check, Value, Edit, Index };
 
     [[noreturn]] void refuse(const std::string& name,
                              const std::vector<std::pair<std::string, std::string>>& v) {
@@ -143,18 +148,25 @@ private:
         reader_ = std::make_unique<record::Reader>(ctx.input(spec::inputs::in).rope());
         if (!reader_->valid()) throw InputError(spec::errors::notRecord);
         if (record::markupFormat(reader_->format())) throw InputError(spec::errors::treeXmlRecord);
-        if (p_.path.empty()) {
-            phase_ = Phase::Through;
-            return;
-        }
+        // The path's own errors first (an empty one included: `$` is the root)
         query_ = record::checkPath(p_.path);
         limits_.check = cancelCheck;
         limits_.checkArg = &ctx;
-        find_ = std::make_unique<jsonpath::Evaluation>(query_, *reader_, false, limits_);
         text_ = std::make_unique<record::TextRecord>(ctx.store(), ctx.limits.outputBudget);
         store_ = &ctx.store();
         valueType_ = ctx.inputType(spec::inputs::value);
         valueRope_ = ctx.input(spec::inputs::value).rope();
+        if (record::hasAliases(*reader_)) {
+            expansion_ =
+                std::make_unique<record::Expansion>(ctx.store(), *reader_, ctx.limits.outputBudget);
+            phase_ = Phase::Expand;
+            return;
+        }
+        beginFind();
+    }
+
+    void beginFind() {
+        find_ = std::make_unique<jsonpath::Evaluation>(query_, *reader_, false, limits_);
         phase_ = Phase::Find;
     }
 
@@ -207,6 +219,10 @@ private:
 
     Phase phase_ = Phase::Start;
     spec::Params p_;
+    // A record with aliases, expanded: what the reader reads then (declared first, so it
+    // outlives the reader and the runs that read it)
+    Rope expanded_;
+    std::unique_ptr<record::Expansion> expansion_;
     std::unique_ptr<record::Reader> reader_;
     std::shared_ptr<const jsonpath::Query> query_, parentQuery_;
     jsonpath::EvalLimits limits_;

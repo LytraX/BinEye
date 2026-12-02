@@ -430,6 +430,56 @@ void perItemFile(Tally& t, const std::string& spillRoot, std::ofstream* report) 
 
 // A chain run per item whose item's key is hashed past the chain's time limit: the error names
 // the item, as a single op run per item does
+// A chain run per item whose value is dropped from the cache and asked for again: a new job for
+// the same key, whose status starts empty until its first slice, never the facts of the run that
+// made the value before
+void groupStatusStartsEmpty(Tally& t, const std::string& spillRoot) {
+    StoreConfig c;
+    c.memoryBudget = 8u << 20;
+    c.spill = false; // under pressure, the cache drops whole values
+    c.spillRoot = spillRoot;
+    json g = perItemGraph(64);
+    g["nodes"]["big"] = {
+        {"type", "input"},
+        {"value", {{"lazy", {{"pattern", "mix"}, {"seed", 3}, {"size", 24 << 20}}}}}};
+    g["nodes"]["rev"] = op("bytes.order.reverse");
+    g["wires"].push_back({{"from", "big.out"}, {"to", "rev.in"}});
+    Store store(c);
+    SlicedExecutor exec(1, 4096);
+    Evaluator ev(store, exec);
+    ev.load(readGraph(store, g));
+    auto run = [&](const char* node, const char* port) {
+        Request q;
+        q.node = node;
+        q.port = port;
+        TicketPtr tk = ev.request(q);
+        while (!tk->done() && exec.pump(1)) {
+        }
+        return tk->outcome();
+    };
+    const bool first = run("n", "o1") == Ticket::Outcome::Value;
+    const NodeStatus done = ev.status("n");
+    // A value too large for the store: the cache gives its values up for it
+    run("rev", "out");
+    Request q;
+    q.node = "n";
+    q.port = "o1";
+    TicketPtr again = ev.request(q); // no slice run yet
+    const NodeStatus before = ev.status("n");
+    const bool rerun = before.state != NodeState::Done;
+    while (!again->done() && exec.pump(1)) {
+    }
+    const NodeStatus after = ev.status("n");
+    t.check(first && done.lift.items == 64 && done.lift.done == 64,
+            "the first run per item's facts: 64 of 64");
+    t.check(rerun, "the value was dropped, so the same key runs again");
+    t.check(rerun && before.lift.done == 0 && before.lift.items == 0,
+            "a new run's status starts empty (" + std::to_string(before.lift.done) + " of " +
+                std::to_string(before.lift.items) + "), not the earlier run's facts");
+    t.check(again->outcome() == Ticket::Outcome::Value && after.lift.done == 64,
+            "the new run ends with its own facts");
+}
+
 void groupItemKeyDeadline(Tally& t, const std::string& spillRoot, std::ofstream* report) {
     constexpr size_t chunkSize = 16384;
     struct SlowSource : ChunkSource {
@@ -522,6 +572,7 @@ void runChainTests(Tally& t, const std::string& spillRoot, std::ofstream* report
     perItemFile(t, spillRoot, report);
     perItemTarget(t, spillRoot, report);
     groupItemKeyDeadline(t, spillRoot, report);
+    groupStatusStartsEmpty(t, spillRoot);
 }
 
 } // namespace bineye::bitsmixer::test

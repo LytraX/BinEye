@@ -57,7 +57,7 @@
       "s0": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.a",
           "create": false
@@ -81,7 +81,7 @@
       "s1": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b.d",
           "create": false
@@ -105,7 +105,7 @@
       "s2": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b.c[1]",
           "create": false
@@ -129,7 +129,7 @@
       "s3": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b.c[-1]",
           "create": false
@@ -153,7 +153,7 @@
       "s4": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.e[*].f",
           "create": false
@@ -177,7 +177,7 @@
       "s5": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$..f",
           "create": false
@@ -201,7 +201,7 @@
       "s6": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$",
           "create": false
@@ -231,7 +231,7 @@
       "s7": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b",
           "create": false
@@ -261,7 +261,7 @@
       "s8": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.a",
           "create": false
@@ -294,7 +294,7 @@
       "s9": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.a",
           "create": false
@@ -317,7 +317,7 @@
       "s10": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.nope",
           "create": false
@@ -341,7 +341,7 @@
       "s11": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b.new",
           "create": true
@@ -365,7 +365,7 @@
       "s12": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b.d",
           "create": true
@@ -389,7 +389,7 @@
       "s13": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.e[*].g",
           "create": true
@@ -413,7 +413,7 @@
       "s14": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.a.x",
           "create": true
@@ -437,7 +437,7 @@
       "s15": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.a",
           "create": false
@@ -461,7 +461,7 @@
       "s16": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.o.k.z",
           "create": false
@@ -485,7 +485,7 @@
       "s17": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.n",
           "create": false
@@ -509,7 +509,7 @@
       "s18": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$[*]",
           "create": false
@@ -533,7 +533,7 @@
       "x0": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.a"
         }
@@ -549,7 +549,7 @@
       "x1": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b.c"
         }
@@ -565,7 +565,7 @@
       "x2": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b.c[0]"
         }
@@ -581,7 +581,7 @@
       "x3": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$[*]"
         }
@@ -597,7 +597,7 @@
       "x4": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$[-1]"
         }
@@ -613,7 +613,7 @@
       "x5": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$..f"
         }
@@ -629,7 +629,7 @@
       "x6": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.nope"
         }
@@ -645,7 +645,7 @@
       "x7": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.a"
         }
@@ -661,7 +661,7 @@
       "x8": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.o.k"
         }
@@ -677,7 +677,7 @@
       "x9": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.e"
         }
@@ -693,7 +693,7 @@
       "x10": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$"
         }
@@ -1136,7 +1136,7 @@
       "f0": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b[0]"
         }
@@ -1172,7 +1172,7 @@
       "f1": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.t.y"
         }
@@ -1210,7 +1210,7 @@
       "f2": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.a"
         }
@@ -1239,7 +1239,7 @@
       "f3": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.nope"
         }
@@ -1268,7 +1268,7 @@
       "f4i": {
         "type": "op",
         "op": "parse.record.query",
-        "opVersion": 6,
+        "opVersion": 7,
         "params": {
           "expression": "$.e[*]"
         }
@@ -1276,7 +1276,7 @@
       "f4": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$[0].f"
         }
@@ -1312,7 +1312,7 @@
       "f5": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.k",
           "bytes": "hex"
@@ -1348,7 +1348,7 @@
       "f6": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.k",
           "bytes": "text"
@@ -1384,7 +1384,7 @@
       "f7": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.k",
           "bytes": "text"
@@ -1412,7 +1412,7 @@
       "f8": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.k"
         }
@@ -1454,7 +1454,7 @@
       "f9": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$[0]"
         }
@@ -1490,7 +1490,7 @@
       "f10": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.o['new key']",
           "create": true
@@ -1527,7 +1527,7 @@
       "f11": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": ""
         }
@@ -1537,14 +1537,6 @@
         "value": {
           "hex": "0000080001",
           "valueType": "number"
-        }
-      },
-      "f11f": {
-        "type": "op",
-        "op": "parse.json.format",
-        "opVersion": 6,
-        "params": {
-          "style": "minified"
         }
       },
       "f12it": {
@@ -1563,12 +1555,46 @@
       "f12": {
         "type": "op",
         "op": "parse.record.delete",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": ""
         }
       },
-      "f12f": {
+      "f13it": {
+        "type": "input",
+        "value": {
+          "text": "a: 1\n",
+          "valueType": "text"
+        }
+      },
+      "f13i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f13": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "$"
+        }
+      },
+      "f13v": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        }
+      },
+      "f13f": {
         "type": "op",
         "op": "parse.json.format",
         "opVersion": 6,
@@ -1576,59 +1602,48 @@
           "style": "minified"
         }
       },
-      "f13it": {
-        "type": "input",
-        "value": {
-          "text": "<a/>",
-          "valueType": "text"
-        }
-      },
-      "f13i": {
-        "type": "op",
-        "op": "parse.xml.parse",
-        "opVersion": 2,
-        "params": {}
-      },
-      "f13": {
-        "type": "op",
-        "op": "parse.record.set",
-        "opVersion": 1,
-        "params": {
-          "path": "$.a"
-        }
-      },
-      "f13v": {
-        "type": "input",
-        "value": {
-          "hex": "0000080001",
-          "valueType": "number"
-        }
-      },
       "f14it": {
         "type": "input",
         "value": {
-          "text": "<a/>",
+          "text": "{\"a\": 1, // one\n \"b\": [1, /* two */ 2],}",
           "valueType": "text"
         }
       },
       "f14i": {
         "type": "op",
-        "op": "parse.xml.parse",
+        "op": "parse.json.parse",
         "opVersion": 2,
-        "params": {}
+        "params": {
+          "dialect": "jsonc"
+        }
       },
       "f14": {
         "type": "op",
-        "op": "parse.record.delete",
-        "opVersion": 1,
+        "op": "parse.record.set",
+        "opVersion": 2,
         "params": {
           "path": "$.a"
+        }
+      },
+      "f14v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080005",
+          "valueType": "number"
+        }
+      },
+      "f14f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
         }
       },
       "f15it": {
         "type": "input",
         "value": {
-          "text": "{}",
+          "text": "// head\n{\"a\": 1, /* x */ \"b\": 2}",
           "valueType": "text"
         }
       },
@@ -1636,45 +1651,194 @@
         "type": "op",
         "op": "parse.json.parse",
         "opVersion": 2,
-        "params": {}
+        "params": {
+          "dialect": "jsonc"
+        }
       },
       "f15": {
         "type": "op",
-        "op": "parse.record.set",
-        "opVersion": 1,
+        "op": "parse.record.delete",
+        "opVersion": 2,
         "params": {
-          "path": "a.b"
+          "path": "$.a"
         }
       },
-      "f15v": {
+      "f15f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f16it": {
+        "type": "input",
+        "value": {
+          "text": "{a: 1, 'b': 0x10, /* c */ c: 'x', // d\n}",
+          "valueType": "text"
+        }
+      },
+      "f16i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {
+          "dialect": "json5"
+        }
+      },
+      "f16": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "$.b"
+        }
+      },
+      "f16v": {
+        "type": "input",
+        "value": {
+          "text": "y",
+          "valueType": "text"
+        }
+      },
+      "f16f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f17it": {
+        "type": "input",
+        "value": {
+          "text": "// top\n{a: [1, 2,], 'b': .5}",
+          "valueType": "text"
+        }
+      },
+      "f17i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {
+          "dialect": "json5"
+        }
+      },
+      "f17": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 2,
+        "params": {
+          "path": "$.a[0]"
+        }
+      },
+      "f17f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f18it": {
+        "type": "input",
+        "value": {
+          "text": "<a/>",
+          "valueType": "text"
+        }
+      },
+      "f18i": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f18": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "$.a"
+        }
+      },
+      "f18v": {
         "type": "input",
         "value": {
           "hex": "0000080001",
           "valueType": "number"
         }
       },
-      "f16it": {
+      "f19it": {
+        "type": "input",
+        "value": {
+          "text": "<a/>",
+          "valueType": "text"
+        }
+      },
+      "f19i": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f19": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 2,
+        "params": {
+          "path": "$.a"
+        }
+      },
+      "f20it": {
+        "type": "input",
+        "value": {
+          "text": "{}",
+          "valueType": "text"
+        }
+      },
+      "f20i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f20": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "a.b"
+        }
+      },
+      "f20v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080001",
+          "valueType": "number"
+        }
+      },
+      "f21it": {
         "type": "input",
         "value": {
           "text": "a: .inf\nb: 1\n",
           "valueType": "text"
         }
       },
-      "f16i": {
+      "f21i": {
         "type": "op",
         "op": "parse.yaml.parse",
         "opVersion": 2,
         "params": {}
       },
-      "f16": {
+      "f21": {
         "type": "op",
         "op": "parse.record.set",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "path": "$.b"
         }
       },
-      "f16v": {
+      "f21v": {
         "type": "input",
         "value": {
           "hex": "0000080002",
@@ -1752,6 +1916,408 @@
         "op": "parse.xml.parse",
         "opVersion": 2,
         "params": {}
+      },
+      "y0": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "$.b"
+        }
+      },
+      "y0it": {
+        "type": "input",
+        "value": {
+          "text": "a: &x 1\nb: *x\n",
+          "valueType": "text"
+        }
+      },
+      "y0i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y0v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080009",
+          "valueType": "number"
+        }
+      },
+      "y0f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y1": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "$.a"
+        }
+      },
+      "y1it": {
+        "type": "input",
+        "value": {
+          "text": "a: &x 1\nb: *x\n",
+          "valueType": "text"
+        }
+      },
+      "y1i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y1v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080009",
+          "valueType": "number"
+        }
+      },
+      "y1f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y2": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 2,
+        "params": {
+          "path": "$.a"
+        }
+      },
+      "y2it": {
+        "type": "input",
+        "value": {
+          "text": "a: &x 1\nb: *x\n",
+          "valueType": "text"
+        }
+      },
+      "y2i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y2f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y3": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 2,
+        "params": {
+          "path": "$.seq[1]"
+        }
+      },
+      "y3it": {
+        "type": "input",
+        "value": {
+          "text": "seq: [&x 1, *x]\n",
+          "valueType": "text"
+        }
+      },
+      "y3i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y3f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y4": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "$.b.k"
+        }
+      },
+      "y4it": {
+        "type": "input",
+        "value": {
+          "text": "a: &m {k: 1}\nb: *m\n",
+          "valueType": "text"
+        }
+      },
+      "y4i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y4v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080002",
+          "valueType": "number"
+        }
+      },
+      "y4f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y5": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "$.b.k2",
+          "create": true
+        }
+      },
+      "y5it": {
+        "type": "input",
+        "value": {
+          "text": "a: &m {k: 1}\nb: *m\n",
+          "valueType": "text"
+        }
+      },
+      "y5i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y5v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080005",
+          "valueType": "number"
+        }
+      },
+      "y5f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y6": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 2,
+        "params": {
+          "path": "$.a.k"
+        }
+      },
+      "y6it": {
+        "type": "input",
+        "value": {
+          "text": "a: &m {k: 1, j: 2}\nb: *m\n",
+          "valueType": "text"
+        }
+      },
+      "y6i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y6f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y7": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 2,
+        "params": {
+          "path": "$.b[0]"
+        }
+      },
+      "y7it": {
+        "type": "input",
+        "value": {
+          "text": "a: &s [1, 2]\nb: *s\n",
+          "valueType": "text"
+        }
+      },
+      "y7i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y7f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y8": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "$.all[0].inner.x.y"
+        }
+      },
+      "y8it": {
+        "type": "input",
+        "value": {
+          "text": "base: &b {x: {y: 1}}\nmid: &m {inner: *b}\nall: [*m, *b]\n",
+          "valueType": "text"
+        }
+      },
+      "y8i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y8v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080007",
+          "valueType": "number"
+        }
+      },
+      "y8f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y9": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 2,
+        "params": {
+          "path": "$..y"
+        }
+      },
+      "y9it": {
+        "type": "input",
+        "value": {
+          "text": "base: &b {x: {y: 1}}\nmid: &m {inner: *b}\nall: [*m, *b]\n",
+          "valueType": "text"
+        }
+      },
+      "y9i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y9v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080000",
+          "valueType": "number"
+        }
+      },
+      "y9f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "y10": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 2,
+        "params": {
+          "path": "$.mid.inner.x"
+        }
+      },
+      "y10it": {
+        "type": "input",
+        "value": {
+          "text": "base: &b {x: {y: 1}}\nmid: &m {inner: *b}\nall: [*m, *b]\n",
+          "valueType": "text"
+        }
+      },
+      "y10i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "y10f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "ym": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {}
+      },
+      "ymat": {
+        "type": "input",
+        "value": {
+          "text": "a: &m {k: 1}\nb: *m\n",
+          "valueType": "text"
+        }
+      },
+      "yma": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "ymbt": {
+        "type": "input",
+        "value": {
+          "text": "{\"b\": {\"j\": 2}}",
+          "valueType": "text"
+        }
+      },
+      "ymb": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "ymf": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
       }
     },
     "wires": [
@@ -2472,20 +3038,12 @@
         "to": "f11.value"
       },
       {
-        "from": "f11.out",
-        "to": "f11f.in"
-      },
-      {
         "from": "f12it.out",
         "to": "f12i.in"
       },
       {
         "from": "f12i.out",
         "to": "f12.in"
-      },
-      {
-        "from": "f12.out",
-        "to": "f12f.in"
       },
       {
         "from": "f13it.out",
@@ -2500,12 +3058,24 @@
         "to": "f13.value"
       },
       {
+        "from": "f13.out",
+        "to": "f13f.in"
+      },
+      {
         "from": "f14it.out",
         "to": "f14i.in"
       },
       {
         "from": "f14i.out",
         "to": "f14.in"
+      },
+      {
+        "from": "f14v.out",
+        "to": "f14.value"
+      },
+      {
+        "from": "f14.out",
+        "to": "f14f.in"
       },
       {
         "from": "f15it.out",
@@ -2516,8 +3086,8 @@
         "to": "f15.in"
       },
       {
-        "from": "f15v.out",
-        "to": "f15.value"
+        "from": "f15.out",
+        "to": "f15f.in"
       },
       {
         "from": "f16it.out",
@@ -2530,6 +3100,66 @@
       {
         "from": "f16v.out",
         "to": "f16.value"
+      },
+      {
+        "from": "f16.out",
+        "to": "f16f.in"
+      },
+      {
+        "from": "f17it.out",
+        "to": "f17i.in"
+      },
+      {
+        "from": "f17i.out",
+        "to": "f17.in"
+      },
+      {
+        "from": "f17.out",
+        "to": "f17f.in"
+      },
+      {
+        "from": "f18it.out",
+        "to": "f18i.in"
+      },
+      {
+        "from": "f18i.out",
+        "to": "f18.in"
+      },
+      {
+        "from": "f18v.out",
+        "to": "f18.value"
+      },
+      {
+        "from": "f19it.out",
+        "to": "f19i.in"
+      },
+      {
+        "from": "f19i.out",
+        "to": "f19.in"
+      },
+      {
+        "from": "f20it.out",
+        "to": "f20i.in"
+      },
+      {
+        "from": "f20i.out",
+        "to": "f20.in"
+      },
+      {
+        "from": "f20v.out",
+        "to": "f20.value"
+      },
+      {
+        "from": "f21it.out",
+        "to": "f21i.in"
+      },
+      {
+        "from": "f21i.out",
+        "to": "f21.in"
+      },
+      {
+        "from": "f21v.out",
+        "to": "f21.value"
       },
       {
         "from": "g0at.out",
@@ -2566,6 +3196,182 @@
       {
         "from": "g1b.out",
         "to": "g1.b"
+      },
+      {
+        "from": "y0it.out",
+        "to": "y0i.in"
+      },
+      {
+        "from": "y0i.out",
+        "to": "y0.in"
+      },
+      {
+        "from": "y0v.out",
+        "to": "y0.value"
+      },
+      {
+        "from": "y0.out",
+        "to": "y0f.in"
+      },
+      {
+        "from": "y1it.out",
+        "to": "y1i.in"
+      },
+      {
+        "from": "y1i.out",
+        "to": "y1.in"
+      },
+      {
+        "from": "y1v.out",
+        "to": "y1.value"
+      },
+      {
+        "from": "y1.out",
+        "to": "y1f.in"
+      },
+      {
+        "from": "y2it.out",
+        "to": "y2i.in"
+      },
+      {
+        "from": "y2i.out",
+        "to": "y2.in"
+      },
+      {
+        "from": "y2.out",
+        "to": "y2f.in"
+      },
+      {
+        "from": "y3it.out",
+        "to": "y3i.in"
+      },
+      {
+        "from": "y3i.out",
+        "to": "y3.in"
+      },
+      {
+        "from": "y3.out",
+        "to": "y3f.in"
+      },
+      {
+        "from": "y4it.out",
+        "to": "y4i.in"
+      },
+      {
+        "from": "y4i.out",
+        "to": "y4.in"
+      },
+      {
+        "from": "y4v.out",
+        "to": "y4.value"
+      },
+      {
+        "from": "y4.out",
+        "to": "y4f.in"
+      },
+      {
+        "from": "y5it.out",
+        "to": "y5i.in"
+      },
+      {
+        "from": "y5i.out",
+        "to": "y5.in"
+      },
+      {
+        "from": "y5v.out",
+        "to": "y5.value"
+      },
+      {
+        "from": "y5.out",
+        "to": "y5f.in"
+      },
+      {
+        "from": "y6it.out",
+        "to": "y6i.in"
+      },
+      {
+        "from": "y6i.out",
+        "to": "y6.in"
+      },
+      {
+        "from": "y6.out",
+        "to": "y6f.in"
+      },
+      {
+        "from": "y7it.out",
+        "to": "y7i.in"
+      },
+      {
+        "from": "y7i.out",
+        "to": "y7.in"
+      },
+      {
+        "from": "y7.out",
+        "to": "y7f.in"
+      },
+      {
+        "from": "y8it.out",
+        "to": "y8i.in"
+      },
+      {
+        "from": "y8i.out",
+        "to": "y8.in"
+      },
+      {
+        "from": "y8v.out",
+        "to": "y8.value"
+      },
+      {
+        "from": "y8.out",
+        "to": "y8f.in"
+      },
+      {
+        "from": "y9it.out",
+        "to": "y9i.in"
+      },
+      {
+        "from": "y9i.out",
+        "to": "y9.in"
+      },
+      {
+        "from": "y9v.out",
+        "to": "y9.value"
+      },
+      {
+        "from": "y9.out",
+        "to": "y9f.in"
+      },
+      {
+        "from": "y10it.out",
+        "to": "y10i.in"
+      },
+      {
+        "from": "y10i.out",
+        "to": "y10.in"
+      },
+      {
+        "from": "y10.out",
+        "to": "y10f.in"
+      },
+      {
+        "from": "ymat.out",
+        "to": "yma.in"
+      },
+      {
+        "from": "yma.out",
+        "to": "ym.a"
+      },
+      {
+        "from": "ymbt.out",
+        "to": "ymb.in"
+      },
+      {
+        "from": "ymb.out",
+        "to": "ym.b"
+      },
+      {
+        "from": "ym.out",
+        "to": "ymf.in"
       }
     ]
   },
@@ -3562,71 +4368,129 @@
       }
     },
     {
-      "name": "an empty path: the tree passes through",
+      "name": "an empty path is refused: Set",
       "request": {
-        "node": "f11f"
+        "node": "f11"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.set.errors.pathEmpty",
+        "errorNode": "f11"
+      }
+    },
+    {
+      "name": "an empty path is refused: Delete",
+      "request": {
+        "node": "f12"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.delete.errors.pathEmpty",
+        "errorNode": "f12"
+      }
+    },
+    {
+      "name": "set at $ replaces a YAML tree whole, as JSON",
+      "request": {
+        "node": "f13f"
       },
       "expect": {
         "outcome": "value",
         "out": {
-          "text": "{\"a\":[1,2]}"
+          "text": "[\"x\"]"
         }
       }
     },
     {
-      "name": "an empty path: Delete passes through",
+      "name": "set on JSONC: comments dropped",
       "request": {
-        "node": "f12f"
+        "node": "f14f"
       },
       "expect": {
         "outcome": "value",
         "out": {
-          "text": "{\"a\":1}"
+          "text": "{\"a\":5,\"b\":[1,2]}"
+        }
+      }
+    },
+    {
+      "name": "delete on JSONC: comments dropped",
+      "request": {
+        "node": "f15f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"b\":2}"
+        }
+      }
+    },
+    {
+      "name": "set on JSON5 with comments: names quoted",
+      "request": {
+        "node": "f16f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":\"y\",\"c\":\"x\"}"
+        }
+      }
+    },
+    {
+      "name": "delete on JSON5 with comments: names quoted",
+      "request": {
+        "node": "f17f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":[2],\"b\":0.5}"
         }
       }
     },
     {
       "name": "set on XML is refused",
       "request": {
-        "node": "f13"
+        "node": "f18"
       },
       "expect": {
         "outcome": "error",
         "error": "parse.record.set.errors.treeXmlRecord",
-        "errorNode": "f13"
+        "errorNode": "f18"
       }
     },
     {
       "name": "delete on XML is refused",
       "request": {
-        "node": "f14"
+        "node": "f19"
       },
       "expect": {
         "outcome": "error",
         "error": "parse.record.delete.errors.treeXmlRecord",
-        "errorNode": "f14"
+        "errorNode": "f19"
       }
     },
     {
       "name": "a path that isn't JSONPath is refused",
       "request": {
-        "node": "f15"
+        "node": "f20"
       },
       "expect": {
         "outcome": "error",
         "error": "parse.record.set.errors.pathRoot",
-        "errorNode": "f15"
+        "errorNode": "f20"
       }
     },
     {
       "name": "set on YAML with a number JSON can't hold is refused",
       "request": {
-        "node": "f16"
+        "node": "f21"
       },
       "expect": {
         "outcome": "error",
         "error": "parse.record.set.errors.nonFinite",
-        "errorNode": "f16",
+        "errorNode": "f21",
         "errorValues": {
           "path": "$['a']",
           "text": ".inf"
@@ -3654,6 +4518,293 @@
         "outcome": "error",
         "error": "parse.record.merge.errors.treeXmlRecord",
         "errorNode": "g1"
+      }
+    },
+    {
+      "name": "an alias of a scalar: Set the alias changes the alias only",
+      "request": {
+        "node": "y0f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":9}"
+        }
+      }
+    },
+    {
+      "name": "an alias of a scalar: Set the alias changes the alias only: the count",
+      "request": {
+        "node": "y0",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "an alias of a scalar: Set the anchor changes the anchor only",
+      "request": {
+        "node": "y1f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":9,\"b\":1}"
+        }
+      }
+    },
+    {
+      "name": "an alias of a scalar: Set the anchor changes the anchor only: the count",
+      "request": {
+        "node": "y1",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "an alias of a scalar: Delete the anchor leaves the alias's copy",
+      "request": {
+        "node": "y2f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"b\":1}"
+        }
+      }
+    },
+    {
+      "name": "an alias of a scalar: Delete the anchor leaves the alias's copy: the count",
+      "request": {
+        "node": "y2",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "an alias in a sequence: Delete the alias",
+      "request": {
+        "node": "y3f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"seq\":[1]}"
+        }
+      }
+    },
+    {
+      "name": "an alias in a sequence: Delete the alias: the count",
+      "request": {
+        "node": "y3",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "an alias of a mapping: Set inside the alias",
+      "request": {
+        "node": "y4f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":{\"k\":1},\"b\":{\"k\":2}}"
+        }
+      }
+    },
+    {
+      "name": "an alias of a mapping: Set inside the alias: the count",
+      "request": {
+        "node": "y4",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "an alias of a mapping: Create missing inside the alias",
+      "request": {
+        "node": "y5f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":{\"k\":1},\"b\":{\"k\":1,\"k2\":5}}"
+        }
+      }
+    },
+    {
+      "name": "an alias of a mapping: Create missing inside the alias: the count",
+      "request": {
+        "node": "y5",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "an alias of a mapping: Delete inside the anchor",
+      "request": {
+        "node": "y6f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":{\"j\":2},\"b\":{\"k\":1,\"j\":2}}"
+        }
+      }
+    },
+    {
+      "name": "an alias of a mapping: Delete inside the anchor: the count",
+      "request": {
+        "node": "y6",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "an alias of a sequence: Delete inside the alias",
+      "request": {
+        "node": "y7f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":[1,2],\"b\":[2]}"
+        }
+      }
+    },
+    {
+      "name": "an alias of a sequence: Delete inside the alias: the count",
+      "request": {
+        "node": "y7",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "nested aliases: Set deep at one position",
+      "request": {
+        "node": "y8f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"base\":{\"x\":{\"y\":1}},\"mid\":{\"inner\":{\"x\":{\"y\":1}}},\"all\":[{\"inner\":{\"x\":{\"y\":7}}},{\"x\":{\"y\":1}}]}"
+        }
+      }
+    },
+    {
+      "name": "nested aliases: Set deep at one position: the count",
+      "request": {
+        "node": "y8",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "nested aliases: a descendant path changes every position",
+      "request": {
+        "node": "y9f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"base\":{\"x\":{\"y\":0}},\"mid\":{\"inner\":{\"x\":{\"y\":0}}},\"all\":[{\"inner\":{\"x\":{\"y\":0}}},{\"x\":{\"y\":0}}]}"
+        }
+      }
+    },
+    {
+      "name": "nested aliases: a descendant path changes every position: the count",
+      "request": {
+        "node": "y9",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080004"
+        }
+      }
+    },
+    {
+      "name": "nested aliases: Delete one position",
+      "request": {
+        "node": "y10f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"base\":{\"x\":{\"y\":1}},\"mid\":{\"inner\":{}},\"all\":[{\"inner\":{\"x\":{\"y\":1}}},{\"x\":{\"y\":1}}]}"
+        }
+      }
+    },
+    {
+      "name": "nested aliases: Delete one position: the count",
+      "request": {
+        "node": "y10",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "an aliased YAML tree merged: B merges into the alias's copy only",
+      "request": {
+        "node": "ymf"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":{\"k\":1},\"b\":{\"k\":1,\"j\":2}}"
+        }
       }
     }
   ]

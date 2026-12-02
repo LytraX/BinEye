@@ -3,7 +3,9 @@
 // one substitution, shared by the Tree node's Text rows and the Template op.
 //
 // - A slot is `${name}`, the name an identifier: `[A-Za-z_][A-Za-z0-9_]*`.
-// - `$${` is a literal `${` (the `$` that escapes it is dropped); any other `$` is itself.
+// - `$${` is a literal `${` (the `$` that escapes it is dropped); any other `$` is itself. Read
+//   from the left, the first `$${` found is the escape: `$$${a}` is `$` then the escape, the text
+//   `$${a}`; `$$$${a}` is `$$${a}`.
 // - A `${` with no closing `}`, or with a name that isn't an identifier, is refused, with the byte
 //   offset of its `$` (SlotError).
 // - The slots' names are listed once each, in the order of their first appearance: that order is

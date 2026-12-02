@@ -383,10 +383,15 @@ static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
         if (r.kind != RawParam::Kind::String) throw typeError();
         v.s = r.s;
         if (p.canonicalJson) {
-            // Its canonical text, for the key and the op alike; text that isn't JSON is kept as
-            // it is, and the op refuses it in its own words
+            // Its canonical text, for the key and the op alike. Text that isn't JSON, or past
+            // these bounds (checked before it's all read, at every validation), is kept as it is,
+            // and the op refuses it in its own words
+            constexpr size_t kMaxBytes = 1u << 20;
+            record::JsonValueLimits lim;
+            lim.maxValues = 65536;
             try {
-                v.s = record::canonicalJson(record::parseJsonValue(r.s));
+                if (r.s.size() <= kMaxBytes)
+                    v.s = record::canonicalJson(record::parseJsonValue(r.s, lim));
             } catch (const record::JsonValueError&) {
             }
         }

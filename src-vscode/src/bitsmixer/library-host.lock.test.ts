@@ -12,6 +12,7 @@ import {
   LOCK_REFRESH_MS,
   LOCK_STALE_MS,
   LOCK_WAIT_MS,
+  type LockFs,
 } from './library-host';
 import { id1, lib, lockFile, sleep, tempDir, setUpTempDir } from './library-host-support';
 
@@ -72,21 +73,96 @@ describe('the lock file', () => {
   });
 
   test('a holder that keeps its lock past the stale age: nobody else gets in', async () => {
-    // 300 ms is "stale" here; the holder holds 1.5 s, touching the file every 50 ms
-    const opts = { staleMs: 300, refreshMs: 50, wait: () => sleep(5) };
+    // 300 ms is "stale" here; the holder holds 1.5 s, touching the file every 50 ms. Time is a
+    // clock of the test's own: every wait moves it, the heartbeat fires from it, and the lock
+    // files (in memory) are stamped with it, so a loaded machine's timers can't decide the result
+    let now = 0;
+    const timers: { every: number; next: number; fn: () => void }[] = [];
+    const advance = (ms: number) => {
+      const end = now + ms;
+      for (;;) {
+        const due = timers.filter(t => t.next <= end).sort((a, b) => a.next - b.next)[0];
+        if (!due) break;
+        now = due.next;
+        due.next += due.every;
+        due.fn();
+      }
+      now = end;
+    };
+    const files = new Map<string, { text: string; ino: bigint; mtimeNs: bigint }>();
+    let inodes = 0n;
+    const stamp = () => BigInt(now) * 1_000_000n;
+    const memoryFs: LockFs = {
+      create: (file, text) => {
+        if (files.has(file))
+          return Promise.reject(Object.assign(new Error('EEXIST'), { code: 'EEXIST' }));
+        files.set(file, { text, ino: ++inodes, mtimeNs: stamp() });
+        return Promise.resolve();
+      },
+      read: file => Promise.resolve(files.get(file)?.text ?? null),
+      stat: file => {
+        const f = files.get(file);
+        return Promise.resolve(f ? { ino: f.ino, mtimeNs: f.mtimeNs } : null);
+      },
+      touch: file => {
+        const f = files.get(file);
+        if (f) f.mtimeNs = stamp();
+        return Promise.resolve();
+      },
+      remove: file => {
+        files.delete(file);
+        return Promise.resolve();
+      },
+    };
+    let beats = 0;
+    const opts = {
+      staleMs: 300,
+      refreshMs: 50,
+      now: () => now,
+      fs: memoryFs,
+      // A wait moves the clock, then lets the other holders run
+      wait: async (ms: number) => {
+        advance(ms);
+        await new Promise(resolve => setImmediate(resolve));
+      },
+      every: (ms: number, fn: () => void) => {
+        const timer = {
+          every: ms,
+          next: now + ms,
+          fn: () => {
+            beats++;
+            fn();
+          },
+        };
+        timers.push(timer);
+        return () => void timers.splice(timers.indexOf(timer), 1);
+      },
+    };
     let inside = 0;
     let most = 0;
-    const enter = async (ms: number) => {
+    const order: string[] = [];
+    const enter = async (who: string, ms: number) => {
       inside++;
       most = Math.max(most, inside);
-      await sleep(ms);
+      order.push(who);
+      // Held a little at a time, so the others try all along
+      for (let held = 0; held < ms; held += 10) await opts.wait(10);
       inside--;
     };
-    const holder = fileLock(lib(), opts)(() => enter(1500));
-    await sleep(30);
-    const others = Promise.all([0, 1, 2].map(() => fileLock(lib(), opts)(() => enter(10))));
+    const holder = fileLock(lib(), opts)(() => enter('holder', 1500));
+    // The others start once the holder is inside (its folder made, its lock file created), so
+    // they find its lock whatever the machine's speed
+    while (order.length === 0) await new Promise(resolve => setImmediate(resolve));
+    await opts.wait(30);
+    const others = Promise.all(
+      [0, 1, 2].map(k => fileLock(lib(), opts)(() => enter(`other ${k}`, 10)))
+    );
     await Promise.all([holder, others]);
     expect(most).toBe(1);
+    expect(order[0]).toBe('holder');
+    expect(order).toHaveLength(4);
+    // The holder's heartbeat ran all through its 1.5 s
+    expect(beats).toBeGreaterThanOrEqual(1500 / 50 - 1);
     expect(LOCK_REFRESH_MS * 3).toBeLessThan(LOCK_STALE_MS);
   });
 

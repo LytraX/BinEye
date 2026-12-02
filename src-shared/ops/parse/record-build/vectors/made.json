@@ -228,6 +228,74 @@
       "error": "parse.record.build.errors.treeNumber"
     },
     {
+      "name": "a typed number past binary64's range is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1e999\", \"name\": \"n\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNonFinite"
+    },
+    {
+      "name": "a typed negative number past the range is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"-1E+400\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNonFinite"
+    },
+    {
+      "name": "a typed 400-digit integer is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\", \"name\": \"n\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNonFinite"
+    },
+    {
+      "name": "a typed number under the range stays as written (a zero)",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1e-999\", \"name\": \"n\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "n": 0.0
+          }
+        }
+      }
+    },
+    {
+      "name": "a typed name twice is refused even when one would be left out",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}, {\"kind\": \"input\", \"slot\": 0, \"name\": \"a\", \"missing\": \"omit\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNameTwice"
+    },
+    {
+      "name": "a typed name twice is refused before the rows after it are read",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"k\"}, {\"kind\": \"number\", \"value\": \"1\", \"name\": \"k\"}, {\"kind\": \"number\", \"value\": \"0x1\", \"name\": \"bad\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNameTwice"
+    },
+    {
+      "name": "$${ is read leftmost first: $${a}, $$${a}, $$$${a}",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"$${a} $$${a} $$$${a}\", \"name\": \"t\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "t": "${a} $${a} $$${a}"
+          }
+        }
+      }
+    },
+    {
       "name": "a newer rows version is refused",
       "params": {
         "template": "{\"treeVersion\": 2, \"root\": {\"kind\": \"object\", \"children\": []}}"

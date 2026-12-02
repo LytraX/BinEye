@@ -9,6 +9,7 @@
 #include "engine/graph.h"
 #include "engine/op_spec.h"
 #include "engine/params.h"
+#include "engine/run.h"
 #include "record/edit.h"
 #include "record/json_index.h"
 #include "record/json_value.h"
@@ -48,6 +49,10 @@ void textSlots(Tally& t) {
         sub("$${a}${b}", {"B"}) == "${a}B" && names("$${a}${b}") == std::vector<std::string>{"b"},
         "slots: a literal, then a slot");
     t.check(sub("$$ $ a$ {} $x", {}) == "$$ $ a$ {} $x", "slots: any other $ is itself");
+    // The leftmost `$${` is the escape: a `$` before it is itself
+    t.check(sub("$${a}", {}) == "${a}" && names("$${a}").empty(), "slots: $${a} is ${a}");
+    t.check(sub("$$${a}", {}) == "$${a}" && names("$$${a}").empty(), "slots: $$${a} is $${a}");
+    t.check(sub("$$$${a}", {}) == "$$${a}" && names("$$$${a}").empty(), "slots: $$$${a} is $$${a}");
     t.check(sub("", {}).empty() && names("").empty(), "slots: empty text");
     t.check(sub("${_A9}", {"v"}) == "v", "slots: underscores and digits after the first");
     t.check(sub("é${x}ü", {"\"q\"\n"}) == "é\"q\"\nü",
@@ -409,10 +414,68 @@ void runTreeBench(const std::string& spillRoot, uint64_t mib) {
     }
 }
 
+namespace {
+
+// The Tree op's template past its bounds: refused before it's read whole, or as the rows are read
+void templateBounds(Tally& t, const std::string& spillRoot) {
+    StoreConfig cfg;
+    cfg.spillRoot = spillRoot;
+    Store st(cfg);
+    const OpSpec* spec = findOp("parse.record.build");
+    if (!t.check(spec != nullptr, "the Tree op is in the table")) return;
+    // The refusal's key, and with `reason` its reason value too
+    auto refusal = [&](const std::string& tpl, bool reason = false) {
+        RawParams p;
+        p["template"] = RawParam::ofString(tpl);
+        try {
+            runOp(st, *spec, p, {});
+        } catch (const OpError& e) {
+            std::string out = e.key(spec->id);
+            for (const auto& v : e.values()) {
+                if (reason && v.name == "reason") out += ": " + v.value;
+            }
+            return out;
+        }
+        return std::string("no error");
+    };
+    const std::string head = R"({"treeVersion":1,"root":{"kind":"array","children":[)";
+    // A literal past 1 MiB: refused before the text is read
+    std::string big =
+        head + R"({"kind":"text","value":")" + std::string((1u << 20) + 1, 'x') + "\"}]}}";
+    t.check(refusal(big) == "parse.record.build.errors.treeTemplateSize",
+            "the template past 1 MiB is refused before it's read (" + refusal(big) + ")");
+    // About 300,000 rows within 1 MiB: refused at the 257th row, while it's read
+    std::string rows = head;
+    while (rows.size() < (1u << 20) - 64) rows += "{},";
+    rows += "{}]}}";
+    t.check(refusal(rows) == "parse.record.build.errors.treeRows",
+            "300,000 forged rows are refused as they're read (" + refusal(rows) + ")");
+    // 70,000 values that aren't rows: past the values read
+    std::string values = head;
+    for (int i = 0; i < 70000; ++i) values += i ? ",1" : "1";
+    values += "]}}";
+    const std::string got = refusal(values, true);
+    t.check(got.rfind("parse.record.build.errors.treeTemplate: more than 65536 values", 0) == 0,
+            "70,000 forged values are refused as they're read (" + got + ")");
+    // Within the bounds, the same shape is read: 256 rows
+    std::string fine = head;
+    for (int i = 0; i < 255; ++i) fine += i ? R"(,{"kind":"null"})" : R"({"kind":"null"})";
+    fine += "]}}";
+    t.check(refusal(fine) == "no error", "256 rows are read (" + refusal(fine) + ")");
+    // The parameter keeps a text past the bounds as it is (not canonical), for the op to refuse
+    RawParams p;
+    p["template"] = RawParam::ofString(big);
+    t.check(ParamSet::validate(*spec, p).at(0).s.size() == big.size(),
+            "a template past 1 MiB isn't read to make its canonical text");
+}
+
+} // namespace
+
 void runTreeTests(Tally& t, const std::string& spillRoot) {
     textSlots(t);
     canonical(t);
     stepsDontMatter(t, spillRoot);
+    templateBounds(t, spillRoot);
 }
 
 } // namespace bineye::bitsmixer::test

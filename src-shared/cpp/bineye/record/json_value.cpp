@@ -20,11 +20,11 @@ namespace {
 
 class Parser {
 public:
-    Parser(std::string_view s, uint32_t maxDepth) : s_(s), maxDepth_(maxDepth) {}
+    Parser(std::string_view s, const JsonValueLimits& limits) : s_(s), lim_(limits) {}
 
     JsonValue document() {
         space();
-        JsonValue v = value(0);
+        JsonValue v = value(0, false);
         space();
         if (i_ != s_.size()) fail("text after the value");
         return v;
@@ -45,13 +45,16 @@ private:
         return true;
     }
 
-    JsonValue value(uint32_t depth) {
+    JsonValue value(uint32_t depth, bool inArray) {
         if (i_ >= s_.size()) fail("a value is missing");
+        if (++values_ > lim_.maxValues)
+            fail(("more than " + std::to_string(lim_.maxValues) + " values").c_str());
         JsonValue v;
         char c = s_[i_];
         if (c == '{' || c == '[') {
-            if (depth >= maxDepth_) fail("nested too deep");
+            if (depth >= lim_.maxDepth) fail("nested too deep");
             bool object = c == '{';
+            if (object && inArray && lim_.onArrayObject) lim_.onArrayObject(lim_.arg);
             v.type = object ? JsonValue::Type::Object : JsonValue::Type::Array;
             ++i_;
             space();
@@ -68,9 +71,9 @@ private:
                     if (i_ >= s_.size() || s_[i_] != ':') fail("`:` is expected");
                     ++i_;
                     space();
-                    v.members.emplace_back(std::move(name), value(depth + 1));
+                    v.members.emplace_back(std::move(name), value(depth + 1, false));
                 } else {
-                    v.items.push_back(value(depth + 1));
+                    v.items.push_back(value(depth + 1, true));
                 }
                 space();
                 if (i_ < s_.size() && s_[i_] == ',') {
@@ -224,7 +227,8 @@ private:
     }
 
     std::string_view s_;
-    uint32_t maxDepth_;
+    JsonValueLimits lim_;
+    uint64_t values_ = 0;
     size_t i_ = 0;
 };
 
@@ -276,8 +280,14 @@ void dump(const JsonValue& v, std::string& out) {
 
 } // namespace
 
+JsonValue parseJsonValue(std::string_view text, const JsonValueLimits& limits) {
+    return Parser(text, limits).document();
+}
+
 JsonValue parseJsonValue(std::string_view text, uint32_t maxDepth) {
-    return Parser(text, maxDepth).document();
+    JsonValueLimits l;
+    l.maxDepth = maxDepth;
+    return parseJsonValue(text, l);
 }
 
 std::string canonicalJson(const JsonValue& v) {

@@ -18,6 +18,7 @@
 #include "engine/list.h"
 #include "engine/op.h"
 #include "engine/tree_value.h"
+#include "core/floats.h"
 #include "record/convert.h"
 #include "record/edit.h"
 #include "record/format.h"
@@ -29,6 +30,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <system_error>
 #include <map>
 #include <stdexcept>
 #include <memory>
@@ -41,6 +44,10 @@ namespace {
 namespace spec = bineye::bitsmixer::ops::parse_record_build;
 
 constexpr size_t kMaxRows = 256;
+// The template's text, checked before it's read: 256 rows with long literals fit in far less
+constexpr size_t kMaxTemplateBytes = 1u << 20;
+// The values read in it (rows, their fields, the slots' maps), counted as it's read
+constexpr uint64_t kMaxTemplateValues = 65536;
 constexpr uint32_t kMaxRowDepth = 64;
 constexpr size_t kMaxSlots = 256;
 constexpr uint64_t kNone = UINT64_MAX;
@@ -73,6 +80,50 @@ struct Row {
     throw InputError(spec::errors::treeTemplate, {{"reason", reason}});
 }
 
+// A typed number that reads as an infinity in binary64 (1e999, a 400-digit integer): JSON's
+// readers would read it so, as a wired one is refused for it. Its digits within the range stay
+// exact text; an underflow (1e-999) is a zero, finite
+bool infiniteAsDouble(std::string_view t) {
+    double d = 0;
+    auto r = floats::parse(t.data(), t.data() + t.size(), d);
+    if (r.ec == std::errc()) return !std::isfinite(d);
+    if (r.ec != std::errc::result_out_of_range) return false;
+    // Out of range either way: an infinity when the first significant digit is at 10^0 or above
+    size_t i = t[0] == '-' ? 1 : 0;
+    int64_t power = 0;
+    bool significant = false;
+    size_t e = t.find_first_of("eE");
+    std::string_view mantissa =
+        t.substr(i, e == std::string_view::npos ? std::string_view::npos : e - i);
+    size_t dot = mantissa.find('.');
+    std::string_view whole = mantissa.substr(0, dot);
+    for (size_t k = 0; k < whole.size() && !significant; ++k) {
+        if (whole[k] != '0') {
+            significant = true;
+            power = static_cast<int64_t>(whole.size() - k) - 1;
+        }
+    }
+    if (!significant && dot != std::string_view::npos) {
+        std::string_view frac = mantissa.substr(dot + 1);
+        for (size_t k = 0; k < frac.size() && !significant; ++k) {
+            if (frac[k] != '0') {
+                significant = true;
+                power = -static_cast<int64_t>(k) - 1;
+            }
+        }
+    }
+    if (!significant) return false;
+    if (e != std::string_view::npos) {
+        std::string_view ex = t.substr(e + 1);
+        bool neg = !ex.empty() && ex[0] == '-';
+        if (!ex.empty() && (ex[0] == '-' || ex[0] == '+')) ex.remove_prefix(1);
+        int64_t x = 0;
+        for (char c : ex) x = std::min<int64_t>(x * 10 + (c - '0'), int64_t{1} << 40);
+        power += neg ? -x : x;
+    }
+    return power >= 0;
+}
+
 // A member's path step: `.name` when the name is an identifier, `['…']` when it isn't
 std::string memberStep(const std::string& name) {
     bool ident = record::slotName(name);
@@ -86,9 +137,23 @@ public:
     std::vector<bool> used = std::vector<bool>(kMaxSlots, false);
 
     explicit Template(const std::string& text) {
+        if (text.size() > kMaxTemplateBytes)
+            throw LimitError(spec::errors::treeTemplateSize,
+                             {{"limit", byteCount(kMaxTemplateBytes)}});
+        // The rows counted as they're read (the root, then every object an array holds: each
+        // `children`' rows), so a forged template stops at the 257th, before it's all in memory
+        record::JsonValueLimits lim;
+        lim.maxDepth = 1024;
+        lim.maxValues = kMaxTemplateValues;
+        lim.onArrayObject = [](void* rows) {
+            if (++*static_cast<size_t*>(rows) > kMaxRows)
+                throw LimitError(spec::errors::treeRows, {{"limit", std::to_string(kMaxRows)}});
+        };
+        size_t parsedRows = 1;
+        lim.arg = &parsedRows;
         record::JsonValue v;
         try {
-            v = record::parseJsonValue(text, 1024);
+            v = record::parseJsonValue(text, lim);
         } catch (const record::JsonValueError& e) {
             bad(e.reason + " at byte " + std::to_string(e.offset));
         }
@@ -106,10 +171,6 @@ public:
         if (root.kind != RowKind::Object && root.kind != RowKind::Array)
             bad("the root is an object or an array");
         if (root.named || root.nameSlot >= 0) bad("the root has no name");
-        size_t slots = 0;
-        for (bool u : used) slots += u;
-        if (slots > kMaxSlots)
-            throw LimitError(spec::errors::treeSlots, {{"limit", std::to_string(kMaxSlots)}});
     }
 
 private:
@@ -232,6 +293,8 @@ private:
             if (!record::convert::isJsonNumber(value->text))
                 throw InputError(spec::errors::treeNumber,
                                  {{"row", out.path}, {"text", value->text.substr(0, 40)}});
+            if (infiniteAsDouble(value->text))
+                throw InputError(spec::errors::treeNonFinite, {{"row", out.path}});
             out.literal = value->text;
             break;
         case RowKind::Bool:
@@ -245,6 +308,9 @@ private:
             if (out.perItem && children->items.size() != 1)
                 bad("one item per list item has one row");
             bool object = out.kind == RowKind::Object;
+            // Typed names are unique in their object whatever the rows' missing rules (spec 9.1):
+            // refused as the rows are read, both rows named. Wired names are checked as written
+            std::map<std::string, std::string> typed;
             for (size_t i = 0; i < children->items.size(); ++i) {
                 const record::JsonValue& c = children->items[i];
                 std::string step;
@@ -257,6 +323,15 @@ private:
                     step = "[" + std::to_string(i) + "]";
                 }
                 out.children.push_back(row(c, out.path + step, depth + 1, object));
+                const Row& made = out.children.back();
+                if (object && made.named) {
+                    auto [it, fresh] = typed.emplace(made.name, made.path);
+                    if (!fresh)
+                        throw InputError(spec::errors::treeNameTwice,
+                                         {{"row", made.path},
+                                          {"name", made.name},
+                                          {"rows", it->second + ", " + made.path}});
+                }
             }
         } else if (out.perItem) {
             bad("one item per list item has one row");

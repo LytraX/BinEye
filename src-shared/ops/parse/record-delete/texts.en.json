@@ -1,6 +1,6 @@
 {
   "title": "Delete at path",
-  "description": "Removes every value a JSONPath finds in a tree: a member from its object, an item from its array. A path that finds nothing isn't an error: the tree comes out as it was, and Count is 0. A name twice: every member of the name goes. Any tree in (JSON, YAML, TOML); a JSON tree out, so YAML's and TOML's comments and styles aren't kept.",
+  "description": "Removes every value a JSONPath finds in a tree: a member from its object, an item from its array. A path that finds nothing isn't an error: the tree comes out as it was (as JSON), and Count is 0. The whole tree ($) can't be removed. A name twice: every member of the name goes. Any tree in (JSON, YAML, TOML); a JSON tree out, so YAML's and TOML's comments and styles aren't kept.",
   "ports": {
     "in": {
       "label": "Tree",
@@ -18,7 +18,7 @@
   "params": {
     "path": {
       "label": "Path",
-      "tooltip": "A JSONPath (RFC 9535), such as $.users[0].name. Every value it finds is changed. Empty: nothing is changed"
+      "tooltip": "A JSONPath (RFC 9535), such as $.users[0].name; `$` is the whole tree. Every value it finds is changed"
     }
   },
   "errors": {

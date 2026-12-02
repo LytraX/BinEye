@@ -231,11 +231,11 @@ bool EditRun::step(uint64_t steps, ChunkSink& out) {
         }
         uint64_t at = uint64_t{f.it.first} + f.k;
         uint64_t k = f.k++;
-        Item raw = r_.rawItem(at);
-        // An alias is its anchor's node: a change there shows wherever it's written
-        uint64_t index = raw.kind == Kind::Alias ? raw.first : at;
+        // Each position is its own value: an alias (which the callers expand first, Expansion) is
+        // copied as its anchor's value, and the edits are keyed by the position, never the anchor
+        uint64_t index = at;
         if (removed_.test(index)) continue;
-        Item c = raw.kind == Kind::Alias ? r_.item(at) : raw;
+        Item c = r_.item(at);
         std::string key;
         if (object && c.hasKey()) {
             if (c.complexKey() && !json_)
@@ -469,6 +469,33 @@ bool TextRecord::index(uint64_t bytes, ChunkSink& out, uint32_t maxDepth) {
     }
     if (!indexer_->step(bytes)) return false;
     indexer_->finish();
+    return true;
+}
+
+// ---- Expansion --------------------------------------------------------------------------------
+
+bool hasAliases(const Reader& r) {
+    return (r.trailer().flags & kTrailerAliases) != 0;
+}
+
+Expansion::Expansion(Store& store, const Reader& r, uint64_t budget)
+    : text_(std::make_unique<TextRecord>(store, budget)),
+      sink_(std::make_unique<ChunkSink>(store, budget)) {
+    FormatOptions o;
+    o.pretty = false;
+    run_ = std::make_unique<FormatRun>(r, o);
+}
+
+Expansion::~Expansion() = default;
+
+bool Expansion::step(uint64_t steps) {
+    if (!written_) {
+        written_ = run_->step(steps, text_->text());
+        text_->checkBudget();
+        return false;
+    }
+    if (!text_->index(steps, *sink_)) return false;
+    out_ = sink_->finish();
     return true;
 }
 

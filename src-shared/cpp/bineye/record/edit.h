@@ -203,4 +203,30 @@ private:
     std::unique_ptr<JsonIndexer> indexer_;
 };
 
+// ---- YAML's aliases ---------------------------------------------------------------------------
+
+// A record whose items are shared between positions (a YAML alias is its anchor's node) as a JSON
+// record where each position is its own value: the text Format JSON writes (an alias as a copy of
+// its anchor's value), then its items. A path then names positions, and an edit of an alias
+// changes that alias only, as an edit of an anchor changes the anchor only: the written tree's
+// model. In steps; throws FormatError (a number JSON can't hold, a complex name)
+bool hasAliases(const Reader& r);
+
+class Expansion {
+public:
+    Expansion(Store& store, const Reader& r, uint64_t budget);
+    ~Expansion();
+    // About `steps` tokens, then about `steps` bytes of the text a step; true once `record()` is
+    // ready
+    bool step(uint64_t steps);
+    const Rope& record() const { return out_; }
+
+private:
+    std::unique_ptr<FormatRun> run_;
+    std::unique_ptr<TextRecord> text_;
+    std::unique_ptr<ChunkSink> sink_;
+    bool written_ = false;
+    Rope out_;
+};
+
 } // namespace bineye::record
