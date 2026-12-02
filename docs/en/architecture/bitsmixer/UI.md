@@ -537,7 +537,10 @@ definition as it edits a tab.
     the instance's port, its wire's converter when one runs (`<instance>~conv~<port>`); with the
     port unwired, its default inside (the projection's `chainInputDefaultEnd`: a list's producer
     `n5/c3~listDefault`, or `n5/c1` holding a scalar); with neither, nothing is asked, and it and
-    what it feeds say "no input", as on a sheet.
+    what it feeds say "no input", as on a sheet. The strip labels the value's source as “from the
+    instance” or “from the instance: its default”. The editable Test value is muted here with the
+    note “Used when the chain is opened on its own”. On its own, the strip instead labels the size
+    “test value” or “default”, and the Test value field uses its normal styling.
   - An error the engine names by its path is the shown node's (`n5/rev` → `rev`; an inner
     instance's `part/dec` stays under `part`); a node outside the instance is named from the level
     that holds it (`nodeOfEnginePath`), so "… failed" always names a node.
@@ -2844,10 +2847,12 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
   children. Key and value sockets stack along the left edge, with the key above the value. Wires
   from folded rows share one marker on the fold. Wires from scrolled-away rows share a marker at
   the corresponding viewport edge. Each marker shows its wire count and lists the cells on hover.
-  Fixed edge insets leave space for the markers as the outline scrolls. Free sockets are shown on
-  visible rows. The record output is on the right at the result strip.
+  The outline runs from the header to the result strip without vertical padding. The edge markers
+  sit outside the scrolling outline. Free sockets are shown on visible rows. The record output
+  is on the right at the result strip.
 - A wired cell shows its source. Its × restores the literal. The kind chip shows the incoming
-  type for a wired value. Click before or after the source chip to include it in text, for
+  type for a wired value. Removing the wire or its source also restores the literal and keeps the
+  row’s bytes rule. Undo restores the wire and the wired cell together. Click before or after the source chip to include it in text, for
   example `user-${value}`. A value containing just its chip uses the input's type. The available
   words are `${key}` and `${value}`. Write `$${` for a literal `${`. A chip that runs out of room
   shortens the source's node title and keeps the port label.
@@ -2857,18 +2862,23 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
   key stays in an Object. The row menu duplicates, moves and removes rows. Duplicating a row
   also copies its incoming wires in one undoable edit. Its wired key keeps its source and shows
   the suffix beside the chip, for example `${key} 2`.
-- Choose Base64, Hex or Text for bytes. A missing value can fail, yield null or leave the row out.
+- When scalar bytes are wired to a key or value, the engine samples at most 64 KiB of the first
+  available value. It chooses Text for valid UTF-8 without control characters other than tab,
+  carriage return and line feed, and Base64 otherwise. The Tree waits while the choice is pending.
+  The row stores the choice, and later changes to the source value leave it in place. Choose
+  Base64, Hex or Text to change it. A different source starts detection again. Undo restores the
+  previous wire and rule together. A missing value can fail, yield null or leave the row out.
   A missing key, including a key that depends on a missing value, can fail or leave the member
   out. Keys accept text or UTF-8 bytes. Inside a per-item array template, a list of compatible
   keys pairs by position with the value lists. Turning off per-item mode disconnects lists in rows
   that leave pairing. Changing an Object to an Array disconnects its children's key wires, unless a
   child's text needs its key. Undo restores the removed wires.
-- An information mark next to a bytes rule can identify UTF-8 or JSON. For the riddle, wire the
-  key bytes, AES ciphertext, and SHA-256 digest into Tree value rows. Wire **Tree → Format JSON**
-  (Pretty) **→ Text view** to read the result. To embed a JSON document from an Input, wire that
-  Input through Parse JSON before connecting it to the Tree. A direct bytes wire to a value uses
-  the row's bytes rule, which defaults to Base64. The result strip and a direct Text view show
-  the record on one line.
+- An information mark identifies complete JSON in the bytes, or plain text when the row uses
+  Base64 or Hex. For a riddle's JSON payload, wire the key bytes and Base64-encoded subject into
+  Tree value rows. Both can stay as Text so the subject is encoded once inside the payload.
+  Wire **Tree → Format JSON** (Pretty) **→ Text view** to read the result. To embed a JSON document
+  from an Input, wire that Input through Parse JSON before connecting it to the Tree. The result
+  strip and a direct Text view show the record on one line.
   An engine error appears under the affected row. Its entry in the node status opens folded
   ancestors and scrolls the row into view.
 - **Lay out from JSON…** in the header menu uses Parse JSON to build literal rows. It preserves
