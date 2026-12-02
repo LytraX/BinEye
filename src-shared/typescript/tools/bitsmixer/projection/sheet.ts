@@ -19,6 +19,7 @@ import type { Edge } from '../../../format/words';
 import type { JunctionDirections } from '../../../format/common/junction';
 import type { SizeForm } from './repeat-form';
 import type { CheckRow } from './check';
+import type { TreeRow } from './tree-rows';
 
 /** How a bytes parameter is typed in its field: as hex digits or as UTF-8 text */
 export type BytesForm = 'hex' | 'text';
@@ -255,6 +256,17 @@ export interface CheckMonitorNode {
   extra?: Record<string, unknown>;
 }
 
+export interface TreeNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'tree';
+  width: number;
+  height: number;
+  rows: TreeRow[];
+  extra?: Record<string, unknown>;
+}
+
 /** The Entropy view's two modes: entropy per block, or the bytes' frequency */
 export type EntropyMode = 'entropy' | 'frequency';
 
@@ -331,6 +343,7 @@ export type BmUiNode =
   | HexMonitorNode
   | TextMonitorNode
   | TreeMonitorNode
+  | TreeNode
   | CheckMonitorNode
   | EntropyMonitorNode
   | OpaqueNode;

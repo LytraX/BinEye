@@ -31,6 +31,7 @@ import { passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { manifestRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { CHECK_VERSION } from '@shared/tools/bitsmixer/projection/check';
+import { TREE_VERSION } from '@shared/tools/bitsmixer/projection/tree-rows';
 
 export const sheetFromDoc = documentSheetReader(specOf);
 
@@ -170,6 +171,19 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
             }
           : {}),
         ...n.extra,
+      };
+    case 'tree':
+      return {
+        ...n.extra,
+        id: n.id,
+        type: 'tree',
+        kindVersion: 1,
+        treeVersion: TREE_VERSION,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        rows: n.rows,
       };
     case 'monitor.check':
       return {

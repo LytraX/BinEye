@@ -4,6 +4,7 @@ import { isList, itemOf, listOf, typing, type Typing } from '../list-types';
 import { bypassRules } from './bypass';
 import { chainPorts, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
+import { treePorts } from './tree-rows';
 import { convertedType, converterOpFor, converterRules, type ActiveConverter } from './converters';
 import {
   FILE_OUT,
@@ -132,6 +133,16 @@ export function portRules(specOf: OpLookup) {
         return [
           { id: MONITOR_IN, direction: 'in', type: 'record' },
           ...node.pins.map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
+        ];
+      case 'tree':
+        return [
+          ...treePorts(node.rows).map(p => ({
+            id: p.id,
+            direction: 'in' as const,
+            type: 'any',
+            label: p.label,
+          })),
+          { id: 'out', direction: 'out', type: 'record' },
         ];
       case 'monitor.check': {
         // Its letters (wired, or kept while a row uses them) and one empty port at the end; its two
@@ -358,7 +369,7 @@ export function portRules(specOf: OpLookup) {
     }
     if (node.kind === 'opaque') return FILE_OUT;
     // The Check monitor's outputs always have a value: a row without one counts as not passed
-    if (node.kind === 'monitor.check') return null;
+    if (node.kind === 'monitor.check' || node.kind === 'tree') return null;
     // Bypassed (an op, or a chain): only the input it passes on
     const pair = passingPair(node);
     const inputs =

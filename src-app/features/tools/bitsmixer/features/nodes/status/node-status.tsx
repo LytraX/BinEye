@@ -32,6 +32,7 @@ import { openPath } from '@/bitsmixer/stores/open-chain';
 import { setStep } from '@/bitsmixer/stores/chain-step';
 import { flowOf, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
+import { useRowSelection } from '@/bitsmixer/stores/row-selection';
 import { isBypassed, passingPair } from '@/bitsmixer/stores/bypass';
 import {
   REPEAT_MAX_LIMIT,
@@ -606,9 +607,10 @@ interface NodeStatusProps {
   opId?: string;
   /** The node's title, for the running line */
   title: string;
+  rows?: readonly { id: string; label: string }[];
 }
 
-function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
+function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
   const readOnly = useOpenChain(shownReadOnly);
   const { t } = useTranslation();
   const tt = t as unknown as (key: TranslationKey, v?: Record<string, unknown>) => string;
@@ -819,7 +821,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                               : t('tools.bitsmixer.status.checksFailedHint')
                           }
                           onClick={() => {
-                            useCheckResults.getState().selectRow(nodeId, r.id);
+                            useRowSelection.getState().selectRow(nodeId, r.id);
                             setOpen(false);
                           }}
                         >
@@ -828,6 +830,25 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                       ))}
                     </span>
                   )}
+                  {(state.kind === 'inputError' || state.kind === 'limitError') &&
+                    !!rows?.length && (
+                      <span className={styles.checkRows}>
+                        {rows.map(row => (
+                          <button
+                            key={row.id}
+                            type="button"
+                            className={styles.checkRow}
+                            data-bm-status-row={row.id}
+                            onClick={() => {
+                              useRowSelection.getState().selectRow(nodeId, row.id);
+                              setOpen(false);
+                            }}
+                          >
+                            {row.label}
+                          </button>
+                        ))}
+                      </span>
+                    )}
                   {(actionsOf.get(state) ?? []).length > 0 && (
                     <span className={styles.chainActions} data-bm-chain-mark={state.kind}>
                       {(actionsOf.get(state) ?? []).map(a => (

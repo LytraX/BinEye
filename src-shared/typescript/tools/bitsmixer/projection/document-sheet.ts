@@ -1,6 +1,7 @@
 import {
   ChainNodeSchema,
   ChainOutputNodeSchema,
+  TreeNodeSchema,
   isKnownNodeDoc,
   type ConvertedEdgeDoc,
   type NodeDoc,
@@ -85,6 +86,7 @@ const KNOWN: Record<string, string[]> = {
     'rows',
   ],
   reroute: ['id', 'type', 'x', 'y', 'angleIn', 'angleOut', 'sideIn', 'sideOut'],
+  tree: ['id', 'type', 'kindVersion', 'treeVersion', 'x', 'y', 'width', 'height', 'rows'],
 };
 
 function extraOf(
@@ -120,6 +122,19 @@ function opaqueOutputTypes(raw: unknown): Record<string, string> | undefined {
 /** A manifest node as the sheet's */
 export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
   const raw = n as Record<string, unknown>;
+  if (n.type === 'tree' && isKnownNodeDoc(n)) {
+    const tree = TreeNodeSchema.parse(n);
+    return {
+      id: tree.id,
+      x: tree.x,
+      y: tree.y,
+      kind: 'tree',
+      width: tree.width,
+      height: tree.height,
+      rows: tree.rows,
+      extra: extraOf(raw, KNOWN.tree),
+    };
+  }
   if (n.type === 'chain') {
     const result = chains?.instance(n);
     const entry = result?.entry;

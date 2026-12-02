@@ -64,6 +64,7 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   /** A double-click on the header (a chain instance opens; a Chain input's name is renamed) */
   onHeaderDoubleClick?: (e: React.MouseEvent) => void;
   actions?: NodeHeaderActions;
+  statusRows?: readonly { id: string; label: string }[];
   children: ReactNode;
 }
 
@@ -94,6 +95,7 @@ export function BmNodeFrame({
   underlay,
   onHeaderDoubleClick,
   actions,
+  statusRows,
   children,
 }: BmNodeFrameProps) {
   const selected = useSheetStore(s => s.selected.includes(node.id));
@@ -207,7 +209,7 @@ export function BmNodeFrame({
             {title}
           </span>
           {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
-          <NodeStatus nodeId={node.id} opId={opId} title={title} />
+          <NodeStatus nodeId={node.id} opId={opId} title={title} rows={statusRows} />
           <ProgressBar nodeId={node.id} />
         </NodeHeader>
       </div>

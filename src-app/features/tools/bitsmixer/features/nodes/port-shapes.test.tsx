@@ -6,7 +6,8 @@
  * what the frame gives it.
  */
 import React from 'react';
-import { render } from '@testing-library/react';
+import assert from 'node:assert/strict';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
@@ -26,6 +27,7 @@ import { HexMonitorNode } from './hex-monitor-node';
 import { TextMonitorNode } from './text-monitor-node';
 import { TreeMonitorNode } from './tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
+import { TreeNode } from '@/bitsmixer/features/tree-builder/tree-node';
 
 void i18n;
 
@@ -44,6 +46,7 @@ jest.mock('@features/node-canvas/nodes/base-node', () => ({
           key={d.id}
           data-test-port={`${p.nodeId}.${d.id}`}
           data-test-hover={p.portHover?.(d) ?? ''}
+          data-test-anchor={d.anchorId}
         >
           <PortShape
             type={d.type}
@@ -98,6 +101,7 @@ const COMPONENT: Record<
   'monitor.text': TextMonitorNode as never,
   'monitor.tree': TreeMonitorNode as never,
   'monitor.check': CheckMonitorNode as never,
+  tree: TreeNode as never,
 };
 
 // The canvases' pixel ratio listener (jsdom has no matchMedia); the ops' texts, for the hovers
@@ -161,9 +165,60 @@ function ports() {
       opacity: shape.style.opacity,
       color: shape.dataset.portColor,
       hover: box.dataset.testHover ?? '',
+      anchor: box.dataset.testAnchor,
     };
   };
 }
+
+it('gathers a wired descendant on the visible Tree row with the same port identity', () => {
+  const tree = add({ kind: 'tree' });
+  const state = useSheetStore.getState();
+  const object = state.editTree(tree, { action: 'addTreeRow', parent: 'root' })?.selected;
+  assert(object);
+  state.editTree(tree, { action: 'setTreeKind', row: object, kind: 'object' });
+  const leaf = state.editTree(tree, { action: 'addTreeRow', parent: object })?.selected;
+  assert(leaf);
+  state.editTree(tree, { action: 'setTreeValue', row: leaf, fields: { value: 'user-${n}' } });
+  const input = add({ kind: 'input' });
+  const slot = `${leaf}:slot:n`;
+  wire(input, 'out', tree, slot);
+  const edges = useSheetStore.getState().edges;
+  const port = ports();
+  expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: leaf, glyph: 'square', wired: true });
+  expect(port(`${tree}.out`)).toMatchObject({ glyph: 'framedSquare', wired: false });
+  const list = document.querySelector('[data-bm-tree-rows]');
+  const leafRow = document.querySelector(`[data-bm-tree-row="${leaf}"]`);
+  assert(list && leafRow);
+  fireEvent.mouseDown(leafRow);
+  fireEvent.keyDown(list, { key: 'Enter' });
+  const editor = screen.getByRole('textbox', { name: 'Member name' });
+  fireEvent.keyDown(editor, { key: 'Escape' });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Fold children' })[1]);
+  expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: object, glyph: 'square', wired: true });
+  expect(useSheetStore.getState().edges).toBe(edges);
+  fireEvent.click(screen.getByRole('button', { name: 'Unfold children' }));
+  expect(port(`${tree}.${slot}`).anchor).toBe(leaf);
+  expect(screen.queryByRole('textbox', { name: 'Member name' })).not.toBeInTheDocument();
+});
+
+it('shows invalid text slot drafts before they can replace the Tree field', () => {
+  const tree = add({ kind: 'tree' });
+  const state = useSheetStore.getState();
+  const leaf = state.editTree(tree, { action: 'addTreeRow', parent: 'root' })?.selected;
+  assert(leaf);
+  const before = useSheetStore.getState().nodes;
+  ports();
+  fireEvent.click(screen.getByRole('button', { name: 'Value' }));
+  const input = screen.getByRole('textbox', { name: 'Value' });
+  fireEvent.change(input, { target: { value: 'user-${n' } });
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByText('Close the text slot', { exact: false })).toBeVisible();
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(useSheetStore.getState().nodes).toBe(before);
+  expect(document.querySelector(`[data-bm-tree-row="${leaf}"]`)).toHaveAttribute(
+    'data-bm-tree-error'
+  );
+});
 
 describe('every node kind’s ports', () => {
   it('free: its type’s shape, faded and opaque', () => {

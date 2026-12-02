@@ -36,6 +36,8 @@ import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { ContextMenu } from '@ui/menu';
+import { useRowDrag } from '@features/node-canvas/geometry/use-row-drag';
+import { useRequestedRow } from '@/bitsmixer/stores/row-selection';
 import { themeColor } from '@shared/theme/theme';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
@@ -283,7 +285,22 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
   const [openRow, setOpenRow] = useState<{ row: string; chip: 'what' | 'is'; seq: number } | null>(
     null
   );
-  const drag = useRowDrag(node.id, node.rows, listRef);
+  const drag = useRowDrag(
+    listRef,
+    'data-bm-check-row',
+    (row, boxes, point) => {
+      const from = node.rows.findIndex(r => r.id === row);
+      if (from < 0 || !boxes.length) return null;
+      const { gap, to } = dropPlace(
+        boxes.map(box => box.rect),
+        from,
+        point.y
+      );
+      if (from === to) return null;
+      return { target: to, edge: boxes[gap]?.rect.top ?? boxes[boxes.length - 1].rect.bottom };
+    },
+    (row, to) => useSheetStore.getState().moveCheckRow(node.id, row, to)
+  );
   const next = nextLetter(node.inputs);
   const letters = useMemo(() => [...node.inputs, ...(next ? [next] : [])], [node.inputs, next]);
 
@@ -386,16 +403,7 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
   useEffect(() => () => useCheckResults.getState().setFailing(node.id, []), [node.id]);
 
   // A row asked from the status popover: selected, on screen
-  const asked = useCheckResults(s => (s.select?.check === node.id ? s.select : null));
-  useEffect(() => {
-    if (!asked) return;
-    setSelected(asked.row);
-    requestAnimationFrame(() =>
-      listRef.current
-        ?.querySelector(`[data-bm-check-row="${asked.row}"]`)
-        ?.scrollIntoView({ block: 'nearest' })
-    );
-  }, [asked]);
+  useRequestedRow(node.id, listRef, 'data-bm-check-row', setSelected);
 
   // ---- editing
   const store = useSheetStore.getState;
@@ -492,6 +500,7 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
           ref={listRef}
           className={cc([styles.rows, drag.state && styles.rowsDragging])}
           data-bm-check-rows={node.id}
+          tabIndex={-1}
         >
           {node.rows.map((r, i) => (
             <CheckRowView
@@ -515,7 +524,7 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
             <div
               className={styles.dropLine}
               style={{ top: drag.state.lineY }}
-              data-bm-check-drop={drag.state.to}
+              data-bm-check-drop={drag.state.target}
             />
           )}
           <button
@@ -1009,93 +1018,6 @@ export function dropPlace(
     }
   }
   return { gap, to: gap > from ? gap - 1 : gap };
-}
-
-interface DragState {
-  row: string;
-  from: number;
-  /** Where it would go: the index it takes in the rows after the move */
-  to: number;
-  /** The drop line's top in the list's content (px), or null where the row would stay */
-  lineY: number | null;
-}
-
-/**
- * A row dragged by its grip: the drop place is the gap nearest the pointer, shown as a
- * line; a release there moves the row (as *Move up* and *Move down* do), Escape cancels. The list
- * scrolls when the pointer nears its top or bottom edge
- */
-function useRowDrag(
-  check: string,
-  rows: readonly CheckRow[],
-  listRef: React.RefObject<HTMLDivElement | null>
-) {
-  const [state, setState] = useState<DragState | null>(null);
-  const rowsRef = useRef(rows);
-  rowsRef.current = rows;
-  const start = (row: string, e: React.MouseEvent) => {
-    const list = listRef.current;
-    const from = rowsRef.current.findIndex(r => r.id === row);
-    if (!list || from < 0) return;
-    let current: DragState = { row, from, to: from, lineY: null };
-    let lastY = e.clientY;
-    setState(current);
-    const place = (clientY: number) => {
-      const items = [...list.querySelectorAll<HTMLElement>(':scope > [data-bm-check-row]')];
-      const box = list.getBoundingClientRect();
-      const { gap, to } = dropPlace(
-        items.map(it => it.getBoundingClientRect()),
-        from,
-        clientY
-      );
-      let lineY: number | null = null;
-      if (to !== from && items.length) {
-        const edge =
-          gap < items.length
-            ? items[gap].getBoundingClientRect().top
-            : items[items.length - 1].getBoundingClientRect().bottom;
-        // In the list's content: its scroll and the canvas's zoom taken out
-        const zoom = box.height / list.offsetHeight || 1;
-        lineY = (edge - box.top) / zoom + list.scrollTop;
-      }
-      current = { ...current, to, lineY };
-      setState(current);
-    };
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return finish(true);
-      lastY = ev.clientY;
-      const r = list.getBoundingClientRect();
-      if (ev.clientY < r.top + 16) list.scrollTop -= 8;
-      else if (ev.clientY > r.bottom - 16) list.scrollTop += 8;
-      place(ev.clientY);
-    };
-    const finish = (drop: boolean) => {
-      window.removeEventListener('mousemove', move, true);
-      window.removeEventListener('mouseup', up, true);
-      window.removeEventListener('keydown', key, true);
-      window.removeEventListener('blur', blur);
-      setState(null);
-      if (drop && current.to !== current.from)
-        useSheetStore.getState().moveCheckRow(check, current.row, current.to);
-    };
-    const up = (ev: MouseEvent) => {
-      ev.stopPropagation();
-      place(ev.clientY ?? lastY);
-      finish(true);
-    };
-    const key = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape') return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      finish(false);
-    };
-    const blur = () => finish(false);
-    window.addEventListener('mousemove', move, true);
-    window.addEventListener('mouseup', up, true);
-    window.addEventListener('keydown', key, true);
-    window.addEventListener('blur', blur);
-  };
-  return { state, start };
 }
 
 function virtualAt(at: { x: number; y: number }) {

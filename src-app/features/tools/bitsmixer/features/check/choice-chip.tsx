@@ -31,6 +31,8 @@ export interface ChoiceChipProps<V extends string> {
   onPick: (value: V) => void;
   /** The chip's hover */
   hint?: string;
+  /** Accessible name for a chip drawn with just an icon. */
+  ariaLabel?: string;
   /** Under the choices, in the same popover (a path's field, a typed value's editor) */
   children?: ReactNode;
   /** The chip's own look: a test, a value, a quiet one */
@@ -50,6 +52,7 @@ export function ChoiceChip<V extends string>({
   current,
   onPick,
   hint,
+  ariaLabel,
   children,
   tone = 'value',
   data,
@@ -142,6 +145,7 @@ export function ChoiceChip<V extends string>({
         disabled={disabled}
         className={cc([styles.chip, styles[`chip_${tone}`], open && styles.chipOpen])}
         data-bm-check-chip={data}
+        aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? close(false) : setOpen(true))}

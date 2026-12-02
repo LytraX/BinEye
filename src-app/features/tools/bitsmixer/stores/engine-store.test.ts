@@ -63,6 +63,15 @@ describe('a run ends whatever order the messages come in', () => {
     expect(st.status.b?.state).toBe('cancelled');
   });
 
+  it('clears a previous error when a cached value arrives without a running event', () => {
+    const store = useEngineStore.getState();
+    const error: BmNodeStatus = { state: 'error', error: { key: 'k', values: {} } };
+    store.mergeStatus({ a: error, b: error }, 2);
+    store.endRuns(['a'], 'done');
+    expect(useEngineStore.getState().status.a).toEqual({ state: 'done' });
+    expect(useEngineStore.getState().status.b).toEqual(error);
+  });
+
   it('a run of the new engine after it went is busy again (what is live still shows)', () => {
     const s = useEngineStore.getState();
     s.mergeStatus({ a: running }, 4);

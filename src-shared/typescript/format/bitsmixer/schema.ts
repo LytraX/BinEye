@@ -44,6 +44,14 @@ import {
 } from 'zod/mini';
 import { SafeIntSchema } from '../common/int-schema';
 import { CATEGORIES, LIST_ITEM_TYPES, OP_ID } from '../../tools/bitsmixer/op-spec';
+import {
+  TREE_BYTES,
+  TREE_KINDS,
+  TREE_MISSING,
+  TREE_ROWS_MAX,
+  TREE_VERSION,
+  validTreeRows,
+} from '../../tools/bitsmixer/projection/tree-rows';
 
 export const MANIFEST_VERSION = 1;
 /** The container's `mimetype` entry: the first bytes of the file name the type */
@@ -462,6 +470,32 @@ export const CheckMonitorNodeSchema = looseObject({
   rows: optional(array(CheckRowSchema)),
 });
 
+const TreeRowSchema = looseObject({
+  id: Id,
+  parent: nullable(Id),
+  kind: zEnum(TREE_KINDS),
+  name: optional(string()),
+  wiredName: optional(boolean()),
+  value: optional(union([string(), boolean()])),
+  bytes: optional(zEnum(TREE_BYTES)),
+  missing: optional(zEnum(TREE_MISSING)),
+  perItem: optional(boolean()),
+});
+
+export const TreeNodeSchema = looseObject({
+  id: Id,
+  type: literal('tree'),
+  kindVersion: literal(1),
+  treeVersion: literal(TREE_VERSION),
+  x: number(),
+  y: number(),
+  width: number(),
+  height: number(),
+  rows: array(TreeRowSchema)
+    .check(refine(rows => rows.length <= TREE_ROWS_MAX, 'too many Tree rows'))
+    .check(refine(validTreeRows, 'invalid Tree rows')),
+});
+
 export const OpaqueNodeSchema = looseObject({
   id: string(),
   type: string(),
@@ -506,6 +540,7 @@ export type KnownNodeDoc =
   | HexMonitorNodeDoc
   | TextMonitorNodeDoc
   | TreeMonitorNodeDoc
+  | zInfer<typeof TreeNodeSchema>
   | CheckMonitorNodeDoc
   | EntropyMonitorNodeDoc
   | RerouteNodeDoc;
@@ -528,6 +563,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       return ListInputNodeSchema;
     case 'reroute':
       return RerouteNodeSchema;
+    case 'tree':
+      return node.kindVersion === 1 && node.treeVersion === TREE_VERSION ? TreeNodeSchema : null;
     case 'monitor':
       if (node.monitorType === 'hex') return HexMonitorNodeSchema;
       if (node.monitorType === 'text') return TextMonitorNodeSchema;

@@ -534,6 +534,14 @@ export class NodeCanvasEngine {
 
           x += def.anchorOffset?.x ?? 0;
           y += def.anchorOffset?.y ?? 0;
+          const bounds = def.anchorBoundsId
+            ? entry.anchors?.get(def.anchorBoundsId)?.current
+            : null;
+          if (bounds) {
+            const viewport = local(bounds.getBoundingClientRect());
+            const inset = Math.min(7, viewport.height / 2);
+            y = Math.max(viewport.top + inset, Math.min(viewport.top + viewport.height - inset, y));
+          }
         }
 
         ports.set(def.id, {
@@ -667,6 +675,10 @@ export class NodeCanvasEngine {
         observer.observe(ref.current);
       }
     });
+    // A row can move the anchors below it when its own size changes, even without a port.
+    entry.body
+      ?.querySelectorAll('[data-node-canvas-layout-row]')
+      .forEach(row => observer.observe(row));
     entry.observer = observer;
   }
 

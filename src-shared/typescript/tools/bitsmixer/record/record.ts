@@ -18,10 +18,12 @@ import {
 } from './scalar-text';
 import { htmlItemText, htmlKeyText } from './html-text';
 import { xmlItemText } from './xml-text';
+import { normalizedName } from '../../../format/common/jsonpath';
 
 export { STYLE } from './scalar-text';
 export { XML_STYLE } from './xml-text';
 export { HTML_STYLE } from './html-text';
+export { normalizedName } from '../../../format/common/jsonpath';
 
 export const ITEM_SIZE = 32;
 export const TRAILER_SIZE = 64;
@@ -640,24 +642,6 @@ export function numberJsonOf(it: RecordItem, raw: Uint8Array): string | null {
 
 /** A step of a path: an object member's name, or an array's index */
 export type PathStep = { name: string } | { index: number };
-
-/** RFC 9535 2.7: a name in a normalized path, `['...']` with its escapes */
-export function normalizedName(name: string): string {
-  let out = "['";
-  for (const ch of name) {
-    const c = ch.codePointAt(0) ?? 0;
-    if (ch === '\b') out += '\\b';
-    else if (ch === '\f') out += '\\f';
-    else if (ch === '\n') out += '\\n';
-    else if (ch === '\r') out += '\\r';
-    else if (ch === '\t') out += '\\t';
-    else if (ch === "'") out += "\\'";
-    else if (ch === '\\') out += '\\\\';
-    else if (c < 0x20) out += '\\u' + c.toString(16).padStart(4, '0');
-    else out += ch;
-  }
-  return out + "']";
-}
 
 /** RFC 9535 2.7: the normalized path of a node, `$['users'][3]['name']` */
 export function normalizedPath(steps: readonly PathStep[]): string {

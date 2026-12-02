@@ -256,7 +256,9 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
         delete nextSince[id];
       }
       const s = status[id];
-      if (s && (s.state === 'running' || s.state === 'waiting')) {
+      // A cached value can finish without a running event to replace the previous error.
+      const recovered = s?.state === 'error' && (state === 'done' || state === 'cut');
+      if (s && (s.state === 'running' || s.state === 'waiting' || recovered)) {
         nextStatus ??= { ...status };
         if (state) nextStatus[id] = { state };
         else delete nextStatus[id];

@@ -102,6 +102,15 @@ export function portStateSentence(
 
 /** A port's name on its node, for a side with several ports and for a parameter */
 function portLabel(node: BmUiNode, port: BmPort): string | undefined {
+  if (node.kind === 'tree') {
+    if (port.direction === 'out') return i18n.t('tools.bitsmixer.nodes.treeBuilder.record');
+    if (port.label) return i18n.t('tools.bitsmixer.nodes.treeBuilder.slot', { name: port.label });
+    return i18n.t(
+      port.id.endsWith(':name')
+        ? 'tools.bitsmixer.nodes.treeBuilder.name'
+        : 'tools.bitsmixer.nodes.treeBuilder.value'
+    );
+  }
   if (port.label) return port.label;
   if (node.kind === 'op') {
     return opText(node.op, port.param ? `params.${port.id}.label` : `ports.${port.id}.label`);

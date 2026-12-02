@@ -77,6 +77,8 @@ export interface EdgeFieldProps {
    * confirmed is, until the value changes or the user edits it
    */
   initialDraft?: string | null;
+  /** Begin editing when a keyboard action elsewhere requests it. */
+  editRequest?: number;
   /** Data attributes for the frame (tests, scripts) */
   frameProps?: Record<`data-${string}`, string | boolean | undefined>;
   /**
@@ -152,6 +154,7 @@ export function EdgeField({
   onTyping,
   onDraft,
   initialDraft = null,
+  editRequest,
   frameProps,
   keyStep,
   trailing,
@@ -231,6 +234,12 @@ export function EdgeField({
     },
     [disabled, draft, lines, text]
   );
+  const lastRequest = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (editRequest === undefined || lastRequest.current === editRequest) return;
+    lastRequest.current = editRequest;
+    begin(null, false);
+  }, [begin, editRequest]);
 
   const finish = useCallback(
     (how: 'confirm' | 'cancel') => {

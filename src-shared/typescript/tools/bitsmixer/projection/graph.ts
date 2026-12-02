@@ -28,6 +28,8 @@ import { listIndexOf } from './list-index';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
 import { converterId, passesThrough } from './converters';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
+import { TREE_ROWS_OP } from './tree-rows';
+import { treeProducer } from './tree-producer';
 
 /** Item at: a Text view's item of a list, a pin on a list's row */
 export const ITEM_AT_OP = 'list.shape.item-at';
@@ -115,6 +117,7 @@ export function graphProjection(specOf: OpLookup) {
     }: ProjectionOptions = {}
   ): BmGraph {
     const nodes: Record<string, BmNode> = {};
+    const treeSlots = new Map<string, ReadonlyMap<string, string>>();
     const boundaryIds = new Set(sheet.nodes.filter(n => n.kind === 'chainInput').map(n => n.id));
     for (const n of sheet.nodes) {
       if (n.kind === 'op') {
@@ -142,6 +145,16 @@ export function graphProjection(specOf: OpLookup) {
       } else if (n.kind === 'input.number') {
         // The Number input: its number value, typed
         nodes[n.id] = { type: 'input', value: { hex: numberInputHex(n), valueType: 'number' } };
+      } else if (n.kind === 'tree') {
+        const { template, slots } = treeProducer(n.rows);
+        const spec = specOf(TREE_ROWS_OP);
+        nodes[n.id] = {
+          type: 'op',
+          op: TREE_ROWS_OP,
+          ...(spec ? { opVersion: spec.version } : {}),
+          params: { template },
+        };
+        treeSlots.set(n.id, slots);
       }
     }
     const wires: BmWire[] = [];
@@ -311,7 +324,14 @@ export function graphProjection(specOf: OpLookup) {
       pathCheck(t.id, d);
     }
     for (const [id, d] of Object.entries(drafts)) if (isCheckQuery(id)) pathCheck(id, d);
+    const treeWires = new Map<string, Map<string, BmEdge>>();
     for (const e of sheet.edges) {
+      if (treeSlots.has(e.to.node)) {
+        const inputs = treeWires.get(e.to.node) ?? new Map<string, BmEdge>();
+        inputs.set(e.to.port, e);
+        treeWires.set(e.to.node, inputs);
+        continue;
+      }
       if (!endOf(e.from) || !nodes[e.to.node]) continue;
       // A newer BinEye's converter: not this build's to run, so what it feeds waits as for
       // an unplugged input
@@ -324,6 +344,15 @@ export function graphProjection(specOf: OpLookup) {
       }
       const from = intoEnd(e);
       if (from) wires.push({ from, to: `${e.to.node}.${e.to.port}` });
+    }
+    for (const [id, slots] of treeSlots) {
+      const inputs = treeWires.get(id);
+      if (!inputs) continue;
+      for (const [port, slot] of slots) {
+        const e = inputs.get(port);
+        const from = e && !e.converter?.raw ? intoEnd(e) : null;
+        if (from) wires.push({ from, to: `${id}.${slot}` });
+      }
     }
     // A Query field completing: the prefix's query, from the Query's own record
     for (const [query, expression] of Object.entries(completes)) {

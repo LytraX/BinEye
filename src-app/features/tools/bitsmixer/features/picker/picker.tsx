@@ -291,6 +291,17 @@ export function useEntries(): Entry[] {
         color: categoryColor(spec.category),
         ...opSignature(spec),
       }));
+    ops.push({
+      key: 'tree',
+      title: t('tools.bitsmixer.nodes.treeBuilder.title'),
+      aliases: ['json', 'record', 'object', 'array', 'build record', 'compose'],
+      description: t('tools.bitsmixer.nodes.treeBuilder.description'),
+      node: { kind: 'tree' },
+      group: 'parse',
+      color: categoryColor('parse'),
+      inputs: [],
+      outputs: [kindSignature('out', 'record')],
+    });
     // An op whose operation is a choice (the Math ops, Reduce): an entry per operation,
     // found by its own names ("add", "xor", "shl") and shown while searching; picking one adds the
     // op set to it

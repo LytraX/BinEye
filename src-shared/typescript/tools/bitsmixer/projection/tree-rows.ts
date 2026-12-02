@@ -1,0 +1,168 @@
+import { normalizedName } from '../../../format/common/jsonpath';
+
+export const TREE_VERSION = 1;
+export const TREE_ROWS_OP = 'parse.record.build';
+export const TREE_ROWS_MAX = 256;
+export const TREE_DEPTH_MAX = 64;
+export const TREE_SLOTS_MAX = 256;
+export const TREE_ROOT = 'root';
+
+export const TREE_KINDS = ['object', 'array', 'text', 'number', 'bool', 'null', 'input'] as const;
+export const TREE_BYTES = ['base64', 'hex', 'text'] as const;
+export const TREE_MISSING = ['fail', 'null', 'omit'] as const;
+
+export interface TreeRow {
+  id: string;
+  parent: string | null;
+  kind: (typeof TREE_KINDS)[number];
+  name?: string;
+  wiredName?: boolean;
+  value?: string | boolean;
+  bytes?: (typeof TREE_BYTES)[number];
+  missing?: (typeof TREE_MISSING)[number];
+  perItem?: boolean;
+}
+
+export function treeContainer(kind: TreeRow['kind']): boolean {
+  return kind === 'object' || kind === 'array';
+}
+
+const identifier = /^[A-Za-z_][A-Za-z0-9_]*(?![\s\S])/;
+export const JSON_NUMBER = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?(?![\s\S])/;
+
+export function treeTextSlots(
+  text: string
+): { names: string[] } | { error: 'slotUnclosed' | 'slotName'; position: number } {
+  const names = new Set<string>();
+  for (let i = 0; i < text.length; i++) {
+    if (text.startsWith('$${', i)) {
+      i += 2;
+      continue;
+    }
+    if (!text.startsWith('${', i)) continue;
+    const close = text.indexOf('}', i + 2);
+    const position = () => [...text.slice(0, i)].length + 1;
+    if (close < 0) return { error: 'slotUnclosed', position: position() };
+    const name = text.slice(i + 2, close);
+    if (!identifier.test(name)) return { error: 'slotName', position: position() };
+    names.add(name);
+    i = close;
+  }
+  return { names: [...names] };
+}
+
+export function treeChildren(rows: readonly TreeRow[]) {
+  const children = new Map<string, TreeRow[]>();
+  for (const row of rows) {
+    if (row.parent === null) continue;
+    const siblings = children.get(row.parent);
+    if (siblings) siblings.push(row);
+    else children.set(row.parent, [row]);
+  }
+  return children;
+}
+
+export interface TreeRowPosition {
+  row: TreeRow;
+  parent: TreeRow | undefined;
+  index: number;
+  depth: number;
+  path: string;
+}
+
+function memberStep(name: string): string {
+  return identifier.test(name) ? `.${name}` : normalizedName(name);
+}
+
+/** Rows in outline order, with the paths the engine uses to report errors. */
+export function treeOutline(rows: readonly TreeRow[]): TreeRowPosition[] {
+  const children = treeChildren(rows);
+  const outline: TreeRowPosition[] = [];
+  const visit = (
+    row: TreeRow,
+    parent: TreeRow | undefined,
+    index: number,
+    depth: number,
+    path: string
+  ) => {
+    outline.push({ row, parent, index, depth, path });
+    children.get(row.id)?.forEach((child, i) => {
+      const step = row.perItem
+        ? '[*]'
+        : row.kind === 'object' && !child.wiredName
+          ? memberStep(child.name ?? '')
+          : `[${i}]`;
+      visit(child, row, i, depth + 1, path + step);
+    });
+  };
+  if (rows.length) visit(rows[0], undefined, 0, 1, '$');
+  return outline;
+}
+
+export interface TreePort {
+  id: string;
+  row: string;
+  role: 'name' | 'value' | 'slot';
+  label?: string;
+}
+
+export function treeRowPorts(row: TreeRow, parent: TreeRow | undefined): TreePort[] {
+  const ports: TreePort[] = [];
+  const add = (role: TreePort['role'], label?: string) =>
+    ports.push({
+      id: `${row.id}:${role}${label === undefined ? '' : `:${label}`}`,
+      row: row.id,
+      role,
+      label,
+    });
+  if (parent?.kind === 'object' && row.wiredName) add('name');
+  if (row.kind === 'input') add('value');
+  if (row.kind === 'text') {
+    const slots = treeTextSlots(String(row.value ?? ''));
+    if ('names' in slots) slots.names.forEach(name => add('slot', name));
+  }
+  return ports;
+}
+
+export function treePorts(rows: readonly TreeRow[]): TreePort[] {
+  return treeOutline(rows).flatMap(({ row, parent }) => treeRowPorts(row, parent));
+}
+
+export type TreeLimit = 'rows' | 'depth' | 'slots';
+
+export function treeLimit(outline: readonly TreeRowPosition[]): TreeLimit | undefined {
+  if (outline.length > TREE_ROWS_MAX) return 'rows';
+  if (outline.some(r => r.depth > TREE_DEPTH_MAX)) return 'depth';
+  if (
+    outline.reduce((sum, { row, parent }) => sum + treeRowPorts(row, parent).length, 0) >
+    TREE_SLOTS_MAX
+  )
+    return 'slots';
+}
+
+/** Checks a document's row structure before walking it or using it to build a graph. */
+export function validTreeRows(rows: readonly TreeRow[]): boolean {
+  if (!rows.length || rows.length > TREE_ROWS_MAX) return false;
+  const [root] = rows;
+  if (root.id !== TREE_ROOT || root.parent !== null || !treeContainer(root.kind)) return false;
+  const byId = new Map(rows.map(row => [row.id, row]));
+  if (byId.size !== rows.length) return false;
+  const children = treeChildren(rows);
+  for (const row of rows) {
+    if (row !== root) {
+      const parent = row.parent === null ? undefined : byId.get(row.parent);
+      if (!parent || !treeContainer(parent.kind)) return false;
+    }
+    if (row.perItem && (row.kind !== 'array' || children.get(row.id)?.length !== 1)) return false;
+    if (
+      row.kind === 'text' &&
+      (typeof row.value !== 'string' || 'error' in treeTextSlots(row.value))
+    )
+      return false;
+    if (row.kind === 'number' && typeof row.value !== 'string') return false;
+    if (row.kind === 'bool' && typeof row.value !== 'boolean') return false;
+  }
+  // With unique ids and one parent per row, any cycle is disconnected from the root.
+  const outline = treeOutline(rows);
+  return outline.length === rows.length && !treeLimit(outline);
+}

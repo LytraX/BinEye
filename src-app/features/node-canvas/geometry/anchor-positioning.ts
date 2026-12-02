@@ -14,6 +14,8 @@ export interface AnchorOffset {
 export interface AnchorPositioning {
   positionMode?: PositionMode;
   anchorId?: string;
+  /** Keep a scrolling row's port within this viewport while the row is off screen. */
+  anchorBoundsId?: string;
   /**
    * Horizontal alignment for anchor-based positioning.
    * - If undefined/null: uses fallback x position (relative positioning)

@@ -699,7 +699,7 @@ describe('chain read and write', () => {
 
 /**
  * A manifest's text read and written back by the archived older codec (`8cbb8deb`, the last build
- * before chains), which keeps every instance as an opaque node (`opaqueNodes` of them)
+ * before chains), which keeps unrecognized nodes opaque.
  */
 function throughOlderCodec(text: string, opaqueNodes: number): string {
   const scratch = mkdtempSync(
@@ -759,6 +759,30 @@ function throughOlderCodec(text: string, opaqueNodes: number): string {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
+
+it('round trips a Tree node and its wire through a reader that predates Tree', () => {
+  const manifest = createManifest('tree-doc');
+  const sheet = manifest.sheets[0];
+  sheet.nodes = [
+    { id: 'value', type: 'numberInput', ...xy, text: '1', bits: 8, signed: false },
+    {
+      id: 'tree',
+      type: 'tree',
+      ...xy,
+      width: 540,
+      height: 300,
+      kindVersion: 1,
+      treeVersion: 1,
+      rows: [
+        { id: 'root', parent: null, kind: 'object' },
+        { id: 'row', parent: 'root', kind: 'input', name: 'value' },
+      ],
+    },
+  ];
+  sheet.edges = [wire('value', 'tree', 'out', 'row:value')];
+  const text = serializeManifest(manifest);
+  expect(JSON.parse(throughOlderCodec(text, 1))).toEqual(JSON.parse(text));
+});
 
 describe('Chain port readers', () => {
   it('accepts a Number constant with its reading and checks the value', () => {

@@ -7,6 +7,17 @@
   min-width: calc(32ch + 12px);
 }
 
+.compact {
+  min-width: 0;
+  text-align: left;
+}
+
+.compact[role='button'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
 .more {
   color: var(--joy-palette-text-tertiary);
 }

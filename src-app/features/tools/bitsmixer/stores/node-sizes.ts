@@ -21,6 +21,8 @@ export const ENTROPY_MONITOR_MIN_SIZE = { width: 360, height: 180 };
 export const CHECK_MONITOR_DEFAULT_SIZE = { width: 560, height: 380 };
 // 200: the outputs are a strip (68 px); one input, the bar and a row still show
 export const CHECK_MONITOR_MIN_SIZE = { width: 400, height: 200 };
+export const TREE_NODE_DEFAULT_SIZE = { width: 540, height: 300 };
+export const TREE_NODE_MIN_SIZE = CHECK_MONITOR_MIN_SIZE;
 /**
  * The Input node: its width, and its field's greatest height. 600 px holds a row of
  * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less
@@ -79,5 +81,9 @@ export function estimatedSize(
             width: CHECK_MONITOR_DEFAULT_SIZE.width,
             height: CHECK_MONITOR_DEFAULT_SIZE.height + 24,
           };
+    case 'tree':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : { ...TREE_NODE_DEFAULT_SIZE, height: TREE_NODE_DEFAULT_SIZE.height + 24 };
   }
 }

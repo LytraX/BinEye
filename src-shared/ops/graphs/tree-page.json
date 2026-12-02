@@ -1,0 +1,139 @@
+{
+  "source": "Tree page projection with literal and wired rows, text slots, bytes and missing rules, and a list item template.",
+  "graph": {
+    "nodes": {
+      "tree": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
+        "params": {
+          "template": "{\"root\":{\"children\":[{\"kind\":\"number\",\"name\":\"amount\",\"value\":\"123456789012345678901.2300e-5\"},{\"kind\":\"bool\",\"name\":\"enabled\",\"value\":true},{\"kind\":\"null\",\"name\":\"nil\"},{\"kind\":\"text\",\"name\":\"label\",\"slots\":{\"__proto__\":1,\"n\":0},\"value\":\"$${literal} ${n}/${n}/${__proto__}\"},{\"kind\":\"input\",\"nameSlot\":2,\"slot\":3},{\"bytes\":\"hex\",\"kind\":\"input\",\"name\":\"hex\",\"slot\":4},{\"bytes\":\"text\",\"kind\":\"input\",\"name\":\"utf8\",\"slot\":5},{\"kind\":\"input\",\"missing\":\"null\",\"name\":\"empty\",\"slot\":6},{\"kind\":\"input\",\"missing\":\"omit\",\"name\":\"omitted\",\"slot\":7},{\"children\":[{\"children\":[{\"kind\":\"input\",\"name\":\"name\",\"slot\":8}],\"kind\":\"object\"}],\"kind\":\"array\",\"name\":\"items\",\"perItem\":true}],\"kind\":\"object\"},\"treeVersion\":1}"
+        }
+      },
+      "format": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "number": {
+        "type": "input",
+        "value": {
+          "hex": "000010003930",
+          "valueType": "number"
+        }
+      },
+      "word": {
+        "type": "input",
+        "value": {
+          "text": "\"ready\"",
+          "valueType": "text"
+        }
+      },
+      "name": {
+        "type": "input",
+        "value": {
+          "text": "base64",
+          "valueType": "text"
+        }
+      },
+      "bytes": {
+        "type": "input",
+        "value": {
+          "hex": "4869"
+        }
+      },
+      "lines": {
+        "type": "input",
+        "value": {
+          "text": "Ann\nBob",
+          "valueType": "text"
+        }
+      },
+      "list": {
+        "type": "op",
+        "op": "list.make.lines",
+        "opVersion": 1,
+        "params": {
+          "itemType": "text"
+        }
+      },
+      "absent": {
+        "type": "op",
+        "op": "parse.record.build",
+        "opVersion": 2,
+        "params": {
+          "template": "{\"root\":{\"children\":[{\"kind\":\"input\",\"slot\":0}],\"kind\":\"array\"},\"treeVersion\":1}"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "tree.out",
+        "to": "format.in"
+      },
+      {
+        "from": "lines.out",
+        "to": "list.in"
+      },
+      {
+        "from": "number.out",
+        "to": "tree.slot1"
+      },
+      {
+        "from": "word.out",
+        "to": "tree.slot2"
+      },
+      {
+        "from": "name.out",
+        "to": "tree.slot3"
+      },
+      {
+        "from": "bytes.out",
+        "to": "tree.slot4"
+      },
+      {
+        "from": "bytes.out",
+        "to": "tree.slot5"
+      },
+      {
+        "from": "bytes.out",
+        "to": "tree.slot6"
+      },
+      {
+        "from": "list.out",
+        "to": "tree.slot9"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "Literals and wired rows produce a JSON record",
+      "request": {
+        "node": "format"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"amount\":123456789012345678901.2300e-5,\"enabled\":true,\"nil\":null,\"label\":\"${literal} 12345/12345/\\\"ready\\\"\",\"base64\":\"SGk=\",\"hex\":\"4869\",\"utf8\":\"Hi\",\"empty\":null,\"items\":[{\"name\":\"Ann\"},{\"name\":\"Bob\"}]}"
+        }
+      }
+    },
+    {
+      "name": "A missing array item names its row",
+      "request": {
+        "node": "absent"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.build.errors.treeMissing",
+        "errorNode": "absent",
+        "errorValues": {
+          "row": "$[0]"
+        }
+      }
+    }
+  ]
+}

@@ -41,6 +41,7 @@ export function chainColor(card: { category?: OpCategory | null; colour?: string
 }
 
 export function nodeAccent(node: BmUiNode): string {
+  if (node.kind === 'tree') return categoryColor('parse');
   if (node.kind === 'chain') return chainColor(node.definition.card);
   if (node.kind === 'chainInput' || node.kind === 'chainOutput') return chainColor({});
   if (
@@ -60,6 +61,7 @@ export function nodeAccent(node: BmUiNode): string {
 
 export function nodeTitle(node: BmUiNode | undefined): string {
   if (!node) return '';
+  if (node.kind === 'tree') return i18n.t('tools.bitsmixer.nodes.treeBuilder.title');
   if (node.kind === 'file') {
     const ref = node.source ? useSourceStore.getState().sources[node.source]?.ref : undefined;
     const name = ref && 'name' in ref && typeof ref.name === 'string' ? ref.name : null;

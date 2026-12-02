@@ -31,6 +31,10 @@ export interface TextFieldProps {
   onDraft?: (problem: string | null, text: string | null) => void;
   /** A draft to start from (the field drawn again) */
   initialDraft?: string | null;
+  editRequest?: number;
+  showLength?: boolean;
+  /** Fit into a row beside other fields, keeping the value on one line at rest. */
+  compact?: boolean;
 }
 
 /** The most characters the field draws at rest; a longer value ends in an ellipsis */
@@ -79,6 +83,9 @@ export const TextField: React.FC<TextFieldProps> = ({
   onTyping,
   onDraft,
   initialDraft,
+  editRequest,
+  showLength = true,
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const fullCheck = useCallback(
@@ -102,11 +109,12 @@ export const TextField: React.FC<TextFieldProps> = ({
       placeholder={placeholder ?? t('controls.textField.empty')}
       label={label}
       disabled={disabled}
-      className={styles.text}
+      className={cc([styles.text, compact && styles.compact])}
       onTyping={onTyping}
       onConfirm={onChange}
       onDraft={onDraft}
       initialDraft={initialDraft}
+      editRequest={editRequest}
       frameProps={{ 'data-bm-text-field': true }}
       chips={state => {
         const length = Array.from(state.text).length;
@@ -123,16 +131,18 @@ export const TextField: React.FC<TextFieldProps> = ({
                 {t('controls.textField.lines')}
               </EdgeChip>
             )}
-            <span
-              className={cc([styles.length, state.problem !== null && styles.invalid])}
-              data-bm-text-length
-              data-invalid={state.problem !== null}
-            >
-              {need === undefined
-                ? t('controls.textField.length', { count: length })
-                : t('controls.textField.lengthOf', { count: length, need })}
-              <HoverHint hint={() => state.problem} disabled={state.problem === null} />
-            </span>
+            {showLength && (
+              <span
+                className={cc([styles.length, state.problem !== null && styles.invalid])}
+                data-bm-text-length
+                data-invalid={state.problem !== null}
+              >
+                {need === undefined
+                  ? t('controls.textField.length', { count: length })
+                  : t('controls.textField.lengthOf', { count: length, need })}
+                <HoverHint hint={() => state.problem} disabled={state.problem === null} />
+              </span>
+            )}
           </>
         );
       }}

@@ -24,6 +24,8 @@ import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { withParam } from './custom-alphabet';
 import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
+import { TREE_ROOT, treePorts } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { editTreeRows, type TreeEdit } from './tree-edits';
 import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
 import { tidyConverters } from '@shared/tools/bitsmixer/projection/converters';
@@ -57,6 +59,7 @@ import {
   TREE_MONITOR_MIN_SIZE,
   CHECK_MONITOR_DEFAULT_SIZE,
   CHECK_MONITOR_MIN_SIZE,
+  TREE_NODE_DEFAULT_SIZE,
   INPUT_MIN_SIZE,
 } from './node-sizes';
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
@@ -109,6 +112,7 @@ export type NewNode =
   | { kind: 'monitor.tree' }
   // The Check monitor
   | { kind: 'monitor.check' }
+  | { kind: 'tree' }
   // The Entropy view
   | { kind: 'monitor.entropy' }
   // A chain's port, inside a definition (open-chain.ts gives its port id)
@@ -201,6 +205,7 @@ export interface SheetState extends BmSheet {
   removeCheckRow(check: string, row: string): void;
   moveCheckRow(check: string, row: string, to: number): void;
   duplicateCheckRow(check: string, row: string): string | null;
+  editTree(id: string, edit: TreeEdit): { selected?: string } | undefined;
   /** A number parameter's base, kept in the node's forms: "hex" for 16, nothing for 10 */
   setNumberBase(id: string, param: string, base: NumberParamBase): void;
   setAdvanced(id: string, shown: boolean): void;
@@ -364,7 +369,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
                   width: Math.max(TREE_MONITOR_MIN_SIZE.width, Math.round(width)),
                   height: Math.max(TREE_MONITOR_MIN_SIZE.height, Math.round(height)),
                 }
-              : n.kind === 'monitor.check'
+              : n.kind === 'monitor.check' || n.kind === 'tree'
                 ? {
                     ...n,
                     width: Math.max(CHECK_MONITOR_MIN_SIZE.width, Math.round(width)),
@@ -462,6 +467,25 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       ),
       edges: s.edges.filter(e => !(e.from.node === tree && e.from.port === pin)),
     }));
+  },
+
+  editTree(id, edit) {
+    const node = get().nodes.find(n => n.id === id);
+    if (node?.kind !== 'tree') return;
+    const result = editTreeRows(node.rows, edit);
+    if (!result) return;
+    const ports = new Set(treePorts(result.rows).map(p => p.id));
+    const edges = get().edges;
+    const kept = edges.filter(
+      e => e.to.node !== id || (edit.action !== 'layOutTree' && ports.has(e.to.port))
+    );
+    if (edit.action === 'moveTreeRow' && kept.length !== edges.length) return;
+    if (!editable(edit.action, id)) return;
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n => (n.kind === 'tree' ? { ...n, rows: result.rows } : n)),
+      ...(kept.length === edges.length ? {} : { edges: kept }),
+    }));
+    return { selected: result.selected };
   },
 
   addCheckRow(check, row, at) {
@@ -945,6 +969,7 @@ function editable(action: SheetAction, id?: string, param?: string): boolean {
 
 /** The sheet store's actions that change the sheet, by name (the edit guard tells them apart) */
 export type SheetAction =
+  | TreeEdit['action']
   | 'addCheckRow'
   | 'addNode'
   | 'addPin'
@@ -1096,6 +1121,15 @@ export function newNodeOf(
       kind: 'monitor.tree',
       ...TREE_MONITOR_DEFAULT_SIZE,
       pins: [],
+    };
+  } else if (node.kind === 'tree') {
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'tree',
+      ...TREE_NODE_DEFAULT_SIZE,
+      rows: [{ id: TREE_ROOT, parent: null, kind: 'object' }],
     };
   } else if (node.kind === 'monitor.check') {
     created = {
