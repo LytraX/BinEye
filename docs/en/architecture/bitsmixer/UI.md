@@ -2827,6 +2827,35 @@ says what each does. Their hovers say a character is a code point and that no lo
 - **Change case's To** has five choices (Upper, Lower, Title, Upper first, Lower first): a select,
   as UI.md's segmented control takes two to four.
 
+## The Tree node
+
+The Parse picker's **Tree** builds a record. The root is an Object or an Array. An Object's rows
+take a typed name or a name from input. An Array's rows show their positions. Text, Number and
+True/False use fields in the row. Input gives the row a port. Number retains its JSON spelling,
+including long decimals and exponents.
+
+- Use the child and sibling add buttons to extend the outline. Drag a grip to move a subtree. The
+  drop line marks the new position. Arrow keys select rows, Enter opens the selected field, and
+  Alt+Up or Alt+Down moves among siblings. The row menu duplicates, moves and removes subtrees.
+- Fold a container to bring its descendants' inputs to its row. Unfold it to spread the inputs back
+  to their rows. Each input keeps its port ID, so a fold or a reorder preserves its wires. Folding
+  belongs to the view. Edits to names, values, kinds, ordering and rules are undoable.
+- Text such as `user-${id}` gets a port for each distinct slot. Write `$${` for a literal `${`.
+  Bytes can be written as Base64, Hex or Text. Missing values can fail, yield null or leave the row
+  out. An Array with one child can use it as a template for each item of the wired lists.
+- The result strip shows the record. Wire it to a formatter or the Tree view for more detail.
+  When the engine names an erroneous row, its words appear below the row. Its entry in the node
+  status opens folded ancestors and scrolls the row into view.
+- **Lay out from JSON…** in the header menu uses Parse JSON to turn an object or array into rows.
+  It keeps number spellings, reports duplicate names and parse positions, and replaces the outline
+  and its incoming wires in one undo step.
+
+The page projects Tree to `parse.record.build` at the node's ID, with a canonical template and
+positional slots assigned in outline order. The sheet keeps row IDs and stable port roles, so the
+engine sees the same graph when rows are folded, selected or scrolled. A Tree can be wired inside a
+chain using Chain inputs. Its template stays internal. The document stores the Tree node and its
+row format at version 1.
+
 ## The Check monitor (task 134)
 
 `features/check/` (the node, its pickers, its words), `stores/check.ts` (the rows, what each type
