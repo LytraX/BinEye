@@ -48,7 +48,11 @@ describe('child node environment', () => {
     process.env.NODE_OPTIONS = LOADER;
     try {
       const plain = { cwd: dir, encoding: 'utf8' as const };
-      const raw = spawnSync(process.execPath, ['-e', 'console.log("ok")'], plain);
+      // Jest gives a test its own copy of process.env; a child spawned without `env` gets the real one
+      const raw = spawnSync(process.execPath, ['-e', 'console.log("ok")'], {
+        ...plain,
+        env: process.env,
+      });
       expect(raw.stderr).toContain('ts-node-maintained');
       const r = spawnNode(['-e', 'console.log("ok")'], plain);
       expect(r.stderr).toBe('');
