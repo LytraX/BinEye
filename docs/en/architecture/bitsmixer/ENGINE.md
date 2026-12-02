@@ -1542,6 +1542,220 @@ refused (`notMarkup`: "Use Format JSON").
   246 ms and Format TOML 264 ms beside Format JSON's 90 ms (pretty); XML to JSON 133 to 222 ms;
   in WebAssembly about the same. A step lasts at most 14 ms, so a cancel lands within that.
 
+## Trees: built and changed (task 180)
+
+The Tree node (its page is the next task) builds a record from rows; Set at path, Delete at path
+and Merge change one. The spec is `docs/local/specs/bitsmixer-trees.md`.
+
+### One layout writer: JSON text, then Parse JSON's items
+
+A built or changed record is a **JSON record (format 1, layout version 1) over its own JSON
+text**, as a parsed one is: the op writes the text, and Parse JSON's tokenizer makes the items
+over it (`record/edit.h`'s `TextRecord`: the text shared into the output, no copy, then
+`JsonIndexer` in steps). So there is one writer of the layout, and everything that reads records
+reads these unchanged: the Tree view, the pins, Query, the path ops, Format JSON, YAML and TOML
+(`graphs/tree-readers.json`: the built record is byte for byte the one Parse JSON makes of its
+text, and each reader gives the same output on both).
+
+- **Why not a second writer of the items** (`TreeBuilder`, Parse media's): the text is what the
+  record's leaves point into, so it has to be written anyway; the tokenizer is the one that is
+  proven against JSONTestSuite and Python's `json` (its numbers, escapes, duplicate names,
+  limits), and building items as it parses costs about what Format JSON costs. A second writer
+  would be a second layout to keep right.
+- **The text's budget** is the output budget (1 GiB by default), counting every byte of the
+  text, shared ones too: a value set at a million places is a million copies in the text
+  (`TextRecord::checkBudget`). The items are the output's own bytes, as Parse JSON's are.
+- **The parser's limits** on the text: depth 4096 (`kMaxWalkDepth`, `tooDeep`) and 2^31 values
+  (a child's index is 32 bits, `tooManyValues`).
+
+### What's written
+
+- **The Tree node's text is canonical and minified:** the rows' literals and slot values written
+  by the engine, a wired record's root written by Format JSON's walker, minified (JSON's own
+  tokens as written; YAML's, TOML's and JSON5's values as Format JSON writes them).
+- **Set, Delete and Merge** copy what they don't change: from a **strict JSON record** (no
+  dialect, no comment table, not Parse media's scattered record: `record::jsonItself`) a value's
+  own bytes as written, **shared with the input past 64 KiB** (`kShareAt`), copied under it;
+  from any other record as Format JSON writes it, minified, with its refusals (`nonFinite`,
+  `complexKey`) and their paths. A changed record over strict JSON keeps the input's white space
+  inside what it copied.
+- **Any record in, a JSON record out:** YAML's and TOML's comments, tags, anchors and styles are
+  lost (spec 9.3, accepted for this version). An alias is its anchor's node: a change through it,
+  or at the anchor, shows wherever the anchor's value is written. XML and HTML are refused
+  (`treeXmlRecord`: "Convert it with XML to JSON first").
+
+### A wired value as JSON (`engine/tree_value.h`)
+
+| Type | As a value | As text (a name, a text slot) |
+| --- | --- | --- |
+| text | a string, escaped by the engine (Format JSON's escapes) | itself |
+| number | its exact text: an integer's every digit (to 1024 bits), a float the shortest text that reads back to it, with `.0` when it has neither fraction nor exponent (it stays a float) | the same |
+| bool | `true`, `false` | the same |
+| bytes | by the row's bytes rule: Base64 (the default, RFC 4648 with padding), Hex (lowercase), or Text (UTF-8, refused in words: `treeNotUtf8`) | the same |
+| record | its root as a subtree, any format; XML and HTML by XML to JSON's default convention (xmltodict) | refused (`treeNameType`, `treeSlotType`) |
+| list | an array of its items' values, in order | refused |
+
+A float that's infinite or NaN is refused (`treeNonFinite`); a text that isn't valid UTF-8 too.
+A long value (a text, bytes, a record, a list) is written 64 KiB or a few tokens a step.
+
+**`any`:** there is no `any` port type: a port that takes every type is a `bytes` port that
+`accepts` text, number, bool, record and list (op.json). Since it accepts `list`, a list wired
+there is taken whole (never run per item), and the graph's typing now gives such a port `list` as
+its input type (`graph.cpp`, `run.cpp`; before, a list into a port that takes one whole gave its
+item's type), so the op tells a `list<text>` from a text.
+
+**An absent input:** `Value::present()` (`core/value.h`) tells an optional input that isn't wired,
+or whose source failed (`absentWhenFailed`), from an empty value: the missing rule needs it.
+
+### The Tree node: `parse.record.build` (internal)
+
+Its id is `parse.record.build` (an op's id has three parts; the spec's `record.build`). Inputs:
+`slot` (variadic, `slot1` to `slot256`, optional, `absentWhenFailed`); one parameter, `template`;
+one output, `record`. It runs in steps: the rows a row at a time, a long wired value 64 KiB at a
+time (written once into a value of its own and shared wherever the slot goes, so a single value in
+a list of a million items isn't written a million times), then the items.
+
+**The template** (`"canonical": "json"`, below), version 1:
+
+```json
+{
+  "treeVersion": 1,
+  "root": {
+    "kind": "object",
+    "children": [
+      { "kind": "text", "name": "id", "value": "user-${n}", "slots": { "n": 0 } },
+      { "kind": "input", "nameSlot": 1, "slot": 2, "bytes": "hex", "missing": "omit" },
+      {
+        "kind": "array", "name": "users", "perItem": true,
+        "children": [
+          { "kind": "object", "children": [{ "kind": "input", "name": "name", "slot": 3 }] }
+        ]
+      }
+    ]
+  }
+}
+```
+
+| Field | Rows | Means |
+| --- | --- | --- |
+| `kind` | all | `object`, `array`, `text`, `number`, `bool`, `null`, `input` |
+| `name` / `nameSlot` | an object's members (one of the two); never an array's items or the root | the member's name, typed, or from slot k (0 to 255: port `slot<k+1>`) |
+| `value` | text: a string (with slots, below); number: its text, a JSON number (RFC 8259 6, else `treeNumber`); bool: true or false | the literal |
+| `slots` | a text with `${…}` | each slot name to its slot index; every name in the text, none else |
+| `slot` | input | the slot whose value it is |
+| `bytes` | input, text with slots | `base64` (default), `hex`, `text` |
+| `missing` | a row with a slot | `fail` (default), `null`, `omit` |
+| `children` | object, array | the rows, in order |
+| `perItem` | array | one item per list item: exactly one child, the item's template |
+
+Any other field, a wrong type or a slot past 255 is `treeTemplate` (the reason in its values: a
+forged template, the page never writes one); a newer `treeVersion`, `treeVersion`. The root is an
+object or an array.
+
+- **The missing rule:** a slot that is absent (nothing wired, or its source failed): `fail` names
+  the row (`treeMissing`), `null` writes null, `omit` leaves the member or the item out. A name
+  slot that is absent: `omit` leaves the member out, `fail` and `null` fail (a member needs a
+  name). In a text with slots, any absent slot applies the rule to the whole member.
+- **Text with slots** (`record/text_slots.h`, the Template op's later too): `${name}`, an
+  identifier (`[A-Za-z_][A-Za-z0-9_]*`); `$${` is a literal `${`; any other `$` is itself; a
+  `${` without `}` (`slotUnclosed`) or with another name (`slotName`) is refused with its 1-based
+  character position. The values (as text, by the table) are put in, then the whole string is
+  escaped as JSON. A record or a list in a text slot is `treeSlotType`, naming the slot.
+- **One item per list item:** every slot the template reads (its rows' values, names and text
+  slots, not an inner per-item array's, which pairs its own) that is a list pairs by position, as
+  the lifting rule pairs lists: a single value applies to every item, lists of other lengths are
+  refused (`listLengths`, naming the two rows and their counts). No list: one item. An empty list:
+  no item. A list already paired by an outer per-item array is that array's item inside it.
+- **Names twice:** names the rows make (typed or wired) are unique in each object they make
+  (`treeNameTwice`: the name and both rows); a wired record keeps its own, as parsed.
+- **Errors name the row** by its path: a member by its name (`$.users`, `$['a b']`), an array's
+  row by its place (`$[2]`), a member whose name is wired by its place among its siblings, a
+  per-item array's template as `[*]` (`$.users[*].name`).
+- **Limits:** 256 rows (`treeRows`), rows 64 deep (`treeDepth`, the row), slot indexes 0 to 255
+  (so at most 256 slots), the output budget.
+
+**`"canonical": "json"`** (a new op.json field on a text parameter, `op-spec.ts`, the op table's
+`ParamSpec::canonicalJson`): `ParamSet::validate` reads the text as JSON (`record/json_value.h`, a
+small JSON value for parameters) and keeps its canonical text: no white space, each object's
+members by their names' bytes, strings escaped as Format JSON escapes them, numbers as written. The
+op and the cache key both see that text, so a template that differs only in white space or member
+order is the same key (`tests/tree_tests.cpp`). Text that isn't JSON is kept as it is, and the op
+refuses it.
+
+### Set at path, Delete at path, Merge (`parse.record.set`, `.delete`, `.merge`)
+
+Category Parse, since 4.3.0, each passing its first tree through when bypassed.
+
+- **Set at path:** a tree, a value (any type, the table above, with *Bytes as*); a JSONPath (the
+  path ops' reader: Query's errors), *Create missing*. Every match is replaced by the value (its
+  text written once, shared at every match); a match inside another match changes nothing more.
+  With *Create missing*, a path whose last segment is one name (`$.a.b`, `$..x['b']`) adds the
+  member, at the end, to every object its parent path finds that hasn't the name. Count: the
+  values set and added.
+- **Delete at path:** every match removed, a member or an item; the root is refused
+  (`deleteRoot`). No match isn't an error: the tree comes out as it was (as JSON), Count 0.
+- **Merge:** A and B, deeply. Objects by name; arrays B's (*Replace*) or A's items then B's
+  (*Concatenate*); two values otherwise B's; an object or an array against another kind: B's
+  (*B wins*) or refused naming the path and the two kinds (`mergeClash`, *Refuse*).
+- **Duplicate names** (spec 9.1): a path names the last member of a name, as the name selector
+  finds it, and Set replaces it; Delete removes every member of a name it finds in that object, so
+  a shadowed one never comes back to light; Merge matches B's names against A's last member of
+  each (A's shadowed ones stay as they were), and takes each of B's names once, at its first place
+  in B, with its last value (what a JSON reader sees of B).
+- **An empty path:** nothing is changed: Set and Delete pass the tree through as it is (in its own
+  format), Count 0.
+- **How each reads its input:** all in steps. Set and Delete: the path's evaluation
+  (`jsonpath::Evaluation`, about the slice's bytes / 16 steps), the value, then the edit
+  (`record::EditRun`): one pass up the items marks every container that holds a match (children
+  come before their parent, so one pass finds the ancestors whatever order a format wrote its
+  runs in), then a walk down to the changes only, each other value copied or shared whole; then
+  the items over the new text. Merge (`record::MergeRun`): an object pair's names indexed (B's
+  last member of each name, A's names) a member a step, then written a member a step, the rest
+  copied; then the items.
+- **Speed** (the runner's `--bench-tree <MiB>`; task 180's report, natively, 100 MiB of JSON, one
+  array of 1.4 M objects, best of 3): Format JSON minified 1.94 s; Set at path of one member
+  2.51 s (1.3 times), with no match 1.29 s, of every name (1.4 M matches) 5.17 s (2.7 times);
+  Delete of one member 2.49 s; Merge, arrays concatenated, 1.69 s; Parse JSON alone 1.29 s (the
+  part every op ends with). **Slices:** in the web worker's executor (a 256 KiB piece a slice) at
+  30 MiB in an object of 1,000 arrays, at most 3.9 ms; over one array of 430,000 objects, about
+  25 ms, which is Parse JSON's own longest step (its tokenizer writes the closing array's children
+  as one run). At 100 MiB under the store's default 256 MiB budget the record spills, and a step
+  that reads names or copies text across the spilled source lasts up to about 90 ms, as Parse
+  JSON's does there (67 ms).
+
+**A JSONPath fix on the way:** JSONPath's name selector compared a JSON5 record's names as quoted
+JSON names, so an unquoted (`{a: 1}`) or single-quoted name was never found by Query, the pins or
+these ops; a JSON5 name is now read by its style (`jsonpath.cpp`'s `keyIs`).
+
+### The proofs
+
+- **The oracle** `scripts/bitsmixer/tree-oracle.py` (Python's standard library: `json`, `base64`,
+  `struct`, `tomllib`): its own reading of the rows and of the three edits on its own
+  raw-preserving tree (every token as written, every member kept), the duplicate names' rule
+  written out in its docstring. It writes `graphs/tree-build.json` (78 cases, 54 values and 24 refusals: every kind, slot
+  type, bytes rule and missing rule, text with slots with escapes, `$${`, a quote and a line break
+  in a value, one item per list item, nesting to the limits and past them, names twice refused
+  when made and kept when wired, numbers past 2^64 and long decimals, wired JSON, YAML, TOML,
+  JSON5 and XML records, every refusal with its values), `graphs/tree-edit.json` (Set, Delete,
+  Merge on JSON, YAML, TOML, JSON5 and a Query's matches, names twice, tokens as written, every
+  value type, the refusals: 59 cases, 88 steps with Set's and Delete's counts) and
+  `graphs/tree-readers.json` (13 steps); each value is the op's record
+  formatted by Format JSON minified, compared byte for byte, and for the edits `json.loads` of the
+  text is checked against the same edit done on `json.loads`'s own tree. It also writes the four
+  ops' `vectors/made.json`. `--check` compares instead.
+- **`tests/tree_tests.cpp`** (the core suite): the text slots' parser and substitution, the
+  canonical JSON and its one cache key, the edit, merge and record-over-text runs writing the same
+  bytes in steps of 1 and whole.
+- **Fuzz:** the target `tree` (`tests/fuzz_tree.cpp`, `bm-fuzz-tree`): the Tree op on forged rows
+  (any shape, depth, size, slot index) with slots of every type, some left out; Set, Delete and
+  Merge on a path and a document; every output a record whose Format JSON text is JSON. It runs
+  when `record/` or `engine/tree_value` changes.
+- **The op table's size:** a run of 8 or more numbered ports alike but for their ids (a variadic
+  input expanded: the Tree node's `slot1` to `slot256`, the Check summary's `row1` to `row64`) is
+  written by the generator as a loop (`gen-op-table.mjs`'s `portsOf`), not an initializer each:
+  256 of them cost the WebAssembly worker about 23 KB gzipped. The worker grows 45 KB gzipped with
+  the four ops and their shared code (task 180's report).
+
 ## Lists
 
 Task 131 (`bitsmixer-lists.md`, part A): the `list<T>` type, every op run on a list item by item,
