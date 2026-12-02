@@ -1667,8 +1667,9 @@ underflowing values such as `1e-999`.
   reference to an unavailable cell is `treeSlotUnwired` or `treeSlotKey`.
 - **Missing inputs** include failed sources and optional slots without wires. A missing key
   reports `treeNameMissing` or leaves out the member. A missing value reports `treeMissing`,
-  writes null, or leaves out the member or item. A key expression that references a missing
-  value follows the key's rule. A wired value cannot also have child rows.
+  writes null, or leaves out the member or item. A missing value set to leave out skips the row
+  before evaluating its key. With the null or fail rule, a key expression that references a
+  missing value follows the key's rule. A wired value cannot also have child rows.
 - **One item per list item** pairs the template's list inputs by position. Inner per-item arrays
   pair their own lists. Key lists pair like value lists. Single values apply to every item, and
   `listLengths` names the two rows

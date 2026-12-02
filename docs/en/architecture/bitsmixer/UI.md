@@ -2841,22 +2841,32 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
   node title, numbered if needed.
 - Sockets are visible before wiring. Members of an object have a key socket. Leaf rows, including
   empty Objects and Arrays, have a value socket. A populated container takes its value from its
-  children. Key and value sockets stack along the left edge, with the key above the value. Fold a
-  container to gather up to three visible sockets and show an overflow count. The record output
-  is on the right at the result strip.
+  children. Key and value sockets stack along the left edge, with the key above the value. Wires
+  from folded rows gather on the fold. Wires from scrolled-away rows gather at the viewport edge.
+  Each stack shows up to three endpoints and a count for the rest. Free sockets are shown on
+  visible rows. The record output is on the right at the result strip.
 - A wired cell shows its source. Its × restores the literal. The kind chip shows the incoming
-  type for a wired value. Edit on either side of the source chip to include it in text, for
+  type for a wired value. Click before or after the source chip to include it in text, for
   example `user-${value}`. A value containing just its chip uses the input's type. The available
   words are `${key}` and `${value}`. Write `$${` for a literal `${`.
 - Add a child or sibling with the row actions. Move rows by dragging a grip or pressing Alt+Up or
-  Alt+Down. Up and Down select rows, and Enter focuses the selected row's field. A row using its
+  Alt+Down. Alt+Right moves a row into the preceding container. Up and Down select rows, and Enter
+  focuses the selected row's field. A row using its
   key stays in an Object. The row menu duplicates, moves and removes rows. Duplicating a row
-  also copies its incoming wires in one undoable edit.
+  also copies its incoming wires in one undoable edit. Its wired key keeps its source and shows
+  the suffix beside the chip, for example `${key} 2`.
 - Choose Base64, Hex or Text for bytes. A missing value can fail, yield null or leave the row out.
   A missing key, including a key that depends on a missing value, can fail or leave the member
   out. Keys accept text or UTF-8 bytes. Inside a per-item array template, a list of compatible
-  keys pairs by position with the value lists.
-- The result strip previews the record. Wire it to a formatter or the Tree view for more detail.
+  keys pairs by position with the value lists. Turning off per-item mode disconnects lists in rows
+  that leave pairing. Changing an Object to an Array disconnects its children's key wires, unless a
+  child's text needs its key. Undo restores the removed wires.
+- An information mark next to a bytes rule can identify UTF-8 or JSON. For the riddle, wire the
+  key bytes, AES ciphertext, and SHA-256 digest into Tree value rows. Wire **Tree → Format JSON**
+  (Pretty) **→ Text view** to read the result. To embed a JSON document from an Input, wire that
+  Input through Parse JSON before connecting it to the Tree. A direct bytes wire to a value uses
+  the row's bytes rule, which defaults to Base64. The result strip and a direct Text view show
+  the record on one line.
   An engine error appears under the affected row. Its entry in the node status opens folded
   ancestors and scrolls the row into view.
 - **Lay out from JSON…** in the header menu uses Parse JSON to build literal rows. It preserves
@@ -2866,8 +2876,9 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
 The page projects the outline to `parse.record.build` using positional slots in outline order.
 The sheet keeps stable row IDs and port roles. Folding, selection, and scrolling are view state.
 A Tree can use Chain inputs. Its template stays internal. Saved Tree nodes store their editable
-rows under `outline` with `treeVersion: 1`. An earlier Tree shape opens as an opaque node with a
-short rebuild note. The document preserves that node and its wire references on save.
+rows under `outline` with `treeVersion: 1`. An earlier Tree shape or an outline that breaks a row
+rule opens as an opaque node with a rebuild note. The document preserves that node and its wire
+references on save.
 
 ## The Check monitor (task 134)
 
