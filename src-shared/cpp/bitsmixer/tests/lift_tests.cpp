@@ -25,6 +25,7 @@
 #include <chrono>
 #include <cstring>
 #include <filesystem>
+#include <iterator>
 #include <map>
 #include <string>
 #include <thread>
@@ -740,11 +741,22 @@ void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) 
         if (!file) throw std::runtime_error("could not write the lift fixture");
     }
 
-    for (std::string mode : {"generated", "file", "alternating", "cycling", "straddling"}) {
-        const size_t count = mode == "straddling" ? 2048 : orderedCount;
+    // "recency": items in chunks 0, 1, 2, 3, 0, 4, 0 over the walk's four slots. The least
+    // recently used slot goes first, so chunk 4 takes chunk 1's slot and the last item finds chunk
+    // 0 still held: 5 loads. First in, first out would drop chunk 0 for chunk 4 and load it again
+    // (6)
+    constexpr size_t recencyChunks[] = {0, 1, 2, 3, 0, 4, 0};
+    for (std::string mode :
+         {"generated", "file", "alternating", "cycling", "straddling", "recency"}) {
+        const bool recency = mode == "recency";
+        const size_t count = mode == "straddling" ? 2048
+                             : recency            ? std::size(recencyChunks)
+                                                  : orderedCount;
         const size_t itemSize = mode == "straddling" ? 17 : orderedItemSize;
         const size_t cycle = mode == "cycling" ? 6 : mode == "alternating" ? 2 : 1;
-        const size_t sourceSize = cycle > 1 ? cycle * chunkSize : count * itemSize;
+        const size_t sourceSize = recency     ? 5 * chunkSize
+                                  : cycle > 1 ? cycle * chunkSize
+                                              : count * itemSize;
         StoreConfig cfg = liftStore(256u << 10, spillRoot);
         cfg.chunkSize = chunkSize;
         Store store(cfg);
@@ -764,7 +776,8 @@ void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) 
             items.clear();
             for (size_t i = 0; i < count; ++i) {
                 const size_t offset =
-                    (i % cycle) * chunkSize + ((i + adjustment) % count) * itemSize;
+                    recency ? recencyChunks[i] * chunkSize + i * itemSize
+                            : (i % cycle) * chunkSize + ((i + adjustment) % count) * itemSize;
                 builder.add(offset, itemSize);
                 items.emplace_back(bytes.begin() + static_cast<ptrdiff_t>(offset),
                                    bytes.begin() + static_cast<ptrdiff_t>(offset + itemSize));
@@ -793,13 +806,20 @@ void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) 
         rq.node = "encode";
         auto tk = ev.request(rq);
         size_t maxHeld = 0;
-        while (!tk->done() && ev.status(rq.node).lift.done < count / 4 && exec.pump(1)) {
-            maxHeld = std::max(maxHeld, residentSources());
+        bool ok = true;
+        if (!recency) {
+            // A run cancelled part way through lets every chunk go
+            while (!tk->done() && ev.status(rq.node).lift.done < count / 4 && exec.pump(1)) {
+                maxHeld = std::max(maxHeld, residentSources());
+            }
+            ok = !tk->done() && maxHeld > 0 && maxHeld <= 4;
+            tk->cancel();
+            exec.pump(1);
+            ok = ok && tk->outcome() == Ticket::Outcome::Cancelled && residentSources() == 0;
+        } else {
+            tk->cancel();
+            exec.pump(1);
         }
-        bool ok = !tk->done() && maxHeld > 0 && maxHeld <= 4;
-        tk->cancel();
-        exec.pump(1);
-        ok = ok && tk->outcome() == Ticket::Outcome::Cancelled && residentSources() == 0;
 
         const auto restart = store.stats().sourceReloads;
         tk = ev.request(rq);
@@ -808,8 +828,9 @@ void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) 
         }
         const auto value = tk->window();
         const auto loads = store.stats().sourceReloads - restart;
-        const size_t expectedLoads =
-            mode == "cycling" ? count : (sourceSize + chunkSize - 1) / chunkSize;
+        const size_t expectedLoads = mode == "cycling" ? count
+                                     : recency         ? 5
+                                                       : (sourceSize + chunkSize - 1) / chunkSize;
         ok = ok && tk->outcome() == Ticket::Outcome::Value && residentSources() == 0 &&
              maxHeld <= 4 && loads == expectedLoads;
         if (mode == "generated" || mode == "file") ok = ok && restart - before == 1;

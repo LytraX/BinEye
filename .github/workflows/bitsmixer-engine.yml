@@ -399,10 +399,12 @@ jobs:
         run: |
           npm ci
           sudo apt-get update
-          llvm_version="${CXX##*-}"
+          # The compiler's own major version, so a plain clang++ works as well as clang++-20
+          llvm_version="$("$CXX" -dumpversion)"
+          llvm_version="${llvm_version%%.*}"
           sudo apt-get install -y --no-install-recommends ninja-build "llvm-$llvm_version"
           "$CXX" --version
-          symbolizer="$(command -v "llvm-symbolizer-$llvm_version")"
+          symbolizer="$(command -v "llvm-symbolizer-$llvm_version" || command -v llvm-symbolizer)"
           "$symbolizer" --version
           echo "ASAN_SYMBOLIZER_PATH=$symbolizer" >> "$GITHUB_ENV"
 

@@ -30,7 +30,7 @@ import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { chainActions } from '@/bitsmixer/features/library/chain-menu';
-import { asTr, type Tr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@/bitsmixer/utils/tr';
 import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** Collapse's keys: the selection's shortcut */
@@ -70,8 +70,11 @@ interface MenuAction {
   hint?: string;
 }
 
+/** `useTranslation`'s typed `t`: a key that isn't in the texts fails the typecheck */
+type T = ReturnType<typeof useTranslation>['t'];
+
 function refusal(
-  t: Tr,
+  t: T,
   node: ChainNode | OpNode,
   allowed: boolean,
   reason: typeof bypassReason
@@ -169,7 +172,7 @@ export function NodeMenu({
     item = {
       label: t('tools.bitsmixer.nodes.menu.bypass'),
       disabled: !allowed,
-      ...refusal(asTr(t), node, allowed, bypassReason),
+      ...refusal(t, node, allowed, bypassReason),
     };
   }
 
@@ -193,7 +196,7 @@ export function NodeMenu({
     repeat = {
       label: t('tools.bitsmixer.nodes.menu.repeat'),
       disabled: !allowed,
-      ...refusal(asTr(t), node, allowed, repeatReason),
+      ...refusal(t, node, allowed, repeatReason),
       ids: allowed ? [nodeId] : [],
       skipped: 0,
     };

@@ -15,9 +15,11 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace bineye::bitsmixer::test {
@@ -426,6 +428,55 @@ void perItemFile(Tally& t, const std::string& spillRoot, std::ofstream* report) 
                 << "\n";
 }
 
+// A chain run per item whose item's key is hashed past the chain's time limit: the error names
+// the item, as a single op run per item does
+void groupItemKeyDeadline(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    constexpr size_t chunkSize = 16384;
+    struct SlowSource : ChunkSource {
+        uint64_t size() const override { return 2 * chunkSize; }
+        bool readAt(uint64_t, uint8_t* dst, size_t n) const override {
+            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            std::memset(dst, 'a', n);
+            return true;
+        }
+    };
+    auto c = config(spillRoot);
+    c.chunkSize = chunkSize;
+    json g = perItemGraph(1);
+    g["nodes"]["chunks"]["params"]["size"] = 2 * chunkSize;
+    g["nodes"]["n"]["limits"] = {{"time", 10}};
+    Store store(c);
+    SlicedExecutor exec(4);
+    Evaluator ev(store, exec);
+    Graph graph = readGraph(store, g);
+    Edit edit;
+    edit.kind = Edit::Kind::SetInput;
+    edit.nodeId = "src";
+    edit.input = InputValue::source(store, std::make_shared<SlowSource>(), "slow source");
+    ev.load(graph.applied(edit));
+    Request q;
+    q.node = "n";
+    q.port = "o1";
+    TicketPtr tk = ev.request(q);
+    const bool finished = tk->wait(60000);
+    const NodeStatus s = ev.status("n");
+    const auto has = [&](const char* name, const char* value) {
+        return std::any_of(s.errorValues.begin(), s.errorValues.end(),
+                           [&](const auto& v) { return v.name == name && v.value == value; });
+    };
+    const bool ok = finished && tk->outcome() == Ticket::Outcome::Error &&
+                    s.errorKey == "engine.errors.limitTime" && has("item", "1") &&
+                    has("items", "1");
+    t.check(ok, "a chain's time limit while hashing an item names the item (" + s.errorKey + ")");
+    if (report && *report)
+        *report << json{{"op", "chains"},
+                        {"case", "an item's key past the chain's time limit"},
+                        {"result", {{"error", s.errorKey}}},
+                        {"checks", {{"ok", ok}}}}
+                       .dump()
+                << "\n";
+}
+
 } // namespace
 
 static void innerListFirstChunk(Tally& t, const std::string& spillRoot) {
@@ -470,6 +521,7 @@ void runChainTests(Tally& t, const std::string& spillRoot, std::ofstream* report
     perItemSource(t, spillRoot, report);
     perItemFile(t, spillRoot, report);
     perItemTarget(t, spillRoot, report);
+    groupItemKeyDeadline(t, spillRoot, report);
 }
 
 } // namespace bineye::bitsmixer::test

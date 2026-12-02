@@ -6,6 +6,7 @@
 #include "list.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <set>
@@ -101,7 +102,9 @@ struct Stage {
     std::vector<ChunkSink> sinks;
     std::unique_ptr<OpContext> ctx;
     Progress progress;
-    bool begun = false, ended = false;
+    // Written by the slice that runs the stage, outside the lock; read under it by the debug
+    // dump (describeLocked), so atomic, as the progress is
+    std::atomic<bool> begun{false}, ended{false};
     uint64_t consumed = 0;
     // The stage before's output, sealed and not pushed in yet: a slice pushes only up to its
     // budget, and the rest waits here, in order (ENGINE.md, "Slices")
@@ -2273,9 +2276,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         NodeStatus s = statusOf(id, *n);
         auto prog = programOf(id);
         const GroupJob* live = nullptr;
+        // A job runs this value now: its status is its own, empty until its first slice says
+        // more, never the facts an earlier run of the same key left
+        bool ownJob = false;
         if (auto k = valueKey(id, 0)) {
             if (auto it = runs.find(*k); it != runs.end() && it->second->job) {
                 const Job& j = *it->second->job;
+                ownJob = true;
                 if (j.kind == Job::Kind::Group) {
                     live = j.group.get();
                     if (j.lift) s.lift = j.lift->status;
@@ -2299,7 +2306,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     s.repeat = it->second;
             }
         }
-        if (lifted(*n) && !s.lift.on) {
+        if (lifted(*n) && !s.lift.on && !ownJob) {
             if (auto it = liftFacts.find(*runKey(id)); it != liftFacts.end()) s.lift = it->second;
         }
         if (s.state == NodeState::Error) {
