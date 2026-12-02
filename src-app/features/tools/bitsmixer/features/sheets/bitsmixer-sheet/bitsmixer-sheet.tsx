@@ -53,7 +53,10 @@ import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { TreeNode } from '@/bitsmixer/features/tree-builder/tree-node';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
-import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
+import { nodeAccent, outputLabel } from '@/bitsmixer/features/nodes/node-look';
+import { TREE_ROOT, treeOutline, treePorts } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { editTreeRows, treeAddProblem, type TreeEdit } from '@/bitsmixer/stores/tree-edits';
+import { useRowSelection } from '@/bitsmixer/stores/row-selection';
 import {
   converterOf,
   dropRefusal,
@@ -78,7 +81,7 @@ import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { isBypassKey, toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { isCollapseKey } from '@/bitsmixer/features/nodes/node-menu';
-import { collapse } from '@/bitsmixer/stores/chain-actions';
+import { collapse, sayRefused } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
@@ -108,6 +111,39 @@ function handleNodeDragStart(nodeId: string) {
 
 function handleNodeMove(nodeId: string, x: number, y: number) {
   useSheetStore.getState().moveNode(nodeId, x, y);
+}
+
+/** A release on a Tree value can create the receiving port as part of the connection. */
+function dropOnTree(drop: ConnectionDrop, t: ReturnType<typeof useTranslation>['t']): boolean {
+  if (drop.to || !(drop.releaseTarget instanceof Element)) return false;
+  const list = drop.releaseTarget.closest('[data-bm-tree-rows]');
+  const id = list?.closest('[data-bm-tree-node]')?.getAttribute('data-bm-tree-node');
+  if (!id) return false;
+  const row = drop.releaseTarget.closest('[data-bm-tree-row]')?.getAttribute('data-bm-tree-row');
+  const append = !row || row === TREE_ROOT;
+  if (!append && !drop.releaseTarget.closest('[data-bm-tree-value]')) return false;
+
+  const store = useSheetStore.getState();
+  const tree = store.nodes.find(node => node.id === id);
+  const source = store.nodes.find(node => node.id === drop.from.node);
+  if (tree?.kind !== 'tree' || !source) return true;
+  const edit: TreeEdit = append
+    ? { action: 'addTreeRow', parent: TREE_ROOT, inputName: outputLabel(source, drop.from.port) }
+    : { action: 'setTreeKind', row, kind: 'input' };
+  const limit = append
+    ? treeAddProblem(treeOutline(tree.rows)[0], tree.rows.length, treePorts(tree.rows).length)
+    : tree.rows.find(candidate => candidate.id === row)?.kind !== 'input' &&
+        !editTreeRows(tree.rows, edit)
+      ? 'slots'
+      : undefined;
+  if (limit) {
+    sayRefused(t(`tools.bitsmixer.nodes.treeBuilder.limits.${limit}`));
+    return true;
+  }
+  const result = store.editTree(id, edit, drop);
+  if (result?.selected) useRowSelection.getState().selectRow(id, result.selected);
+  else sayRefused(t('tools.bitsmixer.nodes.treeBuilder.wireRefused'));
+  return true;
 }
 
 /**
@@ -451,8 +487,10 @@ export function BitsMixerSheet() {
 
   const zIndexes = useMemo(() => new Map(zStack.map((id, i) => [id, i])), [zStack]);
   const handleConnectionDrop = useCallback(
-    (drop: ConnectionDrop) => dropConnection(engine, drop),
-    [engine]
+    (drop: ConnectionDrop) => {
+      if (!dropOnTree(drop, t)) dropConnection(engine, drop);
+    },
+    [engine, t]
   );
   // The port a dragged wire hovers and can't go into is drawn as refused (its hint: DropHint);
   // one Parse JSON would be put before isn't refused

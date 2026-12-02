@@ -33,16 +33,15 @@ import {
 import { estimatedSize } from './node-sizes';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { opText, specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@/bitsmixer/engine/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
-import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
 import { useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
 import { useChainsStore, versionOf } from './chains';
 import { definitionBody, definitionSheet } from './chain-sheet';
-import { chainPortLabel } from './chain-interface';
 import { outputTypeOf, portsOf } from './ports';
 import { useDocStore } from './doc-store';
 import {
@@ -79,25 +78,6 @@ export function sayRefused(words: string): void {
 
 function wordsOf(r: { key: string; values: Record<string, string | number> }): string {
   return i18n.t(r.key as TranslationKey, r.values);
-}
-
-/** An output's label, as a Chain input or output made from it is named */
-function outputLabel(node: BmUiNode, port: string): string {
-  if (node.kind === 'op') {
-    const label = opText(node.op, `ports.${port}.label`);
-    if (label && label !== `ports.${port}.label`) return label;
-  }
-  if (node.kind === 'chain') {
-    const out = node.definition.sheet.nodes.find(
-      n => n.type === 'chainOutput' && (n as { port?: string }).port === port
-    ) as { port: string; name: string } | undefined;
-    if (out) return chainPortLabel(node.definition, out);
-  }
-  if (node.kind === 'monitor.tree') {
-    const pin = node.pins.find(p => p.id === port);
-    if (pin?.name) return pin.name;
-  }
-  return nodeTitle(node);
 }
 
 /** The next "Chain N" no chain of the document is named */

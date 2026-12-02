@@ -9,8 +9,8 @@
   position: relative;
   flex: 1;
   overflow: auto;
-  padding: 5px 5px 5px 7px;
-  scrollbar-gutter: stable;
+  padding: 5px 7px;
+  scrollbar-width: thin;
 }
 
 .rows:focus-visible {
@@ -23,6 +23,7 @@
   border-radius: 4px;
 }
 
+.row:hover,
 .row[data-bm-tree-selected] {
   background: color-mix(in srgb, var(--node-accent-color) 13%, transparent);
 }
@@ -37,6 +38,7 @@
   gap: 5px;
   align-items: center;
   min-height: 34px;
+  font-size: 12px;
 }
 
 .outlineTools,
@@ -46,6 +48,18 @@
   flex: none;
   align-items: center;
   gap: 2px;
+}
+
+.rowActions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row:hover .rowActions,
+.row:focus-within .rowActions,
+.row[data-bm-tree-selected] .rowActions {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .name {
@@ -82,6 +96,7 @@
   min-width: 88px;
   gap: 3px;
   align-items: center;
+  align-self: stretch;
 }
 
 .value > :first-child {
@@ -100,8 +115,19 @@
 }
 
 .button {
+  position: relative;
   padding: 0;
   border: 0;
+}
+
+.button[aria-pressed='true'] {
+  color: var(--node-accent-color);
+}
+
+.chevron {
+  width: 10px;
+  height: 10px;
+  vertical-align: middle;
 }
 
 .button svg {
@@ -114,6 +140,7 @@
 }
 
 .perItem {
+  position: relative;
   padding: 3px 6px;
   border: 0;
   border-radius: 4px;
@@ -147,6 +174,17 @@
   padding: 1px 4px;
   border: 1px solid currentColor;
   border-radius: 4px;
+}
+
+.inputValue,
+.gathered {
+  position: relative;
+}
+
+.wireNotice {
+  padding: 2px 8px;
+  color: var(--app-secondary-text-color, #b3b0be);
+  font-size: 11px;
 }
 
 .problem {

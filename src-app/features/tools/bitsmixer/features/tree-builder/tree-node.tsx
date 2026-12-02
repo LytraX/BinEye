@@ -34,7 +34,12 @@ import { TREE_NODE_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { outlineRow, useRequestedRow, useRowSelection } from '@/bitsmixer/stores/row-selection';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { editTreeRows, treeAddProblem, type TreeEdit } from '@/bitsmixer/stores/tree-edits';
+import {
+  editTreeRows,
+  treeAddProblem,
+  treeRemovedWires,
+  type TreeEdit,
+} from '@/bitsmixer/stores/tree-edits';
 import { BmNodeFrame, type BmNodeProps } from '../nodes/bm-node-frame';
 import { categoryColor } from '../nodes/node-look';
 import { nodePoint, portDescription, useNodePortWiring } from '../nodes/node-ports';
@@ -214,7 +219,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
   };
   const whyAdd = (id?: string) => {
     const row = id ? byId.get(id) : undefined;
-    const why = row && treeAddProblem(row, node.rows.length, ports.length);
+    const why = row && treeAddProblem(row, node.rows.length);
     return why ? t(`${K}.limits.${why}`) : undefined;
   };
   const sizes = useMemo(() => {
@@ -233,6 +238,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     }
     return counts;
   }, [children, outline]);
+  const removedWires = treeRemovedWires.get(node.rows);
 
   return (
     <BmNodeFrame
@@ -243,7 +249,16 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       width={corner.width}
       anchorRefs={anchors}
       connectionDefinitions={definitions}
-      statusRows={affected.map(({ id, path }) => ({ id, label: t(`${K}.showErrorRow`, { path }) }))}
+      statusRows={affected.map(({ id, path }) => ({
+        id,
+        label:
+          error?.key === `${TREE_ROWS_OP}.errors.treeNameMissing`
+            ? t(`${K}.showErrorMember`, {
+                index: error.values.index,
+                container: error.values.container,
+              })
+            : t(`${K}.showErrorRow`, { path }),
+      }))}
       actions={{
         left: readOnly
           ? []
@@ -305,6 +320,13 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
                 siblingCount={parent ? (children.get(parent.id)?.length ?? 0) : 1}
                 gathered={(groups.get(row.id)?.length ?? 0) - size.ownPorts}
                 slotCount={ports.length}
+                inputKindUnavailable={
+                  row.kind !== 'input' &&
+                  ports.length -
+                    size.ports +
+                    Number(parent?.kind === 'object' && !!row.wiredName) >=
+                    TREE_SLOTS_MAX
+                }
                 types={types.ins}
                 problem={errorRows.has(row.id) ? problem : undefined}
                 addChildProblem={whyAdd(row.id)}
@@ -333,6 +355,11 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
             />
           )}
         </div>
+        {removedWires && (
+          <div className={styles.wireNotice} role="status">
+            {t(`${K}.wiresRemoved`, { count: removedWires })}
+          </div>
+        )}
         <ResultStrip
           ref={anchors.get(OUT) as Ref<HTMLDivElement>}
           nodeId={node.id}

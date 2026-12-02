@@ -28,7 +28,7 @@ import {
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import { readChains } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { editTreeRows } from './tree-edits';
+import { editTreeRows, treeRemovedWires } from './tree-edits';
 import { useSheetStore } from './sheet-store';
 
 const root: TreeRow = { id: TREE_ROOT, parent: null, kind: 'object' };
@@ -222,11 +222,155 @@ it('refuses oversized layouts and slot edits before they enter the store', () =>
   const atLimit = edit(value.slice(0, value.lastIndexOf('$')));
   assert(atLimit);
   expect(treePorts(atLimit.rows)).toHaveLength(TREE_SLOTS_MAX);
+  expect(
+    editTreeRows(atLimit.rows, { action: 'addTreeRow', parent: TREE_ROOT })?.rows
+  ).toHaveLength(3);
+  expect(
+    editTreeRows(atLimit.rows, { action: 'addTreeRow', parent: TREE_ROOT, inputName: 'Value' })
+  ).toBeUndefined();
   expect(treeTextSlots('$${ignored} ${first} ${last} ${first}')).toEqual({
     names: ['first', 'last'],
   });
   expect(treeTextSlots('あ${1bad}')).toEqual({ error: 'slotName', position: 2 });
   expect(treeTextSlots('${n\n}')).toEqual({ error: 'slotName', position: 1 });
+});
+
+it('gives array children unique object names and numbers a duplicate member', () => {
+  const rows: TreeRow[] = [
+    { ...root, kind: 'array' },
+    { id: 'a', parent: TREE_ROOT, kind: 'null' },
+    { id: 'b', parent: TREE_ROOT, kind: 'null', name: 'item' },
+    { id: 'c', parent: TREE_ROOT, kind: 'null', name: 'key' },
+    { id: 'd', parent: TREE_ROOT, kind: 'null', name: 'key' },
+    { id: 'e', parent: TREE_ROOT, kind: 'null', name: '' },
+    { id: 'f', parent: TREE_ROOT, kind: 'null', name: 'key2' },
+  ];
+  const object = editTreeRows(rows, { action: 'setTreeKind', row: TREE_ROOT, kind: 'object' });
+  assert(object);
+  expect(object.rows.slice(1).map(row => row.name)).toEqual([
+    'item2',
+    'item',
+    'key',
+    'item3',
+    'item4',
+    'key2',
+  ]);
+  const duplicate = editTreeRows(object.rows, { action: 'duplicateTreeRow', row: 'c' });
+  expect(duplicate?.rows.find(row => row.id === duplicate.selected)?.name).toBe('key3');
+});
+
+it('moves one renamed slot wire by place and counts wires removed by later edits', () => {
+  const id = store().addNode({ kind: 'tree' }, { x: 0, y: 0 });
+  const row = selected(store().editTree(id, { action: 'addTreeRow', parent: TREE_ROOT }));
+  const from = { node: store().addNode({ kind: 'input.number' }, { x: 0, y: 0 }), port: 'out' };
+  const change = (value: string) =>
+    store().editTree(id, { action: 'setTreeValue', row, fields: { value } });
+  change('$${n} ${n}');
+  expect(store().connect(from, { node: id, port: `${row}:slot:n` }, { fromTwin: true })).toBe(true);
+  expect(change('$${n} ${nu')).toBeUndefined();
+  for (const name of ['nu', 'num']) {
+    change('$${n} ${' + name + '}');
+    expect(store().edges).toEqual([
+      { from, to: { node: id, port: `${row}:slot:${name}` }, fromTwin: true },
+    ]);
+    expect(treeRemovedWires.get(storedTree(id).rows)).toBeUndefined();
+  }
+  flushHistory();
+  change('changed ${other}');
+  flushHistory();
+  expect(store().edges).toHaveLength(0);
+  expect(treeRemovedWires.get(storedTree(id).rows)).toBe(1);
+  expect(applyHistory('undo')).toBe(true);
+  expect(store().edges[0].to.port).toBe(`${row}:slot:num`);
+  store().editTree(id, { action: 'setTreeName', row, fields: { name: 'written' } });
+  expect(treeRemovedWires.get(storedTree(id).rows)).toBeUndefined();
+});
+
+it('makes a value wire with its row in one undo step and restores all wires after layout', () => {
+  const id = store().addNode({ kind: 'tree' }, { x: 0, y: 0 });
+  const row = selected(store().editTree(id, { action: 'addTreeRow', parent: TREE_ROOT }));
+  const from = { node: store().addNode({ kind: 'input.number' }, { x: 0, y: 0 }), port: 'out' };
+  const wire = { from, pickedUp: null, sockets: {} };
+  flushHistory();
+  store().editTree(id, { action: 'setTreeKind', row, kind: 'input' }, wire);
+  flushHistory();
+  expect(storedTree(id).rows[1]).toMatchObject({ name: 'field', kind: 'input' });
+  expect(store().edges[0].to).toEqual({ node: id, port: `${row}:value` });
+  expect(applyHistory('undo')).toBe(true);
+  expect(storedTree(id).rows[1].kind).toBe('text');
+  expect(store().edges).toHaveLength(0);
+  expect(applyHistory('redo')).toBe(true);
+  const added = selected(
+    store().editTree(id, { action: 'addTreeRow', parent: TREE_ROOT, inputName: 'field' }, wire)
+  );
+  expect(storedTree(id).rows.at(-1)).toMatchObject({ id: added, name: 'field 2', kind: 'input' });
+  flushHistory();
+  const edges = store().edges;
+  store().editTree(id, { action: 'layOutTree', rows: [root] });
+  flushHistory();
+  expect(store().edges).toHaveLength(0);
+  expect(treeRemovedWires.get(storedTree(id).rows)).toBe(2);
+  expect(applyHistory('undo')).toBe(true);
+  expect(store().edges).toEqual(edges);
+});
+
+it('uses a member position for a wired name and projects separate missing rules', () => {
+  const rows: TreeRow[] = [
+    root,
+    {
+      id: 'name',
+      parent: TREE_ROOT,
+      kind: 'input',
+      wiredName: true,
+      missing: 'omit',
+      nameMissing: 'fail',
+    },
+  ];
+  expect(treeOutline(rows)[1].path).toBe('$[#1]');
+  expect(JSON.parse(treeProducer(rows).template).root.children[0]).toEqual({
+    kind: 'input',
+    missing: 'omit',
+    nameMissing: 'fail',
+    nameSlot: 0,
+    slot: 1,
+  });
+});
+
+it.each<[string, TreeRow[]]>([
+  [
+    'a cycle',
+    [root, { id: 'a', parent: 'b', kind: 'array' }, { id: 'b', parent: 'a', kind: 'object' }],
+  ],
+  [
+    'a level past the depth limit',
+    [
+      root,
+      ...Array.from(
+        { length: TREE_DEPTH_MAX },
+        (_, i): TreeRow => ({
+          id: `row-${i}`,
+          parent: i ? `row-${i - 1}` : TREE_ROOT,
+          kind: 'array',
+        })
+      ),
+    ],
+  ],
+  [
+    'a slot past the port limit',
+    [
+      root,
+      {
+        id: 'a',
+        parent: TREE_ROOT,
+        kind: 'text',
+        value: Array.from({ length: TREE_SLOTS_MAX + 1 }, (_, i) => '${s' + i + '}').join(''),
+      },
+    ],
+  ],
+  ['a scalar root', [{ ...root, kind: 'text', value: '' }]],
+  ['an invalid JSON number', [root, { id: 'a', parent: TREE_ROOT, kind: 'number', value: 'abc' }]],
+])('refuses to load a forged Tree with %s', (_name, rows) => {
+  expect(() => nodeFromDoc(nodeToDoc(tree(rows)))).toThrow('invalid Tree rows');
 });
 
 it('round trips the versioned document node and keeps newer Tree rows opaque', () => {

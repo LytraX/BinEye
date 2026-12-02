@@ -285,6 +285,12 @@ def member_step(name):
     return "." + name if ident(name) else normalized_name(name)
 
 
+def child_step(row, index, in_object):
+    if not in_object:
+        return f"[{index}]"
+    return member_step(row["name"]) if "name" in row else f"[#{index + 1}]"
+
+
 def text_slots(text):
     """`${name}` and `$${`: the pieces (str, or (name,)) and the names in order of first use"""
     pieces, names, lit, i = [], [], "", 0
@@ -398,8 +404,8 @@ def build(tpl, slots):
                     elems.pop(k, None)
                 return node
             for i, c in enumerate(kids):
-                cp = path + (member_step(c["name"]) if obj and "name" in c else "[" + str(i) + "]")
-                got = place(c, cp, obj, names)
+                cp = path + child_step(c, i, obj)
+                got = place(c, cp, obj, names, path, i + 1)
                 if got is None:
                     continue
                 if obj:
@@ -429,7 +435,7 @@ def build(tpl, slots):
             return slot_json(s, rule)
         raise AssertionError(kind)
 
-    def place(row, path, in_object, names):
+    def place(row, path, in_object, names, parent=None, index=None):
         name = None
         if in_object:
             if "name" in row:
@@ -437,9 +443,10 @@ def build(tpl, slots):
             else:
                 s = at(row["nameSlot"])
                 if s is None:
-                    if missing(row, path) == "omit":
+                    if row.get("nameMissing", row.get("missing")) == "omit":
                         return None
-                    raise Refused("treeMissing", row=path)
+                    container = "the root" if parent == "$" else "the object at " + parent
+                    raise Refused("treeNameMissing", row=path, index=index, container=container)
                 if s[0] not in ("text", "bytes"):
                     raise Refused("treeNameType", row=path, type=type_word(s))
                 try:
@@ -869,6 +876,18 @@ def build_cases():
     cases.append(("256 slots, every index", tree(arr(*[
         text("${a}-${b}", slots={"a": 2 * i, "b": 2 * i + 1}) for i in range(128)])),
         {i: ("number", i) for i in range(256)}))
+    cases.extend([
+        ("a missing name is independent of a missing value",
+         tree(obj(inp(1, nameSlot=0, nameMissing="fail", missing="omit"))), {}),
+        ("a missing name leaves out a member with a value",
+         tree(obj(inp(1, nameSlot=0, nameMissing="omit", missing="null"))), {1: ("text", "value")}),
+        ("a missing value can be null when a name is wired",
+         tree(obj(inp(1, nameSlot=0, nameMissing="omit", missing="null"))), {0: ("text", "key")}),
+        ("a name slot refuses a null missing rule",
+         tree(obj({"kind": "null", "nameSlot": 0, "nameMissing": "null"})), {}),
+        ("a missing name in a nested object identifies its sibling position",
+         tree(obj(obj(num("1", name="first"), {"kind": "null", "nameSlot": 0}, name="nested"))), {}),
+    ])
     return cases
 
 
@@ -890,6 +909,8 @@ def expected_build(tpl, slots):
         for key in ("slot", "nameSlot"):
             if key in row and not (0 <= row[key] < 256):
                 raise Refused("treeTemplate")
+        if "nameMissing" in row and ("nameSlot" not in row or row["nameMissing"] not in ("fail", "omit")):
+            raise Refused("treeTemplate")
         if row["kind"] == "text":
             v = row["value"]
             i = 0
@@ -920,7 +941,7 @@ def expected_build(tpl, slots):
         obj_ = row["kind"] == "object"
         typed = {}
         for i, c in enumerate(row.get("children", [])):
-            cp = path + ("[*]" if row.get("perItem") else member_step(c["name"]) if obj_ and "name" in c else "[" + str(i) + "]")
+            cp = path + ("[*]" if row.get("perItem") else child_step(c, i, obj_))
             walk(c, cp, depth + 1, obj_, i, row.get("perItem"))
             # Typed names twice in one object: refused as the rows are read, whatever the rows'
             # missing rules

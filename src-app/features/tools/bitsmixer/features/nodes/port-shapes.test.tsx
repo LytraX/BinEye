@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import assert from 'node:assert/strict';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { i18n } from '@i18n';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
@@ -187,18 +187,19 @@ it('gathers a wired descendant on the visible Tree row with the same port identi
   expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: leaf, glyph: 'square', wired: true });
   expect(port(`${tree}.out`)).toMatchObject({ glyph: 'framedSquare', wired: false });
   const list = document.querySelector('[data-bm-tree-rows]');
-  const leafRow = document.querySelector(`[data-bm-tree-row="${leaf}"]`);
+  const leafRow = document.querySelector<HTMLElement>(`[data-bm-tree-row="${leaf}"]`);
   assert(list && leafRow);
   fireEvent.mouseDown(leafRow);
   fireEvent.keyDown(list, { key: 'Enter' });
-  const editor = screen.getByRole('textbox', { name: 'Member name' });
+  const editor = within(leafRow).getByRole('textbox', { name: 'Member name' });
+  expect(editor).toHaveFocus();
   fireEvent.keyDown(editor, { key: 'Escape' });
   fireEvent.click(screen.getAllByRole('button', { name: 'Fold children' })[1]);
   expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: object, glyph: 'square', wired: true });
   expect(useSheetStore.getState().edges).toBe(edges);
   fireEvent.click(screen.getByRole('button', { name: 'Unfold children' }));
   expect(port(`${tree}.${slot}`).anchor).toBe(leaf);
-  expect(screen.queryByRole('textbox', { name: 'Member name' })).not.toBeInTheDocument();
+  expect(editor).not.toHaveFocus();
 });
 
 it('shows invalid text slot drafts before they can replace the Tree field', () => {
@@ -208,8 +209,8 @@ it('shows invalid text slot drafts before they can replace the Tree field', () =
   assert(leaf);
   const before = useSheetStore.getState().nodes;
   ports();
-  fireEvent.click(screen.getByRole('button', { name: 'Value' }));
   const input = screen.getByRole('textbox', { name: 'Value' });
+  act(() => input.focus());
   fireEvent.change(input, { target: { value: 'user-${n' } });
   expect(input).toHaveAttribute('aria-invalid', 'true');
   expect(screen.getByText('Close the text slot', { exact: false })).toBeVisible();

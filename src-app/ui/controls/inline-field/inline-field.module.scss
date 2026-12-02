@@ -1,0 +1,63 @@
+.field {
+  position: relative;
+  min-width: 0;
+  border-radius: 3px;
+  font: inherit;
+  line-height: 17px;
+}
+
+.field:hover,
+.field:focus-within {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.field:focus-within {
+  outline: 1px solid color-mix(in srgb, var(--node-accent-color, currentColor) 65%, transparent);
+  outline-offset: -1px;
+}
+
+.field[data-invalid] {
+  color: var(--app-error-color, #f39898);
+}
+
+.field textarea,
+.preview {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 2px 4px;
+  color: inherit;
+  font: inherit;
+}
+
+.field textarea {
+  display: block;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  overflow: hidden;
+}
+
+.field textarea:focus {
+  color: inherit;
+  overflow: auto;
+}
+
+.preview {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.field:focus-within .preview {
+  visibility: hidden;
+}
+
+.break {
+  padding-inline: 1px;
+  opacity: 0.6;
+}

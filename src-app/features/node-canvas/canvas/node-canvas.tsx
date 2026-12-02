@@ -64,6 +64,8 @@ export interface ConnectionDrop {
   sockets: EdgeSockets;
   /** The sockets the picked-up wire had (to put it back as it was) */
   pickedUpSockets?: EdgeSockets;
+  /** Element under a moved transmitter's release, for tools with targets inside a node. */
+  releaseTarget?: EventTarget | null;
 }
 
 /** A new wire released over empty canvas. The tool can offer a node at the release point. */
@@ -158,14 +160,14 @@ export interface NodeCanvasProps<N extends CanvasNode> {
  * cancels tracking. Also ends when the release can't be seen directly (a native drag took over, or
  * the window lost focus), so a session can never stay stuck.
  */
-function trackPointer(onMove: (e: MouseEvent) => void, onEnd: () => void) {
-  const end = () => {
+function trackPointer(onMove: (e: MouseEvent) => void, onEnd: (event: Event) => void) {
+  const end = (event: Event) => {
     cancel();
-    onEnd();
+    onEnd(event);
   };
   const handleMove = (e: MouseEvent) => {
     if ((e.buttons & 1) === 0) {
-      end();
+      end(e);
       return;
     }
     onMove(e);
@@ -298,13 +300,16 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   // Cancel any pointer session on unmount
   useEffect(() => () => cancelPointerRef.current?.(), []);
 
-  const startPointerSession = useCallback((onMove: (e: MouseEvent) => void, onEnd: () => void) => {
-    cancelPointerRef.current?.();
-    cancelPointerRef.current = trackPointer(onMove, () => {
-      cancelPointerRef.current = null;
-      onEnd();
-    });
-  }, []);
+  const startPointerSession = useCallback(
+    (onMove: (e: MouseEvent) => void, onEnd: (event: Event) => void) => {
+      cancelPointerRef.current?.();
+      cancelPointerRef.current = trackPointer(onMove, event => {
+        cancelPointerRef.current = null;
+        onEnd(event);
+      });
+    },
+    []
+  );
 
   // --- Keyboard ---
 
@@ -470,7 +475,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
             }
           }
         },
-        () => {
+        event => {
           previewPathRef.current?.setAttribute('d', '');
           showTwinsNear(null);
 
@@ -531,6 +536,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
                 to: at && { node: at.node, port: at.port },
                 pickedUp,
                 sockets: dropSockets(sourceTwin, !!at?.twin),
+                ...(movedClear && event.type === 'mouseup' ? { releaseTarget: event.target } : {}),
                 ...(pickedUp ? { pickedUpSockets: dropSockets(sourceTwin, originalTwin) } : {}),
               });
             } else if (at) {

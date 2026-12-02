@@ -7,11 +7,11 @@
 // - The rows come as the `template` parameter (canonical JSON, `treeVersion` 1): each row's kind
 //   (object, array, text, number, bool, null, input), its name or the slot that gives it, its
 //   literal or the slot that gives its value, the slots of a text with slots, the bytes rule, the
-//   missing rule, and an array's *one item per list item*.
+//   missing value and name rules, and an array's *one item per list item*.
 // - A slot is the variadic input `slot` (slot1 .. slot256), absent when nothing is wired or its
 //   source failed (absentWhenFailed), so the missing rule can act.
 // - Errors name the row by its path (`$.users[*].name`): a member by its name, an array's row by
-//   its place, a per-item array's template as `[*]`, a member whose name is wired by its place.
+//   its place, a per-item array's template as `[*]`, and a wired member by its place as `[#1]`.
 // - A run in steps: the rows a row at a time, a long wired value 64 KiB at a time, then the
 //   items, so a slice stays short whatever the tree holds.
 #include "bm_ops_gen.h"
@@ -35,6 +35,7 @@
 #include <map>
 #include <stdexcept>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -72,6 +73,7 @@ struct Row {
     int slot = -1;              // an input row's
     tree::BytesRule bytes = tree::BytesRule::Base64;
     Missing missing = Missing::Fail;
+    std::optional<Missing> nameMissing;
     bool perItem = false;
     std::vector<Row> children;
 };
@@ -238,6 +240,13 @@ private:
                     out.missing = Missing::Omit;
                 else
                     bad("missing is fail, null or omit");
+            } else if (k == "nameMissing") {
+                if (f.isString() && f.text == "fail")
+                    out.nameMissing = Missing::Fail;
+                else if (f.isString() && f.text == "omit")
+                    out.nameMissing = Missing::Omit;
+                else
+                    bad("nameMissing is fail or omit");
             } else if (k == "perItem") {
                 if (!f.isBool()) bad("perItem is true or false");
                 out.perItem = f.type == record::JsonValue::Type::True;
@@ -250,6 +259,7 @@ private:
         }
         if (inObject && out.named == (out.nameSlot >= 0)) bad("a member has a name or a name slot");
         if (!inObject && (out.named || out.nameSlot >= 0)) bad("an array's item has no name");
+        if (out.nameMissing && out.nameSlot < 0) bad("nameMissing needs a name slot");
         bool container = out.kind == RowKind::Object || out.kind == RowKind::Array;
         if (children && !container) bad("only an object or an array has children");
         if (out.perItem && out.kind != RowKind::Array)
@@ -318,7 +328,8 @@ private:
                     step = "[*]";
                 } else if (object) {
                     const record::JsonValue* n = c.isObject() ? c.find("name") : nullptr;
-                    step = n && n->isString() ? memberStep(n->text) : "[" + std::to_string(i) + "]";
+                    step = n && n->isString() ? memberStep(n->text)
+                                              : "[#" + std::to_string(i + 1) + "]";
                 } else {
                     step = "[" + std::to_string(i) + "]";
                 }
@@ -602,8 +613,13 @@ private:
             } else {
                 At a = at(r.nameSlot);
                 if (!a.present) {
-                    if (r.missing == Missing::Omit) return false;
-                    throw InputError(spec::errors::treeMissing, {{"row", r.path}});
+                    if (r.nameMissing.value_or(r.missing) == Missing::Omit) return false;
+                    const auto& parent = f.row->path;
+                    throw InputError(
+                        spec::errors::treeNameMissing,
+                        {{"row", r.path},
+                         {"index", std::to_string(f.child)},
+                         {"container", parent == "$" ? "the root" : "the object at " + parent}});
                 }
                 if (a.type != ValueType::Text && a.type != ValueType::Bytes)
                     throw InputError(spec::errors::treeNameType,

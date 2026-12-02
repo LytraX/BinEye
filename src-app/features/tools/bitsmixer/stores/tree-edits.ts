@@ -7,6 +7,7 @@ import {
   treeContainer,
   treeOutline,
   treePorts,
+  treeTextSlots,
   validTreeRows,
   type TreeLimit,
   type TreeRow,
@@ -14,7 +15,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 
 export type TreeEdit =
-  | { action: 'addTreeRow'; parent: string; after?: string }
+  | { action: 'addTreeRow'; parent: string; after?: string; inputName?: string }
   | { action: 'duplicateTreeRow' | 'removeTreeRow'; row: string }
   | { action: 'moveTreeRow'; row: string; parent: string; index: number }
   | { action: 'setTreeKind'; row: string; kind: TreeRow['kind'] }
@@ -22,28 +23,71 @@ export type TreeEdit =
       action: 'setTreeName' | 'setTreeValue' | 'setTreeRule';
       row: string;
       fields: Partial<
-        Pick<TreeRow, 'name' | 'wiredName' | 'value' | 'bytes' | 'missing' | 'perItem'>
+        Pick<
+          TreeRow,
+          'name' | 'wiredName' | 'value' | 'bytes' | 'missing' | 'nameMissing' | 'perItem'
+        >
       >;
     }
   | { action: 'layOutTree'; rows: TreeRow[] };
 
+/** A pure rename keeps the same slot occurrences and the same literal text. */
+export function renamedTreeSlot(before: TreeRow, after: TreeRow): [string, string] | undefined {
+  if (before.kind !== 'text' || after.kind !== 'text') return;
+  const oldText = String(before.value);
+  const newText = String(after.value);
+  const oldSlots = treeTextSlots(oldText);
+  const newSlots = treeTextSlots(newText);
+  if (!('names' in oldSlots) || !('names' in newSlots)) return;
+  const removed = oldSlots.names.filter(name => !newSlots.names.includes(name));
+  const added = newSlots.names.filter(name => !oldSlots.names.includes(name));
+  if (removed.length !== 1 || added.length !== 1) return;
+  const [from] = removed;
+  const [to] = added;
+  const reverted = newText.replace(/\$\$\{|\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (token, name) =>
+    name === to ? '${' + from + '}' : token
+  );
+  if (reverted === oldText) return [`${before.id}:slot:${from}`, `${after.id}:slot:${to}`];
+}
+
+/** A notice belongs to the applied edit, and expires when the next edit replaces its rows. */
+export const treeRemovedWires = new WeakMap<readonly TreeRow[], number>();
+
 export function treeAddProblem(
   target: TreeRowPosition,
   rowCount: number,
-  slotCount: number
+  slotCount?: number
 ): TreeLimit | 'templateChild' | undefined {
   if (target.depth >= TREE_DEPTH_MAX) return 'depth';
   if (target.row.perItem) return 'templateChild';
   if (rowCount >= TREE_ROWS_MAX) return 'rows';
-  if (slotCount >= TREE_SLOTS_MAX) return 'slots';
+  if (slotCount !== undefined && slotCount >= TREE_SLOTS_MAX) return 'slots';
 }
 
-function freeName(siblings: readonly TreeRow[]): string {
-  const used = new Set(siblings.filter(row => !row.wiredName).map(row => row.name));
-  if (!used.has('field')) return 'field';
+function freeName(used: ReadonlySet<string | undefined>, name: string, separator = ''): string {
+  if (!used.has(name)) return name;
   let suffix = 2;
-  while (used.has(`field${suffix}`)) suffix++;
-  return `field${suffix}`;
+  while (used.has(`${name}${separator}${suffix}`)) suffix++;
+  return `${name}${separator}${suffix}`;
+}
+
+function typedNames(siblings: readonly TreeRow[]) {
+  return new Set(siblings.filter(row => !row.wiredName).map(row => row.name));
+}
+
+function objectNames(siblings: readonly TreeRow[]) {
+  const reserved = typedNames(siblings);
+  const seen = new Set<string>();
+  return new Map(
+    siblings
+      .filter(row => !row.wiredName)
+      .map(row => {
+        const name = row.name && !seen.has(row.name) ? row.name : freeName(reserved, 'item');
+        seen.add(name);
+        reserved.add(name);
+        return [row.id, name];
+      })
+  );
 }
 
 function insert(
@@ -85,10 +129,11 @@ export function editTreeRows(
 
   if (edit.action === 'addTreeRow') {
     const target = treeOutline(rows).find(({ row }) => row.id === edit.parent);
+    const input = edit.inputName !== undefined;
     if (
       !target ||
       !treeContainer(target.row.kind) ||
-      treeAddProblem(target, rows.length, treePorts(rows).length)
+      treeAddProblem(target, rows.length, input ? treePorts(rows).length : undefined)
     )
       return;
     const parent = target.row;
@@ -98,9 +143,11 @@ export function editTreeRows(
     const row: TreeRow = {
       id: nanoid(),
       parent: parent.id,
-      kind: 'text',
-      value: '',
-      ...(parent.kind === 'object' ? { name: freeName(siblings) } : {}),
+      kind: input ? 'input' : 'text',
+      value: input ? undefined : '',
+      ...(parent.kind === 'object'
+        ? { name: freeName(typedNames(siblings), edit.inputName || 'field', input ? ' ' : '') }
+        : {}),
     };
     next = insert(rows, row, siblings, after < 0 ? siblings.length : after + 1);
     selected = row.id;
@@ -128,6 +175,8 @@ export function editTreeRows(
           parent: r.parent === null ? null : (ids.get(r.parent) ?? r.parent),
         }));
         const siblings = children.get(row.parent) ?? [];
+        if (byId.get(row.parent)?.kind === 'object' && !row.wiredName)
+          copies[0].name = freeName(typedNames(siblings), row.name || 'item');
         next = [
           ...insert(rows, copies[0], siblings, siblings.indexOf(row) + 1),
           ...copies.slice(1),
@@ -145,8 +194,10 @@ export function editTreeRows(
         const others = siblings.filter(r => r !== row);
         if (edit.index < 0 || edit.index > others.length) return;
         const moved = { ...row, parent: parent.id };
-        if (parent.kind === 'object' && !moved.wiredName && moved.name === undefined)
-          moved.name = freeName(others);
+        if (parent.kind === 'object' && !moved.wiredName && row.parent !== parent.id) {
+          const used = typedNames(others);
+          if (!moved.name || used.has(moved.name)) moved.name = freeName(used, 'item');
+        }
         next = withValidTemplates(insert(remove([row]), moved, others, edit.index));
         selected = row.id;
         break;
@@ -169,6 +220,13 @@ export function editTreeRows(
         next = treeContainer(edit.kind)
           ? replace(changed)
           : remove(branch()).map(r => (r === row ? changed : r));
+        if (edit.kind === 'object') {
+          const names = objectNames(children.get(row.id) ?? []);
+          next = next.map(child => {
+            const name = names.get(child.id);
+            return name === undefined || name === child.name ? child : { ...child, name };
+          });
+        }
         break;
       }
       default: {

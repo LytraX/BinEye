@@ -5,7 +5,7 @@
       "tree": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 2,
+        "opVersion": 3,
         "params": {
           "template": "{\"root\":{\"children\":[{\"kind\":\"number\",\"name\":\"amount\",\"value\":\"123456789012345678901.2300e-5\"},{\"kind\":\"bool\",\"name\":\"enabled\",\"value\":true},{\"kind\":\"null\",\"name\":\"nil\"},{\"kind\":\"text\",\"name\":\"label\",\"slots\":{\"__proto__\":1,\"n\":0},\"value\":\"$${literal} ${n}/${n}/${__proto__}\"},{\"kind\":\"input\",\"nameSlot\":2,\"slot\":3},{\"bytes\":\"hex\",\"kind\":\"input\",\"name\":\"hex\",\"slot\":4},{\"bytes\":\"text\",\"kind\":\"input\",\"name\":\"utf8\",\"slot\":5},{\"kind\":\"input\",\"missing\":\"null\",\"name\":\"empty\",\"slot\":6},{\"kind\":\"input\",\"missing\":\"omit\",\"name\":\"omitted\",\"slot\":7},{\"children\":[{\"children\":[{\"kind\":\"input\",\"name\":\"name\",\"slot\":8}],\"kind\":\"object\"}],\"kind\":\"array\",\"name\":\"items\",\"perItem\":true}],\"kind\":\"object\"},\"treeVersion\":1}"
         }
@@ -63,7 +63,7 @@
       "absent": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 2,
+        "opVersion": 3,
         "params": {
           "template": "{\"root\":{\"children\":[{\"kind\":\"input\",\"slot\":0}],\"kind\":\"array\"},\"treeVersion\":1}"
         }

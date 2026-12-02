@@ -1,5 +1,11 @@
 import { canonicalJson } from '../../../format/bitsmixer/chains';
-import { TREE_VERSION, treeChildren, treeRowPorts, type TreeRow } from './tree-rows';
+import {
+  TREE_VERSION,
+  treeChildren,
+  treeNameMissing,
+  treeRowPorts,
+  type TreeRow,
+} from './tree-rows';
 
 /** Project row identities to the engine's compact, positional slots. */
 export function treeProducer(rows: readonly TreeRow[]) {
@@ -20,7 +26,13 @@ export function treeProducer(rows: readonly TreeRow[]) {
     if (Object.keys(textSlots).length) result.slots = textSlots;
     if ((row.kind === 'input' || result.slots) && row.bytes && row.bytes !== 'base64')
       result.bytes = row.bytes;
-    if (ports.length && row.missing && row.missing !== 'fail') result.missing = row.missing;
+    if (ports.some(port => port.role !== 'name') && row.missing && row.missing !== 'fail')
+      result.missing = row.missing;
+    if (result.nameSlot !== undefined) {
+      const rule = treeNameMissing(row);
+      const inherited = result.missing === 'omit' ? 'omit' : 'fail';
+      if (rule !== inherited) result.nameMissing = rule;
+    }
     if (row.kind === 'text' || row.kind === 'number' || row.kind === 'bool')
       result.value = row.value;
     if (row.kind === 'object' || row.kind === 'array')

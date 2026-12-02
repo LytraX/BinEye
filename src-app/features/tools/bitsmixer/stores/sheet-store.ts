@@ -17,6 +17,7 @@ import {
   connect as connectEdge,
   disconnectReceiver,
   removeNode as removeNodeEdges,
+  samePort,
   PortRef,
 } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
@@ -25,7 +26,7 @@ import { specOf } from '@/bitsmixer/engine/ops';
 import { withParam } from './custom-alphabet';
 import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import { TREE_ROOT, treePorts } from '@shared/tools/bitsmixer/projection/tree-rows';
-import { editTreeRows, type TreeEdit } from './tree-edits';
+import { editTreeRows, renamedTreeSlot, treeRemovedWires, type TreeEdit } from './tree-edits';
 import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
 import { tidyConverters } from '@shared/tools/bitsmixer/projection/converters';
@@ -205,7 +206,11 @@ export interface SheetState extends BmSheet {
   removeCheckRow(check: string, row: string): void;
   moveCheckRow(check: string, row: string, to: number): void;
   duplicateCheckRow(check: string, row: string): string | null;
-  editTree(id: string, edit: TreeEdit): { selected?: string } | undefined;
+  editTree(
+    id: string,
+    edit: TreeEdit,
+    wire?: { from: PortRef; pickedUp: PortRef | null; sockets: EdgeSockets }
+  ): { selected?: string } | undefined;
   /** A number parameter's base, kept in the node's forms: "hex" for 16, nothing for 10 */
   setNumberBase(id: string, param: string, base: NumberParamBase): void;
   setAdvanced(id: string, shown: boolean): void;
@@ -469,23 +474,60 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     }));
   },
 
-  editTree(id, edit) {
-    const node = get().nodes.find(n => n.id === id);
+  editTree(id, edit, wire) {
+    if (
+      wire &&
+      edit.action !== 'addTreeRow' &&
+      !(edit.action === 'setTreeKind' && edit.kind === 'input')
+    )
+      return;
+    const state = get();
+    const node = state.nodes.find(n => n.id === id);
     if (node?.kind !== 'tree') return;
-    const result = editTreeRows(node.rows, edit);
+    const target = 'row' in edit ? node.rows.find(row => row.id === edit.row) : undefined;
+    const result =
+      wire && edit.action === 'setTreeKind' && target?.kind === 'input'
+        ? { rows: [...node.rows], selected: target.id }
+        : editTreeRows(node.rows, edit);
     if (!result) return;
     const ports = new Set(treePorts(result.rows).map(p => p.id));
-    const edges = get().edges;
-    const kept = edges.filter(
-      e => e.to.node !== id || (edit.action !== 'layOutTree' && ports.has(e.to.port))
+    const after = target && result.rows.find(row => row.id === target.id);
+    const rename =
+      edit.action === 'setTreeValue' && target && after && renamedTreeSlot(target, after);
+    const remapped = rename
+      ? state.edges.map(edge =>
+          edge.to.node === id && edge.to.port === rename[0]
+            ? { ...edge, to: { node: id, port: rename[1] } }
+            : edge
+        )
+      : state.edges;
+    let removed = 0;
+    const kept = remapped.filter(edge => {
+      if (edge.to.node !== id || (edit.action !== 'layOutTree' && ports.has(edge.to.port)))
+        return true;
+      if (!wire?.pickedUp || !samePort(edge.to, wire.pickedUp)) removed++;
+      return false;
+    });
+    if (edit.action === 'moveTreeRow' && removed) return;
+    let nodes = mapNode(state.nodes, id, n =>
+      n.kind === 'tree' ? { ...n, rows: result.rows } : n
     );
-    if (edit.action === 'moveTreeRow' && kept.length !== edges.length) return;
+    let edges = kept.length === remapped.length ? remapped : kept;
+    if (wire) {
+      const row = result.selected ?? target?.id;
+      if (!row) return;
+      const to = { node: id, port: `${row}:value` };
+      if (wire.pickedUp && !samePort(wire.pickedUp, to))
+        edges = disconnectReceiver(edges, wire.pickedUp);
+      nodes = firstWireTyped({ ...state, nodes, edges }, wire.from, to) ?? nodes;
+      if (!canConnect({ ...state, nodes, edges }, wire.from, to)) return;
+      edges = connectEdge(edges, wire.from, to, wire.sockets);
+      nodes = tidyChecks(nodes, edges);
+    }
     if (!editable(edit.action, id)) return;
-    set(s => ({
-      nodes: mapNode(s.nodes, id, n => (n.kind === 'tree' ? { ...n, rows: result.rows } : n)),
-      ...(kept.length === edges.length ? {} : { edges: kept }),
-    }));
-    return { selected: result.selected };
+    if (removed) treeRemovedWires.set(result.rows, removed);
+    set({ nodes, edges });
+    return { selected: result.selected ?? (wire ? target?.id : undefined) };
   },
 
   addCheckRow(check, row, at) {

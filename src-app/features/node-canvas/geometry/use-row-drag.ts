@@ -73,6 +73,13 @@ export function useRowDrag<T>(
     };
     const up = (e: MouseEvent) => {
       e.stopPropagation();
+      if (
+        e.clientX < 0 ||
+        e.clientY < 0 ||
+        e.clientX >= window.innerWidth ||
+        e.clientY >= window.innerHeight
+      )
+        return finish(false);
       point = { x: e.clientX, y: e.clientY };
       place();
       finish(true);

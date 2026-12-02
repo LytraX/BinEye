@@ -8,6 +8,7 @@ import {
   LuEllipsis,
   LuGripVertical,
   LuListPlus,
+  LuPlug,
   LuPlus,
   LuX,
 } from 'react-icons/lu';
@@ -16,8 +17,10 @@ import {
   TREE_BYTES,
   TREE_KINDS,
   TREE_MISSING,
+  TREE_NAME_MISSING,
   TREE_SLOTS_MAX,
   treeContainer,
+  treeNameMissing,
   treeRowPorts,
   treeTextSlots,
   type TreePort,
@@ -28,7 +31,7 @@ import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import { ExactNumberField } from '@ui/controls/number-field/exact-number-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { TextField } from '@ui/controls/text-field/text-field';
+import { InlineField } from '@ui/controls/inline-field/inline-field';
 import { historyTyping } from '@/bitsmixer/stores/history';
 import type { TreeEdit } from '@/bitsmixer/stores/tree-edits';
 import { ChoiceChip } from '../check/choice-chip';
@@ -50,6 +53,7 @@ interface TreeRowProps {
   siblingCount: number;
   gathered: number;
   slotCount: number;
+  inputKindUnavailable: boolean;
   types: ReadonlyMap<string, string>;
   problem?: string;
   addChildProblem?: string;
@@ -73,6 +77,7 @@ export function TreeRowView({
   siblingCount,
   gathered,
   slotCount,
+  inputKindUnavailable,
   types,
   problem,
   addChildProblem,
@@ -121,7 +126,6 @@ export function TreeRowView({
       : null;
   };
   const checkNameMode = !row.wiredName && slotCount >= TREE_SLOTS_MAX;
-  const nameMode = row.wiredName ? 'input' : 'typed';
   return (
     <div
       className={styles.row}
@@ -186,68 +190,68 @@ export function TreeRowView({
           ) : (
             <>
               {typedName && (
-                <TextField
+                <InlineField
                   value={row.name ?? ''}
                   label={t(`${K}.name`)}
                   disabled={readOnly}
-                  compact
-                  showLength={false}
                   onTyping={historyTyping}
                   editRequest={editRequest}
                   onChange={name => edit({ action: 'setTreeName', row: row.id, fields: { name } })}
                 />
               )}
-              <ChoiceChip
-                label={row.wiredName ? t(`${K}.fromInput`) : <LuChevronDown />}
-                choices={[
-                  { value: 'typed', label: t(`${K}.typedName`) },
-                  ...(!checkNameMode ? [{ value: 'input', label: t(`${K}.fromInput`) }] : []),
-                ]}
-                current={nameMode}
-                ariaLabel={t(`${K}.nameMode`)}
-                hint={checkNameMode ? t(`${K}.limits.slots`) : t(`${K}.nameMode`)}
-                data="tree-name-mode"
-                tone="quiet"
-                disabled={readOnly}
-                onPick={mode =>
-                  edit({
-                    action: 'setTreeName',
-                    row: row.id,
-                    fields: { wiredName: mode === 'input' },
-                  })
-                }
-              />
+              {!typedName && <span className={styles.index}>{t(`${K}.fromWire`)}</span>}
+              {!readOnly && (
+                <RowButton
+                  label={t(`${K}.nameFromWire`)}
+                  reason={checkNameMode ? t(`${K}.limits.slots`) : undefined}
+                  aria-pressed={!!row.wiredName}
+                  data-bm-tree-name-mode
+                  onClick={() =>
+                    edit({
+                      action: 'setTreeName',
+                      row: row.id,
+                      fields: {
+                        wiredName: !row.wiredName,
+                        nameMissing: row.wiredName
+                          ? treeNameMissing(row)
+                          : (row.nameMissing ?? 'fail'),
+                      },
+                    })
+                  }
+                >
+                  <LuPlug aria-hidden />
+                </RowButton>
+              )}
             </>
           )}
         </div>
         <ChoiceChip
-          label={t(`${K}.kinds.${row.kind}`)}
+          label={
+            <>
+              {t(`${K}.kinds.${row.kind}`)} <LuChevronDown className={styles.chevron} aria-hidden />
+            </>
+          }
           choices={TREE_KINDS.filter(
-            kind =>
-              (parent || treeContainer(kind)) &&
-              (kind !== 'input' ||
-                row.kind === 'input' ||
-                slotCount - valuePorts.length < TREE_SLOTS_MAX)
+            kind => (parent || treeContainer(kind)) && (kind !== 'input' || !inputKindUnavailable)
           ).map(kind => ({ value: kind, label: t(`${K}.kinds.${kind}`) }))}
           current={row.kind}
-          hint={t(`${K}.kind`)}
+          hint={t(inputKindUnavailable ? `${K}.limits.slots` : `${K}.kind`)}
           data="tree-kind"
           tone="test"
           disabled={readOnly}
           openRequest={!typedName && !canEditValue ? editRequest : undefined}
           onPick={kind => edit({ action: 'setTreeKind', row: row.id, kind })}
         />
-        <div className={styles.value}>
+        <div className={styles.value} data-bm-tree-value>
           {row.kind === 'text' && (
-            <TextField
+            <InlineField
               value={String(row.value ?? '')}
               label={t(`${K}.value`)}
               disabled={readOnly}
-              compact
+              multiline
               onTyping={historyTyping}
               check={checkSlots}
               onDraft={setDraft}
-              showLength={false}
               editRequest={!typedName ? editRequest : undefined}
               onChange={value => edit({ action: 'setTreeValue', row: row.id, fields: { value } })}
             />
@@ -324,7 +328,24 @@ export function TreeRowView({
               }
             />
           )}
-          {ports.length > 0 && (
+          {objectName && row.wiredName && (
+            <ChoiceChip
+              label={t(`${K}.nameMissing.${treeNameMissing(row)}`)}
+              choices={TREE_NAME_MISSING.map(value => ({
+                value,
+                label: t(`${K}.missing.${value}`),
+              }))}
+              current={treeNameMissing(row)}
+              data="tree-name-missing"
+              tone="quiet"
+              disabled={readOnly}
+              hint={t(`${K}.nameMissing.hint`)}
+              onPick={value =>
+                edit({ action: 'setTreeRule', row: row.id, fields: { nameMissing: value } })
+              }
+            />
+          )}
+          {valuePorts.length > 0 && (
             <ChoiceChip
               label={t(`${K}.missing.${row.missing ?? 'fail'}`)}
               choices={TREE_MISSING.map(value => ({ value, label: t(`${K}.missing.${value}`) }))}
@@ -334,7 +355,14 @@ export function TreeRowView({
               disabled={readOnly}
               hint={t(`${K}.missing.hint`)}
               onPick={value =>
-                edit({ action: 'setTreeRule', row: row.id, fields: { missing: value } })
+                edit({
+                  action: 'setTreeRule',
+                  row: row.id,
+                  fields: {
+                    missing: value,
+                    ...(row.wiredName ? { nameMissing: treeNameMissing(row) } : {}),
+                  },
+                })
               }
             />
           )}

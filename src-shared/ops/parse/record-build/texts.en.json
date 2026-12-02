@@ -25,6 +25,7 @@
     "treeDepth": "Row {{row}}: the rows nest more than {{limit}} deep",
     "treeNameTwice": "Row {{row}}: the name {{name}} is there twice in one object (rows {{rows}})",
     "treeNameType": "Row {{row}}: a name is text; its wire gives {{type}}",
+    "treeNameMissing": "Row {{index}} of {{container}}: its name's input gives no value. Wire a name or choose Leave out to skip this member.",
     "treeSlotType": "Row {{row}}: the slot {{slot}} takes text, a number, a bool or bytes; its wire gives {{type}}",
     "treeMissing": "Row {{row}}: its input gives no value (its source failed, or nothing is wired); choose null or leave out on the row to go on without it",
     "treeNumber": "Row {{row}}: {{text}} isn't a JSON number",

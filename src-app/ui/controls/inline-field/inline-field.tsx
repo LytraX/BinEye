@@ -1,0 +1,114 @@
+import { Fragment, useEffect, useRef, useState } from 'react';
+import type { EdgeFieldProps } from '../edge-field/edge-field';
+import styles from './inline-field.module.scss';
+
+interface InlineFieldProps {
+  value: string;
+  label: string;
+  multiline?: boolean;
+  disabled?: boolean;
+  editRequest?: number;
+  check?: (value: string) => string | null;
+  onDraft?: (problem: string | null) => void;
+  onTyping?: EdgeFieldProps['onTyping'];
+  onChange: (value: string) => void;
+}
+
+/** A text-sized editor that shows line breaks inline when it loses focus. */
+export function InlineField({
+  value,
+  label,
+  multiline = false,
+  disabled,
+  editRequest,
+  check,
+  onDraft,
+  onTyping,
+  onChange,
+}: InlineFieldProps) {
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const cancelled = useRef(false);
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState<{ value: string; text: string } | null>(null);
+  const shown = draft && (focused || draft.value === value) ? draft.text : value;
+  const problem = check?.(shown) ?? null;
+  const lines = shown.split(/\r\n?|\n/);
+
+  useEffect(() => onDraft?.(problem), [onDraft, problem]);
+  useEffect(() => () => onDraft?.(null), [onDraft]);
+  useEffect(() => {
+    if (editRequest === undefined || !editor.current) return;
+    editor.current.focus({ preventScroll: true });
+    const end = editor.current.value.length;
+    editor.current.setSelectionRange(end, end);
+  }, [editRequest]);
+
+  return (
+    <div className={styles.field} data-invalid={!!problem || undefined}>
+      <textarea
+        ref={editor}
+        value={shown}
+        aria-label={label}
+        aria-invalid={!!problem}
+        aria-multiline={multiline}
+        rows={focused && multiline ? Math.min(lines.length, 5) : 1}
+        wrap="off"
+        spellCheck={false}
+        readOnly={disabled}
+        tabIndex={disabled ? -1 : undefined}
+        onFocus={() => {
+          setFocused(true);
+          cancelled.current = false;
+        }}
+        onChange={event => {
+          const target = event.currentTarget;
+          const text = target.value;
+          if (!multiline && /[\r\n]/.test(text)) return;
+          setDraft({ value, text });
+          onTyping?.(target, () => {
+            if (
+              document.activeElement === target &&
+              text === target.value &&
+              text !== value &&
+              !check?.(text)
+            )
+              onChange(text);
+          });
+        }}
+        onPaste={event => {
+          if (!multiline && /[\r\n]/.test(event.clipboardData.getData('text')))
+            event.preventDefault();
+        }}
+        onKeyDown={event => {
+          event.stopPropagation();
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            cancelled.current = true;
+            event.currentTarget.blur();
+          } else if (event.key === 'Enter' && !(multiline && event.shiftKey)) {
+            event.preventDefault();
+            if (!event.shiftKey) event.currentTarget.blur();
+          }
+        }}
+        onBlur={() => {
+          setFocused(false);
+          if (cancelled.current || !problem) {
+            setDraft(null);
+            if (!cancelled.current && shown !== value) onChange(shown);
+          } else {
+            setDraft({ value, text: shown });
+          }
+        }}
+      />
+      <span className={styles.preview} aria-hidden>
+        {lines.map((line, index) => (
+          <Fragment key={index}>
+            {index > 0 && <span className={styles.break}>↵</span>}
+            {line}
+          </Fragment>
+        ))}
+      </span>
+    </div>
+  );
+}

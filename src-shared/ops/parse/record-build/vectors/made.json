@@ -148,7 +148,7 @@
         "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
       },
       "in": {},
-      "error": "parse.record.build.errors.treeMissing"
+      "error": "parse.record.build.errors.treeNameMissing"
     },
     {
       "name": "text with slots: missing as null",
@@ -491,6 +491,30 @@
       },
       "in": {},
       "error": "parse.record.build.errors.treeRows"
+    },
+    {
+      "name": "a missing name is independent of a missing value",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"input\", \"slot\": 1, \"nameSlot\": 0, \"nameMissing\": \"fail\", \"missing\": \"omit\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNameMissing"
+    },
+    {
+      "name": "a name slot refuses a null missing rule",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0, \"nameMissing\": \"null\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeTemplate"
+    },
+    {
+      "name": "a missing name in a nested object identifies its sibling position",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"first\"}, {\"kind\": \"null\", \"nameSlot\": 0}], \"name\": \"nested\"}]}}"
+      },
+      "in": {},
+      "error": "parse.record.build.errors.treeNameMissing"
     }
   ]
 }

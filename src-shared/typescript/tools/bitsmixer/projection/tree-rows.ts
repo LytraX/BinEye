@@ -10,6 +10,7 @@ export const TREE_ROOT = 'root';
 export const TREE_KINDS = ['object', 'array', 'text', 'number', 'bool', 'null', 'input'] as const;
 export const TREE_BYTES = ['base64', 'hex', 'text'] as const;
 export const TREE_MISSING = ['fail', 'null', 'omit'] as const;
+export const TREE_NAME_MISSING = ['fail', 'omit'] as const;
 
 export interface TreeRow {
   id: string;
@@ -20,7 +21,12 @@ export interface TreeRow {
   value?: string | boolean;
   bytes?: (typeof TREE_BYTES)[number];
   missing?: (typeof TREE_MISSING)[number];
+  nameMissing?: (typeof TREE_NAME_MISSING)[number];
   perItem?: boolean;
+}
+
+export function treeNameMissing(row: TreeRow): (typeof TREE_NAME_MISSING)[number] {
+  return row.nameMissing ?? (row.missing === 'omit' ? 'omit' : 'fail');
 }
 
 export function treeContainer(kind: TreeRow['kind']): boolean {
@@ -89,8 +95,10 @@ export function treeOutline(rows: readonly TreeRow[]): TreeRowPosition[] {
     children.get(row.id)?.forEach((child, i) => {
       const step = row.perItem
         ? '[*]'
-        : row.kind === 'object' && !child.wiredName
-          ? memberStep(child.name ?? '')
+        : row.kind === 'object'
+          ? child.wiredName
+            ? `[#${i + 1}]`
+            : memberStep(child.name ?? '')
           : `[${i}]`;
       visit(child, row, i, depth + 1, path + step);
     });
@@ -159,7 +167,8 @@ export function validTreeRows(rows: readonly TreeRow[]): boolean {
       (typeof row.value !== 'string' || 'error' in treeTextSlots(row.value))
     )
       return false;
-    if (row.kind === 'number' && typeof row.value !== 'string') return false;
+    if (row.kind === 'number' && (typeof row.value !== 'string' || !JSON_NUMBER.test(row.value)))
+      return false;
     if (row.kind === 'bool' && typeof row.value !== 'boolean') return false;
   }
   // With unique ids and one parent per row, any cycle is disconnected from the root.

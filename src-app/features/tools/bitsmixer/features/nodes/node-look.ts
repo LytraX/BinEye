@@ -1,10 +1,28 @@
 /** A node's colour and title: an op's from its category and texts, the other kinds' own */
 import i18n from 'i18next';
 import { themeColor } from '@shared/theme/theme';
-import { opTitle, specOf, type OpCategory } from '@/bitsmixer/engine/ops';
+import { opText, opTitle, specOf, type OpCategory } from '@/bitsmixer/engine/ops';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainPortLabel, chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+
+/** An output's label, as a named input made from it is named. */
+export function outputLabel(node: BmUiNode, port: string): string {
+  if (node.kind === 'op') {
+    const label = opText(node.op, `ports.${port}.label`);
+    if (label && label !== `ports.${port}.label`) return label;
+  }
+  if (node.kind === 'chain') {
+    const out = node.definition.sheet.nodes.find(n => n.type === 'chainOutput' && n.port === port);
+    if (typeof out?.name === 'string')
+      return chainPortLabel(node.definition, { port, name: out.name });
+  }
+  if (node.kind === 'monitor.tree') {
+    const pin = node.pins.find(p => p.id === port);
+    if (pin?.name) return pin.name;
+  }
+  return nodeTitle(node);
+}
 
 /**
  * The header colours: each op category's, the inputs' (a file: where data comes in) and

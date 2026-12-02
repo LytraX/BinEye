@@ -48,6 +48,7 @@ import {
   TREE_BYTES,
   TREE_KINDS,
   TREE_MISSING,
+  TREE_NAME_MISSING,
   TREE_ROWS_MAX,
   TREE_VERSION,
   validTreeRows,
@@ -479,6 +480,7 @@ const TreeRowSchema = looseObject({
   value: optional(union([string(), boolean()])),
   bytes: optional(zEnum(TREE_BYTES)),
   missing: optional(zEnum(TREE_MISSING)),
+  nameMissing: optional(zEnum(TREE_NAME_MISSING)),
   perItem: optional(boolean()),
 });
 

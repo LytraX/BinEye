@@ -3,7 +3,9 @@
  * is one block (its name, chips and failure line), and a letter's port is filled only when wired.
  */
 import '@i18n';
+import { useRef } from 'react';
 import { fireEvent, render } from '@testing-library/react';
+import { useRowDrag } from '@features/node-canvas/geometry/use-row-drag';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { CheckRowView, dropPlace, letterPorts } from './check-monitor-node';
@@ -147,5 +149,72 @@ describe('dragging a row', () => {
     const { container } = renderRow(row(), false, jest.fn(), onGrip);
     fireEvent.mouseDown(one(container, '[data-bm-check-grip="r2"]'), { button: 0 });
     expect(onGrip).toHaveBeenCalledWith('r2', expect.anything());
+  });
+
+  it.each(['drop', 'Escape', 'outside'])('runs a Check row drag through %s', outcome => {
+    const drop = jest.fn();
+    const select = jest.fn();
+    const rows = [row({ id: 'r1' }), row({ id: 'r2' }), row({ id: 'r3' })];
+    function List() {
+      const list = useRef<HTMLDivElement>(null);
+      const drag = useRowDrag(
+        list,
+        'data-bm-check-row',
+        (id, items, point) => {
+          const from = rows.findIndex(row => row.id === id);
+          const { gap, to } = dropPlace(
+            items.map(item => item.rect),
+            from,
+            point.y
+          );
+          return from === to
+            ? null
+            : { target: to, edge: items[gap]?.rect.top ?? items.at(-1)?.rect.bottom ?? 0 };
+        },
+        drop
+      );
+      return (
+        <div ref={list} data-check-test-list>
+          {rows.map((entry, index) => (
+            <CheckRowView
+              key={entry.id}
+              check="c1"
+              row={entry}
+              index={index}
+              count={rows.length}
+              info={NOT_WIRED}
+              typing={typing}
+              letters={['a', 'b']}
+              selected={false}
+              onSelect={select}
+              open={null}
+              onGrip={drag.start}
+            />
+          ))}
+          {drag.state?.lineY != null && <span data-check-test-drop />}
+        </div>
+      );
+    }
+    const { container } = render(<List />);
+    const list = one(container, '[data-check-test-list]');
+    jest.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    rows.forEach(({ id }, index) => {
+      const block = one(list, `[data-bm-check-row="${id}"]`);
+      jest
+        .spyOn(block, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(0, index * 25, 100, 24));
+    });
+    fireEvent.mouseDown(one(list, '[data-bm-check-grip="r1"]'), {
+      button: 0,
+      clientX: 10,
+      clientY: 10,
+    });
+    fireEvent.mouseMove(window, { buttons: 1, clientX: 10, clientY: 70 });
+    expect(list.querySelector('[data-check-test-drop]')).not.toBeNull();
+    if (outcome === 'Escape') fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.mouseUp(window, { clientX: outcome === 'outside' ? -5 : 10, clientY: 70 });
+    expect(list.querySelector('[data-check-test-drop]')).toBeNull();
+    if (outcome === 'drop') expect(drop).toHaveBeenCalledWith('r1', 2);
+    else expect(drop).not.toHaveBeenCalled();
   });
 });
