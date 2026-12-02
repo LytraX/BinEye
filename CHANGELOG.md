@@ -45,9 +45,8 @@ own; their changes are listed under the release they lead to. Versions follow
   list); from an input with nothing on it, drawn backwards from the port, it offers what could feed
   it. Typing filters, Enter chooses, and the node lands with the very port the wire needs under
   your pointer, wired at once. Escape leaves nothing.
-- BitsMixer: every port has a twin socket, an input's on the node's top edge and an output's on
-  its bottom edge, so a stack of nodes wires straight down while the rest of the sheet runs left to
-  right. Each wire uses the socket you drew it from and dropped it on; drag an input's wire onto its
+- BitsMixer: twin sockets let a stack of nodes wire straight down. A twin input is on the node's
+  top edge and a twin output is on its bottom edge. Each wire uses the socket you drew it from and dropped it on; drag an input's wire onto its
   other socket to move it there. The twins show when you hover a node, when a wire you drag comes
   near, and wherever a wire uses one; otherwise a node looks as before. An older BinEye opens such a
   document with those wires on the side sockets and keeps them on save.
@@ -56,9 +55,10 @@ own; their changes are listed under the release they lead to. Versions follow
   place a JSONPath finds, and with *Create missing* adds the member where an object lacks it. Delete
   removes what the path finds, and Merge merges one tree into another, deeply. They take JSON,
   YAML and TOML trees and give JSON ones, ready for Format JSON, YAML or TOML.
-- BitsMixer: the Tree node builds a record from typed and wired rows. Add, move or fold nested
-  objects and arrays, keep every digit of a typed number, and use slots in text such as
-  `user-${id}`. Lay out rows from a pasted JSON sample to replace its literals with wires.
+- BitsMixer: the Tree node builds a record from typed and wired rows. Drop a wire on a key or value
+  or pick a source from the row menu. Add text around a wired cell, such as `user-${value}`.
+  Add, move or fold nested objects and arrays, keep every digit of a typed number, and lay out
+  literal rows from a pasted JSON sample.
 
 ### Changed
 

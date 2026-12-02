@@ -6,6 +6,7 @@ import {
   TREE_DEPTH_MAX,
   TREE_ROOT,
   TREE_ROWS_MAX,
+  escapeTreeText,
   type TreeRow,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 import {
@@ -43,7 +44,12 @@ export function rowsFromJsonRecord(trailer: RecordTrailer, items: Uint8Array, so
     if (parent === null && item.kind !== 'object' && item.kind !== 'array')
       throw new Error(words('root'));
     const id = parent === null ? TREE_ROOT : nanoid();
-    const row: TreeRow = { id, parent, kind: 'null', ...(name === undefined ? {} : { name }) };
+    const row: TreeRow = {
+      id,
+      parent,
+      kind: 'null',
+      ...(name === undefined ? {} : { name: escapeTreeText(name) }),
+    };
     rows.push(row);
     switch (item.kind) {
       case 'array':
@@ -73,9 +79,8 @@ export function rowsFromJsonRecord(trailer: RecordTrailer, items: Uint8Array, so
       }
       case 'string':
         row.kind = 'text';
-        row.value = textOf(item, source.subarray(item.offset, item.offset + item.length)).replace(
-          /\$\{/g,
-          () => '$${'
+        row.value = escapeTreeText(
+          textOf(item, source.subarray(item.offset, item.offset + item.length))
         );
         break;
       case 'number':

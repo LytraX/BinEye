@@ -27,7 +27,7 @@ import { HexMonitorNode } from './hex-monitor-node';
 import { TextMonitorNode } from './text-monitor-node';
 import { TreeMonitorNode } from './tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
-import { TreeNode } from '@/bitsmixer/features/tree-builder/tree-node';
+import { TreeNode, treeErrorRows } from '@/bitsmixer/features/tree-builder/tree-node';
 
 void i18n;
 
@@ -38,26 +38,32 @@ jest.mock('@features/node-canvas/nodes/base-node', () => ({
     wiredPorts?: ReadonlySet<string>;
     portGround?: string;
     portHover?: (d: ConnectionPointDefinition) => string | undefined;
+    twinSockets?: unknown;
     children: React.ReactNode;
   }) => (
-    <div>
-      {p.connectionDefinitions.map(d => (
-        <div
-          key={d.id}
-          data-test-port={`${p.nodeId}.${d.id}`}
-          data-test-hover={p.portHover?.(d) ?? ''}
-          data-test-anchor={d.anchorId}
-        >
-          <PortShape
-            type={d.type}
-            glyph={d.glyph}
-            stacked={d.stacked}
-            wired={p.wiredPorts ? p.wiredPorts.has(d.id) : true}
-            ground={p.portGround}
-            radius={6}
-          />
-        </div>
-      ))}
+    <div data-test-base={p.nodeId} data-test-twins={p.twinSockets ? '' : undefined}>
+      {p.connectionDefinitions
+        .filter(d => !d.hidden)
+        .map(d => (
+          <div
+            key={d.id}
+            data-test-port={`${p.nodeId}.${d.id}`}
+            data-test-hover={p.portHover?.(d) ?? ''}
+            data-test-anchor={d.anchorId}
+            data-test-offset={d.anchorOffset?.x}
+            data-test-side={d.x}
+            data-test-fallback={d.anchorFallbackToBounds ? d.anchorBoundsId : undefined}
+          >
+            <PortShape
+              type={d.type}
+              glyph={d.glyph}
+              stacked={d.stacked}
+              wired={p.wiredPorts ? p.wiredPorts.has(d.id) : true}
+              ground={p.portGround}
+              radius={6}
+            />
+          </div>
+        ))}
       {p.children}
     </div>
   ),
@@ -132,11 +138,11 @@ const wire = (from: string, fromPort: string, to: string, toPort: string) =>
   ).toBe(true);
 
 /** Every node of the sheet rendered; each port's shape by `node.port` */
-function ports() {
-  const s = useSheetStore.getState();
-  const { container } = render(
+function RenderNodes() {
+  const nodes = useSheetStore(s => s.nodes);
+  return (
     <>
-      {s.nodes.map(n => {
+      {nodes.map(n => {
         const C = COMPONENT[n.kind === 'op' ? 'op' : n.kind];
         return (
           <C
@@ -153,6 +159,10 @@ function ports() {
       })}
     </>
   );
+}
+
+function ports() {
+  const { container } = render(<RenderNodes />);
   return (key: string) => {
     const box = container.querySelector<HTMLElement>(`[data-test-port="${key}"]`);
     if (!box) throw new Error(`no port ${key}`);
@@ -166,6 +176,9 @@ function ports() {
       color: shape.dataset.portColor,
       hover: box.dataset.testHover ?? '',
       anchor: box.dataset.testAnchor,
+      offset: box.dataset.testOffset,
+      side: box.dataset.testSide,
+      fallback: box.dataset.testFallback,
     };
   };
 }
@@ -178,12 +191,31 @@ it('gathers a wired descendant on the visible Tree row with the same port identi
   state.editTree(tree, { action: 'setTreeKind', row: object, kind: 'object' });
   const leaf = state.editTree(tree, { action: 'addTreeRow', parent: object })?.selected;
   assert(leaf);
-  state.editTree(tree, { action: 'setTreeValue', row: leaf, fields: { value: 'user-${n}' } });
   const input = add({ kind: 'input' });
-  const slot = `${leaf}:slot:n`;
-  wire(input, 'out', tree, slot);
+  const slot = leaf + ':value';
+  const from = { node: input, port: 'out' };
+  const drag = { from, pickedUp: null, sockets: {} };
+  state.editTree(tree, { action: 'wireTreeCell', row: leaf, cell: 'name' }, drag);
+  state.editTree(tree, { action: 'wireTreeCell', row: leaf, cell: 'value' }, drag);
+  for (let i = 0; i < 2; i++) {
+    const child = state.editTree(tree, { action: 'addTreeRow', parent: object })?.selected;
+    assert(child);
+    state.editTree(tree, { action: 'wireTreeCell', row: child, cell: 'value' }, drag);
+  }
   const edges = useSheetStore.getState().edges;
   const port = ports();
+  const base = document.querySelector('[data-test-base="' + tree + '"]');
+  expect(base).not.toHaveAttribute('data-test-twins');
+  const inputs = [...(base?.querySelectorAll('[data-test-fallback]') ?? [])];
+  expect(inputs).toHaveLength(4);
+  expect(new Set(inputs.map(el => el.getAttribute('data-test-port'))).size).toBe(inputs.length);
+  expect(inputs.every(el => el.getAttribute('data-test-side') === '0')).toBe(true);
+  expect(port(tree + '.' + slot)).toMatchObject({ offset: '0', side: '0', fallback: 'viewport' });
+  expect(port(tree + '.' + leaf + ':name')).toMatchObject({
+    offset: '-16',
+    side: '0',
+    fallback: 'viewport',
+  });
   expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: leaf, glyph: 'square', wired: true });
   expect(port(`${tree}.out`)).toMatchObject({ glyph: 'framedSquare', wired: false });
   const list = document.querySelector('[data-bm-tree-rows]');
@@ -191,11 +223,13 @@ it('gathers a wired descendant on the visible Tree row with the same port identi
   assert(list && leafRow);
   fireEvent.mouseDown(leafRow);
   fireEvent.keyDown(list, { key: 'Enter' });
-  const editor = within(leafRow).getByRole('textbox', { name: 'Member name' });
+  const editor = within(leafRow).getByRole('textbox', { name: 'Key before source' });
   expect(editor).toHaveFocus();
   fireEvent.keyDown(editor, { key: 'Escape' });
   fireEvent.click(screen.getAllByRole('button', { name: 'Fold children' })[1]);
   expect(port(`${tree}.${slot}`)).toMatchObject({ anchor: object, glyph: 'square', wired: true });
+  expect(document.querySelector('[data-bm-tree-gathered]')).toHaveTextContent('+1');
+  expect(base?.querySelectorAll('[data-test-fallback]')).toHaveLength(3);
   expect(useSheetStore.getState().edges).toBe(edges);
   fireEvent.click(screen.getByRole('button', { name: 'Unfold children' }));
   expect(port(`${tree}.${slot}`).anchor).toBe(leaf);
@@ -219,6 +253,66 @@ it('shows invalid text slot drafts before they can replace the Tree field', () =
   expect(document.querySelector(`[data-bm-tree-row="${leaf}"]`)).toHaveAttribute(
     'data-bm-tree-error'
   );
+});
+
+it('wires both Tree cells from a searchable row menu and shows the edit around the source', () => {
+  const tree = add({ kind: 'tree' });
+  const number = add({ kind: 'input.number' });
+  const input = add({ kind: 'input' });
+  const state = useSheetStore.getState();
+  const leaf = state.editTree(tree, { action: 'addTreeRow', parent: 'root' })?.selected;
+  assert(leaf);
+  ports();
+  const menu = screen.getByRole('button', { name: 'Row menu' });
+  fireEvent.click(menu);
+  const wireKey = screen.getByRole('button', { name: 'Wire the key…' });
+  expect(wireKey).toHaveFocus();
+  fireEvent.click(wireKey);
+  const keySearch = screen.getByPlaceholderText('Search outputs');
+  fireEvent.change(keySearch, { target: { value: 'number' } });
+  expect(screen.getByText('No matching outputs')).toBeVisible();
+  fireEvent.change(keySearch, { target: { value: 'input' } });
+  fireEvent.keyDown(keySearch, { key: 'Enter' });
+  expect(useSheetStore.getState().edges.find(e => e.to.port === leaf + ':name')?.from.node).toBe(
+    input
+  );
+  fireEvent.click(menu);
+  fireEvent.click(screen.getByRole('button', { name: 'Wire the value…' }));
+  const search = screen.getByPlaceholderText('Search outputs');
+  fireEvent.change(search, { target: { value: 'number' } });
+  fireEvent.keyDown(search, { key: 'Enter' });
+  expect(useSheetStore.getState().edges.find(e => e.to.port === leaf + ':value')?.from.node).toBe(
+    number
+  );
+  const before = screen.getByRole('textbox', { name: 'Value before source' });
+  act(() => before.focus());
+  fireEvent.change(before, { target: { value: 'user-' } });
+  fireEvent.keyDown(before, { key: 'Enter' });
+  const model = useSheetStore.getState().nodes.find(n => n.id === tree);
+  assert(model?.kind === 'tree');
+  expect(model.rows[1].valueText).toBe('user-${value}');
+  expect(screen.getByRole('button', { name: 'Unwire value' })).toBeVisible();
+});
+
+it('shows the readable status row from its preorder reference', () => {
+  const root = { id: 'root', kind: 'object', parent: null } as const;
+  const outline = [
+    { row: root, parent: undefined, index: 0, depth: 1, path: '$', location: 'the root' },
+    {
+      row: { id: 'second', kind: 'null', parent: 'root' } as const,
+      parent: root,
+      index: 0,
+      depth: 2,
+      path: '',
+      location: 'row 1 of the root',
+    },
+  ];
+  expect(
+    treeErrorRows(outline, {
+      key: 'parse.record.build.errors.treeNameMissing',
+      values: { row: 'row 1 of the root', rowRef: '2' },
+    })
+  ).toEqual([{ id: 'second', path: 'row 1 of the root' }]);
 });
 
 describe('every node kind’s ports', () => {

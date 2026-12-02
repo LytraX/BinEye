@@ -773,9 +773,9 @@ it('round trips a Tree node and its wire through a reader that predates Tree', (
       height: 300,
       kindVersion: 1,
       treeVersion: 1,
-      rows: [
+      outline: [
         { id: 'root', parent: null, kind: 'object' },
-        { id: 'row', parent: 'root', kind: 'input', name: 'value' },
+        { id: 'row', parent: 'root', kind: 'text', value: '', wiredValue: true, name: 'value' },
       ],
     },
   ];

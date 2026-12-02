@@ -16,6 +16,8 @@ export interface AnchorPositioning {
   anchorId?: string;
   /** Keep a scrolling row's port within this viewport while the row is off screen. */
   anchorBoundsId?: string;
+  /** Use the viewport midpoint while the row anchor is absent. */
+  anchorFallbackToBounds?: boolean;
   /**
    * Horizontal alignment for anchor-based positioning.
    * - If undefined/null: uses fallback x position (relative positioning)

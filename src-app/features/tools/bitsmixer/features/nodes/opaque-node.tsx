@@ -62,15 +62,20 @@ function OpaqueFrameComponent(props: BmNodeProps<OpaqueNode>) {
     typeof raw.monitorType === 'string'
       ? `${String(raw.type)}.${raw.monitorType}`
       : String(raw.type);
+  const earlierTree =
+    kind === 'tree' &&
+    raw.treeVersion === 1 &&
+    !Object.prototype.hasOwnProperty.call(raw, 'outline');
   return (
     <UnknownNode
       {...props}
-      kindName={kind}
+      kindName={earlierTree ? t('tools.bitsmixer.nodes.treeBuilder.title') : kind}
       text={
-        // A kind this build knows, of a newer version (a Tree monitor's kindVersion 2)
-        kind === 'monitor.tree' && typeof raw.kindVersion === 'number'
-          ? t('tools.bitsmixer.nodes.opaque.newer', { type: kind, version: raw.kindVersion })
-          : t('tools.bitsmixer.nodes.opaque.hint', { type: kind })
+        earlierTree
+          ? t('tools.bitsmixer.nodes.treeBuilder.earlierShape')
+          : kind === 'monitor.tree' && typeof raw.kindVersion === 'number'
+            ? t('tools.bitsmixer.nodes.opaque.newer', { type: kind, version: raw.kindVersion })
+            : t('tools.bitsmixer.nodes.opaque.hint', { type: kind })
       }
     />
   );

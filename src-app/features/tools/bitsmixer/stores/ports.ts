@@ -80,6 +80,7 @@ export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
  */
 export function inputTakes(inp: BmPort, type: string): boolean {
   if (inp.type === 'any') return true;
+  if (inp.scalarOnly && isList(type)) return false;
   // A Chain input of a list type takes that list exactly; a single-value one takes a list of what
   // it takes, as an op's port does (the chain runs per item)
   if (inp.chainInput && isList(inp.type)) return inp.type === type;

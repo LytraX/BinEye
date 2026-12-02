@@ -33,78 +33,159 @@
 }
 
 .line {
-  display: flex;
-  min-width: 380px;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: 40px var(--tree-key-width, 116px) 94px minmax(100px, 1fr);
+  column-gap: 5px;
+  min-width: 315px;
   align-items: center;
-  min-height: 34px;
   font-size: 12px;
+}
+
+.line > :nth-child(-n + 4):not(.wiredKind) {
+  min-height: 30px;
 }
 
 .outlineTools,
 .rules,
-.rowActions {
+.rowActions,
+.details {
   display: flex;
-  flex: none;
   align-items: center;
   gap: 2px;
 }
 
-.rowActions {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.row:hover .rowActions,
-.row:focus-within .rowActions,
-.row[data-bm-tree-selected] .rowActions {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.name {
+.details {
   display: flex;
-  width: 112px;
-  min-width: 82px;
-  flex: 0 1 112px;
-  gap: 2px;
-  align-items: center;
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+  grid-column: 4;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
-.name > :first-child:not(:only-child) {
+.details[data-rules],
+.details[data-open],
+.row:hover .details,
+.row:focus-within .details,
+.row[data-bm-tree-selected] .details,
+.row:has(:focus-visible) .details {
+  visibility: visible;
+  height: auto;
+  overflow: visible;
+  padding-bottom: 3px;
+}
+
+.rules {
+  position: relative;
+  flex-wrap: wrap;
+}
+
+.name,
+.value,
+.wiredCell {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  align-self: stretch;
+  gap: 3px;
+}
+
+.name > div,
+.value > div {
   min-width: 0;
   flex: 1;
 }
 
-.name svg {
-  width: 11px;
-  height: 11px;
-  vertical-align: middle;
+.prefix {
+  flex: 0 1 var(--prefix-width);
+  min-width: 11px;
+}
+
+.suffix {
+  flex: 1;
+  min-width: 11px;
 }
 
 .index,
-.inputValue,
+.wiredKind,
 .gathered {
   font-size: 11px;
   color: var(--app-secondary-text-color, #b3b0be);
   white-space: nowrap;
 }
 
-.value {
+.wiredKind {
   display: flex;
-  flex: 1;
-  min-width: 88px;
-  gap: 3px;
+  justify-self: start;
+  max-width: 100%;
   align-items: center;
-  align-self: stretch;
+  overflow: hidden;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
-.value > :first-child {
+.picker {
+  width: min(320px, calc(100vw - 32px));
+  padding: 12px;
+  box-sizing: border-box;
+  font-size: 12px;
+}
+
+.picker label,
+.outputs {
+  display: grid;
+  gap: 5px;
+}
+
+.picker input {
   min-width: 0;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
 }
 
-.value > div:first-child {
-  flex: 1;
+.outputs {
+  max-height: 240px;
+  overflow: auto;
+  margin-top: 8px;
+}
+
+.outputs button,
+.rowMenu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.outputs button:hover,
+.outputs button:focus-visible,
+.rowMenu button:hover,
+.rowMenu button:focus-visible {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.outputs small {
+  opacity: 0.8;
+}
+
+.rowMenu {
+  display: grid;
+  font-size: 13px;
+}
+
+.rowMenu button:disabled {
+  opacity: 0.5;
 }
 
 .button,
@@ -176,7 +257,6 @@
   border-radius: 4px;
 }
 
-.inputValue,
 .gathered {
   position: relative;
 }

@@ -136,7 +136,7 @@ export function BaseNode({
         {layout &&
           connectionDefinitions.map(def => {
             const port = layout.ports.get(def.id);
-            if (!port) return null;
+            if (!port || def.hidden) return null;
 
             const pointKey = portKey({ node: nodeId, port: def.id });
 
@@ -162,6 +162,7 @@ export function BaseNode({
                 nodeId={nodeId}
                 label={def.label}
                 description={def.description}
+                showHoverHint={def.showHoverHint}
                 hover={hoverOf}
                 invalidDescription={def.invalidDescription}
                 {...(twins
@@ -177,7 +178,7 @@ export function BaseNode({
           twins &&
           connectionDefinitions.map(def => {
             const port = layout.ports.get(twinPortId(def.id));
-            if (!port) return null;
+            if (!port || def.hidden) return null;
             const pointKey = portKey({ node: nodeId, port: def.id });
             const wired = wiredTwins.has(def.id);
             return (

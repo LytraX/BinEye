@@ -27,6 +27,7 @@ export interface Viewport {
 }
 
 export interface PortLayout {
+  hidden?: boolean;
   /** Offset from the node root's top-left corner, in CSS px (zoom independent) */
   x: number;
   y: number;
@@ -409,6 +410,7 @@ export class NodeCanvasEngine {
     const result: WorldPort[] = [];
     this.nodes.forEach(entry => {
       entry.layout?.ports.forEach((port, portId) => {
+        if (port.hidden) return;
         result.push({
           nodeId: entry.id,
           portId,
@@ -511,6 +513,7 @@ export class NodeCanvasEngine {
             ? entry.anchors?.get(def.anchorId)?.current
             : null;
 
+        const bounds = def.anchorBoundsId ? entry.anchors?.get(def.anchorBoundsId)?.current : null;
         if (anchorEl) {
           const anchor = local(anchorEl.getBoundingClientRect());
 
@@ -531,20 +534,22 @@ export class NodeCanvasEngine {
                   ? anchor.top + anchor.height
                   : anchor.top + anchor.height / 2;
           }
-
+        } else if (bounds && def.anchorFallbackToBounds) {
+          const viewport = local(bounds.getBoundingClientRect());
+          y = viewport.top + viewport.height / 2;
+        }
+        if (anchorEl || def.anchorFallbackToBounds) {
           x += def.anchorOffset?.x ?? 0;
           y += def.anchorOffset?.y ?? 0;
-          const bounds = def.anchorBoundsId
-            ? entry.anchors?.get(def.anchorBoundsId)?.current
-            : null;
-          if (bounds) {
-            const viewport = local(bounds.getBoundingClientRect());
-            const inset = Math.min(7, viewport.height / 2);
-            y = Math.max(viewport.top + inset, Math.min(viewport.top + viewport.height - inset, y));
-          }
+        }
+        if (bounds) {
+          const viewport = local(bounds.getBoundingClientRect());
+          const inset = Math.min(7, viewport.height / 2);
+          y = Math.max(viewport.top + inset, Math.min(viewport.top + viewport.height - inset, y));
         }
 
         ports.set(def.id, {
+          hidden: def.hidden,
           x,
           y,
           relX: fx,
@@ -887,6 +892,7 @@ function layoutsEqual(a: NodeLayout, b: NodeLayout): boolean {
       port.relX !== other.relX ||
       port.angle !== other.angle ||
       port.type !== other.type ||
+      port.hidden !== other.hidden ||
       port.twin !== other.twin
     ) {
       return false;

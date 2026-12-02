@@ -56,6 +56,11 @@
   &.noShortcuts {
     max-width: 400px;
   }
+  &:has(> [data-menu-flush]) {
+    padding: 0;
+    max-width: none;
+  }
+
   // A menu whose items carry a detail column (BitsMixer's Query entries): room for the
   // label and the detail on one line
   &:has(.withDetail) {

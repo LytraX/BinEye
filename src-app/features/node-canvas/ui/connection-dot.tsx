@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from '@i18n';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import { themeColor } from '@shared/theme/theme';
 import cc from 'classcat';
 import {
@@ -197,6 +198,7 @@ export interface ConnectionDotProps {
    * by the port's id when the pointer reaches the dot, so it says what's wired then
    */
   hover?: (portId: string) => string | undefined;
+  showHoverHint?: boolean;
   /** The tooltip shown instead while the port is invalid */
   invalidDescription?: PortDescription;
   /**
@@ -241,6 +243,7 @@ function ConnectionDotComponent({
   label,
   description,
   hover,
+  showHoverHint,
   invalidDescription,
   twin = false,
   isLinked = false,
@@ -257,10 +260,10 @@ function ConnectionDotComponent({
   const tooltip = invalidTip ? t(invalidTip.key, invalidTip.values ?? {}) : described;
   // The words when the pointer arrives, before the browser shows the title
   const onMouseEnter =
-    (hover && !invalidTip) || onLinkChange
+    (hover && !invalidTip && !showHoverHint) || onLinkChange
       ? (e: React.MouseEvent<HTMLDivElement>) => {
           onLinkChange?.(id, true);
-          if (!hover || invalidTip) return;
+          if (!hover || invalidTip || showHoverHint) return;
           const words = hover(id);
           if (words) e.currentTarget.title = words;
         }
@@ -304,7 +307,7 @@ function ConnectionDotComponent({
       data-point-id={id}
       data-socket={twin ? 'twin' : undefined}
       data-linked={isLinked ? '' : undefined}
-      title={tooltip}
+      title={showHoverHint ? undefined : tooltip}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       style={{
@@ -336,6 +339,12 @@ function ConnectionDotComponent({
           onMouseDown(e, nodeId, twin ? twinPortId(id) : id, type, label);
         }}
       />
+      {showHoverHint && (
+        <HoverHint
+          hint={() => (!invalidTip && hover?.(id)) || tooltip || null}
+          disabled={spacePressed || isHovered}
+        />
+      )}
       {label && (
         <span className={styles.label} style={getLabelStyle()}>
           {label}

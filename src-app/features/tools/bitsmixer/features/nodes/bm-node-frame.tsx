@@ -108,7 +108,7 @@ export function BmNodeFrame({
   // here for every node kind (UI.md "Ports")
   const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, node.id));
   const wiredPorts = useMemo(() => wiredPortsOf(wiredKey).ports, [wiredKey]);
-  // Every port has a twin socket (UI.md "Twin sockets"); a twin with a wire always shows
+  // Nodes with twins use a second socket (UI.md "Twin sockets"); a twin with a wire always shows
   const twinsKey = useSheetStore(s => wiredPortsKey(s.edges, node.id, 'twin'));
   const twinSockets = useMemo(
     () => ({ wired: wiredPortsOf(twinsKey).ports, titleRef }),
@@ -241,7 +241,7 @@ export function BmNodeFrame({
         wiredPorts={wiredPorts}
         portGround={NODE_BACKGROUND}
         portHover={portHover}
-        twinSockets={twinSockets}
+        twinSockets={node.kind === 'tree' ? undefined : twinSockets}
         dotRadius={dotRadius}
         onDragStart={onDragStart}
         onConnectionMouseDown={onConnectionMouseDown}

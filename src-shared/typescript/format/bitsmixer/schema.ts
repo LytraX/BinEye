@@ -471,10 +471,9 @@ export const CheckMonitorNodeSchema = looseObject({
   rows: optional(array(CheckRowSchema)),
 });
 
-const TreeRowSchema = looseObject({
+const treeRowFields = {
   id: Id,
   parent: nullable(Id),
-  kind: zEnum(TREE_KINDS),
   name: optional(string()),
   wiredName: optional(boolean()),
   value: optional(union([string(), boolean()])),
@@ -482,18 +481,30 @@ const TreeRowSchema = looseObject({
   missing: optional(zEnum(TREE_MISSING)),
   nameMissing: optional(zEnum(TREE_NAME_MISSING)),
   perItem: optional(boolean()),
-});
+};
 
-export const TreeNodeSchema = looseObject({
+const treeNodeFields = {
   id: Id,
   type: literal('tree'),
   kindVersion: literal(1),
-  treeVersion: literal(TREE_VERSION),
   x: number(),
   y: number(),
   width: number(),
   height: number(),
-  rows: array(TreeRowSchema)
+};
+
+const TreeRowSchema = looseObject({
+  ...treeRowFields,
+  kind: zEnum(TREE_KINDS),
+  wiredValue: optional(boolean()),
+  keyText: optional(string()),
+  valueText: optional(string()),
+});
+
+export const TreeNodeSchema = looseObject({
+  ...treeNodeFields,
+  treeVersion: literal(TREE_VERSION),
+  outline: array(TreeRowSchema)
     .check(refine(rows => rows.length <= TREE_ROWS_MAX, 'too many Tree rows'))
     .check(refine(validTreeRows, 'invalid Tree rows')),
 });
@@ -566,7 +577,11 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
     case 'reroute':
       return RerouteNodeSchema;
     case 'tree':
-      return node.kindVersion === 1 && node.treeVersion === TREE_VERSION ? TreeNodeSchema : null;
+      return node.kindVersion === 1 &&
+        node.treeVersion === TREE_VERSION &&
+        Object.prototype.hasOwnProperty.call(node, 'outline')
+        ? TreeNodeSchema
+        : null;
     case 'monitor':
       if (node.monitorType === 'hex') return HexMonitorNodeSchema;
       if (node.monitorType === 'text') return TextMonitorNodeSchema;

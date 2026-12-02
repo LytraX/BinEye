@@ -20,7 +20,8 @@ export function visibleRowAnchors(
 export function useRowAnchors(
   visibleRows: ReadonlyMap<string, string>,
   ports: readonly { id: string; row: string }[],
-  fixed: readonly string[]
+  fixed: readonly string[],
+  horizontalCapacity?: number
 ) {
   return useMemo(() => {
     const groups = new Map<string, string[]>();
@@ -35,10 +36,19 @@ export function useRowAnchors(
     for (const id of [...groups.keys(), ...fixed]) anchors.set(id, createRef<HTMLElement>());
     const positions = new Map<
       string,
-      { anchorId: string; anchorOffset: { x: number; y: number } }
+      { anchorId: string; anchorOffset: { x: number; y: number }; hidden?: boolean }
     >();
     for (const [anchorId, group] of groups) {
       group.forEach((port, i) => {
+        if (horizontalCapacity) {
+          const visible = Math.min(horizontalCapacity, group.length);
+          positions.set(port, {
+            anchorId,
+            anchorOffset: { x: (Math.min(i + 1, visible) - visible) * 16, y: 0 },
+            hidden: i >= visible,
+          });
+          return;
+        }
         const lane = Math.floor(i / 3);
         const inLane = Math.min(3, group.length - lane * 3);
         positions.set(port, {
@@ -48,5 +58,5 @@ export function useRowAnchors(
       });
     }
     return { anchors, positions, groups };
-  }, [visibleRows, ports, fixed]);
+  }, [visibleRows, ports, fixed, horizontalCapacity]);
 }

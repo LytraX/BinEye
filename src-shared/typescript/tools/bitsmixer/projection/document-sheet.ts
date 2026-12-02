@@ -86,7 +86,7 @@ const KNOWN: Record<string, string[]> = {
     'rows',
   ],
   reroute: ['id', 'type', 'x', 'y', 'angleIn', 'angleOut', 'sideIn', 'sideOut'],
-  tree: ['id', 'type', 'kindVersion', 'treeVersion', 'x', 'y', 'width', 'height', 'rows'],
+  tree: ['id', 'type', 'kindVersion', 'treeVersion', 'x', 'y', 'width', 'height', 'outline'],
 };
 
 function extraOf(
@@ -131,7 +131,7 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
       kind: 'tree',
       width: tree.width,
       height: tree.height,
-      rows: tree.rows,
+      rows: tree.outline,
       extra: extraOf(raw, KNOWN.tree),
     };
   }
@@ -441,6 +441,7 @@ export function documentSheetReader(specOf: OpLookup) {
       }
       return chainNodes.has(node);
     };
+    const trees = new Set(nodes.filter(node => node.kind === 'tree').map(node => node.id));
     return {
       id: doc.id,
       displayName: doc.displayName,
@@ -456,7 +457,14 @@ export function documentSheetReader(specOf: OpLookup) {
           ),
         ],
         doc.twinSockets
-      ),
+      ).map(edge => {
+        const { fromTwin, toTwin, ...wire } = edge;
+        return {
+          ...wire,
+          ...(fromTwin && !trees.has(wire.from.node) ? { fromTwin } : {}),
+          ...(toTwin && !trees.has(wire.to.node) ? { toTwin } : {}),
+        };
+      }),
       viewport: { x: doc.pan.x, y: doc.pan.y, zoom: doc.zoom },
       hideSpeedNotes: doc.hideSpeedNotes ?? false,
     };

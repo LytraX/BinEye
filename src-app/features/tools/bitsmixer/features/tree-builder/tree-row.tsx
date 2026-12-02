@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type Ref } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import {
@@ -8,7 +8,6 @@ import {
   LuEllipsis,
   LuGripVertical,
   LuListPlus,
-  LuPlug,
   LuPlus,
   LuX,
 } from 'react-icons/lu';
@@ -18,14 +17,16 @@ import {
   TREE_KINDS,
   TREE_MISSING,
   TREE_NAME_MISSING,
-  TREE_SLOTS_MAX,
   treeContainer,
   treeNameMissing,
-  treeRowPorts,
-  treeTextSlots,
-  type TreePort,
+  treeCellProblem,
   type TreeRowPosition,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { WireDropCell, WireSource } from '@features/node-canvas/components/wire-cell';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useRowSelection } from '@/bitsmixer/stores/row-selection';
+import { nodeTitle, outputLabel } from '../nodes/node-look';
+import { TreeWirePicker, treeWireOptions } from './tree-wire-picker';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
@@ -52,8 +53,7 @@ interface TreeRowProps {
   childCount: number;
   siblingCount: number;
   gathered: number;
-  slotCount: number;
-  inputKindUnavailable: boolean;
+  nodeId: string;
   types: ReadonlyMap<string, string>;
   problem?: string;
   addChildProblem?: string;
@@ -76,8 +76,7 @@ export function TreeRowView({
   childCount,
   siblingCount,
   gathered,
-  slotCount,
-  inputKindUnavailable,
+  nodeId,
   types,
   problem,
   addChildProblem,
@@ -92,40 +91,29 @@ export function TreeRowView({
   const { t } = useTranslation();
   const { row, parent, index, depth } = position;
   const [menu, setMenu] = useState<HTMLElement | { x: number; y: number } | null>(null);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [valueDraft, setValueDraft] = useState<string | null>(null);
+  const [picker, setPicker] = useState<'name' | 'value' | null>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const objectName = parent?.kind === 'object';
-  const typedName = objectName && !row.wiredName;
-  const canEditValue = row.kind === 'text' || row.kind === 'number';
-  const ports = treeRowPorts(row, parent);
-  const valuePorts = ports.filter(port => port.role !== 'name');
-  const bytes = valuePorts.some(port => {
-    const type = types.get(port.id);
-    return type === 'bytes' || (row.kind === 'input' && !!type && itemOf(type) === 'bytes');
-  });
-  const markup =
-    row.kind === 'input' &&
-    valuePorts.some(port => {
-      const type = types.get(port.id);
-      return type === 'record';
-    });
+  const canEditValue = row.wiredValue || row.kind === 'text' || row.kind === 'number';
+  const valueType = types.get(row.id + ':value');
+  const bytes = valueType === 'bytes' || (!!valueType && itemOf(valueType) === 'bytes');
   const container = treeContainer(row.kind);
-  const error = draft ?? problem;
+  const keySource = useSheetStore(s => sourceLabel(s, nodeId, row.id + ':name'));
+  const valueSource = useSheetStore(s => sourceLabel(s, nodeId, row.id + ':value'));
+  const error = nameDraft ?? valueDraft ?? problem;
   const addChild = () => edit({ action: 'addTreeRow', parent: row.id });
   const move = (offset: number) => {
     if (parent)
       edit({ action: 'moveTreeRow', row: row.id, parent: parent.id, index: index + offset });
   };
   const remove = () => edit({ action: 'removeTreeRow', row: row.id });
-  const portLabel = (port: TreePort) =>
-    port.role === 'slot' ? t(`${K}.slot`, { name: port.label }) : t(`${K}.inputValue`);
-  const checkSlots = (value: string) => {
-    const parsed = treeTextSlots(value);
-    if ('error' in parsed) return t(`${K}.${parsed.error}`, { position: parsed.position });
-    return slotCount - valuePorts.length + parsed.names.length > TREE_SLOTS_MAX
-      ? t(`${K}.limits.slots`)
-      : null;
+  const checkSlots = (cell: 'name' | 'value', value: string) => {
+    const issue = treeCellProblem(value, cell, objectName, !!row.wiredName, !!row.wiredValue);
+    return issue ? t(K + '.' + issue.key, issue) : null;
   };
-  const checkNameMode = !row.wiredName && slotCount >= TREE_SLOTS_MAX;
+  const unwire = (cell: 'name' | 'value') => edit({ action: 'unwireTreeCell', row: row.id, cell });
   return (
     <div
       className={styles.row}
@@ -148,13 +136,8 @@ export function TreeRowView({
         setMenu({ x: e.clientX, y: e.clientY });
       }}
     >
-      <div
-        ref={anchor}
-        className={styles.line}
-        style={{ marginInlineStart: (depth - 1) * TREE_INDENT }}
-        data-node-canvas-port-row
-      >
-        <div className={styles.outlineTools}>
+      <div className={styles.line} style={{ marginInlineStart: (depth - 1) * TREE_INDENT }}>
+        <div ref={anchor} className={styles.outlineTools} data-node-canvas-port-row>
           {parent && !readOnly ? (
             <RowButton
               label={t(`${K}.grip`)}
@@ -182,98 +165,118 @@ export function TreeRowView({
             <span className={styles.spacer} />
           )}
         </div>
-        <div className={styles.name}>
-          {!parent || !objectName ? (
+        <WireDropCell
+          className={styles.name}
+          target={objectName ? 'name' : undefined}
+          hint={objectName ? t(K + '.dropKey') : undefined}
+        >
+          {!objectName ? (
             <span className={styles.index}>
-              {parent ? (parent.perItem ? '[*]' : `[${index}]`) : t(`${K}.root`)}
+              {parent ? (parent.perItem ? '[*]' : '[' + index + ']') : t(K + '.root')}
             </span>
+          ) : row.wiredName ? (
+            <WiredCell
+              word="key"
+              value={row.keyText}
+              label={t(K + '.name')}
+              source={keySource || t(K + '.fromWire')}
+              disabled={readOnly}
+              editRequest={editRequest}
+              check={value => checkSlots('name', value)}
+              onDraft={setNameDraft}
+              onChange={keyText =>
+                edit({ action: 'setTreeName', row: row.id, fields: { keyText } })
+              }
+              onUnwire={() => unwire('name')}
+              unwireLabel={t(K + '.unwireKey')}
+            />
           ) : (
-            <>
-              {typedName && (
-                <InlineField
-                  value={row.name ?? ''}
-                  label={t(`${K}.name`)}
-                  disabled={readOnly}
-                  onTyping={historyTyping}
-                  editRequest={editRequest}
-                  onChange={name => edit({ action: 'setTreeName', row: row.id, fields: { name } })}
-                />
-              )}
-              {!typedName && <span className={styles.index}>{t(`${K}.fromWire`)}</span>}
-              {!readOnly && (
-                <RowButton
-                  label={t(`${K}.nameFromWire`)}
-                  reason={checkNameMode ? t(`${K}.limits.slots`) : undefined}
-                  aria-pressed={!!row.wiredName}
-                  data-bm-tree-name-mode
-                  onClick={() =>
-                    edit({
-                      action: 'setTreeName',
-                      row: row.id,
-                      fields: {
-                        wiredName: !row.wiredName,
-                        nameMissing: row.wiredName
-                          ? treeNameMissing(row)
-                          : (row.nameMissing ?? 'fail'),
-                      },
-                    })
-                  }
-                >
-                  <LuPlug aria-hidden />
-                </RowButton>
-              )}
-            </>
+            <InlineField
+              value={row.name ?? ''}
+              label={t(K + '.name')}
+              disabled={readOnly}
+              onTyping={historyTyping}
+              editRequest={editRequest}
+              check={value => checkSlots('name', value)}
+              onDraft={setNameDraft}
+              onChange={name => edit({ action: 'setTreeName', row: row.id, fields: { name } })}
+            />
           )}
-        </div>
-        <ChoiceChip
-          label={
-            <>
-              {t(`${K}.kinds.${row.kind}`)} <LuChevronDown className={styles.chevron} aria-hidden />
-            </>
-          }
-          choices={TREE_KINDS.filter(
-            kind => (parent || treeContainer(kind)) && (kind !== 'input' || !inputKindUnavailable)
-          ).map(kind => ({ value: kind, label: t(`${K}.kinds.${kind}`) }))}
-          current={row.kind}
-          hint={t(inputKindUnavailable ? `${K}.limits.slots` : `${K}.kind`)}
-          data="tree-kind"
-          tone="test"
-          disabled={readOnly}
-          openRequest={!typedName && !canEditValue ? editRequest : undefined}
-          onPick={kind => edit({ action: 'setTreeKind', row: row.id, kind })}
-        />
-        <div className={styles.value} data-bm-tree-value>
-          {row.kind === 'text' && (
+        </WireDropCell>
+        {row.wiredValue ? (
+          <span className={styles.wiredKind}>{valueType || t(K + '.fromWire')}</span>
+        ) : (
+          <ChoiceChip
+            label={
+              <>
+                {t(K + '.kinds.' + row.kind)}{' '}
+                <LuChevronDown className={styles.chevron} aria-hidden />
+              </>
+            }
+            choices={TREE_KINDS.filter(kind => parent || treeContainer(kind)).map(kind => ({
+              value: kind,
+              label: t(K + '.kinds.' + kind),
+            }))}
+            current={row.kind}
+            hint={t(K + '.kind')}
+            data="tree-kind"
+            tone="test"
+            disabled={readOnly}
+            openRequest={!objectName && !canEditValue ? editRequest : undefined}
+            onPick={kind => edit({ action: 'setTreeKind', row: row.id, kind })}
+          />
+        )}
+        <WireDropCell
+          className={styles.value}
+          target={parent ? 'value' : undefined}
+          hint={parent ? t(K + '.dropValue') : undefined}
+        >
+          {row.wiredValue ? (
+            <WiredCell
+              word="value"
+              value={row.valueText}
+              label={t(K + '.value')}
+              source={valueSource || t(K + '.fromWire')}
+              disabled={readOnly}
+              multiline
+              editRequest={!objectName ? editRequest : undefined}
+              check={value => checkSlots('value', value)}
+              onDraft={setValueDraft}
+              onChange={valueText =>
+                edit({ action: 'setTreeValue', row: row.id, fields: { valueText } })
+              }
+              onUnwire={() => unwire('value')}
+              unwireLabel={t(K + '.unwireValue')}
+            />
+          ) : row.kind === 'text' ? (
             <InlineField
               value={String(row.value ?? '')}
-              label={t(`${K}.value`)}
+              label={t(K + '.value')}
               disabled={readOnly}
               multiline
               onTyping={historyTyping}
-              check={checkSlots}
-              onDraft={setDraft}
-              editRequest={!typedName ? editRequest : undefined}
+              check={value => checkSlots('value', value)}
+              onDraft={setValueDraft}
+              editRequest={!objectName ? editRequest : undefined}
               onChange={value => edit({ action: 'setTreeValue', row: row.id, fields: { value } })}
             />
-          )}
-          {row.kind === 'number' && (
+          ) : row.kind === 'number' ? (
             <ExactNumberField
               text={String(row.value ?? '')}
-              label={t(`${K}.value`)}
+              label={t(K + '.value')}
               placeholder="0"
               disabled={readOnly}
               onTyping={historyTyping}
-              onDraft={setDraft}
-              check={text => (JSON_NUMBER.test(text) ? null : t(`${K}.numberProblem`))}
-              editRequest={!typedName ? editRequest : undefined}
+              onDraft={setValueDraft}
+              check={text => (JSON_NUMBER.test(text) ? null : t(K + '.numberProblem'))}
+              editRequest={!objectName ? editRequest : undefined}
               onConfirm={value => edit({ action: 'setTreeValue', row: row.id, fields: { value } })}
             />
-          )}
-          {row.kind === 'bool' && (
+          ) : row.kind === 'bool' ? (
             <EdgeChip
               role="switch"
               aria-checked={row.value === true}
-              aria-label={t(`${K}.value`)}
+              aria-label={t(K + '.value')}
               active={row.value === true}
               disabled={readOnly}
               className={styles.boolean}
@@ -281,16 +284,10 @@ export function TreeRowView({
                 edit({ action: 'setTreeValue', row: row.id, fields: { value: !row.value } })
               }
             >
-              {t(row.value ? `${K}.true` : `${K}.false`)}
+              {t(row.value ? K + '.true' : K + '.false')}
             </EdgeChip>
-          )}
-          {row.kind === 'input' && (
-            <span className={styles.inputValue}>
-              {valuePorts.map(port => types.get(port.id) ?? portLabel(port)).join(', ')}
-              {markup && <HoverHint hint={() => t(`${K}.markup`)} />}
-            </span>
-          )}
-          {row.kind === 'array' && (
+          ) : null}
+          {!row.wiredValue && row.kind === 'array' && (
             <EdgeChip
               active={row.perItem}
               aria-pressed={!!row.perItem}
@@ -312,97 +309,108 @@ export function TreeRowView({
               <HoverHint hint={() => t(`${K}.gathered`, { count: gathered })} />
             </span>
           )}
-        </div>
-        <div className={styles.rules}>
-          {bytes && (
-            <ChoiceChip
-              label={t(`${K}.bytes.${row.bytes ?? 'base64'}`)}
-              choices={TREE_BYTES.map(value => ({ value, label: t(`${K}.bytes.${value}`) }))}
-              current={row.bytes ?? 'base64'}
-              data="tree-bytes"
-              tone="quiet"
-              disabled={readOnly}
-              hint={t(`${K}.bytes.hint`)}
-              onPick={value =>
-                edit({ action: 'setTreeRule', row: row.id, fields: { bytes: value } })
-              }
-            />
-          )}
-          {objectName && row.wiredName && (
-            <ChoiceChip
-              label={t(`${K}.nameMissing.${treeNameMissing(row)}`)}
-              choices={TREE_NAME_MISSING.map(value => ({
-                value,
-                label: t(`${K}.missing.${value}`),
-              }))}
-              current={treeNameMissing(row)}
-              data="tree-name-missing"
-              tone="quiet"
-              disabled={readOnly}
-              hint={t(`${K}.nameMissing.hint`)}
-              onPick={value =>
-                edit({ action: 'setTreeRule', row: row.id, fields: { nameMissing: value } })
-              }
-            />
-          )}
-          {valuePorts.length > 0 && (
-            <ChoiceChip
-              label={t(`${K}.missing.${row.missing ?? 'fail'}`)}
-              choices={TREE_MISSING.map(value => ({ value, label: t(`${K}.missing.${value}`) }))}
-              current={row.missing ?? 'fail'}
-              data="tree-missing"
-              tone="quiet"
-              disabled={readOnly}
-              hint={t(`${K}.missing.hint`)}
-              onPick={value =>
-                edit({
-                  action: 'setTreeRule',
-                  row: row.id,
-                  fields: {
-                    missing: value,
-                    ...(row.wiredName ? { nameMissing: treeNameMissing(row) } : {}),
-                  },
-                })
-              }
-            />
-          )}
-        </div>
-        {!readOnly && (
-          <div className={styles.rowActions}>
-            {container && (
-              <RowButton
-                label={t(`${K}.addChild`)}
-                reason={addChildProblem}
-                onClick={addChild}
-                data-bm-tree-add="child"
-              >
-                <LuPlus />
-              </RowButton>
+        </WireDropCell>
+        <div
+          className={styles.details}
+          data-rules={row.wiredName || row.wiredValue || undefined}
+          data-open={!!menu || !!picker || undefined}
+        >
+          <div className={styles.rules}>
+            {valueType === 'record' && <HoverHint hint={() => t(K + '.markup')} />}
+            {bytes && (
+              <ChoiceChip
+                label={t(`${K}.bytes.${row.bytes ?? 'base64'}`)}
+                choices={TREE_BYTES.map(value => ({ value, label: t(`${K}.bytes.${value}`) }))}
+                current={row.bytes ?? 'base64'}
+                data="tree-bytes"
+                tone="quiet"
+                disabled={readOnly}
+                hint={t(`${K}.bytes.hint`)}
+                onPick={value =>
+                  edit({ action: 'setTreeRule', row: row.id, fields: { bytes: value } })
+                }
+              />
             )}
-            {parent && (
-              <>
-                <RowButton
-                  label={t(`${K}.addSibling`)}
-                  reason={addSiblingProblem}
-                  onClick={() => edit({ action: 'addTreeRow', parent: parent.id, after: row.id })}
-                  data-bm-tree-add="sibling"
-                >
-                  <LuListPlus />
-                </RowButton>
-                <RowButton label={t(`${K}.remove`)} onClick={remove}>
-                  <LuX />
-                </RowButton>
-                <RowButton
-                  label={t(`${K}.rowMenu`)}
-                  aria-expanded={menu !== null}
-                  onClick={e => setMenu(e.currentTarget)}
-                >
-                  <LuEllipsis />
-                </RowButton>
-              </>
+            {objectName && row.wiredName && (
+              <ChoiceChip
+                label={t(`${K}.nameMissing.${treeNameMissing(row)}`)}
+                choices={TREE_NAME_MISSING.map(value => ({
+                  value,
+                  label: t(`${K}.missing.${value}`),
+                }))}
+                current={treeNameMissing(row)}
+                data="tree-name-missing"
+                tone="quiet"
+                disabled={readOnly}
+                hint={t(`${K}.nameMissing.hint`)}
+                onPick={value =>
+                  edit({ action: 'setTreeRule', row: row.id, fields: { nameMissing: value } })
+                }
+              />
+            )}
+            {row.wiredValue && (
+              <ChoiceChip
+                label={t(K + '.valueMissing', {
+                  rule: t(K + '.missing.' + (row.missing ?? 'fail')),
+                })}
+                choices={TREE_MISSING.map(value => ({ value, label: t(`${K}.missing.${value}`) }))}
+                current={row.missing ?? 'fail'}
+                data="tree-missing"
+                tone="quiet"
+                disabled={readOnly}
+                hint={t(`${K}.missing.hint`)}
+                onPick={value =>
+                  edit({
+                    action: 'setTreeRule',
+                    row: row.id,
+                    fields: {
+                      missing: value,
+                      ...(row.wiredName ? { nameMissing: treeNameMissing(row) } : {}),
+                    },
+                  })
+                }
+              />
             )}
           </div>
-        )}
+          {!readOnly && (
+            <div className={styles.rowActions}>
+              {container && (
+                <RowButton
+                  label={t(`${K}.addChild`)}
+                  reason={addChildProblem}
+                  onClick={addChild}
+                  data-bm-tree-add="child"
+                >
+                  <LuPlus />
+                </RowButton>
+              )}
+              {parent && (
+                <>
+                  <RowButton
+                    label={t(`${K}.addSibling`)}
+                    reason={addSiblingProblem}
+                    onClick={() => edit({ action: 'addTreeRow', parent: parent.id, after: row.id })}
+                    data-bm-tree-add="sibling"
+                  >
+                    <LuListPlus />
+                  </RowButton>
+                  <RowButton label={t(`${K}.remove`)} onClick={remove}>
+                    <LuX />
+                  </RowButton>
+                  <RowButton
+                    label={t(`${K}.rowMenu`)}
+                    buttonRef={menuButton}
+                    data-bm-tree-row-menu
+                    aria-expanded={menu !== null || picker !== null}
+                    onClick={e => setMenu(e.currentTarget)}
+                  >
+                    <LuEllipsis />
+                  </RowButton>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       {error && (
         <div className={styles.problem}>
@@ -416,21 +424,181 @@ export function TreeRowView({
           open
           onClose={() => setMenu(null)}
         >
-          <ContextMenu.Item
-            label={t(`${K}.duplicate`)}
-            disabled={!!duplicateProblem}
-            hint={duplicateProblem}
-            onAction={() => edit({ action: 'duplicateTreeRow', row: row.id })}
-          />
-          <ContextMenu.Item label={t(`${K}.up`)} disabled={index === 0} onAction={() => move(-1)} />
-          <ContextMenu.Item
-            label={t(`${K}.down`)}
-            disabled={index + 1 >= siblingCount}
-            onAction={() => move(1)}
-          />
-          <ContextMenu.Item label={t(`${K}.remove`)} onAction={remove} />
+          <ContextMenu.Surface>
+            <div
+              className={styles.rowMenu}
+              onKeyDown={event => {
+                event.stopPropagation();
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  setMenu(null);
+                  menuButton.current?.focus();
+                } else if (event.key === 'Enter' && event.target instanceof HTMLButtonElement) {
+                  event.preventDefault();
+                  event.target.click();
+                }
+              }}
+            >
+              {[
+                ...(objectName
+                  ? [{ label: t(K + '.wireKey'), action: () => setPicker('name') }]
+                  : []),
+                { label: t(K + '.wireValue'), action: () => setPicker('value') },
+                ...(row.wiredName
+                  ? [{ label: t(K + '.unwireKey'), action: () => unwire('name') }]
+                  : []),
+                ...(row.wiredValue
+                  ? [{ label: t(K + '.unwireValue'), action: () => unwire('value') }]
+                  : []),
+                {
+                  label: t(K + '.duplicate'),
+                  action: () => edit({ action: 'duplicateTreeRow', row: row.id }),
+                  disabled: !!duplicateProblem,
+                  hint: duplicateProblem,
+                },
+                { label: t(K + '.up'), action: () => move(-1), disabled: index === 0 },
+                {
+                  label: t(K + '.down'),
+                  action: () => move(1),
+                  disabled: index + 1 >= siblingCount,
+                },
+                { label: t(K + '.remove'), action: remove },
+              ].map(({ label, action, disabled, hint }, index) => (
+                <button
+                  type="button"
+                  key={label}
+                  autoFocus={index === 0}
+                  disabled={disabled}
+                  title={hint}
+                  onClick={() => {
+                    setMenu(null);
+                    action();
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </ContextMenu.Surface>
         </ContextMenu>
       )}
+      {picker && menuButton.current && (
+        <TreeWirePicker
+          anchor={menuButton.current}
+          title={t(K + (picker === 'name' ? '.wireKey' : '.wireValue'))}
+          options={treeWireOptions(nodeId, row.id, picker)}
+          onDismiss={() => {
+            menuButton.current?.focus();
+            setPicker(null);
+          }}
+          onPick={from => {
+            const result = useSheetStore.getState().editTree(
+              nodeId,
+              {
+                action: 'wireTreeCell',
+                row: row.id,
+                cell: picker,
+              },
+              { from, pickedUp: null, sockets: {} }
+            );
+            if (result?.selected) useRowSelection.getState().selectRow(nodeId, result.selected);
+            return !!result;
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function sourceLabel(state: ReturnType<typeof useSheetStore.getState>, node: string, port: string) {
+  const edge = state.edges.find(wire => wire.to.node === node && wire.to.port === port);
+  const source = state.nodes.find(candidate => candidate.id === edge?.from.node);
+  if (!source || !edge) return '';
+  const title = nodeTitle(source);
+  const label = outputLabel(source, edge.from.port);
+  return label === title ? title : title + ' · ' + label;
+}
+
+interface WiredCellProps {
+  word: 'key' | 'value';
+  value?: string;
+  source: string;
+  label: string;
+  disabled: boolean;
+  multiline?: boolean;
+  editRequest?: number;
+  check: (text: string) => string | null;
+  onDraft: (problem: string | null) => void;
+  onChange: (text: string) => void;
+  onUnwire: () => void;
+  unwireLabel: string;
+}
+
+function WiredCell({
+  word,
+  value,
+  source,
+  label,
+  disabled,
+  multiline,
+  editRequest,
+  check,
+  onDraft,
+  onChange,
+  onUnwire,
+  unwireLabel,
+}: WiredCellProps) {
+  const { t } = useTranslation();
+  const token = '$' + '{' + word + '}';
+  const text = value ?? token;
+  const match = [...text.matchAll(/\$\$\{|\$\{[^}]*\}/g)].find(part => part[0] === token);
+  const prefix = match ? text.slice(0, match.index) : text;
+  const suffix = match ? text.slice(match.index + token.length) : '';
+  const [prefixProblem, setPrefixProblem] = useState<string | null>(null);
+  const [suffixProblem, setSuffixProblem] = useState<string | null>(null);
+  useEffect(() => onDraft(prefixProblem ?? suffixProblem), [onDraft, prefixProblem, suffixProblem]);
+  useEffect(() => () => onDraft(null), [onDraft]);
+  return (
+    <div className={styles.wiredCell}>
+      <div
+        className={styles.prefix}
+        style={
+          {
+            '--prefix-width': Math.min(22, Math.max(3, prefix.length + 2)) + 'ch',
+          } as React.CSSProperties
+        }
+      >
+        <InlineField
+          value={prefix}
+          label={t(K + '.beforeSource', { label })}
+          disabled={disabled}
+          multiline={multiline}
+          editRequest={editRequest}
+          onTyping={historyTyping}
+          check={part =>
+            part.endsWith('$') ? t(K + '.escapedSource') : check(part + token + suffix)
+          }
+          onDraft={setPrefixProblem}
+          onChange={part => onChange(part + token + suffix)}
+        />
+      </div>
+      <WireSource
+        label={source}
+        unwireLabel={unwireLabel}
+        onUnwire={disabled ? undefined : onUnwire}
+      />
+      <div className={styles.suffix}>
+        <InlineField
+          value={suffix}
+          label={t(K + '.afterSource', { label })}
+          disabled={disabled}
+          multiline={multiline}
+          onTyping={historyTyping}
+          check={part => check(prefix + token + part)}
+          onDraft={setSuffixProblem}
+          onChange={part => onChange(prefix + token + part)}
+        />
+      </div>
     </div>
   );
 }
@@ -438,12 +606,18 @@ export function TreeRowView({
 function RowButton({
   label,
   reason,
+  buttonRef,
   className,
   children,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string; reason?: string }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  label: string;
+  reason?: string;
+  buttonRef?: Ref<HTMLButtonElement>;
+}) {
   return (
     <EdgeChip
+      ref={buttonRef}
       aria-label={label}
       unavailable={!!reason}
       className={`${styles.button} ${className ?? ''}`}

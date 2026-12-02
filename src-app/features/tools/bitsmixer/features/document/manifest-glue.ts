@@ -183,7 +183,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         y: n.y,
         width: n.width,
         height: n.height,
-        rows: n.rows,
+        outline: n.rows,
       };
     case 'monitor.check':
       return {

@@ -26,6 +26,7 @@ export interface BmPort {
   type: string;
   /** A parameter's port, anchored to the parameter's row */
   param?: boolean;
+  scalarOnly?: boolean;
   /** Other types an input takes as they are (its spec's `accepts`), besides `portTakes` */
   accepts?: readonly string[];
   /** A list port's item types (its spec's `items`) */
@@ -139,8 +140,8 @@ export function portRules(specOf: OpLookup) {
           ...treePorts(node.rows).map(p => ({
             id: p.id,
             direction: 'in' as const,
-            type: 'any',
-            label: p.label,
+            type: p.role === 'name' ? 'bytes' : 'any',
+            ...(p.role === 'name' ? { accepts: ['text'], scalarOnly: true } : {}),
           })),
           { id: 'out', direction: 'out', type: 'record' },
         ];

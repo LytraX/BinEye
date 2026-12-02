@@ -54,18 +54,30 @@ const K = TREE_WORDS;
 const OUT = 'out';
 const VIEWPORT = 'viewport';
 const FIXED = [OUT, VIEWPORT];
+const GATHERED_PORTS = 3;
 
 export function treeErrorRows(outline: readonly TreeRowPosition[], error?: BmErrorInfo) {
   if (!error) return [];
-  const { row, a, b } = error.values;
-  return [...new Set([row, a, b].filter(Boolean))].flatMap(path => {
-    // Two typed names give both rows the same path. The engine reports the later one.
-    const position = outline.reduce<TreeRowPosition | undefined>(
-      (match, entry) => (entry.path === path ? entry : match),
-      undefined
-    );
-    return position ? [{ id: position.row.id, path }] : [];
-  });
+  const { row, rowRef, a, aRef, b, bRef } = error.values;
+  const found = new Map<string, { id: string; path: string }>();
+  for (const [ref, location] of [
+    [rowRef, row],
+    [aRef, a],
+    [bRef, b],
+  ]) {
+    const position = ref
+      ? outline[Number(ref) - 1]
+      : outline.find(entry => entry.path === location);
+    if (position)
+      found.set(position.row.id, { id: position.row.id, path: location || position.location });
+  }
+  return [...found.values()];
+}
+
+function treePortRowName(position: TreeRowPosition | undefined) {
+  if (!position) return '';
+  const key = position.row.name;
+  return key ? '`' + key + '`' : position.location;
 }
 
 function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
@@ -83,6 +95,9 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [paste, setPaste] = useState<HTMLElement | null>(null);
+  const draggingWire = useSheetStore(
+    s => s.connectionState?.type === 'transmitter' && s.connectionState.nodeId !== node.id
+  );
   const outline = useMemo(() => treeOutline(node.rows), [node.rows]);
   const ports = useMemo(() => treePorts(node.rows), [node.rows]);
   const children = useMemo(() => treeChildren(node.rows), [node.rows]);
@@ -96,7 +111,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     [folded, outline]
   );
   const visible = outline.filter(({ row }) => visibleRows.get(row.id) === row.id);
-  const { anchors, positions, groups } = useRowAnchors(visibleRows, ports, FIXED);
+  const { anchors, positions, groups } = useRowAnchors(visibleRows, ports, FIXED, GATHERED_PORTS);
   const { wired, types } = useNodePortWiring(node.id);
   const definitions = useMemo(
     () => [
@@ -108,17 +123,19 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
           'any',
           types.ins.get(port.id),
           portDescription(
-            port.role === 'slot'
-              ? t(`${K}.slot`, { name: port.label })
-              : t(port.role === 'name' ? `${K}.name` : `${K}.value`)
+            t(port.role === 'name' ? K + '.keyPort' : K + '.valuePort', {
+              name: treePortRowName(byId.get(port.row)),
+            })
           )
         ),
         ...positions.get(port.id),
+        showHoverHint: true,
         anchorBoundsId: VIEWPORT,
+        anchorFallbackToBounds: true,
       })),
       nodePoint(OUT, 'transmitter', 0.9, 'record', undefined, portDescription(t(`${K}.record`))),
     ],
-    [ports, positions, t, types]
+    [byId, ports, positions, t, types]
   );
   const error = useEngineStore(s => {
     const status = s.status[node.id];
@@ -183,6 +200,19 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     )
       return;
     const key = event.key;
+    if (!capture && (key === 'ContextMenu' || (event.shiftKey && key === 'F10')) && selected) {
+      const button = outlineRow(
+        listRef.current,
+        TREE_ROW_ATTRIBUTE,
+        selected
+      )?.querySelector<HTMLButtonElement>('[data-bm-tree-row-menu]');
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      button.focus();
+      button.click();
+      return;
+    }
     if (key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'Enter') return;
     if (key === 'Enter' && (capture || event.target !== listRef.current)) return;
     event.preventDefault();
@@ -251,13 +281,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       connectionDefinitions={definitions}
       statusRows={affected.map(({ id, path }) => ({
         id,
-        label:
-          error?.key === `${TREE_ROWS_OP}.errors.treeNameMissing`
-            ? t(`${K}.showErrorMember`, {
-                index: error.values.index,
-                container: error.values.container,
-              })
-            : t(`${K}.showErrorRow`, { path }),
+        label: t(K + '.showErrorRow', { path }),
       }))}
       actions={{
         left: readOnly
@@ -285,6 +309,19 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
           }}
           className={styles.rows}
           data-bm-tree-rows
+          data-wire-drop-active={draggingWire && !readOnly ? '' : undefined}
+          style={
+            {
+              '--tree-key-width':
+                Math.min(
+                  175,
+                  Math.max(
+                    116,
+                    ...outline.map(({ row }) => Math.min((row.name ?? '').length, 24) * 7 + 12)
+                  )
+                ) + 'px',
+            } as React.CSSProperties
+          }
           tabIndex={0}
           onKeyDownCapture={e => onKey(e, true)}
           onKeyDown={e => onKey(e, false)}
@@ -318,15 +355,8 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
                 readOnly={readOnly}
                 childCount={children.get(row.id)?.length ?? 0}
                 siblingCount={parent ? (children.get(parent.id)?.length ?? 0) : 1}
-                gathered={(groups.get(row.id)?.length ?? 0) - size.ownPorts}
-                slotCount={ports.length}
-                inputKindUnavailable={
-                  row.kind !== 'input' &&
-                  ports.length -
-                    size.ports +
-                    Number(parent?.kind === 'object' && !!row.wiredName) >=
-                    TREE_SLOTS_MAX
-                }
+                nodeId={node.id}
+                gathered={Math.max(0, (groups.get(row.id)?.length ?? 0) - GATHERED_PORTS)}
                 types={types.ins}
                 problem={errorRows.has(row.id) ? problem : undefined}
                 addChildProblem={whyAdd(row.id)}
@@ -379,7 +409,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       )}
       {paste && (
         <ContextMenu anchorEl={paste} open onClose={() => setPaste(null)}>
-          <ContextMenu.Surface>
+          <ContextMenu.Surface flush>
             <PasteField
               label={t(`${K}.paste.title`)}
               placeholder={t(`${K}.paste.placeholder`)}

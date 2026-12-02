@@ -5,6 +5,7 @@
  * the store hears of a gesture only once it ends).
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
@@ -53,10 +54,7 @@ import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { TreeNode } from '@/bitsmixer/features/tree-builder/tree-node';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
-import { nodeAccent, outputLabel } from '@/bitsmixer/features/nodes/node-look';
-import { TREE_ROOT, treeOutline, treePorts } from '@shared/tools/bitsmixer/projection/tree-rows';
-import { editTreeRows, treeAddProblem, type TreeEdit } from '@/bitsmixer/stores/tree-edits';
-import { useRowSelection } from '@/bitsmixer/stores/row-selection';
+import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
 import {
   converterOf,
   dropRefusal,
@@ -71,6 +69,7 @@ import { dropCandidates, everyCandidate, type DropCandidate, type DropDrag } fro
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
 import { finishHistoryPlacement, onHistoryRestore } from '@/bitsmixer/stores/history';
 import { inField, isTyping, onControl } from './sheet-keys';
+import { dropOnTree } from '@/bitsmixer/features/tree-builder/tree-wire-drop';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { WireChip } from './wire-chip';
@@ -81,7 +80,7 @@ import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { isBypassKey, toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { isCollapseKey } from '@/bitsmixer/features/nodes/node-menu';
-import { collapse, sayRefused } from '@/bitsmixer/stores/chain-actions';
+import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
@@ -111,39 +110,6 @@ function handleNodeDragStart(nodeId: string) {
 
 function handleNodeMove(nodeId: string, x: number, y: number) {
   useSheetStore.getState().moveNode(nodeId, x, y);
-}
-
-/** A release on a Tree value can create the receiving port as part of the connection. */
-function dropOnTree(drop: ConnectionDrop, t: ReturnType<typeof useTranslation>['t']): boolean {
-  if (drop.to || !(drop.releaseTarget instanceof Element)) return false;
-  const list = drop.releaseTarget.closest('[data-bm-tree-rows]');
-  const id = list?.closest('[data-bm-tree-node]')?.getAttribute('data-bm-tree-node');
-  if (!id) return false;
-  const row = drop.releaseTarget.closest('[data-bm-tree-row]')?.getAttribute('data-bm-tree-row');
-  const append = !row || row === TREE_ROOT;
-  if (!append && !drop.releaseTarget.closest('[data-bm-tree-value]')) return false;
-
-  const store = useSheetStore.getState();
-  const tree = store.nodes.find(node => node.id === id);
-  const source = store.nodes.find(node => node.id === drop.from.node);
-  if (tree?.kind !== 'tree' || !source) return true;
-  const edit: TreeEdit = append
-    ? { action: 'addTreeRow', parent: TREE_ROOT, inputName: outputLabel(source, drop.from.port) }
-    : { action: 'setTreeKind', row, kind: 'input' };
-  const limit = append
-    ? treeAddProblem(treeOutline(tree.rows)[0], tree.rows.length, treePorts(tree.rows).length)
-    : tree.rows.find(candidate => candidate.id === row)?.kind !== 'input' &&
-        !editTreeRows(tree.rows, edit)
-      ? 'slots'
-      : undefined;
-  if (limit) {
-    sayRefused(t(`tools.bitsmixer.nodes.treeBuilder.limits.${limit}`));
-    return true;
-  }
-  const result = store.editTree(id, edit, drop);
-  if (result?.selected) useRowSelection.getState().selectRow(id, result.selected);
-  else sayRefused(t('tools.bitsmixer.nodes.treeBuilder.wireRefused'));
-  return true;
 }
 
 /**
@@ -467,6 +433,17 @@ export function BitsMixerSheet() {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const [dropping, setDropping] = useState(false);
+  const [cellRefusal, setCellRefusal] = useState<{
+    text: string;
+    left: number;
+    top: number;
+    below: boolean;
+  }>();
+  useEffect(() => {
+    if (!cellRefusal) return;
+    const timeout = window.setTimeout(() => setCellRefusal(undefined), 3500);
+    return () => window.clearTimeout(timeout);
+  }, [cellRefusal]);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
@@ -488,7 +465,22 @@ export function BitsMixerSheet() {
   const zIndexes = useMemo(() => new Map(zStack.map((id, i) => [id, i])), [zStack]);
   const handleConnectionDrop = useCallback(
     (drop: ConnectionDrop) => {
-      if (!dropOnTree(drop, t)) dropConnection(engine, drop);
+      setCellRefusal(undefined);
+      const handled = dropOnTree(drop, t, (text, anchor) => {
+        const bounds = engine.getContainerRect();
+        if (!bounds) return;
+        const rect = anchor.getBoundingClientRect();
+        const x = drop.releaseAt?.x ?? (rect.left + rect.right) / 2;
+        const y = drop.releaseAt?.y ?? rect.top;
+        const inset = Math.min(155, bounds.width / 2);
+        setCellRefusal({
+          text,
+          left: Math.max(inset, Math.min(bounds.width - inset, x - bounds.left)),
+          top: Math.max(12, Math.min(bounds.height - 12, y - bounds.top)),
+          below: y - bounds.top < 82,
+        });
+      });
+      if (!handled) dropConnection(engine, drop);
     },
     [engine, t]
   );
@@ -811,6 +803,15 @@ export function BitsMixerSheet() {
         <BypassNotice />
         <EmptyHint dropFiles={DROP_FILES} />
         <DropHint />
+        {cellRefusal && (
+          <div
+            className={cc([styles.dropHint, cellRefusal.below && styles.dropHintBelow])}
+            role="status"
+            style={{ left: cellRefusal.left, top: cellRefusal.top }}
+          >
+            {cellRefusal.text}
+          </div>
+        )}
         {dropping && <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>}
       </NodeCanvas>
       {quickAdd && (

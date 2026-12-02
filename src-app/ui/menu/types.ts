@@ -54,6 +54,8 @@ export interface MenuItemProps {
 }
 
 export interface MenuSurfaceProps extends Omit<BoxProps, 'children'> {
+  /** The surface supplies its own inset. */
+  flush?: boolean;
   children: ReactNode | ((props: { closeMenu: () => void }) => ReactNode);
   context?: MenuContextType;
   title?: string;

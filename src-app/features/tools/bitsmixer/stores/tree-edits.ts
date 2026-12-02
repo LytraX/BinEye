@@ -7,7 +7,7 @@ import {
   treeContainer,
   treeOutline,
   treePorts,
-  treeTextSlots,
+  escapeTreeText,
   validTreeRows,
   type TreeLimit,
   type TreeRow,
@@ -18,6 +18,7 @@ export type TreeEdit =
   | { action: 'addTreeRow'; parent: string; after?: string; inputName?: string }
   | { action: 'duplicateTreeRow' | 'removeTreeRow'; row: string }
   | { action: 'moveTreeRow'; row: string; parent: string; index: number }
+  | { action: 'wireTreeCell' | 'unwireTreeCell'; row: string; cell: 'name' | 'value' }
   | { action: 'setTreeKind'; row: string; kind: TreeRow['kind'] }
   | {
       action: 'setTreeName' | 'setTreeValue' | 'setTreeRule';
@@ -25,30 +26,18 @@ export type TreeEdit =
       fields: Partial<
         Pick<
           TreeRow,
-          'name' | 'wiredName' | 'value' | 'bytes' | 'missing' | 'nameMissing' | 'perItem'
+          | 'name'
+          | 'value'
+          | 'keyText'
+          | 'valueText'
+          | 'bytes'
+          | 'missing'
+          | 'nameMissing'
+          | 'perItem'
         >
       >;
     }
   | { action: 'layOutTree'; rows: TreeRow[] };
-
-/** A pure rename keeps the same slot occurrences and the same literal text. */
-export function renamedTreeSlot(before: TreeRow, after: TreeRow): [string, string] | undefined {
-  if (before.kind !== 'text' || after.kind !== 'text') return;
-  const oldText = String(before.value);
-  const newText = String(after.value);
-  const oldSlots = treeTextSlots(oldText);
-  const newSlots = treeTextSlots(newText);
-  if (!('names' in oldSlots) || !('names' in newSlots)) return;
-  const removed = oldSlots.names.filter(name => !newSlots.names.includes(name));
-  const added = newSlots.names.filter(name => !oldSlots.names.includes(name));
-  if (removed.length !== 1 || added.length !== 1) return;
-  const [from] = removed;
-  const [to] = added;
-  const reverted = newText.replace(/\$\$\{|\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (token, name) =>
-    name === to ? '${' + from + '}' : token
-  );
-  if (reverted === oldText) return [`${before.id}:slot:${from}`, `${after.id}:slot:${to}`];
-}
 
 /** A notice belongs to the applied edit, and expires when the next edit replaces its rows. */
 export const treeRemovedWires = new WeakMap<readonly TreeRow[], number>();
@@ -143,10 +132,17 @@ export function editTreeRows(
     const row: TreeRow = {
       id: nanoid(),
       parent: parent.id,
-      kind: input ? 'input' : 'text',
-      value: input ? undefined : '',
+      kind: 'text',
+      value: '',
+      ...(input ? { wiredValue: true } : {}),
       ...(parent.kind === 'object'
-        ? { name: freeName(typedNames(siblings), edit.inputName || 'field', input ? ' ' : '') }
+        ? {
+            name: freeName(
+              typedNames(siblings),
+              escapeTreeText(edit.inputName || 'field'),
+              input ? ' ' : ''
+            ),
+          }
         : {}),
     };
     next = insert(rows, row, siblings, after < 0 ? siblings.length : after + 1);
@@ -160,6 +156,21 @@ export function editTreeRows(
       return rows.filter(r => !gone.has(r));
     };
     switch (edit.action) {
+      case 'wireTreeCell':
+      case 'unwireTreeCell': {
+        const parent = row.parent && byId.get(row.parent);
+        if (!parent || (edit.cell === 'name' && parent.kind !== 'object')) return;
+        const wiring = edit.action === 'wireTreeCell';
+        const field = edit.cell === 'name' ? 'wiredName' : 'wiredValue';
+        if (!wiring && !row[field]) return;
+        next = replace({
+          ...row,
+          [field]: wiring || undefined,
+          ...(!wiring ? { [edit.cell === 'name' ? 'keyText' : 'valueText']: undefined } : {}),
+        });
+        selected = row.id;
+        break;
+      }
       case 'removeTreeRow':
         if (row.parent === null) return;
         next = withValidTemplates(remove([row, ...branch()]));

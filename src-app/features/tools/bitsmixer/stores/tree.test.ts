@@ -1,8 +1,14 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import '@i18n';
+import { i18n } from '@i18n';
+import { dropOnTree } from '../features/tree-builder/tree-wire-drop';
+import { rowsFromJsonRecord } from '../features/tree-builder/json-layout';
+import { ITEM_SIZE, type RecordTrailer } from '@shared/tools/bitsmixer/record/record';
 import { graphProjection } from '@shared/tools/bitsmixer/projection/graph';
-import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
+import {
+  documentSheetReader,
+  nodeFromDoc,
+} from '@shared/tools/bitsmixer/projection/document-sheet';
 import { treeProducer } from '@shared/tools/bitsmixer/projection/tree-producer';
 import {
   TREE_DEPTH_MAX,
@@ -11,7 +17,7 @@ import {
   TREE_SLOTS_MAX,
   treeOutline,
   treePorts,
-  treeTextSlots,
+  treeCellProblem,
   type TreeRow,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
@@ -26,6 +32,9 @@ import {
   useHistoryStore,
 } from './history';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
+import { createManifest } from '@shared/format/bitsmixer/new-document';
+import { parseManifest } from '@shared/format/bitsmixer/parse';
+import { serializeManifest } from '@shared/format/bitsmixer/serialize';
 import { readChains } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { editTreeRows, treeRemovedWires } from './tree-edits';
@@ -48,20 +57,54 @@ const literalSpec: TreeRow[] = [
     parent: TREE_ROOT,
     kind: 'text',
     name: 'label',
-    value: '$${literal} ${n}/${n}/${__proto__}',
+    wiredValue: true,
+    value: '',
+    valueText: '$${value} ${value}/${value}/${key}',
   },
-  { id: 'e', parent: TREE_ROOT, kind: 'input', wiredName: true },
-  { id: 'f', parent: TREE_ROOT, kind: 'input', name: 'hex', bytes: 'hex' },
-  { id: 'g', parent: TREE_ROOT, kind: 'input', name: 'utf8', bytes: 'text' },
-  { id: 'h', parent: TREE_ROOT, kind: 'input', name: 'empty', missing: 'null' },
-  { id: 'i', parent: TREE_ROOT, kind: 'input', name: 'omitted', missing: 'omit' },
+  { id: 'e', parent: TREE_ROOT, kind: 'text', value: '', wiredValue: true, wiredName: true },
+  {
+    id: 'f',
+    parent: TREE_ROOT,
+    kind: 'text',
+    value: '',
+    wiredValue: true,
+    name: 'hex',
+    bytes: 'hex',
+  },
+  {
+    id: 'g',
+    parent: TREE_ROOT,
+    kind: 'text',
+    value: '',
+    wiredValue: true,
+    name: 'utf8',
+    bytes: 'text',
+  },
+  {
+    id: 'h',
+    parent: TREE_ROOT,
+    kind: 'text',
+    value: '',
+    wiredValue: true,
+    name: 'empty',
+    missing: 'null',
+  },
+  {
+    id: 'i',
+    parent: TREE_ROOT,
+    kind: 'text',
+    value: '',
+    wiredValue: true,
+    name: 'omitted',
+    missing: 'omit',
+  },
   { id: 'array', parent: TREE_ROOT, kind: 'array', name: 'items', perItem: true },
   { id: 'item', parent: 'array', kind: 'object' },
-  { id: 'name', parent: 'item', kind: 'input', name: 'name' },
+  { id: 'name', parent: 'item', kind: 'text', value: '', wiredValue: true, name: 'name' },
 ];
 const absentSpec: TreeRow[] = [
   { ...root, kind: 'array' },
-  { id: 'absent', parent: TREE_ROOT, kind: 'input' },
+  { id: 'absent', parent: TREE_ROOT, kind: 'text', value: '', wiredValue: true },
 ];
 const tree = (rows: TreeRow[], id = 'tree'): TreeNode => ({
   id,
@@ -123,8 +166,7 @@ it('projects the same templates and slots verified by the engine graph runner', 
   expect(graph.nodes.absent).toEqual(fixture.nodes.absent);
   expect(graph.wires?.filter(w => w.to.startsWith('tree.slot'))).toEqual(ends);
   expect(ports.map(p => p.id)).toEqual([
-    'd:slot:n',
-    'd:slot:__proto__',
+    'd:value',
     'e:name',
     'e:value',
     'f:value',
@@ -147,14 +189,12 @@ it('edits subtrees atomically and preserves ports when sibling positions change'
   );
   store().editTree(id, { action: 'setTreeKind', row: child, kind: 'object' });
   const leaf = selected(store().editTree(id, { action: 'addTreeRow', parent: child }));
-  store().editTree(id, { action: 'setTreeKind', row: sibling, kind: 'input' });
-  store().editTree(id, { action: 'setTreeKind', row: leaf, kind: 'input' });
-  const from = store().addNode({ kind: 'input.number' }, { x: 0, y: 0 });
-  for (const row of [sibling, leaf]) {
-    expect(store().connect({ node: from, port: 'out' }, { node: id, port: `${row}:value` })).toBe(
-      true
-    );
-  }
+  const from = { node: store().addNode({ kind: 'input.number' }, { x: 0, y: 0 }), port: 'out' };
+  const wire = { from, pickedUp: null, sockets: {} };
+  for (const row of [sibling, leaf])
+    expect(store().editTree(id, { action: 'wireTreeCell', row, cell: 'value' }, wire)).toEqual({
+      selected: row,
+    });
   const before = store().edges;
   expect([...treeProducer(storedTree(id).rows).slots.keys()]).toEqual([
     `${leaf}:value`,
@@ -210,29 +250,36 @@ it('refuses oversized layouts and slot edits before they enter the store', () =>
   expect(
     editTreeRows(deep, { action: 'addTreeRow', parent: `row-${TREE_DEPTH_MAX - 2}` })
   ).toBeUndefined();
-  const list = [
+  const full = [
     root,
-    { id: 'slots', parent: TREE_ROOT, kind: 'text', name: 'slots', value: '' } satisfies TreeRow,
+    ...Array.from(
+      { length: TREE_SLOTS_MAX / 2 },
+      (_, i): TreeRow => ({
+        id: 'value-' + i,
+        parent: TREE_ROOT,
+        kind: 'null',
+        wiredName: true,
+        wiredValue: true,
+      })
+    ),
   ];
-  const value = Array.from({ length: TREE_SLOTS_MAX + 1 }, (_, i) => '${s' + i + '}').join('');
-  const edit = (value: string) =>
-    editTreeRows(list, { action: 'setTreeValue', row: 'slots', fields: { value } });
-  expect(edit(value)).toBeUndefined();
-  expect(edit('${unclosed')).toBeUndefined();
-  const atLimit = edit(value.slice(0, value.lastIndexOf('$')));
-  assert(atLimit);
-  expect(treePorts(atLimit.rows)).toHaveLength(TREE_SLOTS_MAX);
+  expect(treePorts(full)).toHaveLength(TREE_SLOTS_MAX);
+  expect(editTreeRows(full, { action: 'addTreeRow', parent: TREE_ROOT })?.rows).toHaveLength(
+    full.length + 1
+  );
   expect(
-    editTreeRows(atLimit.rows, { action: 'addTreeRow', parent: TREE_ROOT })?.rows
-  ).toHaveLength(3);
-  expect(
-    editTreeRows(atLimit.rows, { action: 'addTreeRow', parent: TREE_ROOT, inputName: 'Value' })
+    editTreeRows(full, { action: 'addTreeRow', parent: TREE_ROOT, inputName: 'Value' })
   ).toBeUndefined();
-  expect(treeTextSlots('$${ignored} ${first} ${last} ${first}')).toEqual({
-    names: ['first', 'last'],
+  expect(treeCellProblem('$${ignored} ${key}${value}', 'value', true, true, true)).toBeUndefined();
+  expect(treeCellProblem('あ${n}', 'value', true, false, false)).toEqual({ key: 'treeSlotWord' });
+  expect(treeCellProblem('${value}', 'name', true, false, false)).toEqual({
+    key: 'treeSlotUnwired',
   });
-  expect(treeTextSlots('あ${1bad}')).toEqual({ error: 'slotName', position: 2 });
-  expect(treeTextSlots('${n\n}')).toEqual({ error: 'slotName', position: 1 });
+  expect(treeCellProblem('${key}', 'name', true, false, false)).toEqual({ key: 'treeSlotKey' });
+  expect(treeCellProblem('あ${', 'value', true, false, false)).toEqual({
+    key: 'slotUnclosed',
+    position: 2,
+  });
 });
 
 it('gives array children unique object names and numbers a duplicate member', () => {
@@ -259,31 +306,117 @@ it('gives array children unique object names and numbers a duplicate member', ()
   expect(duplicate?.rows.find(row => row.id === duplicate.selected)?.name).toBe('key3');
 });
 
-it('moves one renamed slot wire by place and counts wires removed by later edits', () => {
+it('lays out JSON keys and strings with literal Tree words and no ports', () => {
+  const name = '${key}';
+  const value = '${value}';
+  const keyToken = JSON.stringify(name);
+  const valueToken = JSON.stringify(value);
+  const source = new TextEncoder().encode('{' + keyToken + ':' + valueToken + '}');
+  const items = new Uint8Array(2 * ITEM_SIZE);
+  const io = new DataView(items.buffer);
+  items[0] = 4;
+  io.setUint32(2, keyToken.length + 2, true);
+  io.setUint32(8, valueToken.length, true);
+  io.setUint32(24, keyToken.length + 1, true);
+  io.setUint32(28, keyToken.length, true);
+  items[ITEM_SIZE] = 6;
+  io.setUint32(ITEM_SIZE + 8, source.length, true);
+  io.setUint32(ITEM_SIZE + 16, 1, true);
+  const trailer: RecordTrailer = {
+    version: 1,
+    format: 1,
+    declared: null,
+    documents: 1,
+    itemCount: 2,
+    root: 1,
+    itemsOffset: source.length,
+    maxDepth: 2,
+    flags: 0,
+    dialect: 0,
+    comments: 0,
+    htmlErrors: 0,
+  };
+  const rows = rowsFromJsonRecord(trailer, items, source);
+  expect(rows[1]).toMatchObject({ name: '$' + name, value: '$' + value, kind: 'text' });
+  expect(treePorts(rows)).toEqual([]);
+});
+
+it('drops on key and value cells, appends at the root and in empty space, and refuses a number key', () => {
+  const id = store().addNode({ kind: 'tree' }, { x: 0, y: 0 });
+  const row = selected(store().editTree(id, { action: 'addTreeRow', parent: TREE_ROOT }));
+  const number = store().addNode({ kind: 'input.number' }, { x: 0, y: 0 });
+  const input = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const frame = document.createElement('div');
+  frame.setAttribute('data-bm-tree-node', id);
+  frame.innerHTML =
+    '<div data-bm-tree-rows><div data-bm-tree-row="root"></div><div data-bm-tree-row="' +
+    row +
+    '"><div data-wire-drop-cell="name"><textarea></textarea></div><div data-wire-drop-cell="value"></div></div></div>';
+  const list = frame.firstElementChild;
+  const keyCell = list?.querySelector('[data-wire-drop-cell=name]');
+  const keyEditor = keyCell?.querySelector('textarea');
+  const valueCell = list?.querySelector('[data-wire-drop-cell=value]');
+  const rootRow = list?.firstElementChild;
+  assert(list && keyCell && keyEditor && valueCell && rootRow);
+  const refused = jest.fn();
+  const drop = (node: string, releaseTarget: Element) =>
+    dropOnTree(
+      {
+        from: { node, port: 'out' },
+        to: null,
+        pickedUp: null,
+        sockets: {},
+        releaseTarget,
+      },
+      i18n.t.bind(i18n),
+      refused
+    );
+  expect(drop(number, keyCell)).toBe(true);
+  expect(refused).toHaveBeenCalledWith('A key takes text or UTF-8 bytes.', keyCell);
+  expect(store().edges).toHaveLength(0);
+  expect(drop(input, keyEditor)).toBe(true);
+  expect(drop(number, valueCell)).toBe(true);
+  expect(storedTree(id).rows[1]).toMatchObject({
+    name: 'field',
+    wiredName: true,
+    wiredValue: true,
+  });
+  expect(drop(number, rootRow)).toBe(true);
+  expect(drop(number, list)).toBe(true);
+  expect(
+    storedTree(id)
+      .rows.slice(2)
+      .map(row => row.name)
+  ).toEqual(['Number', 'Number 2']);
+  expect(store().edges.map(edge => edge.to.port)).toEqual([
+    row + ':name',
+    row + ':value',
+    ...storedTree(id)
+      .rows.slice(2)
+      .map(row => row.id + ':value'),
+  ]);
+});
+
+it('unwires a cell back to its literal and undoes the entire edit', () => {
   const id = store().addNode({ kind: 'tree' }, { x: 0, y: 0 });
   const row = selected(store().editTree(id, { action: 'addTreeRow', parent: TREE_ROOT }));
   const from = { node: store().addNode({ kind: 'input.number' }, { x: 0, y: 0 }), port: 'out' };
-  const change = (value: string) =>
-    store().editTree(id, { action: 'setTreeValue', row, fields: { value } });
-  change('$${n} ${n}');
-  expect(store().connect(from, { node: id, port: `${row}:slot:n` }, { fromTwin: true })).toBe(true);
-  expect(change('$${n} ${nu')).toBeUndefined();
-  for (const name of ['nu', 'num']) {
-    change('$${n} ${' + name + '}');
-    expect(store().edges).toEqual([
-      { from, to: { node: id, port: `${row}:slot:${name}` }, fromTwin: true },
-    ]);
-    expect(treeRemovedWires.get(storedTree(id).rows)).toBeUndefined();
-  }
+  const wire = { from, pickedUp: null, sockets: { fromTwin: true as const } };
+  store().editTree(id, { action: 'setTreeValue', row, fields: { value: 'literal' } });
+  expect(store().editTree(id, { action: 'wireTreeCell', row, cell: 'name' }, wire)).toBeUndefined();
+  expect(store().editTree(id, { action: 'wireTreeCell', row, cell: 'value' }, wire)).toEqual({
+    selected: row,
+  });
+  store().editTree(id, { action: 'setTreeValue', row, fields: { valueText: 'user-${value}' } });
   flushHistory();
-  change('changed ${other}');
+  store().editTree(id, { action: 'unwireTreeCell', row, cell: 'value' });
   flushHistory();
   expect(store().edges).toHaveLength(0);
-  expect(treeRemovedWires.get(storedTree(id).rows)).toBe(1);
+  expect(storedTree(id).rows[1]).toMatchObject({ name: 'field', value: 'literal' });
+  expect(storedTree(id).rows[1].wiredValue).toBeUndefined();
   expect(applyHistory('undo')).toBe(true);
-  expect(store().edges[0].to.port).toBe(`${row}:slot:num`);
-  store().editTree(id, { action: 'setTreeName', row, fields: { name: 'written' } });
-  expect(treeRemovedWires.get(storedTree(id).rows)).toBeUndefined();
+  expect(store().edges[0]).toMatchObject({ from, fromTwin: true });
+  expect(storedTree(id).rows[1].valueText).toBe('user-${value}');
 });
 
 it('makes a value wire with its row in one undo step and restores all wires after layout', () => {
@@ -292,9 +425,9 @@ it('makes a value wire with its row in one undo step and restores all wires afte
   const from = { node: store().addNode({ kind: 'input.number' }, { x: 0, y: 0 }), port: 'out' };
   const wire = { from, pickedUp: null, sockets: {} };
   flushHistory();
-  store().editTree(id, { action: 'setTreeKind', row, kind: 'input' }, wire);
+  store().editTree(id, { action: 'wireTreeCell', row, cell: 'value' }, wire);
   flushHistory();
-  expect(storedTree(id).rows[1]).toMatchObject({ name: 'field', kind: 'input' });
+  expect(storedTree(id).rows[1]).toMatchObject({ name: 'field', kind: 'text', wiredValue: true });
   expect(store().edges[0].to).toEqual({ node: id, port: `${row}:value` });
   expect(applyHistory('undo')).toBe(true);
   expect(storedTree(id).rows[1].kind).toBe('text');
@@ -303,7 +436,12 @@ it('makes a value wire with its row in one undo step and restores all wires afte
   const added = selected(
     store().editTree(id, { action: 'addTreeRow', parent: TREE_ROOT, inputName: 'field' }, wire)
   );
-  expect(storedTree(id).rows.at(-1)).toMatchObject({ id: added, name: 'field 2', kind: 'input' });
+  expect(storedTree(id).rows.at(-1)).toMatchObject({
+    id: added,
+    name: 'field 2',
+    kind: 'text',
+    wiredValue: true,
+  });
   flushHistory();
   const edges = store().edges;
   store().editTree(id, { action: 'layOutTree', rows: [root] });
@@ -320,17 +458,18 @@ it('uses a member position for a wired name and projects separate missing rules'
     {
       id: 'name',
       parent: TREE_ROOT,
-      kind: 'input',
+      kind: 'text',
+      value: '',
+      wiredValue: true,
       wiredName: true,
       missing: 'omit',
       nameMissing: 'fail',
     },
   ];
-  expect(treeOutline(rows)[1].path).toBe('$[#1]');
-  expect(JSON.parse(treeProducer(rows).template).root.children[0]).toEqual({
-    kind: 'input',
+  expect(treeOutline(rows)[1].location).toBe('row 1 of the root');
+  expect(JSON.parse(treeProducer(rows).template).outline.children[0]).toEqual({
+    kind: 'text',
     missing: 'omit',
-    nameMissing: 'fail',
     nameSlot: 0,
     slot: 1,
   });
@@ -359,12 +498,16 @@ it.each<[string, TreeRow[]]>([
     'a slot past the port limit',
     [
       root,
-      {
-        id: 'a',
-        parent: TREE_ROOT,
-        kind: 'text',
-        value: Array.from({ length: TREE_SLOTS_MAX + 1 }, (_, i) => '${s' + i + '}').join(''),
-      },
+      ...Array.from(
+        { length: TREE_SLOTS_MAX / 2 + 1 },
+        (_, i): TreeRow => ({
+          id: 'value-' + i,
+          parent: TREE_ROOT,
+          kind: 'null',
+          wiredName: true,
+          wiredValue: true,
+        })
+      ),
     ],
   ],
   ['a scalar root', [{ ...root, kind: 'text', value: '' }]],
@@ -381,6 +524,40 @@ it('round trips the versioned document node and keeps newer Tree rows opaque', (
   const opaque = nodeFromDoc(newer);
   expect(opaque.kind).toBe('opaque');
   expect(nodeToDoc(opaque)).toEqual(newer);
+});
+
+it('opens an earlier Tree as opaque, preserves its wire, and projects the other nodes', () => {
+  const manifest = createManifest('earlier-tree');
+  const sheet = manifest.sheets[0];
+  const old = {
+    type: 'tree',
+    id: 'old',
+    x: 0,
+    y: 0,
+    width: 540,
+    height: 300,
+    kindVersion: 1,
+    treeVersion: 1,
+    rows: [
+      { id: 'root', parent: null, kind: 'object' },
+      { id: 'row', parent: 'root', kind: 'input', name: 'value' },
+    ],
+  };
+  sheet.nodes = [
+    old,
+    { type: 'numberInput', id: 'number', x: 10, y: 10, text: '7', bits: 16, signed: false },
+  ];
+  const wire = { from: { node: 'number', port: 'out' }, to: { node: 'old', port: 'row:value' } };
+  sheet.edges = [wire];
+  const parsed = parseManifest(serializeManifest(manifest));
+  assert(parsed.success);
+  const loaded = documentSheetReader(specOf)(parsed.manifest.sheets[0]);
+  expect(loaded.nodes.map(node => node.kind)).toEqual(['opaque', 'input.number']);
+  expect(loaded.edges).toEqual([wire]);
+  expect(nodeToDoc(loaded.nodes[0])).toEqual(old);
+  const graph = graphProjection(specOf).projectGraph(loaded, () => null);
+  expect(graph.nodes.number.type).toBe('input');
+  expect(graph.nodes.old).toBeUndefined();
 });
 
 it('projects a Chain input into the Tree slot and leaves the template internal', () => {
@@ -443,6 +620,8 @@ it('names each Tree history action', () => {
       'setTreeName',
       'setTreeValue',
       'setTreeRule',
+      'wireTreeCell',
+      'unwireTreeCell',
       'layOutTree',
     ].map(action => historyActionLabel({ action }))
   ).toEqual([
@@ -454,6 +633,8 @@ it('names each Tree history action', () => {
     'Set row name',
     'Set row value',
     'Set row rule',
+    'Wire Tree cell',
+    'Unwire Tree cell',
     'Lay out from JSON',
   ]);
 });

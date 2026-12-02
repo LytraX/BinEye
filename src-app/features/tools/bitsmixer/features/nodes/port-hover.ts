@@ -104,7 +104,6 @@ export function portStateSentence(
 function portLabel(node: BmUiNode, port: BmPort): string | undefined {
   if (node.kind === 'tree') {
     if (port.direction === 'out') return i18n.t('tools.bitsmixer.nodes.treeBuilder.record');
-    if (port.label) return i18n.t('tools.bitsmixer.nodes.treeBuilder.slot', { name: port.label });
     return i18n.t(
       port.id.endsWith(':name')
         ? 'tools.bitsmixer.nodes.treeBuilder.name'

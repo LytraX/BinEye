@@ -66,6 +66,7 @@ export interface ConnectionDrop {
   pickedUpSockets?: EdgeSockets;
   /** Element under a moved transmitter's release, for tools with targets inside a node. */
   releaseTarget?: EventTarget | null;
+  releaseAt?: { x: number; y: number };
 }
 
 /** A new wire released over empty canvas. The tool can offer a node at the release point. */
@@ -452,13 +453,15 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
           let found: HoveredSocket | null = null;
           let foundKey: string | null = null;
+          let distance = DOT_HOVER_RADIUS;
           for (const port of engine.getWorldPorts()) {
             if (port.type !== targetType || port.nodeId === state.nodeId) continue;
             if (port.nodeId === nodeId && port.portId === originalSocket) continue;
-            if (getDistance(pointer, port) <= DOT_HOVER_RADIUS) {
+            const reach = getDistance(pointer, port);
+            if (reach <= distance) {
+              distance = reach;
               found = { node: port.nodeId, ...socketOfPortId(port.portId) };
               foundKey = portKey({ node: port.nodeId, port: port.portId });
-              break;
             }
           }
 
@@ -491,8 +494,12 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
           // Released back on the socket it was dragged from, or never moved clear of the press
           // (a click on either socket of a wired input): keep the connection as is
           const original = originalSocket && engine.getPortWorld(nodeId, originalSocket);
+          const hoveredPort =
+            hovered && engine.getPortWorld(hovered.node, engineId(hovered.port, hovered.twin));
+          const originalDistance = original ? getDistance(pointer, original) : Infinity;
           const releasedOnOriginal =
-            (!!original && getDistance(pointer, original) <= DOT_HOVER_RADIUS) ||
+            (originalDistance <= DOT_HOVER_RADIUS &&
+              (!hoveredPort || originalDistance <= getDistance(pointer, hoveredPort))) ||
             (!!pickedUp && !movedClear);
           if (!releasedOnOriginal) {
             // A new wire can open the picker. A picked-up wire disconnects on an empty drop.
@@ -536,7 +543,9 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
                 to: at && { node: at.node, port: at.port },
                 pickedUp,
                 sockets: dropSockets(sourceTwin, !!at?.twin),
-                ...(movedClear && event.type === 'mouseup' ? { releaseTarget: event.target } : {}),
+                ...(movedClear && event.type === 'mouseup'
+                  ? { releaseTarget: event.target, releaseAt: lastClient }
+                  : {}),
                 ...(pickedUp ? { pickedUpSockets: dropSockets(sourceTwin, originalTwin) } : {}),
               });
             } else if (at) {
