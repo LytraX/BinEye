@@ -256,6 +256,18 @@ private:
             }
             t_.check(ok, label + ": the output is the expected one (got " + got + ")");
         }
+        if (e.contains("sameAs")) {
+            // The same bytes as another node's value: a built record against the record Parse
+            // JSON makes of its text, a reader's output on each
+            TicketPtr other = ev_->request(readRequest(e["sameAs"]));
+            bool done = other->wait(180000);
+            std::string want = done && other->outcome() == Ticket::Outcome::Value
+                                   ? sha256Hex(other->window())
+                                   : std::string("(no value)");
+            t_.check(r.value("sha256", std::string()) == want,
+                     label + ": the same value as " + e["sameAs"].dump() + " (" +
+                         r.value("sha256", std::string()) + ", " + want + ")");
+        }
         if (e.contains("size") && e["size"].is_null()) {
             t_.check(!r.contains("size"),
                      label + ": size " + r.value("size", json()).dump() + ", expected unknown");

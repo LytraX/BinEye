@@ -1,0 +1,45 @@
+{
+  "title": "Merge",
+  "description": "Merges tree B into tree A, deeply: objects by name, A's members first in A's order, then B's names A hasn't, in B's order. A value of B replaces A's, an object merges with an object, and arrays are replaced or joined. A name twice: B's last value of a name merges with A's last member of it. Any trees in (JSON, YAML, TOML); a JSON tree out.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "The tree merged into"
+    },
+    "b": {
+      "label": "B",
+      "tooltip": "The tree whose values win"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The merged tree, as JSON"
+    }
+  },
+  "params": {
+    "arrays": {
+      "label": "Arrays",
+      "tooltip": "Two arrays at one place: B's replaces A's, or B's items follow A's",
+      "values": {
+        "replace": "Replace",
+        "concat": "Concatenate"
+      }
+    },
+    "clash": {
+      "label": "Type clash",
+      "tooltip": "An object or an array against a value of another kind at one place: B's wins, or the merge is refused, naming the place",
+      "values": {
+        "bWins": "B wins",
+        "refuse": "Refuse"
+      }
+    }
+  },
+  "errors": {
+    "nonFinite": "The value at {{path}} is a number JSON can't hold ({{text}})",
+    "complexKey": "The name at {{path}} is a mapping or a sequence (YAML), which a JSON name can't be",
+    "notRecord": "The input isn't a tree: wire a parser's output (Parse JSON, YAML, TOML) or another tree op's",
+    "treeXmlRecord": "An XML or HTML tree isn't JSON's model: convert it with XML to JSON first, then parse that",
+    "tooDeep": "The tree would nest more than {{limit}} levels",
+    "tooManyValues": "The tree would hold more than {{limit}} values",
+    "mergeClash": "At {{path}}, A has {{a}} and B has {{b}}: kinds that don't merge (Type clash: Refuse)"
+  }
+}

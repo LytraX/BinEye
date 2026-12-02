@@ -19,8 +19,8 @@
 // (tests/fuzz_container.cpp): it runs with every op, and alone when its own harness changed. So
 // do `jsonpath` (tests/fuzz_jsonpath.cpp), `repeat` (tests/fuzz_repeat.cpp), and
 // `yaml` and `toml` (tests/fuzz_structured.cpp, with the record's library too), and
-// `xml` and `xpath` (tests/fuzz_xml.cpp), `html` and `css` (tests/fuzz_html.cpp), and `convert`
-// (tests/fuzz_convert.cpp).
+// `xml` and `xpath` (tests/fuzz_xml.cpp), `html` and `css` (tests/fuzz_html.cpp), `convert`
+// (tests/fuzz_convert.cpp) and `tree` (tests/fuzz_tree.cpp).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -37,6 +37,7 @@ import path from 'node:path';
 import {
   CONTAINER_TARGET,
   CONVERT_TARGET,
+  TREE_TARGET,
   LIST_TARGET,
   REGEX_TARGET,
   TEXT_TARGET,
@@ -108,6 +109,7 @@ function plan() {
     id === HTML_TARGET ||
     id === CSS_TARGET ||
     id === CONVERT_TARGET ||
+    id === TREE_TARGET ||
     id === LIST_TARGET ||
     id === REGEX_TARGET ||
     id === TEXT_TARGET ||
@@ -144,6 +146,7 @@ function plan() {
       HTML_TARGET,
       CSS_TARGET,
       CONVERT_TARGET,
+      TREE_TARGET,
       LIST_TARGET,
       REGEX_TARGET,
       TEXT_TARGET,
@@ -680,6 +683,34 @@ async function fuzzOne(id) {
         fs.writeFileSync(
           path.join(fresh, `seed-${k++}`),
           Buffer.concat([Buffer.from([mode, 2, 0, 1, 1, op, 0, 0, 0, 0]), Buffer.from(input)])
+        );
+      }
+    }
+    seeds = k;
+  } else if (id === TREE_TARGET) {
+    // A mode byte, then rows (even) or a path (odd), a zero byte, a document (tests/fuzz_tree.cpp)
+    fs.mkdirSync(fresh, { recursive: true });
+    const doc = '{"a":[1,{"b":"x","b":2},[3,4]],"c":{"d":null,"e":true},"f":"\\u00e9"}';
+    const rows = [
+      '{"treeVersion":1,"root":{"kind":"object","children":[{"kind":"input","name":"t","slot":0},{"kind":"input","name":"r","slot":4,"missing":"null"}]}}',
+      '{"treeVersion":1,"root":{"kind":"array","perItem":true,"children":[{"kind":"object","children":[{"kind":"input","nameSlot":5,"slot":6},{"kind":"text","name":"s","value":"x${a}$${","slots":{"a":1}}]}]}}',
+      '{"treeVersion":1,"root":{"kind":"object","children":[{"kind":"input","name":"b","slot":3,"bytes":"hex","missing":"omit"},{"kind":"number","name":"n","value":"1e400"}]}}',
+    ];
+    const paths = ['$.a[1].b', '$..b', '$.c.new', '$.a[*]', '$'];
+    let k = 0;
+    for (const r of rows) {
+      for (const mode of [0, 6, 0x7e]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([mode]), Buffer.from(r), Buffer.from([0]), Buffer.from(doc)])
+        );
+      }
+    }
+    for (const p of paths) {
+      for (const mode of [1, 3, 15]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([mode]), Buffer.from(p), Buffer.from([0]), Buffer.from(doc)])
         );
       }
     }

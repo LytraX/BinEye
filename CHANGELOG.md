@@ -51,6 +51,11 @@ own; their changes are listed under the release they lead to. Versions follow
   other socket to move it there. The twins show when you hover a node, when a wire you drag comes
   near, and wherever a wire uses one; otherwise a node looks as before. An older BinEye opens such a
   document with those wires on the side sockets and keeps them on save.
+- BitsMixer: Set at path, Delete at path and Merge change a tree. Set puts any value (a text, a
+  number with every digit, a bool, bytes as Base64, Hex or text, another tree, a list) at every
+  place a JSONPath finds, and with *Create missing* adds the member where an object lacks it. Delete
+  removes what the path finds, and Merge merges one tree into another, deeply. They take JSON,
+  YAML and TOML trees and give JSON ones, ready for Format JSON, YAML or TOML.
 
 ### Changed
 
@@ -168,6 +173,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: a JSONPath in Query or a pin finds a JSON5 member whose name has no quotes or single
+  quotes (`{a: 1}`); before, it found nothing.
 - On Windows, when another program has one of your BitsMixer documents open (a backup tool, an
   antivirus scan, an editor), BinEye says "This document is open in another BinEye window or
   another program", where it named only another BinEye window.

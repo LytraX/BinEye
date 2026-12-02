@@ -313,7 +313,13 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
         look(p.id, &p, nullptr);
         if (!t.ok) return t;
         auto it = got.find(p.id);
-        t.inputs.push_back(it != got.end() ? it->second.base : p.type);
+        // A single-value port that takes a list whole besides its own type (accepts: list) gets
+        // `list` when one is wired, so its op tells a list from a value of the item's type
+        bool wholeList =
+            it != got.end() && it->second.list && p.type != ValueType::List && p.takesList();
+        t.inputs.push_back(wholeList         ? ValueType::List
+                           : it != got.end() ? it->second.base
+                                             : p.type);
     }
     for (auto& p : s.params) {
         if (!p.wirable) continue;

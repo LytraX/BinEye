@@ -89,7 +89,8 @@ add_custom_target(bm_ops_generated DEPENDS "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GE
 set(BM_CORE_SOURCES
   engine/cache.cpp engine/chain.cpp engine/container.cpp engine/evaluator.cpp engine/executor.cpp
   engine/graph.cpp engine/group.cpp engine/item_order.cpp engine/list.cpp engine/params.cpp
-  engine/patch.cpp engine/record_values.cpp engine/run.cpp engine/value_pool.cpp)
+  engine/patch.cpp engine/record_values.cpp engine/run.cpp engine/tree_value.cpp
+  engine/value_pool.cpp)
 
 add_library(bm_engine_core STATIC ${BM_CORE_SOURCES})
 if(EMSCRIPTEN)
@@ -143,7 +144,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/fast_hash_tests.cpp tests/floats_tests.cpp tests/chain_tests.cpp tests/chain_vectors.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/text_tests.cpp tests/tree_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bineye_cpp_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -261,6 +262,14 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-convert PRIVATE bm_engine_core)
   if(NOT MSVC)
     target_link_options(bm-fuzz-convert PRIVATE -fsanitize=fuzzer)
+  endif()
+  # The trees (tests/fuzz_tree.cpp): the Tree op's rows, forged, with slots of every type; Set
+  # at path, Delete at path and Merge on a path and a document
+  add_executable(bm-fuzz-tree tests/fuzz_tree.cpp)
+  bineye_cpp_settings(bm-fuzz-tree)
+  target_link_libraries(bm-fuzz-tree PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-tree PRIVATE -fsanitize=fuzzer)
   endif()
   # Lists and the run per item (tests/fuzz_list.cpp): Split, Join, an op per item, Text
   # to number with Skip, the lifting rule checked against separate runs

@@ -27,6 +27,10 @@ struct Tally {
 // The core's own tests (core_tests.cpp)
 void runCoreTests(Tally& t, const std::string& spillRoot);
 void runFormatTests(Tally& t);
+// The trees' text slots, canonical template and edit runs (tree_tests.cpp)
+void runTreeTests(Tally& t, const std::string& spillRoot);
+// The tree ops timed on a JSON of `mib` MiB beside Format JSON (--bench-tree)
+void runTreeBench(const std::string& spillRoot, uint64_t mib);
 void runFormatCorpus(Tally& t, const std::string& manifest, bool timed);
 // The built-in chains' vectors (chain_vectors.cpp): each run of the plan test-engine.mjs writes,
 // an instance of its chain's graph form; its cases go to the report too

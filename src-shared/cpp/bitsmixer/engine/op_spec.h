@@ -126,6 +126,9 @@ struct ParamSpec {
     bool uintRange = false;
     uint64_t umax = 0;
     Constraint constraint;
+    // A text parameter that holds JSON ("canonical": "json"): validation keeps its canonical text
+    // (record/json_value.h), so white space and member order don't change the cache key
+    bool canonicalJson = false;
     bool wirable = false; // it has a port
     ValueType portType = ValueType::Bytes;
     Constraint portConstraint;

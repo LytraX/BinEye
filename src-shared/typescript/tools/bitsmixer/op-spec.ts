@@ -220,6 +220,12 @@ export const paramSchema = z.strictObject({
   alphabet: z
     .strictObject({ size: z.number().int().min(2).max(94), exclude: z.string().optional() })
     .optional(),
+  /**
+   * A text parameter that holds JSON: the engine reads it as its canonical text (no white space,
+   * each object's members by name), so two texts of one value are one cache key (the Tree node's
+   * template). Text that isn't JSON is kept as it is, for the op to refuse
+   */
+  canonical: z.enum(['json']).optional(),
   /** The parameter can be wired: when it is, the wire wins (bitsmixer-nodes.md 3.2) */
   port: z
     .strictObject({ type: z.enum(VALUE_TYPES), constraint: constraintSchema.optional() })
@@ -617,6 +623,7 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
       say(`param "${p.id}": a constraint is for bytes and numbers`);
     }
     if (p.alphabet && p.type !== 'text') say(`param "${p.id}": an alphabet is a text param`);
+    if (p.canonical && p.type !== 'text') say(`param "${p.id}": canonical JSON is a text param`);
     if (p.unit && p.type !== 'int') say(`param "${p.id}": a unit is an int param's`);
     if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {
       say(`param "${p.id}": a ${p.port.type} port can't carry a ${p.type}`);

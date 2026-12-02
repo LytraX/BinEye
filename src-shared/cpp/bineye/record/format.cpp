@@ -59,9 +59,16 @@ FormatRun::FormatRun(const Reader& r, FormatOptions options)
       json_(r.format() == kFormatJson && r.dialect() != kDialectJson5 &&
             !(r.trailer().flags & kTrailerComments)) {}
 
+FormatRun::FormatRun(const Reader& r, FormatOptions options, const Item& start, std::string path)
+    : FormatRun(r, std::move(options)) {
+    start_ = start;
+    fromRoot_ = false;
+    base_ = std::move(path);
+}
+
 // The path of the value being written, from the stack: for an error's words
 void FormatRun::refuse(const char* name, const Item& it) {
-    std::string path = "$";
+    std::string path = base_;
     for (const Frame& f : stack_) {
         if (f.k == 0) continue;
         if (f.it.kind == Kind::Object) {
@@ -136,7 +143,7 @@ void FormatRun::value(const Item& it) {
 bool FormatRun::step(uint64_t steps, ChunkSink& out) {
     if (!started_) {
         started_ = true;
-        value(r_.root());
+        value(fromRoot_ ? r_.root() : start_);
         if (stack_.empty()) {
             flush(out);
             return true;

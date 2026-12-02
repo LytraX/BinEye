@@ -34,6 +34,11 @@ struct Query;
 // Parses a query (RFC 9535 2.1's jsonpath-query); throws PathError
 std::shared_ptr<const Query> parse(std::string_view text);
 
+// A query whose last segment is a child segment of one name selector (`$.a.b`, `$..x['b']`): the
+// query without that segment, and the name. False for any other query (`$`, `$.a[0]`, `$..b`,
+// `$.a['b','c']`)
+bool splitLastName(const Query& q, std::shared_ptr<const Query>& parent, std::string& name);
+
 // The 1-based character position of a byte offset in the query (a PathError's words)
 size_t charPosition(std::string_view text, size_t byteOffset);
 

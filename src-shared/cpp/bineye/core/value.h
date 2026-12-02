@@ -13,8 +13,12 @@ namespace bineye {
 // An input value: its size, random access, and pinned runs of its bytes
 class Value {
 public:
+    // No value: an optional input that isn't wired, or whose source failed (absentWhenFailed)
     Value() = default;
-    explicit Value(Rope rope) : rope_(std::move(rope)) {}
+    explicit Value(Rope rope) : rope_(std::move(rope)), present_(true) {}
+    // Given, even when empty: an op that tells an empty value from none (the Tree node's missing
+    // rule) asks this
+    bool present() const { return present_; }
     uint64_t size() const { return rope_.size(); }
     // Copies [offset, offset + n) into dst; returns the bytes copied
     size_t read(uint64_t offset, size_t n, uint8_t* dst) const {
@@ -26,6 +30,7 @@ public:
 
 private:
     Rope rope_;
+    bool present_ = false;
 };
 
 } // namespace bineye

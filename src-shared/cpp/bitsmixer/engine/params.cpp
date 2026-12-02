@@ -1,5 +1,6 @@
 #include "params.h"
 
+#include "record/json_value.h"
 #include "text/encodings.h"
 
 #include <algorithm>
@@ -381,6 +382,14 @@ static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
     case ParamType::Range:
         if (r.kind != RawParam::Kind::String) throw typeError();
         v.s = r.s;
+        if (p.canonicalJson) {
+            // Its canonical text, for the key and the op alike; text that isn't JSON is kept as
+            // it is, and the op refuses it in its own words
+            try {
+                v.s = record::canonicalJson(record::parseJsonValue(r.s));
+            } catch (const record::JsonValueError&) {
+            }
+        }
         break;
     case ParamType::Encoding:
         // One of the table's (text/encodings.h): an id this build doesn't have (a newer

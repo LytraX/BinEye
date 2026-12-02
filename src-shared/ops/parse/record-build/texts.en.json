@@ -1,0 +1,42 @@
+{
+  "title": "Tree",
+  "description": "Builds a tree (a record) from rows laid out in the Tree node: objects, arrays, texts, numbers, true or false, null, and values wired in. The record is JSON's, over the tree's own JSON text, minified: everything that reads trees reads it. Strings are escaped by the engine; numbers keep every digit.",
+  "ports": {
+    "slot": {
+      "label": "Slot",
+      "tooltip": "A wired value for a row: its value, its name, or a slot in its text"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The tree the rows lay out"
+    }
+  },
+  "params": {
+    "template": {
+      "label": "Rows",
+      "tooltip": "The rows as the Tree node lays them out (JSON, written by the page)"
+    }
+  },
+  "errors": {
+    "treeTemplate": "The tree's rows can't be read ({{reason}}): lay the tree out again",
+    "treeVersion": "The tree was laid out by a newer BitsMixer (rows version {{version}}); this one reads version 1",
+    "treeRows": "The tree has more than {{limit}} rows",
+    "treeDepth": "Row {{row}}: the rows nest more than {{limit}} deep",
+    "treeSlots": "The tree has more than {{limit}} wired slots",
+    "treeNameTwice": "Row {{row}}: the name {{name}} is there twice in one object (rows {{rows}})",
+    "treeNameType": "Row {{row}}: a name is text; its wire gives {{type}}",
+    "treeSlotType": "Row {{row}}: the slot {{slot}} takes text, a number, a bool or bytes; its wire gives {{type}}",
+    "treeMissing": "Row {{row}}: its input gives no value (its source failed, or nothing is wired); choose null or leave out on the row to go on without it",
+    "treeNumber": "Row {{row}}: {{text}} isn't a JSON number",
+    "slotUnclosed": "Row {{row}}: the slot opened at character {{position}} isn't closed: a slot is a dollar sign, an opening brace, a name and a closing brace. For a dollar sign and an opening brace as they are, write two dollar signs",
+    "slotName": "Row {{row}}: the slot at character {{position}} needs a name of letters, digits and underscores, not starting with a digit",
+    "listLengths": "Rows {{a}} and {{b}}: one item per list item pairs lists of one length; these have {{aCount}} and {{bCount}} items",
+    "treeNotUtf8": "Row {{row}}: the bytes aren't valid UTF-8 text: write them as Base64 or Hex",
+    "treeNonFinite": "Row {{row}}: the number is an infinity or NaN, which JSON has no number for",
+    "nonFinite": "Row {{row}}: the wired tree's value at {{path}} is a number JSON can't hold ({{text}})",
+    "complexKey": "Row {{row}}: the wired tree's name at {{path}} is a mapping or a sequence (YAML), which a JSON name can't be",
+    "notRecord": "Row {{row}}: the wired value isn't a tree",
+    "tooDeep": "The tree would nest more than {{limit}} levels",
+    "tooManyValues": "The tree would hold more than {{limit}} values"
+  }
+}

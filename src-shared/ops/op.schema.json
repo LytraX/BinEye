@@ -622,6 +622,7 @@
                 "required": ["size"],
                 "additionalProperties": false
               },
+              "canonical": { "type": "string", "enum": ["json"] },
               "port": {
                 "type": "object",
                 "properties": {

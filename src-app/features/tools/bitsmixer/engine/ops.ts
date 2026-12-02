@@ -211,7 +211,9 @@ export function isParserSpec(spec: OpSpec): boolean {
   return (
     spec.outputs.some(p => p.type === 'record') &&
     spec.inputs.length > 0 &&
-    spec.inputs.every(p => p.type !== 'record')
+    // An input that takes a record, by its type or as one it accepts (the Tree node's slots), means
+    // the record isn't over the bytes it read: the Tree node's is over its own text
+    spec.inputs.every(p => p.type !== 'record' && !(p.accepts ?? []).includes('record'))
   );
 }
 

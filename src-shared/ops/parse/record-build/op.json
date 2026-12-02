@@ -1,0 +1,53 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.record.build",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "internal": true,
+  "aliases": [],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "slot",
+      "type": "bytes",
+      "accepts": ["text", "number", "bool", "record", "list"],
+      "variadic": {
+        "min": 0,
+        "max": 256
+      },
+      "optional": true,
+      "absentWhenFailed": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "template",
+      "type": "text",
+      "default": "{\"root\":{\"children\":[],\"kind\":\"object\"},\"treeVersion\":1}",
+      "control": "text",
+      "canonical": "json"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

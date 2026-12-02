@@ -22,6 +22,7 @@ set(BINEYE_SHARED_SOURCES
   media/media.cpp media/mkv.cpp media/mp3.cpp media/mp4.cpp media/ogg.cpp media/png.cpp
   media/riff.cpp media/tiff.cpp media/wav.cpp media/webp.cpp media/xmp.cpp
   record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp
+  record/edit.cpp record/json_value.cpp record/text_slots.cpp
   record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp
   record/html_tokenizer.cpp record/item_text.cpp record/json_index.cpp record/jsonpath.cpp
   record/match_record.cpp record/query.cpp record/tree_record.cpp record/record.cpp record/scalar_text.cpp
@@ -68,8 +69,10 @@ if(EMSCRIPTEN)
   # HTML and CSS selectors, for the same reason
   set_source_files_properties(record/css_select.cpp record/html_index.cpp record/html_text.cpp
     record/html_tokenizer.cpp TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
-  # The number reader and an element's string-value, for the same reason
-  set_source_files_properties(core/number.cpp record/item_text.cpp
+  # The number reader and an element's string-value, for the same reason; the Tree node's
+  # template and its text slots, read once a run
+  set_source_files_properties(core/number.cpp record/item_text.cpp record/json_value.cpp
+    record/text_slots.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
   # Parse media's readers and its record: they read kilobytes of a file's structure, so
   # their speed is the reads', not the code's (the audio and video readers too)

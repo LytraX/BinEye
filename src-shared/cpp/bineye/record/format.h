@@ -50,6 +50,9 @@ class FormatRun {
 public:
     // The reader's record must outlive the run
     FormatRun(const Reader& r, FormatOptions options);
+    // One item's value (a member's or an item's, without its name), its refusals' paths after
+    // `path` (the item's own normalized path, "$" for the root)
+    FormatRun(const Reader& r, FormatOptions options, const Item& start, std::string path);
 
     // About `steps` tokens; true once the text is written to `out` (flushed). Throws FormatError
     bool step(uint64_t steps, ChunkSink& out);
@@ -68,6 +71,9 @@ private:
 
     const Reader& r_;
     FormatOptions opt_;
+    Item start_;
+    bool fromRoot_ = true;
+    std::string base_ = "$";
     std::vector<Frame> stack_;
     bool started_ = false;
     bool json_ = true; // the record's own text is JSON's

@@ -1,0 +1,3660 @@
+{
+  "source": "made (task 180) by scripts/bitsmixer/tree-oracle.py: Set at path, Delete at path and Merge on JSON trees (names twice, tokens as written, every kind of match), each result formatted by Format JSON minified and compared byte for byte with the oracle's own edit of its raw-preserving tree; json.loads of each text checked against the same edit on json.loads's tree by the rule in tree-oracle.py's docstring",
+  "graph": {
+    "nodes": {
+      "d_smallt": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": 1, \"b\": {\"c\": [1, 2, 3], \"d\": \"x\"}, \"e\": [{\"f\": 1}, {\"f\": 2}]}",
+          "valueType": "text"
+        }
+      },
+      "d_small": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "d_dupst": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": 1, \"b\": 2, \"a\": 3, \"o\": {\"k\": 1, \"k\": {\"z\": 0}}}",
+          "valueType": "text"
+        }
+      },
+      "d_dups": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "d_rawt": {
+        "type": "input",
+        "value": {
+          "text": "{\"s\": \"\\u0041\\/\", \"n\": 1.50, \"big\": 123456789012345678901234567890, \"e\": 1E+2}",
+          "valueType": "text"
+        }
+      },
+      "d_raw": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "d_arrt": {
+        "type": "input",
+        "value": {
+          "text": "[0, 1, 2, 3, 4]",
+          "valueType": "text"
+        }
+      },
+      "d_arr": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "s0": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a",
+          "create": false
+        }
+      },
+      "s0v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080063",
+          "valueType": "number"
+        }
+      },
+      "s0f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s1": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b.d",
+          "create": false
+        }
+      },
+      "s1v": {
+        "type": "input",
+        "value": {
+          "text": "new \"value\"",
+          "valueType": "text"
+        }
+      },
+      "s1f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s2": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b.c[1]",
+          "create": false
+        }
+      },
+      "s2v": {
+        "type": "input",
+        "value": {
+          "hex": "00",
+          "valueType": "bool"
+        }
+      },
+      "s2f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s3": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b.c[-1]",
+          "create": false
+        }
+      },
+      "s3v": {
+        "type": "input",
+        "value": {
+          "hex": "00010800fb",
+          "valueType": "number"
+        }
+      },
+      "s3f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s4": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.e[*].f",
+          "create": false
+        }
+      },
+      "s4v": {
+        "type": "input",
+        "value": {
+          "text": "z",
+          "valueType": "text"
+        }
+      },
+      "s4f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s5": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$..f",
+          "create": false
+        }
+      },
+      "s5v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080000",
+          "valueType": "number"
+        }
+      },
+      "s5f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s6": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$",
+          "create": false
+        }
+      },
+      "s6vt": {
+        "type": "input",
+        "value": {
+          "text": "{\"new\": true}",
+          "valueType": "text"
+        }
+      },
+      "s6v": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "s6f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s7": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b",
+          "create": false
+        }
+      },
+      "s7vt": {
+        "type": "input",
+        "value": {
+          "text": "{\"x\": [1, {\"y\": null}], \"big\": 1e400}",
+          "valueType": "text"
+        }
+      },
+      "s7v": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "s7f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s8": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a",
+          "create": false
+        }
+      },
+      "s8v": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "010140000000000000000440"
+              }
+            ]
+          }
+        }
+      },
+      "s8f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s9": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a",
+          "create": false
+        }
+      },
+      "s9v": {
+        "type": "input",
+        "value": {
+          "hex": "000102"
+        }
+      },
+      "s9f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s10": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.nope",
+          "create": false
+        }
+      },
+      "s10v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080001",
+          "valueType": "number"
+        }
+      },
+      "s10f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s11": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b.new",
+          "create": true
+        }
+      },
+      "s11v": {
+        "type": "input",
+        "value": {
+          "text": "added",
+          "valueType": "text"
+        }
+      },
+      "s11f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s12": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b.d",
+          "create": true
+        }
+      },
+      "s12v": {
+        "type": "input",
+        "value": {
+          "text": "r",
+          "valueType": "text"
+        }
+      },
+      "s12f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s13": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.e[*].g",
+          "create": true
+        }
+      },
+      "s13v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080005",
+          "valueType": "number"
+        }
+      },
+      "s13f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s14": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a.x",
+          "create": true
+        }
+      },
+      "s14v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080005",
+          "valueType": "number"
+        }
+      },
+      "s14f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s15": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a",
+          "create": false
+        }
+      },
+      "s15v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080009",
+          "valueType": "number"
+        }
+      },
+      "s15f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s16": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.o.k.z",
+          "create": false
+        }
+      },
+      "s16v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080009",
+          "valueType": "number"
+        }
+      },
+      "s16f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s17": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.n",
+          "create": false
+        }
+      },
+      "s17v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080002",
+          "valueType": "number"
+        }
+      },
+      "s17f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "s18": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$[*]",
+          "create": false
+        }
+      },
+      "s18v": {
+        "type": "input",
+        "value": {
+          "text": "x",
+          "valueType": "text"
+        }
+      },
+      "s18f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x0": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a"
+        }
+      },
+      "x0f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x1": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b.c"
+        }
+      },
+      "x1f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x2": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b.c[0]"
+        }
+      },
+      "x2f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x3": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$[*]"
+        }
+      },
+      "x3f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x4": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$[-1]"
+        }
+      },
+      "x4f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x5": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$..f"
+        }
+      },
+      "x5f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x6": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.nope"
+        }
+      },
+      "x6f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x7": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a"
+        }
+      },
+      "x7f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x8": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.o.k"
+        }
+      },
+      "x8f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x9": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.e"
+        }
+      },
+      "x9f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "x10": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$"
+        }
+      },
+      "m0at": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":1,\"b\":{\"x\":1,\"y\":[1]},\"c\":\"keep\"}",
+          "valueType": "text"
+        }
+      },
+      "m0bt": {
+        "type": "input",
+        "value": {
+          "text": "{\"b\":{\"y\":[2],\"z\":3},\"d\":4}",
+          "valueType": "text"
+        }
+      },
+      "m0a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m0b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m0": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "replace",
+          "clash": "bWins"
+        }
+      },
+      "m0f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "m1at": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":[1,2],\"b\":{\"c\":[3]}}",
+          "valueType": "text"
+        }
+      },
+      "m1bt": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":[3],\"b\":{\"c\":[4,5]}}",
+          "valueType": "text"
+        }
+      },
+      "m1a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m1b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m1": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "concat",
+          "clash": "bWins"
+        }
+      },
+      "m1f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "m2at": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":{\"x\":1},\"b\":[1]}",
+          "valueType": "text"
+        }
+      },
+      "m2bt": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":5,\"b\":{\"k\":1}}",
+          "valueType": "text"
+        }
+      },
+      "m2a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m2b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m2": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "replace",
+          "clash": "bWins"
+        }
+      },
+      "m2f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "m3at": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":{\"x\":1}}",
+          "valueType": "text"
+        }
+      },
+      "m3bt": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":[1]}",
+          "valueType": "text"
+        }
+      },
+      "m3a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m3b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m3": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "replace",
+          "clash": "refuse"
+        }
+      },
+      "m4at": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":1,\"b\":\"s\"}",
+          "valueType": "text"
+        }
+      },
+      "m4bt": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":\"one\",\"b\":null}",
+          "valueType": "text"
+        }
+      },
+      "m4a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m4b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m4": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "replace",
+          "clash": "refuse"
+        }
+      },
+      "m4f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "m5at": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":1,\"b\":2,\"a\":{\"k\":1}}",
+          "valueType": "text"
+        }
+      },
+      "m5bt": {
+        "type": "input",
+        "value": {
+          "text": "{\"x\":0,\"a\":{\"m\":2},\"x\":9,\"a\":{\"n\":3}}",
+          "valueType": "text"
+        }
+      },
+      "m5a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m5b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m5": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "replace",
+          "clash": "bWins"
+        }
+      },
+      "m5f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "m6at": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":1}",
+          "valueType": "text"
+        }
+      },
+      "m6bt": {
+        "type": "input",
+        "value": {
+          "text": "[1,2]",
+          "valueType": "text"
+        }
+      },
+      "m6a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m6b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m6": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "replace",
+          "clash": "bWins"
+        }
+      },
+      "m6f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "m7at": {
+        "type": "input",
+        "value": {
+          "text": "[1,{\"a\":1}]",
+          "valueType": "text"
+        }
+      },
+      "m7bt": {
+        "type": "input",
+        "value": {
+          "text": "[2]",
+          "valueType": "text"
+        }
+      },
+      "m7a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m7b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m7": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "concat",
+          "clash": "bWins"
+        }
+      },
+      "m7f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "m8at": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\":1}",
+          "valueType": "text"
+        }
+      },
+      "m8bt": {
+        "type": "input",
+        "value": {
+          "text": "{}",
+          "valueType": "text"
+        }
+      },
+      "m8a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m8b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m8": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "replace",
+          "clash": "bWins"
+        }
+      },
+      "m8f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "m9at": {
+        "type": "input",
+        "value": {
+          "text": "{\"n\":1.50,\"s\":\"\\u0041\",\"o\":{\"k\":1E2}}",
+          "valueType": "text"
+        }
+      },
+      "m9bt": {
+        "type": "input",
+        "value": {
+          "text": "{\"o\":{\"j\":2}}",
+          "valueType": "text"
+        }
+      },
+      "m9a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m9b": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "m9": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {
+          "arrays": "replace",
+          "clash": "bWins"
+        }
+      },
+      "m9f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f0it": {
+        "type": "input",
+        "value": {
+          "text": "a: 1\nb: [x, 0x10]\n",
+          "valueType": "text"
+        }
+      },
+      "f0i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f0": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b[0]"
+        }
+      },
+      "f0v": {
+        "type": "input",
+        "value": {
+          "text": "z",
+          "valueType": "text"
+        }
+      },
+      "f0f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f1it": {
+        "type": "input",
+        "value": {
+          "text": "x = 1\n[t]\ny = \"s\"\n",
+          "valueType": "text"
+        }
+      },
+      "f1i": {
+        "type": "op",
+        "op": "parse.toml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f1": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.t.y"
+        }
+      },
+      "f1v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080005",
+          "valueType": "number"
+        }
+      },
+      "f1f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f2it": {
+        "type": "input",
+        "value": {
+          "text": "{a: 1, b: 0x10, // c\n}",
+          "valueType": "text"
+        }
+      },
+      "f2i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {
+          "dialect": "json5"
+        }
+      },
+      "f2": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a"
+        }
+      },
+      "f2f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f3it": {
+        "type": "input",
+        "value": {
+          "text": "k: .5\n",
+          "valueType": "text"
+        }
+      },
+      "f3i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f3": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.nope"
+        }
+      },
+      "f3f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f4it": {
+        "type": "input",
+        "value": {
+          "text": "{\"e\":[{\"f\":1},{\"f\":2}]}",
+          "valueType": "text"
+        }
+      },
+      "f4ip": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f4i": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 6,
+        "params": {
+          "expression": "$.e[*]"
+        }
+      },
+      "f4": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$[0].f"
+        }
+      },
+      "f4v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080009",
+          "valueType": "number"
+        }
+      },
+      "f4f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f5it": {
+        "type": "input",
+        "value": {
+          "text": "{\"k\":0}",
+          "valueType": "text"
+        }
+      },
+      "f5i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f5": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.k",
+          "bytes": "hex"
+        }
+      },
+      "f5v": {
+        "type": "input",
+        "value": {
+          "hex": "0aff"
+        }
+      },
+      "f5f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f6it": {
+        "type": "input",
+        "value": {
+          "text": "{\"k\":0}",
+          "valueType": "text"
+        }
+      },
+      "f6i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f6": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.k",
+          "bytes": "text"
+        }
+      },
+      "f6v": {
+        "type": "input",
+        "value": {
+          "hex": "e282ac"
+        }
+      },
+      "f6f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f7it": {
+        "type": "input",
+        "value": {
+          "text": "{\"k\":0}",
+          "valueType": "text"
+        }
+      },
+      "f7i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f7": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.k",
+          "bytes": "text"
+        }
+      },
+      "f7v": {
+        "type": "input",
+        "value": {
+          "hex": "80"
+        }
+      },
+      "f8it": {
+        "type": "input",
+        "value": {
+          "text": "{\"k\":0}",
+          "valueType": "text"
+        }
+      },
+      "f8i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f8": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.k"
+        }
+      },
+      "f8vt": {
+        "type": "input",
+        "value": {
+          "text": "- a\n- {b: ~}\n",
+          "valueType": "text"
+        }
+      },
+      "f8v": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f8f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f9it": {
+        "type": "input",
+        "value": {
+          "text": "[0,0]",
+          "valueType": "text"
+        }
+      },
+      "f9i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f9": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$[0]"
+        }
+      },
+      "f9v": {
+        "type": "input",
+        "value": {
+          "hex": "01014000000000000000e0bf",
+          "valueType": "number"
+        }
+      },
+      "f9f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f10it": {
+        "type": "input",
+        "value": {
+          "text": "{\"o\":{}}",
+          "valueType": "text"
+        }
+      },
+      "f10i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f10": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.o['new key']",
+          "create": true
+        }
+      },
+      "f10v": {
+        "type": "input",
+        "value": {
+          "text": "v",
+          "valueType": "text"
+        }
+      },
+      "f10f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f11it": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": [1, 2]}",
+          "valueType": "text"
+        }
+      },
+      "f11i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f11": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": ""
+        }
+      },
+      "f11v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080001",
+          "valueType": "number"
+        }
+      },
+      "f11f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f12it": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": 1}",
+          "valueType": "text"
+        }
+      },
+      "f12i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f12": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": ""
+        }
+      },
+      "f12f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "f13it": {
+        "type": "input",
+        "value": {
+          "text": "<a/>",
+          "valueType": "text"
+        }
+      },
+      "f13i": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f13": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a"
+        }
+      },
+      "f13v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080001",
+          "valueType": "number"
+        }
+      },
+      "f14it": {
+        "type": "input",
+        "value": {
+          "text": "<a/>",
+          "valueType": "text"
+        }
+      },
+      "f14i": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f14": {
+        "type": "op",
+        "op": "parse.record.delete",
+        "opVersion": 1,
+        "params": {
+          "path": "$.a"
+        }
+      },
+      "f15it": {
+        "type": "input",
+        "value": {
+          "text": "{}",
+          "valueType": "text"
+        }
+      },
+      "f15i": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f15": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "a.b"
+        }
+      },
+      "f15v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080001",
+          "valueType": "number"
+        }
+      },
+      "f16it": {
+        "type": "input",
+        "value": {
+          "text": "a: .inf\nb: 1\n",
+          "valueType": "text"
+        }
+      },
+      "f16i": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "f16": {
+        "type": "op",
+        "op": "parse.record.set",
+        "opVersion": 1,
+        "params": {
+          "path": "$.b"
+        }
+      },
+      "f16v": {
+        "type": "input",
+        "value": {
+          "hex": "0000080002",
+          "valueType": "number"
+        }
+      },
+      "g0": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {}
+      },
+      "g0at": {
+        "type": "input",
+        "value": {
+          "text": "[a]\nx = 1\n",
+          "valueType": "text"
+        }
+      },
+      "g0a": {
+        "type": "op",
+        "op": "parse.toml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "g0bt": {
+        "type": "input",
+        "value": {
+          "text": "a: {y: 2}\nl: [true]\n",
+          "valueType": "text"
+        }
+      },
+      "g0b": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "g0f": {
+        "type": "op",
+        "op": "parse.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "g1": {
+        "type": "op",
+        "op": "parse.record.merge",
+        "opVersion": 1,
+        "params": {}
+      },
+      "g1at": {
+        "type": "input",
+        "value": {
+          "text": "{}",
+          "valueType": "text"
+        }
+      },
+      "g1a": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "g1bt": {
+        "type": "input",
+        "value": {
+          "text": "<b/>",
+          "valueType": "text"
+        }
+      },
+      "g1b": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2,
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "d_smallt.out",
+        "to": "d_small.in"
+      },
+      {
+        "from": "d_dupst.out",
+        "to": "d_dups.in"
+      },
+      {
+        "from": "d_rawt.out",
+        "to": "d_raw.in"
+      },
+      {
+        "from": "d_arrt.out",
+        "to": "d_arr.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s0.in"
+      },
+      {
+        "from": "s0v.out",
+        "to": "s0.value"
+      },
+      {
+        "from": "s0.out",
+        "to": "s0f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s1.in"
+      },
+      {
+        "from": "s1v.out",
+        "to": "s1.value"
+      },
+      {
+        "from": "s1.out",
+        "to": "s1f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s2.in"
+      },
+      {
+        "from": "s2v.out",
+        "to": "s2.value"
+      },
+      {
+        "from": "s2.out",
+        "to": "s2f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s3.in"
+      },
+      {
+        "from": "s3v.out",
+        "to": "s3.value"
+      },
+      {
+        "from": "s3.out",
+        "to": "s3f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s4.in"
+      },
+      {
+        "from": "s4v.out",
+        "to": "s4.value"
+      },
+      {
+        "from": "s4.out",
+        "to": "s4f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s5.in"
+      },
+      {
+        "from": "s5v.out",
+        "to": "s5.value"
+      },
+      {
+        "from": "s5.out",
+        "to": "s5f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s6.in"
+      },
+      {
+        "from": "s6vt.out",
+        "to": "s6v.in"
+      },
+      {
+        "from": "s6v.out",
+        "to": "s6.value"
+      },
+      {
+        "from": "s6.out",
+        "to": "s6f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s7.in"
+      },
+      {
+        "from": "s7vt.out",
+        "to": "s7v.in"
+      },
+      {
+        "from": "s7v.out",
+        "to": "s7.value"
+      },
+      {
+        "from": "s7.out",
+        "to": "s7f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s8.in"
+      },
+      {
+        "from": "s8v.out",
+        "to": "s8.value"
+      },
+      {
+        "from": "s8.out",
+        "to": "s8f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s9.in"
+      },
+      {
+        "from": "s9v.out",
+        "to": "s9.value"
+      },
+      {
+        "from": "s9.out",
+        "to": "s9f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s10.in"
+      },
+      {
+        "from": "s10v.out",
+        "to": "s10.value"
+      },
+      {
+        "from": "s10.out",
+        "to": "s10f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s11.in"
+      },
+      {
+        "from": "s11v.out",
+        "to": "s11.value"
+      },
+      {
+        "from": "s11.out",
+        "to": "s11f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s12.in"
+      },
+      {
+        "from": "s12v.out",
+        "to": "s12.value"
+      },
+      {
+        "from": "s12.out",
+        "to": "s12f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s13.in"
+      },
+      {
+        "from": "s13v.out",
+        "to": "s13.value"
+      },
+      {
+        "from": "s13.out",
+        "to": "s13f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "s14.in"
+      },
+      {
+        "from": "s14v.out",
+        "to": "s14.value"
+      },
+      {
+        "from": "s14.out",
+        "to": "s14f.in"
+      },
+      {
+        "from": "d_dups.out",
+        "to": "s15.in"
+      },
+      {
+        "from": "s15v.out",
+        "to": "s15.value"
+      },
+      {
+        "from": "s15.out",
+        "to": "s15f.in"
+      },
+      {
+        "from": "d_dups.out",
+        "to": "s16.in"
+      },
+      {
+        "from": "s16v.out",
+        "to": "s16.value"
+      },
+      {
+        "from": "s16.out",
+        "to": "s16f.in"
+      },
+      {
+        "from": "d_raw.out",
+        "to": "s17.in"
+      },
+      {
+        "from": "s17v.out",
+        "to": "s17.value"
+      },
+      {
+        "from": "s17.out",
+        "to": "s17f.in"
+      },
+      {
+        "from": "d_arr.out",
+        "to": "s18.in"
+      },
+      {
+        "from": "s18v.out",
+        "to": "s18.value"
+      },
+      {
+        "from": "s18.out",
+        "to": "s18f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "x0.in"
+      },
+      {
+        "from": "x0.out",
+        "to": "x0f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "x1.in"
+      },
+      {
+        "from": "x1.out",
+        "to": "x1f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "x2.in"
+      },
+      {
+        "from": "x2.out",
+        "to": "x2f.in"
+      },
+      {
+        "from": "d_arr.out",
+        "to": "x3.in"
+      },
+      {
+        "from": "x3.out",
+        "to": "x3f.in"
+      },
+      {
+        "from": "d_arr.out",
+        "to": "x4.in"
+      },
+      {
+        "from": "x4.out",
+        "to": "x4f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "x5.in"
+      },
+      {
+        "from": "x5.out",
+        "to": "x5f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "x6.in"
+      },
+      {
+        "from": "x6.out",
+        "to": "x6f.in"
+      },
+      {
+        "from": "d_dups.out",
+        "to": "x7.in"
+      },
+      {
+        "from": "x7.out",
+        "to": "x7f.in"
+      },
+      {
+        "from": "d_dups.out",
+        "to": "x8.in"
+      },
+      {
+        "from": "x8.out",
+        "to": "x8f.in"
+      },
+      {
+        "from": "d_raw.out",
+        "to": "x9.in"
+      },
+      {
+        "from": "x9.out",
+        "to": "x9f.in"
+      },
+      {
+        "from": "d_small.out",
+        "to": "x10.in"
+      },
+      {
+        "from": "m0at.out",
+        "to": "m0a.in"
+      },
+      {
+        "from": "m0bt.out",
+        "to": "m0b.in"
+      },
+      {
+        "from": "m0a.out",
+        "to": "m0.a"
+      },
+      {
+        "from": "m0b.out",
+        "to": "m0.b"
+      },
+      {
+        "from": "m0.out",
+        "to": "m0f.in"
+      },
+      {
+        "from": "m1at.out",
+        "to": "m1a.in"
+      },
+      {
+        "from": "m1bt.out",
+        "to": "m1b.in"
+      },
+      {
+        "from": "m1a.out",
+        "to": "m1.a"
+      },
+      {
+        "from": "m1b.out",
+        "to": "m1.b"
+      },
+      {
+        "from": "m1.out",
+        "to": "m1f.in"
+      },
+      {
+        "from": "m2at.out",
+        "to": "m2a.in"
+      },
+      {
+        "from": "m2bt.out",
+        "to": "m2b.in"
+      },
+      {
+        "from": "m2a.out",
+        "to": "m2.a"
+      },
+      {
+        "from": "m2b.out",
+        "to": "m2.b"
+      },
+      {
+        "from": "m2.out",
+        "to": "m2f.in"
+      },
+      {
+        "from": "m3at.out",
+        "to": "m3a.in"
+      },
+      {
+        "from": "m3bt.out",
+        "to": "m3b.in"
+      },
+      {
+        "from": "m3a.out",
+        "to": "m3.a"
+      },
+      {
+        "from": "m3b.out",
+        "to": "m3.b"
+      },
+      {
+        "from": "m4at.out",
+        "to": "m4a.in"
+      },
+      {
+        "from": "m4bt.out",
+        "to": "m4b.in"
+      },
+      {
+        "from": "m4a.out",
+        "to": "m4.a"
+      },
+      {
+        "from": "m4b.out",
+        "to": "m4.b"
+      },
+      {
+        "from": "m4.out",
+        "to": "m4f.in"
+      },
+      {
+        "from": "m5at.out",
+        "to": "m5a.in"
+      },
+      {
+        "from": "m5bt.out",
+        "to": "m5b.in"
+      },
+      {
+        "from": "m5a.out",
+        "to": "m5.a"
+      },
+      {
+        "from": "m5b.out",
+        "to": "m5.b"
+      },
+      {
+        "from": "m5.out",
+        "to": "m5f.in"
+      },
+      {
+        "from": "m6at.out",
+        "to": "m6a.in"
+      },
+      {
+        "from": "m6bt.out",
+        "to": "m6b.in"
+      },
+      {
+        "from": "m6a.out",
+        "to": "m6.a"
+      },
+      {
+        "from": "m6b.out",
+        "to": "m6.b"
+      },
+      {
+        "from": "m6.out",
+        "to": "m6f.in"
+      },
+      {
+        "from": "m7at.out",
+        "to": "m7a.in"
+      },
+      {
+        "from": "m7bt.out",
+        "to": "m7b.in"
+      },
+      {
+        "from": "m7a.out",
+        "to": "m7.a"
+      },
+      {
+        "from": "m7b.out",
+        "to": "m7.b"
+      },
+      {
+        "from": "m7.out",
+        "to": "m7f.in"
+      },
+      {
+        "from": "m8at.out",
+        "to": "m8a.in"
+      },
+      {
+        "from": "m8bt.out",
+        "to": "m8b.in"
+      },
+      {
+        "from": "m8a.out",
+        "to": "m8.a"
+      },
+      {
+        "from": "m8b.out",
+        "to": "m8.b"
+      },
+      {
+        "from": "m8.out",
+        "to": "m8f.in"
+      },
+      {
+        "from": "m9at.out",
+        "to": "m9a.in"
+      },
+      {
+        "from": "m9bt.out",
+        "to": "m9b.in"
+      },
+      {
+        "from": "m9a.out",
+        "to": "m9.a"
+      },
+      {
+        "from": "m9b.out",
+        "to": "m9.b"
+      },
+      {
+        "from": "m9.out",
+        "to": "m9f.in"
+      },
+      {
+        "from": "f0it.out",
+        "to": "f0i.in"
+      },
+      {
+        "from": "f0i.out",
+        "to": "f0.in"
+      },
+      {
+        "from": "f0v.out",
+        "to": "f0.value"
+      },
+      {
+        "from": "f0.out",
+        "to": "f0f.in"
+      },
+      {
+        "from": "f1it.out",
+        "to": "f1i.in"
+      },
+      {
+        "from": "f1i.out",
+        "to": "f1.in"
+      },
+      {
+        "from": "f1v.out",
+        "to": "f1.value"
+      },
+      {
+        "from": "f1.out",
+        "to": "f1f.in"
+      },
+      {
+        "from": "f2it.out",
+        "to": "f2i.in"
+      },
+      {
+        "from": "f2i.out",
+        "to": "f2.in"
+      },
+      {
+        "from": "f2.out",
+        "to": "f2f.in"
+      },
+      {
+        "from": "f3it.out",
+        "to": "f3i.in"
+      },
+      {
+        "from": "f3i.out",
+        "to": "f3.in"
+      },
+      {
+        "from": "f3.out",
+        "to": "f3f.in"
+      },
+      {
+        "from": "f4it.out",
+        "to": "f4ip.in"
+      },
+      {
+        "from": "f4ip.out",
+        "to": "f4i.in"
+      },
+      {
+        "from": "f4i.out",
+        "to": "f4.in"
+      },
+      {
+        "from": "f4v.out",
+        "to": "f4.value"
+      },
+      {
+        "from": "f4.out",
+        "to": "f4f.in"
+      },
+      {
+        "from": "f5it.out",
+        "to": "f5i.in"
+      },
+      {
+        "from": "f5i.out",
+        "to": "f5.in"
+      },
+      {
+        "from": "f5v.out",
+        "to": "f5.value"
+      },
+      {
+        "from": "f5.out",
+        "to": "f5f.in"
+      },
+      {
+        "from": "f6it.out",
+        "to": "f6i.in"
+      },
+      {
+        "from": "f6i.out",
+        "to": "f6.in"
+      },
+      {
+        "from": "f6v.out",
+        "to": "f6.value"
+      },
+      {
+        "from": "f6.out",
+        "to": "f6f.in"
+      },
+      {
+        "from": "f7it.out",
+        "to": "f7i.in"
+      },
+      {
+        "from": "f7i.out",
+        "to": "f7.in"
+      },
+      {
+        "from": "f7v.out",
+        "to": "f7.value"
+      },
+      {
+        "from": "f8it.out",
+        "to": "f8i.in"
+      },
+      {
+        "from": "f8i.out",
+        "to": "f8.in"
+      },
+      {
+        "from": "f8vt.out",
+        "to": "f8v.in"
+      },
+      {
+        "from": "f8v.out",
+        "to": "f8.value"
+      },
+      {
+        "from": "f8.out",
+        "to": "f8f.in"
+      },
+      {
+        "from": "f9it.out",
+        "to": "f9i.in"
+      },
+      {
+        "from": "f9i.out",
+        "to": "f9.in"
+      },
+      {
+        "from": "f9v.out",
+        "to": "f9.value"
+      },
+      {
+        "from": "f9.out",
+        "to": "f9f.in"
+      },
+      {
+        "from": "f10it.out",
+        "to": "f10i.in"
+      },
+      {
+        "from": "f10i.out",
+        "to": "f10.in"
+      },
+      {
+        "from": "f10v.out",
+        "to": "f10.value"
+      },
+      {
+        "from": "f10.out",
+        "to": "f10f.in"
+      },
+      {
+        "from": "f11it.out",
+        "to": "f11i.in"
+      },
+      {
+        "from": "f11i.out",
+        "to": "f11.in"
+      },
+      {
+        "from": "f11v.out",
+        "to": "f11.value"
+      },
+      {
+        "from": "f11.out",
+        "to": "f11f.in"
+      },
+      {
+        "from": "f12it.out",
+        "to": "f12i.in"
+      },
+      {
+        "from": "f12i.out",
+        "to": "f12.in"
+      },
+      {
+        "from": "f12.out",
+        "to": "f12f.in"
+      },
+      {
+        "from": "f13it.out",
+        "to": "f13i.in"
+      },
+      {
+        "from": "f13i.out",
+        "to": "f13.in"
+      },
+      {
+        "from": "f13v.out",
+        "to": "f13.value"
+      },
+      {
+        "from": "f14it.out",
+        "to": "f14i.in"
+      },
+      {
+        "from": "f14i.out",
+        "to": "f14.in"
+      },
+      {
+        "from": "f15it.out",
+        "to": "f15i.in"
+      },
+      {
+        "from": "f15i.out",
+        "to": "f15.in"
+      },
+      {
+        "from": "f15v.out",
+        "to": "f15.value"
+      },
+      {
+        "from": "f16it.out",
+        "to": "f16i.in"
+      },
+      {
+        "from": "f16i.out",
+        "to": "f16.in"
+      },
+      {
+        "from": "f16v.out",
+        "to": "f16.value"
+      },
+      {
+        "from": "g0at.out",
+        "to": "g0a.in"
+      },
+      {
+        "from": "g0a.out",
+        "to": "g0.a"
+      },
+      {
+        "from": "g0bt.out",
+        "to": "g0b.in"
+      },
+      {
+        "from": "g0b.out",
+        "to": "g0.b"
+      },
+      {
+        "from": "g0.out",
+        "to": "g0f.in"
+      },
+      {
+        "from": "g1at.out",
+        "to": "g1a.in"
+      },
+      {
+        "from": "g1a.out",
+        "to": "g1.a"
+      },
+      {
+        "from": "g1bt.out",
+        "to": "g1b.in"
+      },
+      {
+        "from": "g1b.out",
+        "to": "g1.b"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "set a member",
+      "request": {
+        "node": "s0f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":99,\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "set a member: the count",
+      "request": {
+        "node": "s0",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set nested",
+      "request": {
+        "node": "s1f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"new \\\"value\\\"\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "set nested: the count",
+      "request": {
+        "node": "s1",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set an array item",
+      "request": {
+        "node": "s2f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,false,3],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "set an array item: the count",
+      "request": {
+        "node": "s2",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set from the end",
+      "request": {
+        "node": "s3f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,-5],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "set from the end: the count",
+      "request": {
+        "node": "s3",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set every match of a wildcard",
+      "request": {
+        "node": "s4f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":\"z\"},{\"f\":\"z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "set every match of a wildcard: the count",
+      "request": {
+        "node": "s4",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "set every match of a descendant",
+      "request": {
+        "node": "s5f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":0},{\"f\":0}]}"
+        }
+      }
+    },
+    {
+      "name": "set every match of a descendant: the count",
+      "request": {
+        "node": "s5",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "set the root",
+      "request": {
+        "node": "s6f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"new\":true}"
+        }
+      }
+    },
+    {
+      "name": "set the root: the count",
+      "request": {
+        "node": "s6",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set a record value",
+      "request": {
+        "node": "s7f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"x\":[1,{\"y\":null}],\"big\":1e400},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "set a record value: the count",
+      "request": {
+        "node": "s7",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set a list value",
+      "request": {
+        "node": "s8f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":[1,2.5],\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "set a list value: the count",
+      "request": {
+        "node": "s8",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set bytes as Base64",
+      "request": {
+        "node": "s9f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":\"AAEC\",\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "set bytes as Base64: the count",
+      "request": {
+        "node": "s9",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set no match: unchanged",
+      "request": {
+        "node": "s10f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "set no match: unchanged: the count",
+      "request": {
+        "node": "s10",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "create missing: added at the end",
+      "request": {
+        "node": "s11f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"x\",\"new\":\"added\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "create missing: added at the end: the count",
+      "request": {
+        "node": "s11",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "create missing: an existing name is replaced, not added",
+      "request": {
+        "node": "s12f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"r\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "create missing: an existing name is replaced, not added: the count",
+      "request": {
+        "node": "s12",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "create missing: every parent the path finds",
+      "request": {
+        "node": "s13f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":1,\"g\":5},{\"f\":2,\"g\":5}]}"
+        }
+      }
+    },
+    {
+      "name": "create missing: every parent the path finds: the count",
+      "request": {
+        "node": "s13",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "create missing: a parent that isn't an object is skipped",
+      "request": {
+        "node": "s14f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "create missing: a parent that isn't an object is skipped: the count",
+      "request": {
+        "node": "s14",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "set a name twice: the last",
+      "request": {
+        "node": "s15f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":2,\"a\":9,\"o\":{\"k\":1,\"k\":{\"z\":0}}}"
+        }
+      }
+    },
+    {
+      "name": "set a name twice: the last: the count",
+      "request": {
+        "node": "s15",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set inside a name twice: the last",
+      "request": {
+        "node": "s16f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":2,\"a\":3,\"o\":{\"k\":1,\"k\":{\"z\":9}}}"
+        }
+      }
+    },
+    {
+      "name": "set inside a name twice: the last: the count",
+      "request": {
+        "node": "s16",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set keeps the other tokens as written",
+      "request": {
+        "node": "s17f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"s\":\"\\u0041\\/\",\"n\":2,\"big\":123456789012345678901234567890,\"e\":1E+2}"
+        }
+      }
+    },
+    {
+      "name": "set keeps the other tokens as written: the count",
+      "request": {
+        "node": "s17",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "set an array's items",
+      "request": {
+        "node": "s18f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[\"x\",\"x\",\"x\",\"x\",\"x\"]"
+        }
+      }
+    },
+    {
+      "name": "set an array's items: the count",
+      "request": {
+        "node": "s18",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "delete a member",
+      "request": {
+        "node": "x0f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "delete a member: the count",
+      "request": {
+        "node": "x0",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "delete nested",
+      "request": {
+        "node": "x1f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "delete nested: the count",
+      "request": {
+        "node": "x1",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "delete an array item",
+      "request": {
+        "node": "x2f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[2,3],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "delete an array item: the count",
+      "request": {
+        "node": "x2",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "delete several array items",
+      "request": {
+        "node": "x3f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[]"
+        }
+      }
+    },
+    {
+      "name": "delete several array items: the count",
+      "request": {
+        "node": "x3",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "delete from the end",
+      "request": {
+        "node": "x4f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[0,1,2,3]"
+        }
+      }
+    },
+    {
+      "name": "delete from the end: the count",
+      "request": {
+        "node": "x4",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "delete every match of a descendant",
+      "request": {
+        "node": "x5f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{},{}]}"
+        }
+      }
+    },
+    {
+      "name": "delete every match of a descendant: the count",
+      "request": {
+        "node": "x5",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "delete no match: unchanged",
+      "request": {
+        "node": "x6f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"c\":[1,2,3],\"d\":\"x\"},\"e\":[{\"f\":1},{\"f\":2}]}"
+        }
+      }
+    },
+    {
+      "name": "delete no match: unchanged: the count",
+      "request": {
+        "node": "x6",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "delete a name twice: every member of the name",
+      "request": {
+        "node": "x7f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"b\":2,\"o\":{\"k\":1,\"k\":{\"z\":0}}}"
+        }
+      }
+    },
+    {
+      "name": "delete a name twice: every member of the name: the count",
+      "request": {
+        "node": "x7",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "delete inside: a shadowed member stays hidden",
+      "request": {
+        "node": "x8f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":2,\"a\":3,\"o\":{}}"
+        }
+      }
+    },
+    {
+      "name": "delete inside: a shadowed member stays hidden: the count",
+      "request": {
+        "node": "x8",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "delete keeps the other tokens as written",
+      "request": {
+        "node": "x9f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"s\":\"\\u0041\\/\",\"n\":1.50,\"big\":123456789012345678901234567890}"
+        }
+      }
+    },
+    {
+      "name": "delete keeps the other tokens as written: the count",
+      "request": {
+        "node": "x9",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "delete the root is refused",
+      "request": {
+        "node": "x10"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.delete.errors.deleteRoot",
+        "errorNode": "x10"
+      }
+    },
+    {
+      "name": "merge objects deeply",
+      "request": {
+        "node": "m0f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":{\"x\":1,\"y\":[2],\"z\":3},\"c\":\"keep\",\"d\":4}"
+        }
+      }
+    },
+    {
+      "name": "merge arrays concatenated",
+      "request": {
+        "node": "m1f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":[1,2,3],\"b\":{\"c\":[3,4,5]}}"
+        }
+      }
+    },
+    {
+      "name": "merge a type clash: B wins",
+      "request": {
+        "node": "m2f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":5,\"b\":{\"k\":1}}"
+        }
+      }
+    },
+    {
+      "name": "merge a type clash refused",
+      "request": {
+        "node": "m3"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.merge.errors.mergeClash",
+        "errorNode": "m3",
+        "errorValues": {
+          "path": "$['a']",
+          "a": "object",
+          "b": "array"
+        }
+      }
+    },
+    {
+      "name": "merge scalars of other kinds: B's",
+      "request": {
+        "node": "m4f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":\"one\",\"b\":null}"
+        }
+      }
+    },
+    {
+      "name": "merge with names twice",
+      "request": {
+        "node": "m5f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":2,\"a\":{\"k\":1,\"n\":3},\"x\":9}"
+        }
+      }
+    },
+    {
+      "name": "merge roots of other kinds: B wins",
+      "request": {
+        "node": "m6f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[1,2]"
+        }
+      }
+    },
+    {
+      "name": "merge arrays at the root, concatenated",
+      "request": {
+        "node": "m7f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[1,{\"a\":1},2]"
+        }
+      }
+    },
+    {
+      "name": "merge an empty B",
+      "request": {
+        "node": "m8f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1}"
+        }
+      }
+    },
+    {
+      "name": "merge keeps A's tokens as written",
+      "request": {
+        "node": "m9f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"n\":1.50,\"s\":\"\\u0041\",\"o\":{\"k\":1E2,\"j\":2}}"
+        }
+      }
+    },
+    {
+      "name": "set on YAML",
+      "request": {
+        "node": "f0f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1,\"b\":[\"z\",16]}"
+        }
+      }
+    },
+    {
+      "name": "set on TOML",
+      "request": {
+        "node": "f1f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"x\":1,\"t\":{\"y\":5}}"
+        }
+      }
+    },
+    {
+      "name": "delete on JSON5",
+      "request": {
+        "node": "f2f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"b\":16}"
+        }
+      }
+    },
+    {
+      "name": "delete on YAML: no match, written as JSON",
+      "request": {
+        "node": "f3f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"k\":0.5}"
+        }
+      }
+    },
+    {
+      "name": "set on a Query's matches",
+      "request": {
+        "node": "f4f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"f\":9},{\"f\":2}]"
+        }
+      }
+    },
+    {
+      "name": "set bytes as Hex",
+      "request": {
+        "node": "f5f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"k\":\"0aff\"}"
+        }
+      }
+    },
+    {
+      "name": "set bytes as Text",
+      "request": {
+        "node": "f6f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"k\":\"€\"}"
+        }
+      }
+    },
+    {
+      "name": "set bytes as Text refused when not UTF-8",
+      "request": {
+        "node": "f7"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.set.errors.treeNotUtf8",
+        "errorNode": "f7"
+      }
+    },
+    {
+      "name": "set a YAML tree as the value",
+      "request": {
+        "node": "f8f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"k\":[\"a\",{\"b\":null}]}"
+        }
+      }
+    },
+    {
+      "name": "set a float and a bool",
+      "request": {
+        "node": "f9f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[-0.5,0]"
+        }
+      }
+    },
+    {
+      "name": "set with create missing, a bracketed name",
+      "request": {
+        "node": "f10f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"o\":{\"new key\":\"v\"}}"
+        }
+      }
+    },
+    {
+      "name": "an empty path: the tree passes through",
+      "request": {
+        "node": "f11f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":[1,2]}"
+        }
+      }
+    },
+    {
+      "name": "an empty path: Delete passes through",
+      "request": {
+        "node": "f12f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":1}"
+        }
+      }
+    },
+    {
+      "name": "set on XML is refused",
+      "request": {
+        "node": "f13"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.set.errors.treeXmlRecord",
+        "errorNode": "f13"
+      }
+    },
+    {
+      "name": "delete on XML is refused",
+      "request": {
+        "node": "f14"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.delete.errors.treeXmlRecord",
+        "errorNode": "f14"
+      }
+    },
+    {
+      "name": "a path that isn't JSONPath is refused",
+      "request": {
+        "node": "f15"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.set.errors.pathRoot",
+        "errorNode": "f15"
+      }
+    },
+    {
+      "name": "set on YAML with a number JSON can't hold is refused",
+      "request": {
+        "node": "f16"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.set.errors.nonFinite",
+        "errorNode": "f16",
+        "errorValues": {
+          "path": "$['a']",
+          "text": ".inf"
+        }
+      }
+    },
+    {
+      "name": "merge YAML into TOML",
+      "request": {
+        "node": "g0f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"a\":{\"x\":1,\"y\":2},\"l\":[true]}"
+        }
+      }
+    },
+    {
+      "name": "merge XML is refused",
+      "request": {
+        "node": "g1"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.record.merge.errors.treeXmlRecord",
+        "errorNode": "g1"
+      }
+    }
+  ]
+}

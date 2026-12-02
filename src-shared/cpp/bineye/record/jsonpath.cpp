@@ -951,10 +951,11 @@ private:
         }
     }
 
-    // A member's name equals `name` (its raw bytes when it has no escape). A YAML name that is a
-    // mapping or a sequence is never named
+    // A member's name equals `name` (its raw bytes when it has no escape and is in double
+    // quotes). A YAML name that is a mapping or a sequence is never named. A JSON5 name may be
+    // written without quotes or in single quotes: read by its style
     bool keyIs(const record::Item& c, const std::string& name) {
-        if (r_.format() != record::kFormatJson) {
+        if (r_.format() != record::kFormatJson || r_.dialect() == record::kDialectJson5) {
             if (c.complexKey()) return false;
             return r_.key(c) == name;
         }
@@ -1369,6 +1370,18 @@ private:
 std::shared_ptr<const Query> parse(std::string_view text) {
     Parser p(text);
     return p.query();
+}
+
+bool splitLastName(const Query& q, std::shared_ptr<const Query>& parent, std::string& name) {
+    if (q.segments.empty()) return false;
+    const Segment& last = q.segments.back();
+    if (last.descendant || last.selectors.size() != 1 || last.selectors[0].kind != SelKind::Name)
+        return false;
+    auto p = std::make_shared<Query>(q);
+    p->segments.pop_back();
+    name = last.selectors[0].name;
+    parent = std::move(p);
+    return true;
 }
 
 size_t charPosition(std::string_view text, size_t byteOffset) {

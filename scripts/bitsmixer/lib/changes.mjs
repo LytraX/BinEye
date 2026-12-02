@@ -97,6 +97,8 @@ export const HTML_TARGET = 'html';
 export const CSS_TARGET = 'css';
 /** Format YAML, Format TOML and XML to JSON (tests/fuzz_convert.cpp), as XML's */
 export const CONVERT_TARGET = 'convert';
+/** The trees: the Tree op's rows, Set, Delete and Merge (tests/fuzz_tree.cpp), as XML's */
+export const TREE_TARGET = 'tree';
 /** Lists and the run per item in the evaluator (tests/fuzz_list.cpp), as repeat's */
 export const LIST_TARGET = 'list';
 /** The regex engine and the text ops (tests/fuzz_regex.cpp, tests/fuzz_text.cpp) */
@@ -207,6 +209,9 @@ export const FUZZ_RECORD = [
   'src-shared/cpp/bitsmixer/tests/fuzz_xml.cpp',
   'src-shared/cpp/bitsmixer/tests/fuzz_html.cpp',
   'src-shared/cpp/bitsmixer/tests/fuzz_convert.cpp',
+  'src-shared/cpp/bitsmixer/tests/fuzz_tree.cpp',
+  'src-shared/cpp/bitsmixer/engine/tree_value.cpp',
+  'src-shared/cpp/bitsmixer/engine/tree_value.h',
 ];
 
 /**
@@ -284,6 +289,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         HTML_TARGET,
         CSS_TARGET,
         CONVERT_TARGET,
+        TREE_TARGET,
         LIST_TARGET,
         REGEX_TARGET,
         TEXT_TARGET,
@@ -389,7 +395,8 @@ export function fuzzPlan(base, ops, repo = REPO) {
       XPATH_TARGET,
       HTML_TARGET,
       CSS_TARGET,
-      CONVERT_TARGET
+      CONVERT_TARGET,
+      TREE_TARGET
     );
     reasons.push(...rec);
   }

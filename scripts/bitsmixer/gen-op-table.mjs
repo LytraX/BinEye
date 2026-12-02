@@ -72,7 +72,8 @@ const fail = msg => {
   process.exit(1);
 };
 const IDENT = /^[a-z][a-zA-Z0-9]*$/;
-// An enum value that's a C++ keyword gets an underscore (Query's itemType `bool`: ItemType::bool_)
+// An enum value or a parameter's field that's a C++ keyword gets an underscore (Query's itemType
+// `bool`: ItemType::bool_; the Tree node's `template`: Params::template_)
 const KEYWORDS = new Set([
   // C++'s alternative tokens (the Math ops' AND, OR, XOR, NOT)
   'and',
@@ -102,6 +103,7 @@ const KEYWORDS = new Set([
   'short',
   'signed',
   'true',
+  'template',
   'union',
   'unsigned',
   'void',
@@ -230,7 +232,7 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
         : p.type === 'int' && intRange(p, rel).wide
           ? 'uint64_t'
           : CPP_FIELD[p.type];
-    header += `    ${type} ${p.id}{};\n`;
+    header += `    ${type} ${enumName(p.id)}{};\n`;
   }
   header += `};\nParams readParams(const ParamSet& set);\nstd::unique_ptr<Op> make();\n}  // namespace ${ns}\n`;
 
@@ -238,14 +240,14 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
   if (!spec.params.length) readers += `    (void)set;\n`;
   spec.params.forEach((p, i) => {
     if (p.type === 'enum')
-      readers += `    p.${p.id} = static_cast<${pascal(p.id)}>(set.enumIndex(${i}));\n`;
-    else if (p.type === 'bool') readers += `    p.${p.id} = set.at(${i}).b;\n`;
+      readers += `    p.${enumName(p.id)} = static_cast<${pascal(p.id)}>(set.enumIndex(${i}));\n`;
+    else if (p.type === 'bool') readers += `    p.${enumName(p.id)} = set.at(${i}).b;\n`;
     else if (p.type === 'int' && intRange(p, rel).wide)
-      readers += `    p.${p.id} = static_cast<uint64_t>(set.at(${i}).i);\n`;
-    else if (p.type === 'int') readers += `    p.${p.id} = set.at(${i}).i;\n`;
-    else if (p.type === 'number') readers += `    p.${p.id} = set.at(${i}).d;\n`;
-    else if (p.type === 'bytes') readers += `    p.${p.id} = set.at(${i}).bytes;\n`;
-    else readers += `    p.${p.id} = set.at(${i}).s;\n`;
+      readers += `    p.${enumName(p.id)} = static_cast<uint64_t>(set.at(${i}).i);\n`;
+    else if (p.type === 'int') readers += `    p.${enumName(p.id)} = set.at(${i}).i;\n`;
+    else if (p.type === 'number') readers += `    p.${enumName(p.id)} = set.at(${i}).d;\n`;
+    else if (p.type === 'bytes') readers += `    p.${enumName(p.id)} = set.at(${i}).bytes;\n`;
+    else readers += `    p.${enumName(p.id)} = set.at(${i}).s;\n`;
   });
   readers += `    return p;\n}\n`;
 
@@ -253,18 +255,60 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
   // output's typeOf (an input's index) and itemParam (an enum parameter's index); an input's
   // absentWhenFailed. A variadic input is expanded by loadOps (lib/ops.mjs)
   const types = ts => `{${(ts ?? []).map(t => `ValueType::${VALUE_TYPE[t]}`).join(', ')}}`;
-  const ports = list =>
-    list
-      .map(p => {
-        const typeOf = p.typeOf === undefined ? -1 : spec.inputs.findIndex(q => q.id === p.typeOf);
-        if (p.typeOf !== undefined && typeOf < 0) fail(`${rel}: typeOf names an unknown input`);
-        const itemParam =
-          p.itemParam === undefined ? -1 : spec.params.findIndex(q => q.id === p.itemParam);
-        if (p.itemParam !== undefined && itemParam < 0)
-          fail(`${rel}: itemParam names an unknown parameter`);
-        return `{${str(p.id)}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}, ${types(p.accepts)}, ${types(p.items)}, ${typeOf}, ${itemParam}, ${p.absentWhenFailed ? 'true' : 'false'}}`;
-      })
-      .join(', ');
+  // A port's initializer; with `id` in place of its own (a run's, below)
+  const port = (p, id = str(p.id)) => {
+    const typeOf = p.typeOf === undefined ? -1 : spec.inputs.findIndex(q => q.id === p.typeOf);
+    if (p.typeOf !== undefined && typeOf < 0) fail(`${rel}: typeOf names an unknown input`);
+    const itemParam =
+      p.itemParam === undefined ? -1 : spec.params.findIndex(q => q.id === p.itemParam);
+    if (p.itemParam !== undefined && itemParam < 0)
+      fail(`${rel}: itemParam names an unknown parameter`);
+    return `{${id}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}, ${types(p.accepts)}, ${types(p.items)}, ${typeOf}, ${itemParam}, ${p.absentWhenFailed ? 'true' : 'false'}}`;
+  };
+  const ports = list => list.map(p => port(p)).join(', ');
+  // A long run of numbered ports alike but for their ids (a variadic input expanded: the Tree
+  // node's slot1 .. slot256) is written as a loop, not one initializer each, which would cost the
+  // WebAssembly build tens of kilobytes. Without such a run the ports are one initializer list,
+  // as they always were
+  const kRun = 8;
+  const runs = list => {
+    const out = [];
+    for (let i = 0; i < list.length; ) {
+      const m = /^(.*?)(\d+)$/.exec(list[i].id);
+      let j = i + 1;
+      if (m) {
+        const same = q => port({ ...q, id: '' }) === port({ ...list[i], id: '' });
+        while (
+          j < list.length &&
+          list[j].id === `${m[1]}${Number(m[2]) + (j - i)}` &&
+          same(list[j])
+        )
+          ++j;
+      }
+      if (m && j - i >= kRun) {
+        out.push({ run: true, p: list[i], base: m[1], from: Number(m[2]), count: j - i });
+      } else {
+        out.push({ run: false, p: list[i] });
+        j = i + 1;
+      }
+      i = j;
+    }
+    return out;
+  };
+  const portsOf = (field, list) => {
+    const rs = runs(list);
+    if (!rs.some(r => r.run)) return `        s.${field} = {${ports(list)}};\n`;
+    let code = `        s.${field}.reserve(${list.length});\n`;
+    for (const r of rs) {
+      if (!r.run) {
+        code += `        s.${field}.push_back(PortSpec${port(r.p)});\n`;
+        continue;
+      }
+      code += `        for (int k = ${r.from}; k < ${r.from + r.count}; ++k)\n`;
+      code += `            s.${field}.push_back(PortSpec${port(r.p, `${str(r.base)} + std::to_string(k)`)});\n`;
+    }
+    return code;
+  };
   const os = spec.outputSize;
   let outputSize;
   if (os.same) outputSize = `s.outputSize.kind = OutputSize::Kind::Same;`;
@@ -277,7 +321,7 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
 
   table += `\nconst OpSpec& load_${ns}() {\n    static const OpSpec& spec = []() -> const OpSpec& {\n        OpSpec s;\n`;
   table += `        s.id = ${str(spec.id)};\n        s.version = ${spec.version};\n        s.paramsVersion = ${spec.paramsVersion};\n`;
-  table += `        s.inputs = {${ports(spec.inputs)}};\n        s.outputs = {${ports(spec.outputs)}};\n`;
+  table += portsOf('inputs', spec.inputs) + portsOf('outputs', spec.outputs);
   for (const p of spec.params) {
     table += `        {\n            ParamSpec p;\n            p.id = ${str(p.id)};\n            p.type = ParamType::${PARAM_TYPE[p.type]};\n`;
     if (p.values) table += `            p.values = {${p.values.map(str).join(', ')}};\n`;
@@ -300,6 +344,8 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
         table += `            p.hasMax = true;\n            p.max = ${p.max};\n`;
     }
     if (p.constraint) table += `            p.constraint = ${constraint(p.constraint)};\n`;
+    // A JSON parameter read as its canonical text (its cache key too)
+    if (p.canonical === 'json') table += `            p.canonicalJson = true;\n`;
     if (p.port) {
       table += `            p.wirable = true;\n            p.portType = ValueType::${VALUE_TYPE[p.port.type]};\n`;
       table += `            p.portConstraint = ${constraint(p.port.constraint)};\n`;

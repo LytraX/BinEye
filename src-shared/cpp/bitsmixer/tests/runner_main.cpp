@@ -536,6 +536,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
     std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck, benchMedia;
+    uint64_t benchTree = 0;
     std::string benchFloats, formatCorpus;
     std::string chainPlan; // --chain-plan: the built-in chains' graph forms and cases
     bool planOnly = false; // --plan-only: the plan's chain vectors and nothing else
@@ -587,6 +588,8 @@ int main(int argc, char** argv) {
             benchArchive = argv[++i];
         else if (a == "--bench-media" && i + 1 < argc)
             benchMedia = argv[++i];
+        else if (a == "--bench-tree" && i + 1 < argc)
+            benchTree = std::stoull(argv[++i]);
         else if (a == "--bench-check" && i + 1 < argc)
             benchCheck = argv[++i];
         else if (a == "--bench-floats" && i + 1 < argc)
@@ -653,6 +656,11 @@ int main(int argc, char** argv) {
     }
     if (!benchCheck.empty()) {
         runCheckBench(benchCheck, benchMib);
+        return 0;
+    }
+    if (benchTree) {
+        // The tree ops on a JSON of that many MiB, beside Format JSON
+        runTreeBench(spillRoot.empty() ? plat::tempDir() : spillRoot, benchTree);
         return 0;
     }
     if (!benchArchive.empty()) {
@@ -728,6 +736,7 @@ int main(int argc, char** argv) {
             std::printf("core\n");
             runCoreTests(t, spillRoot);
             runFormatTests(t);
+            runTreeTests(t, spillRoot);
             runFormatCorpus(t, opsDir + "/analyse/format-detect/corpus.tsv", false);
         }
         std::ofstream out;

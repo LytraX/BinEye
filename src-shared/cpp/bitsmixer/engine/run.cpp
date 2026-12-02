@@ -278,7 +278,13 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
     std::vector<ValueType> inTypes;
     for (const PortSpec& p : spec.inputs) {
         auto it = options.inputTypes.find(p.id);
-        inTypes.push_back(it != options.inputTypes.end() ? it->second.base : p.type);
+        // A list into a single-value port that takes it whole is `list`, as the graph's typing
+        // says
+        bool wholeList = it != options.inputTypes.end() && it->second.list &&
+                         p.type != ValueType::List && p.takesList();
+        inTypes.push_back(wholeList                        ? ValueType::List
+                          : it != options.inputTypes.end() ? it->second.base
+                                                           : p.type);
     }
     OpContext ctx(spec, pr.params, pr.inputs, sinks,
                   options.progress ? *options.progress : progress,

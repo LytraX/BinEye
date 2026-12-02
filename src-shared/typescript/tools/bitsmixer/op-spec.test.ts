@@ -236,8 +236,14 @@ describe('BitsMixer ops', () => {
       // The Weak key output is internal; the pair is the bytes
       'cipher.des.decrypt': 'in → out',
       'cipher.des.encrypt': 'in → out',
+      // The tree ops: a tree in, a tree out (Set's value and Set's and Delete's Count beside it)
+      'parse.record.set': 'in → out',
+      'parse.record.delete': 'in → out',
+      'parse.record.merge': 'a → out',
     };
     const NONE: Record<string, string> = {
+      // The Tree node's rows: slots of any type in, a tree out
+      'parse.record.build': 'bytes in, record out',
       'generate.fill.counter': 'no input',
       'generate.fill.pattern': 'no input',
       'generate.fill.zeros': 'no input',
@@ -384,6 +390,10 @@ describe('BitsMixer ops', () => {
       'cipher.blowfish.encrypt',
       'cipher.des.decrypt',
       'cipher.des.encrypt',
+      // The tree ops: a path that isn't JSONPath, an XML tree, a type clash Merge refuses
+      'parse.record.delete',
+      'parse.record.merge',
+      'parse.record.set',
     ];
     const found = ops
       .filter(({ spec }) => isBypassPair(repeatPair(spec)) && spec.failsOnInput)
