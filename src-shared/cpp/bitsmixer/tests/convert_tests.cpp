@@ -169,6 +169,177 @@ Out xmlJson(Store& store, const Rope& rec, record::XmlJsonOptions o, uint64_t st
     }
 }
 
+Out formatXml(Store& store, const Rope& rec, record::XmlWriteOptions o, uint64_t steps) {
+    record::Reader r(rec);
+    try {
+        record::XmlWriteRun run(r, std::move(o));
+        return drive(run, store, steps);
+    } catch (const record::ConvertError& e) {
+        return Out{true, "refused " + e.name + " at " + e.path};
+    }
+}
+
+void runXmlRoundTrips(Tally& t, std::ofstream* report, Store& store) {
+    using record::XmlConvention;
+    using record::XmlLayout;
+    const struct {
+        XmlConvention convention;
+        const char* name;
+    } conventions[] = {
+        {XmlConvention::XmlToDict, "xmltodict"},
+        {XmlConvention::BadgerFish, "badgerfish"},
+        {XmlConvention::JsonML, "jsonml"},
+    };
+    const struct {
+        XmlLayout layout;
+        const char* name;
+        const char* indent;
+    } layouts[] = {
+        {XmlLayout::Minified, "minified", ""},   {XmlLayout::Pretty, "two", "  "},
+        {XmlLayout::Pretty, "four", "    "},     {XmlLayout::Pretty, "tab", "\t"},
+        {XmlLayout::AsWritten, "asWritten", ""},
+    };
+
+    auto options = [](XmlConvention convention, XmlLayout layout, std::string indent) {
+        record::XmlWriteOptions o;
+        o.convention = convention;
+        o.layout = layout;
+        o.indent = std::move(indent);
+        return o;
+    };
+    auto write = [&](const Rope& rec, const record::XmlWriteOptions& o, const std::string& name) {
+        Out one = formatXml(store, rec, o, UINT64_MAX);
+        Out stepped = formatXml(store, rec, o, 1);
+        t.check(!one.refused, name + " writes XML: " + (one.refused ? one.text : ""));
+        t.check(one.refused == stepped.refused && one.text == stepped.text,
+                name + " gives the same output in every step size");
+        return one;
+    };
+    auto save = [&](const std::string& name, const std::string& direction, json fields) {
+        if (!report || !*report) return;
+        fields["op"] = "convert-suite";
+        fields["file"] = name;
+        fields["to"] = "xml-format/" + direction;
+        *report << fields.dump() << '\n';
+    };
+    auto jsonFromXml = [&](const Rope& rec, XmlConvention convention, bool guess) {
+        record::XmlJsonOptions o;
+        o.convention = convention;
+        o.guess = guess;
+        o.pretty = false;
+        return xmlJson(store, rec, o, 1);
+    };
+
+    const struct {
+        const char* name;
+        size_t convention;
+        const char* source;
+    } data[] = {
+        {"dictionary scalars", 0,
+         R"({"r":{"@a":true,"@b":"01","x":[3,-2.5e+4,false],"empty":null}})"},
+        {"dictionary namespaces", 0, R"({"p:r":{"@xmlns:p":"urn:p","@p:attr":7,"p:z":"<&]]>"}})"},
+        {"dictionary text", 0, R"({"r":{"@label":"a","\u0023text":" text "}})"},
+        {"BadgerFish scalars and namespaces", 1,
+         R"({"r":{"@xmlns":{"$":"urn:d","p":"urn:p"},"@p:a":7,"p:c":[{"$":false},{"$":4.5}],"e":{}}})"},
+        {"BadgerFish text", 1, R"({"r":{"@id":"&","$":" spaced "}})"},
+        {"JsonML mixed text", 2,
+         R"(["p",{"n":7,"b":false},"before ",["b","123"]," after ",["i"]," end"])"},
+        {"JsonML element-only", 2, R"(["r",{"xmlns:p":"urn:p"},["p:a",["b"]],["p:c"]])"},
+    };
+
+    for (const auto& test : data) {
+        Parsed input = parse(store, test.source, Fmt::Json);
+        if (!t.check(!input.refused, std::string(test.name) + " parses")) continue;
+        const auto& [convention, conventionName] = conventions[test.convention];
+        for (const auto& [layout, style, indent] : layouts) {
+            if (layout == XmlLayout::AsWritten) continue;
+            std::string name = std::string(test.name) + " / " + style;
+            Out xml = write(input.rec, options(convention, layout, indent), name);
+            if (xml.refused) continue;
+            Parsed back = parse(store, xml.text, Fmt::Xml);
+            if (!t.check(!back.refused, name + " output parses: " + back.error)) continue;
+            Out converted = jsonFromXml(back.rec, convention, true);
+            bool same =
+                !converted.refused && ojson::parse(test.source) == ojson::parse(converted.text);
+            t.check(same, name + " keeps JSON values in order: " + converted.text);
+            save(name, "data",
+                 {{"text", xml.text},
+                  {"reference", xml.text},
+                  {"json", test.source},
+                  {"jsonRoundTrip", same},
+                  {"minified", layout == XmlLayout::Minified},
+                  {"params",
+                   {{"convention", conventionName},
+                    {"style", layout == XmlLayout::Minified ? "minified" : "pretty"},
+                    {"indent", style}}}});
+        }
+    }
+
+    const struct {
+        const char* name;
+        const char* source;
+        const char* groupedLoss;
+        const char* jsonmlLoss;
+    } documents[] = {
+        {"namespaces and repeats",
+         R"(<r xmlns="urn:d" xmlns:p="urn:p" p:a="v"><p:e>1</p:e><p:e>2</p:e><z/></r>)", "", ""},
+        {"mixed content", R"(<p>left <b>deeper</b> right</p>)",
+         "Text is joined and moves relative to child elements", ""},
+        {"interleaved names", "<r><a/><b/><a/></r>", "Children are grouped by their names", ""},
+        {"attributes and CDATA", R"(<r a = 'v'><![CDATA[x<&]]>&amp;</r>)", "", ""},
+        {"prolog and epilog",
+         "<?xml version='1.0'?>\r\n<!--top--><?before go?><!DOCTYPE r [<!ELEMENT r ANY>]>\n"
+         "<r><![CDATA[hi]]><x/> tail</r>\n<?after done?><!--end-->\n",
+         "Comments, processing instructions, doctype and mixed text order are lost",
+         "Comments, processing instructions and doctype are lost"},
+        {"whitespace-only text", "<r> \t </r>", "Whitespace-only text is dropped",
+         "Whitespace-only text is dropped"},
+        {"significant line breaks", "<r>\n  left <![CDATA[<&]]><b/> right\r\n</r>",
+         "Text is joined and moves relative to child elements", ""},
+    };
+
+    int direct = 0, inverse = 0, exempt = 0;
+    for (const auto& doc : documents) {
+        Parsed input = parse(store, doc.source, Fmt::Xml);
+        if (!t.check(!input.refused, std::string(doc.name) + " parses: " + input.error)) continue;
+        for (const auto& [layout, style, indent] : layouts) {
+            std::string name = std::string(doc.name) + " / " + style;
+            Out xml = write(input.rec, options(XmlConvention::JsonML, layout, indent), name);
+            if (xml.refused) continue;
+            const bool exact = layout == XmlLayout::AsWritten;
+            if (exact) t.check(xml.text == doc.source, name + " preserves bytes");
+            ++direct;
+            save(name, "xml",
+                 {{"text", xml.text}, {"reference", doc.source}, {"asWritten", exact}});
+        }
+        for (const auto& [convention, conventionName] : conventions) {
+            std::string name = std::string(doc.name) + " / " + conventionName;
+            Out dataOut = jsonFromXml(input.rec, convention, false);
+            if (!t.check(!dataOut.refused, name + " converts to JSON")) continue;
+            Parsed p = parse(store, dataOut.text, Fmt::Json);
+            if (!t.check(!p.refused, name + " converted JSON parses")) continue;
+            Out xml = write(p.rec, options(convention, XmlLayout::Minified, ""), name);
+            if (xml.refused) continue;
+            Parsed back = parse(store, xml.text, Fmt::Xml);
+            t.check(!back.refused, name + " output parses: " + back.error);
+            std::string exemption =
+                convention == XmlConvention::JsonML ? doc.jsonmlLoss : doc.groupedLoss;
+            json fields{{"text", xml.text}, {"reference", doc.source}};
+            if (exemption.empty())
+                ++inverse;
+            else {
+                ++exempt;
+                fields["exemption"] = exemption;
+            }
+            save(name, "inverse", std::move(fields));
+        }
+    }
+    std::printf(
+        "convert-suite: XML writer: %zu data layouts, %d XML layouts, "
+        "%d convention round trips, %d convention exemptions\n",
+        std::size(data) * 4, direct, inverse, exempt);
+}
+
 // toml-test's tagged JSON of a record's value (as suite_tests.cpp's)
 json taggedOf(const record::Reader& r, const record::Item& it, int depth = 0) {
     using record::Kind;
@@ -616,6 +787,7 @@ void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report)
     cfg.memoryBudget = 256u << 20;
     Store store(cfg);
     runRoundTrips(t, opsDir, report, store);
+    runXmlRoundTrips(t, report, store);
 }
 
 } // namespace bineye::bitsmixer::test

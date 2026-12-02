@@ -104,6 +104,31 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
+// ---- Format XML -------------------------------------------------------------------------------
+
+enum class XmlLayout : uint8_t { Pretty, Minified, AsWritten };
+
+struct XmlWriteOptions {
+    XmlConvention convention = XmlConvention::XmlToDict;
+    XmlLayout layout = XmlLayout::Pretty;
+    std::string rootName = "root";
+    std::string indent = "  ";
+    bool declaration = true;
+};
+
+// A data tree under an XML convention, or an XML document with its lexical content retained.
+// The reader must outlive the run. Steps consume tree items or bounded pieces of text.
+class XmlWriteRun {
+public:
+    XmlWriteRun(const Reader& r, XmlWriteOptions options);
+    ~XmlWriteRun();
+    bool step(uint64_t steps, ChunkSink& out);
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
 // ---- The pieces, for the tests ----------------------------------------------------------------
 
 namespace convert {

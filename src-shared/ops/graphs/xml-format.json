@@ -1,0 +1,3662 @@
+{
+  "source": "Format XML cases from the independent ElementTree writer in xml-format-oracle.py.",
+  "graph": {
+    "nodes": {
+      "in0": {
+        "type": "input",
+        "value": {
+          "text": "{\"catalog\": {\"@id\": 7, \"entry\": [false, 1.25, null, {}], \"empty\": [], \"άλλο\": \"😀\"}}"
+        }
+      },
+      "p0": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f0": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "minified"
+        }
+      },
+      "in1": {
+        "type": "input",
+        "value": {
+          "text": "{\"catalog\": {\"@id\": 7, \"entry\": [false, 1.25, null, {}], \"empty\": [], \"άλλο\": \"😀\"}}"
+        }
+      },
+      "p1": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f1": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in2": {
+        "type": "input",
+        "value": {
+          "text": "{\"catalog\": {\"@id\": 7, \"entry\": [false, 1.25, null, {}], \"empty\": [], \"άλλο\": \"😀\"}}"
+        }
+      },
+      "p2": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f2": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in3": {
+        "type": "input",
+        "value": {
+          "text": "{\"catalog\": {\"@id\": 7, \"entry\": [false, 1.25, null, {}], \"empty\": [], \"άλλο\": \"😀\"}}"
+        }
+      },
+      "p3": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f3": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in4": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": 1, \"b\": false}"
+        }
+      },
+      "p4": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f4": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "minified",
+          "rootName": "wrapper"
+        }
+      },
+      "in5": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": 1, \"b\": false}"
+        }
+      },
+      "p5": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f5": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "rootName": "wrapper",
+          "indent": "two"
+        }
+      },
+      "in6": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": 1, \"b\": false}"
+        }
+      },
+      "p6": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f6": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "rootName": "wrapper",
+          "indent": "four"
+        }
+      },
+      "in7": {
+        "type": "input",
+        "value": {
+          "text": "{\"a\": 1, \"b\": false}"
+        }
+      },
+      "p7": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f7": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "rootName": "wrapper",
+          "indent": "tab"
+        }
+      },
+      "in8": {
+        "type": "input",
+        "value": {
+          "text": "[1, false, null, {\"a\": \"x\"}]"
+        }
+      },
+      "p8": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f8": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "minified",
+          "declaration": false
+        }
+      },
+      "in9": {
+        "type": "input",
+        "value": {
+          "text": "[1, false, null, {\"a\": \"x\"}]"
+        }
+      },
+      "p9": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f9": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "declaration": false,
+          "indent": "two"
+        }
+      },
+      "in10": {
+        "type": "input",
+        "value": {
+          "text": "[1, false, null, {\"a\": \"x\"}]"
+        }
+      },
+      "p10": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f10": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "declaration": false,
+          "indent": "four"
+        }
+      },
+      "in11": {
+        "type": "input",
+        "value": {
+          "text": "[1, false, null, {\"a\": \"x\"}]"
+        }
+      },
+      "p11": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f11": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "declaration": false,
+          "indent": "tab"
+        }
+      },
+      "in12": {
+        "type": "input",
+        "value": {
+          "text": "{}"
+        }
+      },
+      "p12": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f12": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "minified"
+        }
+      },
+      "in13": {
+        "type": "input",
+        "value": {
+          "text": "{}"
+        }
+      },
+      "p13": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f13": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in14": {
+        "type": "input",
+        "value": {
+          "text": "{}"
+        }
+      },
+      "p14": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f14": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in15": {
+        "type": "input",
+        "value": {
+          "text": "{}"
+        }
+      },
+      "p15": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f15": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in16": {
+        "type": "input",
+        "value": {
+          "text": "[]"
+        }
+      },
+      "p16": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f16": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "minified"
+        }
+      },
+      "in17": {
+        "type": "input",
+        "value": {
+          "text": "[]"
+        }
+      },
+      "p17": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f17": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in18": {
+        "type": "input",
+        "value": {
+          "text": "[]"
+        }
+      },
+      "p18": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f18": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in19": {
+        "type": "input",
+        "value": {
+          "text": "[]"
+        }
+      },
+      "p19": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f19": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in20": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": []}"
+        }
+      },
+      "p20": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f20": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "minified"
+        }
+      },
+      "in21": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": []}"
+        }
+      },
+      "p21": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f21": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in22": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": []}"
+        }
+      },
+      "p22": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f22": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in23": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": []}"
+        }
+      },
+      "p23": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f23": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in24": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": [1]}"
+        }
+      },
+      "p24": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f24": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "minified"
+        }
+      },
+      "in25": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": [1]}"
+        }
+      },
+      "p25": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f25": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in26": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": [1]}"
+        }
+      },
+      "p26": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f26": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in27": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": [1]}"
+        }
+      },
+      "p27": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f27": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in28": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": [1, 2]}"
+        }
+      },
+      "p28": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f28": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "minified",
+          "rootName": "entries"
+        }
+      },
+      "in29": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": [1, 2]}"
+        }
+      },
+      "p29": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f29": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "rootName": "entries",
+          "indent": "two"
+        }
+      },
+      "in30": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": [1, 2]}"
+        }
+      },
+      "p30": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f30": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "rootName": "entries",
+          "indent": "four"
+        }
+      },
+      "in31": {
+        "type": "input",
+        "value": {
+          "text": "{\"entry\": [1, 2]}"
+        }
+      },
+      "p31": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f31": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "rootName": "entries",
+          "indent": "tab"
+        }
+      },
+      "in32": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\": {\"@x\": \"a\\\"\\t\\n\\r<>&\", \"c\": {\"inside\": {}}, \"#text\": \" left\\r &<]]> right \"}}"
+        }
+      },
+      "p32": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f32": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "minified"
+        }
+      },
+      "in33": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\": {\"@x\": \"a\\\"\\t\\n\\r<>&\", \"c\": {\"inside\": {}}, \"#text\": \" left\\r &<]]> right \"}}"
+        }
+      },
+      "p33": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f33": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in34": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\": {\"@x\": \"a\\\"\\t\\n\\r<>&\", \"c\": {\"inside\": {}}, \"#text\": \" left\\r &<]]> right \"}}"
+        }
+      },
+      "p34": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f34": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in35": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\": {\"@x\": \"a\\\"\\t\\n\\r<>&\", \"c\": {\"inside\": {}}, \"#text\": \" left\\r &<]]> right \"}}"
+        }
+      },
+      "p35": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f35": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "xmltodict",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in36": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\": {\"@xmlns\": {\"$\": \"urn:default\", \"p\": \"urn:prefix\"}, \"@p:attr\": true, \"p:child\": [{\"$\": \"a\"}, {\"$\": 2}], \"$\": \"before\"}}"
+        }
+      },
+      "p36": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f36": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "minified"
+        }
+      },
+      "in37": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\": {\"@xmlns\": {\"$\": \"urn:default\", \"p\": \"urn:prefix\"}, \"@p:attr\": true, \"p:child\": [{\"$\": \"a\"}, {\"$\": 2}], \"$\": \"before\"}}"
+        }
+      },
+      "p37": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f37": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in38": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\": {\"@xmlns\": {\"$\": \"urn:default\", \"p\": \"urn:prefix\"}, \"@p:attr\": true, \"p:child\": [{\"$\": \"a\"}, {\"$\": 2}], \"$\": \"before\"}}"
+        }
+      },
+      "p38": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f38": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in39": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\": {\"@xmlns\": {\"$\": \"urn:default\", \"p\": \"urn:prefix\"}, \"@p:attr\": true, \"p:child\": [{\"$\": \"a\"}, {\"$\": 2}], \"$\": \"before\"}}"
+        }
+      },
+      "p39": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f39": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in40": {
+        "type": "input",
+        "value": {
+          "text": "[{\"a\": {\"$\": \"text\"}}, {}]"
+        }
+      },
+      "p40": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f40": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "minified"
+        }
+      },
+      "in41": {
+        "type": "input",
+        "value": {
+          "text": "[{\"a\": {\"$\": \"text\"}}, {}]"
+        }
+      },
+      "p41": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f41": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in42": {
+        "type": "input",
+        "value": {
+          "text": "[{\"a\": {\"$\": \"text\"}}, {}]"
+        }
+      },
+      "p42": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f42": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in43": {
+        "type": "input",
+        "value": {
+          "text": "[{\"a\": {\"$\": \"text\"}}, {}]"
+        }
+      },
+      "p43": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f43": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in44": {
+        "type": "input",
+        "value": {
+          "text": "[\"r\", {\"xmlns:p\": \"urn:p\", \"id\": 42}, \" left \", [\"p:child\", [\"z\"]], \" right\\n\"]"
+        }
+      },
+      "p44": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f44": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "minified"
+        }
+      },
+      "in45": {
+        "type": "input",
+        "value": {
+          "text": "[\"r\", {\"xmlns:p\": \"urn:p\", \"id\": 42}, \" left \", [\"p:child\", [\"z\"]], \" right\\n\"]"
+        }
+      },
+      "p45": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f45": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in46": {
+        "type": "input",
+        "value": {
+          "text": "[\"r\", {\"xmlns:p\": \"urn:p\", \"id\": 42}, \" left \", [\"p:child\", [\"z\"]], \" right\\n\"]"
+        }
+      },
+      "p46": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f46": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in47": {
+        "type": "input",
+        "value": {
+          "text": "[\"r\", {\"xmlns:p\": \"urn:p\", \"id\": 42}, \" left \", [\"p:child\", [\"z\"]], \" right\\n\"]"
+        }
+      },
+      "p47": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f47": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in48": {
+        "type": "input",
+        "value": {
+          "text": "[\"root\", [\"middle\", [\"leaf\"]], [\"empty\"]]"
+        }
+      },
+      "p48": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f48": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "minified"
+        }
+      },
+      "in49": {
+        "type": "input",
+        "value": {
+          "text": "[\"root\", [\"middle\", [\"leaf\"]], [\"empty\"]]"
+        }
+      },
+      "p49": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f49": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "pretty",
+          "indent": "two"
+        }
+      },
+      "in50": {
+        "type": "input",
+        "value": {
+          "text": "[\"root\", [\"middle\", [\"leaf\"]], [\"empty\"]]"
+        }
+      },
+      "p50": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f50": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "pretty",
+          "indent": "four"
+        }
+      },
+      "in51": {
+        "type": "input",
+        "value": {
+          "text": "[\"root\", [\"middle\", [\"leaf\"]], [\"empty\"]]"
+        }
+      },
+      "p51": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f51": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml",
+          "style": "pretty",
+          "indent": "tab"
+        }
+      },
+      "in52": {
+        "type": "input",
+        "value": {
+          "text": "{\"1x\":0}"
+        }
+      },
+      "p52": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f52": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in53": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"first last\":0}}"
+        }
+      },
+      "p53": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f53": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in54": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"@\":0}}"
+        }
+      },
+      "p54": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f54": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in55": {
+        "type": "input",
+        "value": {
+          "text": "{\"\":0}"
+        }
+      },
+      "p55": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f55": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in56": {
+        "type": "input",
+        "value": {
+          "text": "[]"
+        }
+      },
+      "p56": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f56": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "rootName": "a b"
+        }
+      },
+      "in57": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"i\":[[1]]}}"
+        }
+      },
+      "p57": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f57": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in58": {
+        "type": "input",
+        "value": {
+          "text": "[[]]"
+        }
+      },
+      "p58": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f58": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in59": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"@n\":{}}}"
+        }
+      },
+      "p59": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f59": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in60": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"@xmlns\":{\"p\":[]}}}"
+        }
+      },
+      "p60": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f60": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish"
+        }
+      },
+      "in61": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"@a\":1,\"@a\":2}}"
+        }
+      },
+      "p61": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f61": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in62": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"#text\":[]}}"
+        }
+      },
+      "p62": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f62": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in63": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"x\":1}}"
+        }
+      },
+      "p63": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f63": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "badgerfish"
+        }
+      },
+      "in64": {
+        "type": "input",
+        "value": {
+          "text": "[\"r\",[\"a\",true]]"
+        }
+      },
+      "p64": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f64": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml"
+        }
+      },
+      "in65": {
+        "type": "input",
+        "value": {
+          "text": "[\"r\",[\"a\"],{}]"
+        }
+      },
+      "p65": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f65": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml"
+        }
+      },
+      "in66": {
+        "type": "input",
+        "value": {
+          "text": "[]"
+        }
+      },
+      "p66": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f66": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml"
+        }
+      },
+      "in67": {
+        "type": "input",
+        "value": {
+          "text": "[7]"
+        }
+      },
+      "p67": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f67": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml"
+        }
+      },
+      "in68": {
+        "type": "input",
+        "value": {
+          "text": "[\"a b\"]"
+        }
+      },
+      "p68": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f68": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml"
+        }
+      },
+      "in69": {
+        "type": "input",
+        "value": {
+          "text": "[\"r\",{\"a\":[]}]"
+        }
+      },
+      "p69": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f69": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml"
+        }
+      },
+      "in70": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"x\":\"\\u0001\"}}"
+        }
+      },
+      "p70": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f70": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in71": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":\"\\uD800\"}"
+        }
+      },
+      "p71": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f71": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in72": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"\\uDC00\":1}}"
+        }
+      },
+      "p72": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f72": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in73": {
+        "type": "input",
+        "value": {
+          "text": "{\"r\":{\"@x\":\"\\ufffe\"}}"
+        }
+      },
+      "p73": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f73": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in74": {
+        "type": "input",
+        "value": {
+          "text": "[\"r\",\"\\uffff\"]"
+        }
+      },
+      "p74": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f74": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "convention": "jsonml"
+        }
+      },
+      "in75": {
+        "type": "input",
+        "value": {
+          "text": "42"
+        }
+      },
+      "p75": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f75": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in76": {
+        "type": "input",
+        "value": {
+          "text": "{}"
+        }
+      },
+      "p76": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2
+      },
+      "f76": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "asWritten"
+        }
+      },
+      "in78": {
+        "type": "input",
+        "value": {
+          "text": "<p>text</p>"
+        }
+      },
+      "p78": {
+        "type": "op",
+        "op": "parse.html.parse",
+        "opVersion": 1
+      },
+      "f78": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in79": {
+        "type": "input",
+        "value": {
+          "text": "r: {x: .inf}"
+        }
+      },
+      "p79": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "f79": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in80": {
+        "type": "input",
+        "value": {
+          "text": "{r:{x:Infinity}}"
+        }
+      },
+      "p80": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {
+          "dialect": "json5"
+        }
+      },
+      "f80": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in81": {
+        "type": "input",
+        "value": {
+          "text": "r:\n  ? [a, b]\n  : x\n"
+        }
+      },
+      "p81": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "f81": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in82": {
+        "type": "input",
+        "value": {
+          "text": "r: {a: &x [one, two], b: *x}"
+        }
+      },
+      "p82": {
+        "type": "op",
+        "op": "parse.yaml.parse",
+        "opVersion": 2
+      },
+      "f82": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified",
+          "declaration": false
+        }
+      },
+      "in83": {
+        "type": "input",
+        "value": {
+          "text": "[r]\nx = 0x1f\ny = true\nz = 2000-01-01\n"
+        }
+      },
+      "p83": {
+        "type": "op",
+        "op": "parse.toml.parse",
+        "opVersion": 2
+      },
+      "f83": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in84": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\" standalone=\"yes\"?>\r\n <!-- leading -->\r\n <!DOCTYPE p [<!ELEMENT p ANY><!ATTLIST p state CDATA \"fresh\">]>\r\n <?before now?>\r\n <p b = \"2\" a='1'> left <b/> right<![CDATA[<raw>&]]></p>\r\n <?after done?>\r\n <!-- trailing -->\r\n"
+        }
+      },
+      "p84": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f84": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "asWritten",
+          "convention": "jsonml"
+        }
+      },
+      "in85": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\" standalone=\"yes\"?>\r\n <!-- leading -->\r\n <!DOCTYPE p [<!ELEMENT p ANY><!ATTLIST p state CDATA \"fresh\">]>\r\n <?before now?>\r\n <p b = \"2\" a='1'> left <b/> right<![CDATA[<raw>&]]></p>\r\n <?after done?>\r\n <!-- trailing -->\r\n"
+        }
+      },
+      "p85": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f85": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in86": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\" standalone=\"yes\"?>\r\n <!-- leading -->\r\n <!DOCTYPE p [<!ELEMENT p ANY><!ATTLIST p state CDATA \"fresh\">]>\r\n <?before now?>\r\n <p b = \"2\" a='1'> left <b/> right<![CDATA[<raw>&]]></p>\r\n <?after done?>\r\n <!-- trailing -->\r\n"
+        }
+      },
+      "p86": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f86": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in87": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\" standalone=\"yes\"?>\r\n <!-- leading -->\r\n <!DOCTYPE p [<!ELEMENT p ANY><!ATTLIST p state CDATA \"fresh\">]>\r\n <?before now?>\r\n <p b = \"2\" a='1'> left <b/> right<![CDATA[<raw>&]]></p>\r\n <?after done?>\r\n <!-- trailing -->\r\n"
+        }
+      },
+      "p87": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f87": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "asWritten",
+          "declaration": false
+        }
+      },
+      "in88": {
+        "type": "input",
+        "value": {
+          "text": "<r/>"
+        }
+      },
+      "p88": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f88": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in89": {
+        "type": "input",
+        "value": {
+          "text": "<?xml version=\"1.0\"?>\n<p/>"
+        }
+      },
+      "p89": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f89": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified",
+          "declaration": false
+        }
+      },
+      "in90": {
+        "type": "input",
+        "value": {
+          "hex": "fffe3c003f0078006d006c002000760065007200730069006f006e003d00220031002e0030002200200065006e0063006f00640069006e0067003d0022005500540046002d003100360022003f003e003c0070003e003dd800de3c002f0070003e00"
+        }
+      },
+      "p90": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f90": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "asWritten"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "in0.out",
+        "to": "p0.in"
+      },
+      {
+        "from": "p0.out",
+        "to": "f0.in"
+      },
+      {
+        "from": "in1.out",
+        "to": "p1.in"
+      },
+      {
+        "from": "p1.out",
+        "to": "f1.in"
+      },
+      {
+        "from": "in2.out",
+        "to": "p2.in"
+      },
+      {
+        "from": "p2.out",
+        "to": "f2.in"
+      },
+      {
+        "from": "in3.out",
+        "to": "p3.in"
+      },
+      {
+        "from": "p3.out",
+        "to": "f3.in"
+      },
+      {
+        "from": "in4.out",
+        "to": "p4.in"
+      },
+      {
+        "from": "p4.out",
+        "to": "f4.in"
+      },
+      {
+        "from": "in5.out",
+        "to": "p5.in"
+      },
+      {
+        "from": "p5.out",
+        "to": "f5.in"
+      },
+      {
+        "from": "in6.out",
+        "to": "p6.in"
+      },
+      {
+        "from": "p6.out",
+        "to": "f6.in"
+      },
+      {
+        "from": "in7.out",
+        "to": "p7.in"
+      },
+      {
+        "from": "p7.out",
+        "to": "f7.in"
+      },
+      {
+        "from": "in8.out",
+        "to": "p8.in"
+      },
+      {
+        "from": "p8.out",
+        "to": "f8.in"
+      },
+      {
+        "from": "in9.out",
+        "to": "p9.in"
+      },
+      {
+        "from": "p9.out",
+        "to": "f9.in"
+      },
+      {
+        "from": "in10.out",
+        "to": "p10.in"
+      },
+      {
+        "from": "p10.out",
+        "to": "f10.in"
+      },
+      {
+        "from": "in11.out",
+        "to": "p11.in"
+      },
+      {
+        "from": "p11.out",
+        "to": "f11.in"
+      },
+      {
+        "from": "in12.out",
+        "to": "p12.in"
+      },
+      {
+        "from": "p12.out",
+        "to": "f12.in"
+      },
+      {
+        "from": "in13.out",
+        "to": "p13.in"
+      },
+      {
+        "from": "p13.out",
+        "to": "f13.in"
+      },
+      {
+        "from": "in14.out",
+        "to": "p14.in"
+      },
+      {
+        "from": "p14.out",
+        "to": "f14.in"
+      },
+      {
+        "from": "in15.out",
+        "to": "p15.in"
+      },
+      {
+        "from": "p15.out",
+        "to": "f15.in"
+      },
+      {
+        "from": "in16.out",
+        "to": "p16.in"
+      },
+      {
+        "from": "p16.out",
+        "to": "f16.in"
+      },
+      {
+        "from": "in17.out",
+        "to": "p17.in"
+      },
+      {
+        "from": "p17.out",
+        "to": "f17.in"
+      },
+      {
+        "from": "in18.out",
+        "to": "p18.in"
+      },
+      {
+        "from": "p18.out",
+        "to": "f18.in"
+      },
+      {
+        "from": "in19.out",
+        "to": "p19.in"
+      },
+      {
+        "from": "p19.out",
+        "to": "f19.in"
+      },
+      {
+        "from": "in20.out",
+        "to": "p20.in"
+      },
+      {
+        "from": "p20.out",
+        "to": "f20.in"
+      },
+      {
+        "from": "in21.out",
+        "to": "p21.in"
+      },
+      {
+        "from": "p21.out",
+        "to": "f21.in"
+      },
+      {
+        "from": "in22.out",
+        "to": "p22.in"
+      },
+      {
+        "from": "p22.out",
+        "to": "f22.in"
+      },
+      {
+        "from": "in23.out",
+        "to": "p23.in"
+      },
+      {
+        "from": "p23.out",
+        "to": "f23.in"
+      },
+      {
+        "from": "in24.out",
+        "to": "p24.in"
+      },
+      {
+        "from": "p24.out",
+        "to": "f24.in"
+      },
+      {
+        "from": "in25.out",
+        "to": "p25.in"
+      },
+      {
+        "from": "p25.out",
+        "to": "f25.in"
+      },
+      {
+        "from": "in26.out",
+        "to": "p26.in"
+      },
+      {
+        "from": "p26.out",
+        "to": "f26.in"
+      },
+      {
+        "from": "in27.out",
+        "to": "p27.in"
+      },
+      {
+        "from": "p27.out",
+        "to": "f27.in"
+      },
+      {
+        "from": "in28.out",
+        "to": "p28.in"
+      },
+      {
+        "from": "p28.out",
+        "to": "f28.in"
+      },
+      {
+        "from": "in29.out",
+        "to": "p29.in"
+      },
+      {
+        "from": "p29.out",
+        "to": "f29.in"
+      },
+      {
+        "from": "in30.out",
+        "to": "p30.in"
+      },
+      {
+        "from": "p30.out",
+        "to": "f30.in"
+      },
+      {
+        "from": "in31.out",
+        "to": "p31.in"
+      },
+      {
+        "from": "p31.out",
+        "to": "f31.in"
+      },
+      {
+        "from": "in32.out",
+        "to": "p32.in"
+      },
+      {
+        "from": "p32.out",
+        "to": "f32.in"
+      },
+      {
+        "from": "in33.out",
+        "to": "p33.in"
+      },
+      {
+        "from": "p33.out",
+        "to": "f33.in"
+      },
+      {
+        "from": "in34.out",
+        "to": "p34.in"
+      },
+      {
+        "from": "p34.out",
+        "to": "f34.in"
+      },
+      {
+        "from": "in35.out",
+        "to": "p35.in"
+      },
+      {
+        "from": "p35.out",
+        "to": "f35.in"
+      },
+      {
+        "from": "in36.out",
+        "to": "p36.in"
+      },
+      {
+        "from": "p36.out",
+        "to": "f36.in"
+      },
+      {
+        "from": "in37.out",
+        "to": "p37.in"
+      },
+      {
+        "from": "p37.out",
+        "to": "f37.in"
+      },
+      {
+        "from": "in38.out",
+        "to": "p38.in"
+      },
+      {
+        "from": "p38.out",
+        "to": "f38.in"
+      },
+      {
+        "from": "in39.out",
+        "to": "p39.in"
+      },
+      {
+        "from": "p39.out",
+        "to": "f39.in"
+      },
+      {
+        "from": "in40.out",
+        "to": "p40.in"
+      },
+      {
+        "from": "p40.out",
+        "to": "f40.in"
+      },
+      {
+        "from": "in41.out",
+        "to": "p41.in"
+      },
+      {
+        "from": "p41.out",
+        "to": "f41.in"
+      },
+      {
+        "from": "in42.out",
+        "to": "p42.in"
+      },
+      {
+        "from": "p42.out",
+        "to": "f42.in"
+      },
+      {
+        "from": "in43.out",
+        "to": "p43.in"
+      },
+      {
+        "from": "p43.out",
+        "to": "f43.in"
+      },
+      {
+        "from": "in44.out",
+        "to": "p44.in"
+      },
+      {
+        "from": "p44.out",
+        "to": "f44.in"
+      },
+      {
+        "from": "in45.out",
+        "to": "p45.in"
+      },
+      {
+        "from": "p45.out",
+        "to": "f45.in"
+      },
+      {
+        "from": "in46.out",
+        "to": "p46.in"
+      },
+      {
+        "from": "p46.out",
+        "to": "f46.in"
+      },
+      {
+        "from": "in47.out",
+        "to": "p47.in"
+      },
+      {
+        "from": "p47.out",
+        "to": "f47.in"
+      },
+      {
+        "from": "in48.out",
+        "to": "p48.in"
+      },
+      {
+        "from": "p48.out",
+        "to": "f48.in"
+      },
+      {
+        "from": "in49.out",
+        "to": "p49.in"
+      },
+      {
+        "from": "p49.out",
+        "to": "f49.in"
+      },
+      {
+        "from": "in50.out",
+        "to": "p50.in"
+      },
+      {
+        "from": "p50.out",
+        "to": "f50.in"
+      },
+      {
+        "from": "in51.out",
+        "to": "p51.in"
+      },
+      {
+        "from": "p51.out",
+        "to": "f51.in"
+      },
+      {
+        "from": "in52.out",
+        "to": "p52.in"
+      },
+      {
+        "from": "p52.out",
+        "to": "f52.in"
+      },
+      {
+        "from": "in53.out",
+        "to": "p53.in"
+      },
+      {
+        "from": "p53.out",
+        "to": "f53.in"
+      },
+      {
+        "from": "in54.out",
+        "to": "p54.in"
+      },
+      {
+        "from": "p54.out",
+        "to": "f54.in"
+      },
+      {
+        "from": "in55.out",
+        "to": "p55.in"
+      },
+      {
+        "from": "p55.out",
+        "to": "f55.in"
+      },
+      {
+        "from": "in56.out",
+        "to": "p56.in"
+      },
+      {
+        "from": "p56.out",
+        "to": "f56.in"
+      },
+      {
+        "from": "in57.out",
+        "to": "p57.in"
+      },
+      {
+        "from": "p57.out",
+        "to": "f57.in"
+      },
+      {
+        "from": "in58.out",
+        "to": "p58.in"
+      },
+      {
+        "from": "p58.out",
+        "to": "f58.in"
+      },
+      {
+        "from": "in59.out",
+        "to": "p59.in"
+      },
+      {
+        "from": "p59.out",
+        "to": "f59.in"
+      },
+      {
+        "from": "in60.out",
+        "to": "p60.in"
+      },
+      {
+        "from": "p60.out",
+        "to": "f60.in"
+      },
+      {
+        "from": "in61.out",
+        "to": "p61.in"
+      },
+      {
+        "from": "p61.out",
+        "to": "f61.in"
+      },
+      {
+        "from": "in62.out",
+        "to": "p62.in"
+      },
+      {
+        "from": "p62.out",
+        "to": "f62.in"
+      },
+      {
+        "from": "in63.out",
+        "to": "p63.in"
+      },
+      {
+        "from": "p63.out",
+        "to": "f63.in"
+      },
+      {
+        "from": "in64.out",
+        "to": "p64.in"
+      },
+      {
+        "from": "p64.out",
+        "to": "f64.in"
+      },
+      {
+        "from": "in65.out",
+        "to": "p65.in"
+      },
+      {
+        "from": "p65.out",
+        "to": "f65.in"
+      },
+      {
+        "from": "in66.out",
+        "to": "p66.in"
+      },
+      {
+        "from": "p66.out",
+        "to": "f66.in"
+      },
+      {
+        "from": "in67.out",
+        "to": "p67.in"
+      },
+      {
+        "from": "p67.out",
+        "to": "f67.in"
+      },
+      {
+        "from": "in68.out",
+        "to": "p68.in"
+      },
+      {
+        "from": "p68.out",
+        "to": "f68.in"
+      },
+      {
+        "from": "in69.out",
+        "to": "p69.in"
+      },
+      {
+        "from": "p69.out",
+        "to": "f69.in"
+      },
+      {
+        "from": "in70.out",
+        "to": "p70.in"
+      },
+      {
+        "from": "p70.out",
+        "to": "f70.in"
+      },
+      {
+        "from": "in71.out",
+        "to": "p71.in"
+      },
+      {
+        "from": "p71.out",
+        "to": "f71.in"
+      },
+      {
+        "from": "in72.out",
+        "to": "p72.in"
+      },
+      {
+        "from": "p72.out",
+        "to": "f72.in"
+      },
+      {
+        "from": "in73.out",
+        "to": "p73.in"
+      },
+      {
+        "from": "p73.out",
+        "to": "f73.in"
+      },
+      {
+        "from": "in74.out",
+        "to": "p74.in"
+      },
+      {
+        "from": "p74.out",
+        "to": "f74.in"
+      },
+      {
+        "from": "in75.out",
+        "to": "p75.in"
+      },
+      {
+        "from": "p75.out",
+        "to": "f75.in"
+      },
+      {
+        "from": "in76.out",
+        "to": "p76.in"
+      },
+      {
+        "from": "p76.out",
+        "to": "f76.in"
+      },
+      {
+        "from": "in78.out",
+        "to": "p78.in"
+      },
+      {
+        "from": "p78.out",
+        "to": "f78.in"
+      },
+      {
+        "from": "in79.out",
+        "to": "p79.in"
+      },
+      {
+        "from": "p79.out",
+        "to": "f79.in"
+      },
+      {
+        "from": "in80.out",
+        "to": "p80.in"
+      },
+      {
+        "from": "p80.out",
+        "to": "f80.in"
+      },
+      {
+        "from": "in81.out",
+        "to": "p81.in"
+      },
+      {
+        "from": "p81.out",
+        "to": "f81.in"
+      },
+      {
+        "from": "in82.out",
+        "to": "p82.in"
+      },
+      {
+        "from": "p82.out",
+        "to": "f82.in"
+      },
+      {
+        "from": "in83.out",
+        "to": "p83.in"
+      },
+      {
+        "from": "p83.out",
+        "to": "f83.in"
+      },
+      {
+        "from": "in84.out",
+        "to": "p84.in"
+      },
+      {
+        "from": "p84.out",
+        "to": "f84.in"
+      },
+      {
+        "from": "in85.out",
+        "to": "p85.in"
+      },
+      {
+        "from": "p85.out",
+        "to": "f85.in"
+      },
+      {
+        "from": "in86.out",
+        "to": "p86.in"
+      },
+      {
+        "from": "p86.out",
+        "to": "f86.in"
+      },
+      {
+        "from": "in87.out",
+        "to": "p87.in"
+      },
+      {
+        "from": "p87.out",
+        "to": "f87.in"
+      },
+      {
+        "from": "in88.out",
+        "to": "p88.in"
+      },
+      {
+        "from": "p88.out",
+        "to": "f88.in"
+      },
+      {
+        "from": "in89.out",
+        "to": "p89.in"
+      },
+      {
+        "from": "p89.out",
+        "to": "f89.in"
+      },
+      {
+        "from": "in90.out",
+        "to": "p90.in"
+      },
+      {
+        "from": "p90.out",
+        "to": "f90.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "Attributes, numbers, booleans, empties and repeats (minified)",
+      "request": {
+        "node": "f0"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><catalog id=\"7\"><entry>false</entry><entry>1.25</entry><entry/><entry/><άλλο>😀</άλλο></catalog>"
+        }
+      }
+    },
+    {
+      "name": "Attributes, numbers, booleans, empties and repeats (two)",
+      "request": {
+        "node": "f1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<catalog id=\"7\">\n  <entry>false</entry>\n  <entry>1.25</entry>\n  <entry/>\n  <entry/>\n  <άλλο>😀</άλλο>\n</catalog>"
+        }
+      }
+    },
+    {
+      "name": "Attributes, numbers, booleans, empties and repeats (four)",
+      "request": {
+        "node": "f2"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<catalog id=\"7\">\n    <entry>false</entry>\n    <entry>1.25</entry>\n    <entry/>\n    <entry/>\n    <άλλο>😀</άλλο>\n</catalog>"
+        }
+      }
+    },
+    {
+      "name": "Attributes, numbers, booleans, empties and repeats (tab)",
+      "request": {
+        "node": "f3"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<catalog id=\"7\">\n\t<entry>false</entry>\n\t<entry>1.25</entry>\n\t<entry/>\n\t<entry/>\n\t<άλλο>😀</άλλο>\n</catalog>"
+        }
+      }
+    },
+    {
+      "name": "Named wrapper with more than one member (minified)",
+      "request": {
+        "node": "f4"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wrapper><a>1</a><b>false</b></wrapper>"
+        }
+      }
+    },
+    {
+      "name": "Named wrapper with more than one member (two)",
+      "request": {
+        "node": "f5"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<wrapper>\n  <a>1</a>\n  <b>false</b>\n</wrapper>"
+        }
+      }
+    },
+    {
+      "name": "Named wrapper with more than one member (four)",
+      "request": {
+        "node": "f6"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<wrapper>\n    <a>1</a>\n    <b>false</b>\n</wrapper>"
+        }
+      }
+    },
+    {
+      "name": "Named wrapper with more than one member (tab)",
+      "request": {
+        "node": "f7"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<wrapper>\n\t<a>1</a>\n\t<b>false</b>\n</wrapper>"
+        }
+      }
+    },
+    {
+      "name": "Root array with mixed scalar and object values (minified)",
+      "request": {
+        "node": "f8"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<root><item>1</item><item>false</item><item/><item><a>x</a></item></root>"
+        }
+      }
+    },
+    {
+      "name": "Root array with mixed scalar and object values (two)",
+      "request": {
+        "node": "f9"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<root>\n  <item>1</item>\n  <item>false</item>\n  <item/>\n  <item>\n    <a>x</a>\n  </item>\n</root>"
+        }
+      }
+    },
+    {
+      "name": "Root array with mixed scalar and object values (four)",
+      "request": {
+        "node": "f10"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<root>\n    <item>1</item>\n    <item>false</item>\n    <item/>\n    <item>\n        <a>x</a>\n    </item>\n</root>"
+        }
+      }
+    },
+    {
+      "name": "Root array with mixed scalar and object values (tab)",
+      "request": {
+        "node": "f11"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<root>\n\t<item>1</item>\n\t<item>false</item>\n\t<item/>\n\t<item>\n\t\t<a>x</a>\n\t</item>\n</root>"
+        }
+      }
+    },
+    {
+      "name": "Empty object (minified)",
+      "request": {
+        "node": "f12"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><root/>"
+        }
+      }
+    },
+    {
+      "name": "Empty object (two)",
+      "request": {
+        "node": "f13"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>"
+        }
+      }
+    },
+    {
+      "name": "Empty object (four)",
+      "request": {
+        "node": "f14"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>"
+        }
+      }
+    },
+    {
+      "name": "Empty object (tab)",
+      "request": {
+        "node": "f15"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>"
+        }
+      }
+    },
+    {
+      "name": "Empty root array (minified)",
+      "request": {
+        "node": "f16"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><root/>"
+        }
+      }
+    },
+    {
+      "name": "Empty root array (two)",
+      "request": {
+        "node": "f17"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>"
+        }
+      }
+    },
+    {
+      "name": "Empty root array (four)",
+      "request": {
+        "node": "f18"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>"
+        }
+      }
+    },
+    {
+      "name": "Empty root array (tab)",
+      "request": {
+        "node": "f19"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>"
+        }
+      }
+    },
+    {
+      "name": "Single root with an empty repeat (minified)",
+      "request": {
+        "node": "f20"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><root/>"
+        }
+      }
+    },
+    {
+      "name": "Single root with an empty repeat (two)",
+      "request": {
+        "node": "f21"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>"
+        }
+      }
+    },
+    {
+      "name": "Single root with an empty repeat (four)",
+      "request": {
+        "node": "f22"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>"
+        }
+      }
+    },
+    {
+      "name": "Single root with an empty repeat (tab)",
+      "request": {
+        "node": "f23"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>"
+        }
+      }
+    },
+    {
+      "name": "Single root with a one-item repeat (minified)",
+      "request": {
+        "node": "f24"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><entry>1</entry>"
+        }
+      }
+    },
+    {
+      "name": "Single root with a one-item repeat (two)",
+      "request": {
+        "node": "f25"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<entry>1</entry>"
+        }
+      }
+    },
+    {
+      "name": "Single root with a one-item repeat (four)",
+      "request": {
+        "node": "f26"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<entry>1</entry>"
+        }
+      }
+    },
+    {
+      "name": "Single root with a one-item repeat (tab)",
+      "request": {
+        "node": "f27"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<entry>1</entry>"
+        }
+      }
+    },
+    {
+      "name": "Single root with several repeats (minified)",
+      "request": {
+        "node": "f28"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><entries><entry>1</entry><entry>2</entry></entries>"
+        }
+      }
+    },
+    {
+      "name": "Single root with several repeats (two)",
+      "request": {
+        "node": "f29"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<entries>\n  <entry>1</entry>\n  <entry>2</entry>\n</entries>"
+        }
+      }
+    },
+    {
+      "name": "Single root with several repeats (four)",
+      "request": {
+        "node": "f30"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<entries>\n    <entry>1</entry>\n    <entry>2</entry>\n</entries>"
+        }
+      }
+    },
+    {
+      "name": "Single root with several repeats (tab)",
+      "request": {
+        "node": "f31"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<entries>\n\t<entry>1</entry>\n\t<entry>2</entry>\n</entries>"
+        }
+      }
+    },
+    {
+      "name": "XML escaping and text after children (minified)",
+      "request": {
+        "node": "f32"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><r x=\"a&quot;&#9;&#10;&#13;&lt;>&amp;\"><c><inside/></c> left&#13; &amp;&lt;]]&gt; right </r>"
+        }
+      }
+    },
+    {
+      "name": "XML escaping and text after children (two)",
+      "request": {
+        "node": "f33"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r x=\"a&quot;&#9;&#10;&#13;&lt;>&amp;\"><c><inside/></c> left&#13; &amp;&lt;]]&gt; right </r>"
+        }
+      }
+    },
+    {
+      "name": "XML escaping and text after children (four)",
+      "request": {
+        "node": "f34"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r x=\"a&quot;&#9;&#10;&#13;&lt;>&amp;\"><c><inside/></c> left&#13; &amp;&lt;]]&gt; right </r>"
+        }
+      }
+    },
+    {
+      "name": "XML escaping and text after children (tab)",
+      "request": {
+        "node": "f35"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r x=\"a&quot;&#9;&#10;&#13;&lt;>&amp;\"><c><inside/></c> left&#13; &amp;&lt;]]&gt; right </r>"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish namespaces and text before children (minified)",
+      "request": {
+        "node": "f36"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><r xmlns=\"urn:default\" xmlns:p=\"urn:prefix\" p:attr=\"true\">before<p:child>a</p:child><p:child>2</p:child></r>"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish namespaces and text before children (two)",
+      "request": {
+        "node": "f37"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r xmlns=\"urn:default\" xmlns:p=\"urn:prefix\" p:attr=\"true\">before<p:child>a</p:child><p:child>2</p:child></r>"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish namespaces and text before children (four)",
+      "request": {
+        "node": "f38"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r xmlns=\"urn:default\" xmlns:p=\"urn:prefix\" p:attr=\"true\">before<p:child>a</p:child><p:child>2</p:child></r>"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish namespaces and text before children (tab)",
+      "request": {
+        "node": "f39"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r xmlns=\"urn:default\" xmlns:p=\"urn:prefix\" p:attr=\"true\">before<p:child>a</p:child><p:child>2</p:child></r>"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish array wrapper (minified)",
+      "request": {
+        "node": "f40"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><root><item><a>text</a></item><item/></root>"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish array wrapper (two)",
+      "request": {
+        "node": "f41"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root>\n  <item>\n    <a>text</a>\n  </item>\n  <item/>\n</root>"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish array wrapper (four)",
+      "request": {
+        "node": "f42"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root>\n    <item>\n        <a>text</a>\n    </item>\n    <item/>\n</root>"
+        }
+      }
+    },
+    {
+      "name": "BadgerFish array wrapper (tab)",
+      "request": {
+        "node": "f43"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root>\n\t<item>\n\t\t<a>text</a>\n\t</item>\n\t<item/>\n</root>"
+        }
+      }
+    },
+    {
+      "name": "JsonML mixed content and namespace (minified)",
+      "request": {
+        "node": "f44"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><r xmlns:p=\"urn:p\" id=\"42\"> left <p:child><z/></p:child> right\n</r>"
+        }
+      }
+    },
+    {
+      "name": "JsonML mixed content and namespace (two)",
+      "request": {
+        "node": "f45"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r xmlns:p=\"urn:p\" id=\"42\"> left <p:child><z/></p:child> right\n</r>"
+        }
+      }
+    },
+    {
+      "name": "JsonML mixed content and namespace (four)",
+      "request": {
+        "node": "f46"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r xmlns:p=\"urn:p\" id=\"42\"> left <p:child><z/></p:child> right\n</r>"
+        }
+      }
+    },
+    {
+      "name": "JsonML mixed content and namespace (tab)",
+      "request": {
+        "node": "f47"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r xmlns:p=\"urn:p\" id=\"42\"> left <p:child><z/></p:child> right\n</r>"
+        }
+      }
+    },
+    {
+      "name": "JsonML element-only content (minified)",
+      "request": {
+        "node": "f48"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><root><middle><leaf/></middle><empty/></root>"
+        }
+      }
+    },
+    {
+      "name": "JsonML element-only content (two)",
+      "request": {
+        "node": "f49"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root>\n  <middle>\n    <leaf/>\n  </middle>\n  <empty/>\n</root>"
+        }
+      }
+    },
+    {
+      "name": "JsonML element-only content (four)",
+      "request": {
+        "node": "f50"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root>\n    <middle>\n        <leaf/>\n    </middle>\n    <empty/>\n</root>"
+        }
+      }
+    },
+    {
+      "name": "JsonML element-only content (tab)",
+      "request": {
+        "node": "f51"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root>\n\t<middle>\n\t\t<leaf/>\n\t</middle>\n\t<empty/>\n</root>"
+        }
+      }
+    },
+    {
+      "name": "A first digit",
+      "request": {
+        "node": "f52"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlName",
+        "errorValues": {
+          "path": "$['1x']",
+          "text": "1x"
+        },
+        "errorNode": "f52"
+      }
+    },
+    {
+      "name": "A space in an element name",
+      "request": {
+        "node": "f53"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlName",
+        "errorValues": {
+          "path": "$['r']['first last']",
+          "text": "first last"
+        },
+        "errorNode": "f53"
+      }
+    },
+    {
+      "name": "An empty attribute name",
+      "request": {
+        "node": "f54"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlName",
+        "errorValues": {
+          "path": "$['r']['@']",
+          "text": ""
+        },
+        "errorNode": "f54"
+      }
+    },
+    {
+      "name": "An empty element name",
+      "request": {
+        "node": "f55"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlName",
+        "errorValues": {
+          "path": "$['']",
+          "text": ""
+        },
+        "errorNode": "f55"
+      }
+    },
+    {
+      "name": "An invalid wrapper name",
+      "request": {
+        "node": "f56"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlName",
+        "errorValues": {
+          "path": "$",
+          "text": "a b"
+        },
+        "errorNode": "f56"
+      }
+    },
+    {
+      "name": "A nested array",
+      "request": {
+        "node": "f57"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlArray",
+        "errorValues": {
+          "path": "$['r']['i'][0]"
+        },
+        "errorNode": "f57"
+      }
+    },
+    {
+      "name": "A root array containing an array",
+      "request": {
+        "node": "f58"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlArray",
+        "errorValues": {
+          "path": "$[0]"
+        },
+        "errorNode": "f58"
+      }
+    },
+    {
+      "name": "An object attribute",
+      "request": {
+        "node": "f59"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlAttribute",
+        "errorValues": {
+          "path": "$['r']['@n']"
+        },
+        "errorNode": "f59"
+      }
+    },
+    {
+      "name": "An array in a namespace binding",
+      "request": {
+        "node": "f60"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlAttribute",
+        "errorValues": {
+          "path": "$['r']['@xmlns']['p']"
+        },
+        "errorNode": "f60"
+      }
+    },
+    {
+      "name": "Duplicate attribute",
+      "request": {
+        "node": "f61"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlDuplicateAttribute",
+        "errorValues": {
+          "path": "$['r']['@a']",
+          "text": "a"
+        },
+        "errorNode": "f61"
+      }
+    },
+    {
+      "name": "An array in text",
+      "request": {
+        "node": "f62"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlText",
+        "errorValues": {
+          "path": "$['r']['#text']"
+        },
+        "errorNode": "f62"
+      }
+    },
+    {
+      "name": "BadgerFish scalar element",
+      "request": {
+        "node": "f63"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlBadgerFish",
+        "errorValues": {
+          "path": "$['r']['x']"
+        },
+        "errorNode": "f63"
+      }
+    },
+    {
+      "name": "JsonML boolean child",
+      "request": {
+        "node": "f64"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlJsonML",
+        "errorValues": {
+          "path": "$[1][1]"
+        },
+        "errorNode": "f64"
+      }
+    },
+    {
+      "name": "JsonML object child",
+      "request": {
+        "node": "f65"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlJsonML",
+        "errorValues": {
+          "path": "$[2]"
+        },
+        "errorNode": "f65"
+      }
+    },
+    {
+      "name": "JsonML empty tag array",
+      "request": {
+        "node": "f66"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlJsonML",
+        "errorValues": {
+          "path": "$"
+        },
+        "errorNode": "f66"
+      }
+    },
+    {
+      "name": "JsonML number tag",
+      "request": {
+        "node": "f67"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlJsonML",
+        "errorValues": {
+          "path": "$[0]"
+        },
+        "errorNode": "f67"
+      }
+    },
+    {
+      "name": "JsonML invalid tag name",
+      "request": {
+        "node": "f68"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlName",
+        "errorValues": {
+          "path": "$[0]",
+          "text": "a b"
+        },
+        "errorNode": "f68"
+      }
+    },
+    {
+      "name": "JsonML nested attribute",
+      "request": {
+        "node": "f69"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlAttribute",
+        "errorValues": {
+          "path": "$[1]['a']"
+        },
+        "errorNode": "f69"
+      }
+    },
+    {
+      "name": "A control in text",
+      "request": {
+        "node": "f70"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlChar",
+        "errorValues": {
+          "path": "$['r']['x']",
+          "text": "U+0001"
+        },
+        "errorNode": "f70"
+      }
+    },
+    {
+      "name": "A surrogate in text",
+      "request": {
+        "node": "f71"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlChar",
+        "errorValues": {
+          "path": "$['r']",
+          "text": "unpaired surrogate"
+        },
+        "errorNode": "f71"
+      }
+    },
+    {
+      "name": "A surrogate in a name",
+      "request": {
+        "node": "f72"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlChar",
+        "errorValues": {
+          "path": "$['r']['�']",
+          "text": "unpaired surrogate"
+        },
+        "errorNode": "f72"
+      }
+    },
+    {
+      "name": "A noncharacter in an attribute",
+      "request": {
+        "node": "f73"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlChar",
+        "errorValues": {
+          "path": "$['r']['@x']",
+          "text": "U+FFFE"
+        },
+        "errorNode": "f73"
+      }
+    },
+    {
+      "name": "A noncharacter in a JsonML child",
+      "request": {
+        "node": "f74"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlChar",
+        "errorValues": {
+          "path": "$[1]",
+          "text": "U+FFFF"
+        },
+        "errorNode": "f74"
+      }
+    },
+    {
+      "name": "A scalar root",
+      "request": {
+        "node": "f75"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlRoot",
+        "errorValues": {
+          "path": "$"
+        },
+        "errorNode": "f75"
+      }
+    },
+    {
+      "name": "As written needs XML",
+      "request": {
+        "node": "f76"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.xmlStyle",
+        "errorValues": {},
+        "errorNode": "f76"
+      }
+    },
+    {
+      "name": "HTML is refused",
+      "request": {
+        "node": "f78"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.htmlTree",
+        "errorValues": {},
+        "errorNode": "f78"
+      }
+    },
+    {
+      "name": "YAML nonfinite number",
+      "request": {
+        "node": "f79"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.nonFinite",
+        "errorValues": {
+          "path": "$['r']['x']",
+          "text": ".inf"
+        },
+        "errorNode": "f79"
+      }
+    },
+    {
+      "name": "JSON5 nonfinite number",
+      "request": {
+        "node": "f80"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.nonFinite",
+        "errorValues": {
+          "path": "$['r']['x']",
+          "text": "Infinity"
+        },
+        "errorNode": "f80"
+      }
+    },
+    {
+      "name": "YAML complex member name",
+      "request": {
+        "node": "f81"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "format.xml.format.errors.complexKey",
+        "errorValues": {
+          "path": "$['r']['']",
+          "text": "[a, b]"
+        },
+        "errorNode": "f81"
+      }
+    },
+    {
+      "name": "YAML alias reads its anchor",
+      "request": {
+        "node": "f82"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<r><a>one</a><a>two</a><b>one</b><b>two</b></r>"
+        }
+      }
+    },
+    {
+      "name": "TOML values",
+      "request": {
+        "node": "f83"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><r><x>31</x><y>true</y><z>2000-01-01</z></r>"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML as written",
+      "request": {
+        "node": "f84"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" standalone=\"yes\"?>\r\n <!-- leading -->\r\n <!DOCTYPE p [<!ELEMENT p ANY><!ATTLIST p state CDATA \"fresh\">]>\r\n <?before now?>\r\n <p b = \"2\" a='1'> left <b/> right<![CDATA[<raw>&]]></p>\r\n <?after done?>\r\n <!-- trailing -->\r\n"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML minified",
+      "request": {
+        "node": "f85"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" standalone=\"yes\"?><!-- leading --><!DOCTYPE p [<!ELEMENT p ANY><!ATTLIST p state CDATA \"fresh\">]><?before now?><p b = \"2\" a='1'> left <b/> right<![CDATA[<raw>&]]></p><?after done?><!-- trailing -->"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML pretty",
+      "request": {
+        "node": "f86"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!-- leading -->\n<!DOCTYPE p [<!ELEMENT p ANY><!ATTLIST p state CDATA \"fresh\">]>\n<?before now?>\n<p b = \"2\" a='1'> left <b/> right<![CDATA[<raw>&]]></p>\n<?after done?>\n<!-- trailing -->"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML with declaration removed",
+      "request": {
+        "node": "f87"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "\r\n <!-- leading -->\r\n <!DOCTYPE p [<!ELEMENT p ANY><!ATTLIST p state CDATA \"fresh\">]>\r\n <?before now?>\r\n <p b = \"2\" a='1'> left <b/> right<![CDATA[<raw>&]]></p>\r\n <?after done?>\r\n <!-- trailing -->\r\n"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML with declaration added",
+      "request": {
+        "node": "f88"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><r/>"
+        }
+      }
+    },
+    {
+      "name": "Declaration toggle removes only the declaration",
+      "request": {
+        "node": "f89"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<p/>"
+        }
+      }
+    },
+    {
+      "name": "UTF-16 XML keeps its text and updates its declaration",
+      "request": {
+        "node": "f90"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><p>😀</p>"
+        }
+      }
+    }
+  ]
+}

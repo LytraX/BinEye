@@ -273,6 +273,7 @@ describe('BitsMixer ops', () => {
       // The conversions, as Format JSON
       'format.yaml.format': 'record in, text out',
       'format.toml.format': 'record in, text out',
+      'format.xml.format': 'record in, text out',
       'record.xml.to-json': 'record in, text out',
       'record.path.bool': 'record in, bool out',
       'record.path.bytes': 'record in, bytes out',

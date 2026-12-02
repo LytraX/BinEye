@@ -263,6 +263,13 @@ if(BM_ENGINE_FUZZ)
   if(NOT MSVC)
     target_link_options(bm-fuzz-convert PRIVATE -fsanitize=fuzzer)
   endif()
+  # Exercise the XML writer directly on records whose source and index bytes can both vary.
+  add_executable(bm-fuzz-xml-write tests/fuzz_xml_write.cpp)
+  bineye_cpp_settings(bm-fuzz-xml-write)
+  target_link_libraries(bm-fuzz-xml-write PRIVATE bm_engine_core)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-xml-write PRIVATE -fsanitize=fuzzer)
+  endif()
   # The trees (tests/fuzz_tree.cpp): the Tree op's rows, forged, with slots of every type; Set
   # at path, Delete at path and Merge on a path and a document
   add_executable(bm-fuzz-tree tests/fuzz_tree.cpp)

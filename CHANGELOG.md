@@ -14,6 +14,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Format XML writes a Tree using xmltodict-style, BadgerFish or JsonML. It can also
+  write a parsed XML document with its declaration, doctype, comments and CDATA preserved.
 - BitsMixer: chains, your own ops made from a sheet. Select some nodes and collapse them into a
   chain: it becomes one node with the inputs, outputs and parameters you choose, and opens back
   into its sheet to edit, with a breadcrumb back out. Edits change every use in the document, or

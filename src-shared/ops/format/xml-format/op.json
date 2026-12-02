@@ -1,0 +1,82 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "format.xml.format",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "format",
+  "aliases": ["format xml", "write xml", "xmltodict", "badgerfish", "jsonml", "minify xml"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "convention",
+      "type": "enum",
+      "values": ["xmltodict", "badgerfish", "jsonml"],
+      "default": "xmltodict",
+      "control": "segmented"
+    },
+    {
+      "id": "rootName",
+      "type": "text",
+      "default": "root",
+      "control": "text",
+      "visibleWhen": {
+        "param": "convention",
+        "in": ["xmltodict", "badgerfish"]
+      }
+    },
+    {
+      "id": "style",
+      "type": "enum",
+      "values": ["pretty", "minified", "asWritten"],
+      "default": "pretty",
+      "control": "segmented"
+    },
+    {
+      "id": "indent",
+      "type": "enum",
+      "values": ["two", "four", "tab"],
+      "default": "two",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "style",
+        "equals": "pretty"
+      }
+    },
+    {
+      "id": "declaration",
+      "type": "bool",
+      "default": true,
+      "control": "toggle"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 1073741824
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}
