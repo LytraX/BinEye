@@ -13,7 +13,7 @@
       "format": {
         "type": "op",
         "op": "parse.json.format",
-        "opVersion": 7,
+        "opVersion": 6,
         "params": {
           "style": "minified"
         }
