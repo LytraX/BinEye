@@ -3,7 +3,7 @@ import { treeDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 
-type Hint = 'text' | 'json';
+type Hint = 'text' | 'json' | 'binary';
 
 /** Read the classification of the bytes wired now, never the bytes themselves. */
 export function useTreeByteHint(node: string, port: string, on: boolean): Hint | undefined {
@@ -19,7 +19,7 @@ export function useTreeByteHint(node: string, port: string, on: boolean): Hint |
         if (!active) return;
         const result = await client.request(id, 'content', 0, 4, { priority: 9 }).result;
         const hint = new TextDecoder().decode(result.bytes);
-        if (active) setAnswer(hint === 'text' || hint === 'json' ? { key, hint } : undefined);
+        if (active) setAnswer({ key, hint: hint === 'text' || hint === 'json' ? hint : 'binary' });
       } catch {
         if (active) setAnswer(undefined);
       }

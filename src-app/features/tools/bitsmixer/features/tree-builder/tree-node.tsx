@@ -422,7 +422,6 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
           nodeId={node.id}
           opId={TREE_ROWS_OP}
           type="record"
-          idleText={node.rows.some(row => row.bytesPending) ? t(`${K}.bytes.pending`) : undefined}
         />
         <span
           className={nodeStyles.resize}

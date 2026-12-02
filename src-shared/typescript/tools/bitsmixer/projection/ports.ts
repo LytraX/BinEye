@@ -374,8 +374,7 @@ export function portRules(specOf: OpLookup) {
     }
     if (node.kind === 'opaque') return FILE_OUT;
     // The Check monitor's outputs always have a value: a row without one counts as not passed
-    if (node.kind === 'monitor.check') return null;
-    if (node.kind === 'tree') return node.rows.some(row => row.bytesPending) ? FILE_OUT : null;
+    if (node.kind === 'monitor.check' || node.kind === 'tree') return null;
     // Bypassed (an op, or a chain): only the input it passes on
     const pair = passingPair(node);
     const inputs =

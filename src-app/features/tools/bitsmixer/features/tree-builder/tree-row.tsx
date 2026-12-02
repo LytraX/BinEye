@@ -117,6 +117,7 @@ export function TreeRowView({
     row.id + ':value',
     row.wiredValue === true && valueType === 'bytes'
   );
+  const pendingContent = row.bytesPending?.role === 'name' ? keyHint : valueHint;
   const container = treeContainer(row.kind);
   const keySource = useSheetStore(useShallow(s => treeSourceLabel(s, nodeId, row.id + ':name')));
   const valueSource = useSheetStore(useShallow(s => treeSourceLabel(s, nodeId, row.id + ':value')));
@@ -409,7 +410,14 @@ export function TreeRowView({
               {valueType === 'record' && <HoverHint hint={() => t(K + '.markup')} />}
               {row.bytesPending ? (
                 <span className={styles.byteHint} data-bm-tree-bytes-pending>
-                  {t(K + '.bytes.pending')}
+                  {t(
+                    K +
+                      (pendingContent === 'binary'
+                        ? '.bytes.detectedBase64'
+                        : pendingContent
+                          ? '.bytes.detectedText'
+                          : '.bytes.detect')
+                  )}
                 </span>
               ) : (
                 bytes && (

@@ -24,7 +24,8 @@ export function treeProducer(rows: readonly TreeRow[]) {
       slots.set(port.id, 'slot' + (index + 1));
       result[port.role === 'name' ? 'nameSlot' : 'slot'] = index;
     }
-    if (row.wiredValue && row.bytes && row.bytes !== 'base64') result.bytes = row.bytes;
+    if (row.bytesPending) result.bytes = 'detect';
+    else if (row.wiredValue && row.bytes && row.bytes !== 'base64') result.bytes = row.bytes;
     if (row.wiredValue && row.missing && row.missing !== 'fail') result.missing = row.missing;
     if (
       (result.nameSlot !== undefined || (parent?.kind === 'object' && treeKeyUsesValue(row))) &&

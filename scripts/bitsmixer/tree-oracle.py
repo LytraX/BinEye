@@ -28,6 +28,8 @@ reader, which is Python's json scanner). `--check` compares instead of writing.
 """
 
 import base64
+import codecs
+import hashlib
 import json
 import math
 import os
@@ -210,7 +212,18 @@ class Refused(Exception):
         self.values = {k: str(v) for k, v in values.items()}
 
 
+BYTE_SAMPLE_SIZE = 64 * 1024
+
+
 def bytes_text(b, rule):
+    if rule == "detect":
+        try:
+            sample = codecs.getincrementaldecoder("utf-8")().decode(
+                b[:BYTE_SAMPLE_SIZE], final=len(b) <= BYTE_SAMPLE_SIZE)
+        except UnicodeDecodeError:
+            sample = ""
+        if sample and all(c in "\t\r\n" or 32 <= ord(c) < 127 or ord(c) >= 160 for c in sample):
+            rule = "text"
     if rule == "hex":
         return b.hex()
     if rule == "text":
@@ -722,6 +735,23 @@ def tree(root):
 ASCII_ALL = "".join(chr(c) for c in range(0x20)) + '"\\/ \x7f'
 
 
+def detected_bytes_cases():
+    return [
+        ("detect writes UTF-8 bytes as text", tree(obj(inp(0, name="b", bytes="detect"))),
+         {0: ("bytes", "naïve\tquoted\r\n".encode())}),
+        ("detect writes control bytes and invalid UTF-8 as Base64",
+         tree(obj(inp(0, name="control", bytes="detect"), inp(1, name="invalid", bytes="detect"))),
+         {0: ("bytes", b"A\xc2\x85B"), 1: ("bytes", b"\xe2\x82")}),
+        ("detect applies to each paired item",
+         tree(arr(inp(0, bytes="detect"), perItem=True)),
+         {0: ("list", "bytes", [b"hello", b"\x00\xff", "é".encode()])}),
+        ("detect applies within a list and a text slot",
+         tree(obj(inp(0, name="list", bytes="detect"),
+                  inp(1, name="cell", value="wrapped-${value}", bytes="detect"))),
+         {0: ("list", "bytes", [b"one", b"\xff"]), 1: ("bytes", b"\x01")}),
+    ]
+
+
 def build_cases():
     J = lambda t: ("record", "json", t, parse_raw(t))  # noqa: E731
     cases = [
@@ -894,6 +924,15 @@ def build_cases():
          {0: ("list", "text", ["first", "second", "third"]),
           1: ("list", "text", ["red", "green", "blue"])}),
     ])
+    cases.extend(detected_bytes_cases())
+    for name, count, suffix in [
+        ("a control at the end of the sample selects Base64", BYTE_SAMPLE_SIZE - 1, b"\x0cZ"),
+        ("a control beyond the sample keeps the text choice", BYTE_SAMPLE_SIZE, b"\x0c"),
+        ("a UTF-8 character can cross the sample boundary", BYTE_SAMPLE_SIZE - 1, "€".encode()),
+        ("invalid UTF-8 beyond the sample is refused by the text writer", BYTE_SAMPLE_SIZE, b"\xff"),
+    ]:
+        cases.append((name, tree(obj(inp(0, name="b", bytes="detect"))),
+                      {0: ("bytes", b"A" * count + suffix, count)}))
     return cases
 
 
@@ -1017,7 +1056,16 @@ class Graph:
         elif kind == "bool":
             self.input(prefix, {"hex": "01" if s[1] else "00", "valueType": "bool"})
         elif kind == "bytes":
-            self.input(prefix, {"hex": s[1].hex()})
+            if len(s) == 2:
+                self.input(prefix, {"hex": s[1].hex()})
+            else:
+                count = s[2]
+                self.op(prefix + "fill", "generate.fill.pattern",
+                        {"pattern": {"hex": s[1][:1].hex()}, "size": count})
+                self.input(prefix + "end", {"hex": s[1][count:].hex()})
+                self.op(prefix, "bytes.join.concat")
+                self.wire(prefix + "fill.out", prefix + ".a")
+                self.wire(prefix + "end.out", prefix + ".b")
         elif kind == "list":
             def item(v):
                 if s[1] == "text":
@@ -1072,14 +1120,39 @@ def build_graph():
         json.loads(want)  # the expected text is JSON
         g.op(n + "f", "parse.json.format", {"style": "minified"})
         g.wire(n + ".out", n + "f.in")
+        encoded = want.encode("utf-8")
+        out = {"sha256": hashlib.sha256(encoded).hexdigest()} if len(encoded) > BYTE_SAMPLE_SIZE else {"text": want}
         g.steps.append({"name": name, "request": {"node": n + "f"},
+                        "expect": {"outcome": "value", "out": out}})
+        count["value"] += 1
+    # The same chain definition can render different bytes rules in two instances.
+    template = tree(obj(inp(0, name="payload", bytes="detect")))
+    body = Graph()
+    body.nodes["input"] = {"type": "chainInput", "port": "i1", "valueType": "bytes"}
+    body.op("tree", "parse.record.build", {"template": json.dumps(template)})
+    body.op("format", "parse.json.format", {"style": "minified"})
+    body.wire("input.out", "tree.slot1")
+    body.wire("tree.out", "format.in")
+    chain = "sha256:detect"
+    for label, payload in [("plain", b"readable"), ("binary", b"\x00\xff")]:
+        instance = label + "Instance"
+        g.nodes[instance] = {"type": "chain", "chain": chain, "params": {}}
+        value = ("bytes", payload)
+        g.wire(g.slot(label + "Data", value), instance + ".i1")
+        want = write(expected_build(template, {0: value}))
+        g.steps.append({"name": "a chain instance detects " + label + " bytes",
+                        "request": {"node": instance, "port": "o1"},
                         "expect": {"outcome": "value", "out": {"text": want}}})
         count["value"] += 1
-    return g.doc(
+    doc = g.doc(
         "made (task 180) by scripts/bitsmixer/tree-oracle.py: the Tree node's rows (parse.record.build) "
         "with every kind, slot type, bytes rule and missing rule, text with slots, one item per list item, "
         "the names, the limits and the errors; each value is the record formatted by Format JSON minified, "
-        "compared byte for byte with the oracle's own text of the same rows and slot values"), count
+        "compared byte for byte with the oracle's own text of the same rows and slot values")
+    doc["graph"]["chains"] = {chain: {"nodes": body.nodes, "wires": body.wires,
+                                     "outputs": [{"port": "o1", "from": "format.out", "valueType": "text"}],
+                                     "params": [], "pair": None}}
+    return doc, count
 
 
 EDIT_DOCS = {
@@ -1490,7 +1563,16 @@ def vectors():
             continue
         cases.append({"name": name, "params": {"template": json.dumps(tpl, ensure_ascii=False)},
                       "in": {}, "out": {"out": {"json": loaded}}})
-    out["record-build"] = {"source": "made: the Tree node's rows with no slot, every expected tree by scripts/bitsmixer/tree-oracle.py's own reading of the rows; the slots' cases are graph scenarios (graphs/tree-build.json), whose inputs are typed", "made": True, "cases": cases}
+    byte_cases = []
+    for name, tpl, slots in detected_bytes_cases():
+        inputs = {}
+        for i, slot in slots.items():
+            value = ({"list": {"type": "bytes", "items": [{"hex": item.hex()} for item in slot[2]]}}
+                     if slot[0] == "list" else {"hex": slot[1].hex()})
+            inputs["slot%d" % (i + 1)] = value
+        byte_cases.append({"name": name, "params": {"template": json.dumps(tpl, ensure_ascii=False)},
+                           "in": inputs, "out": {"out": {"json": json.loads(write(expected_build(tpl, slots)))}}})
+    out["record-build"] = {"source": "made: Tree rows and detected bytes from scripts/bitsmixer/tree-oracle.py; typed slots and sample boundary cases are also checked in graphs/tree-build.json", "made": True, "cases": cases + byte_cases}
 
     sets, deletes, merges = edit_cases()
     cases = []

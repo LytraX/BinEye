@@ -9,7 +9,9 @@
 #include "record/format.h"
 #include "record/record.h"
 #include "record/tree_record.h"
+#include "text/detect.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace bineye::bitsmixer::tree {
@@ -109,8 +111,18 @@ std::string numberText(const Rope& v) {
     return number::text(b);
 }
 
+BytesRule resolveBytesRule(const Rope& v, BytesRule rule) {
+    if (rule != BytesRule::Detect) return rule;
+    const auto size = static_cast<size_t>(std::min<uint64_t>(text::detect::kWindow, v.size()));
+    std::vector<uint8_t> sample(size);
+    if (size) v.read(0, size, sample.data());
+    return text::detect::isPlainUtf8(sample.data(), size, v.size() > size) ? BytesRule::Text
+                                                                           : BytesRule::Base64;
+}
+
 // Bytes as text by the rule
 std::string bytesText(const Rope& v, BytesRule rule) {
+    rule = resolveBytesRule(v, rule);
     std::string s = readAll(v);
     if (rule == BytesRule::Text) {
         if (!record::validUtf8(s)) throw Refusal{"treeNotUtf8"};
@@ -199,6 +211,7 @@ struct ValueJson::Impl {
     // One piece of a long string (a text, or bytes by their rule); true at its end
     bool piece() {
         if (!open) {
+            if (t == ValueType::Bytes) rule = resolveBytesRule(v, rule);
             buf += '"';
             open = true;
         }

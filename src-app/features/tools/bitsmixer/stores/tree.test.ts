@@ -628,7 +628,9 @@ it.each(['name', 'value'] as const)(
     const pending = choice().bytesPending;
     assert(pending);
     expect(pending.role).toBe(cell);
-    expect(projectGraph(currentSheet()).nodes[id]).toBeUndefined();
+    expect(projectGraph(currentSheet()).nodes[id]).toMatchObject({
+      params: { template: expect.stringContaining('"bytes":"detect"') },
+    });
     const detector = treeDetectId(id, receiver.port);
     expect(projectGraph(currentSheet(), () => null).nodes[detector]).toBeUndefined();
     expect(projectGraph(currentSheet()).nodes[detector]).toMatchObject({
@@ -636,7 +638,9 @@ it.each(['name', 'value'] as const)(
     });
     finishTreeBytes(id, pending.token, 'text');
     expect(choice()).toMatchObject({ bytes: 'text', bytesPending: undefined });
-    expect(projectGraph(currentSheet()).nodes[id]).toBeDefined();
+    expect(projectGraph(currentSheet()).nodes[id]).toMatchObject({
+      params: { template: expect.not.stringContaining('"bytes":"detect"') },
+    });
     expect(applyHistory('undo')).toBe(true);
     expect(store().edges).toHaveLength(0);
     expect(choice()).toMatchObject({ bytes: 'hex' });
@@ -910,7 +914,7 @@ it.each([
   }
 );
 
-it('projects a Chain input into the Tree slot and leaves the template internal', () => {
+it.each([false, true])('projects a Tree in a Chain with pending=%s', pending => {
   const definition: ChainDoc = {
     id: 'ch-0123456789abcdef0123456789abcdef',
     defVersion: 1,
@@ -933,9 +937,19 @@ it('projects a Chain input into the Tree slot and leaves the template internal',
           port: 'i1',
           name: 'Value',
           order: 0,
-          valueType: 'text',
+          valueType: pending ? 'bytes' : 'text',
         },
-        nodeToDoc(tree(absentSpec)),
+        nodeToDoc(
+          tree(
+            pending
+              ? absentSpec.map(row =>
+                  row.wiredValue
+                    ? { ...row, bytesPending: { role: 'value', token: 'pending-bytes' } }
+                    : row
+                )
+              : absentSpec
+          )
+        ),
         {
           id: 'output',
           type: 'chainOutput',
@@ -954,7 +968,10 @@ it('projects a Chain input into the Tree slot and leaves the template internal',
     },
   };
   const graph = projectDefinition(definition, readChains([]), specOf);
-  expect(graph.wires).toEqual([{ from: 'input.out', to: 'tree.slot1' }]);
+  expect(graph.wires).toContainEqual({ from: 'input.out', to: 'tree.slot1' });
+  expect(graph.nodes.tree).toMatchObject({
+    params: { template: (pending ? expect : expect.not).stringContaining('"bytes":"detect"') },
+  });
   expect(graph.outputs).toEqual([{ port: 'o1', from: 'tree.out', valueType: 'record' }]);
   expect(graph.params).toEqual([]);
 });

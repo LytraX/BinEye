@@ -270,8 +270,10 @@ private:
                     out.bytes = tree::BytesRule::Hex;
                 else if (f.text == "text" && f.isString())
                     out.bytes = tree::BytesRule::Text;
+                else if (f.text == "detect" && f.isString())
+                    out.bytes = tree::BytesRule::Detect;
                 else
-                    invalid("bytes is base64, hex or text");
+                    invalid("bytes is base64, hex, text or detect");
             } else if (k == "missing") {
                 if (f.text == "fail" && f.isString())
                     out.missing = Missing::Fail;

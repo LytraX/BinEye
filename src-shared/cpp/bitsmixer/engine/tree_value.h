@@ -28,7 +28,7 @@
 
 namespace bineye::bitsmixer::tree {
 
-enum class BytesRule : uint8_t { Base64, Hex, Text };
+enum class BytesRule : uint8_t { Base64, Hex, Text, Detect };
 
 // Why a value can't be written: one of the ops' error names (treeNotUtf8, treeNonFinite,
 // treeSlotType, notRecord; nonFinite and complexKey from a record, with its path) and its values

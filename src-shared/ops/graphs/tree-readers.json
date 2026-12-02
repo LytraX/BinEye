@@ -5,7 +5,7 @@
       "b": {
         "type": "op",
         "op": "parse.record.build",
-        "opVersion": 6,
+        "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"Ann\", \"name\": \"name\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"id\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"key\", \"bytes\": \"hex\"}, {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 2, \"name\": \"tag\"}, {\"kind\": \"text\", \"slot\": 3, \"name\": \"n\"}]}], \"name\": \"items\", \"perItem\": true}, {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 4, \"name\": \"src\"}], \"name\": \"nested\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"label\", \"value\": \"user-${value}\"}]}}"
         }

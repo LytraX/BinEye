@@ -12,7 +12,6 @@
 #include "engine/op.h"
 #include "record/json_index.h"
 #include "record/match_record.h"
-#include "text/codec.h"
 #include "text/detect.h"
 
 #include <algorithm>
@@ -21,21 +20,6 @@
 namespace bineye::bitsmixer {
 namespace {
 namespace spec = bineye::bitsmixer::ops::text_encoding_detect;
-
-bool validUtf8Sample(const std::vector<uint8_t>& head, bool truncated) {
-    struct Check {
-        bool valid = true;
-        void codePoint(uint32_t cp) {
-            if ((cp < 32 && cp != '\t' && cp != '\r' && cp != '\n') || (cp >= 0x7f && cp <= 0x9f))
-                valid = false;
-        }
-        void invalid(const uint8_t*, size_t, uint64_t) { valid = false; }
-    } check;
-    text::Decoder decoder(*text::findEncoding("utf-8"));
-    decoder.push(head.data(), head.size(), check);
-    if (!truncated) decoder.end(check);
-    return check.valid;
-}
 
 bool looksLikeJson(OpContext& ctx, const Value& in) {
     try {
@@ -66,7 +50,7 @@ public:
             .write(reinterpret_cast<const uint8_t*>(best.data()), best.size());
         bool found = !r.candidates.empty() && r.candidates[0].score > 0;
         ctx.out(spec::outputs::found).put(found ? 1 : 0);
-        if (n && validUtf8Sample(head, size > n)) {
+        if (text::detect::isPlainUtf8(head.data(), n, size > n)) {
             const std::string_view content = size == n && looksLikeJson(ctx, in) ? "json" : "text";
             ctx.out(spec::outputs::content)
                 .write(reinterpret_cast<const uint8_t*>(content.data()), content.size());

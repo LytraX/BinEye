@@ -31,6 +31,10 @@ namespace bineye::text::detect {
 // At most this much of the input is read
 inline constexpr size_t kWindow = 64 * 1024;
 
+// A nonempty UTF-8 sample with no controls except tab, carriage return and line feed.
+// A character cut at the end of a truncated sample is checked by the full text reader.
+bool isPlainUtf8(const uint8_t* bytes, size_t size, bool truncated);
+
 struct Candidate {
     const Encoding* encoding = nullptr;
     int score = 0; // 0 to 100

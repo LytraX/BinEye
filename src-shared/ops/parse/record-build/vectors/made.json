@@ -1,5 +1,5 @@
 {
-  "source": "made: the Tree node's rows with no slot, every expected tree by scripts/bitsmixer/tree-oracle.py's own reading of the rows; the slots' cases are graph scenarios (graphs/tree-build.json), whose inputs are typed",
+  "source": "made: Tree rows and detected bytes from scripts/bitsmixer/tree-oracle.py; typed slots and sample boundary cases are also checked in graphs/tree-build.json",
   "made": true,
   "cases": [
     {
@@ -686,6 +686,107 @@
         "out": {
           "json": {
             "other": "kept"
+          }
+        }
+      }
+    },
+    {
+      "name": "detect writes UTF-8 bytes as text",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"detect\"}]}}"
+      },
+      "in": {
+        "slot1": {
+          "hex": "6e61c3af76650971756f7465640d0a"
+        }
+      },
+      "out": {
+        "out": {
+          "json": {
+            "b": "naïve\tquoted\r\n"
+          }
+        }
+      }
+    },
+    {
+      "name": "detect writes control bytes and invalid UTF-8 as Base64",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"control\", \"bytes\": \"detect\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"invalid\", \"bytes\": \"detect\"}]}}"
+      },
+      "in": {
+        "slot1": {
+          "hex": "41c28542"
+        },
+        "slot2": {
+          "hex": "e282"
+        }
+      },
+      "out": {
+        "out": {
+          "json": {
+            "control": "QcKFQg==",
+            "invalid": "4oI="
+          }
+        }
+      }
+    },
+    {
+      "name": "detect applies to each paired item",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"bytes\": \"detect\"}], \"perItem\": true}}"
+      },
+      "in": {
+        "slot1": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68656c6c6f"
+              },
+              {
+                "hex": "00ff"
+              },
+              {
+                "hex": "c3a9"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "json": ["hello", "AP8=", "é"]
+        }
+      }
+    },
+    {
+      "name": "detect applies within a list and a text slot",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"list\", \"bytes\": \"detect\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"cell\", \"value\": \"wrapped-${value}\", \"bytes\": \"detect\"}]}}"
+      },
+      "in": {
+        "slot1": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6f6e65"
+              },
+              {
+                "hex": "ff"
+              }
+            ]
+          }
+        },
+        "slot2": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "json": {
+            "list": ["one", "/w=="],
+            "cell": "wrapped-AQ=="
           }
         }
       }

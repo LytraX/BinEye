@@ -259,6 +259,22 @@ Candidate decided(const char* id, std::string why) {
 
 } // namespace
 
+bool isPlainUtf8(const uint8_t* bytes, size_t size, bool truncated) {
+    if (!size) return false;
+    struct Check {
+        bool valid = true;
+        void codePoint(uint32_t cp) {
+            if ((cp < 32 && cp != '\t' && cp != '\r' && cp != '\n') || (cp >= 0x7f && cp <= 0x9f))
+                valid = false;
+        }
+        void invalid(const uint8_t*, size_t, uint64_t) { valid = false; }
+    } check;
+    Decoder decoder(*findEncoding("utf-8"));
+    decoder.push(bytes, size, check);
+    if (!truncated) decoder.end(check);
+    return check.valid;
+}
+
 int preferred(const Encoding& e) {
     static const char* order[] = {"utf-8",        "windows-1252", "windows-1251", "windows-1250",
                                   "shift_jis",    "gbk",          "big5",         "euc-kr",
