@@ -1508,6 +1508,46 @@ refused (`notMarkup`: "Use Format JSON").
   object of it (`{"@id": "1"}`; JsonML `{"id": "1"}`), a text as a string, comments and PIs left
   out; an XPath value (a string, a number, a bool) as itself (`nonFinite`: NaN and the infinities).
 
+### Format XML
+
+`format.xml.format` writes a record as UTF-8 XML under Format. For JSON-shaped data, **Convention**
+selects the element, attribute and text mapping. YAML aliases use the anchor's value, and YAML,
+TOML and JSON5 numbers use their JSON spelling.
+
+| Convention | Element data | Text and order |
+| --- | --- | --- |
+| **xmltodict-style** | A member names an element. An array repeats that name. A scalar is its text. Null and an empty object write an empty element. Members beginning with `@` give attributes. | `#text` follows the named child elements. |
+| **BadgerFish** | Every element's data is an object. `@name` gives an attribute. `@xmlns` holds the namespace declarations, with `$` for the default and other keys for prefixes. | `$` precedes the named child elements. |
+| **JsonML** | The root and each element are arrays with the tag first and an optional attributes object second. | Strings and tag arrays follow in content order. |
+
+A dictionary with one member supplies the root name. **Root name** supplies a wrapper for a
+dictionary with multiple members, an empty dictionary, a top-level array, or a sole member with
+zero or multiple occurrences. The default wrapper is `root`. Top-level array entries are named
+`item`. JsonML takes its root name from the tag.
+
+Names must satisfy XML 1.0's Name production. Nested repeat arrays, structured attributes and text,
+non-finite numbers, illegal XML characters and invalid convention shapes have path-bearing
+refusals. HTML records are refused. Text escapes `&`, `<` and `>`. Double-quoted attributes
+escape `&`, `<` and double quotes. Numeric references preserve carriage returns in text and
+attribute whitespace through XML normalization.
+
+For data, **Pretty** indents with two spaces, four spaces or a tab. Mixed content and its
+descendants stay inline. **Minified** omits generated layout whitespace. Both include
+`<?xml version="1.0" encoding="UTF-8"?>` by default.
+
+For a parsed XML document, Convention is ignored. **As written** keeps its source whitespace and
+existing declaration. The other styles lay out the document-level markup and keep the whitespace
+inside the document element as parsed, where it is character data. The declaration, doctype,
+comments, processing instructions, CDATA, text, element and attribute spelling are preserved.
+**Declaration** can drop the declaration. Pretty and Minified supply it when enabled and absent.
+UTF-16 input is decoded to the UTF-8 text port and its declaration's encoding is updated.
+
+The writer visits the record in steps and streams output through a 64 KiB buffer under a 1 GiB
+output budget. Its conversion tests compare steps of one with a single run.
+`scripts/bitsmixer/xml-format-oracle.py` generates independent ElementTree reference vectors and
+checks the round trips with C14N 2.0. It removes layout indentation only for generated
+element-only content. The inverse cases document the losses of each convention.
+
 ### The conversions' proofs
 
 - **The round trips** (`tests/convert_tests.cpp`, report lines `convert-suite`, also run alone with
@@ -6506,8 +6546,8 @@ The structured-data categories are:
   parsers will join this category.
 - **Records** (`record`): builds, queries and edits records. It also holds XML to JSON, the
   internal pin and path ops, and Kinds of the matches.
-- **Format** (`format`): writes records as JSON, YAML or TOML text. Format XML and Format CSV will
-  join this category.
+- **Format** (`format`): writes records as JSON, YAML, TOML or XML text. Format CSV will join
+  this category.
 
 1. **A folder** `src-shared/ops/<category>/<name>/`, where the category is the first part of the id.
 2. **`op.json`:** the spec (`"$schema": "../../op.schema.json"` gives editors the schema). The id is
