@@ -6,14 +6,14 @@
       "parse": { "type": "op", "op": "parse.json.parse", "opVersion": 1 },
       "query": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 1,
         "bypass": true,
         "params": { "expression": "$[0]" }
       },
       "format": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 1,
         "params": { "style": "minified" }
       }

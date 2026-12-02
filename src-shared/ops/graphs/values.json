@@ -52,7 +52,7 @@
       },
       "y1": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$.ports[*]",
@@ -61,7 +61,7 @@
       },
       "y2": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$.ports[*]",
@@ -70,7 +70,7 @@
       },
       "y3": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$.tags[*]",
@@ -79,7 +79,7 @@
       },
       "y4": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$.tags[*]",
@@ -88,7 +88,7 @@
       },
       "y5": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$.debug",
@@ -97,7 +97,7 @@
       },
       "y6": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$.ratio",
@@ -106,7 +106,7 @@
       },
       "ycomments": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$[*]",
@@ -115,7 +115,7 @@
       },
       "t1": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$.fruit[*].weight",
@@ -124,7 +124,7 @@
       },
       "t2": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$.fruit[*].name",
@@ -133,7 +133,7 @@
       },
       "t3": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$.fruit[*].fresh",
@@ -142,7 +142,7 @@
       },
       "x1": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "//book/price",
@@ -154,7 +154,7 @@
       },
       "x2": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "//book/title",
@@ -163,7 +163,7 @@
       },
       "x3": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "//book/@id",
@@ -172,7 +172,7 @@
       },
       "x4": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "//book/price",
@@ -183,7 +183,7 @@
       },
       "h1": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "td",
@@ -192,7 +192,7 @@
       },
       "h2": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "td",
@@ -202,7 +202,7 @@
       },
       "h3": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "td",
@@ -593,7 +593,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.query.errors.notNumber",
+        "error": "record.path.query.errors.notNumber",
         "errorValues": {
           "text": "out of print",
           "found": "o",

@@ -32,7 +32,7 @@ function add(node: Parameters<ReturnType<typeof useSheetStore.getState>['addNode
 function numbersInTree() {
   const input = add({ kind: 'input' });
   const parse = add({ kind: 'op', op: 'parse.json.parse' });
-  const query = add({ kind: 'op', op: 'parse.record.query' });
+  const query = add({ kind: 'op', op: 'record.path.query' });
   const tree = add({ kind: 'monitor.tree' });
   sheet().connect({ node: input, port: 'out' }, { node: parse, port: 'in' });
   sheet().connect({ node: parse, port: 'out' }, { node: query, port: 'in' });

@@ -1,6 +1,6 @@
 /**
  * The Tree monitor's pins (UI.md, "Pins"): what a pin's row says, from its hidden op's strip (the
- * engine's `parse.path.<type>`), and the path a click writes. Pure.
+ * engine's `record.path.<type>`), and the path a click writes. Pure.
  *
  * The states (no pin is ever removed by itself; its wires stay in every state):
  * - value: the path finds one item of the pin's type; the port gives it;

@@ -26,7 +26,7 @@ import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { formatName, type RecordFacts } from './record-facts';
 import styles from './bm-node.module.scss';
 
-export const FORMAT_JSON_OP = 'parse.json.format';
+export const FORMAT_JSON_OP = 'format.json.format';
 /** The room between the view and the new node */
 const GAP = 60;
 

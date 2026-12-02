@@ -4,7 +4,7 @@
  * pin keeps its last good path; the check's answer is the field's.
  *
  * A copy from a pin (features/tree/copy.ts): a probe, one per Tree monitor while
- * it's asked, the hidden op `<tree>~copy` (`parse.path.bytes`) that finds the pin's item.
+ * it's asked, the hidden op `<tree>~copy` (`record.path.bytes`) that finds the pin's item.
  *
  * A row menu's queries: while it's open, a hidden Query op per entry,
  * `<tree>~query~<k>`, for the count it shows.

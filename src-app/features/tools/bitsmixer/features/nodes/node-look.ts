@@ -59,7 +59,7 @@ export function chainColor(card: { category?: OpCategory | null; colour?: string
 }
 
 export function nodeAccent(node: BmUiNode): string {
-  if (node.kind === 'tree') return categoryColor('parse');
+  if (node.kind === 'tree') return categoryColor('record');
   if (node.kind === 'chain') return chainColor(node.definition.card);
   if (node.kind === 'chainInput' || node.kind === 'chainOutput') return chainColor({});
   if (

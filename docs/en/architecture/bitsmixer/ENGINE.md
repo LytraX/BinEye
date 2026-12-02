@@ -854,7 +854,7 @@ specs: no library, exact ranges, in steps.
 ### XPath
 
 `record/xpath.h` (task 125): XPath 1.0 (W3C, 16 November 1999), our own code, over an XML record:
-one parser for checking (`parse.path.check`, *language* `xpath`), the page's completion and running;
+one parser for checking (`record.path.check`, *language* `xpath`), the page's completion and running;
 the Query node's language and the pins' on XML.
 
 - **All of it:** every axis (ancestor, ancestor-or-self, attribute, child, descendant,
@@ -1044,7 +1044,7 @@ library, exact ranges, in steps.
 ### CSS selectors
 
 `record/css_select.h` (task 129): Selectors Level 4 over an HTML record, our own code: one parser
-for checking (`parse.path.check`, *language* `css`) and running; Query's language on HTML.
+for checking (`record.path.check`, *language* `css`) and running; Query's language on HTML.
 
 - **What it takes:** type and universal selectors, `#id`, `.class`, attribute selectors with every
   operator (`=`, `~=`, `|=`, `^=`, `$=`, `*=`) and the `i` and `s` flags; the descendant, `>`, `+`
@@ -1263,10 +1263,10 @@ pins and the Query node).
 
 ### The pin ops
 
-Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/parse/path-*`, on
+Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/record/path-*`, on
 `record/select.h`:
 
-- `parse.path.text`, `.number`, `.bool`, `.record`, `.bytes`: a `record` in, the one item the
+- `record.path.text`, `.number`, `.bool`, `.record`, `.bytes`: a `record` in, the one item the
   `path` finds out, as the type: a string's text (its escapes read, a lone surrogate as U+FFFD); the
   number value; one byte, 1 or 0; the item's sub-record (its bytes shared, its items rebased, the
   same bytes as Parse JSON gives for the item's text alone); the item's own bytes (shared). Their
@@ -1282,7 +1282,7 @@ Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/parse/pat
     parsed record's raw bytes.
   - The proof is `graphs/media-pins.json`: Parse media on an MP3 vector, then the pins of
     `$.tags`, `$.streams`, a frame, the title and the root.
-- `parse.path.check`: no input; nothing out, or the path's error. The path field's parser.
+- `record.path.check`: no input; nothing out, or the path's error. The path field's parser.
 - **Vectors** (`vectors/made.json` each, 85 cases): one JSON with duplicates, escapes, a lone
   surrogate, huge numbers and nesting; the paths by name, index, from the end, by key, wildcard;
   each error. Every output from Python (`scripts/bitsmixer/pin-oracle.py`: its record is
@@ -1297,7 +1297,7 @@ Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/parse/pat
 
 ### Query
 
-`parse.record.query` (`src-shared/ops/parse/record-query`, `record/query.h`, task 121): a `record`
+`record.path.query` (`src-shared/ops/record/path-query`, `record/query.h`, task 121): a `record`
 in, every value a JSONPath finds out, as a record whose root is an array of the matches in RFC
 9535's order, and their count on a second output (`count`, a `number`). On an XML record the
 expression is XPath 1.0 ("XPath", above). **No expression** (empty, the default since task 125 fix
@@ -1347,7 +1347,7 @@ JSON's is JSONPath.
 
 ### Format JSON
 
-`parse.json.format` (`src-shared/ops/parse/json-format`, `record/format.h`, task 121): a `record`
+`format.json.format` (`src-shared/ops/format/json-format`, `record/format.h`, task 121): a `record`
 in, JSON text out, pretty (2 spaces, 4 spaces or a tab a level) or minified. Any record (task 124,
 version 2): YAML → JSON and TOML → JSON work through it.
 
@@ -1401,7 +1401,7 @@ the output budget 1 GiB). What all three keep:
 
 ### Format YAML
 
-`parse.yaml.format` (`src-shared/ops/parse/yaml-format`, `record/convert_yaml.cpp`): any data record
+`format.yaml.format` (`src-shared/ops/format/yaml-format`, `record/convert_yaml.cpp`): any data record
 (JSON, JSONC, JSON5, YAML, TOML, a Query's) as YAML 1.2 in block style. *Indent*: 2 or 4.
 
 - **Layout:** `name: value` a line, `- item` a line, a level a step in. A collection in a sequence
@@ -1445,7 +1445,7 @@ the output budget 1 GiB). What all three keep:
 
 ### Format TOML
 
-`parse.toml.format` (`src-shared/ops/parse/toml-format`, `record/convert_toml.cpp`): a data record
+`format.toml.format` (`src-shared/ops/format/toml-format`, `record/convert_toml.cpp`): a data record
 whose root is a map, as TOML 1.0 (the version Parse TOML reads). No parameters.
 
 - **A table** is written as its own values (`key = value`, in the record's order), then its
@@ -1475,7 +1475,7 @@ whose root is a map, as TOML 1.0 (the version Parse TOML reads). No parameters.
 
 ### XML to JSON
 
-`parse.xml.to-json` (`src-shared/ops/parse/xml-to-json`, `record/xml_json.cpp`): an XML or HTML
+`record.xml.to-json` (`src-shared/ops/record/xml-to-json`, `record/xml_json.cpp`): an XML or HTML
 record (a Query's too) as JSON, by a convention the user picks, each from its own published
 description. XML has no single JSON form, so nothing converts it implicitly. Any other record is
 refused (`notMarkup`: "Use Format JSON").
@@ -1616,9 +1616,9 @@ item's type), so the op tells a `list<text>` from a text.
 **An absent input:** `Value::present()` (`core/value.h`) tells an optional input that isn't wired,
 or whose source failed (`absentWhenFailed`), from an empty value: the missing rule needs it.
 
-### The Tree node: `parse.record.build` (internal)
+### The Tree node: `record.tree.build` (internal)
 
-Its id is `parse.record.build` (an op's id has three parts; the spec's `record.build`). Inputs:
+Its id is `record.tree.build` (an op's id has three parts; the spec's `record.build`). Inputs:
 `slot` (variadic, `slot1` to `slot256`, optional, `absentWhenFailed`); one parameter, `template`;
 one output, `record`. It runs in steps: the rows a row at a time, a long wired value 64 KiB at a
 time (written once into a value of its own and shared wherever the slot goes, so a single value in
@@ -1696,9 +1696,9 @@ op and the cache key both see that text, so a template that differs only in whit
 order is the same key (`tests/tree_tests.cpp`). Text that isn't JSON is kept as it is, and the op
 refuses it.
 
-### Set at path, Delete at path, Merge (`parse.record.set`, `.delete`, `.merge`)
+### Set at path, Delete at path, Merge (`record.path.set`, `.delete`, `.merge`)
 
-Category Parse, since 4.3.0, each passing its first tree through when bypassed.
+Category Records, since 4.3.0, each passing its first tree through when bypassed.
 
 - **Set at path:** a tree, a value (any type, the table above, with *Bytes as*); a JSONPath (the
   path ops' reader: Query's errors; `$` is the root, and Set there replaces the whole tree),
@@ -1741,7 +1741,7 @@ Category Parse, since 4.3.0, each passing its first tree through when bypassed.
 **A JSONPath fix on the way:** JSONPath's name selector compared a JSON5 record's names as quoted
 JSON names, so an unquoted (`{a: 1}`) or single-quoted name was never found by Query, the pins or
 these ops; a JSON5 name is now read by its style (`jsonpath.cpp`'s `keyIs`). Query (version 7)
-and the pins (`parse.path.text` 5, `.number` 5, `.bool` 4, `.record` 4, `.bytes` 5, `.list` 2) were
+and the pins (`record.path.text` 5, `.number` 5, `.bool` 4, `.record` 4, `.bytes` 5, `.list` 2) were
 bumped for it, each with `vectors/json5-names.json` (unquoted, single-quoted and double-quoted
 names, from `tree-oracle.py`, the records `json5-oracle.py`'s).
 
@@ -1930,7 +1930,7 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
 
 ### Lists from records
 
-- **Query's *Values*** (`parse.record.query` version 6): a third output beside `count`, a list of
+- **Query's *Values*** (`record.path.query` version 6): a third output beside `count`, a list of
   the matches as the *Item type* (text, number, bool, bytes; `engine/record_values.h`). Text: a string's
   text, a number or a bool as JSON writes it, an XML or HTML node's string-value. Number: a number
   as JSON writes it (read with JSON's marks), a string or a node's text with the reader's
@@ -1939,7 +1939,7 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
   escapes kept, zero copy. *Items that don't fit:* Stop fails Values alone, naming the match
   ("Item 3 of 4: …"), the matches and the count kept; Skip leaves it out (the trailer counts it and
   names the first). Values are written after the matches, in steps.
-- **A list pin** (`parse.path.list`, internal): a pin with a list type (*list of text*, *numbers*,
+- **A list pin** (`record.path.list`, internal): a pin with a list type (*list of text*, *numbers*,
   *bools*, *raw bytes*) on an array: the array's items, by Values' rules. A path that finds no
   array is `wrongKind`; XML and HTML have no arrays.
 - **Nothing implicit:** a record into a text port stays refused.
@@ -2541,7 +2541,7 @@ they're useful on their own, with vectors from Python's standard library
 | **Within** (`math.compare.within`) | \|A − B\| ≤ *Tolerance* by the kind table: two integers exactly (wide integers); with a float among A and B, the difference and its absolute value in binary64 (an integer converted by ITOF), then compared exactly with the tolerance. A NaN, and ∞ − ∞, is within nothing. The tolerance is a text read by the number reader (Range's way), wireable from a number; negative or not finite is the node's error. |
 | **Contains bytes** (`bytes.test.contains`) | A run of bytes (*Find*, hex or text, up to 4096 bytes) anywhere (Knuth-Morris-Pratt in steps, Find bytes' search, stopping at the first match), at the start (only the start is read) or at the end (only the end). An empty Find is the node's error. |
 | **Is valid UTF-8** (`text.test.utf8`) | Decode text's rule: the WHATWG decoder's state machine (bytes needed, seen, lower and upper boundaries) kept across spans, so overlongs, surrogates, past U+10FFFF and a cut sequence are invalid. |
-| **Kinds of the matches** (`parse.record.kinds`, internal) | A Query's matches' kinds, a list of texts: JSON, YAML and TOML's `string`, `number`, `bool`, `null`, `object`, `array`; XML and HTML's `element`, `attribute`, `text` (CDATA too), `comment`, `instruction`, `doctype`, `document`. A record that isn't a Query's matches gives its root's kind. For *is of type*. |
+| **Kinds of the matches** (`record.path.kinds`, internal) | A Query's matches' kinds, a list of texts: JSON, YAML and TOML's `string`, `number`, `bool`, `null`, `object`, `array`; XML and HTML's `element`, `attribute`, `text` (CDATA too), `comment`, `instruction`, `doctype`, `document`. A record that isn't a Query's matches gives its root's kind. For *is of type*. |
 | **The summary** (`math.logic.checks`, internal) | Row 1 to Row 64 (bools), `rows` (how many are wired) and `notChecked` (the rows the page couldn't make ops for): *passed* (every wired row true and none not checked) and *failures* (an integer: the rows that didn't pass). |
 
 **Two port flags** (`op-spec.ts`, `op.schema.json`, the op table's `PortSpec`):
@@ -6005,7 +6005,7 @@ on:
 | Op | Pair | The other ports |
 | --- | --- | --- |
 | Concat (`bytes.join.concat`) | `a → out` | `b` isn't read |
-| Query (`parse.record.query`) | `in → out`: the whole record goes on | `count` gives no value (`graphs/query-bypass.json`) |
+| Query (`record.path.query`) | `in → out`: the whole record goes on | `count` gives no value (`graphs/query-bypass.json`) |
 
 Every other op is inferred (one input and one output of one type) or has no pair; `op-spec.test.ts`
 lists each, so a new op's pair is always known (UI.md, "Bypass").
@@ -6499,6 +6499,15 @@ DES-EDE3-ECB, -CBC, -CFB and -OFB and RIPEMD-160 as present, and DES-CBC, BF-CBC
 and the legacy provider as absent.
 
 ## How to add an op
+
+The structured-data categories are:
+
+- **Parse** (`parse`): reads JSON, YAML, TOML, XML, HTML and media into records. CSV and P-list
+  parsers will join this category.
+- **Records** (`record`): builds, queries and edits records. It also holds XML to JSON, the
+  internal pin and path ops, and Kinds of the matches.
+- **Format** (`format`): writes records as JSON, YAML or TOML text. Format XML and Format CSV will
+  join this category.
 
 1. **A folder** `src-shared/ops/<category>/<name>/`, where the category is the first part of the id.
 2. **`op.json`:** the spec (`"$schema": "../../op.schema.json"` gives editors the schema). The id is

@@ -20,7 +20,7 @@ Without --write it checks every case of the op's vectors files it can compute (a
 an error: Python must refuse it too); with --write it fills in the hashes and writes
 jsontestsuite.json from the files in vectors/jsontestsuite/. --dump prints a file's items.
 
-**Format JSON** (parse.json.format): the text is laid out again from the spans of json's
+**Format JSON** (format.json.format): the text is laid out again from the spans of json's
 own tokens, by the same rules (`layout`): each value's text as written and each name's as written;
 minified, no whitespace between them; pretty, one member or item a line, the indent per level, `": "`
 after a name, `{}` and `[]` when empty, no line break at the end. A record whose root has no bytes
@@ -366,7 +366,7 @@ def format_record(rec, pretty, indent="  "):
     return out.encode("utf-8")
 
 
-FORMAT_VECTORS = os.path.join(REPO, "src-shared", "ops", "parse", "json-format", "vectors")
+FORMAT_VECTORS = os.path.join(REPO, "src-shared", "ops", "format", "json-format", "vectors")
 
 
 def check_format():

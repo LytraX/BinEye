@@ -4,7 +4,7 @@
 Python's standard library only (json, base64, struct, tomllib). Run apart from the engine, it
 writes every expected value from the cases' own templates, slot values, paths and trees:
 
-- **Build** (parse.record.build): the expected text of each template and its slots, laid out by
+- **Build** (record.tree.build): the expected text of each template and its slots, laid out by
   this file's own reading of the spec (docs/local/specs/bitsmixer-trees.md 4): the kinds, names
   and name slots, literals, value slots by type, the bytes rules, the missing rules, text with
   slots, one item per list item, the errors and the limits. The engine's record, formatted by
@@ -1104,7 +1104,7 @@ def build_graph():
     for i, (name, tpl, slots) in enumerate(build_cases()):
         n = "b%d" % i
         params = {"template": tpl if isinstance(tpl, str) else json.dumps(tpl, ensure_ascii=False)}
-        g.op(n, "parse.record.build", params)
+        g.op(n, "record.tree.build", params)
         for k, s in slots.items():
             if s[0] == "absent" or not (0 <= k < 256):
                 continue
@@ -1114,11 +1114,11 @@ def build_graph():
         except Refused as e:
             # The template's own refusals' words aren't the oracle's (a reason in the engine's words)
             values = e.name not in ("treeTemplate",)
-            g.steps.append(error_step(name, "parse.record.build", n, e, values))
+            g.steps.append(error_step(name, "record.tree.build", n, e, values))
             count["error"] += 1
             continue
         json.loads(want)  # the expected text is JSON
-        g.op(n + "f", "parse.json.format", {"style": "minified"})
+        g.op(n + "f", "format.json.format", {"style": "minified"})
         g.wire(n + ".out", n + "f.in")
         encoded = want.encode("utf-8")
         out = {"sha256": hashlib.sha256(encoded).hexdigest()} if len(encoded) > BYTE_SAMPLE_SIZE else {"text": want}
@@ -1129,8 +1129,8 @@ def build_graph():
     template = tree(obj(inp(0, name="payload", bytes="detect")))
     body = Graph()
     body.nodes["input"] = {"type": "chainInput", "port": "i1", "valueType": "bytes"}
-    body.op("tree", "parse.record.build", {"template": json.dumps(template)})
-    body.op("format", "parse.json.format", {"style": "minified"})
+    body.op("tree", "record.tree.build", {"template": json.dumps(template)})
+    body.op("format", "format.json.format", {"style": "minified"})
     body.wire("input.out", "tree.slot1")
     body.wire("tree.out", "format.in")
     chain = "sha256:detect"
@@ -1145,7 +1145,7 @@ def build_graph():
                         "expect": {"outcome": "value", "out": {"text": want}}})
         count["value"] += 1
     doc = g.doc(
-        "made (task 180) by scripts/bitsmixer/tree-oracle.py: the Tree node's rows (parse.record.build) "
+        "made (task 180) by scripts/bitsmixer/tree-oracle.py: the Tree node's rows (record.tree.build) "
         "with every kind, slot type, bytes rule and missing rule, text with slots, one item per list item, "
         "the names, the limits and the errors; each value is the record formatted by Format JSON minified, "
         "compared byte for byte with the oracle's own text of the same rows and slot values")
@@ -1228,7 +1228,7 @@ def edit_graph():
         g.wire("d_%st.out" % name, "d_%s.in" % name)
     for i, (name, doc, path, value, create) in enumerate(sets):
         n = "s%d" % i
-        g.op(n, "parse.record.set", {"path": path, "create": create})
+        g.op(n, "record.path.set", {"path": path, "create": create})
         g.wire("d_%s.out" % doc, n + ".in")
         g.wire(g.slot(n + "v", value), n + ".value")
         root, cnt = set_at(parse_raw(EDIT_DOCS[doc]), path, slot_json(value, "base64"), create)
@@ -1237,7 +1237,7 @@ def edit_graph():
         # the one json.loads keeps
         loaded_value = json.loads(write(slot_json(value, "base64")))
         assert json.loads(want) == py_set(json.loads(EDIT_DOCS[doc]), path, loaded_value, create), name
-        g.op(n + "f", "parse.json.format", {"style": "minified"})
+        g.op(n + "f", "format.json.format", {"style": "minified"})
         g.wire(n + ".out", n + "f.in")
         g.steps.append({"name": name, "request": {"node": n + "f"}, "expect": {"outcome": "value", "out": {"text": want}}})
         g.steps.append({"name": name + ": the count", "request": {"node": n, "port": "count"},
@@ -1245,12 +1245,12 @@ def edit_graph():
         count["value"] += 1
     for i, (name, doc, path) in enumerate(deletes):
         n = "x%d" % i
-        g.op(n, "parse.record.delete", {"path": path})
+        g.op(n, "record.path.delete", {"path": path})
         g.wire("d_%s.out" % doc, n + ".in")
         try:
             root, cnt = delete_at(parse_raw(EDIT_DOCS[doc]), path)
         except Refused as e:
-            g.steps.append(error_step(name, "parse.record.delete", n, e))
+            g.steps.append(error_step(name, "record.path.delete", n, e))
             count["error"] += 1
             continue
         want = write(root)
@@ -1259,7 +1259,7 @@ def edit_graph():
         if doc == "dups" and path == "$.a":
             loaded.pop("a")
             assert json.loads(want) == loaded
-        g.op(n + "f", "parse.json.format", {"style": "minified"})
+        g.op(n + "f", "format.json.format", {"style": "minified"})
         g.wire(n + ".out", n + "f.in")
         g.steps.append({"name": name, "request": {"node": n + "f"}, "expect": {"outcome": "value", "out": {"text": want}}})
         g.steps.append({"name": name + ": the count", "request": {"node": n, "port": "count"},
@@ -1273,19 +1273,19 @@ def edit_graph():
         g.op(n + "b", "parse.json.parse")
         g.wire(n + "at.out", n + "a.in")
         g.wire(n + "bt.out", n + "b.in")
-        g.op(n, "parse.record.merge", {"arrays": arrays, "clash": clash})
+        g.op(n, "record.tree.merge", {"arrays": arrays, "clash": clash})
         g.wire(n + "a.out", n + ".a")
         g.wire(n + "b.out", n + ".b")
         try:
             got = merge(parse_raw(a), parse_raw(b), arrays == "concat", clash == "refuse")
         except Refused as e:
-            g.steps.append(error_step(name, "parse.record.merge", n, e))
+            g.steps.append(error_step(name, "record.tree.merge", n, e))
             count["error"] += 1
             continue
         want = write(got)
         # The rule on json.loads's tree: json.loads keeps a name's last value at its first place
         assert json.loads(want) == py_merge(json.loads(a), json.loads(b), arrays == "concat"), name
-        g.op(n + "f", "parse.json.format", {"style": "minified"})
+        g.op(n + "f", "format.json.format", {"style": "minified"})
         g.wire(n + ".out", n + "f.in")
         g.steps.append({"name": name, "request": {"node": n + "f"}, "expect": {"outcome": "value", "out": {"text": want}}})
         count["value"] += 1
@@ -1304,49 +1304,49 @@ def edit_graph():
 # as Format JSON writes their values
 FORMAT_EDITS = [
     # (name, op, input format, input text, params, value slot or None, expected text or Refused)
-    ("set on YAML", "parse.record.set", "yaml", "a: 1\nb: [x, 0x10]\n", {"path": "$.b[0]"},
+    ("set on YAML", "record.path.set", "yaml", "a: 1\nb: [x, 0x10]\n", {"path": "$.b[0]"},
      ("text", "z"), '{"a":1,"b":["z",16]}'),
-    ("set on TOML", "parse.record.set", "toml", 'x = 1\n[t]\ny = "s"\n', {"path": "$.t.y"},
+    ("set on TOML", "record.path.set", "toml", 'x = 1\n[t]\ny = "s"\n', {"path": "$.t.y"},
      ("number", 5), '{"x":1,"t":{"y":5}}'),
-    ("delete on JSON5", "parse.record.delete", "json5", "{a: 1, b: 0x10, // c\n}", {"path": "$.a"},
+    ("delete on JSON5", "record.path.delete", "json5", "{a: 1, b: 0x10, // c\n}", {"path": "$.a"},
      None, '{"b":16}'),
-    ("delete on YAML: no match, written as JSON", "parse.record.delete", "yaml", "k: .5\n",
+    ("delete on YAML: no match, written as JSON", "record.path.delete", "yaml", "k: .5\n",
      {"path": "$.nope"}, None, '{"k":0.5}'),
-    ("set on a Query's matches", "parse.record.set", "query", '{"e":[{"f":1},{"f":2}]}',
+    ("set on a Query's matches", "record.path.set", "query", '{"e":[{"f":1},{"f":2}]}',
      {"path": "$[0].f"}, ("number", 9), '[{"f":9},{"f":2}]'),
-    ("set bytes as Hex", "parse.record.set", "json", '{"k":0}', {"path": "$.k", "bytes": "hex"},
+    ("set bytes as Hex", "record.path.set", "json", '{"k":0}', {"path": "$.k", "bytes": "hex"},
      ("bytes", b"\x0a\xff"), '{"k":"0aff"}'),
-    ("set bytes as Text", "parse.record.set", "json", '{"k":0}', {"path": "$.k", "bytes": "text"},
+    ("set bytes as Text", "record.path.set", "json", '{"k":0}', {"path": "$.k", "bytes": "text"},
      ("bytes", "€".encode()), '{"k":"€"}'),
-    ("set bytes as Text refused when not UTF-8", "parse.record.set", "json", '{"k":0}',
+    ("set bytes as Text refused when not UTF-8", "record.path.set", "json", '{"k":0}',
      {"path": "$.k", "bytes": "text"}, ("bytes", b"\x80"), Refused("treeNotUtf8")),
-    ("set a YAML tree as the value", "parse.record.set", "json", '{"k":0}', {"path": "$.k"},
+    ("set a YAML tree as the value", "record.path.set", "json", '{"k":0}', {"path": "$.k"},
      ("record", "yaml", "- a\n- {b: ~}\n", None), '{"k":["a",{"b":null}]}'),
-    ("set a float and a bool", "parse.record.set", "json", '[0,0]', {"path": "$[0]"},
+    ("set a float and a bool", "record.path.set", "json", '[0,0]', {"path": "$[0]"},
      ("number", -0.5), '[-0.5,0]'),
-    ("set with create missing, a bracketed name", "parse.record.set", "json", '{"o":{}}',
+    ("set with create missing, a bracketed name", "record.path.set", "json", '{"o":{}}',
      {"path": "$.o['new key']", "create": True}, ("text", "v"), '{"o":{"new key":"v"}}'),
-    ("an empty path is refused: Set", "parse.record.set", "json", '{"a": [1, 2]}',
+    ("an empty path is refused: Set", "record.path.set", "json", '{"a": [1, 2]}',
      {"path": ""}, ("number", 1), Refused("pathEmpty")),
-    ("an empty path is refused: Delete", "parse.record.delete", "json", '{"a": 1}',
+    ("an empty path is refused: Delete", "record.path.delete", "json", '{"a": 1}',
      {"path": ""}, None, Refused("pathEmpty")),
-    ("set at $ replaces a YAML tree whole, as JSON", "parse.record.set", "yaml", "a: 1\n",
+    ("set at $ replaces a YAML tree whole, as JSON", "record.path.set", "yaml", "a: 1\n",
      {"path": "$"}, ("list", "text", ["x"]), '["x"]'),
-    ("set on JSONC: comments dropped", "parse.record.set", "jsonc",
+    ("set on JSONC: comments dropped", "record.path.set", "jsonc",
      '{"a": 1, // one\n "b": [1, /* two */ 2],}', {"path": "$.a"}, ("number", 5), '{"a":5,"b":[1,2]}'),
-    ("delete on JSONC: comments dropped", "parse.record.delete", "jsonc",
+    ("delete on JSONC: comments dropped", "record.path.delete", "jsonc",
      '// head\n{"a": 1, /* x */ "b": 2}', {"path": "$.a"}, None, '{"b":2}'),
-    ("set on JSON5 with comments: names quoted", "parse.record.set", "json5",
+    ("set on JSON5 with comments: names quoted", "record.path.set", "json5",
      "{a: 1, 'b': 0x10, /* c */ c: 'x', // d\n}", {"path": "$.b"}, ("text", "y"), '{"a":1,"b":"y","c":"x"}'),
-    ("delete on JSON5 with comments: names quoted", "parse.record.delete", "json5",
+    ("delete on JSON5 with comments: names quoted", "record.path.delete", "json5",
      "// top\n{a: [1, 2,], 'b': .5}", {"path": "$.a[0]"}, None, '{"a":[2],"b":0.5}'),
-    ("set on XML is refused", "parse.record.set", "xml", "<a/>", {"path": "$.a"}, ("number", 1),
+    ("set on XML is refused", "record.path.set", "xml", "<a/>", {"path": "$.a"}, ("number", 1),
      Refused("treeXmlRecord")),
-    ("delete on XML is refused", "parse.record.delete", "xml", "<a/>", {"path": "$.a"}, None,
+    ("delete on XML is refused", "record.path.delete", "xml", "<a/>", {"path": "$.a"}, None,
      Refused("treeXmlRecord")),
-    ("a path that isn't JSONPath is refused", "parse.record.set", "json", "{}", {"path": "a.b"},
+    ("a path that isn't JSONPath is refused", "record.path.set", "json", "{}", {"path": "a.b"},
      ("number", 1), Refused("pathRoot")),
-    ("set on YAML with a number JSON can't hold is refused", "parse.record.set", "yaml",
+    ("set on YAML with a number JSON can't hold is refused", "record.path.set", "yaml",
      "a: .inf\nb: 1\n", {"path": "$.b"}, ("number", 2), Refused("nonFinite", path="$['a']", text=".inf")),
 ]
 
@@ -1355,32 +1355,32 @@ FORMAT_EDITS = [
 # written out here by hand; the expected text is this oracle's own edit of that expansion
 ALIAS_EDITS = [
     # (name, op, YAML, its expansion, params, value slot or None)
-    ("an alias of a scalar: Set the alias changes the alias only", "parse.record.set",
+    ("an alias of a scalar: Set the alias changes the alias only", "record.path.set",
      "a: &x 1\nb: *x\n", '{"a":1,"b":1}', {"path": "$.b"}, ("number", 9)),
-    ("an alias of a scalar: Set the anchor changes the anchor only", "parse.record.set",
+    ("an alias of a scalar: Set the anchor changes the anchor only", "record.path.set",
      "a: &x 1\nb: *x\n", '{"a":1,"b":1}', {"path": "$.a"}, ("number", 9)),
-    ("an alias of a scalar: Delete the anchor leaves the alias's copy", "parse.record.delete",
+    ("an alias of a scalar: Delete the anchor leaves the alias's copy", "record.path.delete",
      "a: &x 1\nb: *x\n", '{"a":1,"b":1}', {"path": "$.a"}, None),
-    ("an alias in a sequence: Delete the alias", "parse.record.delete",
+    ("an alias in a sequence: Delete the alias", "record.path.delete",
      "seq: [&x 1, *x]\n", '{"seq":[1,1]}', {"path": "$.seq[1]"}, None),
-    ("an alias of a mapping: Set inside the alias", "parse.record.set",
+    ("an alias of a mapping: Set inside the alias", "record.path.set",
      "a: &m {k: 1}\nb: *m\n", '{"a":{"k":1},"b":{"k":1}}', {"path": "$.b.k"}, ("number", 2)),
-    ("an alias of a mapping: Create missing inside the alias", "parse.record.set",
+    ("an alias of a mapping: Create missing inside the alias", "record.path.set",
      "a: &m {k: 1}\nb: *m\n", '{"a":{"k":1},"b":{"k":1}}', {"path": "$.b.k2", "create": True},
      ("number", 5)),
-    ("an alias of a mapping: Delete inside the anchor", "parse.record.delete",
+    ("an alias of a mapping: Delete inside the anchor", "record.path.delete",
      "a: &m {k: 1, j: 2}\nb: *m\n", '{"a":{"k":1,"j":2},"b":{"k":1,"j":2}}', {"path": "$.a.k"}, None),
-    ("an alias of a sequence: Delete inside the alias", "parse.record.delete",
+    ("an alias of a sequence: Delete inside the alias", "record.path.delete",
      "a: &s [1, 2]\nb: *s\n", '{"a":[1,2],"b":[1,2]}', {"path": "$.b[0]"}, None),
-    ("nested aliases: Set deep at one position", "parse.record.set",
+    ("nested aliases: Set deep at one position", "record.path.set",
      "base: &b {x: {y: 1}}\nmid: &m {inner: *b}\nall: [*m, *b]\n",
      '{"base":{"x":{"y":1}},"mid":{"inner":{"x":{"y":1}}},"all":[{"inner":{"x":{"y":1}}},{"x":{"y":1}}]}',
      {"path": "$.all[0].inner.x.y"}, ("number", 7)),
-    ("nested aliases: a descendant path changes every position", "parse.record.set",
+    ("nested aliases: a descendant path changes every position", "record.path.set",
      "base: &b {x: {y: 1}}\nmid: &m {inner: *b}\nall: [*m, *b]\n",
      '{"base":{"x":{"y":1}},"mid":{"inner":{"x":{"y":1}}},"all":[{"inner":{"x":{"y":1}}},{"x":{"y":1}}]}',
      {"path": "$..y"}, ("number", 0)),
-    ("nested aliases: Delete one position", "parse.record.delete",
+    ("nested aliases: Delete one position", "record.path.delete",
      "base: &b {x: {y: 1}}\nmid: &m {inner: *b}\nall: [*m, *b]\n",
      '{"base":{"x":{"y":1}},"mid":{"inner":{"x":{"y":1}}},"all":[{"inner":{"x":{"y":1}}},{"x":{"y":1}}]}',
      {"path": "$.mid.inner.x"}, None),
@@ -1392,14 +1392,14 @@ def alias_cases(g, count):
         n = "y%d" % i
         g.op(n, op_id, params)
         g.wire(g.slot(n + "i", ("record", "yaml", yaml, None)), n + ".in")
-        if op_id == "parse.record.set":
+        if op_id == "record.path.set":
             g.wire(g.slot(n + "v", value), n + ".value")
             root, cnt = set_at(parse_raw(expansion), params["path"], slot_json(value, "base64"),
                                params.get("create", False))
         else:
             root, cnt = delete_at(parse_raw(expansion), params["path"])
         want = write(root)
-        g.op(n + "f", "parse.json.format", {"style": "minified"})
+        g.op(n + "f", "format.json.format", {"style": "minified"})
         g.wire(n + ".out", n + "f.in")
         g.steps.append({"name": name, "request": {"node": n + "f"},
                         "expect": {"outcome": "value", "out": {"text": want}}})
@@ -1408,11 +1408,11 @@ def alias_cases(g, count):
         count["value"] += 1
     # Merge reads positions too: B merges into the alias's copy only
     n = "ym"
-    g.op(n, "parse.record.merge", {})
+    g.op(n, "record.tree.merge", {})
     g.wire(g.slot(n + "a", ("record", "yaml", "a: &m {k: 1}\nb: *m\n", None)), n + ".a")
     g.wire(g.slot(n + "b", ("record", "json", '{"b": {"j": 2}}', None)), n + ".b")
     want = write(merge(parse_raw('{"a":{"k":1},"b":{"k":1}}'), parse_raw('{"b":{"j":2}}'), False, False))
-    g.op(n + "f", "parse.json.format", {"style": "minified"})
+    g.op(n + "f", "format.json.format", {"style": "minified"})
     g.wire(n + ".out", n + "f.in")
     g.steps.append({"name": "an aliased YAML tree merged: B merges into the alias's copy only",
                     "request": {"node": n + "f"}, "expect": {"outcome": "value", "out": {"text": want}}})
@@ -1434,7 +1434,7 @@ def format_edit_cases(g, count):
             g.input(src + "t", {"text": text, "valueType": "text"})
             g.op(src + "p", "parse.json.parse")
             g.wire(src + "t.out", src + "p.in")
-            g.op(src, "parse.record.query", {"expression": "$.e[*]"})
+            g.op(src, "record.path.query", {"expression": "$.e[*]"})
             g.wire(src + "p.out", src + ".in")
             source = src + ".out"
         else:
@@ -1450,21 +1450,21 @@ def format_edit_cases(g, count):
         if fmt == "toml":
             # tomllib's reading agrees
             assert json.loads(want)["x"] == tomllib.loads(text)["x"]
-        g.op(n + "f", "parse.json.format", {"style": "minified"})
+        g.op(n + "f", "format.json.format", {"style": "minified"})
         g.wire(n + ".out", n + "f.in")
         g.steps.append({"name": name, "request": {"node": n + "f"},
                         "expect": {"outcome": "value", "out": {"text": want}}})
         count["value"] += 1
     for i, (name, fa, ta, fb, tb, params, want) in enumerate(MERGE_FORMATS):
         n = "g%d" % i
-        g.op(n, "parse.record.merge", params)
+        g.op(n, "record.tree.merge", params)
         g.wire(g.slot(n + "a", ("record", fa, ta, None)), n + ".a")
         g.wire(g.slot(n + "b", ("record", fb, tb, None)), n + ".b")
         if isinstance(want, Refused):
-            g.steps.append(error_step(name, "parse.record.merge", n, want))
+            g.steps.append(error_step(name, "record.tree.merge", n, want))
             count["error"] += 1
             continue
-        g.op(n + "f", "parse.json.format", {"style": "minified"})
+        g.op(n + "f", "format.json.format", {"style": "minified"})
         g.wire(n + ".out", n + "f.in")
         g.steps.append({"name": name, "request": {"node": n + "f"},
                         "expect": {"outcome": "value", "out": {"text": want}}})
@@ -1488,23 +1488,23 @@ def readers_graph():
              2: ("list", "text", ["a", "b\"c"]), 3: ("list", "number", [1, 2]),
              4: ("record", "yaml", "k: [1, 2]\ns: it's\n", from_py({"k": [1, 2], "s": "it's"}))}
     want = write(expected_build(rows, slots))
-    g.op("b", "parse.record.build", {"template": json.dumps(rows, ensure_ascii=False)})
+    g.op("b", "record.tree.build", {"template": json.dumps(rows, ensure_ascii=False)})
     for k, s in slots.items():
         g.wire(g.slot("s%d" % k, s), "b.slot%d" % (k + 1))
     g.input("pt", {"text": want, "valueType": "text"})
     g.op("p", "parse.json.parse")
     g.wire("pt.out", "p.in")
     readers = [
-        ("Format JSON minified", "parse.json.format", {"style": "minified"}, "out"),
-        ("Format JSON pretty", "parse.json.format", {"style": "pretty", "indent": "four"}, "out"),
-        ("Format YAML", "parse.yaml.format", {}, "out"),
-        ("Format TOML", "parse.toml.format", {}, "out"),
-        ("a pin's text", "parse.path.text", {"path": "$.items[1].tag"}, "out"),
-        ("a pin's number", "parse.path.number", {"path": "$.id"}, "out"),
-        ("a pin's record", "parse.path.record", {"path": "$.nested"}, "out"),
-        ("Query's matches", "parse.record.query", {"expression": "$.items[*].n"}, "out"),
-        ("Query's count", "parse.record.query", {"expression": "$..*"}, "count"),
-        ("Query's values", "parse.record.query", {"expression": "$.items[*].tag"}, "values"),
+        ("Format JSON minified", "format.json.format", {"style": "minified"}, "out"),
+        ("Format JSON pretty", "format.json.format", {"style": "pretty", "indent": "four"}, "out"),
+        ("Format YAML", "format.yaml.format", {}, "out"),
+        ("Format TOML", "format.toml.format", {}, "out"),
+        ("a pin's text", "record.path.text", {"path": "$.items[1].tag"}, "out"),
+        ("a pin's number", "record.path.number", {"path": "$.id"}, "out"),
+        ("a pin's record", "record.path.record", {"path": "$.nested"}, "out"),
+        ("Query's matches", "record.path.query", {"expression": "$.items[*].n"}, "out"),
+        ("Query's count", "record.path.query", {"expression": "$..*"}, "count"),
+        ("Query's values", "record.path.query", {"expression": "$.items[*].tag"}, "values"),
     ]
     g.steps.append({"name": "the built record is the one Parse JSON makes of its text, byte for byte",
                     "request": {"node": "b"}, "expect": {"outcome": "value", "sameAs": {"node": "p"}}})
@@ -1555,7 +1555,7 @@ def vectors():
             want = write(expected_build(tpl, slots))
         except Refused as e:
             cases.append({"name": name, "params": {"template": json.dumps(tpl, ensure_ascii=False)},
-                          "in": {}, "error": "parse.record.build.errors." + e.name})
+                          "in": {}, "error": "record.tree.build.errors." + e.name})
             continue
         loaded = json.loads(want)
         # The vectors compare records as JSON values: only what a reader's doubles hold exactly
@@ -1572,7 +1572,7 @@ def vectors():
             inputs["slot%d" % (i + 1)] = value
         byte_cases.append({"name": name, "params": {"template": json.dumps(tpl, ensure_ascii=False)},
                            "in": inputs, "out": {"out": {"json": json.loads(write(expected_build(tpl, slots)))}}})
-    out["record-build"] = {"source": "made: Tree rows and detected bytes from scripts/bitsmixer/tree-oracle.py; typed slots and sample boundary cases are also checked in graphs/tree-build.json", "made": True, "cases": cases + byte_cases}
+    out["tree-build"] = {"source": "made: Tree rows and detected bytes from scripts/bitsmixer/tree-oracle.py; typed slots and sample boundary cases are also checked in graphs/tree-build.json", "made": True, "cases": cases + byte_cases}
 
     sets, deletes, merges = edit_cases()
     cases = []
@@ -1583,33 +1583,33 @@ def vectors():
         cases.append({"name": name + " (a bytes value, as Base64)", "params": {"path": path, "create": create},
                       "in": {"in": rec(EDIT_DOCS[doc]), "value": {"hex": "000102" if value[0] == "bytes" else "fa"}},
                       "out": {"out": {"json": json.loads(write(root))}, "count": {"hex": number_value(cnt).hex()}}})
-    out["record-set"] = {"source": "made (task 180): JSON records from json-oracle.py's reader, each edit and its count by scripts/bitsmixer/tree-oracle.py on its raw-preserving tree; the other value types are graph scenarios (graphs/tree-edit.json)", "made": True, "cases": cases}
+    out["path-set"] = {"source": "made (task 180): JSON records from json-oracle.py's reader, each edit and its count by scripts/bitsmixer/tree-oracle.py on its raw-preserving tree; the other value types are graph scenarios (graphs/tree-edit.json)", "made": True, "cases": cases}
     cases = []
     for name, doc, path in deletes:
         try:
             root, cnt = delete_at(parse_raw(EDIT_DOCS[doc]), path)
         except Refused as e:
             cases.append({"name": name, "params": {"path": path}, "in": {"in": rec(EDIT_DOCS[doc])},
-                          "error": "parse.record.delete.errors." + e.name})
+                          "error": "record.path.delete.errors." + e.name})
             continue
         if doc == "raw":
             continue
         cases.append({"name": name, "params": {"path": path}, "in": {"in": rec(EDIT_DOCS[doc])},
                       "out": {"out": {"json": json.loads(write(root))}, "count": {"hex": number_value(cnt).hex()}}})
-    out["record-delete"] = {"source": "made (task 180): JSON records from json-oracle.py's reader, each edit and its count by scripts/bitsmixer/tree-oracle.py on its raw-preserving tree", "made": True, "cases": cases}
+    out["path-delete"] = {"source": "made (task 180): JSON records from json-oracle.py's reader, each edit and its count by scripts/bitsmixer/tree-oracle.py on its raw-preserving tree", "made": True, "cases": cases}
     cases = []
     for name, a, b, arrays, clash in merges:
         try:
             got = merge(parse_raw(a), parse_raw(b), arrays == "concat", clash == "refuse")
         except Refused as e:
             cases.append({"name": name, "params": {"arrays": arrays, "clash": clash},
-                          "in": {"a": rec(a), "b": rec(b)}, "error": {"key": "parse.record.merge.errors." + e.name, "values": e.values}})
+                          "in": {"a": rec(a), "b": rec(b)}, "error": {"key": "record.tree.merge.errors." + e.name, "values": e.values}})
             continue
         if "\\u" in a:
             continue
         cases.append({"name": name, "params": {"arrays": arrays, "clash": clash}, "in": {"a": rec(a), "b": rec(b)},
                       "out": {"out": {"json": json.loads(write(got))}}})
-    out["record-merge"] = {"source": "made (task 180): JSON records from json-oracle.py's reader, each merge by scripts/bitsmixer/tree-oracle.py on its raw-preserving tree (the rule in its docstring)", "made": True, "cases": cases}
+    out["tree-merge"] = {"source": "made (task 180): JSON records from json-oracle.py's reader, each merge by scripts/bitsmixer/tree-oracle.py on its raw-preserving tree (the rule in its docstring)", "made": True, "cases": cases}
     return out
 
 
@@ -1657,7 +1657,7 @@ def json5_name_vectors():
                  ("every member: names as written", "$.*", None, 6)]]
     query[-1]["out"]["out"] = {"json": [1, "s", True, {"inner": [1, {"deep": "x"}]}, ["a", "b"], -2]}
     vectors = {op: {"source": src, "made": True, "cases": cases} for op, cases in out.items()}
-    vectors["record-query"] = {"source": src, "made": True, "cases": query}
+    vectors["path-query"] = {"source": src, "made": True, "cases": query}
     return vectors
 
 
@@ -1670,9 +1670,9 @@ def main():
     out["tree-edit.json"] = doc
     out["tree-readers.json"] = readers_graph()
     for op, v in vectors().items():
-        out[os.path.join("..", "parse", op, "vectors", "made.json")] = v
+        out[os.path.join("..", "record", op, "vectors", "made.json")] = v
     for op, v in json5_name_vectors().items():
-        out[os.path.join("..", "parse", op, "vectors", "json5-names.json")] = v
+        out[os.path.join("..", "record", op, "vectors", "json5-names.json")] = v
     bad = 0
     for name, doc in out.items():
         path = os.path.join(GRAPHS, name)

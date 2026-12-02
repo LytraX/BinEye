@@ -1,0 +1,99 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "record.path.list",
+  "version": 2,
+  "paramsVersion": 1,
+  "category": "record",
+  "internal": true,
+  "aliases": [],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "list",
+      "itemParam": "itemType"
+    }
+  ],
+  "params": [
+    {
+      "id": "path",
+      "type": "text",
+      "default": "$",
+      "control": "text"
+    },
+    {
+      "id": "first",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    },
+    {
+      "id": "itemType",
+      "type": "enum",
+      "values": ["text", "number", "bool", "bytes"],
+      "default": "text",
+      "control": "choice"
+    },
+    {
+      "id": "mark",
+      "type": "enum",
+      "values": ["dot", "comma"],
+      "default": "dot",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "itemType",
+        "equals": "number"
+      }
+    },
+    {
+      "id": "group",
+      "type": "enum",
+      "values": ["none", "comma", "dot", "space", "apostrophe", "underscore"],
+      "default": "none",
+      "control": "choice",
+      "visibleWhen": {
+        "param": "itemType",
+        "equals": "number"
+      }
+    },
+    {
+      "id": "as",
+      "type": "enum",
+      "values": ["automatic", "integer", "floating"],
+      "default": "automatic",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "itemType",
+        "equals": "number"
+      }
+    },
+    {
+      "id": "misfit",
+      "type": "enum",
+      "values": ["stop", "skip"],
+      "default": "stop",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

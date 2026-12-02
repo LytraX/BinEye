@@ -42,7 +42,7 @@
       },
       "query": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 1,
         "params": {
           "expression": "$[?@.id == 1].n"

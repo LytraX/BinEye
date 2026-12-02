@@ -1,0 +1,96 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "record.xml.to-json",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "record",
+  "aliases": [
+    "xml to json",
+    "html to json",
+    "xmltodict",
+    "badgerfish",
+    "jsonml",
+    "convert",
+    "json"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "convention",
+      "type": "enum",
+      "values": ["xmltodict", "badgerfish", "jsonml"],
+      "default": "xmltodict",
+      "control": "segmented"
+    },
+    {
+      "id": "alwaysArrays",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "visibleWhen": {
+        "param": "convention",
+        "in": ["xmltodict", "badgerfish"]
+      }
+    },
+    {
+      "id": "guess",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    },
+    {
+      "id": "trim",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    },
+    {
+      "id": "style",
+      "type": "enum",
+      "values": ["pretty", "minified"],
+      "default": "pretty",
+      "control": "segmented"
+    },
+    {
+      "id": "indent",
+      "type": "enum",
+      "values": ["two", "four", "tab"],
+      "default": "two",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "style",
+        "equals": "pretty"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 1073741824
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

@@ -8,6 +8,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { finishTreeBytes } from '@/bitsmixer/stores/history';
 import { usePinDrafts, versionViewKey } from '@/bitsmixer/stores/pin-drafts';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { listDefaultId } from '@shared/tools/bitsmixer/projection/hidden-ids';
@@ -151,6 +152,34 @@ const outer = definition(
   [instance(inner, 'part'), instance(inner, 'n5')],
   [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1')]
 );
+const pack = definition(
+  12,
+  [
+    {
+      ...xy(),
+      id: 'pack',
+      type: 'tree',
+      width: 400,
+      height: 200,
+      kindVersion: 1,
+      treeVersion: 1,
+      outline: [
+        { id: 'root', kind: 'object', parent: null },
+        {
+          id: 'payload',
+          kind: 'text',
+          parent: 'root',
+          name: 'payload',
+          value: '',
+          wiredValue: true,
+          bytesPending: { role: 'value', token: 'payload-bytes' },
+        },
+      ],
+    },
+    { ...xy(), id: 'format', type: 'op', op: 'format.json.format', params: {} },
+  ],
+  [edge('c1', 'pack', 'out', 'payload:value'), edge('pack', 'format'), edge('format', 'c2')]
+);
 
 /**
  * Chain inputs with each kind of default: `c1` text (a scalar), `c3` a list of texts, `c4` none;
@@ -234,11 +263,13 @@ beforeAll(async () => {
           instance(defaults, 'nd'),
           instance(holder, 'nh'),
           instance(seek, 'seek'),
+          instance(pack, 'firstPack'),
+          instance(pack, 'secondPack'),
         ],
         edges: [edge('rev', 'js'), edge('js', 'tr')],
       },
     ],
-    chains: [outer, inner, defaults, holder, seek],
+    chains: [outer, inner, defaults, holder, seek, pack],
   } as unknown as ManifestDoc;
   const read = fromManifest(manifest);
   useChainsStore.getState().loadRead(chainsOf(manifest.chains));
@@ -279,13 +310,34 @@ it('projects a Text view inside an instance with its version’s page state', ()
   goTo(0);
 });
 
+it('keeps detection per value when the same Tree definition is opened from either instance', () => {
+  goTo(0);
+  const graph = () => scopeGraph(engineScope());
+  const template = () =>
+    Object.values(graph().chains ?? {}).find(chain => chain.nodes.pack)?.nodes.pack;
+  for (const [id, bytes] of [
+    ['firstPack', 'text'],
+    ['secondPack', 'base64'],
+  ] as const) {
+    expect(openInstance(id)).toBe(true);
+    finishTreeBytes('pack', 'payload-bytes', bytes);
+    expect(template()).toMatchObject({
+      params: { template: expect.stringContaining('"bytes":"detect"') },
+    });
+    goTo(0);
+    expect(template()).toMatchObject({
+      params: { template: expect.stringContaining('"bytes":"detect"') },
+    });
+  }
+});
+
 it('projects a copy’s probe inside an instance, never on a tab Tree of the same id', async () => {
   goTo(0);
   openInstance('n5');
   openInstance('part');
   usePinDrafts.getState().setProbe(pageStateKey('tr'), { path: '$.a', first: false, seq: 1 });
   const graph = scopeGraph(engineScope());
-  expect(graph.chains?.[innerHash()]?.nodes['tr~copy']).toMatchObject({ op: 'parse.path.bytes' });
+  expect(graph.chains?.[innerHash()]?.nodes['tr~copy']).toMatchObject({ op: 'record.path.bytes' });
   expect(graph.nodes['tr~copy']).toBeUndefined();
   // What the copy waits for: the probe in the engine's nodes the shown sheet names
   await ticks();
@@ -707,7 +759,7 @@ describe('a Tree monitor and Auto inside an instance', () => {
     usePinDrafts.getState().setQueries(pageStateKey('tr'), ['$.a']);
     const graph = scopeGraph(engineScope());
     expect(graph.chains?.[innerHash()]?.nodes['tr~query~0']).toMatchObject({
-      op: 'parse.record.query',
+      op: 'record.path.query',
       params: { expression: '$.a' },
     });
     expect(graph.nodes['tr~query~0']).toBeUndefined();

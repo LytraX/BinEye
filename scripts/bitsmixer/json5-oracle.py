@@ -764,9 +764,9 @@ def check_report(path):
     return bad + (0 if seen == len(want) else 1)
 
 
-# ---- Format JSON from the dialects (parse.json.format's vectors/dialects.json) ---------------------
+# ---- Format JSON from the dialects (format.json.format's vectors/dialects.json) ---------------------
 
-FORMAT_VECTORS = os.path.join(REPO, "src-shared", "ops", "parse", "json-format", "vectors",
+FORMAT_VECTORS = os.path.join(REPO, "src-shared", "ops", "format", "json-format", "vectors",
                               "dialects.json")
 INDENTS = {"two": "  ", "four": "    ", "tab": "\t"}
 FORMAT_CASES = [
@@ -820,7 +820,7 @@ def check_format_vectors(write):
                 out = formatted(root, t, d, INDENTS.get(indent))
                 c["out"] = {"out": {"text": out}}
             except NonFinite as e:
-                c["error"] = {"key": "parse.json.format.errors.nonFinite",
+                c["error"] = {"key": "format.json.format.errors.nonFinite",
                               "values": {"path": e.args[0], "text": e.args[1]}}
             cases.append(c)
         if dialect == "jsonc":

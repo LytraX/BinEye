@@ -1,0 +1,71 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "record.tree.merge",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "record",
+  "aliases": [
+    "merge",
+    "deep merge",
+    "combine",
+    "join trees",
+    "overlay",
+    "extend",
+    "assign",
+    "patch",
+    "json merge",
+    "defaults"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "record"
+    },
+    {
+      "id": "b",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "arrays",
+      "type": "enum",
+      "values": ["replace", "concat"],
+      "default": "replace",
+      "control": "segmented"
+    },
+    {
+      "id": "clash",
+      "type": "enum",
+      "values": ["bWins", "refuse"],
+      "default": "bWins",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "passThrough": {
+    "from": "a",
+    "to": "out"
+  },
+  "notes": []
+}

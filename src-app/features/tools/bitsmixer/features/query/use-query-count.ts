@@ -11,7 +11,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';
 
-export const QUERY_OP = 'parse.record.query';
+export const QUERY_OP = 'record.path.query';
 
 export type QueryCount =
   | { state: 'idle' }

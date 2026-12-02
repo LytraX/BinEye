@@ -1,0 +1,795 @@
+{
+  "source": "made: Tree rows and detected bytes from scripts/bitsmixer/tree-oracle.py; typed slots and sample boundary cases are also checked in graphs/tree-build.json",
+  "made": true,
+  "cases": [
+    {
+      "name": "every kind as literals",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"hello\", \"name\": \"t\"}, {\"kind\": \"number\", \"value\": \"42\", \"name\": \"n\"}, {\"kind\": \"bool\", \"value\": true, \"name\": \"yes\"}, {\"kind\": \"bool\", \"value\": false, \"name\": \"no\"}, {\"kind\": \"null\", \"name\": \"nil\"}, {\"kind\": \"object\", \"children\": [], \"name\": \"o\"}, {\"kind\": \"array\", \"children\": [], \"name\": \"a\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "t": "hello",
+            "n": 42,
+            "yes": true,
+            "no": false,
+            "nil": null,
+            "o": {},
+            "a": []
+          }
+        }
+      }
+    },
+    {
+      "name": "an array root",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"text\", \"value\": \"two\"}, {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"3\"}]}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": [1, "two", [3]]
+        }
+      }
+    },
+    {
+      "name": "an empty object root",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": []}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {}
+        }
+      }
+    },
+    {
+      "name": "names that aren't identifiers",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"a b\"}, {\"kind\": \"text\", \"value\": \"y\", \"name\": \"é\"}, {\"kind\": \"text\", \"value\": \"z\", \"name\": \"\"}, {\"kind\": \"text\", \"value\": \"q\", \"name\": \"qu\\\"ote\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "a b": "x",
+            "é": "y",
+            "": "z",
+            "qu\"ote": "q"
+          }
+        }
+      }
+    },
+    {
+      "name": "strings escaped by the engine: every control character, quote, backslash, slash, DEL",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"\\u0000\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000b\\f\\r\\u000e\\u000f\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001a\\u001b\\u001c\\u001d\\u001e\\u001f\\\"\\\\/ \", \"name\": \"all\"}, {\"kind\": \"text\", \"value\": \"line\\nbreak\\ttab\", \"name\": \"lb\"}, {\"kind\": \"text\", \"value\": \"😀 ü €  \", \"name\": \"u\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "all": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f\"\\/ ",
+            "lb": "line\nbreak\ttab",
+            "u": "😀 ü €  "
+          }
+        }
+      }
+    },
+    {
+      "name": "a missing value fails by default, naming the row",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"v\"}], \"name\": \"deep\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeMissing"
+    },
+    {
+      "name": "a missing value as null",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"v\", \"missing\": \"null\"}, {\"kind\": \"text\", \"value\": \"x\", \"name\": \"w\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "v": null,
+            "w": "x"
+          }
+        }
+      }
+    },
+    {
+      "name": "a missing value left out",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"w\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"v\", \"missing\": \"omit\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "w": "x"
+          }
+        }
+      }
+    },
+    {
+      "name": "a missing array item left out",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"text\", \"slot\": 0, \"missing\": \"omit\"}, {\"kind\": \"number\", \"value\": \"3\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": [1, 3]
+        }
+      }
+    },
+    {
+      "name": "a missing name left out",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0, \"nameMissing\": \"omit\"}, {\"kind\": \"number\", \"value\": \"1\", \"name\": \"k\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "k": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "a missing name fails",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNameMissing"
+    },
+    {
+      "name": "a key word alone in a value uses the key text",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"${key}\", \"name\": \"t\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "t": "t"
+          }
+        }
+      }
+    },
+    {
+      "name": "missing value text as null",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\", \"value\": \"x${value}\", \"missing\": \"null\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "t": null
+          }
+        }
+      }
+    },
+    {
+      "name": "a missing value used in a key fails by the key rule",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"${value}\", \"missing\": \"null\"}, {\"kind\": \"text\", \"value\": \"literal\", \"name\": \"null\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNameMissing"
+    },
+    {
+      "name": "a missing value used in a key leaves out its member",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"${value}\", \"missing\": \"null\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"literal\", \"name\": \"null\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "null": "literal"
+          }
+        }
+      }
+    },
+    {
+      "name": "a wired value with children is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"value\": \"child\"}], \"name\": \"arr\", \"slot\": 0}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeTemplate"
+    },
+    {
+      "name": "missing value text left out",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\", \"value\": \"x${value}\", \"missing\": \"omit\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {}
+        }
+      }
+    },
+    {
+      "name": "an unclosed word is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"ab ${value\", \"name\": \"t\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.slotUnclosed"
+    },
+    {
+      "name": "a free name is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"é ${n}\", \"name\": \"t\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeSlotWord"
+    },
+    {
+      "name": "a malformed word is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"é ${1x}\", \"name\": \"t\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeSlotWord"
+    },
+    {
+      "name": "a missing value wire is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"${value}\", \"name\": \"t\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeSlotUnwired"
+    },
+    {
+      "name": "a typed key cannot refer to itself",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"${key}\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeSlotKey"
+    },
+    {
+      "name": "an array item cannot refer to its key",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"value\": \"${key}\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeSlotKey"
+    },
+    {
+      "name": "an escaped word in a key is literal",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"$${value}\", \"name\": \"$${key}\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "${key}": "${value}"
+          }
+        }
+      }
+    },
+    {
+      "name": "a name twice from the rows is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}, {\"kind\": \"number\", \"value\": \"2\", \"name\": \"b\"}, {\"kind\": \"number\", \"value\": \"3\", \"name\": \"a\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNameTwice"
+    },
+    {
+      "name": "the same name in two objects is fine",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}], \"name\": \"x\"}, {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"2\", \"name\": \"a\"}], \"name\": \"y\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "x": {
+              "a": 1
+            },
+            "y": {
+              "a": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a number that isn't JSON is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"0x1F\", \"name\": \"n\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNumber"
+    },
+    {
+      "name": "a typed number past binary64's range is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1e999\", \"name\": \"n\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNonFinite"
+    },
+    {
+      "name": "a typed negative number past the range is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"-1E+400\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNonFinite"
+    },
+    {
+      "name": "a typed 400-digit integer is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\", \"name\": \"n\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNonFinite"
+    },
+    {
+      "name": "a typed number under the range stays as written (a zero)",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1e-999\", \"name\": \"n\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "n": 0.0
+          }
+        }
+      }
+    },
+    {
+      "name": "a typed name twice is refused even when one would be left out",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"a\", \"missing\": \"omit\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNameTwice"
+    },
+    {
+      "name": "a typed name twice is refused before the rows after it are read",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"k\"}, {\"kind\": \"number\", \"value\": \"1\", \"name\": \"k\"}, {\"kind\": \"number\", \"value\": \"0x1\", \"name\": \"bad\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNameTwice"
+    },
+    {
+      "name": "$${ is read leftmost first: $${a}, $$${a}, $$$${a}",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"$${a} $$${a} $$$${a}\", \"name\": \"t\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "t": "${a} $${a} $$${a}"
+          }
+        }
+      }
+    },
+    {
+      "name": "an unknown rows version is refused",
+      "params": {
+        "template": "{\"treeVersion\": 2, \"outline\": {\"kind\": \"object\", \"children\": []}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeVersion"
+    },
+    {
+      "name": "an earlier template shape is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": []}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeTemplate"
+    },
+    {
+      "name": "a slot index past 255 is refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 256, \"name\": \"x\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeTemplate"
+    },
+    {
+      "name": "rows 64 deep",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"leaf\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "d": {
+              "d": {
+                "d": {
+                  "d": {
+                    "d": {
+                      "d": {
+                        "d": {
+                          "d": {
+                            "d": {
+                              "d": {
+                                "d": {
+                                  "d": {
+                                    "d": {
+                                      "d": {
+                                        "d": {
+                                          "d": {
+                                            "d": {
+                                              "d": {
+                                                "d": {
+                                                  "d": {
+                                                    "d": {
+                                                      "d": {
+                                                        "d": {
+                                                          "d": {
+                                                            "d": {
+                                                              "d": {
+                                                                "d": {
+                                                                  "d": {
+                                                                    "d": {
+                                                                      "d": {
+                                                                        "d": {
+                                                                          "d": {
+                                                                            "d": {
+                                                                              "d": {
+                                                                                "d": {
+                                                                                  "d": {
+                                                                                    "d": {
+                                                                                      "d": {
+                                                                                        "d": {
+                                                                                          "d": {
+                                                                                            "d": {
+                                                                                              "d": {
+                                                                                                "d": {
+                                                                                                  "d": {
+                                                                                                    "d": {
+                                                                                                      "d": {
+                                                                                                        "d": {
+                                                                                                          "d": {
+                                                                                                            "d": {
+                                                                                                              "d": {
+                                                                                                                "d": {
+                                                                                                                  "d": {
+                                                                                                                    "d": {
+                                                                                                                      "d": {
+                                                                                                                        "d": {
+                                                                                                                          "d": {
+                                                                                                                            "d": {
+                                                                                                                              "d": {
+                                                                                                                                "d": {
+                                                                                                                                  "d": {
+                                                                                                                                    "d": {
+                                                                                                                                      "d": {
+                                                                                                                                        "leaf": 1
+                                                                                                                                      }
+                                                                                                                                    }
+                                                                                                                                  }
+                                                                                                                                }
+                                                                                                                              }
+                                                                                                                            }
+                                                                                                                          }
+                                                                                                                        }
+                                                                                                                      }
+                                                                                                                    }
+                                                                                                                  }
+                                                                                                                }
+                                                                                                              }
+                                                                                                            }
+                                                                                                          }
+                                                                                                        }
+                                                                                                      }
+                                                                                                    }
+                                                                                                  }
+                                                                                                }
+                                                                                              }
+                                                                                            }
+                                                                                          }
+                                                                                        }
+                                                                                      }
+                                                                                    }
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rows 65 deep are refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"leaf\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeDepth"
+    },
+    {
+      "name": "256 rows",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"0\"}, {\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"2\"}, {\"kind\": \"number\", \"value\": \"3\"}, {\"kind\": \"number\", \"value\": \"4\"}, {\"kind\": \"number\", \"value\": \"5\"}, {\"kind\": \"number\", \"value\": \"6\"}, {\"kind\": \"number\", \"value\": \"7\"}, {\"kind\": \"number\", \"value\": \"8\"}, {\"kind\": \"number\", \"value\": \"9\"}, {\"kind\": \"number\", \"value\": \"10\"}, {\"kind\": \"number\", \"value\": \"11\"}, {\"kind\": \"number\", \"value\": \"12\"}, {\"kind\": \"number\", \"value\": \"13\"}, {\"kind\": \"number\", \"value\": \"14\"}, {\"kind\": \"number\", \"value\": \"15\"}, {\"kind\": \"number\", \"value\": \"16\"}, {\"kind\": \"number\", \"value\": \"17\"}, {\"kind\": \"number\", \"value\": \"18\"}, {\"kind\": \"number\", \"value\": \"19\"}, {\"kind\": \"number\", \"value\": \"20\"}, {\"kind\": \"number\", \"value\": \"21\"}, {\"kind\": \"number\", \"value\": \"22\"}, {\"kind\": \"number\", \"value\": \"23\"}, {\"kind\": \"number\", \"value\": \"24\"}, {\"kind\": \"number\", \"value\": \"25\"}, {\"kind\": \"number\", \"value\": \"26\"}, {\"kind\": \"number\", \"value\": \"27\"}, {\"kind\": \"number\", \"value\": \"28\"}, {\"kind\": \"number\", \"value\": \"29\"}, {\"kind\": \"number\", \"value\": \"30\"}, {\"kind\": \"number\", \"value\": \"31\"}, {\"kind\": \"number\", \"value\": \"32\"}, {\"kind\": \"number\", \"value\": \"33\"}, {\"kind\": \"number\", \"value\": \"34\"}, {\"kind\": \"number\", \"value\": \"35\"}, {\"kind\": \"number\", \"value\": \"36\"}, {\"kind\": \"number\", \"value\": \"37\"}, {\"kind\": \"number\", \"value\": \"38\"}, {\"kind\": \"number\", \"value\": \"39\"}, {\"kind\": \"number\", \"value\": \"40\"}, {\"kind\": \"number\", \"value\": \"41\"}, {\"kind\": \"number\", \"value\": \"42\"}, {\"kind\": \"number\", \"value\": \"43\"}, {\"kind\": \"number\", \"value\": \"44\"}, {\"kind\": \"number\", \"value\": \"45\"}, {\"kind\": \"number\", \"value\": \"46\"}, {\"kind\": \"number\", \"value\": \"47\"}, {\"kind\": \"number\", \"value\": \"48\"}, {\"kind\": \"number\", \"value\": \"49\"}, {\"kind\": \"number\", \"value\": \"50\"}, {\"kind\": \"number\", \"value\": \"51\"}, {\"kind\": \"number\", \"value\": \"52\"}, {\"kind\": \"number\", \"value\": \"53\"}, {\"kind\": \"number\", \"value\": \"54\"}, {\"kind\": \"number\", \"value\": \"55\"}, {\"kind\": \"number\", \"value\": \"56\"}, {\"kind\": \"number\", \"value\": \"57\"}, {\"kind\": \"number\", \"value\": \"58\"}, {\"kind\": \"number\", \"value\": \"59\"}, {\"kind\": \"number\", \"value\": \"60\"}, {\"kind\": \"number\", \"value\": \"61\"}, {\"kind\": \"number\", \"value\": \"62\"}, {\"kind\": \"number\", \"value\": \"63\"}, {\"kind\": \"number\", \"value\": \"64\"}, {\"kind\": \"number\", \"value\": \"65\"}, {\"kind\": \"number\", \"value\": \"66\"}, {\"kind\": \"number\", \"value\": \"67\"}, {\"kind\": \"number\", \"value\": \"68\"}, {\"kind\": \"number\", \"value\": \"69\"}, {\"kind\": \"number\", \"value\": \"70\"}, {\"kind\": \"number\", \"value\": \"71\"}, {\"kind\": \"number\", \"value\": \"72\"}, {\"kind\": \"number\", \"value\": \"73\"}, {\"kind\": \"number\", \"value\": \"74\"}, {\"kind\": \"number\", \"value\": \"75\"}, {\"kind\": \"number\", \"value\": \"76\"}, {\"kind\": \"number\", \"value\": \"77\"}, {\"kind\": \"number\", \"value\": \"78\"}, {\"kind\": \"number\", \"value\": \"79\"}, {\"kind\": \"number\", \"value\": \"80\"}, {\"kind\": \"number\", \"value\": \"81\"}, {\"kind\": \"number\", \"value\": \"82\"}, {\"kind\": \"number\", \"value\": \"83\"}, {\"kind\": \"number\", \"value\": \"84\"}, {\"kind\": \"number\", \"value\": \"85\"}, {\"kind\": \"number\", \"value\": \"86\"}, {\"kind\": \"number\", \"value\": \"87\"}, {\"kind\": \"number\", \"value\": \"88\"}, {\"kind\": \"number\", \"value\": \"89\"}, {\"kind\": \"number\", \"value\": \"90\"}, {\"kind\": \"number\", \"value\": \"91\"}, {\"kind\": \"number\", \"value\": \"92\"}, {\"kind\": \"number\", \"value\": \"93\"}, {\"kind\": \"number\", \"value\": \"94\"}, {\"kind\": \"number\", \"value\": \"95\"}, {\"kind\": \"number\", \"value\": \"96\"}, {\"kind\": \"number\", \"value\": \"97\"}, {\"kind\": \"number\", \"value\": \"98\"}, {\"kind\": \"number\", \"value\": \"99\"}, {\"kind\": \"number\", \"value\": \"100\"}, {\"kind\": \"number\", \"value\": \"101\"}, {\"kind\": \"number\", \"value\": \"102\"}, {\"kind\": \"number\", \"value\": \"103\"}, {\"kind\": \"number\", \"value\": \"104\"}, {\"kind\": \"number\", \"value\": \"105\"}, {\"kind\": \"number\", \"value\": \"106\"}, {\"kind\": \"number\", \"value\": \"107\"}, {\"kind\": \"number\", \"value\": \"108\"}, {\"kind\": \"number\", \"value\": \"109\"}, {\"kind\": \"number\", \"value\": \"110\"}, {\"kind\": \"number\", \"value\": \"111\"}, {\"kind\": \"number\", \"value\": \"112\"}, {\"kind\": \"number\", \"value\": \"113\"}, {\"kind\": \"number\", \"value\": \"114\"}, {\"kind\": \"number\", \"value\": \"115\"}, {\"kind\": \"number\", \"value\": \"116\"}, {\"kind\": \"number\", \"value\": \"117\"}, {\"kind\": \"number\", \"value\": \"118\"}, {\"kind\": \"number\", \"value\": \"119\"}, {\"kind\": \"number\", \"value\": \"120\"}, {\"kind\": \"number\", \"value\": \"121\"}, {\"kind\": \"number\", \"value\": \"122\"}, {\"kind\": \"number\", \"value\": \"123\"}, {\"kind\": \"number\", \"value\": \"124\"}, {\"kind\": \"number\", \"value\": \"125\"}, {\"kind\": \"number\", \"value\": \"126\"}, {\"kind\": \"number\", \"value\": \"127\"}, {\"kind\": \"number\", \"value\": \"128\"}, {\"kind\": \"number\", \"value\": \"129\"}, {\"kind\": \"number\", \"value\": \"130\"}, {\"kind\": \"number\", \"value\": \"131\"}, {\"kind\": \"number\", \"value\": \"132\"}, {\"kind\": \"number\", \"value\": \"133\"}, {\"kind\": \"number\", \"value\": \"134\"}, {\"kind\": \"number\", \"value\": \"135\"}, {\"kind\": \"number\", \"value\": \"136\"}, {\"kind\": \"number\", \"value\": \"137\"}, {\"kind\": \"number\", \"value\": \"138\"}, {\"kind\": \"number\", \"value\": \"139\"}, {\"kind\": \"number\", \"value\": \"140\"}, {\"kind\": \"number\", \"value\": \"141\"}, {\"kind\": \"number\", \"value\": \"142\"}, {\"kind\": \"number\", \"value\": \"143\"}, {\"kind\": \"number\", \"value\": \"144\"}, {\"kind\": \"number\", \"value\": \"145\"}, {\"kind\": \"number\", \"value\": \"146\"}, {\"kind\": \"number\", \"value\": \"147\"}, {\"kind\": \"number\", \"value\": \"148\"}, {\"kind\": \"number\", \"value\": \"149\"}, {\"kind\": \"number\", \"value\": \"150\"}, {\"kind\": \"number\", \"value\": \"151\"}, {\"kind\": \"number\", \"value\": \"152\"}, {\"kind\": \"number\", \"value\": \"153\"}, {\"kind\": \"number\", \"value\": \"154\"}, {\"kind\": \"number\", \"value\": \"155\"}, {\"kind\": \"number\", \"value\": \"156\"}, {\"kind\": \"number\", \"value\": \"157\"}, {\"kind\": \"number\", \"value\": \"158\"}, {\"kind\": \"number\", \"value\": \"159\"}, {\"kind\": \"number\", \"value\": \"160\"}, {\"kind\": \"number\", \"value\": \"161\"}, {\"kind\": \"number\", \"value\": \"162\"}, {\"kind\": \"number\", \"value\": \"163\"}, {\"kind\": \"number\", \"value\": \"164\"}, {\"kind\": \"number\", \"value\": \"165\"}, {\"kind\": \"number\", \"value\": \"166\"}, {\"kind\": \"number\", \"value\": \"167\"}, {\"kind\": \"number\", \"value\": \"168\"}, {\"kind\": \"number\", \"value\": \"169\"}, {\"kind\": \"number\", \"value\": \"170\"}, {\"kind\": \"number\", \"value\": \"171\"}, {\"kind\": \"number\", \"value\": \"172\"}, {\"kind\": \"number\", \"value\": \"173\"}, {\"kind\": \"number\", \"value\": \"174\"}, {\"kind\": \"number\", \"value\": \"175\"}, {\"kind\": \"number\", \"value\": \"176\"}, {\"kind\": \"number\", \"value\": \"177\"}, {\"kind\": \"number\", \"value\": \"178\"}, {\"kind\": \"number\", \"value\": \"179\"}, {\"kind\": \"number\", \"value\": \"180\"}, {\"kind\": \"number\", \"value\": \"181\"}, {\"kind\": \"number\", \"value\": \"182\"}, {\"kind\": \"number\", \"value\": \"183\"}, {\"kind\": \"number\", \"value\": \"184\"}, {\"kind\": \"number\", \"value\": \"185\"}, {\"kind\": \"number\", \"value\": \"186\"}, {\"kind\": \"number\", \"value\": \"187\"}, {\"kind\": \"number\", \"value\": \"188\"}, {\"kind\": \"number\", \"value\": \"189\"}, {\"kind\": \"number\", \"value\": \"190\"}, {\"kind\": \"number\", \"value\": \"191\"}, {\"kind\": \"number\", \"value\": \"192\"}, {\"kind\": \"number\", \"value\": \"193\"}, {\"kind\": \"number\", \"value\": \"194\"}, {\"kind\": \"number\", \"value\": \"195\"}, {\"kind\": \"number\", \"value\": \"196\"}, {\"kind\": \"number\", \"value\": \"197\"}, {\"kind\": \"number\", \"value\": \"198\"}, {\"kind\": \"number\", \"value\": \"199\"}, {\"kind\": \"number\", \"value\": \"200\"}, {\"kind\": \"number\", \"value\": \"201\"}, {\"kind\": \"number\", \"value\": \"202\"}, {\"kind\": \"number\", \"value\": \"203\"}, {\"kind\": \"number\", \"value\": \"204\"}, {\"kind\": \"number\", \"value\": \"205\"}, {\"kind\": \"number\", \"value\": \"206\"}, {\"kind\": \"number\", \"value\": \"207\"}, {\"kind\": \"number\", \"value\": \"208\"}, {\"kind\": \"number\", \"value\": \"209\"}, {\"kind\": \"number\", \"value\": \"210\"}, {\"kind\": \"number\", \"value\": \"211\"}, {\"kind\": \"number\", \"value\": \"212\"}, {\"kind\": \"number\", \"value\": \"213\"}, {\"kind\": \"number\", \"value\": \"214\"}, {\"kind\": \"number\", \"value\": \"215\"}, {\"kind\": \"number\", \"value\": \"216\"}, {\"kind\": \"number\", \"value\": \"217\"}, {\"kind\": \"number\", \"value\": \"218\"}, {\"kind\": \"number\", \"value\": \"219\"}, {\"kind\": \"number\", \"value\": \"220\"}, {\"kind\": \"number\", \"value\": \"221\"}, {\"kind\": \"number\", \"value\": \"222\"}, {\"kind\": \"number\", \"value\": \"223\"}, {\"kind\": \"number\", \"value\": \"224\"}, {\"kind\": \"number\", \"value\": \"225\"}, {\"kind\": \"number\", \"value\": \"226\"}, {\"kind\": \"number\", \"value\": \"227\"}, {\"kind\": \"number\", \"value\": \"228\"}, {\"kind\": \"number\", \"value\": \"229\"}, {\"kind\": \"number\", \"value\": \"230\"}, {\"kind\": \"number\", \"value\": \"231\"}, {\"kind\": \"number\", \"value\": \"232\"}, {\"kind\": \"number\", \"value\": \"233\"}, {\"kind\": \"number\", \"value\": \"234\"}, {\"kind\": \"number\", \"value\": \"235\"}, {\"kind\": \"number\", \"value\": \"236\"}, {\"kind\": \"number\", \"value\": \"237\"}, {\"kind\": \"number\", \"value\": \"238\"}, {\"kind\": \"number\", \"value\": \"239\"}, {\"kind\": \"number\", \"value\": \"240\"}, {\"kind\": \"number\", \"value\": \"241\"}, {\"kind\": \"number\", \"value\": \"242\"}, {\"kind\": \"number\", \"value\": \"243\"}, {\"kind\": \"number\", \"value\": \"244\"}, {\"kind\": \"number\", \"value\": \"245\"}, {\"kind\": \"number\", \"value\": \"246\"}, {\"kind\": \"number\", \"value\": \"247\"}, {\"kind\": \"number\", \"value\": \"248\"}, {\"kind\": \"number\", \"value\": \"249\"}, {\"kind\": \"number\", \"value\": \"250\"}, {\"kind\": \"number\", \"value\": \"251\"}, {\"kind\": \"number\", \"value\": \"252\"}, {\"kind\": \"number\", \"value\": \"253\"}, {\"kind\": \"number\", \"value\": \"254\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": [
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+            24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45,
+            46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67,
+            68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89,
+            90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108,
+            109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,
+            126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142,
+            143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159,
+            160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176,
+            177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193,
+            194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
+            211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227,
+            228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244,
+            245, 246, 247, 248, 249, 250, 251, 252, 253, 254
+          ]
+        }
+      }
+    },
+    {
+      "name": "257 rows are refused",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"0\"}, {\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"2\"}, {\"kind\": \"number\", \"value\": \"3\"}, {\"kind\": \"number\", \"value\": \"4\"}, {\"kind\": \"number\", \"value\": \"5\"}, {\"kind\": \"number\", \"value\": \"6\"}, {\"kind\": \"number\", \"value\": \"7\"}, {\"kind\": \"number\", \"value\": \"8\"}, {\"kind\": \"number\", \"value\": \"9\"}, {\"kind\": \"number\", \"value\": \"10\"}, {\"kind\": \"number\", \"value\": \"11\"}, {\"kind\": \"number\", \"value\": \"12\"}, {\"kind\": \"number\", \"value\": \"13\"}, {\"kind\": \"number\", \"value\": \"14\"}, {\"kind\": \"number\", \"value\": \"15\"}, {\"kind\": \"number\", \"value\": \"16\"}, {\"kind\": \"number\", \"value\": \"17\"}, {\"kind\": \"number\", \"value\": \"18\"}, {\"kind\": \"number\", \"value\": \"19\"}, {\"kind\": \"number\", \"value\": \"20\"}, {\"kind\": \"number\", \"value\": \"21\"}, {\"kind\": \"number\", \"value\": \"22\"}, {\"kind\": \"number\", \"value\": \"23\"}, {\"kind\": \"number\", \"value\": \"24\"}, {\"kind\": \"number\", \"value\": \"25\"}, {\"kind\": \"number\", \"value\": \"26\"}, {\"kind\": \"number\", \"value\": \"27\"}, {\"kind\": \"number\", \"value\": \"28\"}, {\"kind\": \"number\", \"value\": \"29\"}, {\"kind\": \"number\", \"value\": \"30\"}, {\"kind\": \"number\", \"value\": \"31\"}, {\"kind\": \"number\", \"value\": \"32\"}, {\"kind\": \"number\", \"value\": \"33\"}, {\"kind\": \"number\", \"value\": \"34\"}, {\"kind\": \"number\", \"value\": \"35\"}, {\"kind\": \"number\", \"value\": \"36\"}, {\"kind\": \"number\", \"value\": \"37\"}, {\"kind\": \"number\", \"value\": \"38\"}, {\"kind\": \"number\", \"value\": \"39\"}, {\"kind\": \"number\", \"value\": \"40\"}, {\"kind\": \"number\", \"value\": \"41\"}, {\"kind\": \"number\", \"value\": \"42\"}, {\"kind\": \"number\", \"value\": \"43\"}, {\"kind\": \"number\", \"value\": \"44\"}, {\"kind\": \"number\", \"value\": \"45\"}, {\"kind\": \"number\", \"value\": \"46\"}, {\"kind\": \"number\", \"value\": \"47\"}, {\"kind\": \"number\", \"value\": \"48\"}, {\"kind\": \"number\", \"value\": \"49\"}, {\"kind\": \"number\", \"value\": \"50\"}, {\"kind\": \"number\", \"value\": \"51\"}, {\"kind\": \"number\", \"value\": \"52\"}, {\"kind\": \"number\", \"value\": \"53\"}, {\"kind\": \"number\", \"value\": \"54\"}, {\"kind\": \"number\", \"value\": \"55\"}, {\"kind\": \"number\", \"value\": \"56\"}, {\"kind\": \"number\", \"value\": \"57\"}, {\"kind\": \"number\", \"value\": \"58\"}, {\"kind\": \"number\", \"value\": \"59\"}, {\"kind\": \"number\", \"value\": \"60\"}, {\"kind\": \"number\", \"value\": \"61\"}, {\"kind\": \"number\", \"value\": \"62\"}, {\"kind\": \"number\", \"value\": \"63\"}, {\"kind\": \"number\", \"value\": \"64\"}, {\"kind\": \"number\", \"value\": \"65\"}, {\"kind\": \"number\", \"value\": \"66\"}, {\"kind\": \"number\", \"value\": \"67\"}, {\"kind\": \"number\", \"value\": \"68\"}, {\"kind\": \"number\", \"value\": \"69\"}, {\"kind\": \"number\", \"value\": \"70\"}, {\"kind\": \"number\", \"value\": \"71\"}, {\"kind\": \"number\", \"value\": \"72\"}, {\"kind\": \"number\", \"value\": \"73\"}, {\"kind\": \"number\", \"value\": \"74\"}, {\"kind\": \"number\", \"value\": \"75\"}, {\"kind\": \"number\", \"value\": \"76\"}, {\"kind\": \"number\", \"value\": \"77\"}, {\"kind\": \"number\", \"value\": \"78\"}, {\"kind\": \"number\", \"value\": \"79\"}, {\"kind\": \"number\", \"value\": \"80\"}, {\"kind\": \"number\", \"value\": \"81\"}, {\"kind\": \"number\", \"value\": \"82\"}, {\"kind\": \"number\", \"value\": \"83\"}, {\"kind\": \"number\", \"value\": \"84\"}, {\"kind\": \"number\", \"value\": \"85\"}, {\"kind\": \"number\", \"value\": \"86\"}, {\"kind\": \"number\", \"value\": \"87\"}, {\"kind\": \"number\", \"value\": \"88\"}, {\"kind\": \"number\", \"value\": \"89\"}, {\"kind\": \"number\", \"value\": \"90\"}, {\"kind\": \"number\", \"value\": \"91\"}, {\"kind\": \"number\", \"value\": \"92\"}, {\"kind\": \"number\", \"value\": \"93\"}, {\"kind\": \"number\", \"value\": \"94\"}, {\"kind\": \"number\", \"value\": \"95\"}, {\"kind\": \"number\", \"value\": \"96\"}, {\"kind\": \"number\", \"value\": \"97\"}, {\"kind\": \"number\", \"value\": \"98\"}, {\"kind\": \"number\", \"value\": \"99\"}, {\"kind\": \"number\", \"value\": \"100\"}, {\"kind\": \"number\", \"value\": \"101\"}, {\"kind\": \"number\", \"value\": \"102\"}, {\"kind\": \"number\", \"value\": \"103\"}, {\"kind\": \"number\", \"value\": \"104\"}, {\"kind\": \"number\", \"value\": \"105\"}, {\"kind\": \"number\", \"value\": \"106\"}, {\"kind\": \"number\", \"value\": \"107\"}, {\"kind\": \"number\", \"value\": \"108\"}, {\"kind\": \"number\", \"value\": \"109\"}, {\"kind\": \"number\", \"value\": \"110\"}, {\"kind\": \"number\", \"value\": \"111\"}, {\"kind\": \"number\", \"value\": \"112\"}, {\"kind\": \"number\", \"value\": \"113\"}, {\"kind\": \"number\", \"value\": \"114\"}, {\"kind\": \"number\", \"value\": \"115\"}, {\"kind\": \"number\", \"value\": \"116\"}, {\"kind\": \"number\", \"value\": \"117\"}, {\"kind\": \"number\", \"value\": \"118\"}, {\"kind\": \"number\", \"value\": \"119\"}, {\"kind\": \"number\", \"value\": \"120\"}, {\"kind\": \"number\", \"value\": \"121\"}, {\"kind\": \"number\", \"value\": \"122\"}, {\"kind\": \"number\", \"value\": \"123\"}, {\"kind\": \"number\", \"value\": \"124\"}, {\"kind\": \"number\", \"value\": \"125\"}, {\"kind\": \"number\", \"value\": \"126\"}, {\"kind\": \"number\", \"value\": \"127\"}, {\"kind\": \"number\", \"value\": \"128\"}, {\"kind\": \"number\", \"value\": \"129\"}, {\"kind\": \"number\", \"value\": \"130\"}, {\"kind\": \"number\", \"value\": \"131\"}, {\"kind\": \"number\", \"value\": \"132\"}, {\"kind\": \"number\", \"value\": \"133\"}, {\"kind\": \"number\", \"value\": \"134\"}, {\"kind\": \"number\", \"value\": \"135\"}, {\"kind\": \"number\", \"value\": \"136\"}, {\"kind\": \"number\", \"value\": \"137\"}, {\"kind\": \"number\", \"value\": \"138\"}, {\"kind\": \"number\", \"value\": \"139\"}, {\"kind\": \"number\", \"value\": \"140\"}, {\"kind\": \"number\", \"value\": \"141\"}, {\"kind\": \"number\", \"value\": \"142\"}, {\"kind\": \"number\", \"value\": \"143\"}, {\"kind\": \"number\", \"value\": \"144\"}, {\"kind\": \"number\", \"value\": \"145\"}, {\"kind\": \"number\", \"value\": \"146\"}, {\"kind\": \"number\", \"value\": \"147\"}, {\"kind\": \"number\", \"value\": \"148\"}, {\"kind\": \"number\", \"value\": \"149\"}, {\"kind\": \"number\", \"value\": \"150\"}, {\"kind\": \"number\", \"value\": \"151\"}, {\"kind\": \"number\", \"value\": \"152\"}, {\"kind\": \"number\", \"value\": \"153\"}, {\"kind\": \"number\", \"value\": \"154\"}, {\"kind\": \"number\", \"value\": \"155\"}, {\"kind\": \"number\", \"value\": \"156\"}, {\"kind\": \"number\", \"value\": \"157\"}, {\"kind\": \"number\", \"value\": \"158\"}, {\"kind\": \"number\", \"value\": \"159\"}, {\"kind\": \"number\", \"value\": \"160\"}, {\"kind\": \"number\", \"value\": \"161\"}, {\"kind\": \"number\", \"value\": \"162\"}, {\"kind\": \"number\", \"value\": \"163\"}, {\"kind\": \"number\", \"value\": \"164\"}, {\"kind\": \"number\", \"value\": \"165\"}, {\"kind\": \"number\", \"value\": \"166\"}, {\"kind\": \"number\", \"value\": \"167\"}, {\"kind\": \"number\", \"value\": \"168\"}, {\"kind\": \"number\", \"value\": \"169\"}, {\"kind\": \"number\", \"value\": \"170\"}, {\"kind\": \"number\", \"value\": \"171\"}, {\"kind\": \"number\", \"value\": \"172\"}, {\"kind\": \"number\", \"value\": \"173\"}, {\"kind\": \"number\", \"value\": \"174\"}, {\"kind\": \"number\", \"value\": \"175\"}, {\"kind\": \"number\", \"value\": \"176\"}, {\"kind\": \"number\", \"value\": \"177\"}, {\"kind\": \"number\", \"value\": \"178\"}, {\"kind\": \"number\", \"value\": \"179\"}, {\"kind\": \"number\", \"value\": \"180\"}, {\"kind\": \"number\", \"value\": \"181\"}, {\"kind\": \"number\", \"value\": \"182\"}, {\"kind\": \"number\", \"value\": \"183\"}, {\"kind\": \"number\", \"value\": \"184\"}, {\"kind\": \"number\", \"value\": \"185\"}, {\"kind\": \"number\", \"value\": \"186\"}, {\"kind\": \"number\", \"value\": \"187\"}, {\"kind\": \"number\", \"value\": \"188\"}, {\"kind\": \"number\", \"value\": \"189\"}, {\"kind\": \"number\", \"value\": \"190\"}, {\"kind\": \"number\", \"value\": \"191\"}, {\"kind\": \"number\", \"value\": \"192\"}, {\"kind\": \"number\", \"value\": \"193\"}, {\"kind\": \"number\", \"value\": \"194\"}, {\"kind\": \"number\", \"value\": \"195\"}, {\"kind\": \"number\", \"value\": \"196\"}, {\"kind\": \"number\", \"value\": \"197\"}, {\"kind\": \"number\", \"value\": \"198\"}, {\"kind\": \"number\", \"value\": \"199\"}, {\"kind\": \"number\", \"value\": \"200\"}, {\"kind\": \"number\", \"value\": \"201\"}, {\"kind\": \"number\", \"value\": \"202\"}, {\"kind\": \"number\", \"value\": \"203\"}, {\"kind\": \"number\", \"value\": \"204\"}, {\"kind\": \"number\", \"value\": \"205\"}, {\"kind\": \"number\", \"value\": \"206\"}, {\"kind\": \"number\", \"value\": \"207\"}, {\"kind\": \"number\", \"value\": \"208\"}, {\"kind\": \"number\", \"value\": \"209\"}, {\"kind\": \"number\", \"value\": \"210\"}, {\"kind\": \"number\", \"value\": \"211\"}, {\"kind\": \"number\", \"value\": \"212\"}, {\"kind\": \"number\", \"value\": \"213\"}, {\"kind\": \"number\", \"value\": \"214\"}, {\"kind\": \"number\", \"value\": \"215\"}, {\"kind\": \"number\", \"value\": \"216\"}, {\"kind\": \"number\", \"value\": \"217\"}, {\"kind\": \"number\", \"value\": \"218\"}, {\"kind\": \"number\", \"value\": \"219\"}, {\"kind\": \"number\", \"value\": \"220\"}, {\"kind\": \"number\", \"value\": \"221\"}, {\"kind\": \"number\", \"value\": \"222\"}, {\"kind\": \"number\", \"value\": \"223\"}, {\"kind\": \"number\", \"value\": \"224\"}, {\"kind\": \"number\", \"value\": \"225\"}, {\"kind\": \"number\", \"value\": \"226\"}, {\"kind\": \"number\", \"value\": \"227\"}, {\"kind\": \"number\", \"value\": \"228\"}, {\"kind\": \"number\", \"value\": \"229\"}, {\"kind\": \"number\", \"value\": \"230\"}, {\"kind\": \"number\", \"value\": \"231\"}, {\"kind\": \"number\", \"value\": \"232\"}, {\"kind\": \"number\", \"value\": \"233\"}, {\"kind\": \"number\", \"value\": \"234\"}, {\"kind\": \"number\", \"value\": \"235\"}, {\"kind\": \"number\", \"value\": \"236\"}, {\"kind\": \"number\", \"value\": \"237\"}, {\"kind\": \"number\", \"value\": \"238\"}, {\"kind\": \"number\", \"value\": \"239\"}, {\"kind\": \"number\", \"value\": \"240\"}, {\"kind\": \"number\", \"value\": \"241\"}, {\"kind\": \"number\", \"value\": \"242\"}, {\"kind\": \"number\", \"value\": \"243\"}, {\"kind\": \"number\", \"value\": \"244\"}, {\"kind\": \"number\", \"value\": \"245\"}, {\"kind\": \"number\", \"value\": \"246\"}, {\"kind\": \"number\", \"value\": \"247\"}, {\"kind\": \"number\", \"value\": \"248\"}, {\"kind\": \"number\", \"value\": \"249\"}, {\"kind\": \"number\", \"value\": \"250\"}, {\"kind\": \"number\", \"value\": \"251\"}, {\"kind\": \"number\", \"value\": \"252\"}, {\"kind\": \"number\", \"value\": \"253\"}, {\"kind\": \"number\", \"value\": \"254\"}, {\"kind\": \"number\", \"value\": \"255\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeRows"
+    },
+    {
+      "name": "a missing value left out skips a missing wired name",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 1, \"nameSlot\": 0, \"nameMissing\": \"fail\", \"missing\": \"omit\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {}
+        }
+      }
+    },
+    {
+      "name": "a name slot refuses a null missing rule",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0, \"nameMissing\": \"null\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeTemplate"
+    },
+    {
+      "name": "a missing name in a nested object identifies its sibling position",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"first\"}, {\"kind\": \"null\", \"nameSlot\": 0}], \"name\": \"nested\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNameMissing"
+    },
+    {
+      "name": "missing value in a key: value omit, key fail",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"omit\", \"nameMissing\": \"fail\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "other": "kept"
+          }
+        }
+      }
+    },
+    {
+      "name": "missing value in a key: value omit, key omit",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"omit\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "other": "kept"
+          }
+        }
+      }
+    },
+    {
+      "name": "missing value in a key: value null, key fail",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"null\", \"nameMissing\": \"fail\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNameMissing"
+    },
+    {
+      "name": "missing value in a key: value null, key omit",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"null\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "other": "kept"
+          }
+        }
+      }
+    },
+    {
+      "name": "missing value in a key: value fail, key fail",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"fail\", \"nameMissing\": \"fail\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "error": "record.tree.build.errors.treeNameMissing"
+    },
+    {
+      "name": "missing value in a key: value fail, key omit",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"fail\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "json": {
+            "other": "kept"
+          }
+        }
+      }
+    },
+    {
+      "name": "detect writes UTF-8 bytes as text",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"detect\"}]}}"
+      },
+      "in": {
+        "slot1": {
+          "hex": "6e61c3af76650971756f7465640d0a"
+        }
+      },
+      "out": {
+        "out": {
+          "json": {
+            "b": "naïve\tquoted\r\n"
+          }
+        }
+      }
+    },
+    {
+      "name": "detect writes control bytes and invalid UTF-8 as Base64",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"control\", \"bytes\": \"detect\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"invalid\", \"bytes\": \"detect\"}]}}"
+      },
+      "in": {
+        "slot1": {
+          "hex": "41c28542"
+        },
+        "slot2": {
+          "hex": "e282"
+        }
+      },
+      "out": {
+        "out": {
+          "json": {
+            "control": "QcKFQg==",
+            "invalid": "4oI="
+          }
+        }
+      }
+    },
+    {
+      "name": "detect applies to each paired item",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"bytes\": \"detect\"}], \"perItem\": true}}"
+      },
+      "in": {
+        "slot1": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68656c6c6f"
+              },
+              {
+                "hex": "00ff"
+              },
+              {
+                "hex": "c3a9"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "json": ["hello", "AP8=", "é"]
+        }
+      }
+    },
+    {
+      "name": "detect applies within a list and a text slot",
+      "params": {
+        "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"list\", \"bytes\": \"detect\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"cell\", \"value\": \"wrapped-${value}\", \"bytes\": \"detect\"}]}}"
+      },
+      "in": {
+        "slot1": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6f6e65"
+              },
+              {
+                "hex": "ff"
+              }
+            ]
+          }
+        },
+        "slot2": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "json": {
+            "list": ["one", "/w=="],
+            "cell": "wrapped-AQ=="
+          }
+        }
+      }
+    }
+  ]
+}

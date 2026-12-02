@@ -4,7 +4,7 @@
     "nodes": {
       "b": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"Ann\", \"name\": \"name\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"id\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"key\", \"bytes\": \"hex\"}, {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 2, \"name\": \"tag\"}, {\"kind\": \"text\", \"slot\": 3, \"name\": \"n\"}]}], \"name\": \"items\", \"perItem\": true}, {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 4, \"name\": \"src\"}], \"name\": \"nested\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"label\", \"value\": \"user-${value}\"}]}}"
@@ -83,7 +83,7 @@
       },
       "rb0": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -91,7 +91,7 @@
       },
       "rp0": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -99,7 +99,7 @@
       },
       "rb1": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "pretty",
@@ -108,7 +108,7 @@
       },
       "rp1": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "pretty",
@@ -117,31 +117,31 @@
       },
       "rb2": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1,
         "params": {}
       },
       "rp2": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1,
         "params": {}
       },
       "rb3": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1,
         "params": {}
       },
       "rp3": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1,
         "params": {}
       },
       "rb4": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 5,
         "params": {
           "path": "$.items[1].tag"
@@ -149,7 +149,7 @@
       },
       "rp4": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 5,
         "params": {
           "path": "$.items[1].tag"
@@ -157,7 +157,7 @@
       },
       "rb5": {
         "type": "op",
-        "op": "parse.path.number",
+        "op": "record.path.number",
         "opVersion": 5,
         "params": {
           "path": "$.id"
@@ -165,7 +165,7 @@
       },
       "rp5": {
         "type": "op",
-        "op": "parse.path.number",
+        "op": "record.path.number",
         "opVersion": 5,
         "params": {
           "path": "$.id"
@@ -173,7 +173,7 @@
       },
       "rb6": {
         "type": "op",
-        "op": "parse.path.record",
+        "op": "record.path.record",
         "opVersion": 4,
         "params": {
           "path": "$.nested"
@@ -181,7 +181,7 @@
       },
       "rp6": {
         "type": "op",
-        "op": "parse.path.record",
+        "op": "record.path.record",
         "opVersion": 4,
         "params": {
           "path": "$.nested"
@@ -189,7 +189,7 @@
       },
       "rb7": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 7,
         "params": {
           "expression": "$.items[*].n"
@@ -197,7 +197,7 @@
       },
       "rp7": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 7,
         "params": {
           "expression": "$.items[*].n"
@@ -205,7 +205,7 @@
       },
       "rb8": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 7,
         "params": {
           "expression": "$..*"
@@ -213,7 +213,7 @@
       },
       "rp8": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 7,
         "params": {
           "expression": "$..*"
@@ -221,7 +221,7 @@
       },
       "rb9": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 7,
         "params": {
           "expression": "$.items[*].tag"
@@ -229,7 +229,7 @@
       },
       "rp9": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 7,
         "params": {
           "expression": "$.items[*].tag"

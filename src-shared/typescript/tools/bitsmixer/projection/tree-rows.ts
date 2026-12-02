@@ -1,7 +1,7 @@
 import { normalizedName } from '../../../format/common/jsonpath';
 
 export const TREE_VERSION = 1;
-export const TREE_ROWS_OP = 'parse.record.build';
+export const TREE_ROWS_OP = 'record.tree.build';
 export const TREE_ROWS_MAX = 256;
 export const TREE_DEPTH_MAX = 64;
 export const TREE_SLOTS_MAX = 256;

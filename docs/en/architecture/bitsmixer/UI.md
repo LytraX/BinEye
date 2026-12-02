@@ -2211,7 +2211,7 @@ Parse XML's records (ENGINE.md, "XML in the layout"): XML's own nodes, not mappe
   it a record, else text). In a repeated element (a step with a place) the ask offers **by key**:
   an id-like attribute or child element of that element, `/catalog/book[@id='42']/title`,
   preselected when no neighbour (16 on each side) has the same key. The path field takes XPath,
-  checked by the engine's own parser as it's typed (`parse.path.check`'s _language_: `xpath`), its
+  checked by the engine's own parser as it's typed (`record.path.check`'s _language_: `xpath`), its
   mistake underlined where it is.
 - **Proved in Chrome Beta** at 100 % and 200 % (task 125's evidence): a pom.xml-like file to the
   Tree view, the pin the tree writes on `/project/version` ("1.4.2"), the footer's XPath, the row
@@ -2304,7 +2304,7 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   zero copy) fits any item with bytes in the input. An object or an array a built record
   wrote (Parse media's `tags`) has none: the pin's ⚠ says so (task 159; before, it gave `{}`). A number pin's chip shows its kind (`uint8`, `int16`, `binary64`; `u8`
   and `i16` before task 131 fix 1).
-- **In the engine** each pin is a hidden op (`<tree>~pin~<id>`, `parse.path.<type>`, graph-glue.ts)
+- **In the engine** each pin is a hidden op (`<tree>~pin~<id>`, `record.path.<type>`, graph-glue.ts)
   wired from the record; a wire from the pin's port is that op's. The port's id is the pin's id,
   never its path, so editing the path keeps every wire. The runtime asks each pin's op a strip, as
   an op node's, and its row shows it.
@@ -2332,7 +2332,7 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   value; a right-click opens the rows' copy menu. Its key is the path's last name (`$.a.name`,
   `$['a b']`; off when the path ends otherwise), its path the pin's own. Its value and JSON come
   from the pin's item, which the engine finds: while it's asked, the glue adds `<tree>~copy`
-  (`parse.path.bytes` with the pin's path, so the item's own bytes, zero copy) and takes it away
+  (`record.path.bytes` with the pin's path, so the item's own bytes, zero copy) and takes it away
   after. A pin with no value has nothing to copy.
 - **The type menu** (task 120 fix 1): the type chip opens a menu over the canvas (a Popper at the
   page's root, as the encoding control's panel), placed by the chip and flipped above it when
@@ -2378,7 +2378,7 @@ input in the same box; Enter or a press outside ends; Escape drops the draft. A 
 path's end, on hover only, says it's editable (task 127).
 
 - **One parser:** the draft goes to the pin drafts store (`stores/pin-drafts.ts`); the glue adds
-  `<tree>~check` (`parse.path.check`, no input) with it, and `use-path-check.ts` reads its answer
+  `<tree>~check` (`record.path.check`, no input) with it, and `use-path-check.ts` reads its answer
   after each sync: nothing (valid) or the path's error with its 1-based character position. So the
   page and the engine can't disagree on what's valid.
 - **A refused path** is red, the character at its position marked, the words on hover ("Expected
@@ -2412,7 +2412,7 @@ path's end, on hover only, says it's editable (task 127).
 
 ### The Query node
 
-An op node (`parse.record.query`, ENGINE.md "Query") with its own expression row
+An op node (`record.path.query`, ENGINE.md "Query") with its own expression row
 (`features/query/query-field.tsx`, task 121): every value a JSONPath finds in the record wired in.
 **Its default follows the format** (task 125 fix 1): the expression's default is empty, which
 means the root of the record wired in, `$` on JSON, YAML and TOML, `/` on XML. The field shows that
@@ -2440,7 +2440,7 @@ that button beside it.
 
 The language is JSONPath for JSON, YAML and TOML (the record is one shape), and **XPath 1.0 on an
 XML record** (task 125; ENGINE.md, "XPath"): the field's draft is checked as XPath
-(`parse.path.check`'s _language_), and its hover says that an unprefixed name is in the root
+(`record.path.check`'s _language_), and its hover says that an unprefixed name is in the root
 element's default namespace, so `/project/version` finds a pom.xml's version. An XPath that gives a
 string, a number or a bool (`count(//book)`) gives a tree of that one value, and the count 1: the
 Tree view shows it as one row, the value in its colour (a number's, a string's, a bool's).
@@ -2448,14 +2448,14 @@ Tree view shows it as one row, the value in its colour (a number's, a string's, 
 **On an HTML record** (task 129; ENGINE.md, "Query and the pins on HTML") the expression is a
 **CSS selector**, or **XPath** when it starts with `/`, `(` or a function call (`count(//a)`): no
 CSS selector starts that way, so there's no setting; the field's draft is checked in the language
-its text says (`parse.path.check`'s _language_ `css` or `xpath`), its mistake underlined where it
+its text says (`record.path.check`'s _language_ `css` or `xpath`), its mistake underlined where it
 is (a state pseudo-class says it depends on a browser's state, a pseudo-element that it selects no
 node). An empty field is the root, `/`. The examples are CSS (`a[href^="https:"]`,
 `table > tbody > tr:nth-child(2n)`, `article:has(img)`, `li.item:not(.first)`) and one XPath
 (`count(//a)`); the hover says which is which.
 
 - **The field:** one line of monospace in the edge's frame (the path field's look), typed live. The
-  draft is checked by the engine's own parser (`<query>~check`, `parse.path.check`, as a pin's
+  draft is checked by the engine's own parser (`<query>~check`, `record.path.check`, as a pin's
   path is); a valid text becomes the parameter 120 ms after the last key. That change takes the
   older run's key out of the graph, so the engine cancels it between steps (a newer expression
   stops the older run).
@@ -2555,7 +2555,7 @@ leaf element or an attribute under a repeated element: that element filtered by 
 
 ### Format JSON
 
-An op node (`parse.json.format`, ENGINE.md "Format JSON"): a record (Parse JSON's, Parse YAML's,
+An op node (`format.json.format`, ENGINE.md "Format JSON"): a record (Parse JSON's, Parse YAML's,
 Parse TOML's, a Query's) into JSON text (YAML → JSON and TOML → JSON; `.inf` or a complex key is
 refused with its path), its style (Pretty, Minified) and, for pretty, its indent (2 spaces, 4 spaces, Tab)
 as segments; the indent row shows only for pretty. Its output is `text`, for a Text view.
@@ -2574,15 +2574,15 @@ Three op nodes beside Format JSON (ENGINE.md, "Conversions"), each a record in a
 a Text view or the parser of the target (Parse YAML, Parse TOML, Parse JSON). The page needs no code
 of its own for them: their rows come from the specs, their hovers from the texts.
 
-- **Format YAML** (`parse.yaml.format`): one row, _Indent_ (2 spaces, 4 spaces) as segments. Its
+- **Format YAML** (`format.yaml.format`): one row, _Indent_ (2 spaces, 4 spaces) as segments. Its
   hover (the picker's description) says when a string is quoted (`true`, `null`, `1.0`, `0x1F`,
   `~`, YAML 1.1's `yes`, `no`, `on`, `off`, `012`, `1_000`, dates; `: `, ` #`, an indicator first,
   spaces at an end), that a string of several lines is a literal block, that documents are written
   between `---`, and that comments, tags and anchors aren't written.
-- **Format TOML** (`parse.toml.format`): no parameters. Its hover gives the order (a table's
+- **Format TOML** (`format.toml.format`): no parameters. Its hover gives the order (a table's
   values, then its sub-tables, then its arrays of tables), the 80-column rule for arrays, inline
   tables inside arrays, and the refusals (null, an integer past 64 bits, a root that isn't a map).
-- **XML to JSON** (`parse.xml.to-json`): _Convention_ (xmltodict-style, BadgerFish, JsonML) as
+- **XML to JSON** (`record.xml.to-json`): _Convention_ (xmltodict-style, BadgerFish, JsonML) as
   segments; _Always arrays for_ (a text row: names separated by commas); _Guess numbers and
   bools_ and _Trim text_ (toggles); _Style_ and _Indent_ as Format JSON's, the indent row only for
   pretty. _Convention_'s hover says what each loses (mixed content's order in xmltodict-style and
@@ -2708,7 +2708,7 @@ shows no rows.
 _Group separator_, _As_ (shown for Number) and _Items that don't fit_ are its spec's rows; nothing
 here is special but the strip. A Tree view's pin chip offers _list of text_, _numbers_, _bools_
 and _raw bytes_ beside the single types: on an array, its items as a list (the hidden op
-`parse.path.list`); its row says "list · 3 numbers 1".
+`record.path.list`); its row says "list · 3 numbers 1".
 
 **The Chrome Beta proofs** (task 131's report, at 100 % and 200 %): a YAML file's comments through
 Query `$[*]` Values as text into a Tree view; a prices.xml's `//book/price` as numbers with a
@@ -2832,7 +2832,7 @@ says what each does. Their hovers say a character is a code point and that no lo
 
 ## The Tree node
 
-The Parse picker's **Tree** builds a record. Object rows have keys and array rows show their
+The picker's **Tree** in Records builds a record. Object rows have keys and array rows show their
 indices. The first line holds the cells and the row actions. The actions appear at the right on
 hover, selection or keyboard focus. A second line appears only for rules. Rows share the Tree
 view's full-width hover and selection styling. Text takes line breaks with Shift+Enter or paste
@@ -2865,9 +2865,10 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
 - When scalar bytes are wired to a key or value, the engine samples at most 64 KiB of the first
   available value. It chooses Text for valid UTF-8 without control characters other than tab,
   carriage return and line feed, and Base64 otherwise. While the rule is pending, the engine
-  applies detection per value, including in a Chain instance whose definition is closed. The row
-  saves the first result the editor observes. Later source values use that choice. Choose
-  Base64, Hex or Text to change it. A different source starts detection again. Undo restores the
+  applies detection per value. On a sheet, the row saves the first result the editor observes.
+  Later source values use that choice. A Chain definition keeps Detect per value across all
+  instances until you pick a rule. Choose Base64, Hex or Text in the rule chip. A different
+  source starts detection again. Undo restores the
   previous wire and rule together. A missing value can fail, yield null or leave the row out.
   A missing key, including a key that depends on a missing value, can fail or leave the member
   out. Keys accept text or UTF-8 bytes. Inside a per-item array template, a list of compatible
@@ -2886,7 +2887,7 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
   number spellings, escapes literal `${`, reports duplicate keys and parse positions, and replaces
   the outline and incoming wires as one undoable edit.
 
-The page projects the outline to `parse.record.build` using positional slots in outline order.
+The page projects the outline to `record.tree.build` using positional slots in outline order.
 The sheet keeps stable row IDs and port roles. Folding, selection, and scrolling are view state.
 A Tree can use Chain inputs. Its template stays internal. Saved Tree nodes store their editable
 rows under `outline` with `treeVersion: 1`. An earlier Tree shape or an outline that breaks a row
@@ -3972,6 +3973,13 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
 ## The picker
 
 `features/picker/` (4.6, its first half): a sidebar of the op categories with a search box on top.
+After Extract, three sections group the structured-data ops in this order:
+
+- **Parse** reads JSON, YAML, TOML, XML, HTML and media into records. CSV and P-list parsers will
+  appear here.
+- **Records** holds Tree, Query, Set at path, Delete at path, Merge and XML to JSON.
+- **Format** writes records as JSON, YAML or TOML text. Format XML and Format CSV will appear here.
+
 Search matches every word in titles, ids and `aliases`, then in descriptions (`picker-search.ts`,
 tested): a title that starts with the query first, then a word of a title ("json" finds Parse
 JSON), then an alias, then the rest; while searching the groups come in the order of their best

@@ -39,9 +39,9 @@ import xml.parsers.expat as expat
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 GRAPH = "src-shared/ops/graphs/convert.json"
 VECTORS = {
-    "parse.yaml.format": "src-shared/ops/parse/yaml-format/vectors/made.json",
-    "parse.toml.format": "src-shared/ops/parse/toml-format/vectors/made.json",
-    "parse.xml.to-json": "src-shared/ops/parse/xml-to-json/vectors/made.json",
+    "format.yaml.format": "src-shared/ops/format/yaml-format/vectors/made.json",
+    "format.toml.format": "src-shared/ops/format/toml-format/vectors/made.json",
+    "record.xml.to-json": "src-shared/ops/record/xml-to-json/vectors/made.json",
 }
 PARSERS = {
     "json": ("parse.json.parse", 2, {}),
@@ -52,8 +52,8 @@ PARSERS = {
     "xml": ("parse.xml.parse", 2, {}),
     "html": ("parse.html.parse", 1, {}),
 }
-VERSIONS = {"parse.yaml.format": 1, "parse.toml.format": 1, "parse.xml.to-json": 1,
-            "parse.record.query": 5, "parse.json.format": 5}
+VERSIONS = {"format.yaml.format": 1, "format.toml.format": 1, "record.xml.to-json": 1,
+            "record.path.query": 5, "format.json.format": 5}
 
 
 def load(name):
@@ -72,9 +72,9 @@ def load(name):
 # YAML or JSON5 source holds, as JSON, for tomllib's check. `query`: a Query between the parser
 # and the op.
 
-Y = "parse.yaml.format"
-T = "parse.toml.format"
-X = "parse.xml.to-json"
+Y = "format.yaml.format"
+T = "format.toml.format"
+X = "record.xml.to-json"
 
 LONG_KEY = "k" * 1100
 POM = (
@@ -662,8 +662,8 @@ def graph():
         wires.append({"from": f"in{i}.out", "to": f"p{i}.in"})
         last = f"p{i}"
         if "query" in c:
-            nodes[f"q{i}"] = {"type": "op", "op": "parse.record.query",
-                              "opVersion": VERSIONS["parse.record.query"],
+            nodes[f"q{i}"] = {"type": "op", "op": "record.path.query",
+                              "opVersion": VERSIONS["record.path.query"],
                               "params": {"expression": c["query"]}}
             wires.append({"from": f"p{i}.out", "to": f"q{i}.in"})
             last = f"q{i}"
@@ -684,8 +684,8 @@ def graph():
             nodes[f"b{i}"] = {"type": "op", "op": "parse.yaml.parse", "opVersion": 2}
             if all_docs:
                 nodes[f"b{i}"]["params"] = {"document": "all"}
-            nodes[f"j{i}"] = {"type": "op", "op": "parse.json.format",
-                              "opVersion": VERSIONS["parse.json.format"],
+            nodes[f"j{i}"] = {"type": "op", "op": "format.json.format",
+                              "opVersion": VERSIONS["format.json.format"],
                               "params": {"style": "minified"}}
             wires.append({"from": f"o{i}.out", "to": f"b{i}.in"})
             wires.append({"from": f"b{i}.out", "to": f"j{i}.in"})

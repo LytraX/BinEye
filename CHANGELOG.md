@@ -63,6 +63,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Changed
 
+- BitsMixer: the picker groups parsers under Parse, record builders and editors under Records,
+  and text formatters under Format. A Tree in a chain detects bytes per value until you pick a rule.
 - BitsMixer: ops and chains run faster per item when a list contains slices of a file.
 - The desktop app starts much faster on Windows: about 1 to 1.5 s to a document, where it took 3.5
   to 6 s. It no longer compresses its own page again at each start. BitsMixer documents open sooner

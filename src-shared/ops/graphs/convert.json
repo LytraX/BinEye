@@ -15,7 +15,7 @@
       },
       "o0": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in1": {
@@ -31,7 +31,7 @@
       },
       "o1": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "b1": {
@@ -41,7 +41,7 @@
       },
       "j1": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 5,
         "params": {
           "style": "minified"
@@ -60,7 +60,7 @@
       },
       "o2": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in3": {
@@ -76,7 +76,7 @@
       },
       "o3": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1,
         "params": {
           "indent": "four"
@@ -95,7 +95,7 @@
       },
       "o4": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in5": {
@@ -111,7 +111,7 @@
       },
       "o5": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in6": {
@@ -127,7 +127,7 @@
       },
       "o6": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in7": {
@@ -143,7 +143,7 @@
       },
       "o7": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in8": {
@@ -159,7 +159,7 @@
       },
       "o8": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in9": {
@@ -175,7 +175,7 @@
       },
       "o9": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in10": {
@@ -191,7 +191,7 @@
       },
       "o10": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in11": {
@@ -207,7 +207,7 @@
       },
       "o11": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in12": {
@@ -223,7 +223,7 @@
       },
       "o12": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in13": {
@@ -239,7 +239,7 @@
       },
       "o13": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in14": {
@@ -258,7 +258,7 @@
       },
       "o14": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "b14": {
@@ -271,7 +271,7 @@
       },
       "j14": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 5,
         "params": {
           "style": "minified"
@@ -293,7 +293,7 @@
       },
       "q15": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 5,
         "params": {
           "expression": "$[*][0]"
@@ -301,7 +301,7 @@
       },
       "o15": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "b15": {
@@ -314,7 +314,7 @@
       },
       "j15": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 5,
         "params": {
           "style": "minified"
@@ -333,7 +333,7 @@
       },
       "o16": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "b16": {
@@ -343,7 +343,7 @@
       },
       "j16": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 5,
         "params": {
           "style": "minified"
@@ -362,7 +362,7 @@
       },
       "o17": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in18": {
@@ -378,7 +378,7 @@
       },
       "o18": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "b18": {
@@ -388,7 +388,7 @@
       },
       "j18": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 5,
         "params": {
           "style": "minified"
@@ -410,7 +410,7 @@
       },
       "o19": {
         "type": "op",
-        "op": "parse.yaml.format",
+        "op": "format.yaml.format",
         "opVersion": 1
       },
       "in20": {
@@ -426,7 +426,7 @@
       },
       "o20": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in21": {
@@ -442,7 +442,7 @@
       },
       "o21": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in22": {
@@ -458,7 +458,7 @@
       },
       "o22": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in23": {
@@ -474,7 +474,7 @@
       },
       "o23": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in24": {
@@ -490,7 +490,7 @@
       },
       "o24": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in25": {
@@ -506,7 +506,7 @@
       },
       "o25": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in26": {
@@ -522,7 +522,7 @@
       },
       "o26": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in27": {
@@ -538,7 +538,7 @@
       },
       "o27": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in28": {
@@ -554,7 +554,7 @@
       },
       "o28": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in29": {
@@ -570,7 +570,7 @@
       },
       "o29": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in30": {
@@ -586,7 +586,7 @@
       },
       "o30": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in31": {
@@ -602,7 +602,7 @@
       },
       "o31": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in32": {
@@ -618,7 +618,7 @@
       },
       "o32": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in33": {
@@ -637,7 +637,7 @@
       },
       "o33": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in34": {
@@ -656,7 +656,7 @@
       },
       "o34": {
         "type": "op",
-        "op": "parse.toml.format",
+        "op": "format.toml.format",
         "opVersion": 1
       },
       "in35": {
@@ -672,7 +672,7 @@
       },
       "o35": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1
       },
       "in36": {
@@ -688,7 +688,7 @@
       },
       "o36": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "alwaysArrays": " dependency , nothing",
@@ -708,7 +708,7 @@
       },
       "o37": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "convention": "badgerfish",
@@ -728,7 +728,7 @@
       },
       "o38": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "convention": "jsonml",
@@ -748,7 +748,7 @@
       },
       "o39": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "style": "minified"
@@ -767,7 +767,7 @@
       },
       "o40": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "style": "minified",
@@ -787,7 +787,7 @@
       },
       "o41": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "convention": "jsonml",
@@ -807,7 +807,7 @@
       },
       "o42": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "convention": "jsonml",
@@ -828,7 +828,7 @@
       },
       "o43": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "convention": "badgerfish",
@@ -848,7 +848,7 @@
       },
       "o44": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "style": "minified"
@@ -867,7 +867,7 @@
       },
       "o45": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "convention": "badgerfish",
@@ -887,7 +887,7 @@
       },
       "o46": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "style": "minified"
@@ -906,7 +906,7 @@
       },
       "o47": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "style": "minified",
@@ -926,7 +926,7 @@
       },
       "o48": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "style": "minified",
@@ -947,7 +947,7 @@
       },
       "o49": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "convention": "jsonml",
@@ -968,7 +968,7 @@
       },
       "o50": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "indent": "four"
@@ -987,7 +987,7 @@
       },
       "o51": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1
       },
       "in52": {
@@ -1003,7 +1003,7 @@
       },
       "o52": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1
       },
       "in53": {
@@ -1019,7 +1019,7 @@
       },
       "o53": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "convention": "jsonml",
@@ -1039,7 +1039,7 @@
       },
       "o54": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "style": "minified"
@@ -1058,7 +1058,7 @@
       },
       "q55": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 5,
         "params": {
           "expression": "//tag"
@@ -1066,7 +1066,7 @@
       },
       "o55": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "style": "minified"
@@ -1085,7 +1085,7 @@
       },
       "q56": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 5,
         "params": {
           "expression": "//dependency/@id"
@@ -1093,7 +1093,7 @@
       },
       "o56": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "style": "minified"
@@ -1112,7 +1112,7 @@
       },
       "q57": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 5,
         "params": {
           "expression": "//tag/text() | //name"
@@ -1120,7 +1120,7 @@
       },
       "o57": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1,
         "params": {
           "convention": "jsonml",
@@ -1140,7 +1140,7 @@
       },
       "q58": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 5,
         "params": {
           "expression": "count(//tag)"
@@ -1148,7 +1148,7 @@
       },
       "o58": {
         "type": "op",
-        "op": "parse.xml.to-json",
+        "op": "record.xml.to-json",
         "opVersion": 1
       }
     },
@@ -1827,7 +1827,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.yaml.format.errors.dupName",
+        "error": "format.yaml.format.errors.dupName",
         "errorValues": {
           "path": "$['a']['x']"
         },
@@ -1841,7 +1841,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.yaml.format.errors.loneSurrogate",
+        "error": "format.yaml.format.errors.loneSurrogate",
         "errorValues": {
           "path": "$['s'][1]",
           "text": "\"\\ud800\""
@@ -1856,7 +1856,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.yaml.format.errors.markupTree",
+        "error": "format.yaml.format.errors.markupTree",
         "errorValues": {},
         "errorNode": "o12"
       }
@@ -1868,7 +1868,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.yaml.format.errors.markupTree",
+        "error": "format.yaml.format.errors.markupTree",
         "errorValues": {},
         "errorNode": "o13"
       }
@@ -1952,7 +1952,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.yaml.format.errors.complexKey",
+        "error": "format.yaml.format.errors.complexKey",
         "errorValues": {
           "path": "$['']",
           "text": "[a, b]"
@@ -2039,7 +2039,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.toml.format.errors.nullValue",
+        "error": "format.toml.format.errors.nullValue",
         "errorValues": {
           "path": "$['a']['b'][1]"
         },
@@ -2053,7 +2053,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.toml.format.errors.intRange",
+        "error": "format.toml.format.errors.intRange",
         "errorValues": {
           "path": "$['t']['big']",
           "text": "9223372036854775808"
@@ -2068,7 +2068,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.toml.format.errors.rootNotTable",
+        "error": "format.toml.format.errors.rootNotTable",
         "errorValues": {
           "text": "a list"
         },
@@ -2082,7 +2082,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.toml.format.errors.dupName",
+        "error": "format.toml.format.errors.dupName",
         "errorValues": {
           "path": "$['a']"
         },
@@ -2096,7 +2096,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.toml.format.errors.markupTree",
+        "error": "format.toml.format.errors.markupTree",
         "errorValues": {},
         "errorNode": "o27"
       }
@@ -2144,7 +2144,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.toml.format.errors.nullValue",
+        "error": "format.toml.format.errors.nullValue",
         "errorValues": {
           "path": "$['a']['b']"
         },
@@ -2182,7 +2182,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.toml.format.errors.rootNotTable",
+        "error": "format.toml.format.errors.rootNotTable",
         "errorValues": {
           "text": "a list"
         },
@@ -2388,7 +2388,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.xml.to-json.errors.notMarkup",
+        "error": "record.xml.to-json.errors.notMarkup",
         "errorValues": {
           "format": "JSON"
         },
@@ -2402,7 +2402,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.xml.to-json.errors.notMarkup",
+        "error": "record.xml.to-json.errors.notMarkup",
         "errorValues": {
           "format": "YAML"
         },

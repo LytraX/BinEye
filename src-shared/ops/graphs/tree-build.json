@@ -1,10 +1,10 @@
 {
-  "source": "made (task 180) by scripts/bitsmixer/tree-oracle.py: the Tree node's rows (parse.record.build) with every kind, slot type, bytes rule and missing rule, text with slots, one item per list item, the names, the limits and the errors; each value is the record formatted by Format JSON minified, compared byte for byte with the oracle's own text of the same rows and slot values",
+  "source": "made (task 180) by scripts/bitsmixer/tree-oracle.py: the Tree node's rows (record.tree.build) with every kind, slot type, bytes rule and missing rule, text with slots, one item per list item, the names, the limits and the errors; each value is the record formatted by Format JSON minified, compared byte for byte with the oracle's own text of the same rows and slot values",
   "graph": {
     "nodes": {
       "b0": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"hello\", \"name\": \"t\"}, {\"kind\": \"number\", \"value\": \"42\", \"name\": \"n\"}, {\"kind\": \"bool\", \"value\": true, \"name\": \"yes\"}, {\"kind\": \"bool\", \"value\": false, \"name\": \"no\"}, {\"kind\": \"null\", \"name\": \"nil\"}, {\"kind\": \"object\", \"children\": [], \"name\": \"o\"}, {\"kind\": \"array\", \"children\": [], \"name\": \"a\"}]}}"
@@ -12,7 +12,7 @@
       },
       "b0f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -20,7 +20,7 @@
       },
       "b1": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"text\", \"value\": \"two\"}, {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"3\"}]}]}}"
@@ -28,7 +28,7 @@
       },
       "b1f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -36,7 +36,7 @@
       },
       "b2": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": []}}"
@@ -44,7 +44,7 @@
       },
       "b2f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -52,7 +52,7 @@
       },
       "b3": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"a b\"}, {\"kind\": \"text\", \"value\": \"y\", \"name\": \"é\"}, {\"kind\": \"text\", \"value\": \"z\", \"name\": \"\"}, {\"kind\": \"text\", \"value\": \"q\", \"name\": \"qu\\\"ote\"}]}}"
@@ -60,7 +60,7 @@
       },
       "b3f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -68,7 +68,7 @@
       },
       "b4": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"\\u0000\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000b\\f\\r\\u000e\\u000f\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001a\\u001b\\u001c\\u001d\\u001e\\u001f\\\"\\\\/ \", \"name\": \"all\"}, {\"kind\": \"text\", \"value\": \"line\\nbreak\\ttab\", \"name\": \"lb\"}, {\"kind\": \"text\", \"value\": \"😀 ü €  \", \"name\": \"u\"}]}}"
@@ -76,7 +76,7 @@
       },
       "b4f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -84,7 +84,7 @@
       },
       "b5": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"123456789012345678901234567890\", \"name\": \"big\"}, {\"kind\": \"number\", \"value\": \"-18446744073709551617\", \"name\": \"past64\"}, {\"kind\": \"number\", \"value\": \"0.10000000000000000000000000000001\", \"name\": \"dec\"}, {\"kind\": \"number\", \"value\": \"1E+308\", \"name\": \"huge\"}, {\"kind\": \"number\", \"value\": \"-0\", \"name\": \"negzero\"}, {\"kind\": \"number\", \"value\": \"1.5e-7\", \"name\": \"small\"}]}}"
@@ -92,7 +92,7 @@
       },
       "b5f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -100,7 +100,7 @@
       },
       "b6": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\"}]}}"
@@ -115,7 +115,7 @@
       },
       "b6f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -123,7 +123,7 @@
       },
       "b7": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"n\"}]}}"
@@ -138,7 +138,7 @@
       },
       "b7f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -146,7 +146,7 @@
       },
       "b8": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"n\"}]}}"
@@ -161,7 +161,7 @@
       },
       "b8f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -169,7 +169,7 @@
       },
       "b9": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"n\"}]}}"
@@ -184,7 +184,7 @@
       },
       "b9f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -192,7 +192,7 @@
       },
       "b10": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"n\"}]}}"
@@ -207,7 +207,7 @@
       },
       "b10f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -215,7 +215,7 @@
       },
       "b11": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"f\"}]}}"
@@ -230,7 +230,7 @@
       },
       "b11f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -238,7 +238,7 @@
       },
       "b12": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"f\"}]}}"
@@ -253,7 +253,7 @@
       },
       "b12f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -261,7 +261,7 @@
       },
       "b13": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"c\"}]}}"
@@ -283,7 +283,7 @@
       },
       "b13f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -291,7 +291,7 @@
       },
       "b14": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\"}]}}"
@@ -305,7 +305,7 @@
       },
       "b14f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -313,7 +313,7 @@
       },
       "b15": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"c\"}]}}"
@@ -333,7 +333,7 @@
       },
       "b15f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -341,7 +341,7 @@
       },
       "b16": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"hex\"}]}}"
@@ -355,7 +355,7 @@
       },
       "b16f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -363,7 +363,7 @@
       },
       "b17": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"text\"}]}}"
@@ -377,7 +377,7 @@
       },
       "b17f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -385,7 +385,7 @@
       },
       "b18": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"text\"}]}}"
@@ -399,7 +399,7 @@
       },
       "b19": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"t\"}]}}"
@@ -420,7 +420,7 @@
       },
       "b19f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -428,7 +428,7 @@
       },
       "b20": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"l\"}]}}"
@@ -455,7 +455,7 @@
       },
       "b20f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -463,7 +463,7 @@
       },
       "b21": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"l\"}]}}"
@@ -493,7 +493,7 @@
       },
       "b21f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -501,7 +501,7 @@
       },
       "b22": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"l\"}]}}"
@@ -525,7 +525,7 @@
       },
       "b22f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -533,7 +533,7 @@
       },
       "b23": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"l\", \"bytes\": \"hex\"}]}}"
@@ -557,7 +557,7 @@
       },
       "b23f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -565,7 +565,7 @@
       },
       "b24": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"l\"}]}}"
@@ -582,7 +582,7 @@
       },
       "b24f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -590,7 +590,7 @@
       },
       "b25": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"r\"}, {\"kind\": \"text\", \"value\": \"after\", \"name\": \"z\"}]}}"
@@ -611,7 +611,7 @@
       },
       "b25f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -619,7 +619,7 @@
       },
       "b26": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"r\"}]}}"
@@ -640,7 +640,7 @@
       },
       "b26f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -648,7 +648,7 @@
       },
       "b27": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"slot\": 0}, {\"kind\": \"text\", \"slot\": 1}]}}"
@@ -682,7 +682,7 @@
       },
       "b27f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -690,7 +690,7 @@
       },
       "b28": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"y\"}]}}"
@@ -711,7 +711,7 @@
       },
       "b28f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -719,7 +719,7 @@
       },
       "b29": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\"}]}}"
@@ -740,7 +740,7 @@
       },
       "b29f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -748,7 +748,7 @@
       },
       "b30": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"j\"}]}}"
@@ -771,7 +771,7 @@
       },
       "b30f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -779,7 +779,7 @@
       },
       "b31": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"x\"}]}}"
@@ -800,7 +800,7 @@
       },
       "b31f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -808,7 +808,7 @@
       },
       "b32": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"v\", \"nameSlot\": 0}]}}"
@@ -823,7 +823,7 @@
       },
       "b32f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -831,7 +831,7 @@
       },
       "b33": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"v\", \"nameSlot\": 0}]}}"
@@ -845,7 +845,7 @@
       },
       "b33f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -853,7 +853,7 @@
       },
       "b34": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"v\", \"nameSlot\": 0}]}}"
@@ -868,7 +868,7 @@
       },
       "b35": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
@@ -883,7 +883,7 @@
       },
       "b36": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
@@ -904,7 +904,7 @@
       },
       "b37": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
@@ -925,7 +925,7 @@
       },
       "b38": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
@@ -939,7 +939,7 @@
       },
       "b39": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"v\"}], \"name\": \"deep\"}]}}"
@@ -947,7 +947,7 @@
       },
       "b40": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"v\"}]}}"
@@ -968,7 +968,7 @@
       },
       "b41": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"v\", \"missing\": \"null\"}, {\"kind\": \"text\", \"value\": \"x\", \"name\": \"w\"}]}}"
@@ -976,7 +976,7 @@
       },
       "b41f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -984,7 +984,7 @@
       },
       "b42": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"w\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"v\", \"missing\": \"omit\"}]}}"
@@ -992,7 +992,7 @@
       },
       "b42f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1000,7 +1000,7 @@
       },
       "b43": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"text\", \"slot\": 0, \"missing\": \"omit\"}, {\"kind\": \"number\", \"value\": \"3\"}]}}"
@@ -1008,7 +1008,7 @@
       },
       "b43f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1016,7 +1016,7 @@
       },
       "b44": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0, \"nameMissing\": \"omit\"}, {\"kind\": \"number\", \"value\": \"1\", \"name\": \"k\"}]}}"
@@ -1024,7 +1024,7 @@
       },
       "b44f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1032,7 +1032,7 @@
       },
       "b45": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0}]}}"
@@ -1040,7 +1040,7 @@
       },
       "b46": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\", \"value\": \"user-${value} (${key})\"}]}}"
@@ -1055,7 +1055,7 @@
       },
       "b46f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1063,7 +1063,7 @@
       },
       "b47": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 1, \"nameSlot\": 0, \"name\": \"user-${key}-${value}\", \"value\": \"${key}=${value}\"}]}}"
@@ -1085,7 +1085,7 @@
       },
       "b47f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1093,7 +1093,7 @@
       },
       "b48": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"${key}\", \"name\": \"t\"}]}}"
@@ -1101,7 +1101,7 @@
       },
       "b48f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1109,7 +1109,7 @@
       },
       "b49": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\", \"value\": \"$${value} ${value}${value} $$ $ {}\"}]}}"
@@ -1124,7 +1124,7 @@
       },
       "b49f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1132,7 +1132,7 @@
       },
       "b50": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\", \"value\": \"say: ${value}\"}]}}"
@@ -1147,7 +1147,7 @@
       },
       "b50f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1155,7 +1155,7 @@
       },
       "b51": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"bytes\", \"value\": \"bytes=${value}\", \"bytes\": \"hex\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"bool\", \"value\": \"bool=${value}\"}, {\"kind\": \"text\", \"slot\": 2, \"name\": \"float\", \"value\": \"float=${value}\"}]}}"
@@ -1183,7 +1183,7 @@
       },
       "b51f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1191,7 +1191,7 @@
       },
       "b52": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\", \"value\": \"x${value}\"}]}}"
@@ -1212,7 +1212,7 @@
       },
       "b53": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\", \"value\": \"x${value}\"}]}}"
@@ -1233,7 +1233,7 @@
       },
       "b54": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"x${value}\"}]}}"
@@ -1254,7 +1254,7 @@
       },
       "b55": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\", \"value\": \"x${value}\", \"missing\": \"null\"}]}}"
@@ -1262,7 +1262,7 @@
       },
       "b55f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1270,7 +1270,7 @@
       },
       "b56": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"${value}\", \"missing\": \"null\"}, {\"kind\": \"text\", \"value\": \"literal\", \"name\": \"null\"}]}}"
@@ -1278,7 +1278,7 @@
       },
       "b57": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"${value}\", \"missing\": \"null\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"literal\", \"name\": \"null\"}]}}"
@@ -1286,7 +1286,7 @@
       },
       "b57f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1294,7 +1294,7 @@
       },
       "b58": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"value\": \"child\"}], \"name\": \"arr\", \"slot\": 0}]}}"
@@ -1302,7 +1302,7 @@
       },
       "b59": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"t\", \"value\": \"x${value}\", \"missing\": \"omit\"}]}}"
@@ -1310,7 +1310,7 @@
       },
       "b59f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1318,7 +1318,7 @@
       },
       "b60": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"ab ${value\", \"name\": \"t\"}]}}"
@@ -1326,7 +1326,7 @@
       },
       "b61": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"é ${n}\", \"name\": \"t\"}]}}"
@@ -1334,7 +1334,7 @@
       },
       "b62": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"é ${1x}\", \"name\": \"t\"}]}}"
@@ -1342,7 +1342,7 @@
       },
       "b63": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"${value}\", \"name\": \"t\"}]}}"
@@ -1350,7 +1350,7 @@
       },
       "b64": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"${key}\"}]}}"
@@ -1358,7 +1358,7 @@
       },
       "b65": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"value\": \"${key}\"}]}}"
@@ -1366,7 +1366,7 @@
       },
       "b66": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"$${value}\", \"name\": \"$${key}\"}]}}"
@@ -1374,7 +1374,7 @@
       },
       "b66f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1382,7 +1382,7 @@
       },
       "b67": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"name\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"id\"}]}], \"name\": \"users\", \"perItem\": true}]}}"
@@ -1428,7 +1428,7 @@
       },
       "b67f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1436,7 +1436,7 @@
       },
       "b68": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"name\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"org\"}]}], \"name\": \"users\", \"perItem\": true}]}}"
@@ -1467,7 +1467,7 @@
       },
       "b68f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1475,7 +1475,7 @@
       },
       "b69": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"name\"}, {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 1, \"name\": \"id\"}], \"name\": \"x\"}]}], \"name\": \"users\", \"perItem\": true}]}}"
@@ -1518,7 +1518,7 @@
       },
       "b70": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"id-${value}\", \"nameSlot\": 0, \"slot\": 1}]}], \"name\": \"m\", \"perItem\": true}]}}"
@@ -1558,7 +1558,7 @@
       },
       "b70f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1566,7 +1566,7 @@
       },
       "b71": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"v\"}]}], \"perItem\": true}}"
@@ -1581,7 +1581,7 @@
       },
       "b71f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1589,7 +1589,7 @@
       },
       "b72": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"slot\": 0}], \"name\": \"l\", \"perItem\": true}]}}"
@@ -1606,7 +1606,7 @@
       },
       "b72f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1614,7 +1614,7 @@
       },
       "b73": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"bytes\": \"hex\"}], \"perItem\": true}}"
@@ -1638,7 +1638,7 @@
       },
       "b73f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1646,7 +1646,7 @@
       },
       "b74": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"k\"}, {\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"slot\": 1}], \"name\": \"inner\", \"perItem\": true}]}], \"perItem\": true}}"
@@ -1689,7 +1689,7 @@
       },
       "b74f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1697,7 +1697,7 @@
       },
       "b75": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}, {\"kind\": \"number\", \"value\": \"2\", \"name\": \"b\"}, {\"kind\": \"number\", \"value\": \"3\", \"name\": \"a\"}]}}"
@@ -1705,7 +1705,7 @@
       },
       "b76": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}, {\"kind\": \"null\", \"nameSlot\": 0}]}}"
@@ -1720,7 +1720,7 @@
       },
       "b77": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"k\"}, {\"kind\": \"null\", \"nameSlot\": 0}]}], \"perItem\": true}}"
@@ -1744,7 +1744,7 @@
       },
       "b78": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}], \"name\": \"x\"}, {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"2\", \"name\": \"a\"}], \"name\": \"y\"}]}}"
@@ -1752,7 +1752,7 @@
       },
       "b78f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1760,7 +1760,7 @@
       },
       "b79": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"0x1F\", \"name\": \"n\"}]}}"
@@ -1768,7 +1768,7 @@
       },
       "b80": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1e999\", \"name\": \"n\"}]}}"
@@ -1776,7 +1776,7 @@
       },
       "b81": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"-1E+400\"}]}}"
@@ -1784,7 +1784,7 @@
       },
       "b82": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\", \"name\": \"n\"}]}}"
@@ -1792,7 +1792,7 @@
       },
       "b83": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1e-999\", \"name\": \"n\"}]}}"
@@ -1800,7 +1800,7 @@
       },
       "b83f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1808,7 +1808,7 @@
       },
       "b84": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"a\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"a\", \"missing\": \"omit\"}]}}"
@@ -1816,7 +1816,7 @@
       },
       "b85": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"x\", \"name\": \"k\"}, {\"kind\": \"number\", \"value\": \"1\", \"name\": \"k\"}, {\"kind\": \"number\", \"value\": \"0x1\", \"name\": \"bad\"}]}}"
@@ -1824,7 +1824,7 @@
       },
       "b86": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"$${a} $$${a} $$$${a}\", \"name\": \"t\"}]}}"
@@ -1832,7 +1832,7 @@
       },
       "b86f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1840,7 +1840,7 @@
       },
       "b87": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"f\"}]}}"
@@ -1855,7 +1855,7 @@
       },
       "b88": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 2, \"outline\": {\"kind\": \"object\", \"children\": []}}"
@@ -1863,7 +1863,7 @@
       },
       "b89": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"root\": {\"kind\": \"object\", \"children\": []}}"
@@ -1871,7 +1871,7 @@
       },
       "b90": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{not json"
@@ -1879,7 +1879,7 @@
       },
       "b91": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 256, \"name\": \"x\"}]}}"
@@ -1887,7 +1887,7 @@
       },
       "b92": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"leaf\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}]}}"
@@ -1895,7 +1895,7 @@
       },
       "b92f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1903,7 +1903,7 @@
       },
       "b93": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"leaf\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}], \"name\": \"d\"}]}}"
@@ -1911,7 +1911,7 @@
       },
       "b94": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"0\"}, {\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"2\"}, {\"kind\": \"number\", \"value\": \"3\"}, {\"kind\": \"number\", \"value\": \"4\"}, {\"kind\": \"number\", \"value\": \"5\"}, {\"kind\": \"number\", \"value\": \"6\"}, {\"kind\": \"number\", \"value\": \"7\"}, {\"kind\": \"number\", \"value\": \"8\"}, {\"kind\": \"number\", \"value\": \"9\"}, {\"kind\": \"number\", \"value\": \"10\"}, {\"kind\": \"number\", \"value\": \"11\"}, {\"kind\": \"number\", \"value\": \"12\"}, {\"kind\": \"number\", \"value\": \"13\"}, {\"kind\": \"number\", \"value\": \"14\"}, {\"kind\": \"number\", \"value\": \"15\"}, {\"kind\": \"number\", \"value\": \"16\"}, {\"kind\": \"number\", \"value\": \"17\"}, {\"kind\": \"number\", \"value\": \"18\"}, {\"kind\": \"number\", \"value\": \"19\"}, {\"kind\": \"number\", \"value\": \"20\"}, {\"kind\": \"number\", \"value\": \"21\"}, {\"kind\": \"number\", \"value\": \"22\"}, {\"kind\": \"number\", \"value\": \"23\"}, {\"kind\": \"number\", \"value\": \"24\"}, {\"kind\": \"number\", \"value\": \"25\"}, {\"kind\": \"number\", \"value\": \"26\"}, {\"kind\": \"number\", \"value\": \"27\"}, {\"kind\": \"number\", \"value\": \"28\"}, {\"kind\": \"number\", \"value\": \"29\"}, {\"kind\": \"number\", \"value\": \"30\"}, {\"kind\": \"number\", \"value\": \"31\"}, {\"kind\": \"number\", \"value\": \"32\"}, {\"kind\": \"number\", \"value\": \"33\"}, {\"kind\": \"number\", \"value\": \"34\"}, {\"kind\": \"number\", \"value\": \"35\"}, {\"kind\": \"number\", \"value\": \"36\"}, {\"kind\": \"number\", \"value\": \"37\"}, {\"kind\": \"number\", \"value\": \"38\"}, {\"kind\": \"number\", \"value\": \"39\"}, {\"kind\": \"number\", \"value\": \"40\"}, {\"kind\": \"number\", \"value\": \"41\"}, {\"kind\": \"number\", \"value\": \"42\"}, {\"kind\": \"number\", \"value\": \"43\"}, {\"kind\": \"number\", \"value\": \"44\"}, {\"kind\": \"number\", \"value\": \"45\"}, {\"kind\": \"number\", \"value\": \"46\"}, {\"kind\": \"number\", \"value\": \"47\"}, {\"kind\": \"number\", \"value\": \"48\"}, {\"kind\": \"number\", \"value\": \"49\"}, {\"kind\": \"number\", \"value\": \"50\"}, {\"kind\": \"number\", \"value\": \"51\"}, {\"kind\": \"number\", \"value\": \"52\"}, {\"kind\": \"number\", \"value\": \"53\"}, {\"kind\": \"number\", \"value\": \"54\"}, {\"kind\": \"number\", \"value\": \"55\"}, {\"kind\": \"number\", \"value\": \"56\"}, {\"kind\": \"number\", \"value\": \"57\"}, {\"kind\": \"number\", \"value\": \"58\"}, {\"kind\": \"number\", \"value\": \"59\"}, {\"kind\": \"number\", \"value\": \"60\"}, {\"kind\": \"number\", \"value\": \"61\"}, {\"kind\": \"number\", \"value\": \"62\"}, {\"kind\": \"number\", \"value\": \"63\"}, {\"kind\": \"number\", \"value\": \"64\"}, {\"kind\": \"number\", \"value\": \"65\"}, {\"kind\": \"number\", \"value\": \"66\"}, {\"kind\": \"number\", \"value\": \"67\"}, {\"kind\": \"number\", \"value\": \"68\"}, {\"kind\": \"number\", \"value\": \"69\"}, {\"kind\": \"number\", \"value\": \"70\"}, {\"kind\": \"number\", \"value\": \"71\"}, {\"kind\": \"number\", \"value\": \"72\"}, {\"kind\": \"number\", \"value\": \"73\"}, {\"kind\": \"number\", \"value\": \"74\"}, {\"kind\": \"number\", \"value\": \"75\"}, {\"kind\": \"number\", \"value\": \"76\"}, {\"kind\": \"number\", \"value\": \"77\"}, {\"kind\": \"number\", \"value\": \"78\"}, {\"kind\": \"number\", \"value\": \"79\"}, {\"kind\": \"number\", \"value\": \"80\"}, {\"kind\": \"number\", \"value\": \"81\"}, {\"kind\": \"number\", \"value\": \"82\"}, {\"kind\": \"number\", \"value\": \"83\"}, {\"kind\": \"number\", \"value\": \"84\"}, {\"kind\": \"number\", \"value\": \"85\"}, {\"kind\": \"number\", \"value\": \"86\"}, {\"kind\": \"number\", \"value\": \"87\"}, {\"kind\": \"number\", \"value\": \"88\"}, {\"kind\": \"number\", \"value\": \"89\"}, {\"kind\": \"number\", \"value\": \"90\"}, {\"kind\": \"number\", \"value\": \"91\"}, {\"kind\": \"number\", \"value\": \"92\"}, {\"kind\": \"number\", \"value\": \"93\"}, {\"kind\": \"number\", \"value\": \"94\"}, {\"kind\": \"number\", \"value\": \"95\"}, {\"kind\": \"number\", \"value\": \"96\"}, {\"kind\": \"number\", \"value\": \"97\"}, {\"kind\": \"number\", \"value\": \"98\"}, {\"kind\": \"number\", \"value\": \"99\"}, {\"kind\": \"number\", \"value\": \"100\"}, {\"kind\": \"number\", \"value\": \"101\"}, {\"kind\": \"number\", \"value\": \"102\"}, {\"kind\": \"number\", \"value\": \"103\"}, {\"kind\": \"number\", \"value\": \"104\"}, {\"kind\": \"number\", \"value\": \"105\"}, {\"kind\": \"number\", \"value\": \"106\"}, {\"kind\": \"number\", \"value\": \"107\"}, {\"kind\": \"number\", \"value\": \"108\"}, {\"kind\": \"number\", \"value\": \"109\"}, {\"kind\": \"number\", \"value\": \"110\"}, {\"kind\": \"number\", \"value\": \"111\"}, {\"kind\": \"number\", \"value\": \"112\"}, {\"kind\": \"number\", \"value\": \"113\"}, {\"kind\": \"number\", \"value\": \"114\"}, {\"kind\": \"number\", \"value\": \"115\"}, {\"kind\": \"number\", \"value\": \"116\"}, {\"kind\": \"number\", \"value\": \"117\"}, {\"kind\": \"number\", \"value\": \"118\"}, {\"kind\": \"number\", \"value\": \"119\"}, {\"kind\": \"number\", \"value\": \"120\"}, {\"kind\": \"number\", \"value\": \"121\"}, {\"kind\": \"number\", \"value\": \"122\"}, {\"kind\": \"number\", \"value\": \"123\"}, {\"kind\": \"number\", \"value\": \"124\"}, {\"kind\": \"number\", \"value\": \"125\"}, {\"kind\": \"number\", \"value\": \"126\"}, {\"kind\": \"number\", \"value\": \"127\"}, {\"kind\": \"number\", \"value\": \"128\"}, {\"kind\": \"number\", \"value\": \"129\"}, {\"kind\": \"number\", \"value\": \"130\"}, {\"kind\": \"number\", \"value\": \"131\"}, {\"kind\": \"number\", \"value\": \"132\"}, {\"kind\": \"number\", \"value\": \"133\"}, {\"kind\": \"number\", \"value\": \"134\"}, {\"kind\": \"number\", \"value\": \"135\"}, {\"kind\": \"number\", \"value\": \"136\"}, {\"kind\": \"number\", \"value\": \"137\"}, {\"kind\": \"number\", \"value\": \"138\"}, {\"kind\": \"number\", \"value\": \"139\"}, {\"kind\": \"number\", \"value\": \"140\"}, {\"kind\": \"number\", \"value\": \"141\"}, {\"kind\": \"number\", \"value\": \"142\"}, {\"kind\": \"number\", \"value\": \"143\"}, {\"kind\": \"number\", \"value\": \"144\"}, {\"kind\": \"number\", \"value\": \"145\"}, {\"kind\": \"number\", \"value\": \"146\"}, {\"kind\": \"number\", \"value\": \"147\"}, {\"kind\": \"number\", \"value\": \"148\"}, {\"kind\": \"number\", \"value\": \"149\"}, {\"kind\": \"number\", \"value\": \"150\"}, {\"kind\": \"number\", \"value\": \"151\"}, {\"kind\": \"number\", \"value\": \"152\"}, {\"kind\": \"number\", \"value\": \"153\"}, {\"kind\": \"number\", \"value\": \"154\"}, {\"kind\": \"number\", \"value\": \"155\"}, {\"kind\": \"number\", \"value\": \"156\"}, {\"kind\": \"number\", \"value\": \"157\"}, {\"kind\": \"number\", \"value\": \"158\"}, {\"kind\": \"number\", \"value\": \"159\"}, {\"kind\": \"number\", \"value\": \"160\"}, {\"kind\": \"number\", \"value\": \"161\"}, {\"kind\": \"number\", \"value\": \"162\"}, {\"kind\": \"number\", \"value\": \"163\"}, {\"kind\": \"number\", \"value\": \"164\"}, {\"kind\": \"number\", \"value\": \"165\"}, {\"kind\": \"number\", \"value\": \"166\"}, {\"kind\": \"number\", \"value\": \"167\"}, {\"kind\": \"number\", \"value\": \"168\"}, {\"kind\": \"number\", \"value\": \"169\"}, {\"kind\": \"number\", \"value\": \"170\"}, {\"kind\": \"number\", \"value\": \"171\"}, {\"kind\": \"number\", \"value\": \"172\"}, {\"kind\": \"number\", \"value\": \"173\"}, {\"kind\": \"number\", \"value\": \"174\"}, {\"kind\": \"number\", \"value\": \"175\"}, {\"kind\": \"number\", \"value\": \"176\"}, {\"kind\": \"number\", \"value\": \"177\"}, {\"kind\": \"number\", \"value\": \"178\"}, {\"kind\": \"number\", \"value\": \"179\"}, {\"kind\": \"number\", \"value\": \"180\"}, {\"kind\": \"number\", \"value\": \"181\"}, {\"kind\": \"number\", \"value\": \"182\"}, {\"kind\": \"number\", \"value\": \"183\"}, {\"kind\": \"number\", \"value\": \"184\"}, {\"kind\": \"number\", \"value\": \"185\"}, {\"kind\": \"number\", \"value\": \"186\"}, {\"kind\": \"number\", \"value\": \"187\"}, {\"kind\": \"number\", \"value\": \"188\"}, {\"kind\": \"number\", \"value\": \"189\"}, {\"kind\": \"number\", \"value\": \"190\"}, {\"kind\": \"number\", \"value\": \"191\"}, {\"kind\": \"number\", \"value\": \"192\"}, {\"kind\": \"number\", \"value\": \"193\"}, {\"kind\": \"number\", \"value\": \"194\"}, {\"kind\": \"number\", \"value\": \"195\"}, {\"kind\": \"number\", \"value\": \"196\"}, {\"kind\": \"number\", \"value\": \"197\"}, {\"kind\": \"number\", \"value\": \"198\"}, {\"kind\": \"number\", \"value\": \"199\"}, {\"kind\": \"number\", \"value\": \"200\"}, {\"kind\": \"number\", \"value\": \"201\"}, {\"kind\": \"number\", \"value\": \"202\"}, {\"kind\": \"number\", \"value\": \"203\"}, {\"kind\": \"number\", \"value\": \"204\"}, {\"kind\": \"number\", \"value\": \"205\"}, {\"kind\": \"number\", \"value\": \"206\"}, {\"kind\": \"number\", \"value\": \"207\"}, {\"kind\": \"number\", \"value\": \"208\"}, {\"kind\": \"number\", \"value\": \"209\"}, {\"kind\": \"number\", \"value\": \"210\"}, {\"kind\": \"number\", \"value\": \"211\"}, {\"kind\": \"number\", \"value\": \"212\"}, {\"kind\": \"number\", \"value\": \"213\"}, {\"kind\": \"number\", \"value\": \"214\"}, {\"kind\": \"number\", \"value\": \"215\"}, {\"kind\": \"number\", \"value\": \"216\"}, {\"kind\": \"number\", \"value\": \"217\"}, {\"kind\": \"number\", \"value\": \"218\"}, {\"kind\": \"number\", \"value\": \"219\"}, {\"kind\": \"number\", \"value\": \"220\"}, {\"kind\": \"number\", \"value\": \"221\"}, {\"kind\": \"number\", \"value\": \"222\"}, {\"kind\": \"number\", \"value\": \"223\"}, {\"kind\": \"number\", \"value\": \"224\"}, {\"kind\": \"number\", \"value\": \"225\"}, {\"kind\": \"number\", \"value\": \"226\"}, {\"kind\": \"number\", \"value\": \"227\"}, {\"kind\": \"number\", \"value\": \"228\"}, {\"kind\": \"number\", \"value\": \"229\"}, {\"kind\": \"number\", \"value\": \"230\"}, {\"kind\": \"number\", \"value\": \"231\"}, {\"kind\": \"number\", \"value\": \"232\"}, {\"kind\": \"number\", \"value\": \"233\"}, {\"kind\": \"number\", \"value\": \"234\"}, {\"kind\": \"number\", \"value\": \"235\"}, {\"kind\": \"number\", \"value\": \"236\"}, {\"kind\": \"number\", \"value\": \"237\"}, {\"kind\": \"number\", \"value\": \"238\"}, {\"kind\": \"number\", \"value\": \"239\"}, {\"kind\": \"number\", \"value\": \"240\"}, {\"kind\": \"number\", \"value\": \"241\"}, {\"kind\": \"number\", \"value\": \"242\"}, {\"kind\": \"number\", \"value\": \"243\"}, {\"kind\": \"number\", \"value\": \"244\"}, {\"kind\": \"number\", \"value\": \"245\"}, {\"kind\": \"number\", \"value\": \"246\"}, {\"kind\": \"number\", \"value\": \"247\"}, {\"kind\": \"number\", \"value\": \"248\"}, {\"kind\": \"number\", \"value\": \"249\"}, {\"kind\": \"number\", \"value\": \"250\"}, {\"kind\": \"number\", \"value\": \"251\"}, {\"kind\": \"number\", \"value\": \"252\"}, {\"kind\": \"number\", \"value\": \"253\"}, {\"kind\": \"number\", \"value\": \"254\"}]}}"
@@ -1919,7 +1919,7 @@
       },
       "b94f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -1927,7 +1927,7 @@
       },
       "b95": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"number\", \"value\": \"0\"}, {\"kind\": \"number\", \"value\": \"1\"}, {\"kind\": \"number\", \"value\": \"2\"}, {\"kind\": \"number\", \"value\": \"3\"}, {\"kind\": \"number\", \"value\": \"4\"}, {\"kind\": \"number\", \"value\": \"5\"}, {\"kind\": \"number\", \"value\": \"6\"}, {\"kind\": \"number\", \"value\": \"7\"}, {\"kind\": \"number\", \"value\": \"8\"}, {\"kind\": \"number\", \"value\": \"9\"}, {\"kind\": \"number\", \"value\": \"10\"}, {\"kind\": \"number\", \"value\": \"11\"}, {\"kind\": \"number\", \"value\": \"12\"}, {\"kind\": \"number\", \"value\": \"13\"}, {\"kind\": \"number\", \"value\": \"14\"}, {\"kind\": \"number\", \"value\": \"15\"}, {\"kind\": \"number\", \"value\": \"16\"}, {\"kind\": \"number\", \"value\": \"17\"}, {\"kind\": \"number\", \"value\": \"18\"}, {\"kind\": \"number\", \"value\": \"19\"}, {\"kind\": \"number\", \"value\": \"20\"}, {\"kind\": \"number\", \"value\": \"21\"}, {\"kind\": \"number\", \"value\": \"22\"}, {\"kind\": \"number\", \"value\": \"23\"}, {\"kind\": \"number\", \"value\": \"24\"}, {\"kind\": \"number\", \"value\": \"25\"}, {\"kind\": \"number\", \"value\": \"26\"}, {\"kind\": \"number\", \"value\": \"27\"}, {\"kind\": \"number\", \"value\": \"28\"}, {\"kind\": \"number\", \"value\": \"29\"}, {\"kind\": \"number\", \"value\": \"30\"}, {\"kind\": \"number\", \"value\": \"31\"}, {\"kind\": \"number\", \"value\": \"32\"}, {\"kind\": \"number\", \"value\": \"33\"}, {\"kind\": \"number\", \"value\": \"34\"}, {\"kind\": \"number\", \"value\": \"35\"}, {\"kind\": \"number\", \"value\": \"36\"}, {\"kind\": \"number\", \"value\": \"37\"}, {\"kind\": \"number\", \"value\": \"38\"}, {\"kind\": \"number\", \"value\": \"39\"}, {\"kind\": \"number\", \"value\": \"40\"}, {\"kind\": \"number\", \"value\": \"41\"}, {\"kind\": \"number\", \"value\": \"42\"}, {\"kind\": \"number\", \"value\": \"43\"}, {\"kind\": \"number\", \"value\": \"44\"}, {\"kind\": \"number\", \"value\": \"45\"}, {\"kind\": \"number\", \"value\": \"46\"}, {\"kind\": \"number\", \"value\": \"47\"}, {\"kind\": \"number\", \"value\": \"48\"}, {\"kind\": \"number\", \"value\": \"49\"}, {\"kind\": \"number\", \"value\": \"50\"}, {\"kind\": \"number\", \"value\": \"51\"}, {\"kind\": \"number\", \"value\": \"52\"}, {\"kind\": \"number\", \"value\": \"53\"}, {\"kind\": \"number\", \"value\": \"54\"}, {\"kind\": \"number\", \"value\": \"55\"}, {\"kind\": \"number\", \"value\": \"56\"}, {\"kind\": \"number\", \"value\": \"57\"}, {\"kind\": \"number\", \"value\": \"58\"}, {\"kind\": \"number\", \"value\": \"59\"}, {\"kind\": \"number\", \"value\": \"60\"}, {\"kind\": \"number\", \"value\": \"61\"}, {\"kind\": \"number\", \"value\": \"62\"}, {\"kind\": \"number\", \"value\": \"63\"}, {\"kind\": \"number\", \"value\": \"64\"}, {\"kind\": \"number\", \"value\": \"65\"}, {\"kind\": \"number\", \"value\": \"66\"}, {\"kind\": \"number\", \"value\": \"67\"}, {\"kind\": \"number\", \"value\": \"68\"}, {\"kind\": \"number\", \"value\": \"69\"}, {\"kind\": \"number\", \"value\": \"70\"}, {\"kind\": \"number\", \"value\": \"71\"}, {\"kind\": \"number\", \"value\": \"72\"}, {\"kind\": \"number\", \"value\": \"73\"}, {\"kind\": \"number\", \"value\": \"74\"}, {\"kind\": \"number\", \"value\": \"75\"}, {\"kind\": \"number\", \"value\": \"76\"}, {\"kind\": \"number\", \"value\": \"77\"}, {\"kind\": \"number\", \"value\": \"78\"}, {\"kind\": \"number\", \"value\": \"79\"}, {\"kind\": \"number\", \"value\": \"80\"}, {\"kind\": \"number\", \"value\": \"81\"}, {\"kind\": \"number\", \"value\": \"82\"}, {\"kind\": \"number\", \"value\": \"83\"}, {\"kind\": \"number\", \"value\": \"84\"}, {\"kind\": \"number\", \"value\": \"85\"}, {\"kind\": \"number\", \"value\": \"86\"}, {\"kind\": \"number\", \"value\": \"87\"}, {\"kind\": \"number\", \"value\": \"88\"}, {\"kind\": \"number\", \"value\": \"89\"}, {\"kind\": \"number\", \"value\": \"90\"}, {\"kind\": \"number\", \"value\": \"91\"}, {\"kind\": \"number\", \"value\": \"92\"}, {\"kind\": \"number\", \"value\": \"93\"}, {\"kind\": \"number\", \"value\": \"94\"}, {\"kind\": \"number\", \"value\": \"95\"}, {\"kind\": \"number\", \"value\": \"96\"}, {\"kind\": \"number\", \"value\": \"97\"}, {\"kind\": \"number\", \"value\": \"98\"}, {\"kind\": \"number\", \"value\": \"99\"}, {\"kind\": \"number\", \"value\": \"100\"}, {\"kind\": \"number\", \"value\": \"101\"}, {\"kind\": \"number\", \"value\": \"102\"}, {\"kind\": \"number\", \"value\": \"103\"}, {\"kind\": \"number\", \"value\": \"104\"}, {\"kind\": \"number\", \"value\": \"105\"}, {\"kind\": \"number\", \"value\": \"106\"}, {\"kind\": \"number\", \"value\": \"107\"}, {\"kind\": \"number\", \"value\": \"108\"}, {\"kind\": \"number\", \"value\": \"109\"}, {\"kind\": \"number\", \"value\": \"110\"}, {\"kind\": \"number\", \"value\": \"111\"}, {\"kind\": \"number\", \"value\": \"112\"}, {\"kind\": \"number\", \"value\": \"113\"}, {\"kind\": \"number\", \"value\": \"114\"}, {\"kind\": \"number\", \"value\": \"115\"}, {\"kind\": \"number\", \"value\": \"116\"}, {\"kind\": \"number\", \"value\": \"117\"}, {\"kind\": \"number\", \"value\": \"118\"}, {\"kind\": \"number\", \"value\": \"119\"}, {\"kind\": \"number\", \"value\": \"120\"}, {\"kind\": \"number\", \"value\": \"121\"}, {\"kind\": \"number\", \"value\": \"122\"}, {\"kind\": \"number\", \"value\": \"123\"}, {\"kind\": \"number\", \"value\": \"124\"}, {\"kind\": \"number\", \"value\": \"125\"}, {\"kind\": \"number\", \"value\": \"126\"}, {\"kind\": \"number\", \"value\": \"127\"}, {\"kind\": \"number\", \"value\": \"128\"}, {\"kind\": \"number\", \"value\": \"129\"}, {\"kind\": \"number\", \"value\": \"130\"}, {\"kind\": \"number\", \"value\": \"131\"}, {\"kind\": \"number\", \"value\": \"132\"}, {\"kind\": \"number\", \"value\": \"133\"}, {\"kind\": \"number\", \"value\": \"134\"}, {\"kind\": \"number\", \"value\": \"135\"}, {\"kind\": \"number\", \"value\": \"136\"}, {\"kind\": \"number\", \"value\": \"137\"}, {\"kind\": \"number\", \"value\": \"138\"}, {\"kind\": \"number\", \"value\": \"139\"}, {\"kind\": \"number\", \"value\": \"140\"}, {\"kind\": \"number\", \"value\": \"141\"}, {\"kind\": \"number\", \"value\": \"142\"}, {\"kind\": \"number\", \"value\": \"143\"}, {\"kind\": \"number\", \"value\": \"144\"}, {\"kind\": \"number\", \"value\": \"145\"}, {\"kind\": \"number\", \"value\": \"146\"}, {\"kind\": \"number\", \"value\": \"147\"}, {\"kind\": \"number\", \"value\": \"148\"}, {\"kind\": \"number\", \"value\": \"149\"}, {\"kind\": \"number\", \"value\": \"150\"}, {\"kind\": \"number\", \"value\": \"151\"}, {\"kind\": \"number\", \"value\": \"152\"}, {\"kind\": \"number\", \"value\": \"153\"}, {\"kind\": \"number\", \"value\": \"154\"}, {\"kind\": \"number\", \"value\": \"155\"}, {\"kind\": \"number\", \"value\": \"156\"}, {\"kind\": \"number\", \"value\": \"157\"}, {\"kind\": \"number\", \"value\": \"158\"}, {\"kind\": \"number\", \"value\": \"159\"}, {\"kind\": \"number\", \"value\": \"160\"}, {\"kind\": \"number\", \"value\": \"161\"}, {\"kind\": \"number\", \"value\": \"162\"}, {\"kind\": \"number\", \"value\": \"163\"}, {\"kind\": \"number\", \"value\": \"164\"}, {\"kind\": \"number\", \"value\": \"165\"}, {\"kind\": \"number\", \"value\": \"166\"}, {\"kind\": \"number\", \"value\": \"167\"}, {\"kind\": \"number\", \"value\": \"168\"}, {\"kind\": \"number\", \"value\": \"169\"}, {\"kind\": \"number\", \"value\": \"170\"}, {\"kind\": \"number\", \"value\": \"171\"}, {\"kind\": \"number\", \"value\": \"172\"}, {\"kind\": \"number\", \"value\": \"173\"}, {\"kind\": \"number\", \"value\": \"174\"}, {\"kind\": \"number\", \"value\": \"175\"}, {\"kind\": \"number\", \"value\": \"176\"}, {\"kind\": \"number\", \"value\": \"177\"}, {\"kind\": \"number\", \"value\": \"178\"}, {\"kind\": \"number\", \"value\": \"179\"}, {\"kind\": \"number\", \"value\": \"180\"}, {\"kind\": \"number\", \"value\": \"181\"}, {\"kind\": \"number\", \"value\": \"182\"}, {\"kind\": \"number\", \"value\": \"183\"}, {\"kind\": \"number\", \"value\": \"184\"}, {\"kind\": \"number\", \"value\": \"185\"}, {\"kind\": \"number\", \"value\": \"186\"}, {\"kind\": \"number\", \"value\": \"187\"}, {\"kind\": \"number\", \"value\": \"188\"}, {\"kind\": \"number\", \"value\": \"189\"}, {\"kind\": \"number\", \"value\": \"190\"}, {\"kind\": \"number\", \"value\": \"191\"}, {\"kind\": \"number\", \"value\": \"192\"}, {\"kind\": \"number\", \"value\": \"193\"}, {\"kind\": \"number\", \"value\": \"194\"}, {\"kind\": \"number\", \"value\": \"195\"}, {\"kind\": \"number\", \"value\": \"196\"}, {\"kind\": \"number\", \"value\": \"197\"}, {\"kind\": \"number\", \"value\": \"198\"}, {\"kind\": \"number\", \"value\": \"199\"}, {\"kind\": \"number\", \"value\": \"200\"}, {\"kind\": \"number\", \"value\": \"201\"}, {\"kind\": \"number\", \"value\": \"202\"}, {\"kind\": \"number\", \"value\": \"203\"}, {\"kind\": \"number\", \"value\": \"204\"}, {\"kind\": \"number\", \"value\": \"205\"}, {\"kind\": \"number\", \"value\": \"206\"}, {\"kind\": \"number\", \"value\": \"207\"}, {\"kind\": \"number\", \"value\": \"208\"}, {\"kind\": \"number\", \"value\": \"209\"}, {\"kind\": \"number\", \"value\": \"210\"}, {\"kind\": \"number\", \"value\": \"211\"}, {\"kind\": \"number\", \"value\": \"212\"}, {\"kind\": \"number\", \"value\": \"213\"}, {\"kind\": \"number\", \"value\": \"214\"}, {\"kind\": \"number\", \"value\": \"215\"}, {\"kind\": \"number\", \"value\": \"216\"}, {\"kind\": \"number\", \"value\": \"217\"}, {\"kind\": \"number\", \"value\": \"218\"}, {\"kind\": \"number\", \"value\": \"219\"}, {\"kind\": \"number\", \"value\": \"220\"}, {\"kind\": \"number\", \"value\": \"221\"}, {\"kind\": \"number\", \"value\": \"222\"}, {\"kind\": \"number\", \"value\": \"223\"}, {\"kind\": \"number\", \"value\": \"224\"}, {\"kind\": \"number\", \"value\": \"225\"}, {\"kind\": \"number\", \"value\": \"226\"}, {\"kind\": \"number\", \"value\": \"227\"}, {\"kind\": \"number\", \"value\": \"228\"}, {\"kind\": \"number\", \"value\": \"229\"}, {\"kind\": \"number\", \"value\": \"230\"}, {\"kind\": \"number\", \"value\": \"231\"}, {\"kind\": \"number\", \"value\": \"232\"}, {\"kind\": \"number\", \"value\": \"233\"}, {\"kind\": \"number\", \"value\": \"234\"}, {\"kind\": \"number\", \"value\": \"235\"}, {\"kind\": \"number\", \"value\": \"236\"}, {\"kind\": \"number\", \"value\": \"237\"}, {\"kind\": \"number\", \"value\": \"238\"}, {\"kind\": \"number\", \"value\": \"239\"}, {\"kind\": \"number\", \"value\": \"240\"}, {\"kind\": \"number\", \"value\": \"241\"}, {\"kind\": \"number\", \"value\": \"242\"}, {\"kind\": \"number\", \"value\": \"243\"}, {\"kind\": \"number\", \"value\": \"244\"}, {\"kind\": \"number\", \"value\": \"245\"}, {\"kind\": \"number\", \"value\": \"246\"}, {\"kind\": \"number\", \"value\": \"247\"}, {\"kind\": \"number\", \"value\": \"248\"}, {\"kind\": \"number\", \"value\": \"249\"}, {\"kind\": \"number\", \"value\": \"250\"}, {\"kind\": \"number\", \"value\": \"251\"}, {\"kind\": \"number\", \"value\": \"252\"}, {\"kind\": \"number\", \"value\": \"253\"}, {\"kind\": \"number\", \"value\": \"254\"}, {\"kind\": \"number\", \"value\": \"255\"}]}}"
@@ -1935,7 +1935,7 @@
       },
       "b96": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 1, \"nameSlot\": 0, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 3, \"nameSlot\": 2, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 5, \"nameSlot\": 4, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 7, \"nameSlot\": 6, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 9, \"nameSlot\": 8, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 11, \"nameSlot\": 10, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 13, \"nameSlot\": 12, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 15, \"nameSlot\": 14, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 17, \"nameSlot\": 16, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 19, \"nameSlot\": 18, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 21, \"nameSlot\": 20, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 23, \"nameSlot\": 22, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 25, \"nameSlot\": 24, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 27, \"nameSlot\": 26, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 29, \"nameSlot\": 28, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 31, \"nameSlot\": 30, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 33, \"nameSlot\": 32, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 35, \"nameSlot\": 34, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 37, \"nameSlot\": 36, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 39, \"nameSlot\": 38, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 41, \"nameSlot\": 40, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 43, \"nameSlot\": 42, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 45, \"nameSlot\": 44, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 47, \"nameSlot\": 46, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 49, \"nameSlot\": 48, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 51, \"nameSlot\": 50, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 53, \"nameSlot\": 52, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 55, \"nameSlot\": 54, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 57, \"nameSlot\": 56, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 59, \"nameSlot\": 58, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 61, \"nameSlot\": 60, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 63, \"nameSlot\": 62, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 65, \"nameSlot\": 64, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 67, \"nameSlot\": 66, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 69, \"nameSlot\": 68, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 71, \"nameSlot\": 70, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 73, \"nameSlot\": 72, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 75, \"nameSlot\": 74, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 77, \"nameSlot\": 76, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 79, \"nameSlot\": 78, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 81, \"nameSlot\": 80, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 83, \"nameSlot\": 82, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 85, \"nameSlot\": 84, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 87, \"nameSlot\": 86, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 89, \"nameSlot\": 88, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 91, \"nameSlot\": 90, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 93, \"nameSlot\": 92, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 95, \"nameSlot\": 94, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 97, \"nameSlot\": 96, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 99, \"nameSlot\": 98, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 101, \"nameSlot\": 100, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 103, \"nameSlot\": 102, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 105, \"nameSlot\": 104, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 107, \"nameSlot\": 106, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 109, \"nameSlot\": 108, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 111, \"nameSlot\": 110, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 113, \"nameSlot\": 112, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 115, \"nameSlot\": 114, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 117, \"nameSlot\": 116, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 119, \"nameSlot\": 118, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 121, \"nameSlot\": 120, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 123, \"nameSlot\": 122, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 125, \"nameSlot\": 124, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 127, \"nameSlot\": 126, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 129, \"nameSlot\": 128, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 131, \"nameSlot\": 130, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 133, \"nameSlot\": 132, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 135, \"nameSlot\": 134, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 137, \"nameSlot\": 136, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 139, \"nameSlot\": 138, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 141, \"nameSlot\": 140, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 143, \"nameSlot\": 142, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 145, \"nameSlot\": 144, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 147, \"nameSlot\": 146, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 149, \"nameSlot\": 148, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 151, \"nameSlot\": 150, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 153, \"nameSlot\": 152, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 155, \"nameSlot\": 154, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 157, \"nameSlot\": 156, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 159, \"nameSlot\": 158, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 161, \"nameSlot\": 160, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 163, \"nameSlot\": 162, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 165, \"nameSlot\": 164, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 167, \"nameSlot\": 166, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 169, \"nameSlot\": 168, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 171, \"nameSlot\": 170, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 173, \"nameSlot\": 172, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 175, \"nameSlot\": 174, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 177, \"nameSlot\": 176, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 179, \"nameSlot\": 178, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 181, \"nameSlot\": 180, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 183, \"nameSlot\": 182, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 185, \"nameSlot\": 184, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 187, \"nameSlot\": 186, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 189, \"nameSlot\": 188, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 191, \"nameSlot\": 190, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 193, \"nameSlot\": 192, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 195, \"nameSlot\": 194, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 197, \"nameSlot\": 196, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 199, \"nameSlot\": 198, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 201, \"nameSlot\": 200, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 203, \"nameSlot\": 202, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 205, \"nameSlot\": 204, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 207, \"nameSlot\": 206, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 209, \"nameSlot\": 208, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 211, \"nameSlot\": 210, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 213, \"nameSlot\": 212, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 215, \"nameSlot\": 214, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 217, \"nameSlot\": 216, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 219, \"nameSlot\": 218, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 221, \"nameSlot\": 220, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 223, \"nameSlot\": 222, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 225, \"nameSlot\": 224, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 227, \"nameSlot\": 226, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 229, \"nameSlot\": 228, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 231, \"nameSlot\": 230, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 233, \"nameSlot\": 232, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 235, \"nameSlot\": 234, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 237, \"nameSlot\": 236, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 239, \"nameSlot\": 238, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 241, \"nameSlot\": 240, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 243, \"nameSlot\": 242, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 245, \"nameSlot\": 244, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 247, \"nameSlot\": 246, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 249, \"nameSlot\": 248, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 251, \"nameSlot\": 250, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 253, \"nameSlot\": 252, \"value\": \"${key}=${value}\"}, {\"kind\": \"text\", \"slot\": 255, \"nameSlot\": 254, \"value\": \"${key}=${value}\"}]}}"
@@ -3735,7 +3735,7 @@
       },
       "b96f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3743,7 +3743,7 @@
       },
       "b97": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 1, \"nameSlot\": 0, \"nameMissing\": \"fail\", \"missing\": \"omit\"}]}}"
@@ -3751,7 +3751,7 @@
       },
       "b97f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3759,7 +3759,7 @@
       },
       "b98": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 1, \"nameSlot\": 0, \"nameMissing\": \"omit\", \"missing\": \"null\"}]}}"
@@ -3774,7 +3774,7 @@
       },
       "b98f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3782,7 +3782,7 @@
       },
       "b99": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 1, \"nameSlot\": 0, \"nameMissing\": \"omit\", \"missing\": \"null\"}]}}"
@@ -3797,7 +3797,7 @@
       },
       "b99f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3805,7 +3805,7 @@
       },
       "b100": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"null\", \"nameSlot\": 0, \"nameMissing\": \"null\"}]}}"
@@ -3813,7 +3813,7 @@
       },
       "b101": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"number\", \"value\": \"1\", \"name\": \"first\"}, {\"kind\": \"null\", \"nameSlot\": 0}], \"name\": \"nested\"}]}}"
@@ -3821,7 +3821,7 @@
       },
       "b102": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"omit\", \"nameMissing\": \"fail\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
@@ -3829,7 +3829,7 @@
       },
       "b102f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3837,7 +3837,7 @@
       },
       "b103": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"omit\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
@@ -3845,7 +3845,7 @@
       },
       "b103f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3853,7 +3853,7 @@
       },
       "b104": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"null\", \"nameMissing\": \"fail\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
@@ -3861,7 +3861,7 @@
       },
       "b105": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"null\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
@@ -3869,7 +3869,7 @@
       },
       "b105f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3877,7 +3877,7 @@
       },
       "b106": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"fail\", \"nameMissing\": \"fail\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
@@ -3885,7 +3885,7 @@
       },
       "b107": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"id-${value}\", \"missing\": \"fail\", \"nameMissing\": \"omit\"}, {\"kind\": \"text\", \"value\": \"kept\", \"name\": \"other\"}]}}"
@@ -3893,7 +3893,7 @@
       },
       "b107f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3901,7 +3901,7 @@
       },
       "b108": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 1, \"nameSlot\": 0}, {\"kind\": \"text\", \"value\": \"constant\", \"name\": \"label\"}]}], \"name\": \"entries\", \"perItem\": true}]}}"
@@ -3947,7 +3947,7 @@
       },
       "b108f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3955,7 +3955,7 @@
       },
       "b109": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"detect\"}]}}"
@@ -3969,7 +3969,7 @@
       },
       "b109f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -3977,7 +3977,7 @@
       },
       "b110": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"control\", \"bytes\": \"detect\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"invalid\", \"bytes\": \"detect\"}]}}"
@@ -3997,7 +3997,7 @@
       },
       "b110f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -4005,7 +4005,7 @@
       },
       "b111": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"array\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"bytes\": \"detect\"}], \"perItem\": true}}"
@@ -4032,7 +4032,7 @@
       },
       "b111f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -4040,7 +4040,7 @@
       },
       "b112": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"list\", \"bytes\": \"detect\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"cell\", \"value\": \"wrapped-${value}\", \"bytes\": \"detect\"}]}}"
@@ -4070,7 +4070,7 @@
       },
       "b112f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -4078,7 +4078,7 @@
       },
       "b113": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"detect\"}]}}"
@@ -4109,7 +4109,7 @@
       },
       "b113f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -4117,7 +4117,7 @@
       },
       "b114": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"detect\"}]}}"
@@ -4148,7 +4148,7 @@
       },
       "b114f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -4156,7 +4156,7 @@
       },
       "b115": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"detect\"}]}}"
@@ -4187,7 +4187,7 @@
       },
       "b115f": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -4195,7 +4195,7 @@
       },
       "b116": {
         "type": "op",
-        "op": "parse.record.build",
+        "op": "record.tree.build",
         "opVersion": 7,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"b\", \"bytes\": \"detect\"}]}}"
@@ -5987,7 +5987,7 @@
           },
           "tree": {
             "type": "op",
-            "op": "parse.record.build",
+            "op": "record.tree.build",
             "opVersion": 7,
             "params": {
               "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 0, \"name\": \"payload\", \"bytes\": \"detect\"}]}}"
@@ -5995,7 +5995,7 @@
           },
           "format": {
             "type": "op",
-            "op": "parse.json.format",
+            "op": "format.json.format",
             "opVersion": 6,
             "params": {
               "style": "minified"
@@ -6248,7 +6248,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNotUtf8",
+        "error": "record.tree.build.errors.treeNotUtf8",
         "errorNode": "b18",
         "errorValues": {
           "row": "$.b",
@@ -6443,7 +6443,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameType",
+        "error": "record.tree.build.errors.treeNameType",
         "errorNode": "b34",
         "errorValues": {
           "row": "row 1 of the root",
@@ -6459,7 +6459,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameType",
+        "error": "record.tree.build.errors.treeNameType",
         "errorNode": "b35",
         "errorValues": {
           "row": "row 1 of the root",
@@ -6475,7 +6475,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameType",
+        "error": "record.tree.build.errors.treeNameType",
         "errorNode": "b36",
         "errorValues": {
           "row": "row 1 of the root",
@@ -6491,7 +6491,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameType",
+        "error": "record.tree.build.errors.treeNameType",
         "errorNode": "b37",
         "errorValues": {
           "row": "row 1 of the root",
@@ -6507,7 +6507,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameUtf8",
+        "error": "record.tree.build.errors.treeNameUtf8",
         "errorNode": "b38",
         "errorValues": {
           "row": "row 1 of the root",
@@ -6522,7 +6522,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeMissing",
+        "error": "record.tree.build.errors.treeMissing",
         "errorNode": "b39",
         "errorValues": {
           "row": "$.deep.v",
@@ -6537,7 +6537,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeMissing",
+        "error": "record.tree.build.errors.treeMissing",
         "errorNode": "b40",
         "errorValues": {
           "row": "$.v",
@@ -6600,7 +6600,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameMissing",
+        "error": "record.tree.build.errors.treeNameMissing",
         "errorNode": "b45",
         "errorValues": {
           "row": "row 1 of the root",
@@ -6687,7 +6687,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeSlotType",
+        "error": "record.tree.build.errors.treeSlotType",
         "errorNode": "b52",
         "errorValues": {
           "row": "$.t",
@@ -6704,7 +6704,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeSlotType",
+        "error": "record.tree.build.errors.treeSlotType",
         "errorNode": "b53",
         "errorValues": {
           "row": "$.t",
@@ -6721,7 +6721,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeSlotType",
+        "error": "record.tree.build.errors.treeSlotType",
         "errorNode": "b54",
         "errorValues": {
           "row": "row 1 of the root",
@@ -6750,7 +6750,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameMissing",
+        "error": "record.tree.build.errors.treeNameMissing",
         "errorNode": "b56",
         "errorValues": {
           "row": "row 1 of the root",
@@ -6777,7 +6777,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeTemplate",
+        "error": "record.tree.build.errors.treeTemplate",
         "errorNode": "b58"
       }
     },
@@ -6800,7 +6800,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.slotUnclosed",
+        "error": "record.tree.build.errors.slotUnclosed",
         "errorNode": "b60",
         "errorValues": {
           "row": "$.t",
@@ -6816,7 +6816,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeSlotWord",
+        "error": "record.tree.build.errors.treeSlotWord",
         "errorNode": "b61",
         "errorValues": {
           "row": "$.t",
@@ -6833,7 +6833,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeSlotWord",
+        "error": "record.tree.build.errors.treeSlotWord",
         "errorNode": "b62",
         "errorValues": {
           "row": "$.t",
@@ -6850,7 +6850,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeSlotUnwired",
+        "error": "record.tree.build.errors.treeSlotUnwired",
         "errorNode": "b63",
         "errorValues": {
           "row": "$.t",
@@ -6866,7 +6866,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeSlotKey",
+        "error": "record.tree.build.errors.treeSlotKey",
         "errorNode": "b64",
         "errorValues": {
           "row": "row 1 of the root",
@@ -6882,7 +6882,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeSlotKey",
+        "error": "record.tree.build.errors.treeSlotKey",
         "errorNode": "b65",
         "errorValues": {
           "row": "$[0]",
@@ -6934,7 +6934,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.listLengths",
+        "error": "record.tree.build.errors.listLengths",
         "errorNode": "b69",
         "errorValues": {
           "a": "$.users[*].name",
@@ -7013,7 +7013,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameTwice",
+        "error": "record.tree.build.errors.treeNameTwice",
         "errorNode": "b75",
         "errorValues": {
           "row": "$.a",
@@ -7030,7 +7030,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameTwice",
+        "error": "record.tree.build.errors.treeNameTwice",
         "errorNode": "b76",
         "errorValues": {
           "row": "row 2 of the root",
@@ -7047,7 +7047,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameTwice",
+        "error": "record.tree.build.errors.treeNameTwice",
         "errorNode": "b77",
         "errorValues": {
           "row": "row 2 of `[*]`",
@@ -7076,7 +7076,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNumber",
+        "error": "record.tree.build.errors.treeNumber",
         "errorNode": "b79",
         "errorValues": {
           "row": "$.n",
@@ -7092,7 +7092,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNonFinite",
+        "error": "record.tree.build.errors.treeNonFinite",
         "errorNode": "b80",
         "errorValues": {
           "row": "$.n",
@@ -7107,7 +7107,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNonFinite",
+        "error": "record.tree.build.errors.treeNonFinite",
         "errorNode": "b81",
         "errorValues": {
           "row": "$[1]",
@@ -7122,7 +7122,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNonFinite",
+        "error": "record.tree.build.errors.treeNonFinite",
         "errorNode": "b82",
         "errorValues": {
           "row": "$.n",
@@ -7149,7 +7149,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameTwice",
+        "error": "record.tree.build.errors.treeNameTwice",
         "errorNode": "b84",
         "errorValues": {
           "row": "$.a",
@@ -7166,7 +7166,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameTwice",
+        "error": "record.tree.build.errors.treeNameTwice",
         "errorNode": "b85",
         "errorValues": {
           "row": "$.k",
@@ -7195,7 +7195,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNonFinite",
+        "error": "record.tree.build.errors.treeNonFinite",
         "errorNode": "b87",
         "errorValues": {
           "row": "$.f",
@@ -7210,7 +7210,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeVersion",
+        "error": "record.tree.build.errors.treeVersion",
         "errorNode": "b88",
         "errorValues": {
           "version": "2"
@@ -7224,7 +7224,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeTemplate",
+        "error": "record.tree.build.errors.treeTemplate",
         "errorNode": "b89"
       }
     },
@@ -7235,7 +7235,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeTemplate",
+        "error": "record.tree.build.errors.treeTemplate",
         "errorNode": "b90"
       }
     },
@@ -7246,7 +7246,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeTemplate",
+        "error": "record.tree.build.errors.treeTemplate",
         "errorNode": "b91"
       }
     },
@@ -7269,7 +7269,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeDepth",
+        "error": "record.tree.build.errors.treeDepth",
         "errorNode": "b93",
         "errorValues": {
           "row": "$.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.d.leaf",
@@ -7297,7 +7297,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeRows",
+        "error": "record.tree.build.errors.treeRows",
         "errorNode": "b95",
         "errorValues": {
           "limit": "256"
@@ -7359,7 +7359,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeTemplate",
+        "error": "record.tree.build.errors.treeTemplate",
         "errorNode": "b100"
       }
     },
@@ -7370,7 +7370,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameMissing",
+        "error": "record.tree.build.errors.treeNameMissing",
         "errorNode": "b101",
         "errorValues": {
           "row": "row 2 of `nested`",
@@ -7409,7 +7409,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameMissing",
+        "error": "record.tree.build.errors.treeNameMissing",
         "errorNode": "b104",
         "errorValues": {
           "row": "row 1 of the root",
@@ -7436,7 +7436,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNameMissing",
+        "error": "record.tree.build.errors.treeNameMissing",
         "errorNode": "b106",
         "errorValues": {
           "row": "row 1 of the root",
@@ -7559,7 +7559,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.build.errors.treeNotUtf8",
+        "error": "record.tree.build.errors.treeNotUtf8",
         "errorNode": "b116",
         "errorValues": {
           "row": "$.b",

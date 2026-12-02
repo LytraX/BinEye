@@ -15,7 +15,7 @@
       },
       "version": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 2,
         "params": {
           "path": "/project/version"
@@ -23,7 +23,7 @@
       },
       "threads": {
         "type": "op",
-        "op": "parse.path.number",
+        "op": "record.path.number",
         "opVersion": 3,
         "params": {
           "path": "/project/properties/threads"
@@ -31,7 +31,7 @@
       },
       "fast": {
         "type": "op",
-        "op": "parse.path.bool",
+        "op": "record.path.bool",
         "opVersion": 2,
         "params": {
           "path": "//fast"
@@ -39,7 +39,7 @@
       },
       "deps": {
         "type": "op",
-        "op": "parse.path.record",
+        "op": "record.path.record",
         "opVersion": 2,
         "params": {
           "path": "/project/dependencies"
@@ -47,7 +47,7 @@
       },
       "depQuery": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 3,
         "params": {
           "expression": "count(/dependencies/dependency[scope])"
@@ -55,7 +55,7 @@
       },
       "depCount": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 2,
         "params": {
           "path": "."
@@ -63,7 +63,7 @@
       },
       "xsi": {
         "type": "op",
-        "op": "parse.path.bytes",
+        "op": "record.path.bytes",
         "opVersion": 2,
         "params": {
           "path": "/project/artifactId"
@@ -71,7 +71,7 @@
       },
       "tests": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 3,
         "params": {
           "expression": "//dependency[scope='test']/artifactId"
@@ -79,7 +79,7 @@
       },
       "testNames": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 2,
         "params": {
           "path": "/*[1]"
@@ -87,7 +87,7 @@
       },
       "count": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 3,
         "params": {
           "expression": "count(//dependency)"
@@ -95,7 +95,7 @@
       },
       "countText": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 2,
         "params": {
           "path": "."
@@ -103,7 +103,7 @@
       },
       "json": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 3
       },
       "lolz": {
@@ -119,7 +119,7 @@
       },
       "check": {
         "type": "op",
-        "op": "parse.path.check",
+        "op": "record.path.check",
         "opVersion": 2,
         "params": {
           "path": "//book[",
@@ -128,7 +128,7 @@
       },
       "checkOk": {
         "type": "op",
-        "op": "parse.path.check",
+        "op": "record.path.check",
         "opVersion": 2,
         "params": {
           "path": "//book[@id]",
@@ -137,7 +137,7 @@
       },
       "many": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 2,
         "params": {
           "path": "//artifactId"
@@ -145,12 +145,12 @@
       },
       "rootXml": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 3
       },
       "dollarXml": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 3,
         "params": {
           "expression": "$.project"
@@ -163,12 +163,12 @@
       },
       "rootJson": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 3
       },
       "slashJson": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 3,
         "params": {
           "expression": "/a"
@@ -382,7 +382,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.json.format.errors.xmlTree",
+        "error": "format.json.format.errors.xmlTree",
         "errorNode": "json"
       }
     },
@@ -404,7 +404,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.path.check.errors.xpathExpected",
+        "error": "record.path.check.errors.xpathExpected",
         "errorNode": "check"
       }
     },
@@ -427,7 +427,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.path.text.errors.severalMatches",
+        "error": "record.path.text.errors.severalMatches",
         "errorNode": "many"
       }
     },
@@ -464,7 +464,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.query.errors.xpathJsonPathRoot",
+        "error": "record.path.query.errors.xpathJsonPathRoot",
         "errorNode": "dollarXml"
       }
     },
@@ -475,7 +475,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.query.errors.pathXPathRoot",
+        "error": "record.path.query.errors.pathXPathRoot",
         "errorNode": "slashJson"
       }
     }

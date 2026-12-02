@@ -194,7 +194,7 @@ export const TEXT_AUTO = 'auto';
 
 /**
  * What a pin's port gives: fixed when it's made, changed by its chip. A list type on an array:
- * its items, each of the item type (the engine's `parse.path.list`)
+ * its items, each of the item type (the engine's `record.path.list`)
  */
 export type PinType =
   | 'text'
@@ -350,7 +350,7 @@ export type BmUiNode =
 export type BmNodeKind = BmUiNode['kind'];
 
 /** A wire's converter (`converters.ts`): Decode text or Encode text */
-export type ConverterOp = 'text.encoding.decode' | 'text.encoding.encode' | 'parse.json.format';
+export type ConverterOp = 'text.encoding.decode' | 'text.encoding.encode' | 'format.json.format';
 
 /** A wire's converter as the sheet keeps it: its op and the parameters set on it */
 export interface WireConverter {

@@ -839,7 +839,11 @@ class Runtime {
   private detectTreeBytes(): void {
     const client = this.client;
     if (!client) return;
-    const prefix = this.scope.prefix;
+    // A definition serves every instance, so its pending rules detect each value independently.
+    if (this.scope.alone || this.scope.inner) {
+      this.treeDetections.clear();
+      return;
+    }
     const { keys, cancelled } = useEngineStore.getState();
     const seen = new Set<string>();
     const sheet = currentSheet();
@@ -867,16 +871,16 @@ class Runtime {
         seen.add(token);
         if (this.treeDetections.get(token) === key) continue;
         this.treeDetections.set(token, key);
-        const end = engineEnd(prefix, id, 'content');
-        const request = client.request(end.node, end.port, 0, 4, {
+        const request = client.request(id, 'content', 0, 4, {
           priority: STRIP_PRIORITY,
-          ...stepOptions(end.node),
+          ...stepOptions(id),
         });
         void request.result.then(
           window => {
             if (
               this.client !== client ||
-              this.scope.prefix !== prefix ||
+              this.scope.alone ||
+              this.scope.inner ||
               this.treeDetections.get(token) !== key ||
               useEngineStore.getState().keys[id] !== key
             )

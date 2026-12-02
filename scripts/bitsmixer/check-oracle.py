@@ -617,7 +617,7 @@ FILES = {
     "math/within": within_cases,
     "bytes/contains": contains_cases,
     "text/valid-utf8": utf8_cases,
-    "parse/record-kinds": kinds_cases,
+    "record/path-kinds": kinds_cases,
     "math/checks": summary_cases,
 }
 SOURCE = ("Made for task 134: every expected value is from Python's standard library "

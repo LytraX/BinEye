@@ -6,7 +6,7 @@
       "parse": { "type": "op", "op": "parse.json.parse", "opVersion": 1, "bypass": true },
       "format": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 1,
         "params": { "style": "minified" }
       },

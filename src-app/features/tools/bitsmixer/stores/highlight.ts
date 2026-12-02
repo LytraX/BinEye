@@ -17,7 +17,7 @@ import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** The ops whose output record shares its input record's offsets (a query's matches) */
-const SHARING_OPS = new Set(['parse.record.query']);
+const SHARING_OPS = new Set(['record.path.query']);
 /**
  * The parsers: a record starts with the bytes they read. From the op specs, so no parser is left
  * out

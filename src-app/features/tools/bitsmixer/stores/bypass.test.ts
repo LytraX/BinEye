@@ -14,7 +14,7 @@ import { useSheetStore } from './sheet-store';
 import type { BmSheet, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 const XOR = 'bits.logic.xor';
-const QUERY = 'parse.record.query';
+const QUERY = 'record.path.query';
 const PARSE = 'parse.json.parse';
 const CONCAT = 'bytes.join.concat';
 
@@ -81,7 +81,7 @@ describe("the engine's graph", () => {
       file('f'),
       op('p', PARSE),
       op('q', QUERY, bypass),
-      op('j', 'parse.json.format'),
+      op('j', 'format.json.format'),
       op('c', CONCAT),
     ],
     edges: [
@@ -103,7 +103,7 @@ describe("the engine's graph", () => {
 
   it('keeps the wires of a node bypassed without a pair, so the nodes after it show its error', () => {
     const s: BmSheet = {
-      nodes: [file('f'), op('p', PARSE, true), op('j', 'parse.json.format')],
+      nodes: [file('f'), op('p', PARSE, true), op('j', 'format.json.format')],
       edges: [edge('f', 'out', 'p', 'in'), edge('p', 'out', 'j', 'in')],
     };
     const g = projectGraph(s);

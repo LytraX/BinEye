@@ -135,7 +135,7 @@ describe("a text monitor's line index", () => {
     expect(g.nodes.p).toMatchObject({ op: 'parse.yaml.parse' });
     // The record's JSON, minified, from the parser's output; the index reads it as text, in UTF-8
     expect(g.nodes['p~json~out']).toMatchObject({
-      op: 'parse.json.format',
+      op: 'format.json.format',
       params: { style: 'minified', bytesItems: 'base64' },
     });
     expect(g.wires).toContainEqual({ from: 'p.out', to: 'p~json~out.in' });
@@ -363,13 +363,13 @@ describe('a Tree monitor’s pins', () => {
 
   it('adds a hidden op per pin, wired from the record; a pin’s wires are its op’s', () => {
     const g = project(trees(), id => (id ? (VALUES[id] ?? null) : null), {});
-    expect(g.nodes['t~pin~p1']).toMatchObject({ op: 'parse.path.text', params: { path: '$.a' } });
+    expect(g.nodes['t~pin~p1']).toMatchObject({ op: 'record.path.text', params: { path: '$.a' } });
     expect(g.nodes['t~pin~p2']).toMatchObject({
-      op: 'parse.path.record',
+      op: 'record.path.record',
       params: { path: '$.b', first: true },
     });
     // A monitor on a record pin has pins of its own
-    expect(g.nodes['t2~pin~p1']).toMatchObject({ op: 'parse.path.number' });
+    expect(g.nodes['t2~pin~p1']).toMatchObject({ op: 'record.path.number' });
     expect(g.wires).toContainEqual({ from: 'p.out', to: 't~pin~p1.in' });
     expect(g.wires).toContainEqual({ from: 't~pin~p2.out', to: 't2~pin~p1.in' });
     expect(g.wires).toContainEqual({ from: 't~pin~p1.out', to: 'enc.in' });
@@ -389,7 +389,7 @@ describe('a Tree monitor’s pins', () => {
     expect(g.nodes['t2~pin~p1']).toBeUndefined();
     expect((g.wires ?? []).some(w => w.to === 'enc.in')).toBe(false);
     expect(g.nodes['t~check']).toMatchObject({
-      op: 'parse.path.check',
+      op: 'record.path.check',
       params: { path: '$.users[?@.id==' },
     });
   });

@@ -26,7 +26,7 @@ import type {
 } from '@shared/tools/bitsmixer/projection/sheet';
 
 const B64 = 'encode.base64.decode';
-const QUERY = 'parse.record.query';
+const QUERY = 'record.path.query';
 const PARSE = 'parse.json.parse';
 
 const op = (id: string, opId: string, repeat?: Partial<RepeatMode>, bypass?: boolean): OpNode => ({

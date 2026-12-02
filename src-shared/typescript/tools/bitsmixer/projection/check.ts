@@ -509,7 +509,7 @@ export function checkGraph(
         case 'path':
         case 'matches': {
           const q = prefix ? id('rq') : id('q');
-          op(q, 'parse.record.query', {
+          op(q, 'record.path.query', {
             expression: o.path ?? '',
             itemType: o.itemType ?? 'text',
           });
@@ -605,7 +605,7 @@ export function checkGraph(
         break;
       }
       case 'ofType': {
-        op(id('k'), 'parse.record.kinds');
+        op(id('k'), 'record.path.kinds');
         wire(`${id('q')}.out`, `${id('k')}.in`);
         nodes[id('rv')] = {
           type: 'input',

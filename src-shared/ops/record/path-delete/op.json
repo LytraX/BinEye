@@ -1,0 +1,66 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "record.path.delete",
+  "version": 2,
+  "paramsVersion": 1,
+  "category": "record",
+  "aliases": [
+    "delete",
+    "delete at path",
+    "remove",
+    "remove key",
+    "drop",
+    "unset",
+    "jsonpath delete",
+    "edit json",
+    "prune",
+    "strip"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    },
+    {
+      "id": "count",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "path",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "port": {
+        "type": "text"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "passThrough": {
+    "from": "in",
+    "to": "out"
+  },
+  "notes": []
+}

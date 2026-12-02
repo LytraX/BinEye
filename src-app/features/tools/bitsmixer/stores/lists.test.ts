@@ -57,7 +57,7 @@ describe('the typing rule (the engine’s Graph::computeTyping)', () => {
   it('follows an input (Join, Item at) and a parameter (Query’s Values)', () => {
     const join = specOf('list.join.join');
     const itemAt = specOf('list.shape.item-at');
-    const query = specOf('parse.record.query');
+    const query = specOf('record.path.query');
     if (!join || !itemAt || !query) throw new Error('specs');
     expect(typing(join, { in: 'list<text>' }, {})).toMatchObject({ outputs: { out: 'text' } });
     expect(typing(itemAt, { in: 'list<number>' }, {})).toMatchObject({
@@ -117,9 +117,9 @@ describe('lists on the sheet', () => {
     sheet().connect(out(input), { node: parse, port: 'in' });
     expect(sheet().connect(out(parse), { node: url, port: 'in' })).toBe(true);
     const formatted = sheet().edges.find(edge => edge.to.node === url);
-    expect(formatted && converterOf(sheet(), formatted)?.op).toBe('parse.json.format');
+    expect(formatted && converterOf(sheet(), formatted)?.op).toBe('format.json.format');
     // Query's Values as text into a number port: the drop puts Text to number between them
-    const query = add({ kind: 'op', op: 'parse.record.query' });
+    const query = add({ kind: 'op', op: 'record.path.query' });
     sheet().connect(out(parse), { node: query, port: 'in' });
     expect(outputTypeOf(sheet(), out(query, 'values'))).toBe('list<text>');
     const count = add({ kind: 'op', op: 'list.shape.item-at' });
@@ -132,7 +132,7 @@ describe('lists on the sheet', () => {
   it('gives Query’s Values its item type, and a list pin its hidden list op', () => {
     const input = add({ kind: 'input' });
     const parse = add({ kind: 'op', op: 'parse.json.parse' });
-    const query = add({ kind: 'op', op: 'parse.record.query' });
+    const query = add({ kind: 'op', op: 'record.path.query' });
     sheet().connect(out(input), { node: parse, port: 'in' });
     sheet().connect(out(parse), { node: query, port: 'in' });
     sheet().setParam(query, 'itemType', 'number');
@@ -145,7 +145,7 @@ describe('lists on the sheet', () => {
     const g = projectGraph(sheet(), () => ({ hex: '7b7d' }));
     const hidden = Object.entries(g.nodes).find(([id]) => id.includes('~pin~'));
     expect(hidden?.[1]).toMatchObject({
-      op: 'parse.path.list',
+      op: 'record.path.list',
       params: { path: '$.ids', itemType: 'number' },
     });
   });

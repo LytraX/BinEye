@@ -41,7 +41,7 @@ export const FREQUENCY_OP = 'analyse.bytes.frequency';
 
 const DECODE_OP = 'text.encoding.decode';
 const DETECT_OP = 'text.encoding.detect';
-const FORMAT_JSON_OP = 'parse.json.format';
+const FORMAT_JSON_OP = 'format.json.format';
 
 export const ARCHIVE_DETECT_OP = 'compress.archive.detect';
 const ARCHIVE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
@@ -232,9 +232,9 @@ export function graphProjection(specOf: OpLookup) {
           continue;
         }
         for (const pin of t.pins) {
-          // A list pin: the array's items, `parse.path.list` with the item type
+          // A list pin: the array's items, `record.path.list` with the item type
           const item = itemOf(pin.type);
-          const op = item ? 'parse.path.list' : `parse.path.${pin.type}`;
+          const op = item ? 'record.path.list' : `record.path.${pin.type}`;
           const spec = specOf(op);
           const id = pinNodeId(t.id, pin.id);
           nodes[id] = {
@@ -252,22 +252,22 @@ export function graphProjection(specOf: OpLookup) {
         // A copy from a pin: its item's own bytes, while it's asked (features/tree/copy.ts)
         const probe = probes[t.id];
         if (probe) {
-          const spec = specOf('parse.path.bytes');
+          const spec = specOf('record.path.bytes');
           nodes[copyNodeId(t.id)] = {
             type: 'op',
-            op: 'parse.path.bytes',
+            op: 'record.path.bytes',
             ...(spec ? { opVersion: spec.version } : {}),
             params: { path: probe.path, ...(probe.first ? { first: true } : {}) },
           };
           wires.push({ from, to: `${copyNodeId(t.id)}.in` });
         }
         // A row menu's queries, for their counts
-        const qspec = specOf('parse.record.query');
+        const qspec = specOf('record.path.query');
         (queries[t.id] ?? []).forEach((expression, k) => {
           const id = queryProbeId(t.id, k);
           nodes[id] = {
             type: 'op',
-            op: 'parse.record.query',
+            op: 'record.path.query',
             ...(qspec ? { opVersion: qspec.version } : {}),
             params: { expression },
           };
@@ -311,10 +311,10 @@ export function graphProjection(specOf: OpLookup) {
     }
     // The engine parser validates draft paths without input data.
     const pathCheck = (id: string, d: PinDraft) => {
-      const spec = specOf('parse.path.check');
+      const spec = specOf('record.path.check');
       nodes[checkNodeId(id)] = {
         type: 'op',
-        op: 'parse.path.check',
+        op: 'record.path.check',
         ...(spec ? { opVersion: spec.version } : {}),
         params: { path: d.text, language: d.language ?? 'jsonpath' },
       };
@@ -375,11 +375,11 @@ export function graphProjection(specOf: OpLookup) {
           ? endOf(e.from)
           : null;
       if (!from) continue;
-      const spec = specOf('parse.record.query');
+      const spec = specOf('record.path.query');
       const id = completeNodeId(query);
       nodes[id] = {
         type: 'op',
-        op: 'parse.record.query',
+        op: 'record.path.query',
         ...(spec ? { opVersion: spec.version } : {}),
         params: { expression },
       };

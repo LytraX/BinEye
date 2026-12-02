@@ -15,7 +15,7 @@
       },
       "tagsBytes": {
         "type": "op",
-        "op": "parse.path.bytes",
+        "op": "record.path.bytes",
         "opVersion": 4,
         "params": {
           "path": "$.tags"
@@ -23,7 +23,7 @@
       },
       "gpsBytes": {
         "type": "op",
-        "op": "parse.path.bytes",
+        "op": "record.path.bytes",
         "opVersion": 4,
         "params": {
           "path": "$.streams"
@@ -31,7 +31,7 @@
       },
       "tagsText": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 4,
         "params": {
           "path": "$.tags"
@@ -39,7 +39,7 @@
       },
       "frameBytes": {
         "type": "op",
-        "op": "parse.path.bytes",
+        "op": "record.path.bytes",
         "opVersion": 4,
         "params": {
           "path": "$.tags.id3v2.frames[0]"
@@ -47,7 +47,7 @@
       },
       "titleText": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 4,
         "params": {
           "path": "$.tags.id3v2.title"
@@ -55,7 +55,7 @@
       },
       "rootBytes": {
         "type": "op",
-        "op": "parse.path.bytes",
+        "op": "record.path.bytes",
         "opVersion": 4,
         "params": {
           "path": "$"
@@ -101,7 +101,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.path.bytes.errors.notInInput",
+        "error": "record.path.bytes.errors.notInInput",
         "errorNode": "tagsBytes"
       }
     },
@@ -112,7 +112,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.path.bytes.errors.notInInput",
+        "error": "record.path.bytes.errors.notInInput",
         "errorNode": "gpsBytes"
       }
     },
@@ -123,7 +123,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.path.text.errors.treeAsText",
+        "error": "record.path.text.errors.treeAsText",
         "errorNode": "tagsText"
       }
     },

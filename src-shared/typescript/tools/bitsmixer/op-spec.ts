@@ -37,6 +37,8 @@ export const CATEGORIES = [
   'analyse',
   'extract',
   'parse',
+  'record',
+  'format',
   'bridge',
   'generate',
   'list',

@@ -110,7 +110,7 @@ void canonical(Tally& t) {
     t.check(deep, "canonical: nesting past its limit refused");
 
     // One cache key for templates that differ only in white space and member order
-    const OpSpec* spec = findOp("parse.record.build");
+    const OpSpec* spec = findOp("record.tree.build");
     if (!t.check(spec != nullptr, "the Tree op is in the table")) return;
     auto key = [&](const std::string& tpl) {
         RawParams p;
@@ -286,21 +286,21 @@ void runTreeBench(const std::string& spillRoot, uint64_t mib) {
         std::string every = nested ? "$.*[*].name" : "$[*].name";
         std::vector<Case> cases = {
             {"Format JSON minified",
-             "parse.json.format",
+             "format.json.format",
              {{"style", RawParam::ofString("minified")}}},
-            {"Format JSON pretty", "parse.json.format", {{"style", RawParam::ofString("pretty")}}},
-            {"Set at path, one member", "parse.record.set", {{"path", RawParam::ofString(mid)}}},
-            {"Set at path, no match", "parse.record.set", {{"path", RawParam::ofString("$.none")}}},
+            {"Format JSON pretty", "format.json.format", {{"style", RawParam::ofString("pretty")}}},
+            {"Set at path, one member", "record.path.set", {{"path", RawParam::ofString(mid)}}},
+            {"Set at path, no match", "record.path.set", {{"path", RawParam::ofString("$.none")}}},
             {"Parse JSON (the items alone)",
              "parse.json.parse",
              {{"maxDepth", RawParam::ofInt(511)}}},
-            {"Set at path, every name", "parse.record.set", {{"path", RawParam::ofString(every)}}},
+            {"Set at path, every name", "record.path.set", {{"path", RawParam::ofString(every)}}},
             {"Delete at path, one member",
-             "parse.record.delete",
+             "record.path.delete",
              {{"path", RawParam::ofString(mid)}}},
-            {"Merge with a small B (replace)", "parse.record.merge", {}, true},
+            {"Merge with a small B (replace)", "record.tree.merge", {}, true},
             {"Merge, arrays concatenated",
-             "parse.record.merge",
+             "record.tree.merge",
              {{"arrays", RawParam::ofString("concat")}},
              true},
         };
@@ -335,7 +335,7 @@ void runTreeBench(const std::string& spillRoot, uint64_t mib) {
                     op.op = c.op;
                     op.params = c.params;
                     g.addNode(op);
-                    if (std::string(c.op) == "parse.record.merge") {
+                    if (std::string(c.op) == "record.tree.merge") {
                         Node b;
                         b.id = "b";
                         b.kind = Node::Kind::Input;
@@ -354,7 +354,7 @@ void runTreeBench(const std::string& spillRoot, uint64_t mib) {
                         // Parse JSON of the text itself: what building the items costs alone
                         bool ofText = std::string(c.op) == "parse.json.parse";
                         g.connect({{ofText ? "src" : "p", "out"}, {"op", "in"}});
-                        if (std::string(c.op) == "parse.record.set") {
+                        if (std::string(c.op) == "record.path.set") {
                             Node v;
                             v.id = "v";
                             v.kind = Node::Kind::Input;
@@ -372,7 +372,7 @@ void runTreeBench(const std::string& spillRoot, uint64_t mib) {
                         std::printf("  %s: the record failed\n", c.name);
                         return;
                     }
-                    if (std::string(c.op) == "parse.record.merge") {
+                    if (std::string(c.op) == "record.tree.merge") {
                         Request rb;
                         rb.node = "pb";
                         ev.request(rb)->wait(60000);
@@ -421,7 +421,7 @@ void templateBounds(Tally& t, const std::string& spillRoot) {
     StoreConfig cfg;
     cfg.spillRoot = spillRoot;
     Store st(cfg);
-    const OpSpec* spec = findOp("parse.record.build");
+    const OpSpec* spec = findOp("record.tree.build");
     if (!t.check(spec != nullptr, "the Tree op is in the table")) return;
     // The refusal's key, and with `reason` its reason value too
     auto refusal = [&](const std::string& tpl, bool reason = false) {
@@ -442,20 +442,20 @@ void templateBounds(Tally& t, const std::string& spillRoot) {
     // A literal past 1 MiB: refused before the text is read
     std::string big =
         head + R"({"kind":"text","value":")" + std::string((1u << 20) + 1, 'x') + "\"}]}}";
-    t.check(refusal(big) == "parse.record.build.errors.treeTemplateSize",
+    t.check(refusal(big) == "record.tree.build.errors.treeTemplateSize",
             "the template past 1 MiB is refused before it's read (" + refusal(big) + ")");
     // About 300,000 rows within 1 MiB: refused at the 257th row, while it's read
     std::string rows = head;
     while (rows.size() < (1u << 20) - 64) rows += "{},";
     rows += "{}]}}";
-    t.check(refusal(rows) == "parse.record.build.errors.treeRows",
+    t.check(refusal(rows) == "record.tree.build.errors.treeRows",
             "300,000 forged rows are refused as they're read (" + refusal(rows) + ")");
     // 70,000 values that aren't rows: past the values read
     std::string values = head;
     for (int i = 0; i < 70000; ++i) values += i ? ",1" : "1";
     values += "]}}";
     const std::string got = refusal(values, true);
-    t.check(got.rfind("parse.record.build.errors.treeTemplate: more than 65536 values", 0) == 0,
+    t.check(got.rfind("record.tree.build.errors.treeTemplate: more than 65536 values", 0) == 0,
             "70,000 forged values are refused as they're read (" + got + ")");
     // Within the bounds, the same shape is read: 256 rows
     std::string fine = head;

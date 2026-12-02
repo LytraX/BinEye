@@ -297,8 +297,8 @@ export function useEntries(): Entry[] {
       aliases: ['json', 'record', 'object', 'array', 'build record', 'compose'],
       description: t('tools.bitsmixer.nodes.treeBuilder.description'),
       node: { kind: 'tree' },
-      group: 'parse',
-      color: categoryColor('parse'),
+      group: 'record',
+      color: categoryColor('record'),
       inputs: [],
       outputs: [kindSignature('out', 'record')],
     });

@@ -16,7 +16,7 @@ const keysOf = (s: BmSheet) =>
     Object.entries(valueKeys(projectGraph(s))).filter(([id]) => !id.includes('~json~'))
   );
 
-const QUERY = 'parse.record.query';
+const QUERY = 'record.path.query';
 const query = (id: string, expression: string): BmUiNode => ({
   id,
   x: 0,

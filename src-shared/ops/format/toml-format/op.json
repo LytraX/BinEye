@@ -1,0 +1,48 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "format.toml.format",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "format",
+  "aliases": [
+    "format toml",
+    "toml",
+    "to toml",
+    "json to toml",
+    "yaml to toml",
+    "write toml",
+    "convert"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "absolute": 1073741824
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

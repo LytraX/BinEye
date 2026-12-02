@@ -34,17 +34,17 @@ describe('the pins', () => {
     expect(pinStatus(undefined, false, n).state).toBe('noData');
     expect(pinStatus(undefined, true, n).state).toBe('pending');
     expect(pinStatus(ok([1]), true, n).state).toBe('value');
-    expect(pinStatus(err('parse.path.text.errors.notFound'), true, n).state).toBe('notFound');
-    expect(pinStatus(err('parse.path.text.errors.severalMatches'), true, n).state).toBe('several');
-    expect(pinStatus(err('parse.path.text.errors.wrongKind'), true, n).state).toBe('wrongKind');
-    expect(pinStatus(err('parse.path.number.errors.integerTooWide'), true, n).state).toBe(
+    expect(pinStatus(err('record.path.text.errors.notFound'), true, n).state).toBe('notFound');
+    expect(pinStatus(err('record.path.text.errors.severalMatches'), true, n).state).toBe('several');
+    expect(pinStatus(err('record.path.text.errors.wrongKind'), true, n).state).toBe('wrongKind');
+    expect(pinStatus(err('record.path.number.errors.integerTooWide'), true, n).state).toBe(
       'wrongKind'
     );
     // A made object or array as raw bytes, an object or array as text: the ⚠ says why
-    expect(pinStatus(err('parse.path.bytes.errors.notInInput'), true, n).state).toBe('wrongKind');
-    expect(pinStatus(err('parse.path.text.errors.treeAsText'), true, n).state).toBe('wrongKind');
-    expect(pinStatus(err('parse.path.text.errors.notRecord'), true, n).state).toBe('noData');
-    expect(pinStatus(err('parse.path.text.errors.pathExpected'), true, n).state).toBe('syntax');
+    expect(pinStatus(err('record.path.bytes.errors.notInInput'), true, n).state).toBe('wrongKind');
+    expect(pinStatus(err('record.path.text.errors.treeAsText'), true, n).state).toBe('wrongKind');
+    expect(pinStatus(err('record.path.text.errors.notRecord'), true, n).state).toBe('noData');
+    expect(pinStatus(err('record.path.text.errors.pathExpected'), true, n).state).toBe('syntax');
     // The parse failed upstream: no data
     expect(pinStatus(err('parse.json.parse.errors.expectedValue', 'n3'), true, n).state).toBe(
       'noData'

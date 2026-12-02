@@ -9,7 +9,7 @@
  * - **Copy key:** the member's name, unescaped.
  * - **Copy path:** the footer's normalized path, or the pin's own.
  *
- * A pin's item is found by the engine: a hidden `parse.path.bytes` op with the pin's path
+ * A pin's item is found by the engine: a hidden `record.path.bytes` op with the pin's path
  * (`<tree>~copy`, projection/hidden-ids.ts) gives the item's own bytes, and is taken away after.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';

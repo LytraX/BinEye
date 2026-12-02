@@ -23,7 +23,7 @@
       },
       "zbig": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"
@@ -60,7 +60,7 @@
       },
       "r5big": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"
@@ -97,7 +97,7 @@
       },
       "r4big": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"

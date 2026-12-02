@@ -298,6 +298,14 @@
           "dark": "#facc15",
           "light": "#fff"
         },
+        "record": {
+          "dark": "#a3e635",
+          "light": "#fff"
+        },
+        "format": {
+          "dark": "#fb923c",
+          "light": "#fff"
+        },
         "bridge": {
           "dark": "#0bf5e8",
           "light": "#fff"

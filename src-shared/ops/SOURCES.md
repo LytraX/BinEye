@@ -6,6 +6,9 @@ folder of the downloads and writes each op's `vectors/<file>.json`, its expected
 standard's own. The downloads aren't committed; the cases are, and the oracle checks each again
 (ENGINE.md, "Hashes, checksums, HMAC and the KDFs").
 
+Structured-data vectors live under `parse/` for readers, `record/` for record operations, and
+`format/` for text writers. JSONTestSuite's parser inputs are under `parse/json-parse/vectors/`.
+
 ## Task 136: the hashes, the checksums, HMAC and the KDFs
 
 Downloaded on **2026-11-24**. The SHA-256 of each download, its first 16 hex digits:

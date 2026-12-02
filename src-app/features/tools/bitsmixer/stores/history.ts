@@ -453,12 +453,13 @@ setHistoryHint((action, subject) => {
   watch();
 });
 
-/** The engine's first classification completes the connection that requested it. */
+/** The engine's first classification completes the connection on a sheet. */
 export function finishTreeBytes(
   nodeId: string,
   token: string,
   bytes: NonNullable<TreeRow['bytes']>
 ): void {
+  if (useOpenChain.getState().levels.length) return;
   const hasPending = (node: BmUiNode) =>
     node.kind === 'tree' &&
     node.id === nodeId &&

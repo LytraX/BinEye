@@ -11,31 +11,31 @@
       "parse": { "type": "op", "op": "parse.yaml.parse", "opVersion": 1 },
       "json": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 2,
         "params": { "style": "minified" }
       },
       "image": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 1,
         "params": { "path": "$.services.web['<<'].image" }
       },
       "replicas": {
         "type": "op",
-        "op": "parse.path.number",
+        "op": "record.path.number",
         "opVersion": 2,
         "params": { "path": "$.services.db.replicas" }
       },
       "query": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 1,
         "params": { "expression": "$..image" }
       },
       "matches": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 2,
         "params": { "style": "minified" }
       },
@@ -48,13 +48,13 @@
       },
       "docsJson": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 2,
         "params": { "style": "minified" }
       },
       "inf": { "type": "input", "value": { "text": "a: .inf\n" } },
       "parseInf": { "type": "op", "op": "parse.yaml.parse", "opVersion": 1 },
-      "infJson": { "type": "op", "op": "parse.json.format", "opVersion": 2 },
+      "infJson": { "type": "op", "op": "format.json.format", "opVersion": 2 },
       "laughs": {
         "type": "input",
         "value": {
@@ -64,13 +64,13 @@
       "parseLaughs": { "type": "op", "op": "parse.yaml.parse", "opVersion": 1 },
       "laughsQuery": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 1,
         "params": { "expression": "$..[?@ == 'x']" }
       },
       "laughsJson": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 2,
         "params": { "style": "minified" }
       }
@@ -135,7 +135,7 @@
       "request": { "node": "infJson" },
       "expect": {
         "outcome": "error",
-        "error": "parse.json.format.errors.nonFinite",
+        "error": "format.json.format.errors.nonFinite",
         "errorNode": "infJson"
       }
     },

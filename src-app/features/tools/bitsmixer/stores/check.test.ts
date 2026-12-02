@@ -375,7 +375,7 @@ describe("each row's hidden ops (design 4)", () => {
         },
       ])
     );
-    expect(opOf(g, id('q'))).toBe('parse.record.query');
+    expect(opOf(g, id('q'))).toBe('record.path.query');
     expect((g.nodes[id('q')] as { params: object }).params).toEqual({
       expression: '$.items[*].price',
       itemType: 'number',
@@ -396,7 +396,7 @@ describe("each row's hidden ops (design 4)", () => {
       },
     ]);
     const g = projectGraph(s);
-    expect(opOf(g, id('rq'))).toBe('parse.record.query');
+    expect(opOf(g, id('rq'))).toBe('record.path.query');
     expect(opOf(g, id('R'))).toBe('list.shape.first');
     expect(wired(g, `${id('rq')}.values`, `${id('R')}.in`)).toBe(true);
     expect(wired(g, `${id('R')}.out`, `${id('T')}.b`)).toBe(true);
@@ -422,7 +422,7 @@ describe("each row's hidden ops (design 4)", () => {
         },
       ])
     );
-    expect(opOf(k, id('k'))).toBe('parse.record.kinds');
+    expect(opOf(k, id('k'))).toBe('record.path.kinds');
     expect(wired(k, `${id('q')}.out`, `${id('k')}.in`)).toBe(true);
     expect(opOf(k, id('T'))).toBe('text.compare.compare');
     expect(opOf(k, id('F'))).toBe('list.reduce.bools');

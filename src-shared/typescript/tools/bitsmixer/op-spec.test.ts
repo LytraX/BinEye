@@ -24,8 +24,12 @@ import {
 import { formatIds, ops, OPS, readJson, REPO, shared } from './op-spec-support';
 
 describe('BitsMixer ops', () => {
+  it('uses the category as the ID prefix in the op table', () => {
+    expect(pageSpecs.filter(spec => spec.id.split('.')[0] !== spec.category)).toEqual([]);
+  });
+
   it('shows a parameter for one value or for several (visibleWhen)', () => {
-    const spec = ops.find(o => o.spec.id === 'parse.xml.to-json')?.spec;
+    const spec = ops.find(o => o.spec.id === 'record.xml.to-json')?.spec;
     const p = spec?.params.find(q => q.id === 'alwaysArrays');
     expect(spec && p).toBeTruthy();
     if (!spec || !p) return;
@@ -229,7 +233,7 @@ describe('BitsMixer ops', () => {
   it("knows every op's bypass", () => {
     const DECLARED: Record<string, string> = {
       'bytes.join.concat': 'a → out',
-      'parse.record.query': 'in → out',
+      'record.path.query': 'in → out',
       'text.encoding.fix-mojibake': 'in → out',
       // Its Password input made it two ports; its bypass stays the archive's
       'compress.archive.extract': 'in → out',
@@ -237,18 +241,18 @@ describe('BitsMixer ops', () => {
       'cipher.des.decrypt': 'in → out',
       'cipher.des.encrypt': 'in → out',
       // The tree ops: a tree in, a tree out (Set's value and Set's and Delete's Count beside it)
-      'parse.record.set': 'in → out',
-      'parse.record.delete': 'in → out',
-      'parse.record.merge': 'a → out',
+      'record.path.set': 'in → out',
+      'record.path.delete': 'in → out',
+      'record.tree.merge': 'a → out',
     };
     const NONE: Record<string, string> = {
       // The Tree node's rows: slots of any type in, a tree out
-      'parse.record.build': 'bytes in, record out',
+      'record.tree.build': 'bytes in, record out',
       'generate.fill.counter': 'no input',
       'generate.fill.pattern': 'no input',
       'generate.fill.zeros': 'no input',
       'generate.random.bytes': 'no input',
-      'parse.path.check': 'no input',
+      'record.path.check': 'no input',
       // Entropy's number and list, Byte frequency's list, Strings' three outputs
       'analyse.bytes.entropy': 'several ports, no passThrough',
       'analyse.bytes.frequency': 'bytes in, list out',
@@ -265,15 +269,15 @@ describe('BitsMixer ops', () => {
       'parse.html.parse': 'several ports, no passThrough',
       // A record, a text and a list
       'parse.media.parse': 'several ports, no passThrough',
-      'parse.json.format': 'record in, text out',
+      'format.json.format': 'record in, text out',
       // The conversions, as Format JSON
-      'parse.yaml.format': 'record in, text out',
-      'parse.toml.format': 'record in, text out',
-      'parse.xml.to-json': 'record in, text out',
-      'parse.path.bool': 'record in, bool out',
-      'parse.path.bytes': 'record in, bytes out',
-      'parse.path.number': 'record in, number out',
-      'parse.path.text': 'record in, text out',
+      'format.yaml.format': 'record in, text out',
+      'format.toml.format': 'record in, text out',
+      'record.xml.to-json': 'record in, text out',
+      'record.path.bool': 'record in, bool out',
+      'record.path.bytes': 'record in, bytes out',
+      'record.path.number': 'record in, number out',
+      'record.path.text': 'record in, text out',
       'text.encoding.decode': 'bytes in, text out',
       'text.encoding.encode': 'text in, bytes out',
       'text.encoding.detect': 'several ports, no passThrough',
@@ -307,7 +311,7 @@ describe('BitsMixer ops', () => {
       'bytes.test.equal': 'several ports, no passThrough',
       'math.compare.within': 'several ports, no passThrough',
       'math.logic.checks': 'several ports, no passThrough',
-      'parse.record.kinds': 'record in, list out',
+      'record.path.kinds': 'record in, list out',
       'text.compare.compare': 'several ports, no passThrough',
       'text.measure.length': 'text in, number out',
       'text.test.utf8': 'bytes in, bool out',
@@ -320,7 +324,7 @@ describe('BitsMixer ops', () => {
       'list.shape.item-at': 'list in, bytes out',
       'list.shape.first': 'list in, bytes out',
       'list.shape.last': 'list in, bytes out',
-      'parse.path.list': 'record in, list out',
+      'record.path.list': 'record in, list out',
       // The checksums, a number out of bytes
       'hash.adler32.checksum': 'bytes in, number out',
       'hash.crc.checksum': 'bytes in, number out',
@@ -377,7 +381,7 @@ describe('BitsMixer ops', () => {
       'encode.hex.decode',
       'encode.qp.decode',
       'encode.url.decode',
-      'parse.path.record',
+      'record.path.record',
       // A float where integers are taken, the highest bit of 0
       'math.bits.one',
       'math.bits.shift',
@@ -391,9 +395,9 @@ describe('BitsMixer ops', () => {
       'cipher.des.decrypt',
       'cipher.des.encrypt',
       // The tree ops: a path that isn't JSONPath, an XML tree, a type clash Merge refuses
-      'parse.record.delete',
-      'parse.record.merge',
-      'parse.record.set',
+      'record.path.delete',
+      'record.tree.merge',
+      'record.path.set',
     ];
     const found = ops
       .filter(({ spec }) => isBypassPair(repeatPair(spec)) && spec.failsOnInput)

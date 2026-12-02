@@ -19,7 +19,7 @@
       },
       "json0": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -42,7 +42,7 @@
       },
       "json1": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -65,7 +65,7 @@
       },
       "json2": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -88,7 +88,7 @@
       },
       "json3": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"
@@ -111,7 +111,7 @@
       },
       "json4": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 6,
         "params": {
           "style": "minified"

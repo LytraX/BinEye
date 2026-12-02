@@ -38,7 +38,7 @@ jest.mock('@/bitsmixer/features/tree/use-path-check', () => ({
         state: 'invalid',
         text: d.text,
         position: 1,
-        key: 'parse.path.check.errors.xpathJsonPathRoot',
+        key: 'record.path.check.errors.xpathJsonPathRoot',
         values: { position: '1' },
       };
     }
@@ -46,7 +46,7 @@ jest.mock('@/bitsmixer/features/tree/use-path-check', () => ({
   },
 }));
 jest.mock('./use-query-count', () => ({
-  QUERY_OP: 'parse.record.query',
+  QUERY_OP: 'record.path.query',
   useQueryCount: () => mockCount,
 }));
 jest.mock('./use-query-matches', () => ({ useQueryMatches: () => undefined }));
@@ -62,7 +62,7 @@ function sheet(kind: keyof typeof OPS): string {
   const s = useSheetStore.getState();
   for (const n of [...s.nodes]) s.removeNode(n.id);
   const p = s.addNode({ kind: 'op', op: OPS[kind] }, { x: 0, y: 0 });
-  const q = s.addNode({ kind: 'op', op: 'parse.record.query' }, { x: 400, y: 0 });
+  const q = s.addNode({ kind: 'op', op: 'record.path.query' }, { x: 400, y: 0 });
   useSheetStore.getState().connect({ node: p, port: 'out' }, { node: q, port: 'in' });
   return q;
 }
@@ -198,7 +198,7 @@ describe('a stored $ on an HTML or XML record (129 fix 1)', () => {
       mockTrailer = { format: FORMATS[kind] };
       mockCount = {
         state: 'error',
-        error: { key: 'parse.record.query.errors.xpathJsonPathRoot', values: { position: '1' } },
+        error: { key: 'record.path.query.errors.xpathJsonPathRoot', values: { position: '1' } },
       };
       const q = sheet(kind);
       useSheetStore.getState().setParam(q, 'expression', '$');

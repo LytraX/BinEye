@@ -12,7 +12,7 @@ A record's matches as a list of one item type (ENGINE.md, "Lists from records"; 
 - bytes: the match's own bytes in the source, its quotes and escapes kept.
 
 What it writes, and where each expected value comes from:
-- parse/path-list/vectors/made.json and parse/record-query/vectors/values.json: JSON records from
+- record/path-list/vectors/made.json and record/path-query/vectors/values.json: JSON records from
   json-oracle.py's record(), the values from json-oracle.py's scan() (Python's json scanner, with
   each value's span) and Python's json for the decoded strings;
 - graphs/values.json: YAML, TOML, XML and HTML parsed in the graph, each type of Values on their
@@ -153,7 +153,7 @@ def pin_cases(record):
         case = {"name": name, "params": params, "in": {"in": {"hex": record.hex()}}}
         if err:
             k, (why, values) = err
-            e = {"key": f"parse.path.list.errors.{why}"}
+            e = {"key": f"record.path.list.errors.{why}"}
             if values is not None:
                 e["values"] = {**values, "item": str(k), "items": str(len(arrays[path].children))}
             case["error"] = e if "values" in e else e["key"]
@@ -162,7 +162,7 @@ def pin_cases(record):
             case["out"] = {"out": {"list": {"type": kind, "items": [val(i) for i in items]}}}
         cases.append(case)
     cases.append({"name": "a path to a string isn't a list", "params": {"path": "$.books[0].title"},
-                  "in": {"in": {"hex": record.hex()}}, "error": "parse.path.list.errors.wrongKind"})
+                  "in": {"in": {"hex": record.hex()}}, "error": "record.path.list.errors.wrongKind"})
     return cases
 
 
@@ -285,7 +285,7 @@ def graph():
 
     def query(id_, src, expr, kind, expect_list=None, skip=False, outcome="value", **reader):
         params = {"expression": expr, **params_of(kind, skip, reader)}
-        nodes[id_] = node("parse.record.query", 6, **params)
+        nodes[id_] = node("record.path.query", 6, **params)
         wires.append({"from": src, "to": f"{id_}.in"})
         e = {"outcome": outcome}
         if expect_list is not None:
@@ -317,7 +317,7 @@ def graph():
           lst("bytes", [('"' + b.get("id") + '"').encode() for b in root.iter("book")]))
     query("x4", "px.out", "//book/price", "number", None, outcome="error", mark="comma",
           group="dot")
-    steps[-1]["expect"]["error"] = "parse.record.query.errors.notNumber"
+    steps[-1]["expect"]["error"] = "record.path.query.errors.notNumber"
     steps[-1]["expect"]["errorValues"] = {"text": "out of print", "found": "o", "position": "1",
                                           "item": "3", "items": "4"}
     steps.append({"name": "x4: its matches stay when Values fails", "request": {"node": "x4"},
@@ -341,9 +341,9 @@ def graph():
 def files():
     record = jo.record(DOC.encode("utf-8"))[0]
     return {
-        "src-shared/ops/parse/path-list/vectors/made.json":
+        "src-shared/ops/record/path-list/vectors/made.json":
             {"source": SOURCE, "made": True, "cases": pin_cases(record)},
-        "src-shared/ops/parse/record-query/vectors/values.json":
+        "src-shared/ops/record/path-query/vectors/values.json":
             {"source": SOURCE, "made": True, "cases": query_cases(record)},
         "src-shared/ops/graphs/values.json": graph(),
     }

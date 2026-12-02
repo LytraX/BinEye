@@ -37,6 +37,7 @@ import { ExactNumberField } from '@ui/controls/number-field/exact-number-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { InlineField } from '@ui/controls/inline-field/inline-field';
 import { historyTyping } from '@/bitsmixer/stores/history';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import type { TreeEdit } from '@/bitsmixer/stores/tree-edits';
 import { ChoiceChip } from '../check/choice-chip';
 import { useTreeByteHint } from './use-tree-byte-hint';
@@ -104,6 +105,8 @@ export function TreeRowView({
   const canEditValue = row.wiredValue || row.kind === 'text' || row.kind === 'number';
   const valueType = types.get(row.id + ':value');
   const keyType = types.get(row.id + ':name');
+  const inChain = useOpenChain(s => s.levels.length > 0);
+  const settlingBytes = row.bytesPending && !inChain;
   const plainHint = !row.bytesPending && row.bytes !== 'text';
   const bytes =
     keyType === 'bytes' || valueType === 'bytes' || (!!valueType && itemOf(valueType) === 'bytes');
@@ -408,7 +411,7 @@ export function TreeRowView({
             )}
             <div className={styles.rules}>
               {valueType === 'record' && <HoverHint hint={() => t(K + '.markup')} />}
-              {row.bytesPending ? (
+              {settlingBytes ? (
                 <span className={styles.byteHint} data-bm-tree-bytes-pending>
                   {t(
                     K +
@@ -420,11 +423,11 @@ export function TreeRowView({
                   )}
                 </span>
               ) : (
-                bytes && (
+                (bytes || row.bytesPending) && (
                   <ChoiceChip
-                    label={t(`${K}.bytes.${row.bytes ?? 'base64'}`)}
+                    label={t(`${K}.bytes.${row.bytesPending ? 'detect' : (row.bytes ?? 'base64')}`)}
                     choices={TREE_BYTES.map(value => ({ value, label: t(`${K}.bytes.${value}`) }))}
-                    current={row.bytes ?? 'base64'}
+                    current={row.bytesPending ? null : (row.bytes ?? 'base64')}
                     data="tree-bytes"
                     tone="quiet"
                     disabled={readOnly}

@@ -1,0 +1,86 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "record.path.set",
+  "version": 2,
+  "paramsVersion": 1,
+  "category": "record",
+  "aliases": [
+    "set",
+    "set at path",
+    "set value",
+    "replace value",
+    "update",
+    "assign",
+    "put",
+    "jsonpath set",
+    "edit json",
+    "modify",
+    "add member",
+    "insert"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    },
+    {
+      "id": "value",
+      "type": "bytes",
+      "accepts": ["text", "number", "bool", "record", "list"]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    },
+    {
+      "id": "count",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "path",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "port": {
+        "type": "text"
+      }
+    },
+    {
+      "id": "create",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    },
+    {
+      "id": "bytes",
+      "type": "enum",
+      "values": ["base64", "hex", "text"],
+      "default": "base64",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "passThrough": {
+    "from": "in",
+    "to": "out"
+  },
+  "notes": []
+}

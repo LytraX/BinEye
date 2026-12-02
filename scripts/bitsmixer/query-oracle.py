@@ -3,7 +3,7 @@
 
     python -I scripts/bitsmixer/query-oracle.py [--write] [--report <report.jsonl> ...]
 
-**Query** (parse.record.query): the input record is json-oracle.py's (Python's json module). The
+**Query** (record.path.query): the input record is json-oracle.py's (Python's json module). The
 values a query finds are found here by a small JSONPath walker of its own, over json's tree: names
 (`.a`, `['a']`, the last member of a name), `[n]` (from the end when negative), `[*]` and `.*`,
 slices `[a:b:c]`, the descendant segment `..`, and filters `[?@.k]`, `[?@.k OP literal]` and
@@ -13,7 +13,7 @@ each match's item (json-oracle's, its name taken off), then the root (an array o
 no bytes of its own), then the trailer with the new counts (ENGINE.md, "Query"). The count is a
 number value, as pin-oracle.py makes one.
 
-**Format JSON** (parse.json.format): this script writes its cases (records of made JSON texts, and
+**Format JSON** (format.json.format): this script writes its cases (records of made JSON texts, and
 of a Query's result); their expected text is json-oracle.py's layout of json's own tokens by their
 spans (`format_record`), which json-oracle.py checks again.
 
@@ -44,7 +44,7 @@ def load(name, file):
 jo = load("json_oracle", "json-oracle.py")
 po = load("pin_oracle", "pin-oracle.py")
 
-OPS = os.path.join(REPO, "src-shared", "ops", "parse")
+OPS = os.path.join(REPO, "src-shared", "ops")
 CTS = os.path.join(REPO, "src-shared", "jsonpath", "cts", "cts.json")
 SYNTHETIC = 64
 
@@ -308,8 +308,8 @@ def write_format():
     q = query_expected(DOC, "$.nothing")[0]
     add("a Query's empty result: []", q, {"style": "pretty", "indent": "two"})
     cases.append({"name": "not a record", "params": {}, "in": {"in": {"text": "{\"a\": 1}"}},
-                  "error": {"key": "parse.json.format.errors.notRecord", "values": {}}})
-    write(os.path.join(OPS, "json-format", "vectors", "made.json"),
+                  "error": {"key": "format.json.format.errors.notRecord", "values": {}}})
+    write(os.path.join(OPS, "format", "json-format", "vectors", "made.json"),
           "Made (task 121): JSON texts and Query results as records from Python's json module "
           "(json-oracle.py; the Query results' from query-oracle.py's walker); every expected text from "
           "json-oracle.py's layout of json's own tokens by their spans (format_record), run apart", cases)
@@ -325,7 +325,7 @@ def write_query():
     # The limit, raisable
     cases.append({"name": "past Most matches", "params": {"expression": "$..*", "maxMatches": 5},
                   "in": {"in": {"hex": rec.hex()}},
-                  "error": {"key": "parse.record.query.errors.limitMatches", "values": {"limit": "5"}}})
+                  "error": {"key": "record.path.query.errors.limitMatches", "values": {"limit": "5"}}})
     out, count = query_expected(DOC, "$.items[*].name", 4)
     cases.append({"name": "exactly Most matches", "params": {"expression": "$.items[*].name", "maxMatches": 4},
                   "in": {"in": {"hex": rec.hex()}},
@@ -344,7 +344,7 @@ def write_query():
     # Errors
     cases.append({"name": "a syntax error, with its position", "params": {"expression": "$.users[?@.id=="},
                   "in": {"in": {"hex": rec.hex()}},
-                  "error": {"key": "parse.record.query.errors.pathExpected",
+                  "error": {"key": "record.path.query.errors.pathExpected",
                             "values": {"position": "16", "expected": "a value, a query or a function", "found": "the end"}}})
     for expr in ("$.items[?match(@.name, 'p.*')]", "$.items[?search(@.name, 'u')]",
                  "$.users[?match(@.name, '[A-C].')]", "$.items[?match(@.name, 'up')]"):
@@ -353,8 +353,8 @@ def write_query():
                       "in": {"in": {"hex": rec.hex()}},
                       "out": {"out": {"hex": out.hex()}, "count": {"hex": count.hex()}}})
     cases.append({"name": "not a record", "params": {"expression": "$"}, "in": {"in": {"text": "{\"a\": 1}"}},
-                  "error": {"key": "parse.record.query.errors.notRecord", "values": {}}})
-    write(os.path.join(OPS, "record-query", "vectors", "made.json"),
+                  "error": {"key": "record.path.query.errors.notRecord", "values": {}}})
+    write(os.path.join(OPS, "record", "path-query", "vectors", "made.json"),
           "Made (task 121): queries on one JSON text; the input is its record from Python's json module "
           "(json-oracle.py), every output from scripts/bitsmixer/query-oracle.py's own walker over json's tree, "
           "the count as pin-oracle.py makes a number value", cases)
@@ -413,7 +413,7 @@ def write(path, source, cases):
 # ---- the checks ----------------------------------------------------------------------------------
 
 def check_query():
-    path = os.path.join(OPS, "record-query", "vectors", "made.json")
+    path = os.path.join(OPS, "record", "path-query", "vectors", "made.json")
     if not os.path.exists(path):
         return 0, 0
     with open(path, encoding="utf-8") as f:

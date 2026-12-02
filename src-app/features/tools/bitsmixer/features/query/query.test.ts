@@ -16,13 +16,13 @@ function sheet(): BmSheet {
     nodes: [
       { id: 'in', x: 0, y: 0, kind: 'input', source: 's1' },
       { id: 'p', x: 0, y: 0, kind: 'op', op: 'parse.json.parse', params: {} },
-      { id: 'q', x: 0, y: 0, kind: 'op', op: 'parse.record.query', params: { expression: '$.a' } },
+      { id: 'q', x: 0, y: 0, kind: 'op', op: 'record.path.query', params: { expression: '$.a' } },
       {
         id: 'q2',
         x: 0,
         y: 0,
         kind: 'op',
-        op: 'parse.record.query',
+        op: 'record.path.query',
         params: { expression: '$[*]' },
       },
       { id: 't', x: 0, y: 0, kind: 'monitor.tree', width: 1, height: 1, pins: [] },
@@ -66,7 +66,7 @@ describe('the Query node', () => {
       nodes: [
         { id: 'in', x: 0, y: 0, kind: 'input', source: 's1' },
         { id: 'p', x: 0, y: 0, kind: 'op', op, params: {} },
-        { id: 'q', x: 0, y: 0, kind: 'op', op: 'parse.record.query', params: { expression: '' } },
+        { id: 'q', x: 0, y: 0, kind: 'op', op: 'record.path.query', params: { expression: '' } },
       ],
       edges: [
         { from: { node: 'in', port: 'out' }, to: { node: 'p', port: 'in' } },
@@ -103,7 +103,7 @@ describe('the Query node', () => {
         { id: 'in', x: 0, y: 0, kind: 'input', source: 's1' },
         { id: 'd', x: 0, y: 0, kind: 'op', op: 'encode.base64.decode', params: {} },
         { id: 'p', x: 0, y: 0, kind: 'op', op: 'parse.xml.parse', params: {} },
-        { id: 'r', x: 0, y: 0, kind: 'op', op: 'parse.path.record', params: {} },
+        { id: 'r', x: 0, y: 0, kind: 'op', op: 'record.path.record', params: {} },
       ],
       edges: [
         { from: { node: 'in', port: 'out' }, to: { node: 'd', port: 'in' } },
@@ -121,7 +121,7 @@ describe('the Query node', () => {
     });
     expect(g.nodes['q~check']).toMatchObject({
       type: 'op',
-      op: 'parse.path.check',
+      op: 'record.path.check',
       params: { path: '$.users[?@.id==' },
     });
     // The parameter is still the last valid one
@@ -153,7 +153,7 @@ describe('the Query node', () => {
       }
     );
     expect(g.nodes['t~query~1']).toMatchObject({
-      op: 'parse.record.query',
+      op: 'record.path.query',
       params: { expression: '$..b' },
     });
     expect(g.wires).toContainEqual({ from: 'q2.out', to: 't~query~0.in' });
@@ -166,7 +166,7 @@ describe("Query's default expression follows the format", () => {
     expect(queryShown('', FORMAT.yaml)).toBe('$');
     expect(queryShown('', FORMAT.toml)).toBe('$');
     expect(queryShown('', FORMAT.xml)).toBe('/');
-    expect(specOf('parse.record.query')?.params.find(p => p.id === 'expression')?.default).toBe('');
+    expect(specOf('record.path.query')?.params.find(p => p.id === 'expression')?.default).toBe('');
   });
 
   it('an untouched default follows a rewire; an edited expression stays', () => {
@@ -183,7 +183,7 @@ describe("Query's default expression follows the format", () => {
     // The op's own words (texts.en.json; the app registers them at its start)
     const texts = JSON.parse(
       readFileSync(
-        join(__dirname, '../../../../../../src-shared/ops/parse/record-query/texts.en.json'),
+        join(__dirname, '../../../../../../src-shared/ops/record/path-query/texts.en.json'),
         'utf8'
       )
     ) as { errors: Record<string, string> };
@@ -207,7 +207,7 @@ describe("Query's way back to the default", () => {
 
   it("the reset makes the parameter '' (the record's root, by its format)", () => {
     const st = useSheetStore.getState();
-    const id = st.addNode({ kind: 'op', op: 'parse.record.query' }, { x: 0, y: 0 });
+    const id = st.addNode({ kind: 'op', op: 'record.path.query' }, { x: 0, y: 0 });
     st.setParam(id, 'expression', '$.a.b');
     resetQuery(id);
     const n = useSheetStore.getState().nodes.find(x => x.id === id);

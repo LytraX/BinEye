@@ -556,7 +556,7 @@ void edges(Tally& t, const std::string& spillRoot, std::ofstream* report) {
             g, "in",
             listInput(store, ValueType::Number,
                       {number::writeFloat(1.5), Bytes{2, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0}}));
-        addOpNode(g, "fmt", "parse.json.format");
+        addOpNode(g, "fmt", "format.json.format");
         g.connect({{"in", "out"}, {"fmt", "in"}});
         ev.load(g);
         Got got = ask(ev, "fmt");

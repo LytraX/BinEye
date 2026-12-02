@@ -117,8 +117,8 @@ bineye_cpp_settings(bm_engine_ops)
 # Split's scan is memchr's
 if(EMSCRIPTEN)
   file(GLOB BM_LIST_OP_SOURCES "${BM_OPS_DIR}/list/*/*.cpp" "${BM_OPS_DIR}/bridge/*/*.cpp"
-    "${BM_OPS_DIR}/parse/path-list/*.cpp" "${BM_OPS_DIR}/parse/record-query/*.cpp"
-    "${BM_OPS_DIR}/parse/json-format/*.cpp")
+    "${BM_OPS_DIR}/record/path-list/*.cpp" "${BM_OPS_DIR}/record/path-query/*.cpp"
+    "${BM_OPS_DIR}/format/json-format/*.cpp")
   set_source_files_properties(${BM_LIST_OP_SOURCES} TARGET_DIRECTORY bm_engine_ops
     PROPERTIES COMPILE_OPTIONS "-Oz")
 endif()

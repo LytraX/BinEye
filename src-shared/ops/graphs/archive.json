@@ -18,7 +18,7 @@
       },
       "names": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 6,
         "params": {
           "expression": "$[*].name"

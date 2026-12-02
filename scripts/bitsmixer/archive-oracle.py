@@ -1638,7 +1638,7 @@ def graph():
     nodes = {
         "zip": {"type": "input", "value": hexv(data)},
         "list": {"type": "op", "op": LIST, "opVersion": 1, "params": {"format": "zip"}},
-        "names": {"type": "op", "op": "parse.record.query", "opVersion": 6,
+        "names": {"type": "op", "op": "record.path.query", "opVersion": 6,
                   "params": {"expression": "$[*].name"}},
         "stored": ext("stored.txt"),
         "deflated": ext("deflated.txt"),

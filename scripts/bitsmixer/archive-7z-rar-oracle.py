@@ -1613,7 +1613,7 @@ def graph():
         nodes[key] = {"type": "input", "value": {"lazy": {"pattern": "counter", "size": BIG,
                                                           "before": before.hex(), "after": after.hex()}}}
         nodes[key + "list"] = {"type": "op", "op": LIST, "opVersion": 3, "params": {"format": fmt}}
-        nodes[key + "big"] = {"type": "op", "op": "parse.record.query", "opVersion": 6,
+        nodes[key + "big"] = {"type": "op", "op": "record.path.query", "opVersion": 6,
                               "params": {"expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"}}
         nodes[key + "ex"] = {"type": "op", "op": EXTRACT, "opVersion": 3,
                              "params": {"format": fmt, "entry": "big.bin", "maxOutput": BIG}}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Tree monitor's pin ops' expected outputs (parse.path.*), outside the engine.
+"""The Tree monitor's pin ops' expected outputs (record.path.*), outside the engine.
 
     python -I scripts/bitsmixer/pin-oracle.py [--write]
 
@@ -31,7 +31,7 @@ spec = importlib.util.spec_from_file_location("json_oracle", os.path.join(REPO, 
 jo = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(jo)
 
-OPS = os.path.join(REPO, "src-shared", "ops", "parse")
+OPS = os.path.join(REPO, "src-shared", "ops", "record")
 DOC = ('{"users": [{"id": 41, "name": "Ada", "tags": ["admin", "ops"], "ok": true},'
        ' {"id": 42, "name": "Brian", "tags": [], "ok": false, "name": "Bri"},'
        ' {"id": 43, "name": "Chlo\\u00e9 \\ud83d\\ude00", "tags": ["x"], "ok": null}],'
@@ -210,17 +210,17 @@ def write_cases():
             case = {"name": name, "params": {"path": path, **({"first": True} if first else {})},
                     "in": {"in": {"hex": rec.hex()}}}
             if isinstance(want, tuple):
-                case["error"] = {"key": f"parse.path.{kind}.errors.{want[0]}", "values": want[1]}
+                case["error"] = {"key": f"record.path.{kind}.errors.{want[0]}", "values": want[1]}
             else:
                 case["out"] = {"out": {"hex": want.hex()}}
             out.append(case)
         # The path's own errors reach every pin
         out.append({"name": "a path's syntax error", "params": {"path": "$.users[?@.id=="},
                     "in": {"in": {"hex": rec.hex()}},
-                    "error": {"key": f"parse.path.{kind}.errors.pathExpected",
+                    "error": {"key": f"record.path.{kind}.errors.pathExpected",
                               "values": {"position": "16", "expected": "a value, a query or a function", "found": "the end"}}})
         out.append({"name": "not a record", "params": {"path": "$"}, "in": {"in": {"text": "{\"a\": 1}"}},
-                    "error": {"key": f"parse.path.{kind}.errors.notRecord", "values": {}}})
+                    "error": {"key": f"record.path.{kind}.errors.notRecord", "values": {}}})
         d = os.path.join(OPS, f"path-{kind}", "vectors")
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "made.json"), "w", encoding="utf-8", newline="\n") as f:
@@ -228,7 +228,7 @@ def write_cases():
             f.write("\n")
     checks = [{"name": "valid: " + p, "params": {"path": p}, "in": {}, "out": {"out": {"hex": ""}}} for p in GOOD]
     for name, p, err, values in SYNTAX:
-        checks.append({"name": name, "params": {"path": p}, "in": {}, "error": {"key": f"parse.path.check.errors.{err}", "values": values}})
+        checks.append({"name": name, "params": {"path": p}, "in": {}, "error": {"key": f"record.path.check.errors.{err}", "values": values}})
     d = os.path.join(OPS, "path-check", "vectors")
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "made.json"), "w", encoding="utf-8", newline="\n") as f:

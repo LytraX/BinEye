@@ -308,7 +308,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     <BmNodeFrame
       {...props}
       title={t(`${K}.title`)}
-      accent={categoryColor('parse')}
+      accent={categoryColor('record')}
       icon={<LuListTree aria-hidden size={13} />}
       width={corner.width}
       anchorRefs={anchors}

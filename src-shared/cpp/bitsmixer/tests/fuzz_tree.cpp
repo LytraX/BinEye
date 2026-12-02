@@ -183,24 +183,24 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         }
         give(6, listOf(ValueType::Text, items), VType::listOf(ValueType::Text));
         give(7, listOf(ValueType::Number, nums), VType::listOf(ValueType::Number));
-        run("parse.record.build", p, in, types);
+        run("record.tree.build", p, in, types);
         return 0;
     }
     if (!doc.size()) return 0;
     RawParams set;
     set["path"] = RawParam::ofString(first);
     set["create"] = RawParam::ofBool((mode & 2) != 0);
-    run("parse.record.set", set, {{"in", doc}, {"value", doc}},
+    run("record.path.set", set, {{"in", doc}, {"value", doc}},
         {{"in", ValueType::Record}, {"value", ValueType::Record}});
-    run("parse.record.set", set, {{"in", doc}, {"value", ropeOf(std::string_view("v\"\n"))}},
+    run("record.path.set", set, {{"in", doc}, {"value", ropeOf(std::string_view("v\"\n"))}},
         {{"in", ValueType::Record}, {"value", ValueType::Text}});
     RawParams del;
     del["path"] = RawParam::ofString(first);
-    run("parse.record.delete", del, {{"in", doc}}, {{"in", ValueType::Record}});
+    run("record.path.delete", del, {{"in", doc}}, {{"in", ValueType::Record}});
     RawParams merge;
     merge["arrays"] = RawParam::ofString((mode & 4) ? "concat" : "replace");
     merge["clash"] = RawParam::ofString((mode & 8) ? "refuse" : "bWins");
-    run("parse.record.merge", merge, {{"a", doc}, {"b", doc}},
+    run("record.tree.merge", merge, {{"a", doc}, {"b", doc}},
         {{"a", ValueType::Record}, {"b", ValueType::Record}});
     return 0;
 }

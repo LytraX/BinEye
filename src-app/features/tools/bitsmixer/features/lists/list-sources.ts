@@ -42,7 +42,7 @@ export function listSources(sheet: Pick<BmSheet, 'nodes' | 'edges'>, listNode: s
       out.push(from);
       break;
     }
-    if (n.op === 'parse.record.query') {
+    if (n.op === 'record.path.query') {
       out.push(...recordSources(sheet as BmSheet, from));
       break;
     }

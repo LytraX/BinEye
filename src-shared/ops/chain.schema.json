@@ -22,6 +22,8 @@
         "analyse",
         "extract",
         "parse",
+        "record",
+        "format",
         "bridge",
         "generate",
         "list",

@@ -200,7 +200,7 @@ export const FUZZ_REPEAT = ['src-shared/cpp/bitsmixer/tests/fuzz_repeat.cpp'];
 
 /**
  * The record's library (record/): the jsonpath target and the ops built on it (Parse JSON and the
- * pins, `parse.*`) when it changes
+ * pins) when it changes
  */
 export const FUZZ_RECORD = [
   'src-shared/cpp/bineye/record/',
@@ -403,7 +403,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
   for (const op of ops) {
     const dir = `${opFolder(op, repo)}/`;
     const mine = files.filter(f => f.startsWith(dir));
-    if (rec.length && op.spec.id.startsWith('parse.')) mine.push(...rec);
+    if (rec.length && ['parse', 'record', 'format'].includes(op.spec.category)) mine.push(...rec);
     if (mine.length) {
       picked.push(op.spec.id);
       reasons.push(...mine);

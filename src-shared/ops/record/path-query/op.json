@@ -1,0 +1,130 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "record.path.query",
+  "version": 7,
+  "paramsVersion": 1,
+  "category": "record",
+  "aliases": [
+    "query",
+    "jsonpath",
+    "json path",
+    "select",
+    "filter",
+    "find",
+    "search",
+    "matches",
+    "extract",
+    "xpath",
+    "values",
+    "pluck",
+    "extract"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    },
+    {
+      "id": "count",
+      "type": "number"
+    },
+    {
+      "id": "values",
+      "type": "list",
+      "itemParam": "itemType"
+    }
+  ],
+  "params": [
+    {
+      "id": "expression",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "port": {
+        "type": "text"
+      }
+    },
+    {
+      "id": "maxMatches",
+      "type": "int",
+      "default": 1048576,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true
+    },
+    {
+      "id": "itemType",
+      "type": "enum",
+      "values": ["text", "number", "bool", "bytes"],
+      "default": "text",
+      "control": "choice"
+    },
+    {
+      "id": "mark",
+      "type": "enum",
+      "values": ["dot", "comma"],
+      "default": "dot",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "itemType",
+        "equals": "number"
+      }
+    },
+    {
+      "id": "group",
+      "type": "enum",
+      "values": ["none", "comma", "dot", "space", "apostrophe", "underscore"],
+      "default": "none",
+      "control": "choice",
+      "visibleWhen": {
+        "param": "itemType",
+        "equals": "number"
+      }
+    },
+    {
+      "id": "as",
+      "type": "enum",
+      "values": ["automatic", "integer", "floating"],
+      "default": "automatic",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "itemType",
+        "equals": "number"
+      }
+    },
+    {
+      "id": "misfit",
+      "type": "enum",
+      "values": ["stop", "skip"],
+      "default": "stop",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "passThrough": {
+    "from": "in",
+    "to": "out"
+  },
+  "notes": []
+}

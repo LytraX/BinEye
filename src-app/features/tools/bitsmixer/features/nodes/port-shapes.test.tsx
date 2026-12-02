@@ -300,7 +300,7 @@ it('shows the readable status row from its preorder reference', () => {
   const outline = treeOutline([root, { id: 'second', kind: 'null', parent: 'root' }]);
   expect(
     treeErrorRows(outline, {
-      key: 'parse.record.build.errors.treeNameMissing',
+      key: 'record.tree.build.errors.treeNameMissing',
       values: { row: 'row 1 of the root', rowRef: '2' },
     })
   ).toEqual([{ id: 'second', path: 'row 1 of the root' }]);

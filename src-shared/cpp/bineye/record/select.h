@@ -1,6 +1,6 @@
 #pragma once
 // What the Tree monitor's pins share (UI.md, "Pins"): a JSONPath that must find one item
-// of a record, and the record of an item's sub-tree. The pin ops (src-shared/ops/parse/path-*)
+// of a record, and the record of an item's sub-tree. The pin ops (src-shared/ops/record/path-*)
 // turn the item into their type.
 #include "css_select.h"
 #include "jsonpath.h"

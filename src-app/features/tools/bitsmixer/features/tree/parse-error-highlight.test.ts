@@ -18,8 +18,8 @@ describe("a parser's error byte", () => {
   });
 
   it('no mark for an op that is not a parser, or with no error', () => {
-    expect(errorByteOf('parse.json.format', 'p', syntax({ offset: '4' }))).toBeNull();
-    expect(errorByteOf('parse.record.query', 'p', syntax({ offset: '4' }))).toBeNull();
+    expect(errorByteOf('format.json.format', 'p', syntax({ offset: '4' }))).toBeNull();
+    expect(errorByteOf('record.path.query', 'p', syntax({ offset: '4' }))).toBeNull();
     expect(errorByteOf('parse.yaml.parse', 'p', undefined)).toBeNull();
     expect(errorByteOf('parse.yaml.parse', 'p', null)).toBeNull();
   });

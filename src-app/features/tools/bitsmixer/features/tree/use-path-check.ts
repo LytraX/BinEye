@@ -1,7 +1,7 @@
 /**
  * A pin's path, checked by the engine's own JSONPath parser as it's typed (UI.md, "The path
  * field"): the draft goes into the pin drafts store, the glue adds `<tree>~check`
- * (`parse.path.check`) with it, and after each sync its answer is read here: nothing (valid), or
+ * (`record.path.check`) with it, and after each sync its answer is read here: nothing (valid), or
  * the path's error with its 1-based character position. One parser, so the page and the engine
  * can't disagree on what's valid.
  */

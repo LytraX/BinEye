@@ -1,0 +1,11 @@
+{
+  "source": "Made (task 130): a value that isn't a record",
+  "made": true,
+  "cases": [
+    {
+      "name": "not a record",
+      "in": { "in": { "text": "a = 1" } },
+      "error": "format.toml.format.errors.notRecord"
+    }
+  ]
+}

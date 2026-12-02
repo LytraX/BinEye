@@ -28,7 +28,7 @@ import type { BmEdge, ConverterOp } from './sheet';
 
 export const DECODE_TEXT = 'text.encoding.decode';
 export const ENCODE_TEXT = 'text.encoding.encode';
-export const FORMAT_JSON = 'parse.json.format';
+export const FORMAT_JSON = 'format.json.format';
 
 /** The converter's own defaults over its op's: Decode text's invalid bytes are an error (1.2) */
 const OWN_DEFAULTS: Record<ConverterOp, Record<string, BmParam>> = {

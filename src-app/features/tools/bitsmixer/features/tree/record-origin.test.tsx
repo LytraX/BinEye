@@ -285,7 +285,7 @@ describe('how a built record is known', () => {
 
   it('finds the op through a Query and a pin', () => {
     const { input, media, tree } = mediaSheet();
-    const query = add({ kind: 'op', op: 'parse.record.query' });
+    const query = add({ kind: 'op', op: 'record.path.query' });
     wire(media, 'media', query, 'in');
     const s = useSheetStore.getState();
     const typeOf = (f: { node: string; port: string }) => outputTypeOf(s, f);

@@ -15,7 +15,7 @@
       },
       "href": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 3,
         "params": {
           "path": "/html/body/nav/a[2]/@href"
@@ -23,7 +23,7 @@
       },
       "byId": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 3,
         "params": {
           "path": "//a[@id='home']"
@@ -31,7 +31,7 @@
       },
       "total": {
         "type": "op",
-        "op": "parse.path.number",
+        "op": "record.path.number",
         "opVersion": 4,
         "params": {
           "path": "//p/b"
@@ -39,7 +39,7 @@
       },
       "open": {
         "type": "op",
-        "op": "parse.path.bool",
+        "op": "record.path.bool",
         "opVersion": 3,
         "params": {
           "path": "substring-after(//p[2], ': ')"
@@ -47,7 +47,7 @@
       },
       "tbody": {
         "type": "op",
-        "op": "parse.path.bytes",
+        "op": "record.path.bytes",
         "opVersion": 3,
         "params": {
           "path": "/html/body/table/tbody/tr[2]/td[1]"
@@ -55,7 +55,7 @@
       },
       "rows": {
         "type": "op",
-        "op": "parse.path.record",
+        "op": "record.path.record",
         "opVersion": 3,
         "params": {
           "path": "//tbody"
@@ -63,7 +63,7 @@
       },
       "rowQuery": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 4,
         "params": {
           "expression": "tr:nth-child(odd) > td.price"
@@ -71,7 +71,7 @@
       },
       "rowFirst": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 3,
         "params": {
           "path": "/*[1]"
@@ -79,7 +79,7 @@
       },
       "prices": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 4,
         "params": {
           "expression": "table tr:nth-child(2n) td:last-child"
@@ -87,7 +87,7 @@
       },
       "pricesFirst": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 3,
         "params": {
           "path": "/*[2]"
@@ -95,7 +95,7 @@
       },
       "hrefs": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 4,
         "params": {
           "expression": "//a/@href"
@@ -103,7 +103,7 @@
       },
       "hrefFirst": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 3,
         "params": {
           "path": "."
@@ -111,7 +111,7 @@
       },
       "count": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 4,
         "params": {
           "expression": "count(//td)"
@@ -119,7 +119,7 @@
       },
       "countText": {
         "type": "op",
-        "op": "parse.path.text",
+        "op": "record.path.text",
         "opVersion": 3,
         "params": {
           "path": "."
@@ -127,7 +127,7 @@
       },
       "hasB": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 4,
         "params": {
           "expression": "p:has(> b)"
@@ -135,12 +135,12 @@
       },
       "root": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 4
       },
       "hover": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 4,
         "params": {
           "expression": "a:hover"
@@ -148,12 +148,12 @@
       },
       "json": {
         "type": "op",
-        "op": "parse.json.format",
+        "op": "format.json.format",
         "opVersion": 5
       },
       "check": {
         "type": "op",
-        "op": "parse.path.check",
+        "op": "record.path.check",
         "opVersion": 3,
         "params": {
           "path": "td::before",
@@ -162,7 +162,7 @@
       },
       "checkOk": {
         "type": "op",
-        "op": "parse.path.check",
+        "op": "record.path.check",
         "opVersion": 3,
         "params": {
           "path": "td.price, th",
@@ -171,7 +171,7 @@
       },
       "hrefOne": {
         "type": "op",
-        "op": "parse.record.query",
+        "op": "record.path.query",
         "opVersion": 4,
         "params": {
           "expression": "string((//a)[1]/@href)"
@@ -429,7 +429,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.record.query.errors.cssStatePseudo",
+        "error": "record.path.query.errors.cssStatePseudo",
         "errorNode": "hover"
       }
     },
@@ -440,7 +440,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.json.format.errors.htmlTree",
+        "error": "format.json.format.errors.htmlTree",
         "errorNode": "json"
       }
     },
@@ -451,7 +451,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "parse.path.check.errors.cssPseudoElement",
+        "error": "record.path.check.errors.cssPseudoElement",
         "errorNode": "check"
       }
     },
