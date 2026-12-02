@@ -296,21 +296,56 @@ void runXmlRoundTrips(Tally& t, std::ofstream* report, Store& store) {
          "Whitespace-only text is dropped"},
         {"significant line breaks", "<r>\n  left <![CDATA[<&]]><b/> right\r\n</r>",
          "Text is joined and moves relative to child elements", ""},
+        {"element content",
+         "<r>\n  <a x=\"1\">\n    <b/>\n    <c>text</c>\n  </a>\n\t<d/>   <e></e>\r\n</r>", "", ""},
+        {"comments in element content",
+         "<r>\n\t<!-- one -->\n\t<a>\n\t\t<?pi go?>\n\t\t<b/>\n\t</a>\n</r>",
+         "Comments and processing instructions are lost",
+         "Comments and processing instructions are lost"},
+        {"preserved space",
+         "<r>\n  <s xml:space=\"preserve\">\n    <i/>\n  </s>\n  <a>\n    <b/>\n  </a>\n</r>",
+         "Whitespace-only text is dropped", "Whitespace-only text is dropped"},
+        {"mixed content inside element content",
+         "<r>\n  <p>left <b>\n    <i/>\n  </b> right</p>\n  <q><![CDATA[x]]>\n    <i/>\n  "
+         "</q>\n</r>",
+         "Text is joined and moves relative to child elements", "Whitespace-only text is dropped"},
+        {"white-space-only element", "<r>\n  <a>   </a>\n  <b></b>\n</r>",
+         "Whitespace-only text is dropped", "Whitespace-only text is dropped"},
     };
 
-    int direct = 0, inverse = 0, exempt = 0;
+    int direct = 0, inverse = 0, exempt = 0, reminified = 0;
     for (const auto& doc : documents) {
         Parsed input = parse(store, doc.source, Fmt::Xml);
         if (!t.check(!input.refused, std::string(doc.name) + " parses: " + input.error)) continue;
+        const std::string minified =
+            write(input.rec, options(XmlConvention::JsonML, XmlLayout::Minified, ""),
+                  std::string(doc.name) + " / minified source")
+                .text;
         for (const auto& [layout, style, indent] : layouts) {
             std::string name = std::string(doc.name) + " / " + style;
             Out xml = write(input.rec, options(XmlConvention::JsonML, layout, indent), name);
             if (xml.refused) continue;
             const bool exact = layout == XmlLayout::AsWritten;
             if (exact) t.check(xml.text == doc.source, name + " preserves bytes");
+            if (layout == XmlLayout::Pretty) {
+                // Pretty changes only the layout's white space, which Minified drops
+                Parsed back = parse(store, xml.text, Fmt::Xml);
+                if (t.check(!back.refused, name + " output parses: " + back.error)) {
+                    Out again =
+                        write(back.rec, options(XmlConvention::JsonML, XmlLayout::Minified, ""),
+                              name + " read back");
+                    t.check(
+                        again.text == minified,
+                        name + " read back and minified equals the source minified: " + again.text);
+                    ++reminified;
+                }
+            }
             ++direct;
             save(name, "xml",
-                 {{"text", xml.text}, {"reference", doc.source}, {"asWritten", exact}});
+                 {{"text", xml.text},
+                  {"reference", doc.source},
+                  {"asWritten", exact},
+                  {"layout", !exact}});
         }
         for (const auto& [convention, conventionName] : conventions) {
             std::string name = std::string(doc.name) + " / " + conventionName;
@@ -324,7 +359,7 @@ void runXmlRoundTrips(Tally& t, std::ofstream* report, Store& store) {
             t.check(!back.refused, name + " output parses: " + back.error);
             std::string exemption =
                 convention == XmlConvention::JsonML ? doc.jsonmlLoss : doc.groupedLoss;
-            json fields{{"text", xml.text}, {"reference", doc.source}};
+            json fields{{"text", xml.text}, {"reference", doc.source}, {"layout", true}};
             if (exemption.empty())
                 ++inverse;
             else {
@@ -335,9 +370,9 @@ void runXmlRoundTrips(Tally& t, std::ofstream* report, Store& store) {
         }
     }
     std::printf(
-        "convert-suite: XML writer: %zu data layouts, %d XML layouts, "
-        "%d convention round trips, %d convention exemptions\n",
-        std::size(data) * 4, direct, inverse, exempt);
+        "convert-suite: XML writer: %zu data layouts, %d XML layouts, %d pretty outputs "
+        "minified again, %d convention round trips, %d convention exemptions\n",
+        std::size(data) * 4, direct, reminified, inverse, exempt);
 }
 
 // toml-test's tagged JSON of a record's value (as suite_tests.cpp's)

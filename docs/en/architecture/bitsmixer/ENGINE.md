@@ -1535,18 +1535,35 @@ For data, **Pretty** indents with two spaces, four spaces or a tab. Mixed conten
 descendants stay inline. **Minified** omits generated layout whitespace. Both include
 `<?xml version="1.0" encoding="UTF-8"?>` by default.
 
-For a parsed XML document, Convention is ignored. **As written** keeps its source whitespace and
-existing declaration. The other styles lay out the document-level markup and keep the whitespace
-inside the document element as parsed, where it is character data. The declaration, doctype,
-comments, processing instructions, CDATA, text, element and attribute spelling are preserved.
-**Declaration** can drop the declaration. Pretty and Minified supply it when enabled and absent.
-UTF-16 input is decoded to the UTF-8 text port and its declaration's encoding is updated.
+For a parsed XML document, Convention is ignored. **As written** keeps the source byte for byte,
+with its existing declaration. Pretty and Minified change only the layout, as `xmllint --format`
+does:
+
+- **Element content is laid out.** An element whose content is child elements, comments and
+  processing instructions, with only white space between them, has those white-space-only texts
+  replaced. **Pretty** writes each child on its own line, indented one step deeper than the
+  element, and the end tag on its own line. **Minified** writes nothing between the children.
+- **Everything else stays as parsed.** This covers an element with mixed content (a text with
+  other than white space beside its children), an element with a CDATA section, an element whose
+  content is only white space, an empty element, and an element with `xml:space="preserve"`
+  (written, or supplied by the DTD's default). Such an element and all of its descendants are
+  written exactly as parsed, as their white space may be data.
+- **Markup is copied.** Start and end tags, attribute spelling and quotes, comments, processing
+  instructions, CDATA sections and texts with other than white space keep their source bytes.
+  Document-level nodes go one per line in Pretty and adjacent in Minified.
+
+The declaration and doctype are preserved. **Declaration** can drop the declaration. Pretty and
+Minified supply it when enabled and absent. UTF-16 input is decoded to the UTF-8 text port and its
+declaration's encoding is updated.
 
 The writer visits the record in steps and streams output through a 64 KiB buffer under a 1 GiB
 output budget. Its conversion tests compare steps of one with a single run.
 `scripts/bitsmixer/xml-format-oracle.py` generates independent ElementTree reference vectors and
 checks the round trips with C14N 2.0. It removes layout indentation only for generated
-element-only content. The inverse cases document the losses of each convention.
+element-only content. For parsed documents, both sides of the comparison first lose the
+white-space-only texts of element content, by the rule above. A Pretty output read back and
+written Minified must equal the source written Minified, byte for byte. The inverse cases
+document the losses of each convention.
 
 ### The conversions' proofs
 

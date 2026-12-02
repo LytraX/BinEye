@@ -406,6 +406,8 @@ public:
     Item child(const Item& parent, uint64_t k) const { return item(uint64_t{parent.first} + k); }
     // Source bytes [offset, offset + n)
     std::string bytes(uint64_t offset, uint64_t n) const;
+    // The same into `out`, whose capacity a caller reading many ranges keeps
+    void bytesTo(uint64_t offset, uint64_t n, std::string& out) const;
     // A member's name, read by its format and style (UTF-8; a lone surrogate is U+FFFD); a
     // complex key's raw bytes
     std::string key(const Item& it) const;
@@ -457,6 +459,7 @@ std::string unescapeQuoted(std::string_view quoted, bool keepSurrogates = false)
 
 // RFC 9535 2.7: a normalized path's name selector, ['...'] with its escapes
 std::string normalizedName(std::string_view utf8Name);
+void appendNormalizedName(std::string& out, std::string_view utf8Name);
 
 // A JSON number's text (checked by the parser) as a number value (ENGINE.md, "The number value"):
 // an integer exactly, up to 1024 bits; anything with a fraction or an exponent as binary64.

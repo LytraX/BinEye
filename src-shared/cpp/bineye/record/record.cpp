@@ -358,11 +358,17 @@ Item Reader::item(uint64_t index) const {
 }
 
 std::string Reader::bytes(uint64_t offset, uint64_t n) const {
-    if (offset > t_.itemsOffset) return {};
-    n = std::min(n, t_.itemsOffset - offset);
-    std::string s(static_cast<size_t>(n), '\0');
-    if (n) readAt(source_, offset, s.size(), reinterpret_cast<uint8_t*>(s.data()));
+    std::string s;
+    bytesTo(offset, n, s);
     return s;
+}
+
+void Reader::bytesTo(uint64_t offset, uint64_t n, std::string& out) const {
+    out.clear();
+    if (offset > t_.itemsOffset) return;
+    n = std::min(n, t_.itemsOffset - offset);
+    out.resize(static_cast<size_t>(n));
+    if (n) readAt(source_, offset, out.size(), reinterpret_cast<uint8_t*>(out.data()));
 }
 
 std::string Reader::source(const std::string& raw) const {
@@ -622,9 +628,9 @@ std::string unescapeQuoted(std::string_view quoted, bool keepSurrogates) {
     return unescape(quoted.substr(1, quoted.size() - 2), keepSurrogates);
 }
 
-std::string normalizedName(std::string_view s) {
+void appendNormalizedName(std::string& out, std::string_view s) {
     static const char* hex = "0123456789abcdef";
-    std::string out = "['";
+    out += "['";
     for (unsigned char c : s) {
         switch (c) {
         case '\b':
@@ -659,6 +665,11 @@ std::string normalizedName(std::string_view s) {
         }
     }
     out += "']";
+}
+
+std::string normalizedName(std::string_view s) {
+    std::string out;
+    appendNormalizedName(out, s);
     return out;
 }
 

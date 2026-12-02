@@ -1768,7 +1768,7 @@
       "in90": {
         "type": "input",
         "value": {
-          "hex": "fffe3c003f0078006d006c002000760065007200730069006f006e003d00220031002e0030002200200065006e0063006f00640069006e0067003d0022005500540046002d003100360022003f003e003c0070003e003dd800de3c002f0070003e00"
+          "text": "<r>\n<a  x='1'>  <b/>\t<!--c--> </a><c>t</c>\r\n<?p d?></r>"
         }
       },
       "p90": {
@@ -1777,6 +1777,138 @@
         "opVersion": 2
       },
       "f90": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {}
+      },
+      "in91": {
+        "type": "input",
+        "value": {
+          "text": "<r>\n<a  x='1'>  <b/>\t<!--c--> </a><c>t</c>\r\n<?p d?></r>"
+        }
+      },
+      "p91": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f91": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "indent": "tab"
+        }
+      },
+      "in92": {
+        "type": "input",
+        "value": {
+          "text": "<r>\n<a  x='1'>  <b/>\t<!--c--> </a><c>t</c>\r\n<?p d?></r>"
+        }
+      },
+      "p92": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f92": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in93": {
+        "type": "input",
+        "value": {
+          "text": "<r>\n<a  x='1'>  <b/>\t<!--c--> </a><c>t</c>\r\n<?p d?></r>"
+        }
+      },
+      "p93": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f93": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "asWritten"
+        }
+      },
+      "in94": {
+        "type": "input",
+        "value": {
+          "text": "<r>\n <p>a <b>\n  <i/>\n </b></p>\n <q><![CDATA[x]]>\n  <i/>\n </q>\n <s xml:space=\"preserve\">\n  <i/>\n </s>\n <e>  </e>\n <z></z>\n</r>"
+        }
+      },
+      "p94": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f94": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "declaration": false
+        }
+      },
+      "in95": {
+        "type": "input",
+        "value": {
+          "text": "<r>\n <p>a <b>\n  <i/>\n </b></p>\n <q><![CDATA[x]]>\n  <i/>\n </q>\n <s xml:space=\"preserve\">\n  <i/>\n </s>\n <e>  </e>\n <z></z>\n</r>"
+        }
+      },
+      "p95": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f95": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified",
+          "declaration": false
+        }
+      },
+      "in96": {
+        "type": "input",
+        "value": {
+          "text": "<!DOCTYPE r [<!ATTLIST s xml:space (default|preserve) 'preserve'>]>\n<r> <s> <i/> </s> <t> <i/> </t> </r>"
+        }
+      },
+      "p96": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f96": {
+        "type": "op",
+        "op": "format.xml.format",
+        "opVersion": 1,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "in97": {
+        "type": "input",
+        "value": {
+          "hex": "fffe3c003f0078006d006c002000760065007200730069006f006e003d00220031002e0030002200200065006e0063006f00640069006e0067003d0022005500540046002d003100360022003f003e003c0070003e003dd800de3c002f0070003e00"
+        }
+      },
+      "p97": {
+        "type": "op",
+        "op": "parse.xml.parse",
+        "opVersion": 2
+      },
+      "f97": {
         "type": "op",
         "op": "format.xml.format",
         "opVersion": 1,
@@ -2505,6 +2637,62 @@
       {
         "from": "p90.out",
         "to": "f90.in"
+      },
+      {
+        "from": "in91.out",
+        "to": "p91.in"
+      },
+      {
+        "from": "p91.out",
+        "to": "f91.in"
+      },
+      {
+        "from": "in92.out",
+        "to": "p92.in"
+      },
+      {
+        "from": "p92.out",
+        "to": "f92.in"
+      },
+      {
+        "from": "in93.out",
+        "to": "p93.in"
+      },
+      {
+        "from": "p93.out",
+        "to": "f93.in"
+      },
+      {
+        "from": "in94.out",
+        "to": "p94.in"
+      },
+      {
+        "from": "p94.out",
+        "to": "f94.in"
+      },
+      {
+        "from": "in95.out",
+        "to": "p95.in"
+      },
+      {
+        "from": "p95.out",
+        "to": "f95.in"
+      },
+      {
+        "from": "in96.out",
+        "to": "p96.in"
+      },
+      {
+        "from": "p96.out",
+        "to": "f96.in"
+      },
+      {
+        "from": "in97.out",
+        "to": "p97.in"
+      },
+      {
+        "from": "p97.out",
+        "to": "f97.in"
       }
     ]
   },
@@ -3647,9 +3835,93 @@
       }
     },
     {
-      "name": "UTF-16 XML keeps its text and updates its declaration",
+      "name": "Parsed XML element content pretty",
       "request": {
         "node": "f90"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r>\n  <a  x='1'>\n    <b/>\n    <!--c-->\n  </a>\n  <c>t</c>\n  <?p d?>\n</r>"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML element content with tabs",
+      "request": {
+        "node": "f91"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<r>\n\t<a  x='1'>\n\t\t<b/>\n\t\t<!--c-->\n\t</a>\n\t<c>t</c>\n\t<?p d?>\n</r>"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML element content minified",
+      "request": {
+        "node": "f92"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><r><a  x='1'><b/><!--c--></a><c>t</c><?p d?></r>"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML element content as written",
+      "request": {
+        "node": "f93"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<r>\n<a  x='1'>  <b/>\t<!--c--> </a><c>t</c>\r\n<?p d?></r>"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML keeps mixed content, CDATA, xml:space and white space alone",
+      "request": {
+        "node": "f94"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<r>\n  <p>a <b>\n  <i/>\n </b></p>\n  <q><![CDATA[x]]>\n  <i/>\n </q>\n  <s xml:space=\"preserve\">\n  <i/>\n </s>\n  <e>  </e>\n  <z></z>\n</r>"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML minified keeps them too",
+      "request": {
+        "node": "f95"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<r><p>a <b>\n  <i/>\n </b></p><q><![CDATA[x]]>\n  <i/>\n </q><s xml:space=\"preserve\">\n  <i/>\n </s><e>  </e><z></z></r>"
+        }
+      }
+    },
+    {
+      "name": "Parsed XML xml:space from the DTD's default",
+      "request": {
+        "node": "f96"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE r [<!ATTLIST s xml:space (default|preserve) 'preserve'>]><r><s> <i/> </s><t><i/></t></r>"
+        }
+      }
+    },
+    {
+      "name": "UTF-16 XML keeps its text and updates its declaration",
+      "request": {
+        "node": "f97"
       },
       "expect": {
         "outcome": "value",

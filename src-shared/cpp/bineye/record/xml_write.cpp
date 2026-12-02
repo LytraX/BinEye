@@ -3,6 +3,7 @@
 #include "xml_chars.h"
 
 #include <algorithm>
+#include <array>
 #include <unordered_set>
 #include <utility>
 
@@ -11,17 +12,44 @@ namespace {
 
 constexpr std::string_view kDeclaration = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
 constexpr size_t kPiece = 4096;
+// Content items an element's layout check reads in one step
+constexpr uint64_t kScanBudget = 256;
+// Attribute names compared one by one up to this many, then hashed
+constexpr size_t kLinearAttributes = 32;
 
 bool xmlSpace(char c) {
     return c == ' ' || c == '\r' || c == '\n' || c == '\t';
 }
 
+// The bytes the escaper stops at: markup characters, controls (checked against XML's characters)
+// and every byte of a multi-byte sequence (decoded and checked). A run of other bytes is copied
+// whole
+struct EscapeStops {
+    std::array<bool, 256> text{}, attribute{};
+};
+constexpr EscapeStops makeStops() {
+    EscapeStops s;
+    for (int c = 0; c < 256; ++c) {
+        const bool other = c < 0x20 || c >= 0x80 || c == '&' || c == '<';
+        s.text[c] = other || c == '>';
+        s.attribute[c] = other || c == '"';
+    }
+    return s;
+}
+constexpr EscapeStops kStops = makeStops();
+
 bool validName(std::string_view name) {
     if (name.empty()) return false;
     size_t n;
     for (size_t i = 0; i < name.size(); i += n) {
+        const auto c = static_cast<unsigned char>(name[i]);
+        if (c < 0x80) {
+            n = 1;
+            if (!(i == 0 ? xml::nameStart(c) : xml::nameChar(c))) return false;
+            continue;
+        }
         uint32_t cp = convert::decodeAt(name, i, n);
-        if (n == 1 && static_cast<unsigned char>(name[i]) >= 0x80) return false;
+        if (n == 1) return false;
         if (!(i == 0 ? xml::nameStart(cp) : xml::nameChar(cp))) return false;
     }
     return true;
@@ -40,35 +68,48 @@ std::string charHex(uint32_t cp) {
     return s;
 }
 
-std::string subscript(uint64_t i) {
-    return "[" + std::to_string(i) + "]";
-}
-
-void requireName(std::string_view name, const std::string& path) {
-    if (!validName(name)) throw ConvertError{"xmlName", path, std::string(name)};
+void appendIndex(std::string& out, uint64_t i) {
+    char digits[24];
+    size_t n = 0;
+    do {
+        digits[n++] = static_cast<char>('0' + i % 10);
+        i /= 10;
+    } while (i);
+    out += '[';
+    while (n) out += digits[--n];
+    out += ']';
 }
 
 enum class Phase : uint8_t { Open, Attributes, Content, Namespaces, Repeat, Close };
 
+// An element being written from a data record. Frames are kept for reuse, so their strings keep
+// their capacity from one element to the next
 struct Frame {
     Item value;
-    std::string name;
-    std::string path;
-    Phase phase = Phase::Open;
-    uint64_t next = 0;
     Item group;
     Item elementText;
-    std::string elementTextPath;
-    uint64_t textScan = 0;
+    std::string name;
+    // A repeat's element name; BadgerFish's `@xmlns` member for its namespaces
     std::string groupName;
-    std::string groupPath;
+    // The length of the run's path that is this element's
+    size_t pathLen = 0;
+    uint64_t next = 0;
+    uint64_t textScan = 0;
     uint64_t groupNext = 0;
-    std::unordered_set<std::string> attributes;
+    Phase phase = Phase::Open;
     bool wrapper = false;
     bool inlineContent = false;
     bool openContent = false;
     bool blockChild = false;
     bool hasText = false;
+};
+
+// An element of a parsed XML record being laid out
+struct Node {
+    Item element;
+    uint64_t next = 0;
+    bool scanning = true;
+    bool markup = false;
 };
 
 struct Piece {
@@ -77,12 +118,20 @@ struct Piece {
     uint64_t from = 0, to = 0;
     std::string bytes;
     size_t next = 0;
-    std::string path;
     Mode mode = Mode::Raw;
     bool jsonEscapes = false;
     bool endAttribute = false;
 
     bool active() const { return from < to || next < bytes.size() || endAttribute; }
+    // Empties the piece and keeps its buffer's capacity
+    void reset(Mode m = Mode::Raw) {
+        from = to = 0;
+        bytes.clear();
+        next = 0;
+        mode = m;
+        jsonEscapes = false;
+        endAttribute = false;
+    }
 };
 
 // A UTF-8 scalar or a JSON escape can straddle the last few bytes of a source piece.
@@ -115,8 +164,19 @@ size_t jsonPrefix(std::string_view source, size_t limit, bool escapes) {
 struct XmlWriteRun::Impl {
     const Reader& r;
     XmlWriteOptions opt;
+    // The data record's open elements: the first `top` of `stack`
     std::vector<Frame> stack;
+    size_t top = 0;
+    // The normalized path of what is being written: the top element's, then while a step runs the
+    // member or item it is on. A refusal reads it; nothing builds a path otherwise
+    std::string where = "$";
+    // The current element's attribute names, for duplicates
+    std::vector<std::string> attributeNames;
+    std::unordered_set<std::string> attributeSet;
+    std::vector<Node> nodes;
     std::string buffer;
+    std::string source;
+    std::string peek;
     Piece piece;
     Item document;
     uint64_t docNext = 0;
@@ -127,15 +187,29 @@ struct XmlWriteRun::Impl {
     bool markup = false;
     bool wroteTop = false;
     bool done = false;
+    // JSON's own text (not JSON5): a name without escapes is its bytes between the quotes
+    bool jsonText = false;
 
     Impl(const Reader& reader, XmlWriteOptions options) : r(reader), opt(std::move(options)) {
         buffer.reserve(convert::kFlushAt + kPiece);
         stack.reserve(16);
+        jsonText = r.format() == kFormatJson && r.dialect() != kDialectJson5;
     }
 
     bool pretty() const { return opt.layout == XmlLayout::Pretty; }
     bool badger() const { return opt.convention == XmlConvention::BadgerFish; }
     bool jsonml() const { return opt.convention == XmlConvention::JsonML; }
+
+    [[noreturn]] void fail(const char* name, std::string text = {}) const {
+        throw ConvertError{name, where, std::move(text)};
+    }
+    // The path back to the top element's
+    void here() { where.resize(top ? stack[top - 1].pathLen : 1); }
+    void member(std::string_view name) { appendNormalizedName(where, name); }
+    void index(uint64_t i) { appendIndex(where, i); }
+    void requireName(std::string_view name) const {
+        if (!validName(name)) fail("xmlName", std::string(name));
+    }
 
     void flush(ChunkSink& out) {
         if (buffer.empty()) return;
@@ -149,7 +223,7 @@ struct XmlWriteRun::Impl {
     }
 
     void raw(uint64_t from, uint64_t to) {
-        piece = {};
+        piece.reset();
         piece.from = from;
         piece.to = std::min(to, r.trailer().itemsOffset);
     }
@@ -157,12 +231,11 @@ struct XmlWriteRun::Impl {
     bool utf16() const { return (r.trailer().flags & (kTrailerUtf16LE | kTrailerUtf16BE)) != 0; }
 
     void writePiece() {
-        std::string source;
         std::string_view bytes;
         if (piece.from < piece.to) {
             uint64_t n = std::min<uint64_t>(piece.to - piece.from, kPiece);
             if (piece.mode == Piece::Mode::Raw) {
-                source = r.bytes(piece.from, n);
+                r.bytesTo(piece.from, n, source);
                 if (utf16() && source.size() >= 2 && piece.to - piece.from > n) {
                     const size_t high =
                         source.size() - ((r.trailer().flags & kTrailerUtf16LE) ? 1 : 2);
@@ -172,7 +245,7 @@ struct XmlWriteRun::Impl {
                 piece.from += source.size();
                 if (utf16()) source = r.source(source);
             } else {
-                source = r.bytes(piece.from, std::min<uint64_t>(piece.to - piece.from, n + 12));
+                r.bytesTo(piece.from, std::min<uint64_t>(piece.to - piece.from, n + 12), source);
                 n = jsonPrefix(source, std::min<size_t>(source.size(), static_cast<size_t>(n)),
                                piece.jsonEscapes);
                 source.resize(static_cast<size_t>(n));
@@ -199,11 +272,16 @@ struct XmlWriteRun::Impl {
     }
 
     void escape(std::string_view bytes) {
-        bool attr = piece.mode == Piece::Mode::Attribute;
+        const bool attr = piece.mode == Piece::Mode::Attribute;
+        const std::array<bool, 256>& stops = attr ? kStops.attribute : kStops.text;
+        const auto* p = reinterpret_cast<const unsigned char*>(bytes.data());
+        const size_t size = bytes.size();
         size_t start = 0;
-        for (size_t i = 0; i < bytes.size();) {
+        for (size_t i = 0;;) {
+            while (i < size && !stops[p[i]]) ++i;
+            if (i == size) break;
             size_t n = 1;
-            const auto c = static_cast<unsigned char>(bytes[i]);
+            const unsigned char c = p[i];
             std::string_view replacement;
             switch (c) {
             case '&':
@@ -213,10 +291,10 @@ struct XmlWriteRun::Impl {
                 replacement = "&lt;";
                 break;
             case '>':
-                if (!attr) replacement = "&gt;";
+                replacement = "&gt;";
                 break;
             case '"':
-                if (attr) replacement = "&quot;";
+                replacement = "&quot;";
                 break;
             case '\r':
                 replacement = "&#13;";
@@ -227,14 +305,11 @@ struct XmlWriteRun::Impl {
             case '\t':
                 if (attr) replacement = "&#9;";
                 break;
-            default:
-                if (c < 0x20 || c >= 0x80) {
-                    uint32_t cp = convert::decodeAt(bytes, i, n);
-                    if (!xml::isChar(cp) || (c >= 0x80 && n == 1)) {
-                        throw ConvertError{"xmlChar", piece.path, charHex(cp)};
-                    }
-                }
+            default: {
+                uint32_t cp = convert::decodeAt(bytes, i, n);
+                if (!xml::isChar(cp) || (c >= 0x80 && n == 1)) fail("xmlChar", charHex(cp));
                 break;
+            }
             }
             if (!replacement.empty()) {
                 buffer.append(bytes.substr(start, i - start));
@@ -246,19 +321,31 @@ struct XmlWriteRun::Impl {
         buffer.append(bytes.substr(start));
     }
 
-    std::string key(const Item& it, const std::string& parent) const {
-        if (it.complexKey())
-            throw ConvertError{"complexKey", parent + "['']", convert::refusedText(r, it, true)};
+    // A member's name; `where` is its parent's path
+    std::string key(const Item& it) {
+        if (it.complexKey()) {
+            where += "['']";
+            fail("complexKey", convert::refusedText(r, it, true));
+        }
         std::string name = r.key(it);
-        if (it.flags & kKeyLoneSurrogate)
-            throw ConvertError{"xmlChar", parent + normalizedName(name), "unpaired surrogate"};
+        if (it.flags & kKeyLoneSurrogate) {
+            member(name);
+            fail("xmlChar", "unpaired surrogate");
+        }
         return name;
     }
 
-    void scalar(const Item& it, const std::string& path, bool attribute) {
-        piece = {};
-        piece.path = path;
-        piece.mode = attribute ? Piece::Mode::Attribute : Piece::Mode::Text;
+    // A member whose name can't be an attribute or an element's text: in JSON, a name without
+    // escapes is known from its first byte
+    bool plainMember(const Item& it) {
+        if (!jsonText || (it.flags & kKeyEscapes) || it.keyLength < 3) return false;
+        r.bytesTo(it.keyOffset() + 1, 1, peek);
+        return !peek.empty() && peek[0] != '@' && peek[0] != '#' && peek[0] != '$';
+    }
+
+    // A scalar as text or an attribute's value; `where` is its path until it is written
+    void scalar(const Item& it, bool attribute) {
+        piece.reset(attribute ? Piece::Mode::Attribute : Piece::Mode::Text);
         piece.endAttribute = attribute;
         switch (it.kind) {
         case Kind::Null:
@@ -270,20 +357,17 @@ struct XmlWriteRun::Impl {
             piece.bytes = "false";
             break;
         case Kind::Number:
-            if (r.format() == kFormatJson && r.dialect() != kDialectJson5) {
+            if (jsonText) {
                 piece.from = it.offset;
                 piece.to = std::min(it.offset + it.length, r.trailer().itemsOffset);
             } else {
                 piece.bytes = r.numberText(it);
-                if (piece.bytes.empty())
-                    throw ConvertError{"nonFinite", path, convert::refusedText(r, it)};
+                if (piece.bytes.empty()) fail("nonFinite", convert::refusedText(r, it));
             }
             break;
         case Kind::String:
-            if (it.flags & kLoneSurrogate)
-                throw ConvertError{"xmlChar", path, "unpaired surrogate"};
-            if (r.format() == kFormatJson && r.dialect() != kDialectJson5 &&
-                !(it.style & style::kComment) && it.length >= 2) {
+            if (it.flags & kLoneSurrogate) fail("xmlChar", "unpaired surrogate");
+            if (jsonText && !(it.style & style::kComment) && it.length >= 2) {
                 piece.from = it.offset + 1;
                 piece.to = std::min(it.offset + it.length - 1, r.trailer().itemsOffset);
                 piece.jsonEscapes = (it.flags & kValueEscapes) != 0;
@@ -292,34 +376,58 @@ struct XmlWriteRun::Impl {
             }
             break;
         default:
-            throw ConvertError{attribute ? "xmlAttribute" : "xmlText", path};
+            fail(attribute ? "xmlAttribute" : "xmlText");
         }
     }
 
-    void attribute(Frame& f, std::string_view name, const Item& it, const std::string& path) {
-        requireName(name, path);
-        if (!f.attributes.emplace(name).second)
-            throw ConvertError{"xmlDuplicateAttribute", path, std::string(name)};
+    // A new attribute name of the current element
+    bool newAttribute(std::string_view name) {
+        if (attributeSet.empty()) {
+            for (const std::string& seen : attributeNames)
+                if (seen == name) return false;
+            attributeNames.emplace_back(name);
+            if (attributeNames.size() > kLinearAttributes)
+                attributeSet.insert(attributeNames.begin(), attributeNames.end());
+            return true;
+        }
+        return attributeSet.emplace(name).second;
+    }
+
+    // `where` is the attribute's path
+    void attribute(std::string_view name, const Item& it) {
+        requireName(name);
+        if (!newAttribute(name)) fail("xmlDuplicateAttribute", std::string(name));
         buffer += ' ';
         buffer += name;
         buffer += "=\"";
-        scalar(it, path, true);
+        scalar(it, true);
     }
 
-    void push(Item value, std::string name, std::string path, bool wrapper = false,
-              bool inlineContent = false) {
-        if (stack.size() >= kMaxWalkDepth) throw ConvertError{"tooDeep"};
+    // An element; `where` is its path
+    void push(Item value, std::string_view name, bool wrapper = false, bool inlineContent = false) {
+        if (top >= kMaxWalkDepth) throw ConvertError{"tooDeep"};
         if (!jsonml()) {
-            requireName(name, path);
-            if (badger() && !wrapper && value.kind != Kind::Object)
-                throw ConvertError{"xmlBadgerFish", path};
+            requireName(name);
+            if (badger() && !wrapper && value.kind != Kind::Object) fail("xmlBadgerFish");
         }
-        Frame& f = stack.emplace_back();
+        if (top == stack.size()) {
+            // The name may be a frame's own string, which growing the stack moves
+            std::string copy(name);
+            stack.emplace_back().name = std::move(copy);
+        } else {
+            stack[top].name.assign(name);
+        }
+        Frame& f = stack[top++];
         f.value = value;
-        f.name = std::move(name);
-        f.path = std::move(path);
+        f.group = Item{};
+        f.elementText = Item{};
+        f.groupName.clear();
+        f.pathLen = where.size();
+        f.next = f.textScan = f.groupNext = 0;
+        f.phase = Phase::Open;
         f.wrapper = wrapper;
         f.inlineContent = inlineContent;
+        f.openContent = f.blockChild = f.hasText = false;
     }
 
     void startData(Item root) {
@@ -329,31 +437,32 @@ struct XmlWriteRun::Impl {
             if (pretty()) line(0);
         }
         if (jsonml()) {
-            push(root, {}, "$");
+            push(root, {});
         } else if (root.kind != Kind::Object && root.kind != Kind::Array) {
-            throw ConvertError{"xmlRoot", "$"};
+            fail("xmlRoot");
         } else if (root.kind == Kind::Object && root.count == 1) {
             Item child = r.child(root, 0);
-            std::string name = key(child, "$");
-            std::string path = "$" + normalizedName(name);
-            requireName(name, path);
+            std::string name = key(child);
+            member(name);
+            requireName(name);
             if (child.kind != Kind::Array) {
-                push(child, std::move(name), std::move(path));
+                push(child, name);
             } else if (child.count == 1) {
                 Item item = r.child(child, 0);
-                if (item.kind == Kind::Array) throw ConvertError{"xmlArray", path + "[0]"};
-                push(item, std::move(name), path + "[0]");
+                index(0);
+                if (item.kind == Kind::Array) fail("xmlArray");
+                push(item, name);
             } else {
-                push(root, opt.rootName, "$", true);
+                where = "$";
+                push(root, opt.rootName, true);
             }
         } else {
-            push(root, opt.rootName, "$", true);
+            push(root, opt.rootName, true);
         }
     }
 
     void startMarkup(Item root) {
-        if (root.kind != Kind::Document && root.kind != Kind::Element)
-            throw ConvertError{"xmlDocument", "$"};
+        if (root.kind != Kind::Document && root.kind != Kind::Element) fail("xmlDocument");
         document = root;
         if (opt.layout == XmlLayout::AsWritten && opt.declaration && !utf16()) {
             raw(root.kind == Kind::Document ? 0 : root.offset, root.offset + root.length);
@@ -377,7 +486,7 @@ struct XmlWriteRun::Impl {
     void scanDeclaration() {
         const uint64_t end = document.offset + document.length;
         const uint64_t n = std::min<uint64_t>(end - declarationCursor, kPiece);
-        if (!n) throw ConvertError{"xmlDocument", "$"};
+        if (!n) fail("xmlDocument");
         const size_t width = utf16() ? 2 : 1;
         std::string s = r.sourceBytes(declarationCursor, n);
         const size_t from = declaration.empty() ? 0 : declaration.size() - 1;
@@ -388,7 +497,7 @@ struct XmlWriteRun::Impl {
 
         declaration.resize(close + 2);
         const uint64_t after = document.offset + declaration.size() * width;
-        if (after > end) throw ConvertError{"xmlDocument", "$"};
+        if (after > end) fail("xmlDocument");
         scanningDeclaration = false;
 
         if (opt.declaration) {
@@ -416,32 +525,102 @@ struct XmlWriteRun::Impl {
     }
 
     void markupNext() {
-        if (opt.layout == XmlLayout::AsWritten || document.kind == Kind::Element) {
+        if (!nodes.empty()) {
+            elementStep();
+        } else if (opt.layout == XmlLayout::AsWritten) {
             if (pretty() && wroteTop) line(0);
             raw(document.offset, document.offset + document.length);
             done = true;
+        } else if (document.kind == Kind::Element) {
+            if (docNext++) {
+                done = true;
+                return;
+            }
+            if (pretty() && wroteTop) line(0);
+            nodes.push_back({document});
         } else if (docNext < document.count) {
             Item node = r.child(document, docNext++);
             if (node.kind == Kind::Text) return;
             if (pretty() && wroteTop) line(0);
-            raw(node.offset, node.offset + node.length);
+            if (node.kind == Kind::Element)
+                nodes.push_back({node});
+            else
+                raw(node.offset, node.offset + node.length);
             wroteTop = true;
         } else {
             done = true;
         }
     }
 
+    // xml:space="preserve" on the element itself, written or supplied by the DTD's default
+    bool preserves(const Item& e) const {
+        for (uint64_t k = 0; k < e.attrs; ++k) {
+            Item a = r.child(e, k);
+            if (a.keyLength == 9 && r.key(a) == "xml:space") return r.text(a) == "preserve";
+        }
+        return false;
+    }
+
+    // Pretty and Minified lay out only element content: an element whose content is elements,
+    // comments, processing instructions and white-space-only texts, at least one of them markup.
+    // That white space is the layout's to replace. Any other element (a text with other than white
+    // space, a CDATA section, an empty or white-space-only content, xml:space="preserve") is
+    // written as parsed with everything inside it, as its white space may be data.
+    void elementStep() {
+        Node& n = nodes.back();
+        const Item& e = n.element;
+        if (n.scanning) {
+            if (n.next == 0) {
+                n.next = e.attrs;
+                if (e.count == e.attrs || preserves(e)) n.next = UINT64_MAX;
+            }
+            bool layout = n.next != UINT64_MAX;
+            for (uint64_t budget = kScanBudget; layout && n.next < e.count && budget; --budget) {
+                Item c = r.child(e, n.next++);
+                if (c.kind == Kind::Element || c.kind == Kind::Comment || c.kind == Kind::PI)
+                    n.markup = true;
+                else if (c.kind != Kind::Text || !(c.style & style::kXmlSpace))
+                    layout = false;
+            }
+            if (layout && n.next < e.count) return;
+            if (!layout || !n.markup) {
+                raw(e.offset, e.offset + e.length);
+                nodes.pop_back();
+                return;
+            }
+            n.scanning = false;
+            n.next = e.attrs;
+            raw(e.offset, r.child(e, e.attrs).offset);
+            return;
+        }
+        const size_t depth = nodes.size();
+        if (n.next == e.count) {
+            if (pretty()) line(depth - 1);
+            Item last = r.child(e, e.count - 1);
+            raw(last.offset + last.length, e.offset + e.length);
+            nodes.pop_back();
+            return;
+        }
+        Item c = r.child(e, n.next++);
+        if (c.kind == Kind::Text) return;
+        if (pretty()) line(depth);
+        if (c.kind == Kind::Element)
+            nodes.push_back({c});
+        else
+            raw(c.offset, c.offset + c.length);
+    }
+
     void open(Frame& f) {
+        attributeNames.clear();
+        if (!attributeSet.empty()) attributeSet.clear();
         if (jsonml()) {
-            if (f.value.kind != Kind::Array || !f.value.count)
-                throw ConvertError{"xmlJsonML", f.path};
+            if (f.value.kind != Kind::Array || !f.value.count) fail("xmlJsonML");
             Item tag = r.child(f.value, 0);
-            std::string path = f.path + "[0]";
-            if (tag.kind != Kind::String) throw ConvertError{"xmlJsonML", path};
-            if (tag.flags & kLoneSurrogate)
-                throw ConvertError{"xmlChar", path, "unpaired surrogate"};
+            index(0);
+            if (tag.kind != Kind::String) fail("xmlJsonML");
+            if (tag.flags & kLoneSurrogate) fail("xmlChar", "unpaired surrogate");
             f.name = r.text(tag);
-            requireName(f.name, path);
+            requireName(f.name);
         }
         buffer += '<';
         buffer += f.name;
@@ -450,7 +629,6 @@ struct XmlWriteRun::Impl {
             if (f.value.count > 1) {
                 f.group = r.child(f.value, 1);
                 if (f.group.kind == Kind::Object) {
-                    f.groupPath = f.path + "[1]";
                     f.next = 2;
                     f.phase = Phase::Namespaces;
                     return;
@@ -467,27 +645,35 @@ struct XmlWriteRun::Impl {
         if (f.next == f.value.count) {
             f.next = 0;
             f.phase = Phase::Content;
-            if (badger() && f.hasText) textContent(f, f.elementText, f.elementTextPath);
+            if (badger() && f.hasText) textContent(f, f.elementText, true);
             return;
         }
         Item child = r.child(f.value, f.next++);
-        std::string name = key(child, f.path);
-        std::string path = f.path + normalizedName(name);
+        if (plainMember(child)) return;
+        std::string name = key(child);
+        member(name);
         if (name == (badger() ? "$" : "#text")) {
-            if (f.hasText) throw ConvertError{"xmlText", path};
+            if (f.hasText) fail("xmlText");
             f.hasText = true;
             f.inlineContent |= child.kind != Kind::Null;
             f.elementText = child;
-            f.elementTextPath = std::move(path);
         } else if (badger() && name == "@xmlns") {
-            if (child.kind != Kind::Object) throw ConvertError{"xmlAttribute", path};
+            if (child.kind != Kind::Object) fail("xmlAttribute");
             f.group = child;
-            f.groupPath = std::move(path);
+            f.groupName = std::move(name);
             f.groupNext = 0;
             f.phase = Phase::Namespaces;
         } else if (name.starts_with('@')) {
-            attribute(f, std::string_view(name).substr(1), child, path);
+            attribute(std::string_view(name).substr(1), child);
         }
+    }
+
+    // The group's own path: BadgerFish's `@xmlns` member, JsonML's attributes item
+    void groupPath(const Frame& f) {
+        if (jsonml())
+            index(1);
+        else
+            member(f.groupName);
     }
 
     void groupedAttributes(Frame& f) {
@@ -496,13 +682,14 @@ struct XmlWriteRun::Impl {
             return;
         }
         Item child = r.child(f.group, f.groupNext++);
-        std::string name = key(child, f.groupPath);
-        std::string path = f.groupPath + normalizedName(name);
+        groupPath(f);
+        std::string name = key(child);
+        member(name);
         if (jsonml()) {
-            attribute(f, name, child, path);
+            attribute(name, child);
         } else {
-            if (name != "$") requireName(name, path);
-            attribute(f, name == "$" ? "xmlns" : "xmlns:" + name, child, path);
+            if (name != "$") requireName(name);
+            attribute(name == "$" ? "xmlns" : "xmlns:" + name, child);
         }
     }
 
@@ -511,14 +698,15 @@ struct XmlWriteRun::Impl {
         f.openContent = true;
     }
 
-    void elementChild(Frame& f, Item it, std::string name, std::string path) {
+    // `where` is the child's path
+    void elementChild(Frame& f, Item it, std::string_view name) {
         beginContent(f);
         const bool inlineContent = f.inlineContent;
         if (pretty() && !inlineContent) {
-            line(stack.size());
+            line(top);
             f.blockChild = true;
         }
-        push(it, std::move(name), std::move(path), false, inlineContent);
+        push(it, name, false, inlineContent);
     }
 
     void jsonmlContent(Frame& f) {
@@ -535,53 +723,54 @@ struct XmlWriteRun::Impl {
         }
         const uint64_t i = f.next++;
         Item child = r.child(f.value, i);
-        std::string path = f.path + subscript(i);
+        index(i);
         if (child.kind == Kind::Array) {
-            elementChild(f, child, {}, std::move(path));
+            elementChild(f, child, {});
         } else if (child.kind == Kind::String) {
             beginContent(f);
-            scalar(child, path, false);
+            scalar(child, false);
         } else {
-            throw ConvertError{"xmlJsonML", path};
+            fail("xmlJsonML");
         }
     }
 
-    void textContent(Frame& f, const Item& text, const std::string& path) {
+    // The element's text: its value, or its text member's
+    void textContent(Frame& f, const Item& text, bool textMember) {
         if (text.kind == Kind::Null) return;
+        if (textMember) member(badger() ? "$" : "#text");
         beginContent(f);
-        scalar(text, path, false);
+        scalar(text, false);
     }
 
     void dictContent(Frame& f) {
         if (!f.wrapper && f.value.kind != Kind::Object) {
-            textContent(f, f.value, f.path);
+            textContent(f, f.value, false);
             f.phase = Phase::Close;
             return;
         }
         if (f.next == f.value.count) {
-            if (!badger() && f.hasText) textContent(f, f.elementText, f.elementTextPath);
+            if (!badger() && f.hasText) textContent(f, f.elementText, true);
             f.phase = Phase::Close;
             return;
         }
         const uint64_t i = f.next++;
         Item child = r.child(f.value, i);
         if (f.value.kind == Kind::Array) {
-            const std::string path = f.path + subscript(i);
-            if (child.kind == Kind::Array) throw ConvertError{"xmlArray", path};
-            elementChild(f, child, "item", path);
+            index(i);
+            if (child.kind == Kind::Array) fail("xmlArray");
+            elementChild(f, child, "item");
             return;
         }
-        std::string name = key(child, f.path);
-        std::string path = f.path + normalizedName(name);
+        std::string name = key(child);
         if (!f.wrapper && name.starts_with('@')) return;
         if (!f.wrapper && name == (badger() ? "$" : "#text")) return;
-        requireName(name, path);
+        member(name);
+        requireName(name);
         if (child.kind != Kind::Array) {
-            elementChild(f, child, std::move(name), std::move(path));
+            elementChild(f, child, name);
         } else {
             f.group = child;
             f.groupName = std::move(name);
-            f.groupPath = std::move(path);
             f.groupNext = 0;
             f.phase = Phase::Repeat;
         }
@@ -594,9 +783,10 @@ struct XmlWriteRun::Impl {
         }
         const uint64_t i = f.groupNext++;
         Item child = r.child(f.group, i);
-        std::string path = f.groupPath + subscript(i);
-        if (child.kind == Kind::Array) throw ConvertError{"xmlArray", path};
-        elementChild(f, child, f.groupName, std::move(path));
+        member(f.groupName);
+        index(i);
+        if (child.kind == Kind::Array) fail("xmlArray");
+        elementChild(f, child, f.groupName);
     }
 
     void advance() {
@@ -619,11 +809,12 @@ struct XmlWriteRun::Impl {
                 markupNext();
             return;
         }
-        if (stack.empty()) {
+        if (!top) {
             done = true;
             return;
         }
-        Frame& f = stack.back();
+        here();
+        Frame& f = stack[top - 1];
         switch (f.phase) {
         case Phase::Open:
             open(f);
@@ -645,14 +836,14 @@ struct XmlWriteRun::Impl {
             break;
         case Phase::Close:
             if (f.openContent) {
-                if (f.blockChild) line(stack.size() - 1);
+                if (f.blockChild) line(top - 1);
                 buffer += "</";
                 buffer += f.name;
                 buffer += '>';
             } else {
                 buffer += "/>";
             }
-            stack.pop_back();
+            --top;
             break;
         }
     }

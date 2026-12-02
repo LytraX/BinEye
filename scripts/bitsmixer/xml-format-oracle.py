@@ -3,7 +3,10 @@
 
 See xmltodict's README, the BadgerFish convention and jsonml.org/xml/ for the mappings.
 The report checker uses C14N 2.0 with comments. For generated pretty XML, it removes
-only indentation that the data model identifies as layout.
+only indentation that the data model identifies as layout. For a parsed document it removes,
+on both sides, the white-space-only texts of element content: an element whose children are
+elements, comments and processing instructions with only white space between them, outside an
+element with mixed content or xml:space="preserve".
 """
 import argparse
 import hashlib
@@ -23,6 +26,14 @@ MARKUP = ('<?xml version="1.0" standalone="yes"?>', '<!-- leading -->',
           '<?before now?>', '<p b = "2" a=\'1\'> left <b/> right<![CDATA[<raw>&]]></p>',
           '<?after done?>', '<!-- trailing -->')
 XML = "\r\n ".join(MARKUP) + "\r\n"
+# Element content, then what Pretty and Minified write as parsed
+LAYOUT = "<r>\n<a  x='1'>  <b/>\t<!--c--> </a><c>t</c>\r\n<?p d?></r>"
+KEPT = ("<r>\n <p>a <b>\n  <i/>\n </b></p>\n <q><![CDATA[x]]>\n  <i/>\n </q>\n"
+        " <s xml:space=\"preserve\">\n  <i/>\n </s>\n <e>  </e>\n <z></z>\n</r>")
+DEFAULTED = ("<!DOCTYPE r [<!ATTLIST s xml:space (default|preserve) 'preserve'>]>\n"
+             "<r> <s> <i/> </s> <t> <i/> </t> </r>")
+XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
+BLANK = " \t\r\n"
 PARSERS = {"json": ("parse.json.parse", 2, {}), "json5": ("parse.json.parse", 2, {"dialect": "json5"}),
            "yaml": ("parse.yaml.parse", 2, {}), "toml": ("parse.toml.parse", 2, {}),
            "xml": ("parse.xml.parse", 2, {}), "html": ("parse.html.parse", 1, {})}
@@ -220,6 +231,25 @@ def cases():
          {"text": DECLARATION + "<r/>"}, None),
         ("Declaration toggle removes only the declaration", "xml", '<?xml version="1.0"?>\n<p/>',
          {"style": "minified", "declaration": False}, {"text": "<p/>"}, None),
+        ("Parsed XML element content pretty", "xml", LAYOUT, {},
+         {"text": DECLARATION + "\n<r>\n  <a  x='1'>\n    <b/>\n    <!--c-->\n  </a>\n"
+                  "  <c>t</c>\n  <?p d?>\n</r>"}, None),
+        ("Parsed XML element content with tabs", "xml", LAYOUT, {"indent": "tab"},
+         {"text": DECLARATION + "\n<r>\n\t<a  x='1'>\n\t\t<b/>\n\t\t<!--c-->\n\t</a>\n"
+                  "\t<c>t</c>\n\t<?p d?>\n</r>"}, None),
+        ("Parsed XML element content minified", "xml", LAYOUT, {"style": "minified"},
+         {"text": DECLARATION + "<r><a  x='1'><b/><!--c--></a><c>t</c><?p d?></r>"}, None),
+        ("Parsed XML element content as written", "xml", LAYOUT, {"style": "asWritten"},
+         {"text": LAYOUT}, None),
+        ("Parsed XML keeps mixed content, CDATA, xml:space and white space alone", "xml", KEPT,
+         {"declaration": False},
+         {"text": "<r>\n  <p>a <b>\n  <i/>\n </b></p>\n  <q><![CDATA[x]]>\n  <i/>\n </q>\n"
+                  "  <s xml:space=\"preserve\">\n  <i/>\n </s>\n  <e>  </e>\n  <z></z>\n</r>"}, None),
+        ("Parsed XML minified keeps them too", "xml", KEPT, {"style": "minified", "declaration": False},
+         {"text": "<r><p>a <b>\n  <i/>\n </b></p><q><![CDATA[x]]>\n  <i/>\n </q>"
+                  "<s xml:space=\"preserve\">\n  <i/>\n </s><e>  </e><z></z></r>"}, None),
+        ("Parsed XML xml:space from the DTD's default", "xml", DEFAULTED, {"style": "minified"},
+         {"text": DECLARATION + DEFAULTED.split("\n")[0] + "<r><s> <i/> </s><t><i/></t></r>"}, None),
         ("UTF-16 XML keeps its text and updates its declaration", "xml",
          {"hex": ('<?xml version="1.0" encoding="UTF-16"?><p>😀</p>').encode("utf-16").hex()},
          {"style": "asWritten"}, {"text": DECLARATION + "<p>😀</p>"}, None),
@@ -311,6 +341,54 @@ def canonical(text):
     return ET.canonicalize(text, with_comments=True)
 
 
+def layout_marks(text):
+    """In document order, whether each element's white-space-only texts are layout."""
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True, insert_pis=True))
+    marks = []
+
+    def visit(node, frozen):
+        children = list(node)
+        layout = (not frozen and node.get(XML_SPACE) != "preserve" and bool(children)
+                  and not (node.text or "").strip(BLANK)
+                  and all(not (child.tail or "").strip(BLANK) for child in children))
+        marks.append(layout)
+        for child in children:
+            if isinstance(child.tag, str):
+                visit(child, frozen or not layout)
+
+    visit(ET.fromstring(text, parser), False)
+    return marks
+
+
+class LayoutC14N(ET.C14NWriterTarget):
+    """C14N 2.0 without the texts of the elements layout_marks marks: all are white space."""
+
+    def __init__(self, write, marks, **options):
+        super().__init__(write, **options)
+        self._marks = iter(marks)
+        self._layout = []
+
+    def start(self, tag, attrs):
+        self._layout.append(next(self._marks))
+        return super().start(tag, attrs)
+
+    def end(self, tag):
+        self._layout.pop()
+        return super().end(tag)
+
+    def data(self, data):
+        if not (self._layout and self._layout[-1]):
+            super().data(data)
+
+
+def canonical_layout(text):
+    out = []
+    parser = ET.XMLParser(target=LayoutC14N(out.append, layout_marks(text), with_comments=True))
+    parser.feed(text)
+    parser.close()
+    return "".join(out)
+
+
 def canonical_generated(text, reference):
     """Match the oracle's element-only content model when dropping inserted indentation."""
     source = ET.fromstring(text)
@@ -326,8 +404,8 @@ def canonical_generated(text, reference):
 
 
 def check_report(path):
-    totals = {"minified bytes": 0, "C14N 2.0": 0, "as written bytes": 0, "data round trips": 0,
-              "convention exemptions": 0}
+    totals = {"minified bytes": 0, "C14N 2.0": 0, "layout C14N 2.0": 0, "as written bytes": 0,
+              "data round trips": 0, "convention exemptions": 0}
     with path.open(encoding="utf-8") as file:
         for line in file:
             item = json.loads(line)
@@ -351,6 +429,9 @@ def check_report(path):
             if "json" in item:
                 oracle = expected(json.loads(item["json"], parse_int=str, parse_float=str), item["params"])
                 assert canonical_generated(actual, oracle) == canonical_generated(oracle, oracle), name
+            elif item.get("layout"):
+                assert canonical_layout(actual) == canonical_layout(reference), name
+                totals["layout C14N 2.0"] += 1
             else:
                 assert canonical(actual) == canonical(reference), name
             totals["C14N 2.0"] += 1

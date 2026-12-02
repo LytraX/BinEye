@@ -17,12 +17,12 @@
     },
     "style": {
       "label": "Style",
-      "tooltip": "Pretty indents data trees. Minified skips layout whitespace. As written preserves a parsed XML document's original layout.",
+      "tooltip": "Pretty puts each child element on its own indented line. Minified removes the white space between elements. Mixed content, CDATA and xml:space=\"preserve\" stay as they are. As written keeps a parsed XML document byte for byte.",
       "values": { "pretty": "Pretty", "minified": "Minified", "asWritten": "As written" }
     },
     "indent": {
       "label": "Indent",
-      "tooltip": "Each level's indent in pretty XML from a data tree",
+      "tooltip": "Each level's indent in pretty XML",
       "values": { "two": "2 spaces", "four": "4 spaces", "tab": "Tab" }
     },
     "declaration": {
