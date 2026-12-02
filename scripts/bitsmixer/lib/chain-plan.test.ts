@@ -3,7 +3,7 @@
 // projected graph forms, and the clean failures of a folder no reader can take. The module is an
 // ES module with top-level imports that Jest doesn't load: each case runs it under Node, on the
 // test fixture's chains (copied when a case breaks one)
-import { spawnSync } from 'node:child_process';
+import { spawnNode } from '../../jest/child-node';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,7 +36,7 @@ function plan(options: object, roots = [OPS, FIXTURES]): Plan {
       projected: Object.values(p.chains).map(c => c.id).sort(),
     }));
   `;
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+  const r = spawnNode(['--input-type=module', '-e', script], {
     encoding: 'utf8',
   });
   if (r.status !== 0 || r.stderr) throw new Error(r.stderr);
@@ -163,8 +163,7 @@ describe("the plan's clean failures", () => {
 
 describe('test-engine.mjs', () => {
   it('an unknown --chain is one line and exit 2, before any runner', () => {
-    const r = spawnSync(
-      process.execPath,
+    const r = spawnNode(
       [
         path.join(REPO, 'scripts/bitsmixer/test-engine.mjs'),
         '--build',

@@ -4,7 +4,7 @@
  * Every op folder under src-shared/ops (bitsmixer-nodes.md 3.6): the spec is valid, its texts are
  * complete, its vectors are well-formed, and op.schema.json agrees with the zod schema.
  */
-import { spawnSync } from 'node:child_process';
+import { spawnNode } from '../../../../scripts/jest/child-node';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -170,7 +170,7 @@ describe('BitsMixer ops', () => {
       `const o = loadOps(${JSON.stringify(dir)}); ` +
       `console.log(JSON.stringify(o.flatMap(x => x.spec.params.filter(p => p.unit).map(p => x.spec.id + ' ' + p.id))));`;
     const run = (dir: string) =>
-      spawnSync(process.execPath, ['--input-type=module', '-e', script(dir)], { encoding: 'utf8' });
+      spawnNode(['--input-type=module', '-e', script(dir)], { encoding: 'utf8' });
     const real = run(OPS);
     expect(real.status).toBe(0);
     expect((JSON.parse(real.stdout) as string[]).sort()).toEqual(marked);
@@ -225,7 +225,7 @@ describe('BitsMixer ops', () => {
       `import { intOfSpec } from ${JSON.stringify(pathToFileURL(path.join(REPO, 'scripts/bitsmixer/lib/ops.mjs')).href)};` +
       `console.log(String(intOfSpec('0xFFFFFFFFFFFFFFFF', 'x')));` +
       `try { intOfSpec(2 ** 64, 'the max'); } catch (e) { console.log(e.message); }`;
-    const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+    const r = spawnNode(['--input-type=module', '-e', script], {
       encoding: 'utf8',
     });
     expect(r.status).toBe(0);

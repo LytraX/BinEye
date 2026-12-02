@@ -7,7 +7,7 @@
  * chain.schema.json agrees with the zod schema. The folders come from loadChains (op-folders.ts),
  * the ops from lib/ops.mjs's loadOps, and lib/ops.mjs gives the same folders under plain Node.
  */
-import { spawnSync } from 'node:child_process';
+import { spawnNode } from '../../../../scripts/jest/child-node';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,8 +46,7 @@ function chainFolders(root: string): ChainFolder[] {
 
 /** A function of lib/ops.mjs run by plain Node on `dir`, its result as JSON (or "ERROR <message>") */
 function opsMjs(what: string, dir: string, map: string) {
-  return spawnSync(
-    process.execPath,
+  return spawnNode(
     [
       '--input-type=module',
       '-e',

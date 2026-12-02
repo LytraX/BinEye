@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import { execFileSync } from 'node:child_process';
+import { childEnv } from '../../../../scripts/jest/child-node';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -747,11 +748,10 @@ function throughOlderCodec(text: string, opaqueNodes: number): string {
         cwd: scratch,
         input: text,
         encoding: 'utf8',
-        env: {
-          ...process.env,
+        env: childEnv({
           NODE_PATH: join(process.cwd(), 'node_modules'),
           BM_OPAQUE: String(opaqueNodes),
-        },
+        }),
       }
     );
     return saved;

@@ -2,6 +2,7 @@
 // changes.mjs is an ES module that Jest doesn't load: each case runs it under Node, in a small git
 // repository made for the test, and reads back what it returns
 import { spawnSync } from 'node:child_process';
+import { spawnNode } from '../../jest/child-node';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -62,7 +63,7 @@ function selection(): { code: string[]; ops: string[]; plan: { mode: string; ops
       plan: { mode: plan.mode, ops: plan.ops },
     }));
   `;
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+  const r = spawnNode(['--input-type=module', '-e', script], {
     cwd: repo,
     encoding: 'utf8',
   });

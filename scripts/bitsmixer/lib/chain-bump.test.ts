@@ -3,6 +3,7 @@
 // module that Jest doesn't load: each case runs it under Node, in a small git repository holding
 // the test fixture's two chains as built-in ones, against the repository's first commit
 import { spawnSync } from 'node:child_process';
+import { spawnNode } from '../../jest/child-node';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -52,7 +53,7 @@ function verdicts(base = 'base'): Record<string, { ok: boolean; line: string }> 
     const got = chainVerdicts(${JSON.stringify(base)}, path.join(repo, 'src-shared/ops'), repo);
     console.log(JSON.stringify(Object.fromEntries(got.map(v => [v.id, { ok: v.ok, line: v.line }]))));
   `;
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+  const r = spawnNode(['--input-type=module', '-e', script], {
     encoding: 'utf8',
   });
   if (r.status !== 0 || r.stderr) throw new Error(r.stderr);
@@ -61,8 +62,7 @@ function verdicts(base = 'base'): Record<string, { ok: boolean; line: string }> 
 
 /** hash-chains.mjs on the repository's chains: its status and what it printed */
 function hashChains() {
-  return spawnSync(
-    process.execPath,
+  return spawnNode(
     [
       path.join(REPO, 'scripts/bitsmixer/hash-chains.mjs'),
       '--ops',
