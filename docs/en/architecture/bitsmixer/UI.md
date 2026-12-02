@@ -2842,13 +2842,15 @@ and displays them as `↵`. Empty Text shows `empty`. Number keeps its JSON spel
 - Sockets are visible before wiring. Members of an object have a key socket. Leaf rows, including
   empty Objects and Arrays, have a value socket. A populated container takes its value from its
   children. Key and value sockets stack along the left edge, with the key above the value. Wires
-  from folded rows gather on the fold. Wires from scrolled-away rows gather at the viewport edge.
-  Each stack shows up to three endpoints and a count for the rest. Free sockets are shown on
+  from folded rows share one marker on the fold. Wires from scrolled-away rows share a marker at
+  the corresponding viewport edge. Each marker shows its wire count and lists the cells on hover.
+  Fixed edge insets leave space for the markers as the outline scrolls. Free sockets are shown on
   visible rows. The record output is on the right at the result strip.
 - A wired cell shows its source. Its × restores the literal. The kind chip shows the incoming
   type for a wired value. Click before or after the source chip to include it in text, for
   example `user-${value}`. A value containing just its chip uses the input's type. The available
-  words are `${key}` and `${value}`. Write `$${` for a literal `${`.
+  words are `${key}` and `${value}`. Write `$${` for a literal `${`. A chip that runs out of room
+  shortens the source's node title and keeps the port label.
 - Add a child or sibling with the row actions. Move rows by dragging a grip or pressing Alt+Up or
   Alt+Down. Alt+Right moves a row into the preceding container. Up and Down select rows, and Enter
   focuses the selected row's field. A row using its
@@ -3000,7 +3002,7 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 
 ## The converter on a wire (task 136)
 
-`bitsmixer-nodes.md` 1.2's design, its two text rows: a wire whose ends' types differ where the
+`bitsmixer-nodes.md` 1.2's design: a wire whose ends' types differ where the
 conversion needs a choice carries a converter, drawn as a chip on the wire
 (`stores/converters.ts`, `features/sheets/bitsmixer-sheet/wire-chip.tsx`).
 
@@ -3014,6 +3016,11 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   pass-through:** the glue wires the text straight into the port, as before, with no op and no
   copy (a text is UTF-8 inside). Another encoding, or a BOM, runs Encode text. A document saved
   before reads as this chip at UTF-8.
+- **`record` into a bytes or text port:** a **JSON** chip runs Format JSON, minified by default.
+  The popover has Style, Indent in Pretty mode, More options, and _Turn into a node_. Pretty with
+  two spaces reads `JSON · 2`. XML and HTML show Format JSON's error and advice to use XML to
+  JSON. To format a list of records per item, use a chain. A record-aware input takes the record
+  directly.
 - **The chip** is the wire's label (the canvas's `edgeLabel`, at the wire's middle): the encoding's
   short name (`UTF-8`, `WIN-1252`, `UTF-16LE +BOM`), quiet, a button. Its hover says what it does
   ("Decode text: the bytes read as UTF-8. Click to choose the encoding"); red with its error, the
@@ -3023,7 +3030,7 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   the advanced ones shown), and **_Turn into a node_**. It closes on Escape and on a press outside
   it (a press in the encoding picker's or a select's own panel is inside).
 - **Inside it's the op itself:** a hidden node of the engine's graph, `<to>~conv~<port>` (Decode
-  text or Encode text with the wire's parameters), wired from the wire's start into the port
+  text, Encode text, or Format JSON with the wire's parameters), wired from the wire's start into the port
   (`graph-glue.ts`, `intoEnd`): cached and versioned as any op, with its own strip (`runtime.ts`),
   so the chip knows its state. **Its error shows on the chip and on the node it feeds:** that
   node's strip shows the error itself, its status icon counts it as its own input error
@@ -3036,13 +3043,14 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   of the sheet's nodes or wires, `tidyConverters`, drops a converter whose wire no longer needs its
   op); when they differ again it comes back with its defaults. The page's typing (`flowOf`) gives
   the port the converted type, so the node after it types on.
-- **_Turn into a node_** (`insert-parse.ts`, `turnIntoNode`): an ordinary Decode text or Encode
-  text node with the converter's parameters, placed between the two ends where it overlaps nothing,
+- **_Turn into a node_** (`insert-parse.ts`, `turnIntoNode`): an ordinary op node with the
+  converter's parameters, placed between the two ends where it overlaps nothing,
   wired to both; the wire and its chip go. Removing the node later leaves the ends unconnected.
 - **The setting:** _Converters_ (Insert converters on wires), a toggle after Drag Lock in the view
   bar (`ViewControls`' `toggles`), on by default, kept in `bm-settings` with Drag Lock
   ([Other Persisted Data](../formats/OTHER_PERSISTED_DATA.md)). Off, a bytes wire on a text port is
-  refused with its hint ("Put Decode text between them"), as before; a wire that already has a
+  refused with its hint ("Put Decode text between them"), as is a new record-to-bytes or
+  record-to-text wire. A wire that already has a
   converter keeps it, and text into bytes keeps its UTF-8 chip.
 - **Saved with the wire** (DOCUMENT.md, "The wire's converter").
 - **Tests:** `stores/converters.test.ts` (accepted, refused with the setting off, the hidden op and
