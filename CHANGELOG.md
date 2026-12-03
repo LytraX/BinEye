@@ -14,6 +14,11 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: To Charcode and From Charcode (code points as numbers in base 10, 16, 2 or 8), Escape
+  string and Unescape string (a string literal's escapes in JSON, JavaScript, C or Python), and
+  Escape Unicode and Unescape Unicode (`\u00E9`, `U+00E9`, `%u00E9` or `&#xE9;`), in Encode. Each
+  reads its style's escapes exactly: one that's cut short or that the style doesn't have is
+  refused where it is, and the Hex and Text views mark that byte.
 - BitsMixer: Parse CSV reads a CSV file as a Tree: a list of records named by its header line (any
   line, so a title above it is skipped), or a list of lists without one; *Rows as* Lists gives
   the data rows as lists and the header's names on their own output. Detect finds the delimiter

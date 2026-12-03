@@ -17,6 +17,17 @@ describe("a parser's error byte", () => {
     expect(errorByteOf('parse.yaml.parse', 'p', syntax({ offset: '0' }, 'p'))).toBe(0);
   });
 
+  it('the charcode and escape ops: the offset of a refused code or escape', () => {
+    const e = {
+      key: 'ops.encode.string.unescape.errors.unknownEscape',
+      values: { offset: '3', escape: '\\q' },
+    };
+    expect(errorByteOf('encode.string.unescape', 'u', e)).toBe(3);
+    expect(errorByteOf('encode.charcode.decode', 'u', e)).toBe(3);
+    expect(errorByteOf('encode.unicode.unescape', 'u', e)).toBe(3);
+    expect(errorByteOf('encode.url.decode', 'u', e)).toBeNull();
+  });
+
   it('no mark for an op that is not a parser, or with no error', () => {
     expect(errorByteOf('format.json.format', 'p', syntax({ offset: '4' }))).toBeNull();
     expect(errorByteOf('record.path.query', 'p', syntax({ offset: '4' }))).toBeNull();
