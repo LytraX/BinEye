@@ -1,0 +1,19 @@
+{
+  "source": "Made: random bytes escaped as a C string's body and read back (C11 6.4.4.4). C works on bytes, so any bytes go there and back; the other styles read UTF-8, which random bytes aren't, so their round trips are the vectors' and the fuzz target's",
+  "trips": [
+    {
+      "name": "c, needed",
+      "there": { "params": { "style": "c" } },
+      "back": { "op": "encode.string.unescape", "params": { "style": "c" } },
+      "sizes": [0, 1, 2, 3, 100, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 21
+    },
+    {
+      "name": "c, non-ASCII too, single quote",
+      "there": { "params": { "style": "c", "what": "nonAscii", "quote": "single" } },
+      "back": { "op": "encode.string.unescape", "params": { "style": "c" } },
+      "sizes": [0, 1, 2, 3, 100, 4097, 1048577, 4194305],
+      "seed": 22
+    }
+  ]
+}

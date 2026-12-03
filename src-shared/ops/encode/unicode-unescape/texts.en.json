@@ -1,0 +1,35 @@
+{
+  "title": "Unescape Unicode",
+  "description": "Turns one form of code point escapes in a text into their characters, and keeps everything else as written: \\u00E9, U+00E9, %u00E9 or &#xE9; (and &#233;) become é. The text is ordinary text with escapes in it, so something that looks like an escape and isn't one of the chosen form (\\u12z, U+12, &#x;) stays as it is. Hex digits are read in either case. The text is read as UTF-8.",
+  "ports": {
+    "in": {
+      "label": "Escaped",
+      "tooltip": "Text with escapes in it, as UTF-8 bytes"
+    },
+    "out": {
+      "label": "Text",
+      "tooltip": "The text with the escapes turned into characters"
+    }
+  },
+  "params": {
+    "style": {
+      "label": "Style",
+      "tooltip": "\\u: \\u and four hex digits, a surrogate pair's two escapes one character. U+: U+ and four to six hex digits, as many as there are. %u: as \\u, with %. HTML/XML: &#x and hex digits, or &# and decimal digits, then ;. Named references such as &amp; stay as they are",
+      "values": {
+        "backslash": "\\u",
+        "uPlus": "U+",
+        "percent": "%u",
+        "html": "HTML/XML"
+      }
+    }
+  },
+  "errors": {
+    "badUtf8": "The bytes at offset {{offset}} aren't UTF-8. Unescape Unicode reads UTF-8: Decode text can read another encoding first",
+    "pastMax": "The escape at offset {{offset}} is past U+10FFFF, the last code point",
+    "loneSurrogate": "The escape at offset {{offset}} is a surrogate (U+D800 to U+DFFF) without its other half, which isn't a character"
+  },
+  "examples": {
+    "cafe-emoji": "\\u escapes in a text, a surrogate pair's two escapes one emoji",
+    "html-references": "Hex and decimal character references to their characters; a named reference stays as written"
+  }
+}

@@ -321,6 +321,34 @@ export const FUZZ_CHECK = [
   'src-shared/ops/bytes/contains/',
   'src-shared/ops/text/valid-utf8/',
 ];
+/**
+ * The charcode and escape ops, each family's reading op on any bytes and its writing op read
+ * back (tests/fuzz_escapes.cpp, built once a family)
+ */
+export const CHARCODE_TARGET = 'charcode';
+export const STRING_ESCAPE_TARGET = 'string-escape';
+export const UNICODE_ESCAPE_TARGET = 'unicode-escape';
+/** Files only each family's target depends on (the core's changes run them with every op) */
+export const FUZZ_ESCAPES = {
+  [CHARCODE_TARGET]: [
+    'src-shared/cpp/bitsmixer/tests/fuzz_escapes.cpp',
+    'src-shared/cpp/bineye/text/utf8_reader.h',
+    'src-shared/ops/encode/charcode-encode/',
+    'src-shared/ops/encode/charcode-decode/',
+  ],
+  [STRING_ESCAPE_TARGET]: [
+    'src-shared/cpp/bitsmixer/tests/fuzz_escapes.cpp',
+    'src-shared/cpp/bineye/text/utf8_reader.h',
+    'src-shared/ops/encode/string-escape/',
+    'src-shared/ops/encode/string-unescape/',
+  ],
+  [UNICODE_ESCAPE_TARGET]: [
+    'src-shared/cpp/bitsmixer/tests/fuzz_escapes.cpp',
+    'src-shared/cpp/bineye/text/utf8_reader.h',
+    'src-shared/ops/encode/unicode-escape/',
+    'src-shared/ops/encode/unicode-unescape/',
+  ],
+};
 /** The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp) */
 export const HASH_TARGET = 'hash';
 /** Files only the hash target depends on (the core's changes run it with every op) */
@@ -455,6 +483,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_TEXT,
     ...FUZZ_NUMBER,
     ...FUZZ_CHECK,
+    ...Object.values(FUZZ_ESCAPES).flat(),
     ...FUZZ_HASH,
     ...FUZZ_CIPHER,
     ...FUZZ_COMPRESS,
@@ -497,6 +526,9 @@ export function fuzzPlan(base, ops, repo = REPO) {
         TEXT_TARGET,
         NUMBER_TARGET,
         CHECK_TARGET,
+        CHARCODE_TARGET,
+        STRING_ESCAPE_TARGET,
+        UNICODE_ESCAPE_TARGET,
         HASH_TARGET,
         CIPHER_TARGET,
         COMPRESS_TARGET,
@@ -543,6 +575,13 @@ export function fuzzPlan(base, ops, repo = REPO) {
   if (chk.length) {
     picked.push(CHECK_TARGET);
     reasons.push(...chk);
+  }
+  for (const [target, list] of Object.entries(FUZZ_ESCAPES)) {
+    const esc = files.filter(f => within(f, list));
+    if (esc.length) {
+      picked.push(target);
+      reasons.push(...esc);
+    }
   }
   const hsh = files.filter(f => FUZZ_HASH.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c)));
   if (hsh.length) {

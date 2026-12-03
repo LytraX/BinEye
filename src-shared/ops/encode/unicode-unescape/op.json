@@ -1,0 +1,49 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.unicode.unescape",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["unescape unicode", "\\u", "U+", "%u", "numeric character reference", "&#x"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "style",
+      "type": "enum",
+      "values": ["backslash", "uPlus", "percent", "html"],
+      "default": "backslash",
+      "control": "segmented"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "ratio": [1, 1],
+    "exact": false
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

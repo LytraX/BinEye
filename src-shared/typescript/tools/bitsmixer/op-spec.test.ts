@@ -402,6 +402,13 @@ describe('BitsMixer ops', () => {
       'encode.hex.decode',
       'encode.qp.decode',
       'encode.url.decode',
+      // Text that isn't UTF-8, an escape a style doesn't have, a code past U+10FFFF
+      'encode.charcode.decode',
+      'encode.charcode.encode',
+      'encode.string.escape',
+      'encode.string.unescape',
+      'encode.unicode.escape',
+      'encode.unicode.unescape',
       'record.path.record',
       // A float where integers are taken, the highest bit of 0
       'math.bits.one',

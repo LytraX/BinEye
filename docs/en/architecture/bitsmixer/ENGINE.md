@@ -414,6 +414,78 @@ Base64, Base32 and Base58, encode and decode, take more standard alphabets and a
   10,007 random bytes (5,003 for Base58), and the custom alphabet's errors; outputs from Python
   (`op-oracle.py`). Round trips for every new alphabet, past 4 MiB (Base58 to its limit).
 
+### Charcode and escapes (task 189)
+
+Three families in **encode**, an op each way, with a *Style* (or a *Base*) instead of an op per
+variant. Like the URL ops they take bytes and give bytes; where the text matters it's read as UTF-8
+(`text/utf8_reader.h`, the Encoding Standard's decoder fed a byte at a time, so a character crosses
+pieces), and bytes that aren't are refused at their first byte (`badUtf8`). Every refusal names the
+byte offset where it is (`offset`), and the page marks that byte in the Hex and Text views on the
+op's input, as it does a parser's (`parse-error-highlight.ts`). All six are streaming, not
+seekable: the state between pieces is a few bytes and a value.
+
+- **To Charcode, From Charcode** (`encode.charcode.encode`, `.decode`): each code point as a
+  number in *Base* 10, 16 (lower case, no prefix), 2 or 8, joined by *Delimiter* Space, Comma,
+  Semicolon, Line break or None. None pads each code to U+10FFFF's width in the base (7, 6, 21, 7
+  digits) so it reads back. From Charcode reads any run of white space as Space's delimiter, allows
+  white space around a code for the others, CRLF for Line break and one line break after the last
+  code. A code's value stops counting past U+10FFFF, so leading zeros are read as written with no
+  width limit. Refused: a digit not in the base (`badDigit`), past U+10FFFF (`pastMax`), a surrogate
+  (`surrogate`), an empty code (`emptyCode`: a delimiter at the start, two together, a Comma or
+  Semicolon at the end), two codes with no delimiter between (`noDelimiter`), a fixed-width code cut
+  short (`cutShort`).
+- **Escape string, Unescape string** (`encode.string.escape`, `.unescape`), *Style*:
+  - **JSON**, RFC 8259 §7: `\" \\ \/ \b \f \n \r \t \uXXXX`, surrogate pairs past U+FFFF;
+  - **JavaScript**, ECMA-262 12.9.4 in strict mode: also `\v`, `\0` (not before a digit), `\xHH`,
+    `\u{…}`, a line continuation (LF, CR, CRLF, U+2028, U+2029), and a backslash before any other
+    character as that character (NonEscapeCharacter); `\1`–`\9` and `\0` before a digit are legacy
+    octal (`legacyOctal`);
+  - **C**, C11 6.4.4.4: the simple escapes, octal (1 to 3 digits) and `\x` (every hex digit after
+    it), each a byte up to 0xFF (`octalRange`, `hexRange`); `\u`/`\U` as UTF-8, never a surrogate
+    nor under U+00A0 but $, @ and the backtick (6.4.3, `cUniversal`); a backslash before a line break is spliced
+    out (5.1.1.2 phase 2). C works on bytes: any byte outside an escape is kept, and Escape string
+    takes any bytes;
+  - **Python**, the str literal: `\\ \' \" \a \b \f \n \r \t \v`, octal up to `\377`, `\xHH`,
+    `\uXXXX`, `\UXXXXXXXX`, a line continuation. `\N{name}` is refused in words (`pythonName`): the
+    engine holds no character names. Python reads `\ud83d\ude00` as two code points, which have no
+    UTF-8, so a surrogate is refused (`pythonSurrogate`).
+
+  Escape: *Escape* Needed (the chosen quote, the backslash, the controls: U+0000–U+001F in JSON,
+  and U+007F in the others) or Non-ASCII too (every character from U+007F as well, in the style's
+  own form: JSON `\uXXXX` as `json.dumps` writes; JavaScript `\xHH`, `\uXXXX`, `\u{…}`; Python as
+  `ascii()`; C each UTF-8 byte as `\xHH`), so the output is ASCII. Hex is lower case. *Quote* (`"`
+  or `'`, shown for the styles with two) is the only quote escaped. In C a hex digit right after a
+  `\x` escape is written as a three-digit octal escape, since `\x` would read it. Unescape reads
+  exactly the style: an escape it doesn't have (`unknownEscape`) or one cut short (`cutShort`,
+  naming the escape's start, `\x`, `\u`, `\u{`) is refused at its backslash, and a lone surrogate
+  in JSON or JavaScript at its escape (`loneSurrogate`); a past-U+10FFFF value is `pastMax`. Text
+  that isn't an escape is kept as written, raw line breaks and quotes included: the input is a
+  body, and no quotes are expected or taken off. The output is UTF-8 except C's bytes.
+- **Escape Unicode, Unescape Unicode** (`encode.unicode.escape`, `.unescape`), *Style* `\u`
+  (`\uXXXX`, surrogate pairs), `U+` (4 to 6 hex digits), `%u` (as `\u`) or HTML/XML (`&#xXXXX;`,
+  no leading zeros). Escape: *Escape* Non-ASCII only (from U+0080) or Everything; upper-case hex
+  unless *Lower case*. Unescape turns the style's escapes into characters and keeps everything else
+  as written, a form that doesn't match (`\u12z`, `U+12`, `&#x;`, `&amp;`) included: `U+` reads as
+  many hex digits as there are up to six, HTML/XML also `&#X` and decimal `&#NNN;`, both with any
+  leading zeros, and `\u` and `%u` pair surrogates. A reference's value is the code point as written,
+  XML 1.0 4.1's reading (`&#x80;` is U+0080; HTML's parser would map it to €). Refused: a lone
+  surrogate (any surrogate in `U+` and HTML/XML) and a value past U+10FFFF.
+  - **Round trips:** Everything always reads back. Non-ASCII only reads back when the text holds
+    none of the style's escapes already; for `U+` also only when no escaped character is followed
+    by a hex digit (`é1` is `U+00E91`, read as U+E91), so its vectors' round trips are Everything's.
+
+**The proofs.** `scripts/bitsmixer/escapes-oracle.py` (the standard library only) holds every case
+and writes `vectors/made.json` for the six ops (1,017 cases) and the 12 KB `mixed-text.txt` input:
+JSON by `json.dumps`/`json.loads`, Python by `ast.literal_eval` (warnings as errors) and
+`ascii()`/`repr()`, HTML/XML by `html.unescape` where HTML and XML agree, charcode by `int(…,
+base)` and `format`; C, JavaScript and the other Unicode styles by its own reading of the grammar,
+cross-checked by the round trip. Its `--check` also runs the ops' examples. The vectors have each
+style both ways, the controls, quotes and backslashes, ASCII, BMP and astral text, each refusal at
+its place, the round trips (an escape's output read back), 1.1 MB inputs (words, repeated escapes)
+by SHA-256, and Escape string's `roundtrips.json` (C on random bytes, past 4 MiB). The fuzz targets
+`charcode`, `string-escape` and `unicode-escape` (`tests/fuzz_escapes.cpp`, built once a family)
+read any bytes and check that writing then reading gives the input back, in a rope cut anywhere.
+
 ### The line index
 
 `text.lines.index` (a `text` input) and `bytes.lines.index` (`bytes`), in `src-shared/ops/text/` and
@@ -7154,6 +7226,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/tools/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
 | The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); the fixture chains' `node scripts/bitsmixer/chain-fixture-oracle.mjs`; Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib); the lists' `python -I scripts/bitsmixer/list-oracle.py`, `number-oracle.py` and `values-oracle.py` (`--write` writes their vectors and `graphs/values.json`; the check compares them as JSON values) |
+| The charcode and escape ops' vectors and examples (task 189) | `python -I -B scripts/bitsmixer/escapes-oracle.py --check` (`--write` writes the vectors and their input file) |
 | The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
 | The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors (task 139) | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
@@ -7341,6 +7414,12 @@ change; `--op compress` runs it.
 `bm-fuzz-check`, task 134; above in "The Check monitor's ops"). It runs with every op when the core
 changes, and alone when its harness or Equal, Contains bytes or Is valid UTF-8 change; `--op check`
 runs it.
+
+**The charcode and escape ops** are three targets beside the ops, `charcode`, `string-escape` and
+`unicode-escape` (`tests/fuzz_escapes.cpp`, built as `bm-fuzz-charcode`, `bm-fuzz-string_escape`
+and `bm-fuzz-unicode_escape`, task 189; above in "Charcode and escapes"). Each runs with every op
+when the core changes, and alone when its harness, `text/utf8_reader.h` or its two ops change;
+`--op charcode` (and the others) runs it.
 
 **The conversions** are a target beside the ops, `convert` (`tests/fuzz_convert.cpp`,
 `bm-fuzz-convert`, task 130; above in "The conversions' proofs"). It runs as `xml` does; `--op

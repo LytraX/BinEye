@@ -21,7 +21,8 @@
 // `yaml` and `toml` (tests/fuzz_structured.cpp, with the record's library too), and
 // `xml` and `xpath` (tests/fuzz_xml.cpp), `html` and `css` (tests/fuzz_html.cpp), `convert`
 // (tests/fuzz_convert.cpp), `tree` (tests/fuzz_tree.cpp), `csv` (tests/fuzz_csv.cpp) and `template`
-// (tests/fuzz_template.cpp).
+// (tests/fuzz_template.cpp), and `charcode`, `string-escape` and `unicode-escape`
+// (tests/fuzz_escapes.cpp, a build each).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -46,6 +47,9 @@ import {
   TEXT_TARGET,
   NUMBER_TARGET,
   CHECK_TARGET,
+  CHARCODE_TARGET,
+  STRING_ESCAPE_TARGET,
+  UNICODE_ESCAPE_TARGET,
   HASH_TARGET,
   CIPHER_TARGET,
   COMPRESS_TARGET,
@@ -120,6 +124,9 @@ function plan() {
     id === TEXT_TARGET ||
     id === NUMBER_TARGET ||
     id === CHECK_TARGET ||
+    id === CHARCODE_TARGET ||
+    id === STRING_ESCAPE_TARGET ||
+    id === UNICODE_ESCAPE_TARGET ||
     id === HASH_TARGET ||
     id === CIPHER_TARGET ||
     id === COMPRESS_TARGET ||
@@ -159,6 +166,9 @@ function plan() {
       TEXT_TARGET,
       NUMBER_TARGET,
       CHECK_TARGET,
+      CHARCODE_TARGET,
+      STRING_ESCAPE_TARGET,
+      UNICODE_ESCAPE_TARGET,
       HASH_TARGET,
       CIPHER_TARGET,
       COMPRESS_TARGET,
@@ -508,6 +518,42 @@ async function fuzzOne(id) {
         b[2] = a * 11;
         for (let i = 3; i < b.length; i++) b[i] = (i * (a + 3) * 37) & 255;
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), b);
+      }
+    }
+    seeds = k;
+  } else if (
+    id === CHARCODE_TARGET ||
+    id === STRING_ESCAPE_TARGET ||
+    id === UNICODE_ESCAPE_TARGET
+  ) {
+    // A parameters byte, a cuts byte, then the input (tests/fuzz_escapes.cpp): real text in
+    // several scripts, and text written in each family's escapes, for its reading op
+    fs.mkdirSync(fresh, { recursive: true });
+    const texts = [
+      'Hello, World!',
+      'caf\u00e9 \u20ac \ud83d\ude00 \u65e5\u672c "q" \\ \t\n\x00\x7f',
+      Buffer.from([0x61, 0xff, 0xc3, 0x28, 0xed, 0xa0, 0x80, 0xf0, 0x9f, 0x98]),
+    ];
+    const escaped = {
+      [CHARCODE_TARGET]: ['72 101 108 108 111', '48,65,1f600', '0000720000101', '72\n\n101'],
+      [STRING_ESCAPE_TARGET]: [
+        'Hi\\nthere \\ud83d\\ude00 \\"q\\"',
+        '\\x41\\101\\u{1F600}\\0\\\nx',
+        'a\\xff\\377\\U0001F600\\N{X}\\q\\u12',
+      ],
+      [UNICODE_ESCAPE_TARGET]: [
+        'caf\\u00E9 \\uD83D\\uDE00 \\u12z',
+        'U+00E9 U+1F600 U+12 %u00E9 %uD83D%uDE00',
+        '&#xE9; &#233; &amp; &#x110000; &#xD800;',
+      ],
+    }[id];
+    let k = 0;
+    for (const t of [...texts, ...escaped]) {
+      for (const mode of [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 15, 18]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([mode, k & 7]), Buffer.from(t)])
+        );
       }
     }
     seeds = k;

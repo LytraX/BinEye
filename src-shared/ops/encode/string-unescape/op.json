@@ -1,0 +1,56 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.string.unescape",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": [
+    "unescape string",
+    "string literal",
+    "backslash escape",
+    "JSON.parse",
+    "literal_eval",
+    "stripslashes"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "style",
+      "type": "enum",
+      "values": ["json", "javascript", "c", "python"],
+      "default": "json",
+      "control": "segmented"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "ratio": [1, 1],
+    "exact": false
+  },
+  "limits": {
+    "maxInput": null,
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

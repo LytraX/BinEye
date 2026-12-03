@@ -1,0 +1,107 @@
+// Escape Unicode: characters as their code points in one of four forms, the rest kept as written.
+// - \u: \uXXXX, a character past U+FFFF as its UTF-16 surrogate pair (two escapes);
+// - U+: U+XXXX, four hex digits, or five or six past U+FFFF (The Unicode Standard's notation);
+// - %u: %uXXXX, surrogate pairs as \u's (the old JavaScript escape());
+// - HTML/XML: &#xXXXX;, a hexadecimal character reference with no leading zeros (XML 1.0
+//   section 4.1, the HTML Standard's "Character references").
+// Which: every character from U+0080 (Non-ASCII only), or every character (Everything). Hex is
+// upper case, or lower case with Lower case. The input is read as UTF-8; bytes that aren't are
+// refused at their first byte.
+//
+// Streaming: a character cut between pieces waits in the UTF-8 reader. Not seekable.
+#include "bm_ops_gen.h"
+#include "engine/op.h"
+#include "text/utf8_reader.h"
+
+#include <string>
+
+namespace bineye::bitsmixer {
+namespace {
+namespace spec = bineye::bitsmixer::ops::encode_unicode_escape;
+
+class UnicodeEscape : public StreamingOp {
+public:
+    void begin(OpContext& ctx) override {
+        p_ = spec::readParams(ctx.params);
+        digits_ = p_.lowerCase ? "0123456789abcdef" : "0123456789ABCDEF";
+    }
+
+    void push(OpContext& ctx, ByteSpan piece) override {
+        SinkWriter w(ctx.out(spec::outputs::out));
+        for (size_t i = 0; i < piece.size; ++i, ++offset_) {
+            uint8_t b = piece.data[i];
+            auto s = utf8_.push(b, offset_);
+            if (s == text::Utf8Reader::Step::Bad) badUtf8(utf8_.start());
+            if (s != text::Utf8Reader::Step::Char) continue;
+            uint32_t cp = utf8_.cp();
+            if (cp < 0x80 && p_.what == spec::What::nonAscii) {
+                w.put(b);
+                continue;
+            }
+            escape(w, cp);
+        }
+        w.flush();
+    }
+
+    void end(OpContext& ctx) override {
+        (void)ctx;
+        if (utf8_.pending()) badUtf8(utf8_.start());
+    }
+
+private:
+    [[noreturn]] static void badUtf8(uint64_t at) {
+        throw InputError(spec::errors::badUtf8, {{"offset", std::to_string(at)}});
+    }
+
+    void hex(SinkWriter& w, uint32_t v, int digits) const {
+        for (int k = digits - 1; k >= 0; --k) {
+            w.put(static_cast<uint8_t>(digits_[(v >> (4 * k)) & 15]));
+        }
+    }
+
+    // A UTF-16 code unit after its two-character prefix
+    void unit(SinkWriter& w, char lead, uint32_t u) const {
+        w.put(static_cast<uint8_t>(lead));
+        w.put('u');
+        hex(w, u, 4);
+    }
+
+    void escape(SinkWriter& w, uint32_t cp) const {
+        switch (p_.style) {
+        case spec::Style::backslash:
+        case spec::Style::percent: {
+            char lead = p_.style == spec::Style::backslash ? '\\' : '%';
+            if (cp < 0x10000) return unit(w, lead, cp);
+            uint32_t v = cp - 0x10000;
+            unit(w, lead, 0xD800 + (v >> 10));
+            unit(w, lead, 0xDC00 + (v & 0x3FF));
+            return;
+        }
+        case spec::Style::uPlus:
+            w.put('U');
+            w.put('+');
+            hex(w, cp, cp < 0x10000 ? 4 : cp < 0x100000 ? 5 : 6);
+            return;
+        case spec::Style::html: {
+            w.put('&');
+            w.put('#');
+            w.put('x');
+            int n = 1;
+            while (n < 6 && (cp >> (4 * n)) != 0) ++n;
+            hex(w, cp, n);
+            w.put(';');
+            return;
+        }
+        }
+    }
+
+    spec::Params p_;
+    text::Utf8Reader utf8_;
+    const char* digits_ = "0123456789ABCDEF";
+    uint64_t offset_ = 0;
+};
+
+} // namespace
+} // namespace bineye::bitsmixer
+
+BM_OP(encode_unicode_escape, UnicodeEscape)

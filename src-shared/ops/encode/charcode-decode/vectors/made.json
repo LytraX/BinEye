@@ -1,0 +1,1601 @@
+{
+  "source": "Made: the codes cut out by the delimiter's rule, each read with int(code, base) and written with chr(); the round trips are To Charcode's outputs read back; the refusals by the oracle's reading of the rule",
+  "made": true,
+  "cases": [
+    {
+      "name": "round trip: ASCII, base 10, space",
+      "params": {
+        "base": "dec",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "72 101 108 108 111 44 32 87 111 114 108 100 33"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 10, space",
+      "params": {
+        "base": "dec",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "99 97 102 233 32 99 114 232 109 101 44 32 110 97 239 118 101 44 32 198 114 248"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 10, space",
+      "params": {
+        "base": "dec",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "128512 32 128077 127997 32 127468 127479"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 10, comma",
+      "params": {
+        "base": "dec",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "72,101,108,108,111,44,32,87,111,114,108,100,33"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 10, comma",
+      "params": {
+        "base": "dec",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "99,97,102,233,32,99,114,232,109,101,44,32,110,97,239,118,101,44,32,198,114,248"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 10, comma",
+      "params": {
+        "base": "dec",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "128512,32,128077,127997,32,127468,127479"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 10, semicolon",
+      "params": {
+        "base": "dec",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "72;101;108;108;111;44;32;87;111;114;108;100;33"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 10, semicolon",
+      "params": {
+        "base": "dec",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "99;97;102;233;32;99;114;232;109;101;44;32;110;97;239;118;101;44;32;198;114;248"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 10, semicolon",
+      "params": {
+        "base": "dec",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "128512;32;128077;127997;32;127468;127479"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 10, lineBreak",
+      "params": {
+        "base": "dec",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "72\n101\n108\n108\n111\n44\n32\n87\n111\n114\n108\n100\n33"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 10, lineBreak",
+      "params": {
+        "base": "dec",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "99\n97\n102\n233\n32\n99\n114\n232\n109\n101\n44\n32\n110\n97\n239\n118\n101\n44\n32\n198\n114\n248"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 10, lineBreak",
+      "params": {
+        "base": "dec",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "128512\n32\n128077\n127997\n32\n127468\n127479"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 10, none",
+      "params": {
+        "base": "dec",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "0000072000010100001080000108000011100000440000032000008700001110000114000010800001000000033"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 10, none",
+      "params": {
+        "base": "dec",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "0000099000009700001020000233000003200000990000114000023200001090000101000004400000320000110000009700002390000118000010100000440000032000019800001140000248"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 10, none",
+      "params": {
+        "base": "dec",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "0128512000003201280770127997000003201274680127479"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 16, space",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 16, space",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 16, space",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 16, comma",
+      "params": {
+        "base": "hex",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "48,65,6c,6c,6f,2c,20,57,6f,72,6c,64,21"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 16, comma",
+      "params": {
+        "base": "hex",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "63,61,66,e9,20,63,72,e8,6d,65,2c,20,6e,61,ef,76,65,2c,20,c6,72,f8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 16, comma",
+      "params": {
+        "base": "hex",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1f600,20,1f44d,1f3fd,20,1f1ec,1f1f7"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 16, semicolon",
+      "params": {
+        "base": "hex",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "48;65;6c;6c;6f;2c;20;57;6f;72;6c;64;21"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 16, semicolon",
+      "params": {
+        "base": "hex",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "63;61;66;e9;20;63;72;e8;6d;65;2c;20;6e;61;ef;76;65;2c;20;c6;72;f8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 16, semicolon",
+      "params": {
+        "base": "hex",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "1f600;20;1f44d;1f3fd;20;1f1ec;1f1f7"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 16, lineBreak",
+      "params": {
+        "base": "hex",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "48\n65\n6c\n6c\n6f\n2c\n20\n57\n6f\n72\n6c\n64\n21"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 16, lineBreak",
+      "params": {
+        "base": "hex",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "63\n61\n66\ne9\n20\n63\n72\ne8\n6d\n65\n2c\n20\n6e\n61\nef\n76\n65\n2c\n20\nc6\n72\nf8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 16, lineBreak",
+      "params": {
+        "base": "hex",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "1f600\n20\n1f44d\n1f3fd\n20\n1f1ec\n1f1f7"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 16, none",
+      "params": {
+        "base": "hex",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "00004800006500006c00006c00006f00002c00002000005700006f00007200006c000064000021"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 16, none",
+      "params": {
+        "base": "hex",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "0000630000610000660000e90000200000630000720000e800006d00006500002c00002000006e0000610000ef00007600006500002c0000200000c60000720000f8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 16, none",
+      "params": {
+        "base": "hex",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "01f60000002001f44d01f3fd00002001f1ec01f1f7"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 2, space",
+      "params": {
+        "base": "bin",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "1001000 1100101 1101100 1101100 1101111 101100 100000 1010111 1101111 1110010 1101100 1100100 100001"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 2, space",
+      "params": {
+        "base": "bin",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "1100011 1100001 1100110 11101001 100000 1100011 1110010 11101000 1101101 1100101 101100 100000 1101110 1100001 11101111 1110110 1100101 101100 100000 11000110 1110010 11111000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 2, space",
+      "params": {
+        "base": "bin",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "11111011000000000 100000 11111010001001101 11111001111111101 100000 11111000111101100 11111000111110111"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 2, comma",
+      "params": {
+        "base": "bin",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1001000,1100101,1101100,1101100,1101111,101100,100000,1010111,1101111,1110010,1101100,1100100,100001"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 2, comma",
+      "params": {
+        "base": "bin",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "1100011,1100001,1100110,11101001,100000,1100011,1110010,11101000,1101101,1100101,101100,100000,1101110,1100001,11101111,1110110,1100101,101100,100000,11000110,1110010,11111000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 2, comma",
+      "params": {
+        "base": "bin",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "11111011000000000,100000,11111010001001101,11111001111111101,100000,11111000111101100,11111000111110111"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 2, semicolon",
+      "params": {
+        "base": "bin",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "1001000;1100101;1101100;1101100;1101111;101100;100000;1010111;1101111;1110010;1101100;1100100;100001"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 2, semicolon",
+      "params": {
+        "base": "bin",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "1100011;1100001;1100110;11101001;100000;1100011;1110010;11101000;1101101;1100101;101100;100000;1101110;1100001;11101111;1110110;1100101;101100;100000;11000110;1110010;11111000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 2, semicolon",
+      "params": {
+        "base": "bin",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "11111011000000000;100000;11111010001001101;11111001111111101;100000;11111000111101100;11111000111110111"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 2, lineBreak",
+      "params": {
+        "base": "bin",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "1001000\n1100101\n1101100\n1101100\n1101111\n101100\n100000\n1010111\n1101111\n1110010\n1101100\n1100100\n100001"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 2, lineBreak",
+      "params": {
+        "base": "bin",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "1100011\n1100001\n1100110\n11101001\n100000\n1100011\n1110010\n11101000\n1101101\n1100101\n101100\n100000\n1101110\n1100001\n11101111\n1110110\n1100101\n101100\n100000\n11000110\n1110010\n11111000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 2, lineBreak",
+      "params": {
+        "base": "bin",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "11111011000000000\n100000\n11111010001001101\n11111001111111101\n100000\n11111000111101100\n11111000111110111"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 2, none",
+      "params": {
+        "base": "bin",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "000000000000001001000000000000000001100101000000000000001101100000000000000001101100000000000000001101111000000000000000101100000000000000000100000000000000000001010111000000000000001101111000000000000001110010000000000000001101100000000000000001100100000000000000000100001"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 2, none",
+      "params": {
+        "base": "bin",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "000000000000001100011000000000000001100001000000000000001100110000000000000011101001000000000000000100000000000000000001100011000000000000001110010000000000000011101000000000000000001101101000000000000001100101000000000000000101100000000000000000100000000000000000001101110000000000000001100001000000000000011101111000000000000001110110000000000000001100101000000000000000101100000000000000000100000000000000000011000110000000000000001110010000000000000011111000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 2, none",
+      "params": {
+        "base": "bin",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "000011111011000000000000000000000000100000000011111010001001101000011111001111111101000000000000000100000000011111000111101100000011111000111110111"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 8, space",
+      "params": {
+        "base": "oct",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "110 145 154 154 157 54 40 127 157 162 154 144 41"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 8, space",
+      "params": {
+        "base": "oct",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "143 141 146 351 40 143 162 350 155 145 54 40 156 141 357 166 145 54 40 306 162 370"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 8, space",
+      "params": {
+        "base": "oct",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "373000 40 372115 371775 40 370754 370767"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 8, comma",
+      "params": {
+        "base": "oct",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "110,145,154,154,157,54,40,127,157,162,154,144,41"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 8, comma",
+      "params": {
+        "base": "oct",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "143,141,146,351,40,143,162,350,155,145,54,40,156,141,357,166,145,54,40,306,162,370"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 8, comma",
+      "params": {
+        "base": "oct",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "373000,40,372115,371775,40,370754,370767"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 8, semicolon",
+      "params": {
+        "base": "oct",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "110;145;154;154;157;54;40;127;157;162;154;144;41"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 8, semicolon",
+      "params": {
+        "base": "oct",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "143;141;146;351;40;143;162;350;155;145;54;40;156;141;357;166;145;54;40;306;162;370"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 8, semicolon",
+      "params": {
+        "base": "oct",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "373000;40;372115;371775;40;370754;370767"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 8, lineBreak",
+      "params": {
+        "base": "oct",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "110\n145\n154\n154\n157\n54\n40\n127\n157\n162\n154\n144\n41"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 8, lineBreak",
+      "params": {
+        "base": "oct",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "143\n141\n146\n351\n40\n143\n162\n350\n155\n145\n54\n40\n156\n141\n357\n166\n145\n54\n40\n306\n162\n370"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 8, lineBreak",
+      "params": {
+        "base": "oct",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "373000\n40\n372115\n371775\n40\n370754\n370767"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: ASCII, base 8, none",
+      "params": {
+        "base": "oct",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "0000110000014500001540000154000015700000540000040000012700001570000162000015400001440000041"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: Latin-1, base 8, none",
+      "params": {
+        "base": "oct",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "0000143000014100001460000351000004000001430000162000035000001550000145000005400000400000156000014100003570000166000014500000540000040000030600001620000370"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: emoji, past U+FFFF, base 8, none",
+      "params": {
+        "base": "oct",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "0373000000004003721150371775000004003707540370767"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "72 101 108 108 111 is Hello",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "72 101 108 108 111"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello"
+        }
+      }
+    },
+    {
+      "name": "runs of white space are one delimiter, and white space at the ends is skipped",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "  72\t\t101 \r\n108\n\n108   111 \n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello"
+        }
+      }
+    },
+    {
+      "name": "leading zeros, as many as written",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0000000000000000000000072 00101"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He"
+        }
+      }
+    },
+    {
+      "name": "hex digits in either case",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "1F600 1f44d 00e9 C9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀👍éÉ"
+        }
+      }
+    },
+    {
+      "name": "comma with spaces around the codes",
+      "params": {
+        "base": "dec",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "72, 101 ,108,\t108 , 111"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello"
+        }
+      }
+    },
+    {
+      "name": "semicolons across lines",
+      "params": {
+        "base": "hex",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "48;\n65;\n6c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hel"
+        }
+      }
+    },
+    {
+      "name": "line breaks, CRLF and LF, one after the last",
+      "params": {
+        "base": "dec",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "72\r\n101\n 108 \r\n108\n111\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello"
+        }
+      }
+    },
+    {
+      "name": "binary, no delimiter, two codes",
+      "params": {
+        "base": "bin",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "000000000000001001000000000000000001101001"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hi"
+        }
+      }
+    },
+    {
+      "name": "an empty text",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "only white space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": " \n\t "
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "U+0000 and U+10FFFF",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "0 10ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\u0000􏿿"
+        }
+      }
+    },
+    {
+      "name": "U+D7FF and U+E000, either side of the surrogates",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "d7ff e000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "퟿"
+        }
+      }
+    },
+    {
+      "name": "a digit not in base 8",
+      "params": {
+        "base": "oct",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "110 101 18"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.badDigit",
+        "values": {
+          "offset": "9",
+          "base": "8"
+        }
+      }
+    },
+    {
+      "name": "a digit not in base 2",
+      "params": {
+        "base": "bin",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "1001 1021"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.badDigit",
+        "values": {
+          "offset": "7",
+          "base": "2"
+        }
+      }
+    },
+    {
+      "name": "a hex digit in base 10",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "72 1e1"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.badDigit",
+        "values": {
+          "offset": "4",
+          "base": "10"
+        }
+      }
+    },
+    {
+      "name": "a 0x prefix isn't read",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "0x48"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.badDigit",
+        "values": {
+          "offset": "1",
+          "base": "16"
+        }
+      }
+    },
+    {
+      "name": "a minus sign",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "72 -1"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.badDigit",
+        "values": {
+          "offset": "3",
+          "base": "10"
+        }
+      }
+    },
+    {
+      "name": "a non-ASCII digit",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "72 ١٠"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.badDigit",
+        "values": {
+          "offset": "3",
+          "base": "10"
+        }
+      }
+    },
+    {
+      "name": "a comma when the delimiter is Space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "72,101"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.badDigit",
+        "values": {
+          "offset": "2",
+          "base": "10"
+        }
+      }
+    },
+    {
+      "name": "past U+10FFFF",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "72 1114112"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.pastMax",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "past U+10FFFF by far, with many digits",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "48 ffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.pastMax",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "a high surrogate",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "48 d83d de00"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.surrogate",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "a low surrogate",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "57344 56320"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.surrogate",
+        "values": {
+          "offset": "6"
+        }
+      }
+    },
+    {
+      "name": "two commas with nothing between",
+      "params": {
+        "base": "dec",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "72,,101"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.emptyCode",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "a comma at the start",
+      "params": {
+        "base": "dec",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": ",72"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.emptyCode",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a comma at the end",
+      "params": {
+        "base": "dec",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "72,101,"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.emptyCode",
+        "values": {
+          "offset": "7"
+        }
+      }
+    },
+    {
+      "name": "only white space between two semicolons",
+      "params": {
+        "base": "dec",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "72; ;101"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.emptyCode",
+        "values": {
+          "offset": "4"
+        }
+      }
+    },
+    {
+      "name": "an empty line",
+      "params": {
+        "base": "dec",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "72\n\n101"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.emptyCode",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "two line breaks at the end",
+      "params": {
+        "base": "dec",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "72\n101\n\n"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.emptyCode",
+        "values": {
+          "offset": "7"
+        }
+      }
+    },
+    {
+      "name": "two codes with only a space between, comma delimited",
+      "params": {
+        "base": "dec",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "72,101 108"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.noDelimiter",
+        "values": {
+          "offset": "7"
+        }
+      }
+    },
+    {
+      "name": "no delimiter: the last code cut short",
+      "params": {
+        "base": "dec",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "000007200001"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.cutShort",
+        "values": {
+          "offset": "7",
+          "width": "7"
+        }
+      }
+    },
+    {
+      "name": "no delimiter: a space isn't a digit",
+      "params": {
+        "base": "hex",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "000048 000065"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.badDigit",
+        "values": {
+          "offset": "6",
+          "base": "16"
+        }
+      }
+    },
+    {
+      "name": "12 KB of mixed text's codes, base 16",
+      "params": {
+        "base": "hex",
+        "delimiter": "space"
+      },
+      "in": {
+        "in": {
+          "text": "48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 a 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 a 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 a 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 a 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 a 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac 20 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 a 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 20 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 a 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 20 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 a 20ac 20 39 2c 39 39 20 2014 20 bd 20 2713 20 1f600 20 1f44d 1f3fd 20 1f1ec 1f1f7 20 5a 6f eb 20 73 61 69 64 20 201c 68 69 201d 20 1f44b 20 61 74 20 35 20 20ac a 74 61 62 9 68 65 72 65 2c 20 6c 69 6e 65 a 62 72 65 61 6b 2c 20 63 72 d 6c 66 2c 20 62 65 6c 6c 7 2c 20 6e 75 6c 0 2c 20 65 73 63 1b 2c 20 64 65 6c 7f 2c 20 66 66 c 2c 20 76 74 b 2c 20 62 73 8 20 48 65 20 73 61 69 64 20 22 69 74 27 73 22 20 61 6e 64 20 5c 20 6c 65 66 74 20 43 3a 5c 70 61 74 68 5c 74 6f 5c 66 69 6c 65 2e 74 78 74 a 55 2b 30 30 34 31 20 26 61 6d 70 3b 20 25 34 31 20 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 63 61 66 e9 20 63 72 e8 6d 65 2c 20 6e 61 ef 76 65 2c 20 c6 72 f8 a 39f 3b4 3c5 3c3 3c3 3b5 3cd 3c2 20 65e5 672c 8a9e 306e 30c6 30ad 30b9 30c8 20"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト € 9,99 — ½ ✓\n😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b\nHe said \"it's\" and \\ left C:\\path\\to\\file.txt U+0041 &amp; %41\nHello, World! café crème, naïve, Ærø Οδυσσεύς\n日本語のテキスト € 9,99 — ½ ✓ 😀 👍🏽 🇬🇷\nZoë said “hi” 👋 at 5 € tab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left\nC:\\path\\to\\file.txt U+0041 &amp; %41 Hello, World!\ncafé crème, naïve, Ærø Οδυσσεύς 日本語のテキスト\n€ 9,99 — ½ ✓ 😀 👍🏽 🇬🇷 Zoë said “hi” 👋 at 5 €\ntab\there, line\nbreak, cr\rlf, bell\u0007, nul\u0000, esc\u001b, del, ff\f, vt\u000b, bs\b He said \"it's\" and \\ left C:\\path\\to\\file.txt\nU+0041 &amp; %41 Hello, World! café crème, naïve, Ærø\nΟδυσσεύς 日本語のテキスト "
+        }
+      }
+    },
+    {
+      "name": "1.1 MB of codes, base 10",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "text": "72 101 108 108 111 128512\n",
+            "size": 1099982
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "73dff7a769178e13cb6d91d5b33f4ceba4282fb0e737cec67f59d2bece24aee2"
+        }
+      }
+    }
+  ]
+}

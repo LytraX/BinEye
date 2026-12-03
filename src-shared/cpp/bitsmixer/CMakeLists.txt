@@ -23,6 +23,8 @@
 #                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath, -html, -css: the record's parsers;
 #                     bm-fuzz-convert: Format YAML, Format TOML and XML to JSON;
 #                     bm-fuzz-csv: Parse CSV and Format CSV's round trip;
+#                     bm-fuzz-charcode, -string_escape, -unicode_escape: the charcode and
+#                     escape ops, read and written back;
 #                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops;
 #                     bm-fuzz-number: the number reader and the number bridges;
 #                     bm-fuzz-check: Equal, Contains bytes, Is valid UTF-8;
@@ -295,6 +297,23 @@ if(BM_ENGINE_FUZZ)
   if(NOT MSVC)
     target_link_options(bm-fuzz-csv PRIVATE -fsanitize=fuzzer)
   endif()
+  # The charcode and escape ops (tests/fuzz_escapes.cpp): each family's reading op on any bytes,
+  # and its writing op's output read back to the input; one source, built for each family
+  foreach(family charcode string_escape unicode_escape)
+    add_executable(bm-fuzz-${family} tests/fuzz_escapes.cpp)
+    bineye_cpp_settings(bm-fuzz-${family})
+    target_link_libraries(bm-fuzz-${family} PRIVATE bm_engine)
+    if(family STREQUAL "charcode")
+      target_compile_definitions(bm-fuzz-${family} PRIVATE BM_FUZZ_CHARCODE=1)
+    elseif(family STREQUAL "string_escape")
+      target_compile_definitions(bm-fuzz-${family} PRIVATE BM_FUZZ_STRING=1)
+    else()
+      target_compile_definitions(bm-fuzz-${family} PRIVATE BM_FUZZ_UNICODE=1)
+    endif()
+    if(NOT MSVC)
+      target_link_options(bm-fuzz-${family} PRIVATE -fsanitize=fuzzer)
+    endif()
+  endforeach()
   # Lists and the run per item (tests/fuzz_list.cpp): Split, Join, an op per item, Text
   # to number with Skip, the lifting rule checked against separate runs
   add_executable(bm-fuzz-list tests/fuzz_list.cpp)

@@ -1,0 +1,89 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "codes-hello",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py (Python's int and chr)",
+      "graph": {
+        "nodes": {
+          "codes": {
+            "type": "input",
+            "value": { "text": "72 101 108 108 111", "valueType": "text" }
+          },
+          "text": { "type": "op", "op": "encode.charcode.decode", "opVersion": 1 }
+        },
+        "wires": [{ "from": "codes.out", "to": "text.in" }]
+      },
+      "steps": [
+        {
+          "name": "Five codes, one character each",
+          "request": { "node": "text" },
+          "expect": { "outcome": "value", "out": { "text": "Hello" } }
+        }
+      ]
+    },
+    {
+      "id": "hex-emoji",
+      "source": "written by hand from the op's description; the expected text from scripts/bitsmixer/escapes-oracle.py (Python's int and chr)",
+      "graph": {
+        "nodes": {
+          "codes": {
+            "type": "input",
+            "value": { "text": "48, 69, 20, 1F600", "valueType": "text" }
+          },
+          "text": {
+            "type": "op",
+            "op": "encode.charcode.decode",
+            "opVersion": 1,
+            "params": { "base": "hex", "delimiter": "comma" }
+          }
+        },
+        "wires": [{ "from": "codes.out", "to": "text.in" }]
+      },
+      "steps": [
+        {
+          "name": "1F600 is one character",
+          "request": { "node": "text" },
+          "expect": { "outcome": "value", "out": { "text": "Hi 😀" } }
+        }
+      ]
+    },
+    {
+      "id": "hello-round-trip",
+      "source": "written by hand from the ops' descriptions; the expected values from scripts/bitsmixer/escapes-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "Hello", "valueType": "text" } },
+          "codes": {
+            "type": "op",
+            "op": "encode.charcode.encode",
+            "opVersion": 1,
+            "params": { "base": "hex" }
+          },
+          "back": {
+            "type": "op",
+            "op": "encode.charcode.decode",
+            "opVersion": 1,
+            "params": { "base": "hex" }
+          }
+        },
+        "wires": [
+          { "from": "text.out", "to": "codes.in" },
+          { "from": "codes.out", "to": "back.in" }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Hello's codes in base 16",
+          "request": { "node": "codes" },
+          "expect": { "outcome": "value", "out": { "text": "48 65 6c 6c 6f" } }
+        },
+        {
+          "name": "and back to Hello",
+          "request": { "node": "back" },
+          "expect": { "outcome": "value", "out": { "text": "Hello" } }
+        }
+      ]
+    }
+  ]
+}
