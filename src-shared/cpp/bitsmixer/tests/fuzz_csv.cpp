@@ -1,14 +1,21 @@
 // Parse CSV and Format CSV (ENGINE.md, "Parse CSV", "Format CSV") under libFuzzer +
-// AddressSanitizer. The first byte picks the mode:
-// - bit 7 clear: the rest is CSV. Parse CSV reads it with the delimiter bits 0..2 pick (Detect,
-//   comma, semicolon, tab, pipe), a header or none (bit 3), on line 1 to 4 (bits 4..5). A record
-//   it gives must be one Format JSON writes as JSON; then Format CSV writes it (the delimiter
-//   Parse CSV read with, CRLF or LF by bit 6, a line break after the last row unless bit 4 is
-//   set) and Parse CSV reads that back with the same delimiter, the header on line 1: the same
-//   values, every field and name (the round trip);
-// - bit 7 set: the rest is JSON (Parse JSON's reader). Format CSV writes its record, the
-//   delimiter and the header by the low bits, the line break at the end by bit 4; Parse CSV reads
-//   the text it gives, or refuses it in words.
+// AddressSanitizer. The first byte picks the mode, the second Format CSV's line break at the end,
+// the rest is the input.
+// The first byte:
+// - bits 0..2: the delimiter Parse CSV reads with (Detect, comma, semicolon, tab, pipe), or, for
+//   JSON, bits 0..1 the one Format CSV writes with (comma, semicolon, tab, pipe);
+// - bit 3: a header row, or none;
+// - bits 4..5: for CSV, the header on line 1 to 4;
+// - bit 6: Format CSV's line ending, CRLF when set, LF when clear;
+// - bit 7: clear, the input is CSV; set, it is JSON.
+// The second byte:
+// - bit 0: set, nothing after Format CSV's last row; clear, a line break there;
+// - bits 1..7: unused.
+// CSV: Parse CSV reads it; a record it gives must be one Format JSON writes as JSON; then Format
+// CSV writes it (with the delimiter Parse CSV read with) and Parse CSV reads that back with the
+// same delimiter, the header on line 1: the same values, every field and name (the round trip).
+// JSON (Parse JSON's reader): Format CSV writes its record, and Parse CSV reads the text it gives,
+// or refuses it in words.
 // The rules: no crash, no leak, no hang, and no exception but the typed op errors.
 #include "bm_ops_gen.h"
 #include "core/chunk_sink.h"
@@ -115,7 +122,7 @@ std::optional<RunResult> formatCsv(const Rope& rec, const char* delimiter, bool 
 }
 
 // The CSV's round trip: Parse CSV, Format CSV, Parse CSV again, the same values
-void csvMode(uint8_t mode, const uint8_t* data, size_t size) {
+void csvMode(uint8_t mode, bool endLine, const uint8_t* data, size_t size) {
     Rope in = ropeFromBytes(store(), data, size);
     const char* delimiter = kDelimiters[(mode & 7) % 5];
     bool header = (mode & 8) != 0;
@@ -129,7 +136,7 @@ void csvMode(uint8_t mode, const uint8_t* data, size_t size) {
     const char* again = chosen == "none" ? "comma" : chosen.c_str();
     record::Reader r(first->outputs.at(0));
     if (r.root().count == 0) return; // no rows: Format CSV writes nothing, not even the header
-    auto text = formatCsv(first->outputs.at(0), again, header, (mode & 64) != 0, (mode & 16) == 0);
+    auto text = formatCsv(first->outputs.at(0), again, header, (mode & 64) != 0, endLine);
     if (!text) std::abort(); // Parse CSV's own record is a table Format CSV writes
     auto back = parseCsv(text->outputs.at(0), again, header, 1);
     if (!back) std::abort();
@@ -137,7 +144,7 @@ void csvMode(uint8_t mode, const uint8_t* data, size_t size) {
 }
 
 // JSON's records as CSV: written, or refused in words; the text UTF-8 that Parse CSV reads
-void jsonMode(uint8_t mode, const uint8_t* data, size_t size) {
+void jsonMode(uint8_t mode, bool endLine, const uint8_t* data, size_t size) {
     Rope rec;
     try {
         Rope in = ropeFromBytes(store(), data, size);
@@ -156,7 +163,7 @@ void jsonMode(uint8_t mode, const uint8_t* data, size_t size) {
     }
     const char* delimiter = kDelimiters[1 + (mode & 3)];
     bool header = (mode & 8) != 0;
-    auto text = formatCsv(rec, delimiter, header, (mode & 64) != 0, (mode & 16) == 0);
+    auto text = formatCsv(rec, delimiter, header, (mode & 64) != 0, endLine);
     if (!text) return;
     // Read back, or refused in words (a list of lists of other lengths, a row with no fields)
     parseCsv(text->outputs.at(0), delimiter, header, 1);
@@ -165,12 +172,13 @@ void jsonMode(uint8_t mode, const uint8_t* data, size_t size) {
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
-    if (size < 1) return 0;
+    if (size < 2) return 0;
     uint8_t mode = data[0];
+    bool endLine = (data[1] & 1) == 0;
     if (mode & 128) {
-        jsonMode(mode, data + 1, size - 1);
+        jsonMode(mode, endLine, data + 2, size - 2);
     } else {
-        csvMode(mode, data + 1, size - 1);
+        csvMode(mode, endLine, data + 2, size - 2);
     }
     return 0;
 }

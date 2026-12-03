@@ -68,6 +68,7 @@ import {
   propsOf,
   quantified,
   rowNodeId,
+  sameOperand,
   summaryId,
   takesInput,
   testsOf,
@@ -1164,8 +1165,11 @@ export function againstChoices(
   typing: Typing
 ): Choice<string>[] {
   if (!takesInput(row.test) || !subject) return [];
-  const keyed = !['item', 'path', 'matches'].includes(row.what.prop);
-  const own = keyed ? `${row.what.input}:${row.what.prop}` : null;
+  // The row's own operand, by any of its names (a list's first is its item 0)
+  const own = (choice: string) => {
+    const op = operandOf(choice, NOTHING);
+    return !SET_AFTER.includes(op.prop) && sameOperand(op, row.what);
+  };
   const all = [
     ...operandChoices(t, letters, typing, subject),
     ...(['text', 'bytes'] as const)
@@ -1179,9 +1183,7 @@ export function againstChoices(
   ].filter(
     // A path is offered for either type (its first match): once, as the subject's
     (c, i, list) =>
-      !c.value.endsWith(':items') &&
-      c.value !== own &&
-      list.findIndex(x => x.value === c.value) === i
+      !c.value.endsWith(':items') && !own(c.value) && list.findIndex(x => x.value === c.value) === i
   );
   // Each letter's heading on its first choice left, wherever the one carrying it was
   const heading = new Map<string, string>();
@@ -1207,6 +1209,49 @@ function operandOf(choice: string, prev: CheckOperand): CheckOperand {
       ? { path: prev.path ?? '', itemType: prev.itemType ?? 'text' }
       : {}),
   };
+}
+
+/** No operand to carry an index or a path from: a choice's item 0, its root path */
+const NOTHING: CheckOperand = { input: '', prop: 'value' };
+/** The properties whose index or path is set after they're picked */
+const SET_AFTER: readonly CheckProp[] = ['item', 'path', 'matches'];
+
+/**
+ * The operand an *against* choice gives. Another input carries the previous operand's index or
+ * path (the row's, compared at the same place of both), the row's own input never one that would
+ * read the row's own value: its item 0 or root path, or item 1 when item 0 is the row's. A path
+ * gives its first match, of the subject's type
+ */
+export function againstOperand(
+  choice: string,
+  row: CheckRow,
+  subject: string | undefined,
+  prev?: CheckOperand
+): CheckOperand {
+  const own = choice.split(':')[0] === row.what.input;
+  let op = operandOf(choice, prev ?? (own ? NOTHING : row.what));
+  if (own && sameOperand(op, row.what)) op = operandOf(choice, NOTHING);
+  if (own && op.prop === 'item' && sameOperand(op, row.what)) op = { ...op, index: 1 };
+  if (op.prop === 'path') op.itemType = (subject ?? 'text') as CheckItemType;
+  return op;
+}
+
+/**
+ * The operand *Another input* starts with: the first choice on another input, or else the first
+ * on the row's own input that reads another value
+ */
+export function defaultAgainst(
+  choices: readonly Choice<string>[],
+  row: CheckRow,
+  subject: string | undefined
+): CheckOperand | null {
+  const ops = choices.filter(c => !c.disabled).map(c => againstOperand(c.value, row, subject));
+  return (
+    ops.find(o => o.input !== row.what.input) ??
+    ops.find(o => !sameOperand(o, row.what)) ??
+    ops[0] ??
+    null
+  );
 }
 
 function WhatChip({
@@ -1463,9 +1508,7 @@ function AgainstChip({
       choices={inputChoices}
       current={a.kind === 'input' ? `${a.operand.input}:${a.operand.prop}` : null}
       onPick={v => {
-        const operand = operandOf(v, a.kind === 'input' ? a.operand : row.what);
-        // A path compared with gives its first match, of the row's type
-        if (operand.prop === 'path') operand.itemType = (subject ?? 'text') as CheckItemType;
+        const operand = againstOperand(v, row, subject, a.kind === 'input' ? a.operand : undefined);
         update({ against: { kind: 'input', operand } });
       }}
       hint={t(`${K}.against`)}
@@ -1488,13 +1531,11 @@ function AgainstChip({
             ]}
             value={a.kind}
             label={t(`${K}.against`)}
-            onChange={v =>
-              v === 'typed'
-                ? update({ against: { kind: 'typed', text: '' } })
-                : update({
-                    against: { kind: 'input', operand: operandOf(inputChoices[0].value, row.what) },
-                  })
-            }
+            onChange={v => {
+              if (v === 'typed') return update({ against: { kind: 'typed', text: '' } });
+              const operand = defaultAgainst(inputChoices, row, subject);
+              if (operand) update({ against: { kind: 'input', operand } });
+            }}
           />
         )}
         {a.kind === 'input' && a.operand.prop === 'path' && (

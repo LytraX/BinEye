@@ -728,8 +728,9 @@ async function fuzzOne(id) {
     }
     seeds = k;
   } else if (id === CSV_TARGET) {
-    // A mode byte, then CSV (bit 7 clear) or JSON (set) (tests/fuzz_csv.cpp): quoting, line
-    // breaks, a BOM, a title line, each delimiter; records and lists with nested values
+    // A mode byte, a byte whose bit 0 leaves out Format CSV's last line break, then CSV (mode bit 7
+    // clear) or JSON (set) (tests/fuzz_csv.cpp): quoting, line breaks, a BOM, a title line, each
+    // delimiter; records and lists with nested values; the last line break written and left out
     fs.mkdirSync(fresh, { recursive: true });
     const csv = [
       'id,name,note\r\n1,"Ada, C.","says ""hi"""\r\n2,,"two\nlines"\r\n',
@@ -745,18 +746,18 @@ async function fuzzOne(id) {
     ];
     let k = 0;
     for (const t of csv) {
-      for (const mode of [0, 8, 1 | 8 | 64, 2 | 8 | 16, 3, 4 | 8 | 32]) {
+      for (const [i, mode] of [0, 8, 1 | 8 | 64, 2 | 8 | 16, 3, 4 | 8 | 32].entries()) {
         fs.writeFileSync(
           path.join(fresh, `seed-${k++}`),
-          Buffer.concat([Buffer.from([mode]), Buffer.from(t)])
+          Buffer.concat([Buffer.from([mode, i & 1]), Buffer.from(t)])
         );
       }
     }
     for (const t of json) {
-      for (const mode of [128, 128 | 8, 128 | 1 | 64, 128 | 3 | 8]) {
+      for (const [i, mode] of [128, 128 | 8, 128 | 1 | 64, 128 | 3 | 8].entries()) {
         fs.writeFileSync(
           path.join(fresh, `seed-${k++}`),
-          Buffer.concat([Buffer.from([mode]), Buffer.from(t)])
+          Buffer.concat([Buffer.from([mode, i & 1]), Buffer.from(t)])
         );
       }
     }

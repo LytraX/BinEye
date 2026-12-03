@@ -364,11 +364,21 @@ function operandWhy(op: CheckOperand, inputs: CheckInputs, right = false): NotCh
   return t;
 }
 
+/** A list's first and last items as the items at 0 and -1, the names they are read by */
+function canonical(op: CheckOperand): CheckOperand {
+  if (op.prop === 'first') return { input: op.input, prop: 'item', index: 0 };
+  if (op.prop === 'last') return { input: op.input, prop: 'item', index: -1 };
+  return op;
+}
+
 /**
- * Two operands read the same value: one input's same property (and the same item, or path). A
- * row comparing one with itself always gives the same answer, so it isn't checked
+ * Two operands read the same value: one input's same property (and the same item, or path), a
+ * list's first being its item 0 and its last its item -1. A row comparing one with itself always
+ * gives the same answer, so it isn't checked
  */
-export function sameOperand(a: CheckOperand, b: CheckOperand): boolean {
+export function sameOperand(x: CheckOperand, y: CheckOperand): boolean {
+  const a = canonical(x);
+  const b = canonical(y);
   if (a.input !== b.input || a.prop !== b.prop) return false;
   if (a.prop === 'item') return (a.index ?? 0) === (b.index ?? 0);
   if (a.prop === 'path' || a.prop === 'matches') return (a.path ?? '') === (b.path ?? '');

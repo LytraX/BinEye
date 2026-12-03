@@ -3024,9 +3024,14 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
     regex field with its templates and flags (`RegexField` with a binding); a kind from a menu (_is
     of type_). Another input offers only operands of the row's type, the row's own input's other
     properties too (`a length = a size`, `a first = a last`), never the row's own operand (an
-    `a = a` can't be built; an item or a path of the same input is offered, its index or path set
-    after). A row saved with the same operand on both sides (the same input, property, item or
-    path) isn't checked and says why ("Both sides read the same value of a"). A record with no
+    `a = a` can't be built; a list's first is its item 0 and its last its item -1, so `a item 0`
+    isn't offered `a first`; an item or a path of the same input is offered, its index or path set
+    after). _Another input_ starts on the first choice of another input, or else the row's own
+    input's first that reads another value; a pick on the row's own input never takes the row's
+    path or index (item 0 or the root path, item 1 when item 0 is the row's), another input does,
+    to compare the same place of both. A row saved with the same operand on both sides (the same
+    input, property, item or path, by either name) isn't checked and says why ("Both sides read
+    the same value of a"). A record with no
     other tree wired opens a popover with one line in place of choices: wire another tree to the
     Check, then pick it. A path there gives its first match, typed in its own Query field. For
     = and ≠, text and bytes are offered against each other, the other type's entries marked "as

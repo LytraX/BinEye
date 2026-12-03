@@ -203,12 +203,13 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
-- BitsMixer: the Check monitor's = menu no longer offers a row's own value (`a = a`), but does offer
-  the same input's other properties (`a length = a size`), and compares text with bytes (by the
-  text's UTF-8 bytes, the row saying "as UTF-8") and a Tree with another Tree by value; before, a
-  Tree's menu was empty, and with no other Tree wired it now says to wire one. A row saved as
-  `a = a` says why it isn't checked. Where two texts differ inside a character, the row's words
-  start on that whole character.
+- BitsMixer: the Check monitor's = menu no longer offers a row's own value (`a = a`, or
+  `a first = a item 0`), but does offer the same input's other properties (`a length = a size`),
+  and compares text with bytes (by the text's UTF-8 bytes, the row saying "as UTF-8") and a Tree
+  with another Tree by value; before, a Tree's menu was empty, and with no other Tree wired it now
+  says to wire one. *Another input* starts on another input when one is wired, never on the row's
+  own value. A row saved as `a = a` says why it isn't checked. Where two texts differ inside a
+  character, the row's words start on that whole character.
 - BitsMixer: a JSONPath in Query or a pin finds a JSON5 member whose name has no quotes or single
   quotes (`{a: 1}`); before, it found nothing.
 - On Windows, when another program has one of your BitsMixer documents open (a backup tool, an

@@ -5,11 +5,22 @@
 import { useRef } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { useRowDrag } from '@features/node-canvas/geometry/use-row-drag';
-import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
+import {
+  sameOperand,
+  whyNotChecked,
+  type CheckRow,
+} from '@shared/tools/bitsmixer/projection/check';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { i18n } from '@i18n';
 import { asTr } from '@/bitsmixer/utils/tr';
-import { CheckRowView, againstChoices, dropPlace, letterPorts } from './check-monitor-node';
+import {
+  CheckRowView,
+  againstChoices,
+  againstOperand,
+  defaultAgainst,
+  dropPlace,
+  letterPorts,
+} from './check-monitor-node';
 
 // The node's frame isn't rendered here (it reaches the document's links, whose module-level
 // `exports` variable Jest's CommonJS wrapper refuses)
@@ -283,6 +294,84 @@ describe("the = menu's inputs", () => {
 
   it('a record offers the other record, so the menu isn’t empty', () => {
     expect(values(row({ what: { input: 'd', prop: 'value' } }), 'record')).toContain('e:value');
+  });
+
+  it('a list’s first and its item 0, its last and its item -1, are left out as the row’s own', () => {
+    expect(values(row({ what: { input: 'f', prop: 'item', index: 0 } }), 'text')).not.toContain(
+      'f:first'
+    );
+    expect(values(row({ what: { input: 'f', prop: 'item', index: -1 } }), 'text')).not.toContain(
+      'f:last'
+    );
+    // An item is picked, then its index set: from the row's first, it starts at item 1
+    const first = row({ what: { input: 'f', prop: 'first' } });
+    expect(values(first, 'text')).toContain('f:item');
+    expect(againstOperand('f:item', first, 'text')).toEqual({ input: 'f', prop: 'item', index: 1 });
+  });
+
+  describe('Another input: the operand it starts with', () => {
+    const wiredAs = (types: Record<string, string>) => ({ type: (l: string) => types[l] });
+    const rows = [
+      row({ what: { input: 'a', prop: 'path', path: '$.x', itemType: 'text' } }),
+      row({ what: { input: 'a', prop: 'item', index: 2 } }),
+    ];
+    const typesOf = (r: CheckRow) => (r.what.prop === 'path' ? 'record' : 'list<text>');
+    const start = (r: CheckRow, types: Record<string, string>) => {
+      const typing = wiredAs(types);
+      const op = defaultAgainst(
+        againstChoices(t, r, 'text', Object.keys(types), typing),
+        r,
+        'text'
+      );
+      if (!op) throw new Error('no operand to start with');
+      return op;
+    };
+    const checked = (r: CheckRow, operand: CheckRow['what'], types: Record<string, string>) =>
+      whyNotChecked(
+        { ...r, against: { kind: 'input', operand } },
+        { type: l => types[l], noValue: () => false }
+      );
+
+    it('with b wired: b', () => {
+      for (const r of rows) {
+        const types = { a: typesOf(r), b: 'text' };
+        const op = start(r, types);
+        expect(op).toEqual({ input: 'b', prop: 'value' });
+        expect(checked(r, op, types)).toBeNull();
+      }
+    });
+
+    it('with only a wired: an operand of a that reads another value', () => {
+      for (const r of rows) {
+        const types = { a: typesOf(r) };
+        const op = start(r, types);
+        expect(op.input).toBe('a');
+        expect(sameOperand(op, r.what)).toBe(false);
+        expect(checked(r, op, types)).toBeNull();
+      }
+      expect(start(rows[0], { a: 'record' })).toEqual({
+        input: 'a',
+        prop: 'path',
+        path: '',
+        itemType: 'text',
+      });
+      expect(start(rows[1], { a: 'list<text>' })).toEqual({ input: 'a', prop: 'first' });
+    });
+
+    it('a pick on the row’s own input never carries the row’s path or index; another input does', () => {
+      expect(againstOperand('a:path', rows[0], 'text')).toMatchObject({ path: '' });
+      expect(againstOperand('b:path', rows[0], 'text')).toMatchObject({ path: '$.x' });
+      expect(againstOperand('a:item', rows[1], 'text')).toMatchObject({ index: 0 });
+      expect(againstOperand('b:item', rows[1], 'text')).toMatchObject({ index: 2 });
+      // From an against operand of the same path as the row's
+      const prev = { input: 'b', prop: 'path' as const, path: '$.x', itemType: 'text' as const };
+      expect(againstOperand('a:path', rows[0], 'number', prev)).toEqual({
+        input: 'a',
+        prop: 'path',
+        path: '',
+        itemType: 'number',
+      });
+    });
   });
 
   it('a record with no other tree wired: the popover says what to do, never opens empty', () => {

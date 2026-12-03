@@ -13,6 +13,7 @@ import {
   comparable,
   propsOf,
   rowNodeId,
+  sameOperand,
   summaryId,
   testsOf,
   typedBytesHex,
@@ -643,6 +644,25 @@ describe('a row that can’t be checked (design 5): no hidden ops, counted', () 
     expect(
       w({ input: 'a', prop: 'value' }, { input: 'a', prop: 'value' }, { a: 'record' })?.key
     ).toBe('sameOperand');
+  });
+
+  it('a list’s first is its item 0, its last its item -1: the same operand', () => {
+    const list = { a: 'list<text>' };
+    const first = { input: 'a', prop: 'first' as const };
+    const last = { input: 'a', prop: 'last' as const };
+    const item = (index: number) => ({ input: 'a', prop: 'item' as const, index });
+    expect(sameOperand(first, item(0))).toBe(true);
+    expect(sameOperand(item(-1), last)).toBe(true);
+    expect(sameOperand(first, item(-1))).toBe(false);
+    expect(sameOperand(first, last)).toBe(false);
+    const w = (what: CheckRow['what'], operand: CheckRow['what']) =>
+      whyNotChecked(
+        { id: 'r', what, test: 'eq', against: { kind: 'input', operand } },
+        inputs(list)
+      );
+    expect(w(first, item(0))).toEqual({ key: 'sameOperand', values: { input: 'a' } });
+    expect(w(item(-1), last)).toEqual({ key: 'sameOperand', values: { input: 'a' } });
+    expect(w(first, item(1))).toBeNull();
   });
 
   it('a saved a = a row loads, isn’t checked, and says why', () => {
