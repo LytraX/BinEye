@@ -13,7 +13,12 @@ import type {
   InlineDataDoc,
   SourceDoc,
 } from '@shared/format/bitsmixer/schema';
-import { constantFits, InlineDataSchema, isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import {
+  CHAIN_NAME_MAX,
+  constantFits,
+  InlineDataSchema,
+  isBuiltInChainId,
+} from '@shared/format/bitsmixer/schema';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import {
   chainReadOf,
@@ -280,7 +285,7 @@ export function chainFromSheet(tabId: string, onOmitted?: (text: string) => void
   const tab = documentTabs().find(s => s.id === tabId);
   if (!tab) return null;
   const sheet = { nodes: [...tab.nodes], edges: [...tab.edges] };
-  const name = [...tab.place].slice(0, 64).join('').trim() || newChainName();
+  const name = [...tab.place].slice(0, CHAIN_NAME_MAX).join('').trim() || newChainName();
   const shown = !isOpen() && useSheetsStore.getState().activeId === tabId;
   const result = prepareCollapse(sheet, collapseAllIds(sheet), false, name, shown);
   if (!result) return null;
@@ -587,7 +592,7 @@ export function setCard(ref: ChainRef, card: ChainCard): boolean {
 export function renameChain(ref: ChainRef, name: string): boolean {
   nameHistoryEdit('renameChain', name);
   const trimmed = name.trim();
-  if (!trimmed || [...trimmed].length > 64) return false;
+  if (!trimmed || [...trimmed].length > CHAIN_NAME_MAX) return false;
   const version = versionOf(ref);
   if (!version) return false;
   return setCard(ref, { ...version.card, name: trimmed });

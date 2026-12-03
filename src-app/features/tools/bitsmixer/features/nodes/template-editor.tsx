@@ -46,11 +46,11 @@ import styles from './bm-node.module.scss';
 const K = 'tools.bitsmixer.nodes.template';
 
 /** Whether a text would take away a slot that has a wire */
-function dropsWire(nodeId: string, text: string): boolean {
+function dropsWire(nodeId: string, text: string, syntax?: SlotSyntax): boolean {
   const { nodes, edges } = useSheetStore.getState();
   const node = nodes.find(n => n.id === nodeId);
   if (node?.kind !== 'op') return false;
-  const edit = templateEdit(node.params, text);
+  const edit = templateEdit(node.params, text, syntax);
   return !!edit?.removed.some(name =>
     edges.some(e => e.to.node === nodeId && e.to.port === templatePortId(name))
   );
@@ -161,8 +161,17 @@ function TemplateFieldComponent({
     [nodeId, syntax]
   );
 
-  // Another syntax reads a kept text again: its words are the new syntax's, and a text the new
-  // syntax takes is sent as leaving the editor sends it
+  // Another syntax picked here: a kept text it takes goes with the switch (as leaving the editor
+  // sends it), one change and one undo step
+  const pickSyntax = (next: SlotSyntax) => {
+    const send =
+      draft !== null && !editing && !problemWords(draft, next) && !dropsWire(nodeId, draft, next);
+    if (useSheetStore.getState().setTemplateSyntax(nodeId, next, send ? draft : undefined) && send)
+      setDraft(null);
+  };
+
+  // Another syntax (picked here or set elsewhere) reads a kept text again: its words are the new
+  // syntax's, and a text the new syntax takes is sent as leaving the editor sends it
   const syntaxRead = useRef(syntax);
   useEffect(() => {
     if (syntaxRead.current === syntax) return;
@@ -256,7 +265,7 @@ function TemplateFieldComponent({
               tone="quiet"
               disabled={readOnly}
               hint={t(`${K}.syntax.hint`)}
-              onPick={s => useSheetStore.getState().setTemplateSyntax(nodeId, s)}
+              onPick={pickSyntax}
             />
           </EdgePill>
         </EdgeStrip>

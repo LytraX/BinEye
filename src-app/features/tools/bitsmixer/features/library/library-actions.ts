@@ -7,7 +7,12 @@
  */
 import { createElement } from 'react';
 import i18n from 'i18next';
-import { isBuiltInChainId, type ChainDoc, type NodeDoc } from '@shared/format/bitsmixer/schema';
+import {
+  CHAIN_NAME_MAX,
+  isBuiltInChainId,
+  type ChainDoc,
+  type NodeDoc,
+} from '@shared/format/bitsmixer/schema';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import {
   chainReadOf,
@@ -358,7 +363,8 @@ function copyName(
   ]);
   for (let n = 2; ; n++) {
     const suffix = i18n.t(`${ADD}.copySuffix`, { number: n });
-    const name = [...version.card.name].slice(0, 64 - [...suffix].length).join('') + suffix;
+    const name =
+      [...version.card.name].slice(0, CHAIN_NAME_MAX - [...suffix].length).join('') + suffix;
     if (!names.has(name)) return name;
   }
 }

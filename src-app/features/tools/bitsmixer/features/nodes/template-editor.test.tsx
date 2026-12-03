@@ -220,6 +220,46 @@ it('reads a kept text again in a new syntax: its words, or it is sent when the s
   view.unmount();
 });
 
+it('switches the syntax and sends a kept text it takes as one undo step', () => {
+  const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
+  store().editTemplate(id, '${a}');
+  flushHistory();
+  const view = render(field(id));
+  const a = area(view.container);
+  const kept = () => useParamDrafts.getState().drafts[id]?.template ?? null;
+  // Refused in the dollar syntax, kept after leaving
+  fireEvent.focus(a);
+  fireEvent.change(a, { target: { value: '${a} } ${1x}' } });
+  fireEvent.blur(a);
+  act(() => jest.advanceTimersByTime(600));
+  flushHistory();
+  expect(kept()).not.toBeNull();
+
+  // Percent signs, picked from the chip: they take the kept text, sent with the switch
+  fireEvent.click(
+    view.container.querySelector('[data-bm-check-chip="template-syntax"]') as HTMLElement
+  );
+  fireEvent.click(document.body.querySelector('[data-bm-check-choice="percent"]') as HTMLElement);
+  // A browser closes the step (microtasks) before the effects of the next render run
+  flushHistory();
+  view.rerender(field(id));
+  act(() => jest.advanceTimersByTime(600));
+  flushHistory();
+  expect(node(id).params.syntax).toBe('percent');
+  expect(node(id).params.template).toBe('${a} } ${1x}');
+  expect(kept()).toBeNull();
+
+  // One undo brings back both: the dollar syntax and the text before
+  expect(applyHistory('undo')).toBe(true);
+  expect(node(id).params.syntax ?? 'dollar').toBe('dollar');
+  expect(node(id).params.template).toBe('${a}');
+  // and one redo both again
+  expect(applyHistory('redo')).toBe(true);
+  expect(node(id).params.syntax).toBe('percent');
+  expect(node(id).params.template).toBe('${a} } ${1x}');
+  view.unmount();
+});
+
 it('inside a chain’s definition, its row menu greys Show on the chain and says why', () => {
   jest.useRealTimers();
   const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });

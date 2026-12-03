@@ -204,9 +204,10 @@ export interface SheetState extends BmSheet {
   editTemplate(id: string, text: string): boolean;
   /**
    * A Template's syntax: its text read again, a slot whose name is still there keeping its rules
-   * and wire, the others' wires taken away (counted on the node). False when it changes nothing
+   * and wire, the others' wires taken away (counted on the node). `text`, the editor's kept text
+   * the new syntax takes, goes with it: one change. False when it changes nothing
    */
-  setTemplateSyntax(id: string, syntax: SlotSyntax): boolean;
+  setTemplateSyntax(id: string, syntax: SlotSyntax, text?: string): boolean;
   /** Every occurrence of a Template's slot renamed, its rules and wire kept */
   renameTemplateSlot(id: string, from: string, to: string): boolean;
   /** A Template slot's escaping, bytes rule or missing rule */
@@ -503,10 +504,10 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     return true;
   },
 
-  setTemplateSyntax(id, syntax) {
+  setTemplateSyntax(id, syntax, text) {
     const node = get().nodes.find(n => n.id === id);
     if (node?.kind !== 'op') return false;
-    const result = editedTemplate(get(), id, templateTextOf(node.params), syntax);
+    const result = editedTemplate(get(), id, text ?? templateTextOf(node.params), syntax);
     if (!result || !editable('setParam', id, 'syntax')) return false;
     set({ nodes: result.nodes, edges: result.edges });
     return true;

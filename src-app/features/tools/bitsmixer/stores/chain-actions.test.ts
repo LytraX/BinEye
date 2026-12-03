@@ -1,6 +1,6 @@
 import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
-import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
+import { CHAIN_NAME_MAX, type ChainDoc, type ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
 import { registerOpTexts, specOf } from '@/bitsmixer/engine/ops';
 import { applyHistory, resetHistory } from './history';
@@ -331,7 +331,11 @@ describe('the chain’s properties', () => {
     expect(written[0].card.name).toBe('Renamed');
     expect(written[0].hash).toBe(k.hash);
     expect(renameChain({ id: k.id, hash: k.hash }, '')).toBe(false);
-    expect(renameChain({ id: k.id, hash: k.hash }, 'x'.repeat(65))).toBe(false);
+    expect(renameChain({ id: k.id, hash: k.hash }, 'x'.repeat(CHAIN_NAME_MAX + 1))).toBe(false);
+    // The cap is the schema's, in characters (an astral one is one)
+    expect(renameChain({ id: k.id, hash: k.hash }, '\u{1F600}'.repeat(CHAIN_NAME_MAX))).toBe(true);
+    expect(renameChain({ id: k.id, hash: k.hash }, 'y'.repeat(CHAIN_NAME_MAX))).toBe(true);
+    expect(instanceOf('n6').definition.card.name).toBe('y'.repeat(CHAIN_NAME_MAX));
   });
 
   it('reorders the interface without a new version; the pair makes one', () => {

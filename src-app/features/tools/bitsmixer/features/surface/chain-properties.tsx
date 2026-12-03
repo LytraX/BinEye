@@ -1,10 +1,10 @@
 /**
  * The chain's properties (bitsmixer-chains.md 1.5, 5.3): the breadcrumb's last part's menu,
  * *Properties…*, opens them in the app's popover, by the part. They hold:
- * - **the card:** the name (required, up to 64 characters), the description's line and its longer
- *   text, the keywords, the category (none, or a built-in one), the colour (the category's, or one
- *   of the eight theme colours, never a free one). Outside the hash: no new version, but a change
- *   of the document, and every instance's header shows it at once;
+ * - **the card:** the name (required, up to `CHAIN_NAME_MAX` characters), the description's line
+ *   and its longer text, the keywords, the category (none, or a built-in one), the colour (the
+ *   category's, or one of the eight theme colours, never a free one). Outside the hash: no new
+ *   version, but a change of the document, and every instance's header shows it at once;
  * - **the interface order:** the Chain inputs, the outputs and the promoted parameters, each a list
  *   whose rows are dragged by their handle, or moved by ↑ and ↓ (Alt+↑ and Alt+↓ too) on the
  *   focused handle. Presentation, outside the hash;
