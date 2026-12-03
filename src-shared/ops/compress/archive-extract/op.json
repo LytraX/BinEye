@@ -59,6 +59,7 @@
     {
       "id": "entry",
       "type": "text",
+      "lines": false,
       "default": "",
       "control": "text",
       "port": {
@@ -76,6 +77,7 @@
     {
       "id": "index",
       "type": "text",
+      "lines": false,
       "default": "",
       "control": "text",
       "advanced": true

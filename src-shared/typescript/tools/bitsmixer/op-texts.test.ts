@@ -72,8 +72,12 @@ describe('the generated texts module', () => {
     walk(loaded);
     for (const t of texts) {
       // Single braces would show as written: every placeholder is {{name}}. A brace in
-      // backticks is meant as written (Parse JSON's "Expected `,` or `}`")
-      const stripped = t.replace(/\{\{\w+\}\}/g, '').replace(/`[{}]`/g, '');
+      // backticks is meant as written (Parse JSON's "Expected `,` or `}`"), as is one after a
+      // dollar: a Template slot (`${name}`, `$${`)
+      const stripped = t
+        .replace(/\{\{\w+\}\}/g, '')
+        .replace(/`[{}]`/g, '')
+        .replace(/\$\$?\{(\w+\})?/g, '');
       expect([t, /[{}]/.test(stripped)]).toEqual([t, false]);
     }
     expect(placeholders('at {{offset}}, 0x{{byte}}')).toEqual(['offset', 'byte']);

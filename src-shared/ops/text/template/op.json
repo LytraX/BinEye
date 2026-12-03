@@ -1,0 +1,58 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.template.fill",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "template",
+    "fill in",
+    "format string",
+    "string template",
+    "interpolate",
+    "placeholders",
+    "mail merge",
+    "combine texts",
+    "join inputs",
+    "sprintf"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "slot",
+      "type": "bytes",
+      "accepts": ["text", "number", "bool"],
+      "variadic": {
+        "min": 0,
+        "max": 256
+      },
+      "optional": true,
+      "absentWhenFailed": true
+    }
+  ],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "template",
+      "type": "text",
+      "default": "Hello, ${name}!",
+      "control": "text"
+    },
+    {
+      "id": "slots",
+      "type": "text",
+      "default": "[{\"name\":\"name\"}]",
+      "control": "text",
+      "canonical": "json",
+      "internal": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

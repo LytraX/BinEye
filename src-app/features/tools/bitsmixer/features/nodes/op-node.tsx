@@ -43,6 +43,15 @@ import { COMMENTS_PORT, CommentsStrip } from './comments-strip';
 import { DetectedNote } from './detected-note';
 import { ArchiveNote } from './archive-note';
 import { typeWords } from './type-words';
+import {
+  NoSlotsNote,
+  slotWord,
+  TemplateSlotRow,
+  TemplateTextRow,
+  WireNotice,
+} from './template-slots';
+import { nodeSpec, TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
+import { templateRemovedWires } from '@/bitsmixer/stores/template-edits';
 
 import { useChainValues, useShownDefinition, withChainValues } from './promote-menu';
 import { outputsShownOf } from '@/bitsmixer/stores/param-rows';
@@ -361,6 +370,47 @@ const MatchesStrip = React.forwardRef<
   );
 });
 
+/** Template's slots: a row each, its port at the left edge; a note while there are none */
+function TemplateSlots({
+  nodeId,
+  params,
+  types,
+  anchorRefs,
+}: {
+  nodeId: string;
+  params: Readonly<Record<string, BmParam>>;
+  types: ReadonlyMap<string, string>;
+  anchorRefs: Map<string, React.RefObject<HTMLElement | null>>;
+}) {
+  const rules = useMemo(() => templateRules(params), [params]);
+  if (!rules.length) return <NoSlotsNote />;
+  return (
+    <>
+      {rules.map(rule => (
+        <TemplateSlotRow
+          key={rule.name}
+          nodeId={nodeId}
+          rule={rule}
+          wiredType={types.get(rule.name)}
+          labelRef={anchorRefs.get(rule.name) as React.Ref<HTMLSpanElement>}
+          typeView={
+            <InputType nodeId={nodeId} port={rule.name} type={types.get(rule.name) ?? 'any'} />
+          }
+        />
+      ))}
+    </>
+  );
+}
+
+/** The wires the last edit of the template took away, until the next edit */
+function TemplateWiresNotice({ params }: { params: object }) {
+  const { t } = useTranslation();
+  const removed = templateRemovedWires.get(params);
+  return removed ? (
+    <WireNotice text={t('tools.bitsmixer.nodes.template.wiresRemoved', { count: removed })} />
+  ) : null;
+}
+
 function OpBody({
   node,
   spec,
@@ -396,13 +446,16 @@ function OpBody({
   // Inside a chain's definition: its rows can be shown on the chain (promote-menu.tsx)
   const definition = useShownDefinition();
 
+  // Template's inputs are its slots, by name (projection/template.ts)
+  const isTemplate = spec.id === TEMPLATE_OP;
+  const inputs = nodeSpec(spec, shownParams).inputs;
   const anchorIds = useMemo(
     () => [
-      ...spec.inputs.map(p => p.id),
+      ...inputs.map(p => p.id),
       ...spec.params.filter(p => p.port).map(p => p.id),
       ...spec.outputs.map(p => p.id),
     ],
-    [spec]
+    [spec, inputs]
   );
   const anchorRefs = usePortAnchors(anchorIds);
   const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(() => {
@@ -410,18 +463,24 @@ function OpBody({
       key: `tools.bitsmixer.ops.${spec.id}.ports.${port}.tooltip` as TranslationKey,
     });
     return [
-      ...spec.inputs.map(p =>
-        nodePoint(
-          p.id,
-          'receiver',
-          0.2,
-          p.type,
-          types.ins.get(p.id),
-          tip(p.id),
-          true,
-          takesListWhole(p),
-          p.items
-        )
+      ...inputs.map(p =>
+        isTemplate
+          ? // A slot takes any value: its glyph is its wire's type
+            nodePoint(p.id, 'receiver', 0.2, 'any', types.ins.get(p.id), {
+              key: 'tools.bitsmixer.nodes.template.slot',
+              values: { slot: slotWord(p.id) },
+            })
+          : nodePoint(
+              p.id,
+              'receiver',
+              0.2,
+              p.type,
+              types.ins.get(p.id),
+              tip(p.id),
+              true,
+              takesListWhole(p),
+              p.items
+            )
       ),
       ...spec.params
         .filter(p => p.port && shownIds.has(p.id))
@@ -434,7 +493,7 @@ function OpBody({
         nodePoint(p.id, 'transmitter', 0.9, p.type, types.outs.get(p.id), tip(p.id))
       ),
     ];
-  }, [spec, types, shownIds, outputsShown]);
+  }, [spec, inputs, isTemplate, types, shownIds, outputsShown]);
 
   const isQuery = spec.id === QUERY_OP;
   // List archive and Extract file on Detect: the format found, on the first strip
@@ -446,7 +505,13 @@ function OpBody({
   const basic = visible.filter(p => !p.advanced);
   const advanced = visible.filter(p => p.advanced);
   const row = (p: (typeof visible)[number]) =>
-    isQuery && p.id === 'expression' ? (
+    isTemplate && p.id === 'template' ? (
+      <TemplateTextRow
+        key={p.id}
+        nodeId={node.id}
+        value={typeof shownParams.template === 'string' ? shownParams.template : ''}
+      />
+    ) : isQuery && p.id === 'expression' ? (
       <div key={p.id} data-bm-param={p.id} data-node-canvas-port-row>
         <QueryExpression
           nodeId={node.id}
@@ -498,27 +563,37 @@ function OpBody({
       }
     >
       <div className={styles.body}>
-        {spec.inputs.map(p => (
-          <div
-            key={p.id}
-            ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
-            className={styles.inputRow}
-            data-node-canvas-port-row
-          >
-            <span className={styles.inputLabel}>{opText(spec.id, `ports.${p.id}.label`)}</span>
-            <span className={styles.inputType}>
-              <InputType
-                nodeId={node.id}
-                port={p.id}
-                type={
-                  types.ins.get(p.id) ??
-                  (p.type === 'list' ? `list<${p.items?.[0] ?? 'bytes'}>` : p.type)
-                }
-              />
-            </span>
-          </div>
-        ))}
+        {isTemplate && (
+          <TemplateSlots
+            nodeId={node.id}
+            params={shownParams}
+            types={types.ins}
+            anchorRefs={anchorRefs}
+          />
+        )}
+        {!isTemplate &&
+          spec.inputs.map(p => (
+            <div
+              key={p.id}
+              ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
+              className={styles.inputRow}
+              data-node-canvas-port-row
+            >
+              <span className={styles.inputLabel}>{opText(spec.id, `ports.${p.id}.label`)}</span>
+              <span className={styles.inputType}>
+                <InputType
+                  nodeId={node.id}
+                  port={p.id}
+                  type={
+                    types.ins.get(p.id) ??
+                    (p.type === 'list' ? `list<${p.items?.[0] ?? 'bytes'}>` : p.type)
+                  }
+                />
+              </span>
+            </div>
+          ))}
         {basic.map(row)}
+        {isTemplate && <TemplateWiresNotice params={node.params} />}
         {advanced.length > 0 && (
           <NodeFold
             open={!!node.advanced}

@@ -14,6 +14,7 @@ import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { itemOf, listOf, typing } from '@shared/tools/bitsmixer/list-types';
 import { converterOf, flowOf, outputTypeOf, portsOf, typesTaken } from '@/bitsmixer/stores/ports';
 import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
+import { nodeSpec } from '@shared/tools/bitsmixer/projection/template';
 import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
 import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -235,7 +236,8 @@ function signatureHover(w: PortWords): string {
 
 /** An op's signature in the picker: its inputs and its outputs (never its parameters) */
 export function opSignature(spec: OpSpec): { inputs: SignaturePort[]; outputs: SignaturePort[] } {
-  const ins = spec.inputs;
+  // A Template's inputs are its slots: a new one's, from the op's default template
+  const ins = nodeSpec(spec, {}).inputs;
   const outs = spec.outputs.filter(p => !p.internal);
   const label = (id: string) => opText(spec.id, `ports.${id}.label`);
   // Unwired, the outputs' types are their first ones (Split: a list of texts, Item at: bytes)
@@ -250,7 +252,7 @@ export function opSignature(spec: OpSpec): { inputs: SignaturePort[]; outputs: S
       hover: signatureHover({
         side: 'in',
         types: takenTypes(p),
-        label: ins.length > 1 ? label(p.id) : undefined,
+        label: ins.length > 1 ? (ins === spec.inputs ? label(p.id) : '${' + p.id + '}') : undefined,
       }),
     })),
     outputs: outs.map(o => {

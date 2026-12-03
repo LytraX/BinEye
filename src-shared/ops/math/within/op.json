@@ -26,6 +26,7 @@
     {
       "id": "tolerance",
       "type": "text",
+      "lines": false,
       "default": "0",
       "control": "text",
       "port": { "type": "number" }

@@ -1832,6 +1832,111 @@ names, from `tree-oracle.py`, the records `json5-oracle.py`'s).
   256 of them cost the WebAssembly worker about 23 KB gzipped. The worker grows 45 KB gzipped with
   the four ops and their shared code (task 180's report).
 
+## Template (task 186)
+
+Template (`text.template.fill`, category Text, since 4.3.0) fills a text's `${name}` slots with
+the values wired into them and outputs text. It is the Tree node's slots for plain text: a JSON
+body, a URL, an XML fragment, a message.
+
+### Text with slots (`record/text_slots.h`)
+
+One parser, shared by Template and the Tree node's Text rows:
+
+- A slot is `${name}`, the name `[A-Za-z_][A-Za-z0-9_]*`. The same name twice is one slot.
+- `$${` is a literal `${` (its first `$` dropped); any other `$` is itself. Read from the left,
+  `$$${a}` is `$` then the escape, the text `$${a}`.
+- A `${` with no `}` is `slotUnclosed`, one whose name isn't an identifier `slotName`, each with
+  its `$`'s byte offset (Template's errors say the character's place, from 1).
+- The names come once each, in the order of their first appearance: their ports' order.
+- It reads in one pass: literal text a run at a time up to the next `$`, the names by a hash
+  table, the pieces' room reserved from the count of `${`. A megabyte of distinct names is read
+  in about 5 ms natively before Template refuses more than 256 of them.
+
+### The op
+
+| Part | What it is |
+| --- | --- |
+| Input `slot` | Variadic, `slot1` to `slot256`, optional, `absentWhenFailed`. Type bytes, accepting text, number and bool. Slot k of the template's names is `slot{k+1}`. |
+| Parameter `template` | The text with slots. Multi-line. |
+| Parameter `slots` | `"canonical": "json"`, `"internal": true`: each slot's rules in the template's order, `[{"name":"id","escape":"json"}, ...]`, a rule at its default left out. The page writes it with the template in one edit. |
+| Output `out` | Text. |
+
+`internal: true` (a new op.json field, `op-spec.ts`) marks a parameter the node writes for
+itself: it has no row and no port, and the schema refuses one that has a port. The cache key is
+the template and the canonical rules alone, so an edit that changes nothing changes no key, and
+neither do white space or member order in `slots` (`tests/template_tests.cpp`).
+
+**A slot's rules:**
+
+| Field | Values (default first) |
+| --- | --- |
+| `escape` | `none`, `json`, `xml`, `url` |
+| `bytes` | `base64`, `hex`, `text`, `detect` |
+| `missing` | `fail`, `empty` |
+
+A rules list that doesn't name the template's slots in their order, or has an unknown field or
+value, is `templateSlots` with the reason.
+
+**A value becomes text first:**
+
+- a text as it is;
+- a number as Number to text writes it by default: an integer's every digit, a float's shortest
+  round-trip digits, `inf`, `-inf` and `nan` as their words;
+- a bool `true` or `false`;
+- bytes by the slot's bytes rule: Base64 (padded), Hex (lower case), UTF-8 text (refused when it
+  isn't UTF-8: `slotBytesNotUtf8`), or Detect. Detect reads each value's first 64 KiB with
+  Detect encoding's check (`text::detect::isPlainUtf8`): text when they're readable UTF-8, else
+  Base64. The page stores the rule it found from the first value (UI.md, "Template"); a rule left
+  at `detect` decides per value.
+
+A record reaches a slot through the page's Format JSON converter, and a list runs the op once per
+item (the lifting rule: two lists pair by position, `listLengths` names both slots when their
+lengths differ).
+
+**Then the slot's escaping, on the value's text alone** (never on the template's):
+
+| Escaping | What changes | Refused |
+| --- | --- | --- |
+| None | Nothing | Nothing |
+| JSON | For inside a JSON string, without the quotes: `"` `\` and `\b \f \n \r \t` as Format JSON writes them, other controls `\u00xx` (lower case), everything else as it is | Text that isn't UTF-8 (`slotNotUtf8`) |
+| XML | `&` `<` `>` `"` as `&amp;` `&lt;` `&gt;` `&quot;`, for text and double-quoted attributes; `'` stays | Text that isn't UTF-8, a character XML 1.0 can't hold (`slotXmlChar` with its U+ code) |
+| URL | Every byte but RFC 3986's unreserved (`A-Z a-z 0-9 - . _ ~`) as `%XX`, upper-case hex | Nothing |
+
+**A missing value** (its source failed, or nothing is wired) fails the run naming the slot
+(`slotMissing`, checked before anything is written) or is written as nothing.
+
+**Limits:** the template's text 1 MiB, checked before it's read (`templateSize`); 256 distinct
+slots (`templateSlotsMax`); the output budget, 1 GiB by default, counting every byte of the text,
+a shared value's too (`engine.errors.limitOutput`). Errors about a slot name it as `${name}`.
+
+**In steps:** about 64 KiB of the template's text or of a value a step. A step's work is the bytes
+read and written, and at least 64 for a piece, so a template of many short pieces takes few steps
+and none takes long. A value of 64 KiB or less is made once (converted and escaped) and copied at
+each of its uses; a longer text with nothing to check or escape is shared with the input, not
+copied; any other long value is made a piece at a time, a UTF-8 sequence cut by a piece's end
+carried into the next. Escaping copies runs of plain bytes between the bytes a table marks.
+
+### The proofs
+
+- **The oracle** `scripts/bitsmixer/template-oracle.py` (Python's standard library: `json`,
+  `xml.sax.saxutils`, `urllib.parse.quote` with safe as RFC 3986's unreserved, `base64`): its own
+  parser and filling. It writes `vectors/made.json` (78 cases: 50 values and 28 refusals: every
+  escaping, every slot type, the bytes rules, missing both ways, `$${`, a slot used twice, the
+  limits, the rules' refusals) and `graphs/template-fill.json` (14 steps: lists per item, two
+  lists paired and of different lengths, numbers and detected bytes per item, a failed source
+  and an unwired slot each way, a JSON body read back by Parse JSON, a measured size, a record's
+  JSON URL-escaped, Template into a Tree value, a chain's instances detecting plain and binary
+  bytes). `--check` compares instead.
+- **`tests/template_tests.cpp`** (the core suite): the same text in steps of 1, 7, 4096 and whole
+  for every escaping, long bytes and a long template; a cut character refused in any steps; the
+  template's size and slot limits, the output budget (shared, copied and stepped), the rules' one
+  cache key. `--bench-template <MiB>` times long values and a 1 MiB template of 60,000 slots
+  with their longest slice.
+- **Fuzz:** the target `template` (`tests/fuzz_template.cpp`, `bm-fuzz-template`): a template
+  and values, every escaping, bytes rule and missing rule, in steps of 1, 7, 4096 or whole,
+  against a reference written in the harness, exactly: the text, or the first refusal in the
+  text's order. It runs when `record/`, the op's folder or the harness changes.
+
 ## Lists
 
 Task 131 (`bitsmixer-lists.md`, part A): the `list<T>` type, every op run on a list item by item,

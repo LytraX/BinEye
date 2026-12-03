@@ -537,6 +537,7 @@ int main(int argc, char** argv) {
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
     std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck, benchMedia;
     uint64_t benchTree = 0;
+    uint64_t benchTemplate = 0;
     std::string benchFloats, formatCorpus;
     std::string chainPlan; // --chain-plan: the built-in chains' graph forms and cases
     bool planOnly = false; // --plan-only: the plan's chain vectors and nothing else
@@ -590,6 +591,8 @@ int main(int argc, char** argv) {
             benchMedia = argv[++i];
         else if (a == "--bench-tree" && i + 1 < argc)
             benchTree = std::stoull(argv[++i]);
+        else if (a == "--bench-template" && i + 1 < argc)
+            benchTemplate = std::stoull(argv[++i]);
         else if (a == "--bench-check" && i + 1 < argc)
             benchCheck = argv[++i];
         else if (a == "--bench-floats" && i + 1 < argc)
@@ -656,6 +659,11 @@ int main(int argc, char** argv) {
     }
     if (!benchCheck.empty()) {
         runCheckBench(benchCheck, benchMib);
+        return 0;
+    }
+    if (benchTemplate) {
+        // Template on a value of that many MiB and on a 1 MiB template, with its longest slice
+        runTemplateBench(spillRoot.empty() ? plat::tempDir() : spillRoot, benchTemplate);
         return 0;
     }
     if (benchTree) {
@@ -737,6 +745,7 @@ int main(int argc, char** argv) {
             runCoreTests(t, spillRoot);
             runFormatTests(t);
             runTreeTests(t, spillRoot);
+            runTemplateTests(t, spillRoot);
             runFormatCorpus(t, opsDir + "/analyse/format-detect/corpus.tsv", false);
         }
         std::ofstream out;

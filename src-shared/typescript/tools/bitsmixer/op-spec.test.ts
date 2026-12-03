@@ -281,6 +281,7 @@ describe('BitsMixer ops', () => {
       'record.path.text': 'record in, text out',
       'text.encoding.decode': 'bytes in, text out',
       'text.encoding.encode': 'text in, bytes out',
+      'text.template.fill': 'bytes in, text out',
       'text.encoding.detect': 'several ports, no passThrough',
       'text.lines.index': 'text in, bytes out',
       // The text ops: Find all's and Find bytes' three outputs; a text into a bool

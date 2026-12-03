@@ -1,5 +1,7 @@
 #include "text_slots.h"
 
+#include <unordered_map>
+
 namespace bineye::record {
 
 bool slotName(std::string_view name) {
@@ -16,21 +18,26 @@ bool slotName(std::string_view name) {
 TextSlots parseTextSlots(std::string_view text) {
     TextSlots out;
     std::string lit;
+    // Each name's place, so a text of many slots is read in one pass
+    std::unordered_map<std::string_view, size_t> places;
+    // Room for every slot and the text between them, so the pieces are never moved
+    size_t opens = 0;
+    for (size_t at = text.find("${"); at != std::string_view::npos; at = text.find("${", at + 2))
+        ++opens;
+    out.pieces.reserve(2 * opens + 1);
     auto flush = [&] {
         if (lit.empty()) return;
-        TextSlots::Piece p;
-        p.text = std::move(lit);
-        out.pieces.push_back(std::move(p));
+        out.pieces.emplace_back().text = std::move(lit);
         lit.clear();
     };
     size_t i = 0;
     while (i < text.size()) {
-        char c = text[i];
-        if (c != '$') {
-            lit += c;
-            ++i;
-            continue;
-        }
+        // Up to the next `$`, the text is copied as it is
+        size_t dollar = text.find('$', i);
+        if (dollar == std::string_view::npos) dollar = text.size();
+        lit.append(text.substr(i, dollar - i));
+        i = dollar;
+        if (i == text.size()) break;
         // `$${`: a literal `${`, its first `$` dropped
         if (text.compare(i, 3, "$${") == 0) {
             lit += "${";
@@ -43,21 +50,15 @@ TextSlots parseTextSlots(std::string_view text) {
             std::string_view name = text.substr(i + 2, close - i - 2);
             if (!slotName(name)) throw SlotError{"slotName", i};
             flush();
-            TextSlots::Piece p;
+            TextSlots::Piece& p = out.pieces.emplace_back();
             p.slot = true;
-            p.index = out.names.size();
-            for (size_t k = 0; k < out.names.size(); ++k) {
-                if (out.names[k] == name) {
-                    p.index = k;
-                    break;
-                }
-            }
-            if (p.index == out.names.size()) out.names.emplace_back(name);
-            out.pieces.push_back(std::move(p));
+            auto [at, added] = places.try_emplace(name, out.names.size());
+            p.index = at->second;
+            if (added) out.names.emplace_back(name);
             i = close + 1;
             continue;
         }
-        lit += c;
+        lit += '$';
         ++i;
     }
     flush();

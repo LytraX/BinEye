@@ -37,6 +37,7 @@
     {
       "id": "alwaysArrays",
       "type": "text",
+      "lines": false,
       "default": "",
       "control": "text",
       "visibleWhen": {

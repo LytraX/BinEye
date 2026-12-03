@@ -1239,6 +1239,7 @@ function WhatChip({
             <TextField
               value={String(row.what.index ?? 0)}
               label={t(`${K}.typed.index`)}
+              lines={false}
               check={v => (/^-?\d+$/.test(v.trim()) ? null : t(`${K}.typed.index`))}
               onChange={v => set({ ...row.what, index: Number(v.trim()) })}
             />
@@ -1310,6 +1311,7 @@ function QuantChip({ row, update }: { row: CheckRow; update: (p: Partial<CheckRo
           <TextField
             value={String(row.n ?? 0)}
             label={t(`${K}.typed.count`)}
+            lines={false}
             check={v => (/^\d+$/.test(v.trim()) ? null : t(`${K}.why.noCount`))}
             onChange={v => update({ n: Number(v.trim()) })}
           />
@@ -1466,6 +1468,7 @@ function AgainstChip({
           <TextField
             value={row.tolerance ?? '0'}
             label={t(`${K}.typed.tolerance`)}
+            lines={false}
             placeholder="0.005"
             onChange={v => update({ tolerance: v })}
           />
@@ -1564,6 +1567,8 @@ function TypedEditor({
       <TextField
         value={a.text}
         label={number ? t(`${K}.typed.number`) : t(`${K}.typed.text`)}
+        // A number is one line; a text may hold line breaks
+        lines={!number}
         placeholder={t(`${K}.typed.placeholder`)}
         onChange={text => setTyped({ text })}
       />

@@ -1008,3 +1008,39 @@
   font-size: 0.75rem;
   color: var(--joy-palette-text-tertiary);
 }
+
+// A Template slot's row: its `${name}` and its rules' chips left, what's wired in right
+.slotRow {
+  justify-content: flex-start;
+  gap: 8px;
+
+  .inputType {
+    margin-left: auto;
+  }
+}
+
+.slotName {
+  font-family: monospace;
+  font-size: 0.8125rem;
+}
+
+.slotChips {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+// A template without slots: where its inputs come from, quiet
+.slotsEmpty {
+  padding: 2px 16px 4px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}
+
+// What an edit's side effect did to the node's wires (a slot taken away), until the next edit
+.wireNotice {
+  padding: 2px 16px;
+  color: var(--app-secondary-text-color, #b3b0be);
+  font-size: 11px;
+}

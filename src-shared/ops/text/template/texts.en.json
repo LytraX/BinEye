@@ -1,0 +1,32 @@
+{
+  "title": "Template",
+  "description": "Fills a text's ${name} slots with the values wired into them: each slot is an input, named by its slot. A value can be escaped for its place: inside a JSON string, in XML, or in a URL. Numbers go in as their exact text, true or false as words, bytes as Base64, Hex or UTF-8 text. On a list, fills the text once for each item.",
+  "ports": {
+    "slot": {
+      "label": "Slot",
+      "tooltip": "The value for a ${name} in the template"
+    },
+    "out": { "label": "Text", "tooltip": "The template with every slot filled in" }
+  },
+  "params": {
+    "template": {
+      "label": "Template",
+      "tooltip": "The text, with a ${name} for each value to put in: a letter or _ first, then letters, digits or _. A name used twice is one input. Write $${ for a literal ${"
+    },
+    "slots": {
+      "label": "Slots",
+      "tooltip": "Each slot's rules, in the template's order (written by the node)"
+    }
+  },
+  "errors": {
+    "templateSize": "The template is more than {{limit}} of text",
+    "templateSlotsMax": "The template has more than {{limit}} slots",
+    "slotUnclosed": "The slot opened at character {{position}} needs a closing brace. Write $${ for a literal ${.",
+    "slotName": "The slot at character {{position}} needs a name: a letter or _ first, then letters, digits or _",
+    "templateSlots": "The slots' rules don't match the template's slots ({{reason}})",
+    "slotMissing": "Slot {{slot}}: its input gives no value (its source failed, or nothing is wired). Make the slot Optional to go on without it",
+    "slotNotUtf8": "Slot {{slot}}: the text isn't valid UTF-8, which {{escape}} can't hold",
+    "slotBytesNotUtf8": "Slot {{slot}}: the bytes aren't valid UTF-8 text: put them in as Base64 or Hex",
+    "slotXmlChar": "Slot {{slot}}: {{char}} can't be in XML 1.0, escaped or not"
+  }
+}

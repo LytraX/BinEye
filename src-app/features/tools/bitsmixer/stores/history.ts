@@ -5,7 +5,10 @@ import { isBuiltInChainId, isEmbedded, type SourceDoc } from '@shared/format/bit
 import { baseSizeOf, type PatchPiece } from '@/bitsmixer/features/input-editor/patched-bytes';
 import { patchOfRef } from '@/bitsmixer/features/input-editor/input-value';
 import type { TreeRow } from '@shared/tools/bitsmixer/projection/tree-rows';
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
+import type { PortRef } from '@features/node-canvas/graph/edges';
+import { withTemplateRule } from './template-edits';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { catalogueOf, useChainsStore, type ChainsState } from './chains';
 import { setHistoryHint } from './history-hint';
@@ -465,7 +468,7 @@ export function finishTreeBytes(
     node.id === nodeId &&
     node.rows.some(row => row.bytesPending?.token === token);
   if (!useSheetStore.getState().nodes.some(hasPending)) return;
-  const resolve = (nodes: BmUiNode[]) => {
+  settleEverywhere(({ nodes }) => {
     if (!nodes.some(hasPending)) return nodes;
     return nodes.map(node =>
       node.kind === 'tree' && hasPending(node)
@@ -477,11 +480,49 @@ export function finishTreeBytes(
           }
         : node
     );
+  });
+}
+
+/**
+ * The engine's first look at a Template slot's bytes sets its rule (text or Base64), as a Tree
+ * cell's: on the sheet and in every history step where the slot still waits with the same wire
+ */
+export function finishTemplateBytes(
+  nodeId: string,
+  slot: string,
+  from: PortRef,
+  bytes: 'text' | 'base64'
+): void {
+  if (useOpenChain.getState().levels.length) return;
+  const resolve = ({ nodes, edges }: { nodes: BmUiNode[]; edges: readonly BmEdge[] }) => {
+    const wired = edges.some(
+      e =>
+        e.to.node === nodeId &&
+        e.to.port === slot &&
+        e.from.node === from.node &&
+        e.from.port === from.port
+    );
+    const node = nodes.find(n => n.id === nodeId);
+    if (!wired || node?.kind !== 'op' || node.op !== TEMPLATE_OP) return nodes;
+    if (templateRules(node.params).find(r => r.name === slot)?.bytes !== 'detect') return nodes;
+    return withTemplateRule(nodes, nodeId, slot, { bytes }) ?? nodes;
   };
+  const sheet = useSheetStore.getState();
+  if (resolve(sheet) === sheet.nodes) return;
+  settleEverywhere(resolve);
+}
+
+/**
+ * A change the page makes for the user, not an edit of theirs: made on the sheet, and in every
+ * history step's before and after, so no undo or redo brings back what it replaced
+ */
+function settleEverywhere(
+  resolve: (content: { nodes: BmUiNode[]; edges: readonly BmEdge[] }) => BmUiNode[]
+): void {
   flushHistory();
   const before = capture();
   const sheet = useSheetStore.getState();
-  const nodes = resolve(sheet.nodes);
+  const nodes = resolve(sheet);
   if (nodes === sheet.nodes) return;
   applying++;
   try {
@@ -495,7 +536,7 @@ export function finishTreeBytes(
     if (sameHistoryContent(snapshot, before.content)) return after.content;
     let sheets = snapshot.sheets;
     for (const [id, content] of Object.entries(snapshot.sheets)) {
-      const nodes = resolve(content.nodes);
+      const nodes = resolve(content);
       if (nodes !== content.nodes) sheets = { ...sheets, [id]: { ...content, nodes } };
     }
     return sheets === snapshot.sheets ? snapshot : { ...snapshot, sheets };

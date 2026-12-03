@@ -99,6 +99,13 @@ export const CSS_TARGET = 'css';
 export const CONVERT_TARGET = 'convert';
 /** The trees: the Tree op's rows, Set, Delete and Merge (tests/fuzz_tree.cpp), as XML's */
 export const TREE_TARGET = 'tree';
+/** Template: its slots and values against a reference (tests/fuzz_template.cpp), as XML's too */
+export const TEMPLATE_TARGET = 'template';
+/** Files only the template target depends on (the record's changes run it too) */
+export const FUZZ_TEMPLATE = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_template.cpp',
+  'src-shared/ops/text/template/',
+];
 /** Lists and the run per item in the evaluator (tests/fuzz_list.cpp), as repeat's */
 export const LIST_TARGET = 'list';
 /** The regex engine and the text ops (tests/fuzz_regex.cpp, tests/fuzz_text.cpp) */
@@ -263,6 +270,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_MEDIA,
     ...FUZZ_FORMAT,
     ...FUZZ_RECORD,
+    ...FUZZ_TEMPLATE,
     ...ops.map(op => `${opFolder(op, repo)}/`),
   ];
   const files = withCodeChanges(
@@ -290,6 +298,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         CSS_TARGET,
         CONVERT_TARGET,
         TREE_TARGET,
+        TEMPLATE_TARGET,
         LIST_TARGET,
         REGEX_TARGET,
         TEXT_TARGET,
@@ -396,9 +405,18 @@ export function fuzzPlan(base, ops, repo = REPO) {
       HTML_TARGET,
       CSS_TARGET,
       CONVERT_TARGET,
-      TREE_TARGET
+      TREE_TARGET,
+      TEMPLATE_TARGET
     );
     reasons.push(...rec);
+  } else {
+    const tpl = files.filter(f =>
+      FUZZ_TEMPLATE.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+    );
+    if (tpl.length) {
+      picked.push(TEMPLATE_TARGET);
+      reasons.push(...tpl);
+    }
   }
   for (const op of ops) {
     const dir = `${opFolder(op, repo)}/`;

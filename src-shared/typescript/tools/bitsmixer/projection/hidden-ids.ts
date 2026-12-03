@@ -79,6 +79,11 @@ export function treeDetectId(tree: string, port: string): string {
   return tree + '~cellDetect~' + port.replace(/\./g, '~');
 }
 
+/** A Template slot's hidden Detect encoding, while its bytes rule waits for the first value */
+export function templateDetectId(template: string, slot: string): string {
+  return `${template}~slotDetect~${slot}`;
+}
+
 /** Decode text on Detect reads the encoding and exposes its candidates as JSON. */
 export function detectId(decode: string): string {
   return `${decode}~detect`;

@@ -14,6 +14,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Template fills a text's `${name}` slots with the values wired into them, one input
+  per slot. Each slot can escape its value for JSON, XML or a URL; numbers, true/false, bytes and
+  records go in as text, and a list fills the template once per item. Renaming a slot or editing
+  the text around it keeps its wire.
 - BitsMixer: Format XML writes a Tree using xmltodict-style, BadgerFish or JsonML. It can also
   re-indent or minify a parsed XML document, keeping its declaration, doctype, comments, CDATA
   and mixed content as written.
@@ -68,6 +72,7 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - BitsMixer: the picker groups parsers under Parse, record builders and editors under Records,
   and text formatters under Format. A Tree in a chain detects bytes per value until you pick a rule.
+- BitsMixer: one-line fields (names, numbers, paths) no longer show the Lines chip and the length.
 - BitsMixer: ops and chains run faster per item when a list contains slices of a file.
 - The desktop app starts much faster on Windows: about 1 to 1.5 s to a document, where it took 3.5
   to 6 s. It no longer compresses its own page again at each start. BitsMixer documents open sooner

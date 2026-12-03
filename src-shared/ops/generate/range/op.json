@@ -22,6 +22,7 @@
     {
       "id": "from",
       "type": "text",
+      "lines": false,
       "default": "1",
       "control": "text",
       "port": { "type": "number" }
@@ -29,6 +30,7 @@
     {
       "id": "to",
       "type": "text",
+      "lines": false,
       "default": "10",
       "control": "text",
       "port": { "type": "number" }
@@ -36,6 +38,7 @@
     {
       "id": "step",
       "type": "text",
+      "lines": false,
       "default": "1",
       "control": "text",
       "port": { "type": "number" }

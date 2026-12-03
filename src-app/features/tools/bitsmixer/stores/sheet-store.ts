@@ -35,6 +35,8 @@ import {
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { tidyTreeWires } from '@shared/tools/bitsmixer/projection/tree-wires';
 import { editTreeRows, treeRemovedWires, type TreeEdit } from './tree-edits';
+import { editedTemplate, templateWired, withTemplateRule } from './template-edits';
+import { TEMPLATE_OP, type TemplateRule } from '@shared/tools/bitsmixer/projection/template';
 import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
 import {
@@ -94,6 +96,9 @@ import type {
   ChainInputNodeDoc,
   ChainOutputNodeDoc,
 } from '@shared/format/bitsmixer/schema';
+
+/** A Template slot's rules to change */
+export type TemplateRulePatch = Partial<Omit<TemplateRule, 'name'>>;
 
 export interface Viewport {
   x: number;
@@ -180,6 +185,14 @@ export interface SheetState extends BmSheet {
   resizeNode(id: string, width: number, height: number): void;
   bringToFront(id: string): void;
   setParam(id: string, param: string, value: BmParam): void;
+  /**
+   * A Template's text (template-edits.ts): its slots' rules and wires follow, a renamed slot's
+   * under its new name, a removed slot's taken away (counted on the node). False when the text is
+   * refused or changes nothing
+   */
+  editTemplate(id: string, text: string): boolean;
+  /** A Template slot's escaping, bytes rule or missing rule */
+  setTemplateRule(id: string, slot: string, patch: TemplateRulePatch): void;
   /**
    * A wire's converter's parameter (converters.ts), by the wire's receiver: kept on the
    * wire while any differs from the converter's defaults
@@ -437,6 +450,12 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   },
 
   setParam(id, param, value) {
+    // A Template's text moves its slots' rules and wires with it
+    const node = get().nodes.find(n => n.id === id);
+    if (node?.kind === 'op' && node.op === TEMPLATE_OP && param === 'template') {
+      if (typeof value === 'string') get().editTemplate(id, value);
+      return;
+    }
     if (!editable('setParam', id, param)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
@@ -447,6 +466,19 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
             : n
       ),
     }));
+  },
+
+  editTemplate(id, text) {
+    const result = editedTemplate(get(), id, text);
+    if (!result || !editable('setParam', id, 'template')) return false;
+    set({ nodes: result.nodes, edges: result.edges });
+    return true;
+  },
+
+  setTemplateRule(id, slot, patch) {
+    const nodes = withTemplateRule(get().nodes, id, slot, patch);
+    if (!nodes || !editable('setTemplateRule', id)) return;
+    set({ nodes });
   },
 
   setConverterParam(to, param, value) {
@@ -946,7 +978,8 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     if (!canConnect(state, from, to)) return false;
     set(s => {
       const edges = connectEdge(s.edges, from, to, sockets);
-      return { edges, nodes: tidyChecks(typed ?? s.nodes, edges) };
+      const nodes = tidyChecks(typed ?? s.nodes, edges);
+      return { edges, nodes: templateWired(s, { ...s, nodes, edges }, from, to) };
     });
     return true;
   },
@@ -1139,6 +1172,7 @@ export type SheetAction =
   | 'setRepeat'
   | 'setRerouteDirections'
   | 'setSource'
+  | 'setTemplateRule'
   | 'splitEdge'
   | 'updateCheckRow'
   | 'updatePin';

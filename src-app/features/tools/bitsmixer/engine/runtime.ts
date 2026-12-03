@@ -31,7 +31,7 @@ import {
   useChainStep,
 } from '@/bitsmixer/stores/chain-step';
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
-import { finishTreeBytes } from '@/bitsmixer/stores/history';
+import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
 /** A linked source whose file failed a read: changed (the web's files throw once they change) */
@@ -45,7 +45,8 @@ function linkReadFailed(nodeId: string): void {
   sources.patch(node.source, { state: 'changed', value: null, now: undefined });
 }
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import { TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
 import {
   firstOutputPort,
   converterOf,
@@ -58,6 +59,7 @@ import { GraphSync } from './graph-sync';
 import {
   entropyId,
   treeDetectId,
+  templateDetectId,
   textDetectId,
   frequencyId,
   isHiddenNode,
@@ -847,61 +849,82 @@ class Runtime {
     const { keys, cancelled } = useEngineStore.getState();
     const seen = new Set<string>();
     const sheet = currentSheet();
+    // One slot's or cell's bytes: its hidden Detect encoding asked once per value, the answer
+    // kept as the rule (text, or Base64)
+    const detect = (
+      id: string,
+      edge: BmEdge,
+      token: string,
+      finish: (rule: 'text' | 'base64') => void
+    ) => {
+      if (missingInput(sheet, edge.from.node) !== null) return;
+      const fromEnd = engineEndOf(sheet, edge.from);
+      const input = sheet.nodes.find(source => source.id === fromEnd?.node);
+      // Opening an empty Input's editor creates its source before the first bytes are committed.
+      if (
+        input?.kind === 'input' &&
+        input.source &&
+        useSourceStore.getState().sources[input.source]?.size === 0
+      )
+        return;
+      const key = keys[id];
+      if (!key) return;
+      seen.add(token);
+      if (this.treeDetections.get(token) === key) return;
+      this.treeDetections.set(token, key);
+      const request = client.request(id, 'content', 0, 4, {
+        priority: STRIP_PRIORITY,
+        ...stepOptions(id),
+      });
+      void request.result.then(
+        window => {
+          if (
+            this.client !== client ||
+            this.scope.alone ||
+            this.scope.inner ||
+            this.treeDetections.get(token) !== key ||
+            useEngineStore.getState().keys[id] !== key
+          )
+            return;
+          const content = new TextDecoder().decode(window.bytes);
+          finish(content === 'text' || content === 'json' ? 'text' : 'base64');
+        },
+        error => {
+          if (this.treeDetections.get(token) !== key) return;
+          if (
+            error instanceof BmError &&
+            (error.code === 'stale' || error.code === 'engine-gone')
+          ) {
+            this.treeDetections.delete(token);
+            if (error.code === 'stale' && this.client === client) this.detectTreeBytes();
+          }
+        }
+      );
+    };
     for (const node of sheet.nodes) {
-      if (node.kind !== 'tree' || cancelled[node.id]) continue;
+      if (cancelled[node.id]) continue;
+      if (node.kind === 'op' && node.op === TEMPLATE_OP) {
+        for (const rule of templateRules(node.params)) {
+          if (rule.bytes !== 'detect') continue;
+          const edge = sheet.edges.find(e => e.to.node === node.id && e.to.port === rule.name);
+          if (!edge) continue;
+          const token = `${node.id}\u0000${rule.name}\u0000${edge.from.node}.${edge.from.port}`;
+          detect(templateDetectId(node.id, rule.name), edge, token, bytes =>
+            finishTemplateBytes(node.id, rule.name, edge.from, bytes)
+          );
+        }
+        continue;
+      }
+      if (node.kind !== 'tree') continue;
       for (const row of node.rows) {
         const pending = row.bytesPending;
         if (!pending) continue;
         const port = row.id + ':' + pending.role;
         const edge = sheet.edges.find(edge => edge.to.node === node.id && edge.to.port === port);
-        if (!edge || missingInput(sheet, edge.from.node) !== null) continue;
-        const fromEnd = engineEndOf(sheet, edge.from);
-        const input = sheet.nodes.find(source => source.id === fromEnd?.node);
-        // Opening an empty Input's editor creates its source before the first bytes are committed.
-        if (
-          input?.kind === 'input' &&
-          input.source &&
-          useSourceStore.getState().sources[input.source]?.size === 0
-        )
-          continue;
-        const id = treeDetectId(node.id, port);
-        const key = keys[id];
-        if (!key) continue;
+        if (!edge) continue;
         const { token } = pending;
-        seen.add(token);
-        if (this.treeDetections.get(token) === key) continue;
-        this.treeDetections.set(token, key);
-        const request = client.request(id, 'content', 0, 4, {
-          priority: STRIP_PRIORITY,
-          ...stepOptions(id),
-        });
-        void request.result.then(
-          window => {
-            if (
-              this.client !== client ||
-              this.scope.alone ||
-              this.scope.inner ||
-              this.treeDetections.get(token) !== key ||
-              useEngineStore.getState().keys[id] !== key
-            )
-              return;
-            const content = new TextDecoder().decode(window.bytes);
-            finishTreeBytes(
-              node.id,
-              token,
-              content === 'text' || content === 'json' ? 'text' : 'base64'
-            );
-          },
-          error => {
-            if (this.treeDetections.get(token) !== key) return;
-            if (
-              error instanceof BmError &&
-              (error.code === 'stale' || error.code === 'engine-gone')
-            ) {
-              this.treeDetections.delete(token);
-              if (error.code === 'stale' && this.client === client) this.detectTreeBytes();
-            }
-          }
+        detect(treeDetectId(node.id, port), edge, token, bytes =>
+          finishTreeBytes(node.id, token, bytes)
         );
       }
     }

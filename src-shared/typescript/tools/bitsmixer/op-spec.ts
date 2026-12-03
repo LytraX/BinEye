@@ -228,6 +228,17 @@ export const paramSchema = z.strictObject({
    * template). Text that isn't JSON is kept as it is, for the op to refuse
    */
   canonical: z.enum(['json']).optional(),
+  /**
+   * A text parameter that holds one line (a name, a number, a path): its field has no Lines chip
+   * and no length chip, and refuses a line break. Only the page reads it, so it never changes an
+   * op's version. Absent: the text may hold line breaks
+   */
+  lines: z.literal(false).optional(),
+  /**
+   * A parameter the node writes from its own controls (Template's slots' rules): never drawn as a
+   * row, never shown on a chain. The engine reads it as any other
+   */
+  internal: z.boolean().optional(),
   /** The parameter can be wired: when it is, the wire wins (bitsmixer-nodes.md 3.2) */
   port: z
     .strictObject({ type: z.enum(VALUE_TYPES), constraint: constraintSchema.optional() })
@@ -626,6 +637,8 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     }
     if (p.alphabet && p.type !== 'text') say(`param "${p.id}": an alphabet is a text param`);
     if (p.canonical && p.type !== 'text') say(`param "${p.id}": canonical JSON is a text param`);
+    if (p.lines === false && p.type !== 'text') say(`param "${p.id}": lines is a text param's`);
+    if (p.internal && p.port) say(`param "${p.id}": an internal parameter has no port`);
     if (p.unit && p.type !== 'int') say(`param "${p.id}": a unit is an int param's`);
     if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {
       say(`param "${p.id}": a ${p.port.type} port can't carry a ${p.type}`);

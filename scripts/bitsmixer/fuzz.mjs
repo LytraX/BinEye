@@ -20,7 +20,7 @@
 // do `jsonpath` (tests/fuzz_jsonpath.cpp), `repeat` (tests/fuzz_repeat.cpp), and
 // `yaml` and `toml` (tests/fuzz_structured.cpp, with the record's library too), and
 // `xml` and `xpath` (tests/fuzz_xml.cpp), `html` and `css` (tests/fuzz_html.cpp), `convert`
-// (tests/fuzz_convert.cpp) and `tree` (tests/fuzz_tree.cpp).
+// (tests/fuzz_convert.cpp), `tree` (tests/fuzz_tree.cpp) and `template` (tests/fuzz_template.cpp).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -38,6 +38,7 @@ import {
   CONTAINER_TARGET,
   CONVERT_TARGET,
   TREE_TARGET,
+  TEMPLATE_TARGET,
   LIST_TARGET,
   REGEX_TARGET,
   TEXT_TARGET,
@@ -110,6 +111,7 @@ function plan() {
     id === CSS_TARGET ||
     id === CONVERT_TARGET ||
     id === TREE_TARGET ||
+    id === TEMPLATE_TARGET ||
     id === LIST_TARGET ||
     id === REGEX_TARGET ||
     id === TEXT_TARGET ||
@@ -147,6 +149,7 @@ function plan() {
       CSS_TARGET,
       CONVERT_TARGET,
       TREE_TARGET,
+      TEMPLATE_TARGET,
       LIST_TARGET,
       REGEX_TARGET,
       TEXT_TARGET,
@@ -683,6 +686,39 @@ async function fuzzOne(id) {
         fs.writeFileSync(
           path.join(fresh, `seed-${k++}`),
           Buffer.concat([Buffer.from([mode, 2, 0, 1, 1, op, 0, 0, 0, 0]), Buffer.from(input)])
+        );
+      }
+    }
+    seeds = k;
+  } else if (id === TEMPLATE_TARGET) {
+    // A mode byte, the escapings' byte, a template, a zero byte, then the slots' values each ended
+    // by a zero (tests/fuzz_template.cpp)
+    fs.mkdirSync(fresh, { recursive: true });
+    const templates = [
+      '{"user": "${name}", "id": ${id}}',
+      'https://x.test/q?u=${u}&v=${v}',
+      '<a t="${a}">${b}</a> $${not} ${a}',
+      '${a}${a}${b}',
+      '$$${a} ${',
+    ];
+    const values = Buffer.concat([
+      Buffer.from('He said "hi"\nbye\0'),
+      Buffer.from([0xc3, 0xa9, 0xe2, 0x82, 0xac, 0xf0, 0x9f, 0x98, 0x80, 0x20, 0x3c, 0x26, 0]),
+      Buffer.from([1, 2, 0xff, 0xfe]),
+    ]);
+    let k = 0;
+    for (const t of templates) {
+      for (const [mode, rules] of [
+        [0, 0x00],
+        [8, 0xe4],
+        [1 | 16, 0x55],
+        [7 | 32, 0xaa],
+        [3 | 48, 0xff],
+        [64, 0x1b],
+      ]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([mode, rules]), Buffer.from(t), Buffer.from([0]), values])
         );
       }
     }

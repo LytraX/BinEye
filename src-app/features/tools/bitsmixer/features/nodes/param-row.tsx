@@ -401,8 +401,8 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           }
           label={label}
           disabled={off}
-          // An alphabet is one line, and needs its size
-          lines={!rule}
+          // An alphabet is one line, and needs its size; a name, a number or a path is one line
+          lines={!rule && param.lines !== false}
           need={rule?.size}
           placeholder={rule ? t('controls.textField.characters', { count: rule.size }) : undefined}
           onDraft={onDraft}

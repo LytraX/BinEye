@@ -32,6 +32,7 @@ export interface TextFieldProps {
   /** A draft to start from (the field drawn again) */
   initialDraft?: string | null;
   editRequest?: number;
+  /** The length chip; by default a field of several lines, or one that needs a length, has it */
   showLength?: boolean;
   /** Fit into a row beside other fields, keeping the value on one line at rest. */
   compact?: boolean;
@@ -65,7 +66,7 @@ export function valueOffset(value: string, shownOffset: number): number {
  * click turns the field into its editor, on one line (Enter confirms); the Lines chip, or a value
  * with a line break, edits it in several lines in the same frame (Enter breaks a line,
  * Ctrl+Enter confirms). The length chip counts the characters, against the length it needs when
- * it has one.
+ * it has one; a one-line field has neither chip unless it needs a length (an alphabet).
  *
  * A value `check` finds a problem in is red as it's typed, with the problem on hover; confirmed,
  * it's kept here, red, and not sent: the parameter keeps its last good value until the text is
@@ -84,7 +85,7 @@ export const TextField: React.FC<TextFieldProps> = ({
   onDraft,
   initialDraft,
   editRequest,
-  showLength = true,
+  showLength = lines || need !== undefined,
   compact = false,
 }) => {
   const { t } = useTranslation();

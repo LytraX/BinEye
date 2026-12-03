@@ -1,4 +1,5 @@
 import { normalizedName } from '../../../format/common/jsonpath';
+import { textSlots } from './text-slots';
 
 export const TREE_VERSION = 1;
 export const TREE_ROWS_OP = 'record.tree.build';
@@ -50,26 +51,8 @@ export function treeContainer(kind: TreeRow['kind']): boolean {
 const identifier = /^[A-Za-z_][A-Za-z0-9_]*(?![\s\S])/;
 export const JSON_NUMBER = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?(?![\s\S])/;
 
-export function treeTextSlots(
-  text: string
-): { names: string[] } | { error: 'slotUnclosed' | 'slotName'; position: number } {
-  const names = new Set<string>();
-  for (let i = 0; i < text.length; i++) {
-    if (text.startsWith('$${', i)) {
-      i += 2;
-      continue;
-    }
-    if (!text.startsWith('${', i)) continue;
-    const close = text.indexOf('}', i + 2);
-    const position = () => [...text.slice(0, i)].length + 1;
-    if (close < 0) return { error: 'slotUnclosed', position: position() };
-    const name = text.slice(i + 2, close);
-    if (!identifier.test(name)) return { error: 'slotName', position: position() };
-    names.add(name);
-    i = close;
-  }
-  return { names: [...names] };
-}
+/** The Tree's cells read their texts as the engine does (text-slots.ts) */
+export const treeTextSlots = textSlots;
 
 export function treeUsesWord(text: string | undefined, word: 'key' | 'value'): boolean {
   const parsed = treeTextSlots(text ?? '');

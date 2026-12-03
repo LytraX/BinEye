@@ -18,6 +18,7 @@
     {
       "id": "path",
       "type": "text",
+      "lines": false,
       "default": "$",
       "control": "text"
     },

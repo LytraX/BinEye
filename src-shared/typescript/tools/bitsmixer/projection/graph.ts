@@ -15,6 +15,7 @@ import {
   recordJsonId,
   textDetectId,
   treeDetectId,
+  templateDetectId,
   checkNodeId,
   completeNodeId,
   copyNodeId,
@@ -29,6 +30,7 @@ import { listIndexOf } from './list-index';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
 import { convertedType, converterId, passesThrough } from './converters';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
+import { TEMPLATE_OP, templateEnginePort, templateRules } from './template';
 import { TREE_ROWS_OP } from './tree-rows';
 import { treeProducer } from './tree-producer';
 
@@ -343,8 +345,30 @@ export function graphProjection(specOf: OpLookup) {
       if (ty && !ty.ok && isList(outputTypeOf(sheet, e.from))) {
         if (ty.error !== 'types' || ty.port === e.to.port) continue;
       }
+      // Template: a wire goes to its slot's engine port, found from the name's place now
+      const target = sheet.nodes.find(n => n.id === e.to.node);
+      const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
+      const port = template ? templateEnginePort(template.params, e.to.port) : e.to.port;
+      if (!port) continue;
       const from = intoEnd(e);
-      if (from) wires.push({ from, to: `${e.to.node}.${e.to.port}` });
+      if (!from) continue;
+      wires.push({ from, to: `${e.to.node}.${port}` });
+      // A slot whose bytes rule waits for its first value: a hidden Detect encoding on the
+      // bytes, whose answer the page keeps as the rule (runtime.ts)
+      if (
+        template &&
+        templateRules(template.params).find(r => r.name === e.to.port)?.bytes === 'detect'
+      ) {
+        const carried = outputTypeOf(sheet, e.from);
+        const conv = converterOf(sheet, e);
+        const type = conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
+        const detector = specOf(DETECT_OP);
+        if (type === 'bytes' && detector?.outputs.some(output => output.id === 'content')) {
+          const hint = templateDetectId(e.to.node, e.to.port);
+          nodes[hint] = { type: 'op', op: DETECT_OP, opVersion: detector.version, params: {} };
+          wires.push({ from, to: hint + '.in' });
+        }
+      }
     }
     for (const [id, slots] of treeSlots) {
       const inputs = treeWires.get(id);

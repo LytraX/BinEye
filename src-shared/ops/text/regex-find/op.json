@@ -29,7 +29,14 @@
     { "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" },
     { "id": "multiLine", "type": "bool", "default": false, "control": "toggle" },
     { "id": "dotAll", "type": "bool", "default": false, "control": "toggle", "advanced": true },
-    { "id": "group", "type": "text", "default": "", "control": "text", "advanced": true },
+    {
+      "id": "group",
+      "type": "text",
+      "lines": false,
+      "default": "",
+      "control": "text",
+      "advanced": true
+    },
     {
       "id": "maxMatches",
       "type": "int",

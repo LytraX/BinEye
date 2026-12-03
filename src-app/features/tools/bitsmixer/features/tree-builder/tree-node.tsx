@@ -53,6 +53,7 @@ import nodeStyles from '../nodes/bm-node.module.scss';
 import { layOutJson } from './json-layout';
 import { TREE_INDENT, TREE_ROW_ATTRIBUTE, TREE_WORDS, TreeRowView } from './tree-row';
 import styles from './tree-node.module.scss';
+import { WireNotice } from '../nodes/template-slots';
 
 const K = TREE_WORDS;
 const OUT = 'out';
@@ -413,9 +414,10 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
           </div>
         </div>
         {removedWires && (
-          <div className={styles.wireNotice} role="status">
-            {t(`${K}.wiresRemoved`, { count: removedWires })}
-          </div>
+          <WireNotice
+            className={styles.wireNotice}
+            text={t(`${K}.wiresRemoved`, { count: removedWires })}
+          />
         )}
         <ResultStrip
           ref={anchors.get(OUT) as Ref<HTMLDivElement>}

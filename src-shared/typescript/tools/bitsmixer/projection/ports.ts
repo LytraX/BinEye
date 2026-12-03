@@ -4,6 +4,7 @@ import { isList, itemOf, listOf, typing, type Typing } from '../list-types';
 import { bypassRules } from './bypass';
 import { chainPorts, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
+import { nodeSpec } from './template';
 import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
 import { convertedType, converterOpFor, converterRules, type ActiveConverter } from './converters';
 import {
@@ -164,13 +165,17 @@ export function portRules(specOf: OpLookup) {
         ];
       }
       case 'op': {
-        const spec = specOf(node.op);
-        if (!spec) return [];
+        const opSpec = specOf(node.op);
+        if (!opSpec) return [];
+        // Template's inputs are its slots, by name (template.ts)
+        const spec = nodeSpec(opSpec, node.params);
+        const named = spec !== opSpec;
         return [
           ...spec.inputs.map(p => ({
             id: p.id,
             direction: 'in' as const,
             type: p.type,
+            ...(named ? { label: '${' + p.id + '}' } : {}),
             ...(p.accepts ? { accepts: p.accepts } : {}),
             ...(p.items ? { items: p.items } : {}),
           })),
@@ -250,11 +255,12 @@ export function portRules(specOf: OpLookup) {
       memo.set(nodeId, fixed);
       return fixed;
     }
-    const spec = specOf(node.op);
-    if (!spec) {
+    const opSpec = specOf(node.op);
+    if (!opSpec) {
       memo.set(nodeId, fixed);
       return fixed;
     }
+    const spec = nodeSpec(opSpec, node.params);
     const inputs: Record<string, string> = {};
     for (const e of sheet.edges) {
       if (e.to.node !== nodeId) continue;

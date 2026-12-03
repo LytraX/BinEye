@@ -31,6 +31,11 @@ void runFormatTests(Tally& t);
 void runTreeTests(Tally& t, const std::string& spillRoot);
 // The tree ops timed on a JSON of `mib` MiB beside Format JSON (--bench-tree)
 void runTreeBench(const std::string& spillRoot, uint64_t mib);
+// Template's runs in steps, its bounds and its cache key (template_tests.cpp)
+void runTemplateTests(Tally& t, const std::string& spillRoot);
+// Template timed on a value of `mib` MiB and a 1 MiB template, with its longest slice
+// (--bench-template)
+void runTemplateBench(const std::string& spillRoot, uint64_t mib);
 void runFormatCorpus(Tally& t, const std::string& manifest, bool timed);
 // The built-in chains' vectors (chain_vectors.cpp): each run of the plan test-engine.mjs writes,
 // an instance of its chain's graph form; its cases go to the report too

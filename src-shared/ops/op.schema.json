@@ -625,6 +625,8 @@
                 "additionalProperties": false
               },
               "canonical": { "type": "string", "enum": ["json"] },
+              "lines": { "type": "boolean", "const": false },
+              "internal": { "type": "boolean" },
               "port": {
                 "type": "object",
                 "properties": {

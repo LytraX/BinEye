@@ -29,6 +29,7 @@
     {
       "id": "rootName",
       "type": "text",
+      "lines": false,
       "default": "root",
       "control": "text",
       "visibleWhen": {

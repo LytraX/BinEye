@@ -901,6 +901,44 @@ export default {
         refused: 'This Tree could not be updated.',
       },
     },
+    // The Template node: its slots' rows, their rules' chips
+    template: {
+      slot: 'The value for {{slot}}',
+      noSlots: 'Type ${name} in the template to add an input for it.',
+      escape: {
+        hint: 'How the value is escaped for its place. The template itself is never escaped.',
+        none: 'None',
+        json: 'JSON',
+        xml: 'XML',
+        url: 'URL',
+        details: {
+          none: 'The value as it is',
+          json: 'For inside a JSON string, without the quotes',
+          xml: 'For XML text and attributes: & < > "',
+          url: 'Percent-encoded but for letters, digits and - . _ ~',
+        },
+      },
+      bytes: {
+        hint: 'Write bytes as',
+        base64: 'Base64',
+        hex: 'Hex',
+        text: 'Text',
+        detect: 'Detect',
+        detectHint:
+          'The first value decides: Text when the bytes are readable UTF-8, else Base64. Each value is read so until then.',
+      },
+      missing: {
+        hint: 'When the input has no value (its source failed, or nothing is wired)',
+        fail: 'Required',
+        empty: 'Optional',
+        details: {
+          fail: 'The node fails, naming the slot',
+          empty: 'The slot is written as nothing',
+        },
+      },
+      wiresRemoved_one: '{{count}} wire removed: Ctrl+Z brings it back',
+      wiresRemoved_other: '{{count}} wires removed: Ctrl+Z brings them back',
+    },
     check: {
       title: 'Check',
       description:
@@ -1482,6 +1520,7 @@ export default {
       setTreeName: 'Set row name',
       setTreeValue: 'Set row value',
       setTreeRule: 'Set row rule',
+      setTemplateRule: 'Set slot rule',
       wireTreeCell: 'Wire Tree cell',
       unwireTreeCell: 'Unwire Tree cell',
       layOutTree: 'Lay out from JSON',

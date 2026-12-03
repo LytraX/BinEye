@@ -15,14 +15,17 @@ interface Wired {
   has(id: string): boolean;
 }
 
-/** The ids of the parameters whose rows are shown, in the spec's order */
+/**
+ * The ids of the parameters whose rows are shown, in the spec's order; an internal one never (the
+ * node writes it from its own controls)
+ */
 export function rowsShown(
   spec: Pick<OpSpec, 'params'>,
   values: Readonly<Record<string, unknown>>,
   wired: Wired
 ): string[] {
   return spec.params
-    .filter(p => paramShown(spec, p, values) || (!!p.port && wired.has(p.id)))
+    .filter(p => !p.internal && (paramShown(spec, p, values) || (!!p.port && wired.has(p.id))))
     .map(p => p.id);
 }
 
