@@ -169,18 +169,36 @@ describe('the lock file', () => {
   test('a holder that stalls without its heartbeat loses the lock, and commits nothing', async () => {
     const host = new LibraryHost(tempDir());
     await host.store.write(id1, testFileText(1, 1), null);
-    // A stalled holder: its lock file is old, and another takes it over
-    const opts = { staleMs: 200, refreshMs: 60_000, wait: () => sleep(5) };
+    // No real time: a clock moved by hand, waits that only move it, and no heartbeat at all
+    let now = 0;
+    const opts = {
+      staleMs: 200,
+      now: () => now,
+      wait: (ms: number) => {
+        now += ms;
+        return Promise.resolve();
+      },
+      every: () => () => undefined,
+    };
+    // A stalled holder: inside its lock until the test lets it go
+    let entered!: () => void;
+    let resume!: () => void;
+    const inside = new Promise<void>(resolve => (entered = resolve));
+    const stalledUntil = new Promise<void>(resolve => (resume = resolve));
     const stalled = fileLock(
       lib(),
       opts
     )(async stillHeld => {
-      await sleep(400);
+      entered();
+      await stalledUntil;
       return stillHeld();
     });
-    await sleep(250);
+    await inside;
+    // Its lock file exactly stale: another takes it over
+    now = Number(fs.statSync(lockFile(), { bigint: true }).mtimeNs / 1_000_000n) + opts.staleMs;
     const other = await fileLock(lib(), opts)(stillHeld => stillHeld());
     expect(other).toBe(true);
+    resume();
     expect(await stalled).toBe(false);
   });
 
