@@ -233,25 +233,32 @@
   }
 }
 
-// The type's pill (the edge's, inline) and its item
 .typeWrap {
   position: relative;
   flex: none;
 }
 
-.type {
+.type,
+.action {
   position: relative;
-}
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 6px;
+  line-height: 1.5;
+  font-size: 0.6875rem;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  cursor: pointer;
 
-// Use the first, Make a query: the pin's actions, one pill, in amber
-.actionsPill {
-  flex: none;
+  &:hover {
+    background-color: var(--joy-palette-neutral-700);
+  }
 }
 
 .action {
-  position: relative;
+  flex: none;
   color: #fbbf24;
-  --edge-item-hover: #fcd34d;
 }
 
 // The actions' cell: its buttons side by side; empty (no width) on most rows
@@ -306,8 +313,14 @@
   font-size: 12px;
 }
 
-.type.typeOpen {
-  color: var(--joy-palette-neutral-200);
+.caret {
+  margin-left: 3px;
+  font-size: 0.6rem;
+  opacity: 0.7;
+}
+
+.typeOpen {
+  background-color: var(--joy-palette-neutral-700);
 }
 
 .remove {

@@ -1621,16 +1621,17 @@ components (`EdgeFrame`, `EdgeStrip`, `EdgePill`, `EdgeChip`, `EdgeCorner`) draw
 input draws its own frame from the mixins and its pill and corner with the components; Words
 didn't change by a pixel (screenshots before and after, 100 % and 200 %, view, hover and editing).
 
-**One pill, every kind of item.** Every pill in BitsMixer is `EdgePill` (`inline` for one on its
-own in a row: a check's rule, the Tree's kinds, the Template's syntax) and its items are the
-edge's: `EdgeValue` (a value, `6 B`), `EdgeChip` (a control: `active` for a switch's side,
-`dropdown` with its chevron, `unavailable` or `disabled`, `verbatim` to keep a value's case).
-`ChoiceChip` is an `EdgeChip dropdown`. An item has no ground, radius or padding of its own, and
-its hover only lightens its text; a chip with a colour of its own (a check's tones, the pins' add
-action) gives its lighter hover colour as `--edge-item-hover`. The pill has one weight and size:
-no item is bold. `edge-pill-styles.test.ts` keeps it so: it finds every class given to a pill or
-an item in every component, compiles their stylesheets and fails on a radius, padding, height,
-line height, weight or size of their own, or a ground on hover.
+**Edge pills are an edit box's helpers and info, on its edge.** They aren't a general control:
+row pickers (a check's terms, a Tree row's kind, a slot's rules, a pin's type) keep their own
+components and look (`ChoiceChip`'s button). On an edit box (the Input field, the Template's
+syntax, `bytes-field`, `paste-field`, `text-field`, `edge-field`, Words' number input) the pill is
+`EdgePill` and its items the edge's: `EdgeValue` (a value, `6 B`), `EdgeChip` (a control: `active`
+for a switch's side, `dropdown` with its chevron, `unavailable` or `disabled`, `verbatim` to keep a
+value's case); a `ChoiceChip` there is `inPill`, the edge's dropdown item. An item has no ground,
+radius or padding of its own, and its hover only lightens its text. `edge-pill-styles.test.ts`
+keeps it so: it finds every class given to a pill or an item in the components that draw an edge
+pill, compiles their stylesheets and fails on a radius, padding, height, line height, weight or
+size of their own, or a ground on hover.
 
 | Words' number input                                                                  | The Input node's field                                                                                                                                                                       | Why                                                                                                                                                                               |
 | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

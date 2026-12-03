@@ -1,6 +1,7 @@
 /**
- * The edge's pill and its items (edge-frame.tsx): every kind takes the edge's shared classes, so
- * Words' number input and every BitsMixer pill look the same. The stylesheet side is
+ * The edge's pill and its items (edge-frame.tsx): the helpers and info on an edit box's edge.
+ * Every kind takes the edge's shared classes, so Words' number input and every edit box's pill
+ * look the same. The stylesheet side is
  * edge-pill-styles.test.ts.
  */
 import { render } from '@testing-library/react';
@@ -72,7 +73,7 @@ describe('the edge pill', () => {
     expect(classes(pill)).toEqual(['pill', 'pillInline', 'mine']);
   });
 
-  it("makes BitsMixer's choice chip an edge dropdown in an edge pill", () => {
+  it("makes a choice chip the edge's dropdown only in an edit box's pill", () => {
     const props = {
       label: 'None',
       choices: [
@@ -83,20 +84,23 @@ describe('the edge pill', () => {
       data: 'probe',
       onPick: jest.fn(),
     } as const;
-    const alone = render(<ChoiceChip {...props} />).container;
-    const chip = need(alone.querySelector('[data-bm-check-chip="probe"]'), 'chip');
-    expect(classes(chip)).toContain('chipButton');
-    expect(chip.getAttribute('aria-haspopup')).toBe('listbox');
-    expect(chip.querySelector('[data-edge-chevron]')).not.toBeNull();
-    expect(classes(chip.parentElement)).toEqual(['pill', 'pillInline']);
-
-    // In a pill of several: no pill of its own
+    // In the pill on an edit box's edge: the edge's dropdown item, in the owner's pill
     const shared = render(
-      <EdgePill inline data-shared>
-        <ChoiceChip {...props} inPill />
+      <EdgePill data-shared>
+        <ChoiceChip {...props} inPill verbatim />
       </EdgePill>
     ).container;
     const inner = need(shared.querySelector('[data-bm-check-chip="probe"]'), 'inner chip');
+    expect(classes(inner)).toEqual(expect.arrayContaining(['chipButton', 'chipVerbatim']));
+    expect(inner.querySelector('[data-edge-chevron]')).not.toBeNull();
     expect(inner.parentElement?.hasAttribute('data-shared')).toBe(true);
+
+    // Anywhere else a row's control with its own look: no edge pill, no edge item
+    const alone = render(<ChoiceChip {...props} />).container;
+    const chip = need(alone.querySelector('[data-bm-check-chip="probe"]'), 'chip');
+    expect(chip.getAttribute('aria-haspopup')).toBe('listbox');
+    expect(classes(chip)).not.toContain('chipButton');
+    expect(alone.querySelector('[data-edge-chevron]')).toBeNull();
+    expect(alone.querySelector('.pill')).toBeNull();
   });
 });

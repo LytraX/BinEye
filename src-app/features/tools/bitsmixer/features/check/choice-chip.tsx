@@ -1,17 +1,19 @@
 /**
- * A chip that opens a menu above the canvas (the Check monitor's pickers, a rule's chips, a kind):
- * the edge's dropdown item (`EdgeChip`, its chevron), in a pill of its own or, `inPill`, in the
- * owner's pill beside other items; the Tree view's pin type chip's menu. A Popper at the page's root,
- * placed by the chip and flipped when there's no room, so a node's edge never cuts it; the current
- * choice is marked; Up and Down, Home and End, Enter, Escape (the focus back on the chip); a press
- * outside closes it. Extra content (a field, a toggle) can sit under the choices.
+ * A chip that opens a menu above the canvas (the Check monitor's pickers, a row's kind, a slot's
+ * rules): the Tree view's pin type chip's mechanics and look (pins.module.scss), made generic.
+ * `inPill`, it is instead an edit box's helper on its edge: the edge's dropdown item (`EdgeChip`,
+ * its chevron) in the pill the owner draws. A Popper at the page's root, placed by the chip and
+ * flipped when there's no room, so a node's edge never cuts it; the current choice is marked; Up
+ * and Down, Home and End, Enter, Escape (the focus back on the chip); a press outside closes it.
+ * Extra content (a field, a toggle) can sit under the choices. A choice that can't be picked is
+ * greyed, its detail saying why; the pointer and the keys pass over it.
  */
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import cc from 'classcat';
 import { Popover } from '@ui/popover/popover';
 import { LuCheck } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { EdgeChip, EdgePill } from '@ui/controls/edge-frame/edge-frame';
+import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
 import styles from './check.module.scss';
 
@@ -39,11 +41,11 @@ export interface ChoiceChipProps<V extends string> {
   ariaLabel?: string;
   /** Under the choices, in the same popover (a path's field, a typed value's editor) */
   children?: ReactNode;
-  /** The text's tone in the pill: a test, a value, a quiet one */
-  tone?: 'what' | 'test' | 'value' | 'quiet' | 'bad';
-  /** An item in a pill the owner draws (beside other items), not a pill of its own */
+  /** The chip's own look: a test, a value, a quiet one; a row's kind */
+  tone?: 'what' | 'test' | 'value' | 'quiet' | 'bad' | 'kind';
+  /** An edit box's helper: the edge's dropdown item, in the pill the owner draws on its edge */
   inPill?: boolean;
-  /** Written as it is, not upper-cased as a label (by default: the value tones) */
+  /** In a pill, written as it is, not upper-cased as the pill's labels are */
   verbatim?: boolean;
   /** A data attribute's value, for the tests */
   data?: string;
@@ -64,7 +66,7 @@ export function ChoiceChip<V extends string>({
   children,
   tone = 'value',
   inPill = false,
-  verbatim: verbatimAsked,
+  verbatim = false,
   data,
   openRequest,
   disabled,
@@ -92,11 +94,15 @@ export function ChoiceChip<V extends string>({
 
   useEffect(() => {
     if (!open) return;
+    // The current choice, or else the first that can be picked
+    const at = choices.findIndex(c => c.value === current);
     setActive(
-      Math.max(
-        0,
-        choices.findIndex(c => c.value === current)
-      )
+      at >= 0
+        ? at
+        : Math.max(
+            0,
+            choices.findIndex(c => !c.disabled)
+          )
     );
     // Only on opening
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,36 +161,58 @@ export function ChoiceChip<V extends string>({
     }
   };
 
-  // Values are written as they are; words (a test, a kind, a rule) as the pill's labels
-  const verbatim = verbatimAsked ?? (tone === 'what' || tone === 'value' || tone === 'bad');
-  const trigger = (
+  const onChipKeyDown = (e: React.KeyboardEvent) => {
+    if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(true);
+    }
+  };
+  const chipText = (
+    <>
+      <span className={styles.chipText}>{label}</span>
+      {!open && hint && <HoverHint hint={() => hint} />}
+    </>
+  );
+  const trigger = inPill ? (
     <EdgeChip
       ref={chipRef}
       dropdown
       verbatim={verbatim}
       disabled={disabled}
-      className={cc([styles.chip, styles[`chip_${tone}`], open && styles.chipOpen])}
+      className={cc([open && styles.edgeChipOpen])}
       data-bm-check-chip={data}
       aria-label={ariaLabel}
+      aria-haspopup="listbox"
       aria-expanded={open}
       onMouseDown={e => e.stopPropagation()}
       onClick={() => (open ? close(false) : setOpen(true))}
-      onKeyDown={e => {
-        if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          e.stopPropagation();
-          setOpen(true);
-        }
-      }}
+      onKeyDown={onChipKeyDown}
     >
-      <span className={styles.chipText}>{label}</span>
-      {!open && hint && <HoverHint hint={() => hint} />}
+      {chipText}
     </EdgeChip>
+  ) : (
+    <span className={styles.chipWrap} onMouseDown={e => e.stopPropagation()}>
+      <button
+        ref={chipRef}
+        type="button"
+        disabled={disabled}
+        className={cc([styles.chip, styles[`chip_${tone}`], open && styles.chipOpen])}
+        data-bm-check-chip={data}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => (open ? close(false) : setOpen(true))}
+        onKeyDown={onChipKeyDown}
+      >
+        {chipText}
+      </button>
+    </span>
   );
 
   return (
     <>
-      {inPill ? trigger : <EdgePill inline>{trigger}</EdgePill>}
+      {trigger}
       <Popover
         onDismiss={() => close(false)}
         open={open}

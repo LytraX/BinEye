@@ -1,11 +1,11 @@
 /**
  * @jest-environment node
  *
- * The pills' look is the edge's alone (_edge-frame.scss): a stylesheet that gives a pill or one of
- * its items a box of its own (a radius, padding, a height) or paints a background on hover would
- * make that pill drift from Words' number input. This finds every class a pill or an item gets
- * (the `className` of EdgePill, EdgeChip, EdgeValue and ChoiceChip, in every component) and checks
- * the compiled rules that style them.
+ * The look of the pills on an edit box's edge is the edge's alone (_edge-frame.scss): a stylesheet
+ * that gives a pill or one of its items a box of its own (a radius, padding, a height) or paints a
+ * background on hover would make that pill drift from Words' number input. This finds every class
+ * a pill or an item gets (the `className` of EdgePill, EdgeChip and EdgeValue, in every component)
+ * and checks the compiled rules that style them.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -14,7 +14,9 @@ import { parse } from 'postcss-scss';
 
 const ROOT = resolve(__dirname, '../../../..');
 const APP = join(ROOT, 'src-app');
-const TAGS = ['EdgePill', 'EdgeChip', 'EdgeValue', 'ChoiceChip'];
+// The edge's pill and items only: a row's controls (a choice chip on its own, a button) keep
+// their own look and stylesheets
+const TAGS = ['EdgePill', 'EdgeChip', 'EdgeValue'];
 
 // The look a pill's ground or an item can't set: the edge's mixins own them (an item's weight
 // too: the pill's text is one weight, as in Words' number input)
@@ -89,11 +91,18 @@ interface Used {
   where: string;
 }
 
+/** The components that draw an edge pill */
+const pillComponents: string[] = [];
+
 /** Each stylesheet's classes given to a pill or an item */
 function pillClasses(): Map<string, Used[]> {
   const byFile = new Map<string, Used[]>();
   for (const file of sources(APP)) {
     const code = readFileSync(file, 'utf8');
+    // Items outside any edge pill are a row's controls borrowing the item's look (the Tree's row
+    // buttons): their own stylesheet is theirs
+    if (!/<EdgePill\b/.test(code)) continue;
+    pillComponents.push(relative(ROOT, file).replace(/\\/g, '/'));
     const tags = openingTags(code);
     if (!tags.length) continue;
     const sheets = new Map<string, string>();
@@ -130,21 +139,29 @@ function subjectClasses(selector: string): string[] {
   return [...last.matchAll(/\.([\w-]+)/g)].map(m => m[1]);
 }
 
+// The edit boxes whose edge carries a pill
+const EDGE_USERS = [
+  'src-app/features/tools/bitsmixer/features/input-editor/input-field.tsx',
+  'src-app/features/tools/bitsmixer/features/nodes/template-editor.tsx',
+  'src-app/ui/controls/compact-number/compact-number-input/compact-number-input.tsx',
+  'src-app/ui/controls/edge-field/edge-field.tsx',
+  'src-app/ui/controls/paste-field/paste-field.tsx',
+];
+// A row's controls, with looks of their own
+const ROW_CONTROLS = [
+  'src-app/features/tools/bitsmixer/features/check/choice-chip.tsx',
+  'src-app/features/tools/bitsmixer/features/check/check-monitor-node.tsx',
+  'src-app/features/tools/bitsmixer/features/nodes/template-slots.tsx',
+  'src-app/features/tools/bitsmixer/features/tree/pins-section.tsx',
+  'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx',
+];
+
 describe("the pills' stylesheets", () => {
   const used = pillClasses();
 
-  it('finds the pills of the components that use them', () => {
-    const files = [...used.keys()].map(f => relative(ROOT, f).replace(/\\/g, '/'));
-    expect(files).toEqual(
-      expect.arrayContaining([
-        'src-app/features/tools/bitsmixer/features/check/check.module.scss',
-        'src-app/features/tools/bitsmixer/features/nodes/bm-node.module.scss',
-        'src-app/features/tools/bitsmixer/features/tree/pins.module.scss',
-        'src-app/features/tools/bitsmixer/features/tree-builder/tree-node.module.scss',
-      ])
-    );
-    const check = [...used.entries()].find(([f]) => f.endsWith('check.module.scss'));
-    expect(check?.[1].some(u => u.prefix && u.name === 'chip_')).toBe(true);
+  it("finds the pills on the edit boxes' edges, and no row control among them", () => {
+    expect(pillComponents).toEqual(expect.arrayContaining(EDGE_USERS));
+    for (const row of ROW_CONTROLS) expect(pillComponents).not.toContain(row);
   });
 
   it('give no pill or item a box of its own, nor a ground on hover', () => {

@@ -1,5 +1,4 @@
 @use '../tree/outline-row';
-@use '../../../../../ui/controls/edge-frame/edge-frame' as edge;
 
 .body {
   position: relative;
@@ -254,21 +253,20 @@
   height: 22px;
 }
 
-// The row's icons: the edge items' text look and hover, in a box of their own
 .button {
-  @include edge.pill-item;
-  @include edge.pill-item-control;
   position: relative;
   padding: 0;
   border: 0;
-
-  &[aria-disabled='true'] {
-    @include edge.pill-item-disabled;
-  }
 }
 
 .button[aria-pressed='true'] {
   color: var(--node-accent-color);
+}
+
+.chevron {
+  width: 10px;
+  height: 10px;
+  vertical-align: middle;
 }
 
 .button svg {
@@ -282,6 +280,34 @@
 
 .perItem {
   position: relative;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.boolean {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  font-size: 11px;
+}
+
+.boolean::before {
+  content: '';
+  width: 22px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: radial-gradient(circle at 5px center, currentColor 3px, transparent 3.5px);
+}
+
+.boolean[aria-checked='true']::before {
+  background: radial-gradient(circle at 15px center, currentColor 3px, transparent 3.5px);
 }
 .wireNotice {
   padding: 2px 8px;
