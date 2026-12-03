@@ -112,6 +112,13 @@ def fnv(s):
     return h
 
 
+def error_value(v):
+    """An error's value as the engine keeps it: past 256 characters, its first 256, then
+    "…(N characters)", N its length grouped by thousands"""
+    v = str(v)
+    return v if len(v) <= 256 else f"{v[:256]}…({len(v):,} characters)"
+
+
 def int_value(n):
     """A number value (ENGINE.md, "The number value"): an integer in the fewest bits it fits"""
     need = n.bit_length()
@@ -508,7 +515,7 @@ class Cases:
     def err(self, name, params, data, error, values=None, given=None):
         c = self._new(name, params, data, given)
         key = f"{self.op}.errors.{error}"
-        c["error"] = {"key": key, "values": {k: str(v) for k, v in values.items()}} \
+        c["error"] = {"key": key, "values": {k: error_value(v) for k, v in values.items()}} \
             if values is not None else key
         return c
 

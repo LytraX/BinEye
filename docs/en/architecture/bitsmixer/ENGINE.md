@@ -128,7 +128,7 @@ BinEye's `core/` and BitsMixer's `engine/`:
 | `core/value.h` | An input value: a rope's size, random access and pinned runs (an op's `ctx.input(i)`). |
 | `core/hash.h` | The chunk hash (xxh3-128 under a random secret made per launch) and key hashing (BLAKE3). The secret and the chunk hashes never leave the engine. The hash algorithm's id is part of every key. |
 | `core/chunk_sink.h` | The only way an op writes output. It cuts the output into chunks from its start, seals them (the store hashes them), and enforces the output's budget. |
-| `core/errors.h` | The typed errors (`OpError`: `InputError`, `LimitError`, `Cancelled`, `EngineError`) and the shared error ids. |
+| `core/errors.h` | The typed errors (`OpError`: `InputError`, `LimitError`, `Cancelled`, `EngineError`) and the shared error ids. Every value an error carries is capped where it is made: 256 characters, then `…(N characters)`. |
 | `core/mask.h`, `core/crc32.h` | The masking keystream (the spill, a document's entries); CRC-32. |
 | `core/platform.h` | The two platform seams: files (paths natively, the worker's handles on the web) and the chunk pool. Nothing else calls the OS. `platform_posix.cpp`, `platform_win.cpp`, `platform_web.cpp` (WEB.md). |
 | `engine/value_pool.h` | Whole values kept for later. Under pressure the store asks the pool to drop values whole, least recently used first, never a held one. |
@@ -1600,10 +1600,15 @@ Work that grows with a name or an element counts against the same budget, so no 
   be `preserve`. A reference in it is read by a small state machine across the pieces: its kind
   (decimal, hexadecimal, an entity), the code point so far (leading zeros only counted), and an
   entity's name up to the longest XML predefines; nothing held grows with the value.
-- **A refusal under a long name** spells the name out in the error's path, and the refused name
-  in its text, at once: that last visit is as long as the name (a 50 MiB name takes 0.4 to 0.8 s).
-  A name that is refused for its white space (a run of spaces or line breaks) also writes a fold's
-  line breaks when the fold ends.
+- **A refusal under a long name** holds only what its error keeps: every value an error carries is
+  capped at 256 characters where the error is made (`core/errors.h`, `kErrorValueChars`). A longer
+  value keeps its first 256 characters, cut on a whole character, then `…` and its full length:
+  `…(52,428,800 characters)`. Only an error's values are capped, never a value, an output or a
+  record. A long name's characters, and those its path name spells, are counted while it is read,
+  so its refusal writes the path and the name only up to the cap and gives their lengths beside;
+  no layer after it holds a long value. Text a fold held back until the name's end is checked,
+  hashed and counted two pieces a visit. A 50 MiB name of spaces is refused with its longest slice
+  under 2 ms.
 
 The slice benchmark on these inputs (an element of a million attributes, 4 MiB element and
 attribute names, forty 512 KiB attribute names, an XML element of 100,000 attributes and one of a

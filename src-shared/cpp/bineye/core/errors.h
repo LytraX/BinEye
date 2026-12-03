@@ -7,9 +7,14 @@
 //   texts declare. The key is "<op id>.errors.<name>".
 // - The engine's errors (limits, cancel, parameters, constraints) are below; their texts are in
 //   src-shared/ops/engine.texts.en.json, and the key is "engine.errors.<name>".
+// - A value is read by a person, so it is capped where the error is made (kErrorValueChars): a
+//   longer one keeps its start and says its full length, the one place an error's values hold
+//   words ("…(52,428,800 characters)", as the texts word a length). No layer after it holds a long
+//   value.
 #include <cstdint>
 #include <exception>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -47,7 +52,20 @@ inline constexpr ErrorId numberInvalid{"numberInvalid", true};
 struct ErrorValue {
     std::string name;
     std::string value;
+    // The value's full length in characters when `value` holds only its start (0: it is whole), so
+    // that a long value is never built only to be capped
+    uint64_t length = 0;
 };
+
+// The most characters an error's value keeps
+inline constexpr size_t kErrorValueChars = 256;
+// UTF-8 characters: the bytes that don't continue a sequence (a stray byte counts as one)
+uint64_t utf8Chars(std::string_view s);
+// Where `s`'s first `chars` characters end (all of it when it has fewer)
+size_t utf8Prefix(std::string_view s, size_t chars);
+// `value` as an error keeps it: whole up to kErrorValueChars characters; past that its first ones,
+// cut on a whole character, then "…(N characters)", N its full length (`length`, or counted)
+std::string cappedErrorValue(std::string_view value, uint64_t length = 0);
 
 class OpError : public std::exception {
 public:

@@ -39,6 +39,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <tuple>
@@ -179,8 +180,22 @@ Out formatXml(Store& store, const Rope& rec, record::XmlWriteOptions o, uint64_t
         record::XmlWriteRun run(r, std::move(o));
         return drive(run, store, steps);
     } catch (const record::ConvertError& e) {
-        return Out{true, "refused " + e.name + " at " + e.path};
+        return Out{true, "refused " + e.name + " at " + cappedErrorValue(e.path, e.pathLength)};
     }
+}
+
+// A long name's refusal as the writer makes it: its path and text only as long as an error keeps
+// them, their full lengths beside
+std::optional<record::ConvertError> xmlRefusal(Store& store, const Rope& rec,
+                                               record::XmlWriteOptions o) {
+    record::Reader r(rec);
+    try {
+        record::XmlWriteRun run(r, std::move(o));
+        drive(run, store, 1000);
+    } catch (const record::ConvertError& e) {
+        return e;
+    }
+    return std::nullopt;
 }
 
 void runXmlRoundTrips(Tally& t, std::ofstream* report, Store& store) {
@@ -404,10 +419,11 @@ void runXmlLongWork(Tally& t, Store& store) {
         }
         return one;
     };
+    // A refusal's path as its error keeps it
     auto path = [](std::initializer_list<std::string> names) {
         std::string p = "$";
         for (const std::string& n : names) record::appendNormalizedName(p, n);
-        return p;
+        return cappedErrorValue(p);
     };
     auto expect = [&](const Out& out, const std::string& text, const std::string& name) {
         t.check(out.text == text, name + ": " + out.text.substr(0, 200));
@@ -464,10 +480,33 @@ void runXmlLongWork(Tally& t, Store& store) {
     const std::string longName = "n" + std::string(20u << 10, 'm');
     expect(write("{\"" + longName + "\":{\"x\":[[1]]}}", Fmt::Json, XmlConvention::XmlToDict,
                  "a refusal under a long name"),
-           "refused xmlArray at " + path({longName, "x"}) + "[0]", "a refusal under a long name");
+           "refused xmlArray at " +
+               cappedErrorValue("$" + record::normalizedName(longName) + "['x'][0]"),
+           "a refusal under a long name");
     expect(write("{\"r\":{\"" + longName + "!\":1}}", Fmt::Json, XmlConvention::XmlToDict,
                  "a long name that isn't XML's"),
            "refused xmlName at " + path({"r", longName + "!"}), "a long name that isn't XML's");
+    {
+        // The writer never builds a long name's path or text: their starts and full lengths make
+        // the same capped values as the whole would
+        for (const auto& [source, convention, text, full] :
+             {std::tuple{"{\"r\":{\"" + longName + "!\":1}}", XmlConvention::XmlToDict,
+                         longName + "!", path({"r", longName + "!"})},
+              std::tuple{"{\"r\":{\"@" + longName + "!\":\"v\"}}", XmlConvention::XmlToDict,
+                         longName + "!", path({"r", "@" + longName + "!"})},
+              std::tuple{"[\"" + longName + "!\"]", XmlConvention::JsonML, longName + "!",
+                         std::string("$[0]")}}) {
+            Parsed input = parse(store, source, Fmt::Json);
+            const auto e = xmlRefusal(store, input.rec, options(convention));
+            if (!t.check(e.has_value(), "a long name's refusal")) continue;
+            t.check(e->path.size() < 4096 && e->text.size() < 4096,
+                    "a long name's refusal holds only the start of its path and text");
+            t.check(cappedErrorValue(e->path, e->pathLength) == full &&
+                        cappedErrorValue(e->text, e->textLength) == cappedErrorValue(text),
+                    "a long name's refusal caps as the whole would: " +
+                        cappedErrorValue(e->text, e->textLength).substr(250));
+        }
+    }
 
     // xml:space after many attributes keeps the element as parsed; without it, laid out
     std::string xmlAttributes;
@@ -696,11 +735,12 @@ void runXmlLongWork(Tally& t, Store& store) {
             json += "nnnnnnn";
             text += "nnnnnnn";
         }
-        // The path spells the name out, its lone surrogate as the record holds it
-        const std::string at = "refused xmlChar at $['" + text;
+        // The path as its error keeps it: $['…'] around the name and its one lone surrogate
+        const std::string at =
+            "refused xmlChar at " + cappedErrorValue("$['" + text, text.size() + 6);
         const Out fromJson = write(json + "\\ud800\": 1}", Fmt::Json, XmlConvention::XmlToDict,
                                    "a long name with a lone surrogate");
-        t.check(fromJson.text.rfind(at, 0) == 0 && fromJson.text.size() > at.size(),
+        t.check(fromJson.text == at,
                 "a long name with a lone surrogate: " + fromJson.text.substr(0, 40));
         const Out fromJson5 =
             write("{'" + text + "\\ud800': 1}", Fmt::Json5, XmlConvention::XmlToDict,

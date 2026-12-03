@@ -124,7 +124,7 @@ def write_case(name, value_bytes, typ, signed, order, number):
     if typ.startswith("int"):
         if isinstance(number, float):
             case["error"] = {"key": "bridge.number.write.errors.floatAsInteger",
-                             "values": {"value": shown}}
+                             "values": error_values({"value": shown})}
             return case
         try:
             out = number.to_bytes(n, order, signed=signed)
@@ -132,13 +132,13 @@ def write_case(name, value_bytes, typ, signed, order, number):
             bits = n * 8
             if signed:
                 case["error"] = {"key": "bridge.number.write.errors.notFitSigned",
-                                 "values": {"value": shown, "bits": str(bits),
-                                            "min": str(-(1 << (bits - 1))),
-                                            "max": str((1 << (bits - 1)) - 1)}}
+                                 "values": error_values({"value": shown, "bits": str(bits),
+                                                         "min": str(-(1 << (bits - 1))),
+                                                         "max": str((1 << (bits - 1)) - 1)})}
             else:
                 case["error"] = {"key": "bridge.number.write.errors.notFitUnsigned",
-                                 "values": {"value": shown, "bits": str(bits),
-                                            "max": str((1 << bits) - 1)}}
+                                 "values": error_values({"value": shown, "bits": str(bits),
+                                                         "max": str((1 << bits) - 1)})}
             return case
         if n in FMT:
             f = ("<" if order == "little" else ">") + (FMT[n] if signed else FMT[n].upper())
@@ -161,10 +161,18 @@ def write_case(name, value_bytes, typ, signed, order, number):
             out = bits.to_bytes(4, order)
     except OverflowError:
         case["error"] = {"key": "bridge.number.write.errors.floatRange",
-                         "values": {"value": shown, "bits": "32" if typ == "float32" else "64"}}
+                         "values": error_values({"value": shown,
+                                       "bits": "32" if typ == "float32" else "64"})}
         return case
     case["out"] = {"out": {"hex": out.hex()}}
     return case
+
+
+def error_values(values):
+    """An error's values as the engine keeps them: one past 256 characters keeps its first 256,
+    then "…(N characters)", N its length grouped by thousands"""
+    return {k: v if len(v) <= 256 else f"{v[:256]}…({len(v):,} characters)"
+            for k, v in values.items()}
 
 
 def number_text(x):

@@ -667,6 +667,19 @@ void appendNormalizedName(std::string& out, std::string_view s) {
     out += "']";
 }
 
+uint64_t normalizedNameChars(std::string_view s) {
+    uint64_t n = 0;
+    for (const unsigned char c : s) {
+        if (c == '\b' || c == '\f' || c == '\n' || c == '\r' || c == '\t' || c == '\'' || c == '\\')
+            n += 2;
+        else if (c < 0x20)
+            n += 6;
+        else
+            n += (c & 0xC0) != 0x80;
+    }
+    return n;
+}
+
 std::string normalizedName(std::string_view s) {
     std::string out;
     appendNormalizedName(out, s);

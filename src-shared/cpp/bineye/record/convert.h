@@ -26,11 +26,14 @@
 namespace bineye::record {
 
 // A record that can't be converted: `name` is the op's error, `path` the value's normalized path
-// ($['a'][0]), `text` the first bytes of what was refused
+// ($['a'][0]), `text` the first bytes of what was refused. A long path or text may hold only its
+// start, its full length in characters beside it (as ErrorValue's `length`; 0: it is whole)
 struct ConvertError {
     std::string name;
     std::string path{};
     std::string text{};
+    uint64_t pathLength = 0;
+    uint64_t textLength = 0;
 };
 
 // ---- Format YAML ------------------------------------------------------------------------------

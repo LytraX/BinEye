@@ -78,6 +78,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer: the picker groups parsers under Parse, record builders and editors under Records,
   and text formatters under Format. A Tree in a chain detects bytes per value until you pick a rule.
 - BitsMixer: one-line fields (names, numbers, paths) no longer show the Lines chip and the length.
+- BitsMixer: an error quotes at most 256 characters of a name, a path or a value, then says how
+  long it is ("…(52,428,800 characters)"), so a huge name is refused at once.
 - BitsMixer: ops and chains run faster per item when a list contains slices of a file.
 - The desktop app starts much faster on Windows: about 1 to 1.5 s to a document, where it took 3.5
   to 6 s. It no longer compresses its own page again at each start. BitsMixer documents open sooner

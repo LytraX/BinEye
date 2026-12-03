@@ -460,6 +460,9 @@ std::string unescapeQuoted(std::string_view quoted, bool keepSurrogates = false)
 // RFC 9535 2.7: a normalized path's name selector, ['...'] with its escapes
 std::string normalizedName(std::string_view utf8Name);
 void appendNormalizedName(std::string& out, std::string_view utf8Name);
+// The characters appendNormalizedName writes for these bytes of a name, between its ['...']: a sum
+// over any cut of the name's bytes
+uint64_t normalizedNameChars(std::string_view utf8Bytes);
 
 // A JSON number's text (checked by the parser) as a number value (ENGINE.md, "The number value"):
 // an integer exactly, up to 1024 bits; anything with a fraction or an exponent as binary64.

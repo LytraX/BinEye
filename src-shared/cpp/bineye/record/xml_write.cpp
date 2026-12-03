@@ -1,5 +1,6 @@
 #include "convert_internal.h"
 
+#include "core/errors.h"
 #include "scalar_pieces.h"
 #include "scalar_text.h"
 #include "xml_chars.h"
@@ -110,13 +111,23 @@ using SharedText = std::shared_ptr<const std::string>;
 struct NameText {
     std::string small;
     SharedText big;
+    // A long one's characters, and those its normalized path name spells between ['...']: counted
+    // as it is read, so an error's capped values never count it again
+    uint64_t chars = 0, spelled = 0;
 
     NameText() = default;
     explicit NameText(std::string_view s) : small(s) {}
     std::string_view view() const { return big ? std::string_view(*big) : std::string_view(small); }
+    void share(SharedText text) {
+        chars = utf8Chars(*text);
+        spelled = normalizedNameChars(*text);
+        big = std::move(text);
+    }
     void assign(const NameText& o) {
         if (&o == this) return;
         big = o.big;
+        chars = o.chars;
+        spelled = o.spelled;
         if (big)
             small.clear();
         else
@@ -137,8 +148,10 @@ struct Name {
     NameCheck check;
     uint64_t hash = kFnvSeed;
     size_t from = 0;
-    // The text checked and hashed so far: what no later piece changes
+    // The text checked and hashed so far: what no later piece changes; its characters, and those
+    // its normalized path name spells
     size_t checked = 0;
+    uint64_t chars = 0, spelled = 0;
     // The source bytes still to read
     uint64_t at = 0, end = 0;
     // JSON's text (its escapes read by `unescape`, a piece ending past a whole escape), or the
@@ -535,7 +548,13 @@ struct XmlWriteRun::Impl {
     // member or item it is on. A refusal reads it; nothing builds a path otherwise. A long name
     // is kept aside (`deferred`, with the place it goes) and spelled out only for a refusal
     std::string where = "$";
-    std::vector<std::pair<size_t, SharedText>> deferred;
+    struct Deferred {
+        size_t pos;
+        SharedText name;
+        // The characters its normalized name spells between ['...']
+        uint64_t spelled;
+    };
+    std::vector<Deferred> deferred;
     AttributeNames attrs;
     // The member name being read, over several steps when it is long
     Name nm;
@@ -577,22 +596,49 @@ struct XmlWriteRun::Impl {
 
     void charge(uint64_t bytes) { work += bytes; }
 
-    // The path with its long names spelled out
-    std::string path() const {
+    // The path as an error keeps it (kErrorValueChars): its long names spelled out only up to
+    // there, the rest counted, not written. `length` is its full length in characters when the
+    // text returned is only its start (0: it is all of it)
+    std::string path(uint64_t& length) const {
+        length = 0;
         if (deferred.empty()) return where;
         std::string out;
+        uint64_t chars = 0;
+        bool cut = false;
         size_t at = 0;
-        for (const auto& [pos, name] : deferred) {
+        for (const auto& [pos, name, spelled] : deferred) {
             if (pos > where.size()) break;
-            out.append(where, at, pos - at);
-            appendNormalizedName(out, *name);
+            const std::string_view between(where.data() + at, pos - at);
+            chars += utf8Chars(between) + 4 + spelled;
+            if (!cut) {
+                out += between;
+                // Its first kErrorValueChars characters spell at least as many: past them, its
+                // closing and all that follows are beyond what the error keeps
+                const std::string_view s = *name;
+                const size_t keep = utf8Prefix(s, kErrorValueChars);
+                appendNormalizedName(out, s.substr(0, keep));
+                cut = keep < s.size();
+            }
             at = pos;
         }
-        out.append(where, at);
+        const std::string_view rest(where.data() + at, where.size() - at);
+        chars += utf8Chars(rest);
+        if (cut)
+            length = chars;
+        else
+            out += rest;
         return out;
     }
-    [[noreturn]] void fail(const char* name, std::string text = {}) const {
-        throw ConvertError{name, path(), std::move(text)};
+    [[noreturn]] void fail(const char* name, std::string text = {}, uint64_t textLength = 0) const {
+        uint64_t pathLength = 0;
+        std::string p = path(pathLength);
+        throw ConvertError{name, std::move(p), std::move(text), pathLength, textLength};
+    }
+    // A name refused for what it is: a long one's text only as far as the error keeps it
+    [[noreturn]] void failName(const char* key, const NameText& name) const {
+        if (!name.big) fail(key, name.small);
+        const std::string_view s = *name.big;
+        fail(key, std::string(s.substr(0, utf8Prefix(s, kErrorValueChars))), name.chars);
     }
     // The path back to the top element's
     void here() {
@@ -601,7 +647,7 @@ struct XmlWriteRun::Impl {
     }
     void member(const NameText& name) {
         if (name.big)
-            deferred.emplace_back(where.size(), name.big);
+            deferred.push_back({where.size(), name.big, name.spelled});
         else
             appendNormalizedName(where, name.small);
     }
@@ -610,7 +656,8 @@ struct XmlWriteRun::Impl {
         if (name.size() <= kLongName)
             appendNormalizedName(where, name);
         else
-            deferred.emplace_back(where.size(), std::make_shared<const std::string>(name));
+            deferred.push_back({where.size(), std::make_shared<const std::string>(name),
+                                normalizedNameChars(name)});
     }
     void index(uint64_t i) { appendIndex(where, i); }
     void requireName(std::string_view name) {
@@ -880,6 +927,7 @@ struct XmlWriteRun::Impl {
         nm.hash = seed;
         nm.from = from;
         nm.checked = 0;
+        nm.chars = nm.spelled = 0;
         nm.peek = firstOnly;
         nm.first = -1;
         nm.ready = false;
@@ -892,7 +940,7 @@ struct XmlWriteRun::Impl {
             nm.hash = fnv(seed, std::string_view(text).substr(std::min(from, text.size())));
             nm.first = text.empty() ? -1 : static_cast<unsigned char>(text[0]);
             if (text.size() > kLongName)
-                nm.text.big = std::make_shared<const std::string>(std::move(text));
+                nm.text.share(std::make_shared<const std::string>(std::move(text)));
             else
                 nm.text.small = std::move(text);
             nm.item = Name::kNone;
@@ -938,29 +986,46 @@ struct XmlWriteRun::Impl {
             }
             nm.at += m;
             charge(m + (text.size() > before ? text.size() - before : 0));
-            settleName(text, settled);
+            settleSome(text, settled);
             if (nm.peek && nm.checked > 0) {
                 nm.first = static_cast<unsigned char>(text[0]);
                 nm.ready = true;
             }
             return;
         }
-        settleName(text, text.size());
+        // What is still to settle (a run a fold held back until the end) takes more steps
+        if (nm.checked < text.size()) {
+            settleSome(text, text.size());
+            return;
+        }
         nm.check.finish(text.size());
         if (nm.peek) {
             nm.first = text.empty() ? -1 : static_cast<unsigned char>(text[0]);
             nm.building.reset();
         } else {
             nm.text.big = std::move(nm.building);
+            nm.text.chars = nm.chars;
+            nm.text.spelled = nm.spelled;
         }
         nm.ready = true;
     }
 
-    // The long name's text up to `upTo` checked and hashed
+    // The long name's text settled up to `upTo`, no more than two pieces' worth a step (a run a
+    // fold held back settles over the next steps), never inside a character
+    void settleSome(const std::string& text, size_t upTo) {
+        size_t to = std::min(upTo, nm.checked + 2 * kNameChunk);
+        while (to < upTo && (static_cast<unsigned char>(text[to]) & 0xC0) == 0x80) ++to;
+        if (to > nm.checked) charge(to - nm.checked);
+        settleName(text, to);
+    }
+
+    // The long name's text up to `upTo` checked, hashed and counted
     void settleName(const std::string& text, size_t upTo) {
         if (upTo <= nm.checked) return;
         const std::string_view t(text.data(), upTo);
         nm.check.check(t, nm.checked);
+        nm.chars += utf8Chars(t.substr(nm.checked));
+        nm.spelled += normalizedNameChars(t.substr(nm.checked));
         const size_t h = std::max(nm.checked, nm.from);
         if (upTo > h) nm.hash = fnv(nm.hash, t.substr(h));
         nm.checked = upTo;
@@ -1016,6 +1081,13 @@ struct XmlWriteRun::Impl {
     void attribute(std::string_view prefix, const NameText& name, size_t from, bool valid,
                    uint64_t hash, const Item& it) {
         const std::string_view rest = name.view().substr(std::min(from, name.view().size()));
+        if (!valid && name.big) {
+            // As an error keeps it: the long rest's start, and the whole's length in characters
+            fail("xmlName",
+                 std::string(prefix) +
+                     std::string(rest.substr(0, utf8Prefix(rest, kErrorValueChars))),
+                 utf8Chars(prefix) + name.chars - utf8Chars(name.view().substr(0, from)));
+        }
         if (!valid) fail("xmlName", std::string(prefix) + std::string(rest));
         if (!attrs.insert(prefix, rest, name.big, hash, [this](uint64_t n) { charge(n); }))
             fail("xmlDuplicateAttribute", std::string(prefix) + std::string(rest));
@@ -1086,7 +1158,7 @@ struct XmlWriteRun::Impl {
             Item child = r.child(root, 0);
             const NameText& name = single->text;
             member(name);
-            if (!single->check.whole) fail("xmlName", std::string(name.view()));
+            if (!single->check.whole) failName("xmlName", name);
             if (child.kind != Kind::Array) {
                 push(child, name);
             } else if (child.count == 1) {
@@ -1311,7 +1383,7 @@ struct XmlWriteRun::Impl {
             if (tag.flags & kLoneSurrogate) fail("xmlChar", "unpaired surrogate");
             const Name* n = takeTag(tag);
             if (!n) return;
-            if (!n->check.whole) fail("xmlName", std::string(n->text.view()));
+            if (!n->check.whole) failName("xmlName", n->text);
             f.name.assign(n->text);
         }
         // Its attributes: an object's members, or JsonML's attributes item
@@ -1397,7 +1469,7 @@ struct XmlWriteRun::Impl {
         } else if (name.view() == "$") {
             attribute("xmlns", noName, 0, true, fnv(kFnvSeed, "xmlns"), child);
         } else {
-            if (!n->check.whole) fail("xmlName", std::string(name.view()));
+            if (!n->check.whole) failName("xmlName", name);
             attribute("xmlns:", name, 0, true, n->hash, child);
         }
     }
@@ -1489,7 +1561,7 @@ struct XmlWriteRun::Impl {
         if (!f.wrapper && text.starts_with('@')) return;
         if (!f.wrapper && text == (badger() ? "$" : "#text")) return;
         member(name);
-        if (!n->check.whole) fail("xmlName", std::string(text));
+        if (!n->check.whole) failName("xmlName", name);
         if (child.kind != Kind::Array) {
             elementChild(f, child, name);
         } else {

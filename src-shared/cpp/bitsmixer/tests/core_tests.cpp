@@ -397,6 +397,35 @@ void numbers(Tally& t) {
             "a signed value that's positive reads positive");
 }
 
+// An error's values are capped where the error is made: a long one keeps its first characters,
+// cut on a whole one, and says its full length
+void errorValues(Tally& t) {
+    const std::string e9 = "\xC3\xA9", u10000 = "\xF0\x90\x80\x80", more = "\xE2\x80\xA6";
+    t.check(cappedErrorValue("short") == "short", "a short value is unchanged");
+    const std::string a300(300, 'a');
+    t.check(cappedErrorValue(a300) == std::string(256, 'a') + more + "(300 characters)",
+            "300 characters keep 256 and say 300");
+    std::string e256;
+    for (int i = 0; i < 256; ++i) e256 += e9;
+    t.check(cappedErrorValue(e256) == e256, "exactly 256 characters (512 bytes): not capped");
+    const std::string cut = std::string(255, 'a') + u10000 + u10000 + "b";
+    t.check(cappedErrorValue(cut) == std::string(255, 'a') + u10000 + more + "(258 characters)",
+            "a four-byte character at the cut is kept whole");
+    t.check(cappedErrorValue(std::string(255, 'a') + e9 + e9) ==
+                std::string(255, 'a') + e9 + more + "(257 characters)",
+            "a two-byte character at the cut is kept whole");
+    t.check(cappedErrorValue(std::string(300, 'x'), 52'428'800) ==
+                std::string(256, 'x') + more + "(52,428,800 characters)",
+            "a value's start and its full length: grouped by thousands");
+    t.check(cappedErrorValue("whole", 5) == "whole", "a length within the cap: the value as it is");
+    const InputError e(ErrorId{"x", false},
+                       {{"path", a300}, {"text", std::string(300, 'y'), 1'000'000}, {"n", "1"}});
+    t.check(e.value("path") == std::string(256, 'a') + more + "(300 characters)" &&
+                e.value("text") == std::string(256, 'y') + more + "(1,000,000 characters)" &&
+                e.value("n") == "1",
+            "an error caps its values where it is made");
+}
+
 void runCoreTests(Tally& t, const std::string& spillRoot) {
     // Each group on its own: an unexpected exception fails that group, not the run
     auto group = [&](const char* name, auto&& f) {
@@ -414,6 +443,7 @@ void runCoreTests(Tally& t, const std::string& spillRoot) {
     group("cancel", [&] { cancel(t, spillRoot); });
     group("inputs", [&] { inputs(t, spillRoot); });
     group("numbers", [&] { numbers(t); });
+    group("error values", [&] { errorValues(t); });
 }
 
 } // namespace bineye::bitsmixer::test

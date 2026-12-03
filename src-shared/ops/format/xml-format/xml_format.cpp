@@ -62,19 +62,28 @@ private:
         if (n == "xmlStyle") throw InputError(xmlStyle, {});
         if (n == "tooDeep")
             throw InputError(tooDeep, {{"limit", std::to_string(record::kMaxWalkDepth)}});
-        if (n == "xmlName") throw InputError(xmlName, {{"path", e.path}, {"text", e.text}});
-        if (n == "xmlChar") throw InputError(xmlChar, {{"path", e.path}, {"text", e.text}});
-        if (n == "nonFinite") throw InputError(nonFinite, {{"path", e.path}, {"text", e.text}});
-        if (n == "complexKey") throw InputError(complexKey, {{"path", e.path}, {"text", e.text}});
+        if (n == "xmlName")
+            throw InputError(xmlName,
+                             {{"path", e.path, e.pathLength}, {"text", e.text, e.textLength}});
+        if (n == "xmlChar")
+            throw InputError(xmlChar,
+                             {{"path", e.path, e.pathLength}, {"text", e.text, e.textLength}});
+        if (n == "nonFinite")
+            throw InputError(nonFinite,
+                             {{"path", e.path, e.pathLength}, {"text", e.text, e.textLength}});
+        if (n == "complexKey")
+            throw InputError(complexKey,
+                             {{"path", e.path, e.pathLength}, {"text", e.text, e.textLength}});
         if (n == "xmlDuplicateAttribute")
-            throw InputError(xmlDuplicateAttribute, {{"path", e.path}, {"text", e.text}});
-        if (n == "xmlArray") throw InputError(xmlArray, {{"path", e.path}});
-        if (n == "xmlAttribute") throw InputError(xmlAttribute, {{"path", e.path}});
-        if (n == "xmlText") throw InputError(xmlText, {{"path", e.path}});
-        if (n == "xmlBadgerFish") throw InputError(xmlBadgerFish, {{"path", e.path}});
-        if (n == "xmlJsonML") throw InputError(xmlJsonML, {{"path", e.path}});
-        if (n == "xmlRoot") throw InputError(xmlRoot, {{"path", e.path}});
-        throw InputError(xmlDocument, {{"path", e.path}});
+            throw InputError(xmlDuplicateAttribute,
+                             {{"path", e.path, e.pathLength}, {"text", e.text, e.textLength}});
+        if (n == "xmlArray") throw InputError(xmlArray, {{"path", e.path, e.pathLength}});
+        if (n == "xmlAttribute") throw InputError(xmlAttribute, {{"path", e.path, e.pathLength}});
+        if (n == "xmlText") throw InputError(xmlText, {{"path", e.path, e.pathLength}});
+        if (n == "xmlBadgerFish") throw InputError(xmlBadgerFish, {{"path", e.path, e.pathLength}});
+        if (n == "xmlJsonML") throw InputError(xmlJsonML, {{"path", e.path, e.pathLength}});
+        if (n == "xmlRoot") throw InputError(xmlRoot, {{"path", e.path, e.pathLength}});
+        throw InputError(xmlDocument, {{"path", e.path, e.pathLength}});
     }
 
     std::unique_ptr<record::Reader> reader_;
