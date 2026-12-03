@@ -1,7 +1,14 @@
 /** The Check monitor's words (design section 5): what a failing row says */
 import { i18n } from '@i18n';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
-import { failureWords, hexWords, operandWords, textWords, valueWords } from './check-words';
+import {
+  failureWords,
+  hexWords,
+  operandWords,
+  textWords,
+  valueWords,
+  wholeChars,
+} from './check-words';
 import type { Tr } from '@/bitsmixer/utils/tr';
 
 /** The app's own texts, its plurals and interpolation */
@@ -103,6 +110,49 @@ describe('the words of a failing row', () => {
         right: { ...bytes(0x20), size: 11 },
       })
     ).toBe('5 bytes, not 11: equal for the first 5');
+  });
+
+  it('text that differs inside a character: each side from that character, whole', () => {
+    const r = row({
+      what: { input: 'a', prop: 'value' },
+      test: 'eq',
+      against: { kind: 'input', operand: { input: 'b', prop: 'value' } },
+    });
+    // "café" and "cafè" (é C3 A9, è C3 A8): they differ at the é's second byte; each side's head
+    // starts at the byte before, as the facts read it
+    const side = (s: string) => {
+      const all = new TextEncoder().encode(s);
+      return { type: 'text', head: all.slice(3), size: all.byteLength };
+    };
+    const words = failureWords(t, r, 'text', {
+      same: 4,
+      lead: 1,
+      left: side('café au lait'),
+      right: side('cafè au lait'),
+    });
+    expect(words).not.toContain('�');
+    expect(words).toBe(
+      `differ at byte 0x4: ${textWords('é au lait', 8)}, not ${textWords('è au lait', 8)}`
+    );
+    // A 4-byte character at byte 5 (U+1F600, F0 9F 98 80 against U+1F601, ... 81), the
+    // difference on its last byte, the head 3 bytes back, and the read cut inside a later character
+    const emoji = (last: number) => ({
+      type: 'text',
+      head: new Uint8Array([0xf0, 0x9f, 0x98, last, 0x41, 0xe2, 0x82]),
+      size: 40,
+    });
+    expect(
+      failureWords(t, r, 'text', { same: 8, lead: 3, left: emoji(0x80), right: emoji(0x81) })
+    ).toBe(`differ at byte 0x8: ${textWords('\u{1F600}A', 8)}, not ${textWords('\u{1F601}A', 8)}`);
+  });
+
+  it('wholeChars: back to the character’s lead byte; a cut character left out', () => {
+    const b = new TextEncoder().encode('xé€y');
+    expect(wholeChars(b, 2, false)).toBe('é€y');
+    expect(wholeChars(b, 5, false)).toBe('€y');
+    expect(wholeChars(b.slice(0, 5), 0, true)).toBe('xé');
+    expect(wholeChars(b.slice(0, 5), 0, false)).toBe('xé�');
+    expect(wholeChars(b, 0, true)).toBe('xé€y');
   });
 
   it('a path that finds nothing, a match of another kind, a text that isn’t UTF-8', () => {

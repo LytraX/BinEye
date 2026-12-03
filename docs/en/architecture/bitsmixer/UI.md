@@ -3022,8 +3022,13 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
     the decimal mark beside it; text as typed (with _Ignore case_ for contains, starts with, ends
     with); bytes in the bytes field with its hex/text toggle; a bool as two segments; a regex in the
     regex field with its templates and flags (`RegexField` with a binding); a kind from a menu (_is
-    of type_). Another input offers only operands of the row's type, never the row's own input (an
-    `a = a` can't be built); a path there gives its first match, typed in its own Query field. For
+    of type_). Another input offers only operands of the row's type, the row's own input's other
+    properties too (`a length = a size`, `a first = a last`), never the row's own operand (an
+    `a = a` can't be built; an item or a path of the same input is offered, its index or path set
+    after). A row saved with the same operand on both sides (the same input, property, item or
+    path) isn't checked and says why ("Both sides read the same value of a"). A record with no
+    other tree wired opens a popover with one line in place of choices: wire another tree to the
+    Check, then pick it. A path there gives its first match, typed in its own Query field. For
     = and ≠, text and bytes are offered against each other, the other type's entries marked "as
     UTF-8" and the row saying so: the text's UTF-8 bytes are compared (Equal), Ignore case folding
     ASCII's letters. A record has no typed value: only another record. _≈ within_ adds the tolerance field. Nothing typed, or bytes
@@ -3040,7 +3045,9 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
   hidden ops (`use-row-facts.ts`, `check-words.ts`): "4.95 is not > 5"; "item 7 of 40: 4.95 is not
   > 5" (the first item that decided, found by reading the test's bools a window at a time); "none
   > of 40 items is > 100"; "starts with 89 50 4E 46, not 89 50 4E 47"; "differ at byte 0x1F4: 3A, not
-  > 3B" (Equal's Same for, then each side's byte there); "the path finds nothing". A row whose own
+  > 3B" (Equal's Same for, then each side's byte there; for text, each side from the start of the
+  > character the difference falls in, read up to 3 bytes before it, and without a character the
+  > read cut at its end, so no U+FFFD); "the path finds nothing". A row whose own
   > op fails (a pattern RE2 refuses, a typed value that isn't a number) shows that error; a row whose
   > input's value failed upstream is not checked, saying so. The line is its own item of the row's
   > block (inside the chips' subgrid Chrome sized the row by its first line).

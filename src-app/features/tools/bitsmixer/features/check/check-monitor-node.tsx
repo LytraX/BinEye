@@ -1152,7 +1152,9 @@ function operandChoices(
 
 /**
  * The inputs *against* offers: the operands of the subject's type (and, for = and ≠ on text or
- * bytes, of the other one, compared as UTF-8), never the row's own input
+ * bytes, of the other one, compared as UTF-8). Every input is offered, the row's own too (`a length
+ * = a size`), but never the row's own operand: an item or a path of it is offered, its index or
+ * path set after
  */
 export function againstChoices(
   t: Tr,
@@ -1162,21 +1164,37 @@ export function againstChoices(
   typing: Typing
 ): Choice<string>[] {
   if (!takesInput(row.test) || !subject) return [];
-  const others = letters.filter(l => l !== row.what.input);
-  return [
-    ...operandChoices(t, others, typing, subject),
+  const keyed = !['item', 'path', 'matches'].includes(row.what.prop);
+  const own = keyed ? `${row.what.input}:${row.what.prop}` : null;
+  const all = [
+    ...operandChoices(t, letters, typing, subject),
     ...(['text', 'bytes'] as const)
       .filter(o => o !== subject && comparable(row.test, subject, o))
       .flatMap(o =>
-        operandChoices(t, others, typing, o).map(c => ({
+        operandChoices(t, letters, typing, o).map(c => ({
           ...c,
           detail: `${c.detail ?? ''} · ${t(`${K}.typed.asUtf8`)}`,
         }))
       ),
   ].filter(
     // A path is offered for either type (its first match): once, as the subject's
-    (c, i, all) => !c.value.endsWith(':items') && all.findIndex(x => x.value === c.value) === i
+    (c, i, list) =>
+      !c.value.endsWith(':items') &&
+      c.value !== own &&
+      list.findIndex(x => x.value === c.value) === i
   );
+  // Each letter's heading on its first choice left, wherever the one carrying it was
+  const heading = new Map<string, string>();
+  for (const c of operandChoices(t, letters, typing)) {
+    if (c.group) heading.set(c.value.split(':')[0], c.group);
+  }
+  return all.map((c, i) => {
+    const l = c.value.split(':')[0];
+    const first = i === 0 || all[i - 1].value.split(':')[0] !== l;
+    const { group: _, ...rest } = c;
+    void _;
+    return first && heading.has(l) ? { ...rest, group: heading.get(l) } : rest;
+  });
 }
 
 function operandOf(choice: string, prev: CheckOperand): CheckOperand {
@@ -1456,6 +1474,12 @@ function AgainstChip({
       stayOpen
     >
       <div className={styles.editor} data-bm-check-editor={row.id}>
+        {inputChoices.length === 0 && subject === 'record' && (
+          // A tree compares with another tree only: with none wired, the popover says so
+          <div className={styles.menuNote} data-bm-check-note={row.id}>
+            {t(`${K}.typed.noTree`)}
+          </div>
+        )}
         {inputChoices.length > 0 && subject !== 'record' && (
           <Segmented<'typed' | 'input'>
             options={[

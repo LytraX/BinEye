@@ -512,6 +512,14 @@
   }
 }
 
+// A line in place of choices there are none of
+.menuNote {
+  max-width: 300px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--joy-palette-text-secondary);
+}
+
 .editor {
   display: flex;
   flex-direction: column;

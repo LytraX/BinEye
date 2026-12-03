@@ -123,6 +123,8 @@ export interface RowFacts {
   passing?: number;
   /** For = and ≠ on bytes and text: Equal's Same for (where they differ) */
   same?: number;
+  /** For = and ≠ on text: how many bytes before `same` each side's head starts */
+  lead?: number;
   /** For starts with and ends with on bytes: the left's bytes at that edge */
   edge?: Uint8Array;
   /**
@@ -237,6 +239,25 @@ function oneWords(
 }
 
 /**
+ * UTF-8 bytes read around an offset as text on whole characters: from the start of the character
+ * the byte at `at` belongs to (a continuation byte steps back to its lead), and, when the bytes were
+ * `cut` short of the value's end, without a character the cut split
+ */
+export function wholeChars(head: Uint8Array, at: number, cut: boolean): string {
+  let from = Math.min(at, head.byteLength);
+  while (from > 0 && from < head.byteLength && (head[from] & 0xc0) === 0x80) from--;
+  let end = head.byteLength;
+  if (cut) {
+    let k = end - 1;
+    while (k > from && (head[k] & 0xc0) === 0x80) k--;
+    const b = head[k];
+    const n = b >= 0xf0 ? 4 : b >= 0xe0 ? 3 : b >= 0xc0 ? 2 : 1;
+    if (k >= from && k + n > end) end = k;
+  }
+  return new TextDecoder().decode(head.subarray(from, end));
+}
+
+/**
  * Where two values differ (Equal's Same for): `left` and `right` are read from that offset, so the
  * words show what each has there; one that is the start of the other says the sizes
  */
@@ -251,11 +272,12 @@ function differWords(t: Tr, subject: string, facts: RowFacts): string {
       same: same.toLocaleString('en-US'),
     });
   }
+  const lead = facts.lead ?? 0;
   const at = (v: ReadValue | undefined) => {
     if (!v || v.head.byteLength === 0) return '?';
-    return subject === 'text'
-      ? textWords(new TextDecoder().decode(v.head).replace(/�+$/, ''), 8)
-      : hexWords(v.head.slice(0, 1));
+    if (subject !== 'text') return hexWords(v.head.slice(0, 1));
+    const cut = v.size === null || same - lead + v.head.byteLength < v.size;
+    return textWords(wholeChars(v.head, lead, cut), 8);
   };
   return t(`${K}.words.differ`, { at: same.toString(16).toUpperCase(), a: at(a), b: at(b) });
 }

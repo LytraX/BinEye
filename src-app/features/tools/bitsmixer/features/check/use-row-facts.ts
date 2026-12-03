@@ -147,9 +147,14 @@ export function useRowFacts(
           const w = await read(client, ends.same, 'same', 0, 16);
           const same = countOf(w.bytes) ?? 0;
           f.same = same;
-          const width = subject === 'text' ? 24 : 1;
-          f.left = await readValue(client, ends.left, subject, same, width);
-          if (ends.right) f.right = await readValue(client, ends.right, subject, same, width);
+          // Text is read from up to 3 bytes before, so its words start on the whole character the
+          // difference falls in (both sides have the same bytes up to there)
+          const lead = subject === 'text' ? Math.min(same, 3) : 0;
+          const width = subject === 'text' ? 24 + lead : 1;
+          f.lead = lead;
+          f.left = await readValue(client, ends.left, subject, same - lead, width);
+          if (ends.right)
+            f.right = await readValue(client, ends.right, subject, same - lead, width);
           // The sizes, for one that's the start of the other
           const sl = await read(client, ends.left.node, ends.left.port, 0, 1);
           f.left = { ...f.left, size: sl.size };

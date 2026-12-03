@@ -364,6 +364,17 @@ function operandWhy(op: CheckOperand, inputs: CheckInputs, right = false): NotCh
   return t;
 }
 
+/**
+ * Two operands read the same value: one input's same property (and the same item, or path). A
+ * row comparing one with itself always gives the same answer, so it isn't checked
+ */
+export function sameOperand(a: CheckOperand, b: CheckOperand): boolean {
+  if (a.input !== b.input || a.prop !== b.prop) return false;
+  if (a.prop === 'item') return (a.index ?? 0) === (b.index ?? 0);
+  if (a.prop === 'path' || a.prop === 'matches') return (a.path ?? '') === (b.path ?? '');
+  return true;
+}
+
 /** Why a row can't be checked, or null when it can */
 export function whyNotChecked(row: CheckRow, inputs: CheckInputs): NotChecked | null {
   const left = operandWhy(row.what, inputs);
@@ -380,6 +391,8 @@ export function whyNotChecked(row: CheckRow, inputs: CheckInputs): NotChecked | 
   if (!a) return { key: 'noAgainst', values: {} };
   if (a.kind === 'input') {
     if (!takesInput(row.test)) return { key: 'typedOnly', values: { test: row.test } };
+    if (sameOperand(row.what, a.operand))
+      return { key: 'sameOperand', values: { input: row.what.input } };
     const right = operandWhy(a.operand, inputs, true);
     if (typeof right !== 'string') return right;
     if (!comparable(row.test, subject, right)) {

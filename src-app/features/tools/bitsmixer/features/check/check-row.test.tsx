@@ -228,17 +228,41 @@ describe("the = menu's inputs", () => {
     c: 'text',
     d: 'record',
     e: 'record',
+    f: 'list<text>',
   };
   const many = { type: (l: string) => types[l] };
-  const letters = ['a', 'b', 'c', 'd', 'e'];
+  const letters = ['a', 'b', 'c', 'd', 'e', 'f'];
   const values = (r: CheckRow, subject: string) =>
     againstChoices(t, r, subject, letters, many).map(c => c.value);
 
-  it('never offers the row’s own input', () => {
+  it('never offers the row’s own operand', () => {
     for (const l of letters) {
       const r = row({ what: { input: l, prop: 'value' } });
-      expect(values(r, types[l]).filter(v => v.split(':')[0] === l)).toEqual([]);
+      expect(values(r, types[l])).not.toContain(`${l}:value`);
     }
+    expect(values(row({ what: { input: 'a', prop: 'length' } }), 'number')).not.toContain(
+      'a:length'
+    );
+  });
+
+  it('offers the row’s own input’s other properties: a length = a size, f first = f last', () => {
+    const length = againstChoices(
+      t,
+      row({ what: { input: 'a', prop: 'length' } }),
+      'number',
+      letters,
+      many
+    );
+    expect(length.map(c => c.value)).toContain('a:size');
+    // The letter's heading moves to its first choice left
+    expect(length.find(c => c.value === 'a:size')?.group).toMatch(/^a · /);
+    expect(values(row({ what: { input: 'f', prop: 'first' } }), 'text')).toEqual(
+      expect.arrayContaining(['f:last', 'f:item', 'a:value'])
+    );
+    // An item, or a path, of the row's own: its index or path is set after
+    expect(values(row({ what: { input: 'f', prop: 'item', index: 2 } }), 'text')).toContain(
+      'f:item'
+    );
   });
 
   it('text offers text and bytes, the bytes “as UTF-8”; bytes the same the other way', () => {
@@ -259,6 +283,74 @@ describe("the = menu's inputs", () => {
 
   it('a record offers the other record, so the menu isn’t empty', () => {
     expect(values(row({ what: { input: 'd', prop: 'value' } }), 'record')).toContain('e:value');
+  });
+
+  it('a record with no other tree wired: the popover says what to do, never opens empty', () => {
+    const r = row({ what: { input: 'd', prop: 'value' }, against: undefined });
+    const only = { type: (l: string) => (l === 'd' ? 'record' : l === 'a' ? 'text' : undefined) };
+    expect(againstChoices(t, r, 'record', ['a', 'd'], only)).toEqual([]);
+    const view = render(
+      <CheckRowView
+        check="c1"
+        row={r}
+        index={0}
+        count={1}
+        info={{ why: { key: 'recordAgainst', values: {} } }}
+        typing={only}
+        letters={['a', 'd']}
+        selected={false}
+        onSelect={jest.fn()}
+        open={null}
+      />
+    );
+    fireEvent.click(one(view.container, '[data-bm-check-chip="against-r2"]'));
+    const menu = one(document, '[data-bm-check-menu="against-r2"]');
+    expect(menu.querySelectorAll('[role="option"]')).toHaveLength(0);
+    expect(one(menu, '[data-bm-check-note="r2"]').textContent).toBe(
+      'Nothing to compare with: wire another tree to the Check, then pick it here (a tree compares with a tree)'
+    );
+    // With another tree wired, the line gives way to the tree
+    view.rerender(
+      <CheckRowView
+        check="c1"
+        row={r}
+        index={0}
+        count={1}
+        info={{ why: { key: 'recordAgainst', values: {} } }}
+        typing={{ type: (l: string) => (l === 'a' || l === 'd' ? 'record' : undefined) }}
+        letters={['a', 'd']}
+        selected={false}
+        onSelect={jest.fn()}
+        open={null}
+      />
+    );
+    expect(document.querySelector('[data-bm-check-note="r2"]')).toBeNull();
+    expect(document.querySelector('[data-bm-check-choice="a:value"]')).not.toBeNull();
+    view.unmount();
+  });
+
+  it('a row with the same operand on both sides says why under it', () => {
+    const r = row({ against: { kind: 'input', operand: { input: 'a', prop: 'value' } } });
+    const view = render(
+      <CheckRowView
+        check="c1"
+        row={r}
+        index={0}
+        count={1}
+        info={{ why: { key: 'sameOperand', values: { input: 'a' } } }}
+        typing={typing}
+        letters={['a', 'b']}
+        selected={false}
+        onSelect={jest.fn()}
+        open={null}
+      />
+    );
+    expect(one(view.container, '[data-bm-check-line="r2"]').textContent).toBe(
+      'Both sides read the same value of a: compare it with another input, or another property of it'
+    );
+    expect(one(view.container, '[data-bm-check-row]').getAttribute('data-bm-check-state')).toBe(
+      'notChecked'
+    );
   });
 
   it('a test that takes no input offers none', () => {

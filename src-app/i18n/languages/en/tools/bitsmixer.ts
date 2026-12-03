@@ -1145,6 +1145,8 @@ export default {
         group: 'Group separator',
         as: 'As',
         pathLabel: 'Path',
+        noTree:
+          'Nothing to compare with: wire another tree to the Check, then pick it here (a tree compares with a tree)',
         empty: '—',
       },
       states: {
@@ -1168,6 +1170,8 @@ export default {
         notHex: '“{{text}}” isn’t hex: two digits a byte, spaces and 0x allowed',
         noCount: 'Type how many items should pass',
         typedOnly: '“{{test}}” compares with a typed value',
+        sameOperand:
+          'Both sides read the same value of {{input}}: compare it with another input, or another property of it',
         sourceFailed: '{{input}}’s value failed: {{message}}',
       },
       words: {

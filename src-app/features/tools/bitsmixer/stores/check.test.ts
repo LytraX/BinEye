@@ -95,6 +95,15 @@ const opOf = (g: BmGraph, n: string) => {
 const wired = (g: BmGraph, from: string, to: string) =>
   (g.wires ?? []).some(w => w.from === from && w.to === to);
 
+/** The sheet with another letter, f, wired from the same source as `from` (a second operand) */
+function twin(rows: Omit<CheckRow, 'id'>[], from: string): BmSheet {
+  const s = sheet(rows, ['a', 'b', 'c', 'd', 'e', 'f']);
+  return {
+    ...s,
+    edges: [...s.edges, { from: { node: from, port: 'out' }, to: { node: 'c1', port: 'f' } }],
+  };
+}
+
 describe('what each type offers (design 3.1, 3.2)', () => {
   it('lists the properties of each type', () => {
     expect(propsOf('bytes')).toEqual(['value', 'size']);
@@ -320,14 +329,17 @@ describe("each row's hidden ops (design 4)", () => {
   });
 
   it('a number within another input: Within, the tolerance typed', () => {
-    const s = sheet([
-      {
-        what: { input: 'c', prop: 'value' },
-        test: 'within',
-        against: { kind: 'input', operand: { input: 'c', prop: 'value' } },
-        tolerance: '0.005',
-      },
-    ]);
+    const s = twin(
+      [
+        {
+          what: { input: 'c', prop: 'value' },
+          test: 'within',
+          against: { kind: 'input', operand: { input: 'f', prop: 'value' } },
+          tolerance: '0.005',
+        },
+      ],
+      'num'
+    );
     const g = projectGraph(s);
     expect(opOf(g, id('T'))).toBe('math.compare.within');
     expect((g.nodes[id('T')] as { params: Record<string, unknown> }).params.tolerance).toBe(
@@ -355,13 +367,16 @@ describe("each row's hidden ops (design 4)", () => {
     );
     expect(opOf(f, id('T'))).toBe('math.logic.not');
     const x = projectGraph(
-      sheet([
-        {
-          what: { input: 'e', prop: 'value' },
-          test: 'eq',
-          against: { kind: 'input', operand: { input: 'e', prop: 'value' } },
-        },
-      ])
+      twin(
+        [
+          {
+            what: { input: 'e', prop: 'value' },
+            test: 'eq',
+            against: { kind: 'input', operand: { input: 'f', prop: 'value' } },
+          },
+        ],
+        'cmp'
+      )
     );
     expect(opOf(x, id('T'))).toBe('math.logic.two');
     expect(opOf(x, id('x'))).toBe('math.logic.not');
@@ -594,6 +609,63 @@ describe('a row that can’t be checked (design 5): no hidden ops, counted', () 
       notChecked: 1,
     });
     expect(graphsOf(s).get('c1')?.notChecked.get('r2')?.key).toBe('types');
+  });
+
+  it('the same operand on both sides: refused with words; another property of it is checked', () => {
+    const w = (what: CheckRow['what'], operand: CheckRow['what'], types: Record<string, string>) =>
+      whyNotChecked(
+        { id: 'r', what, test: 'eq', against: { kind: 'input', operand } },
+        inputs(types)
+      );
+    expect(w({ input: 'a', prop: 'value' }, { input: 'a', prop: 'value' }, { a: 'text' })).toEqual({
+      key: 'sameOperand',
+      values: { input: 'a' },
+    });
+    expect(
+      w({ input: 'a', prop: 'length' }, { input: 'a', prop: 'size' }, { a: 'text' })
+    ).toBeNull();
+    const list = { a: 'list<text>' };
+    expect(w({ input: 'a', prop: 'first' }, { input: 'a', prop: 'last' }, list)).toBeNull();
+    expect(
+      w({ input: 'a', prop: 'item', index: 1 }, { input: 'a', prop: 'item', index: 1 }, list)?.key
+    ).toBe('sameOperand');
+    expect(
+      w({ input: 'a', prop: 'item', index: 1 }, { input: 'a', prop: 'item', index: 2 }, list)
+    ).toBeNull();
+    const path = (p: string) => ({
+      input: 'a',
+      prop: 'path' as const,
+      path: p,
+      itemType: 'number' as const,
+    });
+    expect(w(path('$.a'), path('$.a'), { a: 'record' })?.key).toBe('sameOperand');
+    expect(w(path('$.a'), path('$.b'), { a: 'record' })).toBeNull();
+    expect(
+      w({ input: 'a', prop: 'value' }, { input: 'a', prop: 'value' }, { a: 'record' })?.key
+    ).toBe('sameOperand');
+  });
+
+  it('a saved a = a row loads, isn’t checked, and says why', () => {
+    const s = sheet([
+      {
+        what: { input: 'a', prop: 'value' },
+        test: 'eq',
+        against: { kind: 'input', operand: { input: 'a', prop: 'value' } },
+      },
+    ]);
+    const saved = nodeToDoc(s.nodes.find(n => n.id === 'c1') as CheckMonitorNode);
+    const loaded = nodeFromDoc(JSON.parse(JSON.stringify(saved)) as typeof saved);
+    expect(loaded.kind).toBe('monitor.check');
+    const back: BmSheet = {
+      nodes: s.nodes.map(n => (n.id === 'c1' ? (loaded as CheckMonitorNode) : n)),
+      edges: s.edges,
+    };
+    const g = projectGraph(back);
+    expect(Object.keys(g.nodes).filter(k => k.includes('~row~r1~'))).toEqual([]);
+    expect(graphsOf(back).get('c1')?.notChecked.get('r1')).toEqual({
+      key: 'sameOperand',
+      values: { input: 'a' },
+    });
   });
 
   it('a disabled row isn’t counted at all', () => {
