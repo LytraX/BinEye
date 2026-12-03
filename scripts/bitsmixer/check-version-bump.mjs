@@ -11,7 +11,10 @@
 //
 // An example (examples.json) is an op's output, as a vector is: one whose graph and request are
 // the base's but whose expected result isn't needs a bump (lib/changes.mjs,
-// changedExampleResults). A new example, or one that runs another graph, needs none.
+// changedExampleResults), matched by what it runs, never by its name. A new example, or one that
+// runs another graph, needs none. A changed result is put down to another op its graph runs (a
+// parser or a formatter) when that op changed too, and then the example's own op needs nothing
+// (opVersionVerdicts).
 //
 // Only code counts: an op's .cpp or .h whose tokens are the base's, comments aside
 // (lib/changes.mjs, changedCode), hasn't changed, so a comment-only edit needs no bump and isn't
@@ -29,7 +32,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chainVerdicts } from './lib/chain-bump.mjs';
-import { changedCode, changedExampleResults, git, isCommit, opFolder } from './lib/changes.mjs';
+import {
+  changedCode,
+  changedExampleResults,
+  git,
+  isCommit,
+  opFolder,
+  opVersionVerdicts,
+} from './lib/changes.mjs';
 import { casesOf } from './lib/generate.mjs';
 import { loadOps, OPS_DIR, REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
@@ -105,15 +115,23 @@ const sharedDetector = new Map([
   ['compress.archive.extract', ['src-shared/cpp/bineye/compress/archive.cpp']],
   ['analyse.format.detect', ['src-shared/cpp/bineye/detect/']],
 ]);
+const entries = [];
 for (const op of loadOps()) {
   const rel = opFolder(op);
   const base = git(['show', `${a.base}:${rel}/op.json`]);
   if (!base.ok) {
-    console.log(`${op.spec.id}: new since ${a.base}`);
+    entries.push({
+      id: op.spec.id,
+      base: null,
+      version: op.spec.version,
+      reasons: [],
+      examples: [],
+    });
     continue;
   }
   const baseVersion = JSON.parse(base.out).version;
   const reasons = [];
+  const examples = [];
   const port = op.spec.library?.vcpkg;
   if (port && pinsChanged) {
     const was = portVersion(pinsBefore, port);
@@ -127,11 +145,7 @@ for (const op of loadOps()) {
       const now = fs.existsSync(path.join(REPO, f))
         ? fs.readFileSync(path.join(REPO, f), 'utf8')
         : null;
-      if (was.ok && now) {
-        for (const name of changedExampleResults(was.out, now)) {
-          reasons.push(`the expected result of the example "${name}" changed`);
-        }
-      }
+      if (was.ok && now) examples.push(...changedExampleResults(was.out, now));
     }
     if (/\/vectors\/.+\.json$/.test(f)) {
       const was = git(['show', `${a.base}:${f}`]);
@@ -147,18 +161,13 @@ for (const op of loadOps()) {
       }
     }
   }
-  if (!reasons.length) {
-    console.log(`${op.spec.id}: unchanged code and outputs (version ${op.spec.version})`);
-  } else if (op.spec.version > baseVersion) {
-    console.log(
-      `${op.spec.id}: version ${baseVersion} -> ${op.spec.version} (${reasons.join('; ')})`
-    );
-  } else {
-    console.log(
-      `${op.spec.id}: FAIL: version ${op.spec.version} wasn't raised, but ${reasons.join('; ')}`
-    );
-    failures++;
-  }
+  entries.push({ id: op.spec.id, base: baseVersion, version: op.spec.version, reasons, examples });
+}
+// Every op's changes are known before an example's change is put down to its own op or to another
+// op its graph runs (lib/changes.mjs, opVersionVerdicts)
+for (const verdict of opVersionVerdicts(entries, a.base)) {
+  console.log(verdict.line);
+  if (!verdict.ok) failures++;
 }
 // A chain folder that can't be loaded is a FAIL line naming it and its file; the others still get
 // their verdicts

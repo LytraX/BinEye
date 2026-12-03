@@ -874,9 +874,9 @@ export type OpExamples = z.infer<typeof opExamplesSchema>;
 /**
  * The rules of an op's examples a JSON Schema can't say: each id once, a caption in the texts for
  * each and an example for each caption, the op itself in every graph, wires and requests that name
- * the graph's nodes, inputs of at most MAX_EXAMPLE_INPUT bytes. With `opVersions` (every op's
- * version by id), an op a graph runs must exist at that version or an earlier one. Returns the
- * problems found (empty when valid)
+ * the graph's nodes, each step name once in its example, inputs of at most MAX_EXAMPLE_INPUT bytes.
+ * With `opVersions` (every op's version by id), an op a graph runs must exist at that version or an
+ * earlier one. Returns the problems found (empty when valid)
  */
 export function checkOpExamples(
   spec: Pick<OpSpec, 'id'>,
@@ -920,7 +920,10 @@ export function checkOpExamples(
         if (!nodes[node]) say(`"${ex.id}": the wire ${w.from} -> ${w.to} names no node ${node}`);
       }
     }
+    const names = new Set<string>();
     for (const st of ex.steps) {
+      if (names.has(st.name)) say(`"${ex.id}": the step name "${st.name}" is used twice`);
+      names.add(st.name);
       if (!nodes[st.request.node]) {
         say(`"${ex.id}": the step "${st.name}" requests no node of the graph`);
       }

@@ -139,41 +139,49 @@ describe('what changed as code', () => {
 });
 
 describe("an op's examples and its version", () => {
-  /** changedExampleResults of two examples.json texts, run under Node */
-  function changedResults(before: unknown, now: unknown): string[] {
+  /** A function of changes.mjs called with these arguments, run under Node */
+  function call<T>(fn: string, ...args: unknown[]): T {
     const script = `
-      import { changedExampleResults } from ${JSON.stringify(CHANGES)};
-      const [before, now] = JSON.parse(process.argv[1]);
-      console.log(JSON.stringify(changedExampleResults(before, now)));
+      import { ${fn} } from ${JSON.stringify(CHANGES)};
+      console.log(JSON.stringify(${fn}(...JSON.parse(process.argv[1]))));
     `;
-    const r = spawnNode(
-      [
-        '--input-type=module',
-        '-e',
-        script,
-        JSON.stringify([JSON.stringify(before), JSON.stringify(now)]),
-      ],
-      { cwd: repo, encoding: 'utf8' }
-    );
+    const r = spawnNode(['--input-type=module', '-e', script, JSON.stringify(args)], {
+      cwd: repo,
+      encoding: 'utf8',
+    });
     if (r.status !== 0) throw new Error(r.stderr);
-    return JSON.parse(r.stdout);
+    return JSON.parse(r.stdout) as T;
   }
+  const changedResults = (before: unknown, now: unknown) =>
+    call<{ name: string; ops: string[] }[]>(
+      'changedExampleResults',
+      JSON.stringify(before),
+      JSON.stringify(now)
+    );
   const graph = (text: string) => ({
-    nodes: { src: { type: 'input', value: { text } }, up: { type: 'op', op: 'text.case.change' } },
-    wires: [{ from: 'src.out', to: 'up.in' }],
+    nodes: {
+      src: { type: 'input', value: { text } },
+      up: { type: 'op', op: 'text.case.change' },
+      trim: { type: 'op', op: 'text.trim.trim' },
+    },
+    wires: [
+      { from: 'src.out', to: 'up.in' },
+      { from: 'up.out', to: 'trim.in' },
+    ],
   });
-  const example = (id: string, text: string, out: string) => ({
+  const example = (id: string, text: string, out: string, step = 'out') => ({
     id,
     source: 'written by hand',
     graph: graph(text),
-    steps: [{ name: 'out', request: { node: 'up' }, expect: { outcome: 'value', out: { text: out } } }],
+    steps: [{ name: step, request: { node: 'trim' }, expect: { outcome: 'value', out: { text: out } } }],
   });
   const file = (...examples: unknown[]) => ({ examples });
+  const ops = ['text.case.change', 'text.trim.trim'];
 
-  it('the same graph and request with another expected result is a change', () => {
+  it('the same graph and request with another expected result is a change, with its ops', () => {
     expect(
       changedResults(file(example('upper', 'abc', 'ABC')), file(example('upper', 'abc', 'ABX')))
-    ).toEqual(['upper / out']);
+    ).toEqual([{ name: 'upper / out', ops }]);
   });
 
   it('an example added, an example gone, or one that runs another graph changes nothing', () => {
@@ -185,5 +193,71 @@ describe("an op's examples and its version", () => {
   it('an unchanged file changes nothing', () => {
     const same = file(example('upper', 'abc', 'ABC'));
     expect(changedResults(same, same)).toEqual([]);
+  });
+
+  it('a rename with a changed result is a change, named as it is now', () => {
+    const before = file(example('upper', 'abc', 'ABC', 'out'));
+    const now = file(example('to-upper', 'abc', 'ABX', 'the upper-case text'));
+    expect(changedResults(before, now)).toEqual([
+      { name: 'to-upper / the upper-case text', ops },
+    ]);
+  });
+
+  it("a rename alone, or the graph's members in another order, changes nothing", () => {
+    const before = file(example('upper', 'abc', 'ABC', 'out'));
+    const renamed = example('to-upper', 'abc', 'ABC', 'the upper-case text');
+    const { nodes, wires } = renamed.graph;
+    const reordered = { ...renamed, graph: { wires, nodes: { trim: nodes.trim, up: nodes.up, src: nodes.src } } };
+    expect(changedResults(before, file(renamed))).toEqual([]);
+    expect(changedResults(before, file(reordered))).toEqual([]);
+  });
+
+  /** The verdicts of the version check on these entries: which ops fail */
+  const failing = (entries: unknown[]) =>
+    call<{ id: string; ok: boolean; line: string }[]>('opVersionVerdicts', entries, 'base');
+  const changedExample = { name: 'upper / out', ops: ['text.case.change', 'text.trim.trim'] };
+  const entry = (id: string, base: number, version: number, reasons: string[] = [], examples: unknown[] = []) => ({
+    id,
+    base,
+    version,
+    reasons,
+    examples,
+  });
+
+  it("a helper op changed and bumped: the example's own op passes, and its line names the helper", () => {
+    const v = failing([
+      entry('text.case.change', 1, 1, [], [changedExample]),
+      entry('text.trim.trim', 1, 2, ['trim.cpp changed']),
+    ]);
+    expect(v.map(x => x.ok)).toEqual([true, true]);
+    expect(v[0].line).toBe(
+      'text.case.change: unchanged code and outputs (version 1); the example "upper / out" changed with text.trim.trim, which changed'
+    );
+  });
+
+  it("the example's own op changed without a bump, no helper changed: it fails", () => {
+    const v = failing([
+      entry('text.case.change', 1, 1, [], [changedExample]),
+      entry('text.trim.trim', 1, 1),
+    ]);
+    expect(v.map(x => x.ok)).toEqual([false, true]);
+    expect(v[0].line).toBe(
+      `text.case.change: FAIL: version 1 wasn't raised, but the expected result of the example "upper / out" changed`
+    );
+  });
+
+  it('both changed: only the op that was not bumped fails', () => {
+    expect(
+      failing([
+        entry('text.case.change', 1, 2, ['case.cpp changed'], [changedExample]),
+        entry('text.trim.trim', 1, 1, ['trim.cpp changed']),
+      ]).map(x => x.ok)
+    ).toEqual([true, false]);
+    expect(
+      failing([
+        entry('text.case.change', 1, 1, ['case.cpp changed'], [changedExample]),
+        entry('text.trim.trim', 1, 2, ['trim.cpp changed']),
+      ]).map(x => x.ok)
+    ).toEqual([false, true]);
   });
 });

@@ -24,7 +24,10 @@ interface Folder {
   internal: boolean;
   captions: Record<string, string>;
   examples?: OpExamples;
-  /** Its examples.json doesn't fit the schema: said once, its captions not checked */
+  /**
+   * Its examples.json isn't JSON or doesn't fit the schema: that problem is said once, and its
+   * captions and its place on the allowlist aren't checked
+   */
   broken?: boolean;
 }
 
@@ -70,8 +73,7 @@ export function checkOpDocs(opsDir: string, allowlist: readonly string[]): strin
         }
       }
     } else if (raw === null) {
-      // Not JSON: said above; the folder isn't checked further
-      continue;
+      folder.broken = true;
     } else if (!folder.internal && !allowlist.includes(folder.id)) {
       problems.push(
         `${rel}: ${folder.id} is a public op without an examples.json (one to four examples)`
@@ -107,7 +109,7 @@ export function checkOpDocs(opsDir: string, allowlist: readonly string[]): strin
     }
     const op = publicOps.get(id);
     if (!op) problems.push(`the allowlist names ${id}, which isn't a public op: take it off`);
-    else if (hasFile(op)) problems.push(`${id} has examples: take it off the allowlist`);
+    else if (!op.broken && hasFile(op)) problems.push(`${id} has examples: take it off the allowlist`);
   });
   return problems;
 }

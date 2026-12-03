@@ -488,6 +488,18 @@ describe("An op's examples", () => {
     expect(readOpExamples(dir)?.examples.map(e => e.id)).toEqual(['a']);
   });
 
+  it('refuses a step name used twice in one example, naming the example', () => {
+    const twice = example('twice');
+    twice.steps.push({ ...twice.steps[0] });
+    expect(
+      checkOpExamples(
+        { id: 'text.case.change' },
+        { examples: { twice: 'T.' } },
+        { examples: [twice] }
+      )
+    ).toEqual(['text.case.change examples: "twice": the step name "the output" is used twice']);
+  });
+
   it("keeps the rules a schema can't say", () => {
     const spec = { id: 'text.case.change' };
     const big = example('big');

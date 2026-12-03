@@ -114,6 +114,17 @@ describe("an op's examples, required by the check", () => {
     ]);
   });
 
+  it('two steps of one example with one name, refused with the example', () => {
+    op('text/upper', { examples: ['one'], captions: captioned('one') });
+    const file = path.join(ops, 'text/upper/examples.json');
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    doc.examples[0].steps.push(doc.examples[0].steps[0]);
+    fs.writeFileSync(file, JSON.stringify(doc));
+    expect(checkOpDocs(ops, [])).toEqual([
+      'text/upper: text.upper.run examples: "one": the step name "out" is used twice',
+    ]);
+  });
+
   it('a file that is not JSON names its path', () => {
     op('text/upper', { captions: captioned('one') });
     fs.writeFileSync(path.join(ops, 'text/upper/examples.json'), '{ "examples": [');
@@ -128,6 +139,14 @@ describe('the allowlist only shrinks', () => {
     op('text/lower');
     op('text/upper');
     expect(checkOpDocs(ops, ['text.lower.run', 'text.upper.run'])).toEqual([]);
+  });
+
+  it("a listed op whose examples.json isn't JSON: only the file's problem", () => {
+    op('text/upper', { captions: captioned('one') });
+    fs.writeFileSync(path.join(ops, 'text/upper/examples.json'), '{ "examples": [');
+    const problems = checkOpDocs(ops, ['text.upper.run']);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^text\/upper\/examples\.json: /);
   });
 
   it('a listed op that has examples', () => {

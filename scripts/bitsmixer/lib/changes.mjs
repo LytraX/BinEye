@@ -68,33 +68,115 @@ export function changedOps(base, ops, repo = REPO) {
     .map(op => op.spec.id);
 }
 
+/** JSON text of a value with every object's members by name, so a reordering isn't a change */
+function canonicalJson(v) {
+  const sorted = x =>
+    x && typeof x === 'object'
+      ? Array.isArray(x)
+        ? x.map(sorted)
+        : Object.fromEntries(
+            Object.keys(x)
+              .sort()
+              .map(k => [k, sorted(x[k])])
+          )
+      : x;
+  return JSON.stringify(sorted(v));
+}
+
 /**
- * The examples of an op's examples.json (its text before and now) whose expected results changed:
- * an example is an op's output, as a vector is (check-version-bump.mjs). A step is the same case
- * when its example's id, its name, the example's graph and its request are the same; its
- * expectation then must be too. An example or a step that's new, gone, or runs another graph or
- * request changes no expectation. Returns "<example id> / <step name>" of each that changed
+ * The steps of an op's examples.json (its text before and now) whose expected results changed: an
+ * example is an op's output, as a vector is (check-version-bump.mjs). A step is matched by what it
+ * runs, the example's graph and the step's request, never by its name or its example's id, so a
+ * rename alone changes nothing and can't hide a changed result. A step whose graph and request the
+ * base hasn't (a new one, or one that runs another graph) changes no expectation.
+ *
+ * Returns each changed step as { name: "<example id> / <step name>" (now), ops: the op ids its
+ * graph runs }, so a change can be put down to another op of the graph that changed too
  */
 export function changedExampleResults(beforeText, nowText) {
   const steps = text => {
-    const m = new Map();
+    const out = [];
     for (const ex of JSON.parse(text).examples ?? []) {
+      const ops = [
+        ...new Set(
+          Object.values(ex.graph?.nodes ?? {})
+            .filter(n => n?.type === 'op')
+            .map(n => n.op)
+        ),
+      ].sort();
       for (const st of ex.steps ?? []) {
-        m.set(`${ex.id} / ${st.name}`, {
-          run: JSON.stringify([ex.graph, st.request]),
-          expect: JSON.stringify(st.expect),
+        out.push({
+          name: `${ex.id} / ${st.name}`,
+          ops,
+          run: canonicalJson([ex.graph, st.request]),
+          expect: canonicalJson(st.expect),
         });
       }
     }
-    return m;
+    return out;
   };
-  const before = steps(beforeText);
-  const changed = [];
-  for (const [name, now] of steps(nowText)) {
-    const was = before.get(name);
-    if (was && was.run === now.run && was.expect !== now.expect) changed.push(name);
+  // What the base expects of each graph and request: a step it has twice is unchanged when now's
+  // expectation is either one
+  const before = new Map();
+  for (const st of steps(beforeText)) {
+    if (!before.has(st.run)) before.set(st.run, new Set());
+    before.get(st.run).add(st.expect);
   }
-  return changed;
+  return steps(nowText)
+    .filter(st => before.has(st.run) && !before.get(st.run).has(st.expect))
+    .map(({ name, ops }) => ({ name, ops }));
+}
+
+/**
+ * The version check's verdict on each op. `entries`: { id, base (its version at the base, null when
+ * it is new), version, reasons (its code, vectors or library changes), examples (its changed example
+ * results, changedExampleResults) }.
+ *
+ * An op changed since the base when it is new, its version was raised, or it has a reason. An
+ * example's changed result is its own op's reason only when no other op its graph runs changed:
+ * otherwise it is put down to those ops (a parser before the op or a formatter after it), which the
+ * check holds to their own rules, and the line names them. Returns { id, ok, line } per entry,
+ * `baseName` naming the base in a new op's line
+ */
+export function opVersionVerdicts(entries, baseName = 'the base') {
+  const changed = new Set(
+    entries.filter(e => e.base === null || e.version > e.base || e.reasons.length).map(e => e.id)
+  );
+  const known = new Set(entries.map(e => e.id));
+  return entries.map(e => {
+    if (e.base === null) return { id: e.id, ok: true, line: `${e.id}: new since ${baseName}` };
+    const reasons = [...e.reasons];
+    const notes = [];
+    for (const ex of e.examples) {
+      // An op the graph runs that isn't an op here any more is gone: it changed too
+      const others = ex.ops.filter(o => o !== e.id && (changed.has(o) || !known.has(o)));
+      if (others.length) {
+        notes.push(`the example "${ex.name}" changed with ${others.join(', ')}, which changed`);
+      } else {
+        reasons.push(`the expected result of the example "${ex.name}" changed`);
+      }
+    }
+    const noted = notes.length ? `; ${notes.join('; ')}` : '';
+    if (!reasons.length) {
+      return {
+        id: e.id,
+        ok: true,
+        line: `${e.id}: unchanged code and outputs (version ${e.version})${noted}`,
+      };
+    }
+    if (e.version > e.base) {
+      return {
+        id: e.id,
+        ok: true,
+        line: `${e.id}: version ${e.base} -> ${e.version} (${reasons.join('; ')})${noted}`,
+      };
+    }
+    return {
+      id: e.id,
+      ok: false,
+      line: `${e.id}: FAIL: version ${e.version} wasn't raised, but ${reasons.join('; ')}${noted}`,
+    };
+  });
 }
 
 /** The document container's reader (tests/fuzz_container.cpp), fuzzed beside the ops */
