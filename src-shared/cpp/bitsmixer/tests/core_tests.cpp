@@ -418,6 +418,28 @@ void errorValues(Tally& t) {
                 std::string(256, 'x') + more + "(52,428,800 characters)",
             "a value's start and its full length: grouped by thousands");
     t.check(cappedErrorValue("whole", 5) == "whole", "a length within the cap: the value as it is");
+    // Bytes that start no well-formed sequence (Latin-1 text read as UTF-8) count one each
+    std::string latin1;
+    for (int i = 0; i < 300; ++i) latin1 += static_cast<char>(0x80 + i % 0x40);
+    t.check(utf8Chars(latin1) == 300, "300 stray continuation bytes are 300 characters");
+    t.check(cappedErrorValue(latin1) == latin1.substr(0, 256) + more + "(300 characters)",
+            "300 stray continuation bytes keep 256 and say 300");
+    std::string leads;
+    for (int i = 0; i < 150; ++i) leads += std::string("\xE9") + "x";
+    t.check(utf8Chars(leads) == 300 &&
+                cappedErrorValue(leads) == leads.substr(0, 256) + more + "(300 characters)",
+            "a lead byte without its continuations is one character, the byte after it another");
+    t.check(utf8Chars("\xC0\x80\xED\xA0\x80\xF4\x90\x80\x80") == 9,
+            "an overlong form, a surrogate and a code point past U+10FFFF: one per byte");
+    t.check(utf8Chars(std::string(255, 'a') + "\xE2\x82") == 257 &&
+                utf8Prefix(std::string(255, 'a') + "\xE2\x82", 256) == 256,
+            "a sequence cut at the end: each of its bytes alone");
+    const std::string once = cappedErrorValue(std::string(300, 'z'), 1'234'567);
+    t.check(cappedErrorValue(once) == once && cappedErrorValues({{"v", once}}).at(0).value == once,
+            "a capped value capped again is unchanged");
+    const std::string lookalike = std::string(256, 'z') + more + "(1234 characters)";
+    t.check(cappedErrorValue(lookalike) == std::string(256, 'z') + more + "(274 characters)",
+            "words not grouped as a capped value's are capped as any value");
     const InputError e(ErrorId{"x", false},
                        {{"path", a300}, {"text", std::string(300, 'y'), 1'000'000}, {"n", "1"}});
     t.check(e.value("path") == std::string(256, 'a') + more + "(300 characters)" &&

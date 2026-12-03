@@ -100,7 +100,8 @@ using Step = GroupProgram::Step;
 
 std::shared_ptr<const GroupFailure> failureOf(const std::string& key,
                                               std::vector<ErrorValue> values, NodeId node) {
-    return std::make_shared<const GroupFailure>(GroupFailure{key, std::move(values), node});
+    return std::make_shared<const GroupFailure>(
+        GroupFailure{key, cappedErrorValues(std::move(values)), node});
 }
 
 // The main input of an op: the bypass pair's input, else its first input

@@ -10,7 +10,9 @@
 // - A value is read by a person, so it is capped where the error is made (kErrorValueChars): a
 //   longer one keeps its start and says its full length, the one place an error's values hold
 //   words ("…(52,428,800 characters)", as the texts word a length). No layer after it holds a long
-//   value.
+//   value. OpError caps in its constructor; the engine's failures made without one (a chain's
+//   refusal, the evaluator's own) cap theirs with cappedErrorValues as they are made. Capping a
+//   capped value leaves it as it is, so a failure made from an OpError's values keeps them.
 #include <cstdint>
 #include <exception>
 #include <string>
@@ -59,13 +61,16 @@ struct ErrorValue {
 
 // The most characters an error's value keeps
 inline constexpr size_t kErrorValueChars = 256;
-// UTF-8 characters: the bytes that don't continue a sequence (a stray byte counts as one)
+// UTF-8 characters: each well-formed sequence counts as one, and so does every byte that isn't
+// part of one (a stray continuation byte, a lead byte without its continuations)
 uint64_t utf8Chars(std::string_view s);
 // Where `s`'s first `chars` characters end (all of it when it has fewer)
 size_t utf8Prefix(std::string_view s, size_t chars);
 // `value` as an error keeps it: whole up to kErrorValueChars characters; past that its first ones,
 // cut on a whole character, then "…(N characters)", N its full length (`length`, or counted)
 std::string cappedErrorValue(std::string_view value, uint64_t length = 0);
+// Each value as an error keeps it (cappedErrorValue, its `length` then 0)
+std::vector<ErrorValue> cappedErrorValues(std::vector<ErrorValue> values);
 
 class OpError : public std::exception {
 public:

@@ -52,6 +52,11 @@ struct Failure {
     std::string key;
     std::vector<ErrorValue> values;
     NodeId node; // where it came from
+
+    Failure() = default;
+    // Its values capped as an OpError's are (errors.h), however it is made
+    Failure(std::string k, std::vector<ErrorValue> v, NodeId n)
+        : key(std::move(k)), values(cappedErrorValues(std::move(v))), node(std::move(n)) {}
 };
 
 struct Job;

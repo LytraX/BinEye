@@ -98,6 +98,10 @@ struct ChainDef;
 struct ChainFailure {
     ErrorId error;
     std::vector<ErrorValue> values;
+
+    // Its values capped as an OpError's are (errors.h), however it is made
+    ChainFailure(ErrorId e, std::vector<ErrorValue> v)
+        : error(e), values(cappedErrorValues(std::move(v))) {}
 };
 
 struct PortRef {

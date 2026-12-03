@@ -1159,6 +1159,36 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     }
 #endif
+    // The failures the engine makes without an OpError cap their values as an OpError does: an
+    // unknown op's id (the evaluator's own failure) and an unknown chain's name (a chain's
+    // refusal), 300 characters each
+    {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(1);
+        const std::string op(300, 'o'), chain(300, 'c');
+        const std::string capped = "\xE2\x80\xA6(300 characters)";
+        {
+            Evaluator ev(store, exec);
+            json form = {{"nodes",
+                          {{"op", {{"type", "op"}, {"op", op}, {"opVersion", 1}}},
+                           {"ch", {{"type", "chain"}, {"chain", chain}}}}}};
+            ev.load(readGraph(store, form));
+            for (const char* node : {"op", "ch"}) {
+                Request rq;
+                rq.node = node;
+                TicketPtr tk = ev.request(rq);
+                while (!tk->done() && exec.pump(64)) {
+                }
+                NodeStatus s = tk->status();
+                const std::string want = std::string(256, node[0] == 'o' ? 'o' : 'c') + capped;
+                bool found = false;
+                for (const ErrorValue& v : s.errorValues) found |= v.value == want;
+                t.check(tk->outcome() == Ticket::Outcome::Error && found,
+                        std::string("a failure made without an OpError caps its values: ") + node +
+                            " " + s.errorKey);
+            }
+        }
+    }
 }
 
 } // namespace bineye::bitsmixer::test

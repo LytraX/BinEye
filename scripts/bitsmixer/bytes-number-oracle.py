@@ -162,7 +162,7 @@ def write_case(name, value_bytes, typ, signed, order, number):
     except OverflowError:
         case["error"] = {"key": "bridge.number.write.errors.floatRange",
                          "values": error_values({"value": shown,
-                                       "bits": "32" if typ == "float32" else "64"})}
+                                                 "bits": "32" if typ == "float32" else "64"})}
         return case
     case["out"] = {"out": {"hex": out.hex()}}
     return case
