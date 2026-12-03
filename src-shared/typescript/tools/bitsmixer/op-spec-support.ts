@@ -7,12 +7,15 @@ import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import { findOpDirs } from './op-folders';
 import {
+  checkOpExamples,
   checkOpSpecRules,
   checkOpTexts,
+  opExamplesSchema,
   opSpecSchema,
   opTextsSchema,
   resolveSharedParams,
   sharedParamsSchema,
+  type OpExamples,
   type OpSpec,
   type OpTexts,
 } from './op-spec';
@@ -39,6 +42,30 @@ export interface Op {
   rel: string;
   spec: OpSpec;
   texts: OpTexts;
+  /** Its examples.json, when it has one */
+  examples?: OpExamples;
+}
+
+/**
+ * An op folder's examples.json, checked against its schema; undefined when the folder has none.
+ * Throws naming the file when it isn't JSON or doesn't fit the schema
+ */
+export function readOpExamples(dir: string): OpExamples | undefined {
+  const file = path.join(dir, 'examples.json');
+  if (!fs.existsSync(file)) return undefined;
+  const where = path.relative(REPO, file).split(path.sep).join('/');
+  let raw: unknown;
+  try {
+    raw = readJson(file);
+  } catch (e) {
+    throw new Error(`${where}: ${(e as Error).message}`);
+  }
+  const parsed = opExamplesSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map(i => `${i.path.join('.') || '(root)'}: ${i.message}`);
+    throw new Error(`${where}: ${issues.join('; ')}`);
+  }
+  return parsed.data;
 }
 
 export const ops: Op[] = findOpDirs(OPS).map(dir => ({
@@ -46,7 +73,9 @@ export const ops: Op[] = findOpDirs(OPS).map(dir => ({
   rel: path.relative(OPS, dir).split(path.sep).join('/'),
   spec: opSpecSchema.parse(resolveSharedParams(readJson(path.join(dir, 'op.json')), shared)),
   texts: opTextsSchema.parse(readJson(path.join(dir, 'texts.en.json'))),
+  examples: readOpExamples(dir),
 }));
+const opVersions = new Map(ops.map(o => [o.spec.id, o.spec.version]));
 const engineTexts = readJson(path.join(OPS, 'engine.texts.en.json')) as {
   errors: Record<string, string>;
 };
@@ -84,6 +113,12 @@ export function describeOpFolders(group: keyof typeof FOLDER_GROUPS): void {
 
       it('has complete texts', () => {
         expect(checkOpTexts(op.spec, op.texts)).toEqual([]);
+      });
+
+      it("keeps its examples' rules, or has none and no captions", () => {
+        if (op.examples)
+          expect(checkOpExamples(op.spec, op.texts, op.examples, opVersions)).toEqual([]);
+        else expect(Object.keys(op.texts.examples ?? {})).toEqual([]);
       });
 
       it('names a source for every vectors file, and its cases fit the spec', () => {

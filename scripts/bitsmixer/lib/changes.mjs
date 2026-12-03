@@ -68,6 +68,35 @@ export function changedOps(base, ops, repo = REPO) {
     .map(op => op.spec.id);
 }
 
+/**
+ * The examples of an op's examples.json (its text before and now) whose expected results changed:
+ * an example is an op's output, as a vector is (check-version-bump.mjs). A step is the same case
+ * when its example's id, its name, the example's graph and its request are the same; its
+ * expectation then must be too. An example or a step that's new, gone, or runs another graph or
+ * request changes no expectation. Returns "<example id> / <step name>" of each that changed
+ */
+export function changedExampleResults(beforeText, nowText) {
+  const steps = text => {
+    const m = new Map();
+    for (const ex of JSON.parse(text).examples ?? []) {
+      for (const st of ex.steps ?? []) {
+        m.set(`${ex.id} / ${st.name}`, {
+          run: JSON.stringify([ex.graph, st.request]),
+          expect: JSON.stringify(st.expect),
+        });
+      }
+    }
+    return m;
+  };
+  const before = steps(beforeText);
+  const changed = [];
+  for (const [name, now] of steps(nowText)) {
+    const was = before.get(name);
+    if (was && was.run === now.run && was.expect !== now.expect) changed.push(name);
+  }
+  return changed;
+}
+
 /** The document container's reader (tests/fuzz_container.cpp), fuzzed beside the ops */
 export const CONTAINER_TARGET = 'container';
 

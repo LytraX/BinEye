@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 // The version bump (bitsmixer-nodes.md 3.3, 3.6): an op whose code (.cpp, .h) or whose vectors'
-// expected outputs changed against a base ref must have a higher "version" there. Its cached
-// results are keyed by the version, so an output that changes without a bump would be served
-// stale.
+// or examples' expected outputs changed against a base ref must have a higher "version" there.
+// Its cached results are keyed by the version, so an output that changes without a bump would be
+// served stale.
 //
 //   node scripts/bitsmixer/check-version-bump.mjs --base <ref>
 //
 // Compares the base ref with the working tree (on CI, the checkout). An op that's new since the
 // base needs nothing. A changed "paramsVersion" isn't checked here: it needs a migration.
+//
+// An example (examples.json) is an op's output, as a vector is: one whose graph and request are
+// the base's but whose expected result isn't needs a bump (lib/changes.mjs,
+// changedExampleResults). A new example, or one that runs another graph, needs none.
 //
 // Only code counts: an op's .cpp or .h whose tokens are the base's, comments aside
 // (lib/changes.mjs, changedCode), hasn't changed, so a comment-only edit needs no bump and isn't
@@ -25,7 +29,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chainVerdicts } from './lib/chain-bump.mjs';
-import { changedCode, git, isCommit, opFolder } from './lib/changes.mjs';
+import { changedCode, changedExampleResults, git, isCommit, opFolder } from './lib/changes.mjs';
 import { casesOf } from './lib/generate.mjs';
 import { loadOps, OPS_DIR, REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
@@ -118,6 +122,17 @@ for (const op of loadOps()) {
   }
   for (const f of changedCode(a.base, [rel, ...(sharedDetector.get(op.spec.id) ?? [])])) {
     if (/\.(cpp|h|inc)$/.test(f)) reasons.push(`${path.basename(f)} changed`);
+    if (/\/examples\.json$/.test(f)) {
+      const was = git(['show', `${a.base}:${f}`]);
+      const now = fs.existsSync(path.join(REPO, f))
+        ? fs.readFileSync(path.join(REPO, f), 'utf8')
+        : null;
+      if (was.ok && now) {
+        for (const name of changedExampleResults(was.out, now)) {
+          reasons.push(`the expected result of the example "${name}" changed`);
+        }
+      }
+    }
     if (/\/vectors\/.+\.json$/.test(f)) {
       const was = git(['show', `${a.base}:${f}`]);
       const now = fs.existsSync(path.join(REPO, f))

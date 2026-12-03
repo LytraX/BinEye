@@ -4,6 +4,11 @@
 // the sliced one. The report has one line per step of the sliced run, which
 // scripts/bitsmixer/compare-reports.mjs compares between native and WebAssembly.
 //
+// Every op's examples (examples.json beside its op.json, ENGINE.md "An op's examples") run the same
+// way, each example a scenario of its own: its "source", "graph" and "steps" are a scenario's. The
+// report names each by the op's id and the example's id ({"op": "example", "file":
+// "<op id>/<example id>"}).
+//
 // A scenario file:
 //   { "source": "...", "budget": <bytes, optional>, "graph": {...} (graph_json.h),
 //     "load": { "refused": "<error key>" }   (the graph must be refused; no steps), or
@@ -118,6 +123,8 @@ Counts snapshot(Evaluator& ev) {
 struct Scenario {
     std::string file;
     json doc;
+    // The report's "op": "graph" for a graph scenario, "example" for an op's example
+    std::string kind = "graph";
 };
 
 class ScenarioRun {
@@ -180,7 +187,7 @@ public:
 
 private:
     json line(const std::string& stepName, json result) {
-        return {{"op", "graph"}, {"file", sc_.file}, {"case", stepName}, {"result", result}};
+        return {{"op", sc_.kind}, {"file", sc_.file}, {"case", stepName}, {"result", result}};
     }
 
     void waitAll(std::vector<TicketPtr>& ts, const std::string& label) {
@@ -469,12 +476,44 @@ std::vector<Scenario> loadScenarios(const std::string& dir) {
     return out;
 }
 
+// Every op's examples: each examples.json beside an op.json, its examples in their order, the
+// folders sorted by path
+std::vector<Scenario> loadExamples(const std::string& opsDir) {
+    std::vector<Scenario> out;
+    std::vector<fs::path> dirs;
+    for (auto& e : fs::recursive_directory_iterator(opsDir)) {
+        if (e.is_regular_file() && e.path().filename() == "examples.json" &&
+            fs::exists(e.path().parent_path() / "op.json"))
+            dirs.push_back(e.path().parent_path());
+    }
+    std::sort(dirs.begin(), dirs.end());
+    for (auto& d : dirs) {
+        std::ifstream op(d / "op.json", std::ios::binary);
+        const std::string opId = json::parse(op).at("id").get<std::string>();
+        std::ifstream in(d / "examples.json", std::ios::binary);
+        const json file = json::parse(in);
+        for (const json& ex : file.at("examples")) {
+            Scenario s;
+            s.kind = "example";
+            s.file = opId + "/" + ex.at("id").get<std::string>();
+            s.doc = ex;
+            if (!s.doc.contains("source")) throw std::runtime_error(s.file + ": name its source");
+            out.push_back(std::move(s));
+        }
+    }
+    return out;
+}
+
 } // namespace
 
 void runGraphScenarios(const std::string& opsDir, const std::string& only,
                        const std::string& spillRoot, std::ofstream* report, Tally& t) {
     auto scenarios = loadScenarios(opsDir + "/graphs");
     t.check(!scenarios.empty(), "there are graph scenarios");
+    auto examples = loadExamples(opsDir);
+    t.check(!examples.empty(), "there are op examples");
+    scenarios.insert(scenarios.end(), std::make_move_iterator(examples.begin()),
+                     std::make_move_iterator(examples.end()));
     for (auto& sc : scenarios) {
         if (!only.empty() && sc.file.find(only) == std::string::npos) continue;
         auto t0 = Clock::now();
@@ -527,7 +566,8 @@ void runGraphScenarios(const std::string& opsDir, const std::string& only,
             for (auto& l : sliced) *report << l.dump() << "\n";
         }
         double sec = std::chrono::duration<double>(Clock::now() - t0).count();
-        std::printf("%-40s %3zu steps  %s  %.2f s\n", sc.file.c_str(),
+        const std::string shown = sc.kind == "graph" ? sc.file : sc.kind + " " + sc.file;
+        std::printf("%-40s %3zu steps  %s  %.2f s\n", shown.c_str(),
                     sc.doc.value("steps", json::array()).size(),
                     t.failed == before ? "ok" : "FAILED", sec);
     }

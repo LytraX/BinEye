@@ -41,5 +41,10 @@
     "tooDeep": "The tree would nest more than {{limit}} levels",
     "tooManyValues": "The tree would hold more than {{limit}} values",
     "mergeClash": "At {{path}}, A has {{a}} and B has {{b}}: kinds that don't merge (Type clash: Refuse)"
+  },
+  "examples": {
+    "merge-records": "Merges two trees with different names: A's members first, then the names only B has.",
+    "b-wins": "When both trees have a name, B's value wins, and two objects of one name merge member by member.",
+    "join-arrays": "With Arrays set to join, an array in both trees becomes A's items followed by B's."
   }
 }

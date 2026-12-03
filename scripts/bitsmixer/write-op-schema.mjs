@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Writes src-shared/ops/op.schema.json and chain.schema.json (the JSON Schemas editors use for
-// op.json and a built-in chain's chain.json) from the zod schemas in
-// src-shared/typescript/tools/bitsmixer/op-spec.ts and chain-spec.ts, the one source of each
-// shape. op-spec.test.ts and chain-spec.test.ts fail when a committed file and its zod schema
+// Writes src-shared/ops/op.schema.json, examples.schema.json and chain.schema.json (the JSON
+// Schemas editors use for op.json, an op's examples.json and a built-in chain's chain.json) from
+// the zod schemas in src-shared/typescript/tools/bitsmixer/op-spec.ts and chain-spec.ts, the one
+// source of each shape. op-spec.test.ts and chain-spec.test.ts fail when a committed file and its zod schema
 // disagree: run this, then commit.
 //
 //   node scripts/bitsmixer/write-op-schema.mjs [--check]
@@ -11,11 +11,14 @@ import path from 'node:path';
 import { loadFormatIds, OPS_DIR, REPO } from './lib/ops.mjs';
 import { importRepo } from './lib/ts-hooks.mjs';
 
-const { opSchemaJson } = await importRepo('src-shared/typescript/tools/bitsmixer/op-spec.ts');
+const { examplesSchemaJson, opSchemaJson } = await importRepo(
+  'src-shared/typescript/tools/bitsmixer/op-spec.ts'
+);
 const { chainSchemaJson } = await importRepo('src-shared/typescript/tools/bitsmixer/chain-spec.ts');
 
 const schemas = [
   [path.join(OPS_DIR, 'op.schema.json'), opSchemaJson(loadFormatIds())],
+  [path.join(OPS_DIR, 'examples.schema.json'), examplesSchemaJson()],
   [path.join(OPS_DIR, 'chain.schema.json'), chainSchemaJson()],
 ];
 if (process.argv.includes('--check')) {

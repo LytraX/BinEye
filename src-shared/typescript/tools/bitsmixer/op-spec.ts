@@ -747,6 +747,8 @@ export const opTextsSchema = z.strictObject({
     })
   ),
   errors: z.record(z.string().regex(ID), z.string().min(1)),
+  /** Each example's caption (`examples.json`), by the example's id: one sentence, what it shows */
+  examples: z.record(z.string(), z.string().min(1)).optional(),
 });
 
 export type OpTexts = z.infer<typeof opTextsSchema>;
@@ -779,6 +781,171 @@ export function checkOpTexts(spec: OpSpec, texts: OpTexts): string[] {
     if (!spec.params.some(p => p.id === id)) say(`param "${id}" isn't in the spec`);
   }
   return problems;
+}
+
+/** An example's id: kebab-case, unique within its op (`set-member`, `create-missing`) */
+export const EXAMPLE_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
+/** The most examples an op has */
+export const MAX_EXAMPLES = 4;
+
+/** The most bytes an example's input holds: an example is read by a person */
+export const MAX_EXAMPLE_INPUT = 1024;
+
+const HEX = /^([0-9a-fA-F]{2})*$/;
+const exampleItemSchema = z.union([
+  z.strictObject({ text: z.string() }),
+  z.strictObject({ hex: z.string().regex(HEX) }),
+]);
+const exampleListSchema = z.strictObject({
+  type: z.enum(LIST_ITEM_TYPES),
+  items: z.array(exampleItemSchema),
+});
+const valueTypeSchema = z.enum(['bytes', 'text', 'number', 'bool']);
+const NODE_ID = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const PORT_REF = /^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$/;
+
+/**
+ * An example's graph: the graph scenarios' form (src-shared/ops/graphs, graph_json.h), its input
+ * and op nodes only. An input is literal text, or hex where the point is binary, or a list of them
+ */
+export const exampleGraphSchema = z.strictObject({
+  nodes: z.record(
+    z.string().regex(NODE_ID),
+    z.union([
+      z.strictObject({
+        type: z.literal('input'),
+        value: z.union([
+          z.strictObject({ text: z.string(), valueType: valueTypeSchema.optional() }),
+          z.strictObject({ hex: z.string().regex(HEX), valueType: valueTypeSchema.optional() }),
+          z.strictObject({ list: exampleListSchema }),
+        ]),
+      }),
+      z.strictObject({
+        type: z.literal('op'),
+        op: z.string().regex(OP_ID),
+        opVersion: z.number().int().min(1),
+        params: z
+          .record(z.string().regex(ID), z.union([z.boolean(), z.number(), z.string()]))
+          .optional(),
+      }),
+    ])
+  ),
+  wires: z.array(
+    z.strictObject({ from: z.string().regex(PORT_REF), to: z.string().regex(PORT_REF) })
+  ),
+});
+
+/** A request of an example and its expected result (the graph scenarios' step, a request only) */
+export const exampleStepSchema = z.strictObject({
+  name: z.string().min(1),
+  request: z.strictObject({
+    node: z.string().regex(NODE_ID),
+    port: z.string().regex(ID).optional(),
+  }),
+  expect: z.union([
+    z.strictObject({ outcome: z.literal('value'), out: exampleItemSchema }),
+    z.strictObject({ outcome: z.literal('value'), list: exampleListSchema }),
+    z.strictObject({
+      outcome: z.literal('error'),
+      error: z.string().min(1),
+      errorValues: z.record(z.string(), z.string()).optional(),
+    }),
+  ]),
+});
+
+export const opExampleSchema = z.strictObject({
+  id: z.string().regex(EXAMPLE_ID),
+  /** Where the expected outputs come from: written by hand, or the oracle that made them */
+  source: z.string().min(1),
+  graph: exampleGraphSchema,
+  steps: z.array(exampleStepSchema).min(1),
+});
+
+/** `examples.json`, beside an op's op.json: one to four small graphs, each run as a test */
+export const opExamplesSchema = z.strictObject({
+  $schema: z.string().optional(),
+  examples: z.array(opExampleSchema).min(1).max(MAX_EXAMPLES),
+});
+
+export type OpExample = z.infer<typeof opExampleSchema>;
+export type OpExamples = z.infer<typeof opExamplesSchema>;
+
+/**
+ * The rules of an op's examples a JSON Schema can't say: each id once, a caption in the texts for
+ * each and an example for each caption, the op itself in every graph, wires and requests that name
+ * the graph's nodes, inputs of at most MAX_EXAMPLE_INPUT bytes. With `opVersions` (every op's
+ * version by id), an op a graph runs must exist at that version or an earlier one. Returns the
+ * problems found (empty when valid)
+ */
+export function checkOpExamples(
+  spec: Pick<OpSpec, 'id'>,
+  texts: Pick<OpTexts, 'examples'>,
+  file: OpExamples,
+  opVersions?: ReadonlyMap<string, number>
+): string[] {
+  const problems: string[] = [];
+  const say = (s: string) => problems.push(`${spec.id} examples: ${s}`);
+  const utf8 = new TextEncoder();
+  const ids = new Set<string>();
+  for (const ex of file.examples) {
+    if (ids.has(ex.id)) say(`the id "${ex.id}" is used twice`);
+    ids.add(ex.id);
+    if (!texts.examples?.[ex.id])
+      say(`"${ex.id}" has no caption (texts.en.json examples.${ex.id})`);
+    const nodes = ex.graph.nodes;
+    if (!Object.values(nodes).some(n => n.type === 'op' && n.op === spec.id)) {
+      say(`"${ex.id}": the graph doesn't use ${spec.id}`);
+    }
+    for (const [id, n] of Object.entries(nodes)) {
+      if (n.type === 'input') {
+        const v = n.value;
+        const size = (it: { text: string } | { hex: string }) =>
+          'text' in it ? utf8.encode(it.text).length : it.hex.length / 2;
+        const bytes = 'list' in v ? v.list.items.reduce((sum, it) => sum + size(it), 0) : size(v);
+        if (bytes > MAX_EXAMPLE_INPUT) {
+          say(`"${ex.id}": the input ${id} holds ${bytes} bytes, more than ${MAX_EXAMPLE_INPUT}`);
+        }
+      } else if (opVersions) {
+        const version = opVersions.get(n.op);
+        if (version === undefined) say(`"${ex.id}": ${id} runs ${n.op}, which isn't an op`);
+        else if (n.opVersion > version) {
+          say(`"${ex.id}": ${id} runs ${n.op} at version ${n.opVersion}; it is at ${version}`);
+        }
+      }
+    }
+    for (const w of ex.graph.wires) {
+      for (const end of [w.from, w.to]) {
+        const node = end.split('.')[0];
+        if (!nodes[node]) say(`"${ex.id}": the wire ${w.from} -> ${w.to} names no node ${node}`);
+      }
+    }
+    for (const st of ex.steps) {
+      if (!nodes[st.request.node]) {
+        say(`"${ex.id}": the step "${st.name}" requests no node of the graph`);
+      }
+    }
+  }
+  for (const id of Object.keys(texts.examples ?? {})) {
+    if (!ids.has(id)) say(`the caption examples.${id} has no example`);
+  }
+  return problems;
+}
+
+/**
+ * examples.schema.json, made from the zod schema: what scripts/bitsmixer/write-op-schema.mjs writes
+ * and op-spec.test.ts compares with the committed file
+ */
+export function examplesSchemaJson(): Record<string, unknown> {
+  const schema = z.toJSONSchema(opExamplesSchema, { target: 'draft-2020-12' });
+  return {
+    $schema: schema.$schema,
+    $id: 'https://bineye.lytrax.io/schemas/bitsmixer/examples.schema.json',
+    title: "A BitsMixer op's examples (examples.json)",
+    description:
+      'Generated from src-shared/typescript/tools/bitsmixer/op-spec.ts by scripts/bitsmixer/write-op-schema.mjs. Edit the zod schema, not this file.',
+    ...Object.fromEntries(Object.entries(schema).filter(([k]) => k !== '$schema')),
+  };
 }
 
 /**

@@ -45,5 +45,10 @@
     "slotNotUtf8": "Slot {{slot}}: the text isn't valid UTF-8, which {{escape}} can't hold",
     "slotBytesNotUtf8": "Slot {{slot}}: the bytes aren't valid UTF-8 text: put them in as Base64 or Hex",
     "slotXmlChar": "Slot {{slot}}: {{char}} can't be in XML 1.0, escaped or not"
+  },
+  "examples": {
+    "greeting": "Fills the slot ${name} with the wired text.",
+    "json-escape": "Escapes each value for inside a JSON string, so quotes and line breaks in it keep the JSON valid.",
+    "brace-syntax": "Reads a template written with single braces, as Python's, C#'s and Rust's formats write a slot."
   }
 }

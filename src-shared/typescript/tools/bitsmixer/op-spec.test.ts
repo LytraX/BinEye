@@ -15,13 +15,15 @@ import {
   bypassPair,
   isBypassPair,
   repeatPair,
+  checkOpExamples,
   checkOpSpecRules,
+  examplesSchemaJson,
   opSchemaJson,
   opSpecSchema,
   paramShown,
   resolveSharedParams,
 } from './op-spec';
-import { formatIds, ops, OPS, readJson, REPO, shared } from './op-spec-support';
+import { formatIds, ops, OPS, readJson, readOpExamples, REPO, shared } from './op-spec-support';
 
 describe('BitsMixer ops', () => {
   it('uses the category as the ID prefix in the op table', () => {
@@ -205,6 +207,17 @@ describe('BitsMixer ops', () => {
 
   it('op.schema.json is the zod schema', () => {
     expect(readJson(path.join(OPS, 'op.schema.json'))).toEqual(opSchemaJson([...formatIds]));
+  });
+
+  it('examples.schema.json is the zod schema', () => {
+    expect(readJson(path.join(OPS, 'examples.schema.json'))).toEqual(examplesSchemaJson());
+  });
+
+  it('carries each examples.json on its op', () => {
+    const withExamples = ops.filter(o => o.examples).map(o => o.spec.id);
+    expect(withExamples).toEqual(
+      expect.arrayContaining(['record.path.set', 'record.path.delete', 'text.template.fill'])
+    );
   });
 
   it('rejects duplicate reader formats and invalid parameter presets', () => {
@@ -424,5 +437,87 @@ describe('BitsMixer ops', () => {
       else expect(r).toEqual(b);
       if (isBypassPair(b)) expect(spec.purity).toBe('pure');
     }
+  });
+});
+
+describe("An op's examples", () => {
+  const example = (id: string, op = 'text.case.change') => ({
+    id,
+    source: 'written by hand',
+    graph: {
+      nodes: {
+        src: { type: 'input' as const, value: { text: 'abc', valueType: 'text' as const } },
+        op: { type: 'op' as const, op, opVersion: 1, params: { case: 'upper' } },
+      },
+      wires: [{ from: 'src.out', to: 'op.in' }],
+    },
+    steps: [
+      {
+        name: 'the output',
+        request: { node: 'op' },
+        expect: { outcome: 'value' as const, out: { text: 'ABC' } },
+      },
+    ],
+  });
+  let dir: string;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-examples-'));
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('an op folder without examples.json has none', () => {
+    expect(readOpExamples(dir)).toBeUndefined();
+  });
+
+  it('a file that is not JSON fails with its path', () => {
+    fs.writeFileSync(path.join(dir, 'examples.json'), '{ "examples": [');
+    expect(() => readOpExamples(dir)).toThrow(/examples\.json: /);
+  });
+
+  it("a file that doesn't fit the schema fails with its path and the place", () => {
+    const bad = { examples: [{ ...example('a'), id: 'Not_Kebab' }] };
+    fs.writeFileSync(path.join(dir, 'examples.json'), JSON.stringify(bad));
+    expect(() => readOpExamples(dir)).toThrow(/examples\.json: examples\.0\.id: /);
+    const five = { examples: ['a', 'b', 'c', 'd', 'e'].map(id => example(id)) };
+    fs.writeFileSync(path.join(dir, 'examples.json'), JSON.stringify(five));
+    expect(() => readOpExamples(dir)).toThrow(/examples\.json: examples: /);
+  });
+
+  it('reads a good file', () => {
+    fs.writeFileSync(path.join(dir, 'examples.json'), JSON.stringify({ examples: [example('a')] }));
+    expect(readOpExamples(dir)?.examples.map(e => e.id)).toEqual(['a']);
+  });
+
+  it("keeps the rules a schema can't say", () => {
+    const spec = { id: 'text.case.change' };
+    const big = example('big');
+    big.graph.nodes.src.value.text = 'x'.repeat(1025);
+    const file = {
+      examples: [
+        example('a'),
+        example('a'),
+        example('other', 'text.trim.trim'),
+        {
+          ...example('wires'),
+          graph: { ...example('w').graph, wires: [{ from: 'x.out', to: 'op.in' }] },
+        },
+        { ...example('steps'), steps: [{ ...example('s').steps[0], request: { node: 'nope' } }] },
+        big,
+      ],
+    };
+    const texts = {
+      examples: { a: 'A.', other: 'Other.', wires: 'W.', steps: 'S.', stray: 'Stray.' },
+    };
+    const versions = new Map([['text.case.change', 1]]);
+    expect(checkOpExamples(spec, texts, file, versions)).toEqual([
+      'text.case.change examples: the id "a" is used twice',
+      `text.case.change examples: "other": the graph doesn't use text.case.change`,
+      `text.case.change examples: "other": op runs text.trim.trim, which isn't an op`,
+      'text.case.change examples: "wires": the wire x.out -> op.in names no node x',
+      'text.case.change examples: "steps": the step "the output" requests no node of the graph',
+      'text.case.change examples: "big" has no caption (texts.en.json examples.big)',
+      'text.case.change examples: "big": the input src holds 1025 bytes, more than 1024',
+      'text.case.change examples: the caption examples.stray has no example',
+    ]);
   });
 });

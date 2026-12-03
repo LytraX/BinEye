@@ -72,5 +72,9 @@
     "tooDeep": "The tree would nest more than {{limit}} levels",
     "tooManyValues": "The tree would hold more than {{limit}} values",
     "deleteRoot": "The path finds the tree's root ($), which can't be removed: a tree needs a root"
+  },
+  "examples": {
+    "delete-member": "Removes a member from its object: the path $.password finds it, and the rest of the tree is kept in its order.",
+    "path-not-there": "A path that finds nothing isn't an error: the tree comes out as it was, and Count is 0."
   }
 }

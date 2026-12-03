@@ -90,5 +90,10 @@
     "treeXmlRecord": "An XML or HTML tree isn't JSON's model: convert it with XML to JSON first, then parse that",
     "tooDeep": "The tree would nest more than {{limit}} levels",
     "tooManyValues": "The tree would hold more than {{limit}} values"
+  },
+  "examples": {
+    "set-member": "Sets a member's value: the path $.name finds one value, and the wired text replaces it.",
+    "create-missing": "With Create missing, a path that ends in a name the object hasn't adds that member at the object's end.",
+    "set-in-list": "Sets an item of an array by its index: $.items[1] is the second item."
   }
 }

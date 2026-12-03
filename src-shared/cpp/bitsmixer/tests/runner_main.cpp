@@ -9,8 +9,8 @@
 // (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
 // runs Parse HTML's suites alone, --convert the conversions' rules and round trips alone, --lift
 // the lists' rule and its edges alone (in the graphs' run otherwise).
-// - graphs: the graph scenarios of src-shared/ops/graphs (graph_tests.cpp), and the trimmed
-//   OpenSSL's algorithms;
+// - graphs: the graph scenarios of src-shared/ops/graphs and every op's examples (examples.json),
+//   both in graph_tests.cpp, and the trimmed OpenSSL's algorithms;
 // - concurrency: the store and the evaluator from several threads (concurrency_tests.cpp).
 // - core: the store, ropes, keys, spill, the disk cap, the sink, parameters.
 // - container: the document container (container_tests.cpp, DOCUMENT.md).

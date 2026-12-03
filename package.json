@@ -19,7 +19,8 @@
     "test": "jest",
     "test:float-full": "node scripts/jest/float-full.mjs",
     "check-comments": "node scripts/check-comments.mjs",
-    "check": "npm run check-comments && npm run typecheck && npm run lint && npm run test"
+    "check-op-docs": "node scripts/bitsmixer/check-op-docs.mjs",
+    "check": "npm run check-comments && npm run check-op-docs && npm run typecheck && npm run lint && npm run test"
   },
   "repository": {
     "type": "git",

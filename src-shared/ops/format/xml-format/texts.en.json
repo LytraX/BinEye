@@ -47,5 +47,9 @@
     "xmlRoot": "The data tree needs an object or an array at {{path}}",
     "xmlStyle": "As written needs a parsed XML document",
     "tooDeep": "The tree nests more than {{limit}} levels"
+  },
+  "examples": {
+    "pretty-document": "Lays out a one-line XML document, one element a line, indented by two spaces, after an XML declaration.",
+    "json-as-xml": "Writes a JSON tree as XML by the xmltodict convention: a name with @ is an attribute, and an array repeats its element."
   }
 }

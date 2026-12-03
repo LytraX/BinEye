@@ -137,3 +137,53 @@ describe('what changed as code', () => {
     expect(s.plan.mode).toBe('all');
   });
 });
+
+describe("an op's examples and its version", () => {
+  /** changedExampleResults of two examples.json texts, run under Node */
+  function changedResults(before: unknown, now: unknown): string[] {
+    const script = `
+      import { changedExampleResults } from ${JSON.stringify(CHANGES)};
+      const [before, now] = JSON.parse(process.argv[1]);
+      console.log(JSON.stringify(changedExampleResults(before, now)));
+    `;
+    const r = spawnNode(
+      [
+        '--input-type=module',
+        '-e',
+        script,
+        JSON.stringify([JSON.stringify(before), JSON.stringify(now)]),
+      ],
+      { cwd: repo, encoding: 'utf8' }
+    );
+    if (r.status !== 0) throw new Error(r.stderr);
+    return JSON.parse(r.stdout);
+  }
+  const graph = (text: string) => ({
+    nodes: { src: { type: 'input', value: { text } }, up: { type: 'op', op: 'text.case.change' } },
+    wires: [{ from: 'src.out', to: 'up.in' }],
+  });
+  const example = (id: string, text: string, out: string) => ({
+    id,
+    source: 'written by hand',
+    graph: graph(text),
+    steps: [{ name: 'out', request: { node: 'up' }, expect: { outcome: 'value', out: { text: out } } }],
+  });
+  const file = (...examples: unknown[]) => ({ examples });
+
+  it('the same graph and request with another expected result is a change', () => {
+    expect(
+      changedResults(file(example('upper', 'abc', 'ABC')), file(example('upper', 'abc', 'ABX')))
+    ).toEqual(['upper / out']);
+  });
+
+  it('an example added, an example gone, or one that runs another graph changes nothing', () => {
+    const before = file(example('upper', 'abc', 'ABC'), example('gone', 'x', 'X'));
+    const now = file(example('upper', 'abd', 'ABD'), example('added', 'y', 'Y'));
+    expect(changedResults(before, now)).toEqual([]);
+  });
+
+  it('an unchanged file changes nothing', () => {
+    const same = file(example('upper', 'abc', 'ABC'));
+    expect(changedResults(same, same)).toEqual([]);
+  });
+});

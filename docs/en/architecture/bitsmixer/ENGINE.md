@@ -6836,7 +6836,10 @@ The structured-data categories are:
    `sizes` and a `seed`. The runner sends seeded random bytes of each size there and back, and they
    must come out unchanged; the sizes go past 4 MiB, so values of several chunks go both ways. The
    middle value's hash per size is in the report, compared between native and WebAssembly.
-7. **Run the checks** below.
+7. **`examples.json`** (every public op): one to four small graphs a person reads, each run as a
+   test, and each one's caption in `texts.en.json` under `examples.<id>` ("An op's examples",
+   below). `check-op-docs.mjs` fails without them.
+8. **Run the checks** below.
 
 A library comes from vcpkg, in the `engine` feature of `vcpkg.json`, and its license must be on
 the allowlist.
@@ -6850,7 +6853,44 @@ its `op.json` names (`library.vcpkg`, task 140): a compressor's bytes can change
 and `check-version-bump.mjs` holds every op with a library to it. When the stored parameters change, raise
 `paramsVersion` (that needs a migration). Comments don't count: a `.cpp` or `.h` whose code is the
 base's, comments aside, hasn't changed (the check compares their tokens, strings and raw strings
-whole, through `scripts/utils/comments.ts`), so a comment-only edit needs no bump.
+whole, through `scripts/utils/comments.ts`), so a comment-only edit needs no bump. An example's
+expected result is an output too: one that changes while its graph and request stay the same
+needs a bump, as a vector's does; a new example, or one that runs another graph, needs none
+(`lib/changes.mjs`, `changedExampleResults`).
+
+### An op's examples (`examples.json`)
+
+The op's documentation takes its facts from its own files and nothing else: its ports, parameters
+and words from `op.json` and `texts.en.json`, and its examples from `examples.json`, beside them.
+Every example is a test, so the documentation can never show a result the engine doesn't give.
+
+- **The file:** `{ "$schema": "../../examples.schema.json", "examples": [ ... ] }`, one to four
+  examples. Each has an `id` (kebab-case, once in the op: `set-member`, `create-missing`), a
+  `source`, a `graph` and `steps`: a graph scenario's form ("The graph suite", below), its input
+  and op nodes only, and requests with their expected results (`out` as text or hex, a `list`,
+  or an `error`). The schema is `op-spec.ts`'s `opExamplesSchema`; `write-op-schema.mjs` writes
+  `src-shared/ops/examples.schema.json` from it, and `op-spec-support.ts` reads each file onto
+  its op (`examples`), failing the op's tests with the file's path when it doesn't fit.
+- **Written for a person:** inputs are literal text where the op takes text, or bytes that are
+  text; hex only when the point is binary; each input at most 1 KiB. The op carries only the
+  parameters the example is about. A parser before it or a formatter after it (Parse JSON before
+  Set at path, Format JSON after it; Number to text after a count) keeps the input and the output
+  text.
+- **The captions:** `texts.en.json`'s `examples.<id>`, one sentence each: what the example shows.
+- **The expected outputs are never copied from the engine:** they are written by hand, or made by
+  the op's oracle where it has one, and `source` says which.
+- **They run as tests:** the graph suite runs every example as a scenario of its own, natively on
+  both executors and in WebAssembly. The report names each by the op's id and the example's id
+  (`{"op": "example", "file": "record.path.set/set-member", "case": ...}`), and
+  `compare-reports.mjs` compares them as any case.
+- **Internal ops** (`"internal": true`) need none: the nodes that use them are documented instead.
+- **The check:** `scripts/bitsmixer/check-op-docs.mjs` (in `npm run check`, so in CI; its rules
+  are `scripts/bitsmixer/lib/op-docs.ts`) requires an `examples.json` with one to four examples
+  for every public op, a caption for every example and an example for every caption, each id once,
+  and each graph running its own op. Its **allowlist** holds the public ops that existed without
+  examples when the check came, sorted, and only shrinks: an op on it that gains examples fails
+  the check until it's taken off, and an id on it that isn't a public op fails it too. A new op is
+  never added to it: it comes with its examples.
 
 ## How to add a built-in chain
 
@@ -6992,6 +7032,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The archive ops' speed (task 141, never in CI) | the runner's `--bench-archive <out.json> [--bench-mib <n>]` |
 | 7z's and RAR's vectors (task 147) | `python -I scripts/bitsmixer/archive-7z-rar-oracle.py` (checks that the vectors and `graphs/archive-7z-rar.json` are what it writes from `scripts/bitsmixer/archive-tools/7z-rar.json`; `--write` writes them; `--make <libarchive's test folder>` makes the archives with 7-Zip on Windows and records its listings and extractions) |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
+| Every public op's examples and captions | `node scripts/bitsmixer/check-op-docs.mjs` (in `npm run check`) |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
 | The WebAssembly size per op | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk> --base <ref>` (the ops changed since the ref) or `--all` (every op, about one build each) |
@@ -7036,6 +7077,8 @@ The graph suite (`--graphs`, in the default run):
   orders between threads that once lost a request, forced with `EvaluatorHooks` (a test blocks a
   slice as it starts or ends): a request while a cancelled run is in its slice, a waiter published to
   during its slice, and an input a failed fused run gave up;
+- **every op's examples** (`examples.json`, "An op's examples"): each a scenario of its own,
+  named in the report by the op's id and the example's id;
 - **the trimmed OpenSSL's algorithms**: the same set on every platform.
 - **the lists** (task 131, also alone with `--lift`): the lifting rule generated from every op's
   vectors, and its edges ("The lists' proofs" above);

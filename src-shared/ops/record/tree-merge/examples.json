@@ -1,0 +1,242 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "merge-records",
+      "source": "written by hand from the op's description and texts",
+      "graph": {
+        "nodes": {
+          "jsonA": {
+            "type": "input",
+            "value": {
+              "text": "{\"name\": \"Ada\", \"city\": \"London\"}",
+              "valueType": "text"
+            }
+          },
+          "parseA": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 2
+          },
+          "jsonB": {
+            "type": "input",
+            "value": {
+              "text": "{\"born\": 1815, \"langs\": [\"en\", \"fr\"]}",
+              "valueType": "text"
+            }
+          },
+          "parseB": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 2
+          },
+          "merge": {
+            "type": "op",
+            "op": "record.tree.merge",
+            "opVersion": 1
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 6
+          }
+        },
+        "wires": [
+          {
+            "from": "jsonA.out",
+            "to": "parseA.in"
+          },
+          {
+            "from": "jsonB.out",
+            "to": "parseB.in"
+          },
+          {
+            "from": "parseA.out",
+            "to": "merge.a"
+          },
+          {
+            "from": "parseB.out",
+            "to": "merge.b"
+          },
+          {
+            "from": "merge.out",
+            "to": "format.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The merged tree",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"name\": \"Ada\",\n  \"city\": \"London\",\n  \"born\": 1815,\n  \"langs\": [\n    \"en\",\n    \"fr\"\n  ]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "b-wins",
+      "source": "written by hand from the op's description and texts",
+      "graph": {
+        "nodes": {
+          "jsonA": {
+            "type": "input",
+            "value": {
+              "text": "{\"server\": {\"host\": \"localhost\", \"port\": 8080}, \"debug\": true}",
+              "valueType": "text"
+            }
+          },
+          "parseA": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 2
+          },
+          "jsonB": {
+            "type": "input",
+            "value": {
+              "text": "{\"server\": {\"port\": 9090}, \"debug\": false}",
+              "valueType": "text"
+            }
+          },
+          "parseB": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 2
+          },
+          "merge": {
+            "type": "op",
+            "op": "record.tree.merge",
+            "opVersion": 1
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 6
+          }
+        },
+        "wires": [
+          {
+            "from": "jsonA.out",
+            "to": "parseA.in"
+          },
+          {
+            "from": "jsonB.out",
+            "to": "parseB.in"
+          },
+          {
+            "from": "parseA.out",
+            "to": "merge.a"
+          },
+          {
+            "from": "parseB.out",
+            "to": "merge.b"
+          },
+          {
+            "from": "merge.out",
+            "to": "format.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "B's port and debug, A's host",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"server\": {\n    \"host\": \"localhost\",\n    \"port\": 9090\n  },\n  \"debug\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "join-arrays",
+      "source": "written by hand from the op's description and texts",
+      "graph": {
+        "nodes": {
+          "jsonA": {
+            "type": "input",
+            "value": {
+              "text": "{\"tags\": [\"red\", \"green\"]}",
+              "valueType": "text"
+            }
+          },
+          "parseA": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 2
+          },
+          "jsonB": {
+            "type": "input",
+            "value": {
+              "text": "{\"tags\": [\"blue\"]}",
+              "valueType": "text"
+            }
+          },
+          "parseB": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 2
+          },
+          "merge": {
+            "type": "op",
+            "op": "record.tree.merge",
+            "opVersion": 1,
+            "params": {
+              "arrays": "concat"
+            }
+          },
+          "format": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 6
+          }
+        },
+        "wires": [
+          {
+            "from": "jsonA.out",
+            "to": "parseA.in"
+          },
+          {
+            "from": "jsonB.out",
+            "to": "parseB.in"
+          },
+          {
+            "from": "parseA.out",
+            "to": "merge.a"
+          },
+          {
+            "from": "parseB.out",
+            "to": "merge.b"
+          },
+          {
+            "from": "merge.out",
+            "to": "format.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The tags of both",
+          "request": {
+            "node": "format"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"tags\": [\n    \"red\",\n    \"green\",\n    \"blue\"\n  ]\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
