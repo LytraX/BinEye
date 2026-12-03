@@ -475,6 +475,138 @@ void runXmlLongWork(Tally& t, Store& store) {
     expect(write("<r" + xmlAttributes + ">\n  <i/>\n</r>", Fmt::Xml, XmlConvention::JsonML,
                  "many attributes without xml:space"),
            "<r" + xmlAttributes + "><i/></r>", "many attributes without xml:space");
+
+    // Long names in each format's styles, their escapes and characters across the pieces' ends:
+    // tokens (as written, as read) repeated past 70 KiB after `shift` bytes, so that over the
+    // shifts each kind of token lands on a piece's end
+    using Tokens = std::vector<std::pair<std::string, std::string>>;
+    auto spell = [](const Tokens& tokens, size_t shift = 0) {
+        std::pair<std::string, std::string> out{"e" + std::string(shift, 'n'),
+                                                "e" + std::string(shift, 'n')};
+        for (size_t i = 0; out.second.size() < (70u << 10); ++i) {
+            out.first += tokens[i % tokens.size()].first;
+            out.second += tokens[i % tokens.size()].second;
+        }
+        return out;
+    };
+    const std::string e9 = "\xC3\xA9", u10000 = "\xF0\x90\x80\x80", u1f600 = "\xF0\x9F\x98\x80";
+    const Tokens plain{{"nnnnnnn", "nnnnnnn"}, {e9, e9}, {"nn", "nn"}, {u10000, u10000}};
+    const Tokens yamlDouble{{"nnnnnnn", "nnnnnnn"},     {"\\u00e9", e9}, {"nnn", "nnn"},
+                            {"\\ud800\\udc00", u10000}, {"\\x41", "A"},  {"\\U0001F600", u1f600}};
+    const Tokens tomlBasic{
+        {"nnnnnnn", "nnnnnnn"}, {"\\u00e9", e9}, {"nnn", "nnn"}, {"\\U00010000", u10000}};
+    const Tokens json5Quoted{{"nnnnnnn", "nnnnnnn"},     {"\\u00e9", e9}, {"\\x41", "A"},
+                             {"\\ud800\\udc00", u10000}, {"\\\n", ""},    {"n", "n"}};
+    const Tokens json5Ident{{"nnnnnnn", "nnnnnnn"}, {"\\u00e9", e9}, {"nn", "nn"}};
+    const Tokens bare{{"nnnnnnn", "nnnnnnn"}, {"-", "-"}, {"_", "_"}, {"9", "9"}};
+    struct Case {
+        const char* name;
+        Fmt fmt;
+        std::string head, tail;
+        const Tokens* tokens;
+    };
+    for (const Case& c :
+         {Case{"a YAML plain name", Fmt::Yaml, "", ": 1\n", &plain},
+          Case{"a YAML single-quoted name", Fmt::Yaml, "'", "': 1\n", &plain},
+          Case{"a YAML double-quoted name", Fmt::Yaml, "\"", "\": 1\n", &yamlDouble},
+          Case{"a TOML bare name", Fmt::Toml, "", " = 1\n", &bare},
+          Case{"a TOML literal name", Fmt::Toml, "'", "' = 1\n", &plain},
+          Case{"a TOML basic name", Fmt::Toml, "\"", "\" = 1\n", &tomlBasic},
+          Case{"a JSON5 identifier", Fmt::Json5, "{", ": 1}", &json5Ident},
+          Case{"a JSON5 quoted name", Fmt::Json5, "{'", "': 1}", &json5Quoted}}) {
+        bool same = true;
+        for (size_t shift = 0; shift < 12; ++shift) {
+            const auto [source, text] = spell(*c.tokens, shift);
+            const Out out = write(c.head + source + c.tail, c.fmt, XmlConvention::XmlToDict,
+                                  c.name + (" shifted " + std::to_string(shift)));
+            same = same && out.text == "<" + text + ">1</" + text + ">";
+        }
+        t.check(same, std::string(c.name) + " at every shift");
+    }
+    {
+        // A long attribute name from YAML, its value escaped after it; a long namespace prefix
+        const auto [source, text] = spell(yamlDouble);
+        expect(write("r:\n  \"@a" + source + "\": \"x&y\"\n  c: 1\n", Fmt::Yaml,
+                     XmlConvention::XmlToDict, "a long YAML attribute name"),
+               "<r a" + text + "=\"x&amp;y\"><c>1</c></r>", "a long YAML attribute name");
+        const auto [prefix, prefixText] = spell(plain);
+        expect(write("{\"r\":{\"@xmlns\":{\"" + prefix + "\":\"urn:a\"}}}", Fmt::Json,
+                     XmlConvention::BadgerFish, "a long namespace prefix"),
+               "<r xmlns:" + prefixText + "=\"urn:a\"/>", "a long namespace prefix");
+    }
+    {
+        // JsonML's tag: JSON with escapes, YAML double-quoted; a long tag that isn't a name
+        const auto [json, text] = spell(
+            {{"nnnnnnn", "nnnnnnn"}, {"\\u00e9", e9}, {"\\ud800\\udc00", u10000}, {"n", "n"}});
+        expect(write("[\"" + json + "\",{\"a\":\"1\"},\"t\"]", Fmt::Json, XmlConvention::JsonML,
+                     "a long JsonML tag"),
+               "<" + text + " a=\"1\">t</" + text + ">", "a long JsonML tag");
+        const auto [yaml, yamlText] = spell(yamlDouble);
+        expect(write("[\"" + yaml + "\", [\"c\"]]\n", Fmt::Yaml, XmlConvention::JsonML,
+                     "a long YAML JsonML tag"),
+               "<" + yamlText + "><c/></" + yamlText + ">", "a long YAML JsonML tag");
+        expect(write("[\"" + json + "!\"]", Fmt::Json, XmlConvention::JsonML,
+                     "a long JsonML tag that isn't a name"),
+               "refused xmlName at $[0]", "a long JsonML tag that isn't a name");
+    }
+    // Names that aren't XML names (a quote, spaces): the refusal's path spells the whole name out,
+    // its quote pairs, white space and line breaks read as YAML reads them across the pieces
+    const Tokens quotes{{"nnnnnnn", "nnnnnnn"}, {"''", "'"}, {"n", "n"}, {" ", " "}};
+    const Tokens folded{{"nnnnnnn", "nnnnnnn"}, {"   \n  ", " "}, {"n", "n"},
+                        {"\\\n   ", ""},        {"\\t", "\t"},    {" ", " "}};
+    const Tokens plainFolded{{"nnnnnnn", "nnnnnnn"}, {"  \n  ", " "}, {"n", "n"}, {" ", " "}};
+    for (const Case& c :
+         {Case{"a long YAML name with quotes", Fmt::Yaml, "'", "': 1\n", &quotes},
+          Case{"a long YAML name over lines", Fmt::Yaml, "? \"", "\"\n: 1\n", &folded},
+          // A plain scalar ends on other than white space
+          Case{"a long YAML plain name over lines", Fmt::Yaml, "? ", "n\n: 1\n", &plainFolded}}) {
+        bool same = true;
+        for (size_t shift = 0; shift < 12; ++shift) {
+            auto [source, text] = spell(*c.tokens, shift);
+            if (c.tail[0] == 'n') text += 'n';
+            const Out out = write(c.head + source + c.tail, c.fmt, XmlConvention::XmlToDict,
+                                  c.name + (" shifted " + std::to_string(shift)));
+            same = same && out.text == "refused xmlName at " + path({text});
+        }
+        t.check(same, std::string(c.name) + " at every shift");
+    }
+
+    // A duplicate found while the table moves to a larger one: the first names hashed, 34 in all,
+    // then each of them again as a namespace's attribute
+    std::string prefixes;
+    for (int i = 0; i < 34; ++i) prefixes += "\"@xmlns:p" + std::to_string(i) + "\":\"u\",";
+    for (int i = 0; i < 34; ++i) {
+        const std::string p = "p" + std::to_string(i);
+        expect(write("{\"r\":{" + prefixes + "\"@xmlns\":{\"" + p + "\":\"urn:a\"}}}", Fmt::Json,
+                     XmlConvention::BadgerFish, "a duplicate as the table grows (" + p + ")"),
+               "refused xmlDuplicateAttribute at " + path({"r", "@xmlns", p}),
+               "a duplicate as the table grows (" + p + ")");
+    }
+
+    // A long xml:space value, read a piece a step: references cut across pieces, and a type the
+    // DTD declares (its spaces collapsed); without that type, the spaces stay and it isn't
+    // "preserve"
+    std::string refs;
+    for (char ch : std::string("preserve"))
+        refs += "&#x" + std::string(600, '0') +
+                (ch == 'p'   ? "70"
+                 : ch == 'r' ? "72"
+                 : ch == 'e' ? "65"
+                 : ch == 's' ? "73"
+                             : "76") +
+                ";";
+    const std::string byRefs = "<r xml:space=\"" + refs + "\">\n  <i/>\n</r>";
+    expect(write(byRefs, Fmt::Xml, XmlConvention::JsonML, "a long xml:space of references"), byRefs,
+           "a long xml:space of references");
+    const std::string padded = " xml:space=\"" + std::string(5000, ' ') + "preserve\r\n  \">";
+    const std::string declared =
+        "<!DOCTYPE r [<!ATTLIST r xml:space (default|preserve) #IMPLIED>]><r" + padded +
+        "\n  <i/>\n</r>";
+    expect(write(declared, Fmt::Xml, XmlConvention::JsonML, "a long declared xml:space"), declared,
+           "a long declared xml:space");
+    expect(write("<r" + padded + "\n  <i/>\n</r>", Fmt::Xml, XmlConvention::JsonML,
+                 "a long xml:space with spaces"),
+           "<r" + padded + "<i/></r>", "a long xml:space with spaces");
 }
 
 // toml-test's tagged JSON of a record's value (as suite_tests.cpp's)

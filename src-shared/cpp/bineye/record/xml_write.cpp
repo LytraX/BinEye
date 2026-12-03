@@ -1,9 +1,12 @@
 #include "convert_internal.h"
 
+#include "scalar_text.h"
 #include "xml_chars.h"
+#include "xml_text.h"
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -12,9 +15,9 @@ namespace {
 
 constexpr std::string_view kDeclaration = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
 constexpr size_t kPiece = 4096;
-// Work besides a step's item or piece (a long name read, checked, copied; a table filled) costs a
-// step for this many bytes: reading and checking that many bytes of a name takes about as long as
-// an item's step
+// Work besides a step's item (a piece's bytes written; a long name read, checked, copied; a table
+// filled) costs a step for this many bytes: reading and checking that many bytes of a name takes
+// about as long as an item's step
 constexpr uint64_t kWorkPerStep = 8;
 // Attributes and content items an element's layout check reads in one step
 constexpr uint64_t kScanBudget = 256;
@@ -26,6 +29,9 @@ constexpr size_t kShortAttribute = 64;
 // bytes a step; its path is spelled out only for a refusal
 constexpr size_t kLongName = 16 << 10;
 constexpr size_t kNameChunk = 64 << 10;
+// An xml:space value up to this many source bytes is read at once; a longer one (padding,
+// references) a piece a step
+constexpr uint64_t kShortSpace = 64;
 
 constexpr uint64_t kFnvSeed = 1469598103934665603ull;
 uint64_t fnv(uint64_t h, std::string_view s) {
@@ -94,95 +100,264 @@ bool validName(std::string_view name) {
     return k.whole;
 }
 
-// A member's name as the writer reads it: its text, whether it is an XML name, and the hash of the
-// attribute name it gives (its text from `from`, after the prefix the seed holds). A long JSON name
-// is read from the source a piece at a time
+using SharedText = std::shared_ptr<const std::string>;
+
+// A name held once however many keep it (the path, an element's frame, the attribute table, the
+// piece writing it): a short one copied, a long one (over kLongName bytes) shared
+struct NameText {
+    std::string small;
+    SharedText big;
+
+    NameText() = default;
+    explicit NameText(std::string_view s) : small(s) {}
+    std::string_view view() const { return big ? std::string_view(*big) : std::string_view(small); }
+    void assign(const NameText& o) {
+        if (&o == this) return;
+        big = o.big;
+        if (big)
+            small.clear();
+        else
+            small.assign(o.small);
+    }
+};
+
+// How a long name's source bytes decode, a piece at a time: JSON's escapes, or a format's scalar
+// style (its pieces wrapped in the style's quotes and decoded as the reader decodes the whole)
+struct Decoding {
+    enum class Kind : uint8_t { Json, Yaml, Toml, Json5Key, Json5String };
+    Kind kind = Kind::Json;
+    uint16_t style = 0;
+    // The quote the source's bytes were between (0: none)
+    char quote = 0;
+    bool escapes = false;
+    // Where a piece may end (cutAt): backslash escapes, YAML's '' for a quote, YAML's white space
+    // before a line break, \U with eight digits
+    bool pairs = false;
+    bool white = false;
+    bool longU = false;
+
+    std::string decode(std::string_view raw) const {
+        std::string wrapped;
+        if (quote) {
+            wrapped.reserve(raw.size() + 2);
+            wrapped += quote;
+            wrapped += raw;
+            wrapped += quote;
+        }
+        const std::string_view s = quote ? std::string_view(wrapped) : raw;
+        switch (kind) {
+        case Kind::Json:
+            return escapes ? unescape(raw) : std::string(raw);
+        case Kind::Yaml:
+            return yaml::scalarText(s, style, 0);
+        case Kind::Toml:
+            return toml::stringText(s, style);
+        case Kind::Json5Key:
+            return json5::keyText(s, style);
+        case Kind::Json5String:
+            return json5::stringText(s);
+        }
+        return {};
+    }
+};
+
+bool lineBreak(unsigned char c) {
+    return c == '\n' || c == '\r';
+}
+bool blank(unsigned char c) {
+    return c == ' ' || c == '\t';
+}
+
+// The end of the piece to decode from the window `s` (the name's next source bytes): the first
+// place at or past `limit` between two tokens (a byte, an escape, a quote pair) where neither side
+// is a line break, white space that a following break would drop, an escaped break or a high
+// surrogate's escape (it joins the next), and no character is cut. Decoded alone, the pieces give
+// the whole's text. 0: no such place in `s`
+size_t cutAt(std::string_view s, size_t limit, const Decoding& d) {
+    bool after = false;
+    for (size_t i = 0; i < s.size();) {
+        const auto c = static_cast<unsigned char>(s[i]);
+        const bool quiet = !lineBreak(c) && !(d.white && blank(c));
+        if (i >= limit && after && quiet && (c & 0xC0) != 0x80) return i;
+        size_t n = 1;
+        after = quiet;
+        if (d.escapes && c == '\\') {
+            if (i + 1 >= s.size()) return 0;
+            const auto e = static_cast<unsigned char>(s[i + 1]);
+            const size_t digits = e == 'x' ? 2 : e == 'u' ? 4 : e == 'U' && d.longU ? 8 : 0;
+            n = 2 + digits;
+            if (i + n > s.size()) return 0;
+            after = !lineBreak(e) && !blank(e);
+            if (e == 'u') {
+                uint32_t v = 0;
+                for (size_t k = i + 2; k < i + 6; ++k) {
+                    const char h = s[k];
+                    v = v * 16 + (h <= '9' ? h - '0' : (h | 0x20) - 'a' + 10);
+                }
+                if (v >= 0xD800 && v <= 0xDBFF) after = false;
+            }
+        } else if (d.pairs && c == '\'') {
+            if (i + 1 >= s.size()) return 0;
+            n = 2;
+        }
+        i += n;
+    }
+    return 0;
+}
+
+// A member's name (or JsonML's tag) as the writer reads it: its text, whether it is an XML name,
+// and the hash of the attribute name it gives (its text from `from`, after the prefix the seed
+// holds). A long one is read, decoded, checked and hashed a piece a step, into one string
 struct Name {
     static constexpr uint64_t kNone = UINT64_MAX;
-    // Whose name it is (the key's offset); kNone: none being read
+    // Whose name it is (its source offset); kNone: none being read
     uint64_t item = kNone;
-    std::string text;
+    NameText text;
+    // A long name as it is read
+    std::shared_ptr<std::string> building;
     NameCheck check;
     uint64_t hash = kFnvSeed;
     size_t from = 0;
-    size_t checked = 0;
-    // The source bytes still to read, between the quotes
+    // The source bytes still to read
     uint64_t at = 0, end = 0;
-    bool escapes = false;
+    Decoding how;
     bool ready = false;
 
     bool pending() const { return item != kNone && !ready; }
 };
 
-// The current element's attribute names, for duplicates: in one buffer, compared one by one while
-// they are few and short, then found through a table sized for the element's members (so no step
-// grows it all at once, and starting the next element clears nothing)
+bool sameName(std::string_view a1, std::string_view a2, std::string_view b1, std::string_view b2) {
+    if (a1.size() + a2.size() != b1.size() + b2.size()) return false;
+    while (!a1.empty() || !a2.empty()) {
+        if (a1.empty()) std::swap(a1, a2);
+        if (b1.empty()) std::swap(b1, b2);
+        const size_t n = std::min(a1.size(), b1.size());
+        if (a1.substr(0, n) != b1.substr(0, n)) return false;
+        a1.remove_prefix(n);
+        b1.remove_prefix(n);
+    }
+    return true;
+}
+
+// The current element's attribute names, for duplicates: a name is a fixed prefix (`xmlns:`) and
+// its own part, copied into blocks or (a long one) kept by its shared text. Compared one by one
+// while they are few and short, then found through a table sized by the names seen: it doubles
+// when half full, the names moving to the new table a few each insert, so no step rehashes them
+// all. Nothing is reserved for the element's members, and starting the next element clears
+// nothing
 struct AttributeNames {
-    std::string arena;
-    std::vector<std::pair<uint64_t, uint64_t>> spans;
-    std::vector<uint64_t> hashes;
+    struct Entry {
+        uint64_t hash;
+        std::string_view prefix, rest;
+    };
+    static constexpr size_t kEntries = 4096;
+    static constexpr size_t kBytes = 64 << 10;
+    // Table slots a moving table hands over each insert: it is done before the new one is half full
+    static constexpr size_t kMoves = 8;
+
+    std::vector<std::unique_ptr<Entry[]>> entries;
+    std::vector<std::unique_ptr<char[]>> bytes;
+    size_t block = 0, used = 0;
+    std::vector<SharedText> owners;
     std::vector<uint32_t> slots; // a name's index + 1; 0: empty
-    uint64_t expected = 0;
+    std::vector<uint32_t> old;   // the table being moved from
+    size_t moved = 0;
+    size_t count = 0;
     bool hashed = false;
 
-    void reset(uint64_t members) {
-        arena.clear();
-        spans.clear();
-        hashes.clear();
-        expected = members;
+    void reset() {
+        count = 0;
+        block = used = 0;
+        owners.clear();
         hashed = false;
+        // A large element's table and blocks go with it, freed whole
+        if (slots.capacity() > 1024) std::vector<uint32_t>().swap(slots);
+        std::vector<uint32_t>().swap(old);
+        moved = 0;
+        if (entries.size() > 1) entries.resize(1);
+        if (bytes.size() > 1) bytes.resize(1);
     }
-    std::string_view at(size_t k) const {
-        return std::string_view(arena).substr(spans[k].first, spans[k].second);
-    }
-    // Adds a name; false when the element has it already. `charge` hears the bytes of work done
+    // Adds a name (`owner` holds `rest` when it is long); false when the element has it already.
+    // `charge` hears the bytes of work done
     template <class Charge>
-    bool insert(std::string_view name, uint64_t hash, Charge charge) {
+    bool insert(std::string_view prefix, std::string_view rest, const SharedText& owner,
+                uint64_t hash, Charge charge) {
         if (!hashed) {
-            if (spans.size() < kLinearAttributes && name.size() <= kShortAttribute) {
-                for (size_t k = 0; k < spans.size(); ++k)
-                    if (hashes[k] == hash && at(k) == name) return false;
-                add(name, hash);
+            if (count < kLinearAttributes && prefix.size() + rest.size() <= kShortAttribute) {
+                for (size_t k = 0; k < count; ++k)
+                    if (same(at(k), prefix, rest)) return false;
+                add(prefix, rest, owner, hash);
                 return true;
             }
             hashed = true;
-            // Room for every member at once, so no later step copies the lists to grow them
-            spans.reserve(expected);
-            hashes.reserve(expected);
-            table(std::max<uint64_t>(expected, spans.size() + 1), charge);
-        } else if (2 * (spans.size() + 1) > slots.size()) {
-            table(spans.size() + 1, charge);
+            slots.assign(64, 0);
+            charge(slots.size() * sizeof(uint32_t));
+            for (size_t k = 0; k < count; ++k) place(slots, k);
+        } else if (2 * (count + 1) > slots.size()) {
+            while (!old.empty()) move();
+            old.swap(slots);
+            slots.assign(old.size() * 2, 0);
+            moved = 0;
+            charge(slots.size() * sizeof(uint32_t));
         }
-        const size_t mask = slots.size() - 1;
-        size_t i = hash & mask;
-        for (; slots[i]; i = (i + 1) & mask) {
-            const size_t k = slots[i] - 1;
-            if (hashes[k] == hash && at(k) == name) return false;
+        if (!old.empty()) {
+            move();
+            charge(kMoves * sizeof(uint32_t));
         }
-        slots[i] = static_cast<uint32_t>(spans.size() + 1);
-        add(name, hash);
-        charge(name.size());
+        const auto found = [&](const std::vector<uint32_t>& t) {
+            const size_t mask = t.size() - 1;
+            for (size_t i = hash & mask; t[i]; i = (i + 1) & mask) {
+                const Entry& e = at(t[i] - 1);
+                if (e.hash != hash) continue;
+                charge(rest.size());
+                if (sameName(e.prefix, e.rest, prefix, rest)) return true;
+            }
+            return false;
+        };
+        if (found(slots) || (!old.empty() && found(old))) return false;
+        add(prefix, rest, owner, hash);
+        if (!owner) charge(rest.size());
+        place(slots, count - 1);
         return true;
     }
 
 private:
-    void add(std::string_view name, uint64_t hash) {
-        spans.emplace_back(arena.size(), name.size());
-        hashes.push_back(hash);
-        arena += name;
+    Entry& at(size_t k) { return entries[k / kEntries][k % kEntries]; }
+    bool same(const Entry& e, std::string_view prefix, std::string_view rest) const {
+        return sameName(e.prefix, e.rest, prefix, rest);
     }
-    // A table for `names` names at most half full, holding the names so far
-    template <class Charge>
-    void table(uint64_t names, Charge charge) {
-        size_t size = 64;
-        while (size < 2 * names) size *= 2;
-        slots.assign(size, 0);
-        charge(size * sizeof(uint32_t));
-        for (size_t k = 0; k < spans.size(); ++k) {
-            size_t i = hashes[k] & (size - 1);
-            while (slots[i]) i = (i + 1) & (size - 1);
-            slots[i] = static_cast<uint32_t>(k + 1);
+    void place(std::vector<uint32_t>& t, size_t k) {
+        const size_t mask = t.size() - 1;
+        size_t i = at(k).hash & mask;
+        while (t[i]) i = (i + 1) & mask;
+        t[i] = static_cast<uint32_t>(k + 1);
+    }
+    void move() {
+        for (size_t k = 0; k < kMoves && moved < old.size(); ++k, ++moved)
+            if (old[moved]) place(slots, old[moved] - 1);
+        if (moved == old.size()) std::vector<uint32_t>().swap(old);
+    }
+    void add(std::string_view prefix, std::string_view rest, const SharedText& owner,
+             uint64_t hash) {
+        if (count / kEntries == entries.size())
+            entries.push_back(std::make_unique_for_overwrite<Entry[]>(kEntries));
+        std::string_view kept = rest;
+        if (owner) {
+            owners.push_back(owner);
+        } else if (!rest.empty()) {
+            // A short name is at most kLongName bytes: it fits a block
+            if (used + rest.size() > kBytes) {
+                ++block;
+                used = 0;
+            }
+            if (block == bytes.size())
+                bytes.push_back(std::make_unique_for_overwrite<char[]>(kBytes));
+            char* p = bytes[block].get() + used;
+            std::copy(rest.begin(), rest.end(), p);
+            used += rest.size();
+            kept = std::string_view(p, rest.size());
         }
+        at(count++) = {hash, prefix, kept};
     }
 };
 
@@ -219,9 +394,9 @@ struct Frame {
     Item value;
     Item group;
     Item elementText;
-    std::string name;
+    NameText name;
     // A repeat's element name; BadgerFish's `@xmlns` member for its namespaces
-    std::string groupName;
+    NameText groupName;
     // The length of the run's path that is this element's, and its long names' count
     size_t pathLen = 0;
     size_t deferLen = 0;
@@ -242,6 +417,13 @@ struct Node {
     uint64_t next = 0;
     // The attributes read for xml:space so far
     uint64_t attrScan = 0;
+    // A long xml:space value being read: its source bytes still to read, the bytes left of the
+    // last piece (a reference or a CR cut short), and its text so far (no more than "preserve"'s)
+    uint64_t spaceAt = 0, spaceEnd = 0;
+    std::string spaceCarry{}, spaceText{};
+    uint16_t spaceStyle = 0;
+    uint8_t spaceFlags = 0;
+    bool spaceTrailing = false;
     bool attrsRead = false;
     bool preserve = false;
     bool scanning = true;
@@ -250,23 +432,28 @@ struct Node {
 
 struct Piece {
     enum class Mode : uint8_t { Raw, Text, Attribute };
-    // A nonempty range reads from the source. Otherwise the piece owns its decoded bytes.
+    // A nonempty range reads from the source. Otherwise the piece writes its decoded bytes, or a
+    // long name's shared text
     uint64_t from = 0, to = 0;
     std::string bytes;
+    SharedText shared;
     size_t next = 0;
     Mode mode = Mode::Raw;
     bool jsonEscapes = false;
-    bool endAttribute = false;
+    // Written after it: an attribute value's closing quote, a tag's end
+    std::string_view tail;
 
-    bool active() const { return from < to || next < bytes.size() || endAttribute; }
+    std::string_view own() const { return shared ? std::string_view(*shared) : bytes; }
+    bool active() const { return from < to || next < own().size() || !tail.empty(); }
     // Empties the piece and keeps its buffer's capacity
     void reset(Mode m = Mode::Raw) {
         from = to = 0;
         bytes.clear();
+        shared.reset();
         next = 0;
         mode = m;
         jsonEscapes = false;
-        endAttribute = false;
+        tail = {};
     }
 };
 
@@ -307,7 +494,7 @@ struct XmlWriteRun::Impl {
     // member or item it is on. A refusal reads it; nothing builds a path otherwise. A long name
     // is kept aside (`deferred`, with the place it goes) and spelled out only for a refusal
     std::string where = "$";
-    std::vector<std::pair<size_t, std::string>> deferred;
+    std::vector<std::pair<size_t, SharedText>> deferred;
     AttributeNames attrs;
     // The member name being read, over several steps when it is long
     Name nm;
@@ -315,6 +502,11 @@ struct XmlWriteRun::Impl {
     // that cost more than it was given: both count against the step budget
     uint64_t work = 0;
     uint64_t owed = 0;
+    // An attribute's value, written after its long name's piece
+    Item afterName;
+    bool valueAfterName = false;
+    const NameText itemName{"item"};
+    const NameText noName;
     std::vector<Node> nodes;
     std::string buffer;
     std::string source;
@@ -352,7 +544,7 @@ struct XmlWriteRun::Impl {
         for (const auto& [pos, name] : deferred) {
             if (pos > where.size()) break;
             out.append(where, at, pos - at);
-            appendNormalizedName(out, name);
+            appendNormalizedName(out, *name);
             at = pos;
         }
         out.append(where, at);
@@ -366,13 +558,18 @@ struct XmlWriteRun::Impl {
         where.resize(top ? stack[top - 1].pathLen : 1);
         deferred.resize(top ? stack[top - 1].deferLen : 0);
     }
+    void member(const NameText& name) {
+        if (name.big)
+            deferred.emplace_back(where.size(), name.big);
+        else
+            appendNormalizedName(where, name.small);
+    }
+    // A name that only a refusal reads
     void member(std::string_view name) {
-        if (name.size() <= kLongName) {
+        if (name.size() <= kLongName)
             appendNormalizedName(where, name);
-            return;
-        }
-        deferred.emplace_back(where.size(), std::string(name));
-        charge(name.size());
+        else
+            deferred.emplace_back(where.size(), std::make_shared<const std::string>(name));
     }
     void index(uint64_t i) { appendIndex(where, i); }
     void requireName(std::string_view name) {
@@ -424,7 +621,7 @@ struct XmlWriteRun::Impl {
             // Every range was bounded against the source before it was queued.
             bytes = source;
         } else {
-            bytes = std::string_view(piece.bytes).substr(piece.next);
+            bytes = piece.own().substr(piece.next);
             bytes = bytes.substr(0, jsonPrefix(bytes, std::min(bytes.size(), kPiece), false));
             piece.next += bytes.size();
         }
@@ -434,10 +631,28 @@ struct XmlWriteRun::Impl {
         } else {
             escape(bytes);
         }
-        if (piece.endAttribute && piece.from >= piece.to && piece.next == piece.bytes.size()) {
-            buffer += '"';
-            piece.endAttribute = false;
+        // Its bytes are work like a name's: a slice writes no more than its budget's worth
+        charge(bytes.size());
+        if (!piece.tail.empty() && piece.from >= piece.to && piece.next == piece.own().size()) {
+            buffer += piece.tail;
+            piece.tail = {};
         }
+    }
+
+    // A checked name into the output, `tail` after it: a short one at once, a long one a piece a
+    // step from its shared text (false: the piece is queued)
+    bool writeName(const NameText& name, size_t from, std::string_view tail) {
+        if (!name.big) {
+            buffer.append(name.small, from);
+            charge(name.small.size());
+            buffer += tail;
+            return true;
+        }
+        piece.reset();
+        piece.shared = name.big;
+        piece.next = from;
+        piece.tail = tail;
+        return false;
     }
 
     void escape(std::string_view bytes) {
@@ -504,12 +719,70 @@ struct XmlWriteRun::Impl {
         return name;
     }
 
+    // Where a long name's text is in the source and how it decodes (a key's, or a string value's:
+    // JsonML's tag); false when it is read whole: a short one, one refused, a block scalar or a
+    // multi-line string (their lines decode together)
+    bool longSource(const Item& it, bool isKey, Name& n) const {
+        const uint64_t offset = isKey ? it.keyOffset() : it.offset;
+        const uint64_t length = isKey ? it.keyLength : it.length;
+        if (length <= kLongName) return false;
+        if (isKey ? it.complexKey() || (it.flags & kKeyLoneSurrogate)
+                  : (it.flags & kLoneSurrogate) || (it.style & style::kComment))
+            return false;
+        const uint16_t st = isKey ? style::key(it.style) : style::value(it.style);
+        Decoding d;
+        d.style = st;
+        if (st == style::kSingle || st == style::kDouble)
+            d.quote = st == style::kSingle ? '\'' : '"';
+        switch (r.format()) {
+        case kFormatJson:
+            if (jsonText) {
+                d.kind = Decoding::Kind::Json;
+                d.escapes = (it.flags & (isKey ? kKeyEscapes : kValueEscapes)) != 0;
+                d.quote = '"';
+            } else {
+                // JSON5: an identifier's \uHHHH escapes, a string's in either quotes
+                d.kind = isKey ? Decoding::Kind::Json5Key : Decoding::Kind::Json5String;
+                d.escapes = true;
+                d.quote = isKey && st == style::kPlain ? 0 : '"';
+            }
+            break;
+        case kFormatYaml:
+            if (st != style::kPlain && st != style::kSingle && st != style::kDouble) return false;
+            d.kind = Decoding::Kind::Yaml;
+            d.escapes = st == style::kDouble;
+            d.pairs = st == style::kSingle;
+            d.white = true;
+            d.longU = true;
+            break;
+        case kFormatToml:
+            if (st != style::kPlain && st != style::kSingle && st != style::kDouble) return false;
+            d.kind = Decoding::Kind::Toml;
+            d.escapes = st == style::kDouble;
+            d.longU = true;
+            break;
+        default:
+            return false;
+        }
+        const uint64_t quotes = d.quote ? 1 : 0;
+        n.at = offset + quotes;
+        n.end = std::min(offset + length - quotes, r.trailer().itemsOffset);
+        n.how = d;
+        return true;
+    }
+
     // A member's name with its check and its attribute hash (`seed`: the hash of a prefix the
     // attribute name has, `from`: where in the name the attribute name starts). A short one is read
-    // at once; a long JSON one a piece a step: null until it is all read, and the step that asked
-    // runs again (the member not passed) and gets it. The name stays until the next one is asked
+    // at once; a long one a piece a step: null until it is all read, and the step that asked runs
+    // again (the member not passed) and gets it. The name stays until the next one is asked
     const Name* takeName(const Item& it, uint64_t seed = kFnvSeed, size_t from = 0) {
-        const uint64_t id = it.keyOffset();
+        return take(it, true, seed, from);
+    }
+    // A string value read as a name (JsonML's tag), the same way
+    const Name* takeTag(const Item& it) { return take(it, false, kFnvSeed, 0); }
+
+    const Name* take(const Item& it, bool isKey, uint64_t seed, size_t from) {
+        const uint64_t id = isKey ? it.keyOffset() : it.offset;
         if (nm.item == id && nm.ready) {
             nm.item = Name::kNone;
             return &nm;
@@ -517,61 +790,68 @@ struct XmlWriteRun::Impl {
         nm.check = {};
         nm.hash = seed;
         nm.from = from;
-        nm.checked = 0;
         nm.ready = false;
-        if (!jsonText || it.keyLength <= kLongName || it.complexKey() ||
-            (it.flags & kKeyLoneSurrogate)) {
-            nm.text = key(it);
-            charge(nm.text.size());
-            if (nm.text.size() <= kLongName) {
-                nm.check.check(nm.text, 0);
-                nm.check.finish(nm.text.size());
-                nm.hash =
-                    fnv(seed, std::string_view(nm.text).substr(std::min(from, nm.text.size())));
-                nm.item = Name::kNone;
-                return &nm;
-            }
-            nm.at = nm.end = 0;
-        } else {
-            nm.text.clear();
-            nm.at = id + 1;
-            nm.end = std::min(id + it.keyLength - 1, r.trailer().itemsOffset);
-            nm.escapes = (it.flags & kKeyEscapes) != 0;
+        nm.text.big.reset();
+        if (!longSource(it, isKey, nm)) {
+            std::string text = isKey ? key(it) : r.text(it);
+            charge(text.size());
+            nm.check.check(text, 0);
+            nm.check.finish(text.size());
+            nm.hash = fnv(seed, std::string_view(text).substr(std::min(from, text.size())));
+            if (text.size() > kLongName)
+                nm.text.big = std::make_shared<const std::string>(std::move(text));
+            else
+                nm.text.small = std::move(text);
+            nm.item = Name::kNone;
+            return &nm;
         }
+        // Its text is no longer than its source: one allocation, never grown
+        nm.building = std::make_shared<std::string>();
+        nm.building->reserve(static_cast<size_t>(nm.end - nm.at));
         nm.item = id;
         return nullptr;
     }
 
-    // A piece of the long name being read: its source's next bytes, unescaped as the reader does,
-    // or the check and hash of the next bytes read
+    // A piece of the long name being read: its source's next bytes, decoded as the reader decodes
+    // the whole, then checked and hashed; once all are read, the name is shared as it is
     void stepName() {
+        std::string& text = *nm.building;
         if (nm.at < nm.end) {
-            const uint64_t n = std::min<uint64_t>(nm.end - nm.at, kNameChunk);
-            r.bytesTo(nm.at, std::min<uint64_t>(nm.end - nm.at, n + 12), source);
-            const size_t m = jsonPrefix(
-                source, std::min<size_t>(source.size(), static_cast<size_t>(n)), nm.escapes);
+            const uint64_t left = nm.end - nm.at;
+            size_t m;
+            if (nm.how.kind == Decoding::Kind::Json) {
+                const uint64_t n = std::min<uint64_t>(left, kNameChunk);
+                r.bytesTo(nm.at, std::min<uint64_t>(left, n + 12), source);
+                m = jsonPrefix(source, std::min<size_t>(source.size(), static_cast<size_t>(n)),
+                               nm.how.escapes);
+            } else {
+                // A window past kNameChunk to find a place to cut, doubled while it has none
+                for (uint64_t window = kNameChunk + kPiece;; window *= 2) {
+                    r.bytesTo(nm.at, std::min(left, window), source);
+                    if (window >= left) {
+                        m = source.size();
+                        break;
+                    }
+                    m = cutAt(source, kNameChunk, nm.how);
+                    if (m) break;
+                    charge(source.size());
+                }
+            }
             source.resize(m);
             nm.at += m;
-            if (nm.escapes)
-                nm.text += unescape(source);
+            const size_t before = text.size();
+            if (nm.how.kind == Decoding::Kind::Json && !nm.how.escapes)
+                text += source;
             else
-                nm.text += source;
-            charge(m);
+                text += nm.how.decode(source);
+            charge(m + text.size() - before);
+            nm.check.check(text, before);
+            const size_t h = std::max(before, nm.from);
+            if (text.size() > h) nm.hash = fnv(nm.hash, std::string_view(text).substr(h));
             return;
         }
-        if (nm.checked < nm.text.size()) {
-            size_t to = std::min(nm.text.size(), nm.checked + kNameChunk);
-            while (to < nm.text.size() && (static_cast<unsigned char>(nm.text[to]) & 0xC0) == 0x80)
-                ++to;
-            const std::string_view s = std::string_view(nm.text).substr(0, to);
-            nm.check.check(s, nm.checked);
-            const size_t h = std::max(nm.checked, nm.from);
-            if (to > h) nm.hash = fnv(nm.hash, s.substr(h));
-            charge(to - nm.checked);
-            nm.checked = to;
-            return;
-        }
-        nm.check.finish(nm.text.size());
+        nm.check.finish(text.size());
+        nm.text.big = std::move(nm.building);
         nm.ready = true;
     }
 
@@ -586,7 +866,7 @@ struct XmlWriteRun::Impl {
     // A scalar as text or an attribute's value; `where` is its path until it is written
     void scalar(const Item& it, bool attribute) {
         piece.reset(attribute ? Piece::Mode::Attribute : Piece::Mode::Text);
-        piece.endAttribute = attribute;
+        if (attribute) piece.tail = "\"";
         switch (it.kind) {
         case Kind::Null:
             break;
@@ -620,30 +900,38 @@ struct XmlWriteRun::Impl {
         }
     }
 
-    // `where` is the attribute's path; `valid`: whether the name is an XML name, `hash` its hash
-    void attribute(std::string_view name, bool valid, uint64_t hash, const Item& it) {
-        if (!valid) fail("xmlName", std::string(name));
-        if (!attrs.insert(name, hash, [this](uint64_t n) { charge(n); }))
-            fail("xmlDuplicateAttribute", std::string(name));
+    // `where` is the attribute's path. Its name is `prefix` (a literal) and `name` from `from`;
+    // `valid`: whether that is an XML name, `hash` its hash
+    void attribute(std::string_view prefix, const NameText& name, size_t from, bool valid,
+                   uint64_t hash, const Item& it) {
+        const std::string_view rest = name.view().substr(std::min(from, name.view().size()));
+        if (!valid) fail("xmlName", std::string(prefix) + std::string(rest));
+        if (!attrs.insert(prefix, rest, name.big, hash, [this](uint64_t n) { charge(n); }))
+            fail("xmlDuplicateAttribute", std::string(prefix) + std::string(rest));
         buffer += ' ';
-        buffer += name;
-        charge(name.size());
-        buffer += "=\"";
-        scalar(it, true);
+        buffer += prefix;
+        if (writeName(name, from, "=\"")) {
+            scalar(it, true);
+        } else {
+            afterName = it;
+            valueAfterName = true;
+        }
     }
 
     // An element; `where` is its path. A member's name was checked as it was read; the wrapper's
     // (the Root name) is checked here
-    void push(Item value, std::string_view name, bool wrapper = false, bool inlineContent = false) {
+    void push(Item value, const NameText& name, bool wrapper = false, bool inlineContent = false) {
         if (top >= kMaxWalkDepth) throw ConvertError{"tooDeep"};
         if (!jsonml()) {
-            if (wrapper) requireName(name);
+            if (wrapper) requireName(name.view());
             if (badger() && !wrapper && value.kind != Kind::Object) fail("xmlBadgerFish");
         }
-        charge(name.size());
+        // A long name is shared, a short one copied
+        if (!name.big) charge(name.small.size());
         if (top == stack.size()) {
-            // The name may be a frame's own string, which growing the stack moves
-            std::string copy(name);
+            // The name may be a frame's own, which growing the stack moves
+            NameText copy;
+            copy.assign(name);
             stack.emplace_back().name = std::move(copy);
         } else {
             stack[top].name.assign(name);
@@ -652,7 +940,8 @@ struct XmlWriteRun::Impl {
         f.value = value;
         f.group = Item{};
         f.elementText = Item{};
-        f.groupName.clear();
+        f.groupName.small.clear();
+        f.groupName.big.reset();
         f.pathLen = where.size();
         f.deferLen = deferred.size();
         f.next = f.textScan = f.groupNext = 0;
@@ -660,6 +949,10 @@ struct XmlWriteRun::Impl {
         f.wrapper = wrapper;
         f.inlineContent = inlineContent;
         f.openContent = f.blockChild = f.hasText = false;
+    }
+
+    void push(Item value, std::string_view name, bool wrapper = false) {
+        push(value, NameText(name), wrapper);
     }
 
     // False while the root's one member's name is still being read (the step runs again)
@@ -675,14 +968,14 @@ struct XmlWriteRun::Impl {
             if (pretty()) line(0);
         }
         if (jsonml()) {
-            push(root, {});
+            push(root, noName);
         } else if (root.kind != Kind::Object && root.kind != Kind::Array) {
             fail("xmlRoot");
         } else if (single) {
             Item child = r.child(root, 0);
-            const std::string& name = single->text;
+            const NameText& name = single->text;
             member(name);
-            if (!single->check.whole) fail("xmlName", name);
+            if (!single->check.whole) fail("xmlName", std::string(name.view()));
             if (child.kind != Kind::Array) {
                 push(child, name);
             } else if (child.count == 1) {
@@ -793,17 +1086,80 @@ struct XmlWriteRun::Impl {
     }
 
     // xml:space="preserve" on the element itself, written or supplied by the DTD's default: its
-    // attributes read kScanBudget a step. False while some are still to read
+    // attributes read kScanBudget a step. A short value is read at once, a longer one a piece a
+    // step. False while some are still to read
     bool readSpace(Node& n) {
         const Item& e = n.element;
+        if (n.spaceAt < n.spaceEnd) {
+            spacePiece(n);
+            return false;
+        }
         for (uint64_t budget = kScanBudget; n.attrScan < e.attrs && budget; --budget) {
             Item a = r.child(e, n.attrScan++);
             if (a.keyLength == 9 && r.key(a) == "xml:space") {
-                n.preserve = r.text(a) == "preserve";
                 n.attrScan = e.attrs;
+                const uint64_t quote = utf16() ? 2 : 1;
+                if (a.length <= kShortSpace * quote) {
+                    n.preserve = r.text(a) == "preserve";
+                } else {
+                    n.spaceAt = a.offset + quote;
+                    n.spaceEnd = std::min(a.offset + a.length - quote, r.trailer().itemsOffset);
+                    n.spaceStyle = a.style;
+                    n.spaceFlags = a.flags;
+                    return false;
+                }
             }
         }
         return n.attrScan == e.attrs;
+    }
+
+    // A piece of a long xml:space value, decoded as the reader decodes it (its references and line
+    // ends; for a type the DTD declares, its spaces collapsed) and kept only while it can still be
+    // "preserve"
+    void spacePiece(Node& n) {
+        const uint64_t left = n.spaceEnd - n.spaceAt;
+        r.bytesTo(n.spaceAt, std::min<uint64_t>(left, kPiece), source);
+        if (utf16()) {
+            // Whole code units, and a surrogate pair together
+            source.resize(source.size() & ~size_t{1});
+            if (source.size() < left && source.size() >= 2) {
+                const auto b = static_cast<unsigned char>(
+                    source[source.size() - ((r.trailer().flags & kTrailerUtf16LE) ? 1 : 2)]);
+                if (b >= 0xD8 && b <= 0xDB) source.resize(source.size() - 2);
+            }
+        }
+        n.spaceAt += source.size();
+        charge(source.size());
+        std::string& s = n.spaceCarry;
+        s += utf16() ? r.source(source) : source;
+        size_t cut = s.size();
+        if (n.spaceAt < n.spaceEnd) {
+            // A reference or a CR LF cut short waits for the next piece
+            const size_t amp = s.rfind('&');
+            if (amp != std::string::npos && s.find(';', amp) == std::string::npos) cut = amp;
+            if (cut && s[cut - 1] == '\r') --cut;
+        }
+        const std::string text = xml::itemText(Kind::Attribute, n.spaceStyle & ~style::kXmlTokens,
+                                               n.spaceFlags, "\"" + s.substr(0, cut) + "\"");
+        s.erase(0, cut);
+        const bool tokens = (n.spaceStyle & style::kXmlTokens) != 0;
+        bool over = false;
+        for (const char c : text) {
+            if (tokens && c == ' ') {
+                n.spaceTrailing = !n.spaceText.empty();
+                continue;
+            }
+            if ((tokens && n.spaceTrailing) || n.spaceText.size() == 8) {
+                over = true;
+                break;
+            }
+            n.spaceText += c;
+        }
+        if (over || n.spaceAt >= n.spaceEnd) {
+            n.preserve = !over && n.spaceText == "preserve";
+            n.spaceAt = n.spaceEnd;
+            s.clear();
+        }
     }
 
     // Pretty and Minified lay out only element content: an element whose content is elements,
@@ -856,27 +1212,29 @@ struct XmlWriteRun::Impl {
             raw(c.offset, c.offset + c.length);
     }
 
+    // The start tag. JsonML's tag is read first, a long one over several steps (this step runs
+    // again until it is read)
     void open(Frame& f) {
-        // Its attributes: an object's members, or JsonML's attributes item
-        attrs.reset(f.value.kind == Kind::Object ? f.value.count : 0);
         if (jsonml()) {
             if (f.value.kind != Kind::Array || !f.value.count) fail("xmlJsonML");
             Item tag = r.child(f.value, 0);
             index(0);
             if (tag.kind != Kind::String) fail("xmlJsonML");
             if (tag.flags & kLoneSurrogate) fail("xmlChar", "unpaired surrogate");
-            f.name = r.text(tag);
-            requireName(f.name);
+            const Name* n = takeTag(tag);
+            if (!n) return;
+            if (!n->check.whole) fail("xmlName", std::string(n->text.view()));
+            f.name.assign(n->text);
         }
+        // Its attributes: an object's members, or JsonML's attributes item
+        attrs.reset();
         buffer += '<';
-        buffer += f.name;
-        charge(f.name.size());
+        writeName(f.name, 0, {});
         if (jsonml()) {
             f.next = 1;
             if (f.value.count > 1) {
                 f.group = r.child(f.value, 1);
                 if (f.group.kind == Kind::Object) {
-                    attrs.reset(f.group.count);
                     f.next = 2;
                     f.phase = Phase::Namespaces;
                     return;
@@ -905,21 +1263,22 @@ struct XmlWriteRun::Impl {
         const Name* n = takeName(child, kFnvSeed, 1);
         if (!n) return;
         ++f.next;
-        const std::string& name = n->text;
+        const NameText& name = n->text;
+        const std::string_view text = name.view();
         member(name);
-        if (name == (badger() ? "$" : "#text")) {
+        if (text == (badger() ? "$" : "#text")) {
             if (f.hasText) fail("xmlText");
             f.hasText = true;
             f.inlineContent |= child.kind != Kind::Null;
             f.elementText = child;
-        } else if (badger() && name == "@xmlns") {
+        } else if (badger() && text == "@xmlns") {
             if (child.kind != Kind::Object) fail("xmlAttribute");
             f.group = child;
-            f.groupName = name;
+            f.groupName.assign(name);
             f.groupNext = 0;
             f.phase = Phase::Namespaces;
-        } else if (name.starts_with('@')) {
-            attribute(std::string_view(name).substr(1), n->check.rest, n->hash, child);
+        } else if (text.starts_with('@')) {
+            attribute({}, name, 1, n->check.rest, n->hash, child);
         }
     }
 
@@ -943,16 +1302,15 @@ struct XmlWriteRun::Impl {
         const Name* n = takeName(child, jsonml() ? kFnvSeed : prefixed);
         if (!n) return;
         ++f.groupNext;
-        const std::string& name = n->text;
+        const NameText& name = n->text;
         member(name);
         if (jsonml()) {
-            attribute(name, n->check.whole, n->hash, child);
-        } else if (name == "$") {
-            attribute("xmlns", true, fnv(kFnvSeed, "xmlns"), child);
+            attribute({}, name, 0, n->check.whole, n->hash, child);
+        } else if (name.view() == "$") {
+            attribute("xmlns", noName, 0, true, fnv(kFnvSeed, "xmlns"), child);
         } else {
-            if (!n->check.whole) fail("xmlName", name);
-            charge(name.size());
-            attribute("xmlns:" + name, true, n->hash, child);
+            if (!n->check.whole) fail("xmlName", std::string(name.view()));
+            attribute("xmlns:", name, 0, true, n->hash, child);
         }
     }
 
@@ -962,7 +1320,7 @@ struct XmlWriteRun::Impl {
     }
 
     // `where` is the child's path
-    void elementChild(Frame& f, Item it, std::string_view name) {
+    void elementChild(Frame& f, Item it, const NameText& name) {
         beginContent(f);
         const bool inlineContent = f.inlineContent;
         if (pretty() && !inlineContent) {
@@ -988,7 +1346,7 @@ struct XmlWriteRun::Impl {
         Item child = r.child(f.value, i);
         index(i);
         if (child.kind == Kind::Array) {
-            elementChild(f, child, {});
+            elementChild(f, child, noName);
         } else if (child.kind == Kind::String) {
             beginContent(f);
             scalar(child, false);
@@ -1021,24 +1379,25 @@ struct XmlWriteRun::Impl {
             Item child = r.child(f.value, i);
             index(i);
             if (child.kind == Kind::Array) fail("xmlArray");
-            elementChild(f, child, "item");
+            elementChild(f, child, itemName);
             return;
         }
         Item child = r.child(f.value, f.next);
         const Name* n = takeName(child);
         if (!n) return;
         ++f.next;
-        const std::string& name = n->text;
-        if (!f.wrapper && name.starts_with('@')) return;
-        if (!f.wrapper && name == (badger() ? "$" : "#text")) return;
+        const NameText& name = n->text;
+        const std::string_view text = name.view();
+        if (!f.wrapper && text.starts_with('@')) return;
+        if (!f.wrapper && text == (badger() ? "$" : "#text")) return;
         member(name);
-        if (!n->check.whole) fail("xmlName", name);
+        if (!n->check.whole) fail("xmlName", std::string(text));
         if (child.kind != Kind::Array) {
             elementChild(f, child, name);
         } else {
             f.group = child;
-            f.groupName = name;
-            charge(name.size());
+            f.groupName.assign(name);
+            if (!name.big) charge(name.small.size());
             f.groupNext = 0;
             f.phase = Phase::Repeat;
         }
@@ -1060,6 +1419,11 @@ struct XmlWriteRun::Impl {
     void advance() {
         if (nm.pending()) {
             stepName();
+            return;
+        }
+        if (valueAfterName) {
+            valueAfterName = false;
+            scalar(afterName, true);
             return;
         }
         if (!started) {
@@ -1111,9 +1475,7 @@ struct XmlWriteRun::Impl {
             if (f.openContent) {
                 if (f.blockChild) line(top - 1);
                 buffer += "</";
-                buffer += f.name;
-                charge(f.name.size());
-                buffer += '>';
+                writeName(f.name, 0, ">");
             } else {
                 buffer += "/>";
             }
@@ -1122,9 +1484,9 @@ struct XmlWriteRun::Impl {
         }
     }
 
-    // A step is an item, a tag or a piece of kPiece bytes; work besides it costs a step more per
-    // kWorkPerStep bytes. What a step cost past the steps given is owed, and paid from the next
-    // call's before it works
+    // A step is an item, a tag or a piece of up to kPiece bytes; work besides it, and a piece's
+    // bytes, cost a step more per kWorkPerStep bytes. What a step cost past the steps given is
+    // owed, and paid from the next call's before it works
     bool step(uint64_t steps, ChunkSink& out) {
         if (owed >= steps) {
             owed -= steps;

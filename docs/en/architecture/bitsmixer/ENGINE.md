@@ -1566,18 +1566,31 @@ byte budget, so a four-chunk step's slice stays near 5 ms and a 256 KiB one unde
 
 Work that grows with a name or an element counts against the same budget, so no visit is long:
 
-- **A long name** (over 16 KiB, in JSON text) is read from the source, unescaped, checked against
-  XML's Name and hashed 64 KiB a visit. Its path is spelled out only for a refusal.
-- **Bytes of other work** (a name copied, written or compared, a table filled) cost a visit per
-  8 bytes. A visit that cost more than it was given is owed, and paid from the next.
+- **A long name** (over 16 KiB; a member's name in JSON, JSON5, YAML or TOML, and JsonML's tag) is
+  read from the source 64 KiB a visit, decoded as the reader decodes it, checked against XML's Name
+  and hashed, into one string. JSON's pieces end past a whole escape; the other formats' pieces end
+  between two characters with no escape, quote pair, white space or line break beside them, and
+  each is decoded alone in its style's quotes. YAML's block scalars and TOML's multi-line strings
+  are read whole. The name is then held once: the path (spelled out only for a refusal), the
+  element and the attribute table share it, and the tags write it 4 KiB a visit.
+- **Bytes of other work** (a piece written; a name decoded, copied or compared; a table filled)
+  cost a visit per 8 bytes. A visit that cost more than it was given is owed, and paid from the
+  next.
 - **Duplicate attributes** are compared one by one while an element has up to 32 of at most 64
-  bytes, then found through a table sized for the element's members: no visit grows it all at once.
-- **xml:space** on a parsed element is looked for 256 attributes a visit.
+  bytes, then found through a table sized by the names seen. It doubles when half full, and the
+  names move to the new table eight slots an insert, so no visit rehashes them all. Nothing is
+  reserved for an element's members, which may be mostly children.
+- **xml:space** on a parsed element is looked for 256 attributes a visit. A value of up to 64
+  bytes is read at once, a longer one (white space, references) 4 KiB a visit while it can still
+  be `preserve`.
 
 The slice benchmark on these inputs (an element of a million attributes, 4 MiB element and
 attribute names, forty 512 KiB attribute names, an XML element of 100,000 attributes and one of a
-4 MiB name): the longest slice is under 7 ms in four chunks and under 6 ms in 256 KiB ones.
-Before, it was up to 219 ms. The output is the same byte for byte.
+4 MiB name; 50 MiB element and attribute names, JsonML tag, YAML plain and double-quoted keys and
+a TOML basic key; an element of 33 attributes and 5 million children): the longest slice is under
+8 ms in four chunks and under 6 ms in 256 KiB ones. Before, it was up to 480 ms (the JsonML tag),
+and the element of 5 million children took 297 MiB more memory while it was written instead of
+119 MiB. The output is the same byte for byte.
 `scripts/bitsmixer/xml-format-oracle.py` generates independent ElementTree reference vectors and
 checks the round trips with C14N 2.0. It removes layout indentation only for generated
 element-only content. For parsed documents, both sides of the comparison first lose the
