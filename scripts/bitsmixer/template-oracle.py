@@ -5,8 +5,12 @@ Python's standard library only. Each expected text is made here from the case's 
 rules and values, by this file's reading of the op's rules, the escapes by the library's own:
 
 - JSON: json.dumps(text, ensure_ascii=False) without its quotes;
-- XML: xml.sax.saxutils.escape(text, {'"': "&quot;"}) (&, <, >, "), with a character XML 1.0's
-  Char production doesn't hold refused, as Format XML refuses it;
+- XML text: xml.sax.saxutils.escape(text, {"\r": "&#13;"}) (&, <, >, and CR by its reference);
+- XML attribute: xml.sax.saxutils.escape with ", ', TAB, LF and CR as &quot;, &apos;, &#9;, &#10;
+  and &#13; (a document's older "xml" reads as this one); for both, a character XML 1.0's Char
+  production doesn't hold refused, as Format XML refuses it, and every escaped value is read back
+  by xml.etree.ElementTree, as an element's text and as an attribute in either quote, and must be
+  the value again;
 - URL: urllib.parse.quote(the UTF-8 bytes, safe="-._~"): every byte but RFC 3986's unreserved
   characters (letters, digits and -._~) percent-encoded, upper-case hex;
 - none: the text as it is.
@@ -17,9 +21,13 @@ rule: Base64 (base64.b64encode), Hex (bytes.hex), UTF-8 text (refused when it is
 per value (text when the first 64 KiB are readable UTF-8, else Base64). A slot with no value
 fails naming it, or is written as nothing.
 
-The template's slots are read here too, by the rules written out in record/text_slots.h:
-`${name}` with a name [A-Za-z_][A-Za-z0-9_]*, `$${` a literal `${`, any other `$` itself; an
-unclosed slot or a bad name refused with the character's place (from 1).
+The template's slots are read here too, by the rules written out in record/text_slots.h, in each
+syntax: `${name}` (`$${` a literal `${`), the shell's `$name` and `${name}` (`$$` a literal `$`),
+`{name}` (`{{` and `}}` literals), Mustache's `{{name}}` (spaces inside trimmed; its other tags
+refused) and `%name%` (`%%` a literal `%`), a name [A-Za-z_][A-Za-z0-9_]*; a refusal with the
+character's place (from 1). Where the standard library reads the same syntax, it reads every
+template too and must agree: string.Template for the shell's (its names, and its fill by
+safe_substitute), string.Formatter for the braces' (its fields, and its refusals).
 
 Writes src-shared/ops/text/template/vectors/made.json (the op on its own) and
 src-shared/ops/graphs/template-fill.json (lists per item, failed sources, real sources, Parse
@@ -34,6 +42,8 @@ import re
 import struct
 import sys
 import urllib.parse
+import string
+import xml.etree.ElementTree as ET
 import xml.sax.saxutils
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -65,34 +75,143 @@ class Refused(Exception):
 # ---- the template ---------------------------------------------------------------------------------
 
 
-def parse(text):
+SYNTAXES = ("dollar", "shell", "brace", "mustache", "percent")
+# What opens a slot, what closes it, and what writes the opener as a literal, as the errors say
+MARKS = {"dollar": ("${", "}", "$${"), "shell": ("$", "}", "$$"), "brace": ("{", "}", "{{"),
+         "mustache": ("{{", "}}", ""), "percent": ("%", "%", "%%")}
+NAME_START = re.compile(r"[A-Za-z_]")
+NAME_CHARS = re.compile(r"[A-Za-z0-9_]*")
+
+
+def slot_word(name, syntax):
+    if syntax == "shell":
+        return "${" + name + "}"
+    return MARKS[syntax][0] + name + MARKS[syntax][1]
+
+
+def unclosed(syntax, i):
+    o, c, e = MARKS[syntax]
+    if not e:
+        return Refused("slotUnclosedTag", position=i + 1, close=c)
+    return Refused("slotUnclosed", position=i + 1, open=o, close=c, escape=e)
+
+
+def parse(text, syntax="dollar"):
     """The template's pieces (a str, or a slot's index) and its names in first-appearance order"""
     pieces, names, lit, i = [], [], [], 0
+
+    def slot(name):
+        if lit:
+            pieces.append("".join(lit))
+            lit.clear()
+        if name not in names:
+            names.append(name)
+        pieces.append(names.index(name))
+
+    def closed(start, frm, close, trim=False):
+        end = text.find(close, frm)
+        if end < 0:
+            raise unclosed(syntax, start)
+        name = text[frm:end]
+        if trim:
+            name = name.strip(" \t")
+        if not NAME.match(name):
+            raise Refused("slotName", position=start + 1)
+        slot(name)
+        return end + len(close)
+
     while i < len(text):
-        if text.startswith("$${", i):
-            lit.append("${")
-            i += 3
-            continue
-        if text.startswith("${", i):
-            close = text.find("}", i + 2)
-            if close < 0:
-                raise Refused("slotUnclosed", position=i + 1)
-            name = text[i + 2:close]
-            if not NAME.match(name):
-                raise Refused("slotName", position=i + 1)
-            if lit:
-                pieces.append("".join(lit))
-                lit = []
-            if name not in names:
-                names.append(name)
-            pieces.append(names.index(name))
-            i = close + 1
-            continue
-        lit.append(text[i])
-        i += 1
+        c = text[i]
+        if syntax == "dollar":
+            if text.startswith("$${", i):
+                lit.append("${")
+                i += 3
+            elif text.startswith("${", i):
+                i = closed(i, i + 2, "}")
+            else:
+                lit.append(c)
+                i += 1
+        elif syntax == "shell":
+            if text.startswith("$$", i):
+                lit.append("$")
+                i += 2
+            elif text.startswith("${", i):
+                i = closed(i, i + 2, "}")
+            elif c == "$" and i + 1 < len(text) and NAME_START.match(text[i + 1]):
+                end = NAME_CHARS.match(text, i + 1).end()
+                slot(text[i + 1:end])
+                i = end
+            else:
+                lit.append(c)
+                i += 1
+        elif syntax == "brace":
+            if text.startswith("{{", i):
+                lit.append("{")
+                i += 2
+            elif text.startswith("}}", i):
+                lit.append("}")
+                i += 2
+            elif c == "}":
+                raise Refused("slotStray", position=i + 1, char="}", escape="}}")
+            elif c == "{":
+                i = closed(i, i + 1, "}")
+            else:
+                lit.append(c)
+                i += 1
+        elif syntax == "mustache":
+            if text.startswith("{{{", i):
+                raise Refused("slotTag", position=i + 1)
+            if text.startswith("{{", i):
+                if text[i + 2:].lstrip(" \t")[:1] in tuple("#^/>!=&"):
+                    raise Refused("slotTag", position=i + 1)
+                i = closed(i, i + 2, "}}", trim=True)
+            else:
+                lit.append(c)
+                i += 1
+        else:
+            if text.startswith("%%", i):
+                lit.append("%")
+                i += 2
+            elif c == "%":
+                i = closed(i, i + 1, "%")
+            else:
+                lit.append(c)
+                i += 1
     if lit:
         pieces.append("".join(lit))
     return pieces, names
+
+
+def library_agrees(text, syntax):
+    """Where the standard library reads the syntax, its reading of the template must be this
+    file's: the same names, the same refusals"""
+    try:
+        _, names = parse(text, syntax)
+        refused = None
+    except Refused as e:
+        names, refused = None, e
+    if syntax == "shell":
+        t = string.Template(text)
+        if refused is None:
+            assert t.get_identifiers() == names, (text, t.get_identifiers(), names)
+        elif refused.name in ("slotUnclosed", "slotName"):
+            # The library leaves a bad `${…}` for its own error: never a placeholder of ours
+            assert not t.is_valid(), text
+    elif syntax == "brace":
+        try:
+            fields = [(f, spec, conv) for _, f, spec, conv in string.Formatter().parse(text)
+                      if f is not None]
+        except ValueError:
+            fields = None
+        if refused is None:
+            assert fields is not None and not any(spec or conv for _, spec, conv in fields), text
+            assert list(dict.fromkeys(f for f, _, _ in fields)) == names, (text, fields, names)
+        elif refused.name in ("slotStray", "slotUnclosed"):
+            assert fields is None, text
+        else:
+            # A field the library takes that isn't a plain name: `{}`, `{0}`, `{a.b}`, `{a:x}`
+            assert fields is None or any(not NAME.match(f) or spec or conv
+                                         for f, spec, conv in fields), (text, fields)
 
 
 # ---- a value as text, escaped ---------------------------------------------------------------------
@@ -159,6 +278,22 @@ def xml_char(c):
             or 0x10000 <= cp <= 0x10FFFF)
 
 
+XML_TEXT = {"\r": "&#13;"}
+XML_ATTRIBUTE = {'"': "&quot;", "'": "&apos;", "\t": "&#9;", "\n": "&#10;", "\r": "&#13;"}
+
+
+def read_back(text, escaped_text, attribute):
+    """An escaped value read by ElementTree must be the value again: as text, or as an attribute
+    in double and in single quotes"""
+    if attribute:
+        for q in "\"'":
+            got = ET.fromstring("<a v=" + q + escaped_text + q + "/>").get("v")
+            assert got == text, (text, escaped_text, got)
+    else:
+        got = ET.fromstring("<a>" + escaped_text + "</a>").text or ""
+        assert got == text, (text, escaped_text, got)
+
+
 def escaped(raw, rules, slot):
     how = rules.get("escape", "none")
     if how == "none":
@@ -168,26 +303,30 @@ def escaped(raw, rules, slot):
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
-        raise Refused("slotNotUtf8", slot=slot, escape=how.upper())
+        raise Refused("slotNotUtf8", slot=slot, escape="JSON" if how == "json" else how.upper()[:3])
     if how == "json":
         return json.dumps(text, ensure_ascii=False)[1:-1].encode("utf-8")
     for c in text:
         if not xml_char(c):
             raise Refused("slotXmlChar", slot=slot, char="U+%04X" % ord(c))
-    return xml.sax.saxutils.escape(text, {'"': "&quot;"}).encode("utf-8")
+    attribute = how in ("xmlAttribute", "xml")
+    out = xml.sax.saxutils.escape(text, XML_ATTRIBUTE if attribute else XML_TEXT)
+    read_back(text, out, attribute)
+    return out.encode("utf-8")
 
 
-def fill(template, rules, values):
+def fill(template, rules, values, syntax="dollar"):
     """The expected output's bytes. `rules` by name; `values` by name: ("text", str|bytes),
     ("number", int|float), ("bool", bool), ("bytes", bytes); a name left out has no value"""
     if len(template.encode("utf-8")) > 1 << 20:
         raise Refused("templateSize", limit=str(1 << 20))
-    pieces, names = parse(template)
+    library_agrees(template, syntax)
+    pieces, names = parse(template, syntax)
     if len(names) > 256:
         raise Refused("templateSlotsMax", limit="256")
     for name in names:
         if name not in values and rules.get(name, {}).get("missing", "fail") == "fail":
-            raise Refused("slotMissing", slot="${" + name + "}")
+            raise Refused("slotMissing", slot=slot_word(name, syntax))
     out = []
     for p in pieces:
         if isinstance(p, str):
@@ -196,17 +335,24 @@ def fill(template, rules, values):
         name = names[p]
         if name not in values:
             continue
-        slot = "${" + name + "}"
+        slot = slot_word(name, syntax)
         r = rules.get(name, {})
         out.append(escaped(as_text(values[name], r, slot), r, slot))
-    return b"".join(out)
+    result = b"".join(out)
+    # The shell's syntax is string.Template's: its fill of the same texts must be this one
+    if syntax == "shell" and all(values[n][0] == "text" and isinstance(values[n][1], str)
+                                 and "escape" not in rules.get(n, {}) for n in names if n in values):
+        lib = string.Template(template).safe_substitute(
+            {n: values[n][1] if n in values else "" for n in names})
+        assert lib.encode("utf-8") == result, (template, lib, result)
+    return result
 
 
-def slots_param(template, rules):
+def slots_param(template, rules, syntax="dollar"):
     """The slots' rules as the page writes them: the template's slots in order, each rule at its
     default left out, canonical JSON"""
     try:
-        _, names = parse(template)
+        _, names = parse(template, syntax)
     except Refused:
         names = []
     return json.dumps([{"name": n, **rules.get(n, {})} for n in names], ensure_ascii=False,
@@ -235,7 +381,7 @@ def cases():
         ("names with digits and underscores", "${_}${a1}${A_9z}", {},
          {"_": t("u"), "a1": t("d"), "A_9z": t("m")}),
         ("the template's own characters are never escaped", '{"q": "${v}" & <x> ${w}}',
-         {"v": {"escape": "json"}, "w": {"escape": "xml"}}, {"v": t('a"b'), "w": t("<&>")}),
+         {"v": {"escape": "json"}, "w": {"escape": "xmlText"}}, {"v": t('a"b'), "w": t("<&>")}),
         # JSON
         ("JSON: every control character, quote, backslash, slash, DEL", "${v}",
          {"v": {"escape": "json"}}, {"v": t(CONTROLS + '"\\/\x7f')}),
@@ -256,18 +402,30 @@ def cases():
         ("JSON: past U+10FFFF is refused", "${v}", {"v": {"escape": "json"}},
          {"v": t(b"\xf4\x90\x80\x80")}),
         # XML
-        ("XML: the five: & < > \" escaped, ' as it is", '<a t="${v}">${v}</a>',
-         {"v": {"escape": "xml"}}, {"v": t("Tom & Jerry <\"quoted\"> it's")}),
-        ("XML: tab, line feed and carriage return kept", "${v}", {"v": {"escape": "xml"}},
-         {"v": t("a\tb\nc\rd")}),
-        ("XML: Unicode as it is, U+0085 and U+FFFD too", "${v}", {"v": {"escape": "xml"}},
-         {"v": t("é € 😀 \u0085 � \U0010ffff")}),
-        ("XML: U+0001 can't be in XML", "${v}", {"v": {"escape": "xml"}}, {"v": t("a\x01b")}),
-        ("XML: NUL can't be in XML", "${v}", {"v": {"escape": "xml"}}, {"v": t("\x00")}),
-        ("XML: U+FFFE can't be in XML", "${v}", {"v": {"escape": "xml"}}, {"v": t("a￾")}),
-        ("XML: U+FFFF can't be in XML", "${v}", {"v": {"escape": "xml"}}, {"v": t("￿")}),
-        ("XML: a text that isn't UTF-8 is refused", "${v}", {"v": {"escape": "xml"}},
+        ("XML text: & < > escaped, quotes as they are", "<a>${v}</a>",
+         {"v": {"escape": "xmlText"}}, {"v": t("Tom & Jerry <\"quoted\"> O'Neil")}),
+        ("XML attribute: & < > \" ' escaped, for either quote", "<a t=\"${v}\" u='${v}'/>",
+         {"v": {"escape": "xmlAttribute"}}, {"v": t("Tom & Jerry <\"quoted\"> O'Neil")}),
+        ("XML text: tab and line feed kept, CR by its reference", "${v}",
+         {"v": {"escape": "xmlText"}}, {"v": t("a\tb\nc\rd\r\ne")}),
+        ("XML attribute: tab, line feed and CR by their references", "${v}",
+         {"v": {"escape": "xmlAttribute"}}, {"v": t("a\tb\nc\rd\r\ne")}),
+        ("XML: a document's older xml reads as XML attribute", "<a t='${v}'>${v}</a>",
+         {"v": {"escape": "xml"}}, {"v": t("O'Neil\t\"x\" & <y>\n")}),
+        ("XML text: Unicode as it is, U+0085 and U+FFFD too", "${v}", {"v": {"escape": "xmlText"}},
+         {"v": t("é € 😀 \u0085 \ufffd \U0010ffff")}),
+        ("XML attribute: Unicode as it is", "${v}", {"v": {"escape": "xmlAttribute"}},
+         {"v": t("é € 😀 \u0085 \ufffd \U0010ffff")}),
+        ("XML text: U+0001 can't be in XML", "${v}", {"v": {"escape": "xmlText"}}, {"v": t("a\x01b")}),
+        ("XML attribute: NUL can't be in XML", "${v}", {"v": {"escape": "xmlAttribute"}},
+         {"v": t("\x00")}),
+        ("XML text: U+FFFE can't be in XML", "${v}", {"v": {"escape": "xmlText"}}, {"v": t("a\ufffe")}),
+        ("XML attribute: U+FFFF can't be in XML", "${v}", {"v": {"escape": "xmlAttribute"}},
+         {"v": t("\uffff")}),
+        ("XML text: a text that isn't UTF-8 is refused", "${v}", {"v": {"escape": "xmlText"}},
          {"v": t(b"\x80")}),
+        ("XML attribute: a text that isn't UTF-8 is refused", "${v}", {"v": {"escape": "xmlAttribute"}},
+         {"v": t(b"\xc3")}),
         # URL
         ("URL: RFC 3986's reserved characters and others percent-encoded", "${v}",
          {"v": {"escape": "url"}}, {"v": t(URL_RESERVED)}),
@@ -338,8 +496,76 @@ def cases():
         ("256 slots", "".join("${s%d}" % k for k in range(256)), {},
          {"s%d" % k: t(chr(65 + k % 26)) for k in range(256)}),
         ("257 slots are refused", "".join("${s%d}" % k for k in range(257)), {}, {}),
+        ("names at the text's ends", "${a}middle${b}", {}, {"a": t("<"), "b": t(">")}),
     ]
+    c = [(*x, "dollar") for x in c]
+    c += [(*x[:4], x[4]) for x in syntax_cases()]
     return c
+
+
+def syntax_cases():
+    """(name, template, rules, values, syntax): the other syntaxes' slots, literals and refusals"""
+    t = lambda v: ("text", v)  # noqa: E731
+    return [
+        # the shell's
+        ("shell: $name and ${name}", "$greet, ${who}!", {}, {"greet": t("Hello"), "who": t("world")},
+         "shell"),
+        ("shell: $name ends at the first other character", "$a.$b-$c_d1x $e", {},
+         {"a": t("1"), "b": t("2"), "c_d1x": t("3"), "e": t("4")}, "shell"),
+        ("shell: $$ is a literal $", "$$a costs $$5 and $$${a}", {}, {"a": t("x")}, "shell"),
+        ("shell: a $ before no name is itself", "$5 $ $- ${a}$", {}, {"a": t("x")}, "shell"),
+        ("shell: names at the text's ends", "$a middle ${b}", {}, {"a": t("<"), "b": t(">")}, "shell"),
+        ("shell: a missing value names the slot", "$x", {}, {}, "shell"),
+        ("shell: an unclosed ${", "x ${a", {}, {}, "shell"),
+        ("shell: ${} needs a name", "${}", {}, {}, "shell"),
+        ("shell: a name with a digit first", "${1a}", {}, {}, "shell"),
+        # braces
+        ("braces: {name}", "{a} and {b}", {}, {"a": t("x"), "b": t("y")}, "brace"),
+        ("braces: {{ and }} are literals (a JSON template)", '{{"k": "{v}", "n": {n}}}',
+         {"v": {"escape": "json"}}, {"v": t('say "hi"'), "n": ("number", 7)}, "brace"),
+        ("braces: {{{name}}} is a literal brace around a slot", "{{{a}}}", {}, {"a": t("x")}, "brace"),
+        ("braces: names at the text's ends", "{a}{b}", {}, {"a": t("<"), "b": t(">")}, "brace"),
+        ("braces: a missing value names the slot", "{x}", {}, {}, "brace"),
+        ("braces: an unclosed {", "abc {a", {}, {}, "brace"),
+        ("braces: a } that closes no slot", "a}b", {}, {}, "brace"),
+        ("braces: {} needs a name", "x{}", {}, {}, "brace"),
+        ("braces: {0} isn't a name", "{0}", {}, {}, "brace"),
+        ("braces: {a.b} isn't a name", "{a.b}", {}, {}, "brace"),
+        ("braces: a format spec isn't supported", "{a:>8}", {}, {}, "brace"),
+        ("braces: a conversion isn't supported", "{a!r}", {}, {}, "brace"),
+        ("braces: spaces aren't trimmed", "{ a }", {}, {}, "brace"),
+        # Mustache
+        ("mustache: {{name}} and {{ name }}", "Hi {{ name }}, {{name}}!", {}, {"name": t("Ann")},
+         "mustache"),
+        ("mustache: single braces and a lone }} are text", "{a} }} { {{b}}", {}, {"b": t("x")},
+         "mustache"),
+        ("mustache: names at the text's ends, tabs trimmed", "{{a}}{{\tb\t}}", {},
+         {"a": t("<"), "b": t(">")}, "mustache"),
+        ("mustache: a missing value names the slot", "{{x}}", {}, {}, "mustache"),
+        ("mustache: a section isn't supported", "{{#items}}x{{/items}}", {}, {}, "mustache"),
+        ("mustache: an inverted section isn't supported", "{{^a}}", {}, {}, "mustache"),
+        ("mustache: a closing tag isn't supported", "a {{/a}}", {}, {}, "mustache"),
+        ("mustache: a partial isn't supported", "{{> part}}", {}, {}, "mustache"),
+        ("mustache: a comment isn't supported", "{{! note }}", {}, {}, "mustache"),
+        ("mustache: a delimiter change isn't supported", "{{=<% %>=}}", {}, {}, "mustache"),
+        ("mustache: & isn't supported", "{{&a}}", {}, {}, "mustache"),
+        ("mustache: triple braces aren't supported", "{{{a}}}", {}, {}, "mustache"),
+        ("mustache: a tag's mark after spaces", "{{ # a}}", {}, {}, "mustache"),
+        ("mustache: an unclosed slot after é€😀", "é€😀 {{name", {}, {}, "mustache"),
+        ("mustache: an unclosed slot closed by one brace", "{{a}", {}, {}, "mustache"),
+        ("mustache: {{}} needs a name", "{{}}", {}, {}, "mustache"),
+        ("mustache: {{ }} needs a name", "{{ }}", {}, {}, "mustache"),
+        ("mustache: a dotted name isn't one", "{{a.b}}", {}, {}, "mustache"),
+        # percent signs
+        ("percent: %name%", "%USER% at %HOST%", {}, {"USER": t("ann"), "HOST": t("box")}, "percent"),
+        ("percent: %% is a literal %", "100%% of %a%", {}, {"a": t("x")}, "percent"),
+        ("percent: names at the text's ends", "%a%%b%", {}, {"a": t("<"), "b": t(">")}, "percent"),
+        ("percent: a missing value names the slot", "%x%", {}, {}, "percent"),
+        ("percent: a lone % is refused", "50% off", {}, {}, "percent"),
+        ("percent: %%% is a literal % and an unclosed slot", "%%%", {}, {}, "percent"),
+        ("percent: a name with a space", "a %b c% d", {}, {}, "percent"),
+        ("percent: a name with a digit first", "%1%", {}, {}, "percent"),
+    ]
 
 
 def rule_cases():
@@ -379,13 +605,16 @@ def out_value(b):
 
 def vectors():
     out = []
-    for name, template, rules, values in cases():
+    for name, template, rules, values, syntax in cases():
         try:
-            _, names = parse(template)
+            _, names = parse(template, syntax)
         except Refused:
             names = []
-        case = {"name": name, "params": {"template": template, "slots": slots_param(template, rules)},
-                "in": {}, "types": {}}
+        params = {"template": template}
+        if syntax != "dollar":
+            params["syntax"] = syntax
+        params["slots"] = slots_param(template, rules, syntax)
+        case = {"name": name, "params": params, "in": {}, "types": {}}
         for k, n in enumerate(names[:256]):
             if n in values:
                 v, ty = slot_input(values[n])
@@ -394,7 +623,7 @@ def vectors():
         if not case["types"]:
             del case["types"]
         try:
-            case["out"] = {"out": out_value(fill(template, rules, values))}
+            case["out"] = {"out": out_value(fill(template, rules, values, syntax))}
         except Refused as e:
             case["error"] = {"key": OP + ".errors." + e.name, "values": e.values}
         out.append(case)
@@ -402,8 +631,10 @@ def vectors():
         out.append({"name": name, "params": {"template": template, "slots": slots}, "in": {},
                     "error": OP + ".errors.templateSlots"})
     return {"source": "made by scripts/bitsmixer/template-oracle.py: each text from the case's "
-                      "template, rules and values by the oracle's own reading, the escapes by "
-                      "Python's json.dumps, xml.sax.saxutils.escape and urllib.parse.quote",
+                      "template, rules and values by the oracle's own reading (string.Template and "
+                      "string.Formatter agreeing where they read the syntax), the escapes by "
+                      "Python's json.dumps, xml.sax.saxutils.escape (read back by "
+                      "xml.etree.ElementTree) and urllib.parse.quote",
             "made": True, "cases": out}
 
 
@@ -427,8 +658,11 @@ class Graph:
     def wire(self, a, b):
         self.wires.append({"from": a, "to": b})
 
-    def template(self, nid, template, rules):
-        self.op(nid, OP, {"template": template, "slots": slots_param(template, rules)})
+    def template(self, nid, template, rules, syntax="dollar"):
+        params = {"template": template, "slots": slots_param(template, rules, syntax)}
+        if syntax != "dollar":
+            params["syntax"] = syntax
+        self.op(nid, OP, params)
 
     def value_step(self, name, node, b, port=None):
         request = {"node": node, **({"port": port} if port else {})}
@@ -462,12 +696,12 @@ def graph():
 
     # A list of texts: the op per item, a list of texts out
     t = node()
-    g.template(t, "<li>${item}</li>", {"item": {"escape": "xml"}})
+    g.template(t, "<li>${item}</li>", {"item": {"escape": "xmlText"}})
     items = ["one", "a & b", "<three>"]
     g.input(t + "l", {"list": {"type": "text", "items": [{"text": v} for v in items]}})
     g.wire(t + "l.out", t + ".slot1")
     g.list_step("a list of texts: one text per item", t,
-                [fill("<li>${item}</li>", {"item": {"escape": "xml"}}, {"item": ("text", v)}) for v in items])
+                [fill("<li>${item}</li>", {"item": {"escape": "xmlText"}}, {"item": ("text", v)}) for v in items])
 
     # Two lists pair by position; a single value applies to every item
     t = node()
@@ -547,6 +781,23 @@ def graph():
     filled = fill(tpl, rules, {"name": ("text", name), "id": ("number", 42)})
     g.value_step("JSON built by a template, read by Parse JSON", t, filled)
     g.value_step("Parse JSON reads the template's JSON back", t + "f",
+                 json.dumps(json.loads(filled), ensure_ascii=False, separators=(",", ":")).encode())
+
+    # Python's braces: JSON written with {{ and }}, read back by Parse JSON
+    t = node()
+    tpl = '{{"user": "{name}", "tags": [{tag}]}}'
+    rules = {"name": {"escape": "json"}}
+    g.template(t, tpl, rules, "brace")
+    g.input(t + "n", text_input('O"Neil'))
+    g.input(t + "g", text_input('"a", "b"'))
+    g.wire(t + "n.out", t + ".slot1")
+    g.wire(t + "g.out", t + ".slot2")
+    g.op(t + "p", "parse.json.parse")
+    g.op(t + "f", "format.json.format", {"style": "minified"})
+    g.wire(t + ".out", t + "p.in")
+    g.wire(t + "p.out", t + "f.in")
+    filled = fill(tpl, rules, {"name": ("text", 'O"Neil'), "tag": ("text", '"a", "b"')}, "brace")
+    g.value_step("JSON from a braces template, read by Parse JSON", t + "f",
                  json.dumps(json.loads(filled), ensure_ascii=False, separators=(",", ":")).encode())
 
     # A number from an op (Length), a bool from an op (Is empty is not here: Equal)

@@ -1,8 +1,10 @@
-// Template (ENGINE.md, "Template"): a text's `${name}` slots filled with the values wired into
-// them, one input per distinct name in the order of first appearance. The slots are read by the
-// engine's one parser of text with slots (record/text_slots.h), the Tree node's too.
+// Template (ENGINE.md, "Template"): a text's slots filled with the values wired into them, one
+// input per distinct name in the order of first appearance. The slots are read by the engine's one
+// parser of text with slots (record/text_slots.h), the Tree node's too, in the syntax the node
+// chooses (`${name}` by default, or `$name`, `{name}`, `{{name}}`, `%name%`).
 //
-// - The parameters: the template, and each slot's rules in the template's order as canonical JSON
+// - The parameters: the template, its syntax, and each slot's rules in the template's order as
+//   canonical JSON
 //   (`[{"name":"id","escape":"json"}, ...]`, a rule at its default left out), so the cache key is
 //   the template and the rules and nothing else. A rules list that doesn't name the template's
 //   slots in their order is refused: the page writes both from one edit.
@@ -11,9 +13,11 @@
 //   bytes by the slot's bytes rule (Base64, Hex, UTF-8 text, or detected per value: text when the
 //   first 64 KiB are readable UTF-8, else Base64). Then the slot's escaping applies to that text
 //   alone, never to the template's own: JSON (for inside a string, without the quotes: Format
-//   JSON's escapes), XML (`&`, `<`, `>`, `"`, for text and double-quoted attributes; a character
-//   XML 1.0 can't hold is refused, as Format XML refuses it), URL (every byte but RFC 3986's
-//   unreserved characters percent-encoded, upper-case hex), or none.
+//   JSON's escapes), XML text (`&`, `<`, `>`, and CR as `&#13;` so a reader keeps it), XML
+//   attribute (those, `"` and `'`, and TAB, LF and CR as character references, so a reader keeps
+//   them in a value of either quote; the rule a document's older `xml` reads as), URL (every byte
+//   but RFC 3986's unreserved characters percent-encoded, upper-case hex), or none. A character
+//   XML 1.0 can't hold is refused by both XML rules, as Format XML refuses it.
 // - A slot whose input gives no value fails the run naming it, or is written as nothing.
 // - A list arrives one item at a time: the slots take single values, so the evaluator runs the op
 //   per item (the lifting rule) and the output is a list of texts.
@@ -48,7 +52,7 @@ constexpr size_t kPiece = 64 * 1024;
 // What a piece costs at least, against a step's budget
 constexpr uint64_t kPieceCost = 64;
 
-enum class Escape : uint8_t { None, Json, Xml, Url };
+enum class Escape : uint8_t { None, Json, XmlText, XmlAttribute, Url };
 enum class Missing : uint8_t { Fail, Empty };
 
 struct Rules {
@@ -61,7 +65,8 @@ const char* escapeWord(Escape e) {
     switch (e) {
     case Escape::Json:
         return "JSON";
-    case Escape::Xml:
+    case Escape::XmlText:
+    case Escape::XmlAttribute:
         return "XML";
     case Escape::Url:
         return "URL";
@@ -70,9 +75,8 @@ const char* escapeWord(Escape e) {
     }
 }
 
-// A slot's name as its errors write it: `${name}`
-std::string slotWord(const std::string& name) {
-    return "${" + name + "}";
+bool isXml(Escape e) {
+    return e == Escape::XmlText || e == Escape::XmlAttribute;
 }
 
 // A byte offset in the template as a character's place, from 1, as the page counts characters
@@ -89,7 +93,8 @@ std::string characterAt(const std::string& text, size_t offset) {
 }
 
 // The slots' rules, read from their canonical JSON and checked against the template's slots
-std::vector<Rules> readRules(const std::string& text, const std::vector<std::string>& names) {
+std::vector<Rules> readRules(const std::string& text, const std::vector<std::string>& names,
+                             record::SlotSyntax syntax) {
     record::JsonValue v;
     try {
         v = record::parseJsonValue(text, 4);
@@ -107,7 +112,7 @@ std::vector<Rules> readRules(const std::string& text, const std::vector<std::str
         if (!r.isObject()) badRules(where + " isn't an object");
         const record::JsonValue* name = r.find("name");
         if (!name || !name->isString() || name->text != names[k])
-            badRules(where + " isn't for " + slotWord(names[k]));
+            badRules(where + " isn't for " + record::slotWord(names[k], syntax));
         for (const auto& [field, value] : r.members) {
             if (field == "name") continue;
             const std::string& t = value.text;
@@ -117,8 +122,11 @@ std::vector<Rules> readRules(const std::string& text, const std::vector<std::str
                     out[k].escape = Escape::None;
                 else if (t == "json")
                     out[k].escape = Escape::Json;
-                else if (t == "xml")
-                    out[k].escape = Escape::Xml;
+                else if (t == "xmlText")
+                    out[k].escape = Escape::XmlText;
+                // The one XML rule there was: the attribute's escapes are a superset of it
+                else if (t == "xmlAttribute" || t == "xml")
+                    out[k].escape = Escape::XmlAttribute;
                 else if (t == "url")
                     out[k].escape = Escape::Url;
                 else
@@ -195,8 +203,11 @@ Stops makeStops(Escape e, bool validate) {
         case Escape::Json:
             stop = stop || c == '"' || c == '\\' || c < 0x20;
             break;
-        case Escape::Xml:
-            stop = stop || c == '&' || c == '<' || c == '>' || c == '"' || c < 0x20;
+        case Escape::XmlText:
+            stop = stop || c == '&' || c == '<' || c == '>' || c < 0x20;
+            break;
+        case Escape::XmlAttribute:
+            stop = stop || c == '&' || c == '<' || c == '>' || c == '"' || c == '\'' || c < 0x20;
             break;
         case Escape::Url:
             stop = !unreserved(static_cast<uint8_t>(c));
@@ -208,10 +219,11 @@ Stops makeStops(Escape e, bool validate) {
 }
 
 const Stops& stopsFor(Escape e, bool validate) {
-    static const Stops table[4][2] = {
+    static const Stops table[5][2] = {
         {makeStops(Escape::None, false), makeStops(Escape::None, true)},
         {makeStops(Escape::Json, false), makeStops(Escape::Json, true)},
-        {makeStops(Escape::Xml, false), makeStops(Escape::Xml, true)},
+        {makeStops(Escape::XmlText, false), makeStops(Escape::XmlText, true)},
+        {makeStops(Escape::XmlAttribute, false), makeStops(Escape::XmlAttribute, true)},
         {makeStops(Escape::Url, false), makeStops(Escape::Url, true)},
     };
     return table[static_cast<int>(e)][validate ? 1 : 0];
@@ -224,7 +236,7 @@ class ValueWriter {
 public:
     ValueWriter(const std::string& name, const Rules& rules, ValueType type, const Rope& value,
                 tree::BytesRule bytes)
-        : name_(name), escape_(rules.escape), value_(value), bytes_(bytes) {
+        : word_(name), escape_(rules.escape), value_(value), bytes_(bytes) {
         if (type == ValueType::Number) {
             std::vector<uint8_t> b(static_cast<size_t>(value.size()));
             if (!b.empty()) value.read(0, b.size(), b.data());
@@ -247,7 +259,7 @@ public:
         // Text the slot's own reading must find valid: bytes read as UTF-8, and any text JSON or
         // XML has to hold
         const bool asText = type == ValueType::Bytes && bytes_ == tree::BytesRule::Text;
-        validate_ = asText || escape_ == Escape::Json || escape_ == Escape::Xml;
+        validate_ = asText || escape_ == Escape::Json || isXml(escape_);
         utf8Error_ = asText ? &spec::errors::slotBytesNotUtf8 : &spec::errors::slotNotUtf8;
         stops_ = &stopsFor(escape_, validate_);
     }
@@ -326,15 +338,14 @@ private:
     }
 
     [[noreturn]] void notUtf8() const {
-        std::vector<ErrorValue> values{{"slot", slotWord(name_)}};
+        std::vector<ErrorValue> values{{"slot", word_}};
         if (utf8Error_ == &spec::errors::slotNotUtf8)
             values.push_back({"escape", escapeWord(escape_)});
         throw InputError(*utf8Error_, std::move(values));
     }
 
     [[noreturn]] void notXml(uint32_t cp) const {
-        throw InputError(spec::errors::slotXmlChar,
-                         {{"slot", slotWord(name_)}, {"char", codePoint(cp)}});
+        throw InputError(spec::errors::slotXmlChar, {{"slot", word_}, {"char", codePoint(cp)}});
     }
 
     static void percent(uint8_t c, std::string& dst) {
@@ -345,7 +356,7 @@ private:
 
     // One whole character, its bytes `p[0..n)`, checked and escaped
     void character(const uint8_t* p, size_t n, uint32_t cp, std::string& dst) const {
-        if (escape_ == Escape::Xml && !xmlChar(cp)) notXml(cp);
+        if (isXml(escape_) && !xmlChar(cp)) notXml(cp);
         if (escape_ == Escape::Url) {
             for (size_t i = 0; i < n; ++i) percent(p[i], dst);
             return;
@@ -389,7 +400,8 @@ private:
                 return;
             }
             }
-        case Escape::Xml:
+        case Escape::XmlText:
+        case Escape::XmlAttribute:
             switch (c) {
             case '&':
                 dst.append("&amp;", 5);
@@ -400,14 +412,35 @@ private:
             case '>':
                 dst.append("&gt;", 4);
                 return;
-            case '"':
-                dst.append("&quot;", 6);
+            // A CR a reader would fold into the line's end, kept by its reference
+            case '\r':
+                dst.append("&#13;", 5);
                 return;
             default:
-                if (!xmlChar(c)) notXml(c);
-                dst += static_cast<char>(c);
-                return;
+                break;
             }
+            if (escape_ == Escape::XmlAttribute) {
+                // A reader turns a TAB or LF in an attribute into a space: kept by its reference
+                switch (c) {
+                case '"':
+                    dst.append("&quot;", 6);
+                    return;
+                case '\'':
+                    dst.append("&apos;", 6);
+                    return;
+                case '\t':
+                    dst.append("&#9;", 4);
+                    return;
+                case '\n':
+                    dst.append("&#10;", 5);
+                    return;
+                default:
+                    break;
+                }
+            }
+            if (!xmlChar(c)) notXml(c);
+            dst += static_cast<char>(c);
+            return;
         case Escape::Url:
             percent(c, dst);
             return;
@@ -504,7 +537,7 @@ private:
         return true;
     }
 
-    std::string name_;
+    std::string word_; // the slot as its errors write it
     Escape escape_;
     Rope value_;
     tree::BytesRule bytes_;
@@ -579,8 +612,8 @@ private:
             return s.text.size();
         }
         if (!writer_)
-            writer_ =
-                std::make_unique<ValueWriter>(slots_.names[k], rules_[k], s.type, s.value, s.bytes);
+            writer_ = std::make_unique<ValueWriter>(record::slotWord(slots_.names[k], syntax_),
+                                                    rules_[k], s.type, s.value, s.bytes);
         if (writer_->small()) {
             writer_->step(s.text, SIZE_MAX, work);
             s.made = true;
@@ -606,17 +639,16 @@ private:
         auto p = spec::readParams(ctx.params);
         if (p.template_.size() > kMaxTemplateBytes)
             throw LimitError(spec::errors::templateSize, {{"limit", byteCount(kMaxTemplateBytes)}});
+        syntax_ = syntaxOf(p.syntax);
         try {
-            slots_ = record::parseTextSlots(p.template_);
+            slots_ = record::parseTextSlots(p.template_, syntax_);
         } catch (const record::SlotError& e) {
-            const auto& id =
-                e.name == "slotUnclosed" ? spec::errors::slotUnclosed : spec::errors::slotName;
-            throw InputError(id, {{"position", characterAt(p.template_, e.offset)}});
+            refuse(e, characterAt(p.template_, e.offset));
         }
         if (slots_.names.size() > kMaxSlots)
             throw LimitError(spec::errors::templateSlotsMax,
                              {{"limit", std::to_string(kMaxSlots)}});
-        rules_ = readRules(p.slots, slots_.names);
+        rules_ = readRules(p.slots, slots_.names, syntax_);
         values_.resize(slots_.names.size());
         for (size_t k = 0; k < slots_.names.size(); ++k) {
             Slot& s = values_[k];
@@ -625,7 +657,7 @@ private:
             if (!s.present) {
                 if (rules_[k].missing == Missing::Fail)
                     throw InputError(spec::errors::slotMissing,
-                                     {{"slot", slotWord(slots_.names[k])}});
+                                     {{"slot", record::slotWord(slots_.names[k], syntax_)}});
                 continue;
             }
             s.type = ctx.inputType(spec::inputs::slot1 + k);
@@ -636,6 +668,39 @@ private:
         }
     }
 
+    static record::SlotSyntax syntaxOf(spec::Syntax s) {
+        switch (s) {
+        case spec::Syntax::shell:
+            return record::SlotSyntax::Shell;
+        case spec::Syntax::brace:
+            return record::SlotSyntax::Brace;
+        case spec::Syntax::mustache:
+            return record::SlotSyntax::Mustache;
+        case spec::Syntax::percent:
+            return record::SlotSyntax::Percent;
+        default:
+            return record::SlotSyntax::Dollar;
+        }
+    }
+
+    // A template the syntax refuses, in words naming the syntax's own marks
+    [[noreturn]] void refuse(const record::SlotError& e, const std::string& position) const {
+        using namespace spec::errors;
+        const record::SlotMarks m = record::slotMarks(syntax_);
+        if (e.name == "slotUnclosed" && m.escape.empty())
+            throw InputError(slotUnclosedTag,
+                             {{"position", position}, {"close", std::string(m.close)}});
+        if (e.name == "slotUnclosed")
+            throw InputError(slotUnclosed, {{"position", position},
+                                            {"open", std::string(m.open)},
+                                            {"close", std::string(m.close)},
+                                            {"escape", std::string(m.escape)}});
+        if (e.name == "slotStray")
+            throw InputError(slotStray, {{"position", position}, {"char", "}"}, {"escape", "}}"}});
+        if (e.name == "slotTag") throw InputError(slotTag, {{"position", position}});
+        throw InputError(slotName, {{"position", position}});
+    }
+
     void next() {
         ++piece_;
         at_ = 0;
@@ -643,6 +708,7 @@ private:
     }
 
     bool started_ = false;
+    record::SlotSyntax syntax_ = record::SlotSyntax::Dollar;
     record::TextSlots slots_;
     std::vector<Rules> rules_;
     std::vector<Slot> values_;

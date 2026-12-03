@@ -227,6 +227,7 @@ export function CardFields({
             onDraft={onHeld?.('name')}
             disabled={readOnly}
             lines={false}
+            max={64}
             check={v =>
               !v.trim()
                 ? t('tools.bitsmixer.properties.nameNeeded')

@@ -1,7 +1,7 @@
 /**
  * The chain's properties and a press outside: only a text typed here and left wrong holds them
  * open; a stored value that fails its check shows its problem and never holds them; a close asked
- * several ways closes once.
+ * several ways closes once. The name counts its characters against its cap.
  */
 import '@i18n';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
@@ -100,6 +100,22 @@ describe('the chain’s properties and a press outside', () => {
     await frame();
     await frame();
     expect(onClose).toHaveBeenCalledTimes(1);
+    view.unmount();
+    anchor.remove();
+  });
+
+  it('counts the name against its cap; the other one-line fields have no count', async () => {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    const view = render(<ChainProperties anchorEl={anchor} onClose={() => undefined} />);
+    await frame();
+    const count = (prop: string) =>
+      view.baseElement.querySelector(`[data-bm-prop="${prop}"] [data-bm-text-length]`)
+        ?.textContent ?? null;
+    expect(count('name')).toBe('4 / 64');
+    expect(count('description')).toBeNull();
+    expect(count('keywords')).toBeNull();
+    // A field of several lines counts its characters, with no cap
+    expect(count('detail')).toBe('0 ch');
     view.unmount();
     anchor.remove();
   });

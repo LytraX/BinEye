@@ -1,55 +1,109 @@
 /**
- * The Template node's own rows (projection/template.ts): its template's text, refused as it's typed
- * with the op's words, and one row per slot, its port at the left edge, its rules as quiet chips
- * (escaping, bytes when bytes come in, what a missing value does). The rest of the node is an op
- * node's.
+ * The Template node's slot rows (projection/template.ts): one row per slot, its port at the left
+ * edge, its name a chip whose menu renames it (every occurrence in the template, its wire kept),
+ * its rules as quiet chips (escaping, bytes when bytes come in, what a missing value does). The
+ * template itself is the node's editor (template-editor.tsx).
  */
-import React, { useCallback, type ReactNode } from 'react';
+import React, { useRef, type ReactNode } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { HoverHint } from '@ui/controls/hint-tooltip';
-import { TextField, type TextFieldProps } from '@ui/controls/text-field/text-field';
-import { opText } from '@/bitsmixer/engine/ops';
-import { historyTyping } from '@/bitsmixer/stores/history';
-import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
+import { useEditPopper } from '@ui/edit-popper';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   TEMPLATE_BYTES,
   TEMPLATE_ESCAPES,
   TEMPLATE_MISSING,
-  TEMPLATE_OP,
-  templateEdit,
-  templateProblem,
+  slotRenameProblem,
   type TemplateRule,
 } from '@shared/tools/bitsmixer/projection/template';
+import { slotWord, type SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { ChoiceChip } from '../check/choice-chip';
 import styles from './bm-node.module.scss';
 
 const K = 'tools.bitsmixer.nodes.template';
 
-/** A slot's name as the template writes it */
-export function slotWord(name: string): string {
-  return '${' + name + '}';
+/** The slot's name chip: its menu's *Rename slot…* asks for the new name in place */
+function SlotName({
+  nodeId,
+  name,
+  syntax,
+  readOnly,
+}: {
+  nodeId: string;
+  name: string;
+  syntax: SlotSyntax;
+  readOnly: boolean;
+}) {
+  const { t } = useTranslation();
+  const { openEditPopper, closeEditPopper } = useEditPopper();
+  const anchor = useRef<HTMLSpanElement>(null);
+  const word = slotWord(name, syntax);
+  const rename = () => {
+    if (!anchor.current) return;
+    openEditPopper({
+      anchorEl: anchor.current,
+      defaultValue: name,
+      onConfirm: value => {
+        const next = value.trim();
+        if (next === name) {
+          closeEditPopper();
+          return;
+        }
+        const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
+        const why = node?.kind === 'op' ? slotRenameProblem(node.params, next) : 'renameName';
+        if (why === 'renameTaken')
+          return { valid: false, error: t(`${K}.rename.taken`, { slot: slotWord(next, syntax) }) };
+        if (why) return { valid: false, error: t(`${K}.rename.name`) };
+        useSheetStore.getState().renameTemplateSlot(nodeId, name, next);
+        closeEditPopper();
+      },
+      onClose: () => closeEditPopper(),
+    });
+  };
+  return (
+    <span ref={anchor} className={styles.slotNameChip}>
+      <ChoiceChip
+        label={word}
+        choices={[
+          {
+            value: 'rename',
+            label: t(`${K}.rename.menu`),
+            detail: t(`${K}.rename.detail`, { slot: word }),
+          },
+        ]}
+        current={null}
+        data="template-slot-name"
+        tone="quiet"
+        disabled={readOnly}
+        hint={t(`${K}.rename.hint`, { slot: word })}
+        onPick={() => requestAnimationFrame(rename)}
+      />
+    </span>
+  );
 }
 
 /**
- * A slot's row: `${name}`, its rules' chips, and what's wired in (`typeView`, the op node's input
- * type words). `labelRef` is its port's anchor
+ * A slot's row: its name chip, its rules' chips, and what's wired in (`typeView`, the op node's
+ * input type words). `labelRef` is its port's anchor
  */
 export function TemplateSlotRow({
   nodeId,
   rule,
+  syntax,
   wiredType,
   typeView,
   labelRef,
+  readOnly = false,
 }: {
   nodeId: string;
   rule: TemplateRule;
+  syntax: SlotSyntax;
   /** The type the slot's wire gives (after its converter), when it's wired */
   wiredType: string | undefined;
   typeView: ReactNode;
   labelRef: React.Ref<HTMLSpanElement>;
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const set = (patch: Partial<Omit<TemplateRule, 'name'>>) =>
@@ -66,7 +120,7 @@ export function TemplateSlotRow({
       data-bm-template-slot={rule.name}
     >
       <span ref={labelRef} className={cc([styles.inputLabel, styles.slotName])}>
-        {slotWord(rule.name)}
+        <SlotName nodeId={nodeId} name={rule.name} syntax={syntax} readOnly={readOnly} />
       </span>
       <span className={styles.slotChips}>
         <ChoiceChip
@@ -75,6 +129,7 @@ export function TemplateSlotRow({
             value,
             label: t(`${K}.escape.${value}`),
             detail: t(`${K}.escape.details.${value}`),
+            hint: t(`${K}.escape.hints.${value}`),
           }))}
           current={escape}
           data="template-escape"
@@ -112,63 +167,6 @@ export function TemplateSlotRow({
   );
 }
 
-/** Whether a text would take away a slot that has a wire */
-function dropsWire(nodeId: string, text: string): boolean {
-  const { nodes, edges } = useSheetStore.getState();
-  const node = nodes.find(n => n.id === nodeId);
-  if (node?.kind !== 'op') return false;
-  const edit = templateEdit(node.params, text);
-  return !!edit?.removed.some(name => edges.some(e => e.to.node === nodeId && e.to.port === name));
-}
-
-/**
- * The template's field: several lines, refused as it's typed with the op's own words (an unclosed
- * slot, a name that isn't one, the limits). A pause in typing sends the text, as any field's does,
- * but never one that would take a wired slot away: that waits for the text to be confirmed
- */
-export function TemplateTextRow({ nodeId, value }: { nodeId: string; value: string }) {
-  const label = opText(TEMPLATE_OP, 'params.template.label');
-  const hint = useCallback(() => opText(TEMPLATE_OP, 'params.template.tooltip'), []);
-  const loads = useSheetStore(s => s.loads);
-  const onDraft = useCallback(
-    (problem: string | null, text: string | null) => {
-      if (useSheetStore.getState().loads !== loads) return;
-      useParamDrafts.getState().setDraft(nodeId, 'template', problem, text);
-    },
-    [loads, nodeId]
-  );
-  const check = useCallback((text: string) => {
-    const problem = templateProblem(text);
-    return problem ? opText(TEMPLATE_OP, `errors.${problem.error}`, problem.values) : null;
-  }, []);
-  const onTyping = useCallback<NonNullable<TextFieldProps['onTyping']>>(
-    (field, confirm) =>
-      historyTyping(field, () => {
-        if (!dropsWire(nodeId, field.value)) confirm();
-      }),
-    [nodeId]
-  );
-  return (
-    <div data-bm-param="template" className={styles.rowTall}>
-      <span className={styles.paramLabel} data-bm-param-label>
-        {label}
-        <HoverHint hint={hint} placement="left" />
-      </span>
-      <span className={styles.control}>
-        <TextField
-          value={value}
-          label={label}
-          check={check}
-          onDraft={onDraft}
-          initialDraft={useParamDrafts.getState().texts[nodeId]?.template ?? null}
-          onTyping={onTyping}
-          onChange={text => useSheetStore.getState().editTemplate(nodeId, text)}
-        />
-      </span>
-    </div>
-  );
-}
-
 /** What an edit's side effect did to the node's wires, quiet, until the next edit */
 export function WireNotice({ text, className }: { text: string; className?: string }) {
   return (
@@ -179,7 +177,9 @@ export function WireNotice({ text, className }: { text: string; className?: stri
 }
 
 /** A template without slots: where its inputs come from */
-export function NoSlotsNote() {
+export function NoSlotsNote({ syntax }: { syntax: SlotSyntax }) {
   const { t } = useTranslation();
-  return <div className={styles.slotsEmpty}>{t(`${K}.noSlots`)}</div>;
+  return (
+    <div className={styles.slotsEmpty}>{t(`${K}.noSlots`, { slot: slotWord('name', syntax) })}</div>
+  );
 }

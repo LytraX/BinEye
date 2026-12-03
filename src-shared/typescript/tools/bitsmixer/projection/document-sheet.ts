@@ -16,6 +16,7 @@ import {
 } from '../../../format/common/junction';
 import { converterRules, DECODE_TEXT, ENCODE_TEXT, FORMAT_JSON } from './converters';
 import { readRepeat } from './repeat-form';
+import { TEMPLATE_OP, templatePortRead } from './template';
 import { lettersUsed, type CheckRow } from './check';
 import {
   ENTROPY_BLOCK_DEFAULT,
@@ -41,6 +42,8 @@ const KNOWN: Record<string, string[]> = {
     'advanced',
     'bypass',
     'repeat',
+    'width',
+    'height',
   ],
   source: ['id', 'type', 'x', 'y', 'source'],
   input: ['id', 'type', 'x', 'y', 'source', 'width', 'height'],
@@ -188,6 +191,8 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
         // Repeat: an object; each field checked, the default where it's wrong, so a
         // hand edit never fails a document
         ...(readRepeat(raw.repeat) ? { repeat: readRepeat(raw.repeat) } : {}),
+        ...(typeof raw.width === 'number' ? { width: raw.width } : {}),
+        ...(typeof raw.height === 'number' ? { height: raw.height } : {}),
         ...(extraOf(raw, KNOWN.op) ? { extra: extraOf(raw, KNOWN.op) } : {}),
       };
     }
@@ -443,6 +448,10 @@ export function documentSheetReader(specOf: OpLookup) {
       return chainNodes.has(node);
     };
     const trees = new Set(nodes.filter(node => node.kind === 'tree').map(node => node.id));
+    // A Template's wires saved with the slot's bare name: its slot port now
+    const templates = new Set(
+      nodes.filter(node => node.kind === 'op' && node.op === TEMPLATE_OP).map(node => node.id)
+    );
     const edges = withTwinSockets(
       [
         ...doc.edges.map(e => ({
@@ -455,7 +464,10 @@ export function documentSheetReader(specOf: OpLookup) {
       ],
       doc.twinSockets
     ).map(edge => {
-      const { fromTwin, toTwin, ...wire } = edge;
+      const { fromTwin, toTwin, ...read } = edge;
+      const wire = templates.has(read.to.node)
+        ? { ...read, to: { ...read.to, port: templatePortRead(read.to.port) } }
+        : read;
       return {
         ...wire,
         ...(fromTwin && !trees.has(wire.from.node) ? { fromTwin } : {}),

@@ -46,7 +46,11 @@ function linkReadFailed(nodeId: string): void {
 }
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { BmEdge, BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
+import {
+  TEMPLATE_OP,
+  templatePortId,
+  templateRules,
+} from '@shared/tools/bitsmixer/projection/template';
 import {
   firstOutputPort,
   converterOf,
@@ -906,7 +910,8 @@ class Runtime {
       if (node.kind === 'op' && node.op === TEMPLATE_OP) {
         for (const rule of templateRules(node.params)) {
           if (rule.bytes !== 'detect') continue;
-          const edge = sheet.edges.find(e => e.to.node === node.id && e.to.port === rule.name);
+          const port = templatePortId(rule.name);
+          const edge = sheet.edges.find(e => e.to.node === node.id && e.to.port === port);
           if (!edge) continue;
           const token = `${node.id}\u0000${rule.name}\u0000${edge.from.node}.${edge.from.port}`;
           detect(templateDetectId(node.id, rule.name), edge, token, bytes =>

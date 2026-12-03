@@ -14,7 +14,8 @@ import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { itemOf, listOf, typing } from '@shared/tools/bitsmixer/list-types';
 import { converterOf, flowOf, outputTypeOf, portsOf, typesTaken } from '@/bitsmixer/stores/ports';
 import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
-import { nodeSpec } from '@shared/tools/bitsmixer/projection/template';
+import { nodeSpec, templateSlotOf } from '@shared/tools/bitsmixer/projection/template';
+import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
 import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
 import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -252,7 +253,12 @@ export function opSignature(spec: OpSpec): { inputs: SignaturePort[]; outputs: S
       hover: signatureHover({
         side: 'in',
         types: takenTypes(p),
-        label: ins.length > 1 ? (ins === spec.inputs ? label(p.id) : '${' + p.id + '}') : undefined,
+        label:
+          ins.length > 1
+            ? ins === spec.inputs
+              ? label(p.id)
+              : slotWord(templateSlotOf(p.id) ?? p.id)
+            : undefined,
       }),
     })),
     outputs: outs.map(o => {

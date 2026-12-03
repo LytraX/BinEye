@@ -904,17 +904,48 @@ export default {
     // The Template node: its slots' rows, their rules' chips
     template: {
       slot: 'The value for {{slot}}',
-      noSlots: 'Type ${name} in the template to add an input for it.',
+      noSlots: 'Type {{slot}} in the template to add an input for it.',
+      editor: {
+        label: 'Template',
+        placeholder: 'The text, with a {{slot}} for each value to put in',
+      },
+      syntax: {
+        hint: 'How the template writes its slots. Changing it reads the text again: a slot whose name is still there keeps its wire',
+        details: {
+          dollar: 'The default: {{escape}} writes a literal {{open}}',
+          shell: 'Shell and .env files: {{escape}} writes a literal $',
+          brace: 'Python, C# and Rust: {{escape}} and {{closeEscape}} write braces',
+          mustache: 'Mustache variables, without sections',
+          percent: 'Batch files: {{escape}} writes a literal %',
+        },
+      },
+      rename: {
+        hint: 'The slot {{slot}}: its menu renames it',
+        menu: 'Rename slot…',
+        detail: 'Renames every {{slot}}, keeps the wire',
+        name: 'A name is a letter or _ first, then letters, digits or _',
+        taken: '{{slot}} is already a slot',
+      },
       escape: {
         hint: 'How the value is escaped for its place. The template itself is never escaped.',
         none: 'None',
         json: 'JSON',
-        xml: 'XML',
+        xmlText: 'XML text',
+        xmlAttribute: 'XML attribute',
         url: 'URL',
         details: {
           none: 'The value as it is',
+          json: 'Inside a JSON string',
+          xmlText: 'Between XML tags: & < > and CR',
+          xmlAttribute: 'In an XML attribute: & < > " \' tab LF CR',
+          url: 'Percent-encoded',
+        },
+        hints: {
+          none: 'The value as it is',
           json: 'For inside a JSON string, without the quotes',
-          xml: 'For XML text and attributes: & < > "',
+          xmlText: 'For between XML tags: & < > escaped, and a CR by its reference so it’s kept',
+          xmlAttribute:
+            'For inside an XML attribute, in either quote: & < > " \' escaped, and tab, line feed and CR by their references so they’re kept',
           url: 'Percent-encoded but for letters, digits and - . _ ~',
         },
       },
@@ -1521,6 +1552,7 @@ export default {
       setTreeValue: 'Set row value',
       setTreeRule: 'Set row rule',
       setTemplateRule: 'Set slot rule',
+      renameTemplateSlot: 'Rename slot',
       wireTreeCell: 'Wire Tree cell',
       unwireTreeCell: 'Unwire Tree cell',
       layOutTree: 'Lay out from JSON',
@@ -1907,6 +1939,7 @@ export default {
     wiredOnChain: 'Wired on the chain',
     wiredInside: 'Wired here: a shown parameter takes the instance’s value, so unwire it first',
     readOnly: 'Built in: read-only',
+    templateInside: 'The slots come from the template, so it stays inside the chain',
   },
   // The chain's properties (bitsmixer-chains.md 1.5, 5.3): the breadcrumb's last part's menu
   properties: {

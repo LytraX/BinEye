@@ -1,5 +1,5 @@
 {
-  "source": "made by scripts/bitsmixer/template-oracle.py: each text from the case's template, rules and values by the oracle's own reading, the escapes by Python's json.dumps, xml.sax.saxutils.escape and urllib.parse.quote",
+  "source": "made by scripts/bitsmixer/template-oracle.py: each text from the case's template, rules and values by the oracle's own reading (string.Template and string.Formatter agreeing where they read the syntax), the escapes by Python's json.dumps, xml.sax.saxutils.escape (read back by xml.etree.ElementTree) and urllib.parse.quote",
   "made": true,
   "cases": [
     {
@@ -150,7 +150,7 @@
       "name": "the template's own characters are never escaped",
       "params": {
         "template": "{\"q\": \"${v}\" & <x> ${w}}",
-        "slots": "[{\"escape\":\"json\",\"name\":\"v\"},{\"escape\":\"xml\",\"name\":\"w\"}]"
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"},{\"escape\":\"xmlText\",\"name\":\"w\"}]"
       },
       "in": {
         "slot1": {
@@ -365,14 +365,14 @@
       }
     },
     {
-      "name": "XML: the five: & < > \" escaped, ' as it is",
+      "name": "XML text: & < > escaped, quotes as they are",
       "params": {
-        "template": "<a t=\"${v}\">${v}</a>",
-        "slots": "[{\"escape\":\"xml\",\"name\":\"v\"}]"
+        "template": "<a>${v}</a>",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
       },
       "in": {
         "slot1": {
-          "text": "Tom & Jerry <\"quoted\"> it's"
+          "text": "Tom & Jerry <\"quoted\"> O'Neil"
         }
       },
       "types": {
@@ -380,19 +380,19 @@
       },
       "out": {
         "out": {
-          "text": "<a t=\"Tom &amp; Jerry &lt;&quot;quoted&quot;&gt; it's\">Tom &amp; Jerry &lt;&quot;quoted&quot;&gt; it's</a>"
+          "text": "<a>Tom &amp; Jerry &lt;\"quoted\"&gt; O'Neil</a>"
         }
       }
     },
     {
-      "name": "XML: tab, line feed and carriage return kept",
+      "name": "XML attribute: & < > \" ' escaped, for either quote",
       "params": {
-        "template": "${v}",
-        "slots": "[{\"escape\":\"xml\",\"name\":\"v\"}]"
+        "template": "<a t=\"${v}\" u='${v}'/>",
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
       },
       "in": {
         "slot1": {
-          "text": "a\tb\nc\rd"
+          "text": "Tom & Jerry <\"quoted\"> O'Neil"
         }
       },
       "types": {
@@ -400,15 +400,75 @@
       },
       "out": {
         "out": {
-          "text": "a\tb\nc\rd"
+          "text": "<a t=\"Tom &amp; Jerry &lt;&quot;quoted&quot;&gt; O&apos;Neil\" u='Tom &amp; Jerry &lt;&quot;quoted&quot;&gt; O&apos;Neil'/>"
         }
       }
     },
     {
-      "name": "XML: Unicode as it is, U+0085 and U+FFFD too",
+      "name": "XML text: tab and line feed kept, CR by its reference",
       "params": {
         "template": "${v}",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "a\tb\nc\rd\r\ne"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a\tb\nc&#13;d&#13;\ne"
+        }
+      }
+    },
+    {
+      "name": "XML attribute: tab, line feed and CR by their references",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "a\tb\nc\rd\r\ne"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "a&#9;b&#10;c&#13;d&#13;&#10;e"
+        }
+      }
+    },
+    {
+      "name": "XML: a document's older xml reads as XML attribute",
+      "params": {
+        "template": "<a t='${v}'>${v}</a>",
         "slots": "[{\"escape\":\"xml\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "O'Neil\t\"x\" & <y>\n"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<a t='O&apos;Neil&#9;&quot;x&quot; &amp; &lt;y&gt;&#10;'>O&apos;Neil&#9;&quot;x&quot; &amp; &lt;y&gt;&#10;</a>"
+        }
+      }
+    },
+    {
+      "name": "XML text: Unicode as it is, U+0085 and U+FFFD too",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
       },
       "in": {
         "slot1": {
@@ -425,10 +485,30 @@
       }
     },
     {
-      "name": "XML: U+0001 can't be in XML",
+      "name": "XML attribute: Unicode as it is",
       "params": {
         "template": "${v}",
-        "slots": "[{\"escape\":\"xml\",\"name\":\"v\"}]"
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "é € 😀  � 􏿿"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "é € 😀  � 􏿿"
+        }
+      }
+    },
+    {
+      "name": "XML text: U+0001 can't be in XML",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
       },
       "in": {
         "slot1": {
@@ -447,10 +527,10 @@
       }
     },
     {
-      "name": "XML: NUL can't be in XML",
+      "name": "XML attribute: NUL can't be in XML",
       "params": {
         "template": "${v}",
-        "slots": "[{\"escape\":\"xml\",\"name\":\"v\"}]"
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
       },
       "in": {
         "slot1": {
@@ -469,10 +549,10 @@
       }
     },
     {
-      "name": "XML: U+FFFE can't be in XML",
+      "name": "XML text: U+FFFE can't be in XML",
       "params": {
         "template": "${v}",
-        "slots": "[{\"escape\":\"xml\",\"name\":\"v\"}]"
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
       },
       "in": {
         "slot1": {
@@ -491,10 +571,10 @@
       }
     },
     {
-      "name": "XML: U+FFFF can't be in XML",
+      "name": "XML attribute: U+FFFF can't be in XML",
       "params": {
         "template": "${v}",
-        "slots": "[{\"escape\":\"xml\",\"name\":\"v\"}]"
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
       },
       "in": {
         "slot1": {
@@ -513,14 +593,36 @@
       }
     },
     {
-      "name": "XML: a text that isn't UTF-8 is refused",
+      "name": "XML text: a text that isn't UTF-8 is refused",
       "params": {
         "template": "${v}",
-        "slots": "[{\"escape\":\"xml\",\"name\":\"v\"}]"
+        "slots": "[{\"escape\":\"xmlText\",\"name\":\"v\"}]"
       },
       "in": {
         "slot1": {
           "hex": "80"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "error": {
+        "key": "text.template.fill.errors.slotNotUtf8",
+        "values": {
+          "slot": "${v}",
+          "escape": "XML"
+        }
+      }
+    },
+    {
+      "name": "XML attribute: a text that isn't UTF-8 is refused",
+      "params": {
+        "template": "${v}",
+        "slots": "[{\"escape\":\"xmlAttribute\",\"name\":\"v\"}]"
+      },
+      "in": {
+        "slot1": {
+          "hex": "c3"
         }
       },
       "types": {
@@ -1275,7 +1377,10 @@
       "error": {
         "key": "text.template.fill.errors.slotUnclosed",
         "values": {
-          "position": "5"
+          "position": "5",
+          "open": "${",
+          "close": "}",
+          "escape": "$${"
         }
       }
     },
@@ -2386,6 +2491,900 @@
         "key": "text.template.fill.errors.templateSlotsMax",
         "values": {
           "limit": "256"
+        }
+      }
+    },
+    {
+      "name": "names at the text's ends",
+      "params": {
+        "template": "${a}middle${b}",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<middle>"
+        }
+      }
+    },
+    {
+      "name": "shell: $name and ${name}",
+      "params": {
+        "template": "$greet, ${who}!",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"greet\"},{\"name\":\"who\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "Hello"
+        },
+        "slot2": {
+          "text": "world"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "Hello, world!"
+        }
+      }
+    },
+    {
+      "name": "shell: $name ends at the first other character",
+      "params": {
+        "template": "$a.$b-$c_d1x $e",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"},{\"name\":\"c_d1x\"},{\"name\":\"e\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "1"
+        },
+        "slot2": {
+          "text": "2"
+        },
+        "slot3": {
+          "text": "3"
+        },
+        "slot4": {
+          "text": "4"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text",
+        "slot3": "text",
+        "slot4": "text"
+      },
+      "out": {
+        "out": {
+          "text": "1.2-3 4"
+        }
+      }
+    },
+    {
+      "name": "shell: $$ is a literal $",
+      "params": {
+        "template": "$$a costs $$5 and $$${a}",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"a\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "$a costs $5 and $x"
+        }
+      }
+    },
+    {
+      "name": "shell: a $ before no name is itself",
+      "params": {
+        "template": "$5 $ $- ${a}$",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"a\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "$5 $ $- x$"
+        }
+      }
+    },
+    {
+      "name": "shell: names at the text's ends",
+      "params": {
+        "template": "$a middle ${b}",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "< middle >"
+        }
+      }
+    },
+    {
+      "name": "shell: a missing value names the slot",
+      "params": {
+        "template": "$x",
+        "syntax": "shell",
+        "slots": "[{\"name\":\"x\"}]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotMissing",
+        "values": {
+          "slot": "${x}"
+        }
+      }
+    },
+    {
+      "name": "shell: an unclosed ${",
+      "params": {
+        "template": "x ${a",
+        "syntax": "shell",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosed",
+        "values": {
+          "position": "3",
+          "open": "$",
+          "close": "}",
+          "escape": "$$"
+        }
+      }
+    },
+    {
+      "name": "shell: ${} needs a name",
+      "params": {
+        "template": "${}",
+        "syntax": "shell",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "shell: a name with a digit first",
+      "params": {
+        "template": "${1a}",
+        "syntax": "shell",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: {name}",
+      "params": {
+        "template": "{a} and {b}",
+        "syntax": "brace",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        },
+        "slot2": {
+          "text": "y"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "x and y"
+        }
+      }
+    },
+    {
+      "name": "braces: {{ and }} are literals (a JSON template)",
+      "params": {
+        "template": "{{\"k\": \"{v}\", \"n\": {n}}}",
+        "syntax": "brace",
+        "slots": "[{\"escape\":\"json\",\"name\":\"v\"},{\"name\":\"n\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "say \"hi\""
+        },
+        "slot2": {
+          "hex": "0000080007"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "number"
+      },
+      "out": {
+        "out": {
+          "text": "{\"k\": \"say \\\"hi\\\"\", \"n\": 7}"
+        }
+      }
+    },
+    {
+      "name": "braces: {{{name}}} is a literal brace around a slot",
+      "params": {
+        "template": "{{{a}}}",
+        "syntax": "brace",
+        "slots": "[{\"name\":\"a\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "{x}"
+        }
+      }
+    },
+    {
+      "name": "braces: names at the text's ends",
+      "params": {
+        "template": "{a}{b}",
+        "syntax": "brace",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<>"
+        }
+      }
+    },
+    {
+      "name": "braces: a missing value names the slot",
+      "params": {
+        "template": "{x}",
+        "syntax": "brace",
+        "slots": "[{\"name\":\"x\"}]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotMissing",
+        "values": {
+          "slot": "{x}"
+        }
+      }
+    },
+    {
+      "name": "braces: an unclosed {",
+      "params": {
+        "template": "abc {a",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosed",
+        "values": {
+          "position": "5",
+          "open": "{",
+          "close": "}",
+          "escape": "{{"
+        }
+      }
+    },
+    {
+      "name": "braces: a } that closes no slot",
+      "params": {
+        "template": "a}b",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotStray",
+        "values": {
+          "position": "2",
+          "char": "}",
+          "escape": "}}"
+        }
+      }
+    },
+    {
+      "name": "braces: {} needs a name",
+      "params": {
+        "template": "x{}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "braces: {0} isn't a name",
+      "params": {
+        "template": "{0}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: {a.b} isn't a name",
+      "params": {
+        "template": "{a.b}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: a format spec isn't supported",
+      "params": {
+        "template": "{a:>8}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: a conversion isn't supported",
+      "params": {
+        "template": "{a!r}",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "braces: spaces aren't trimmed",
+      "params": {
+        "template": "{ a }",
+        "syntax": "brace",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: {{name}} and {{ name }}",
+      "params": {
+        "template": "Hi {{ name }}, {{name}}!",
+        "syntax": "mustache",
+        "slots": "[{\"name\":\"name\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "Ann"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "Hi Ann, Ann!"
+        }
+      }
+    },
+    {
+      "name": "mustache: single braces and a lone }} are text",
+      "params": {
+        "template": "{a} }} { {{b}}",
+        "syntax": "mustache",
+        "slots": "[{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "{a} }} { x"
+        }
+      }
+    },
+    {
+      "name": "mustache: names at the text's ends, tabs trimmed",
+      "params": {
+        "template": "{{a}}{{\tb\t}}",
+        "syntax": "mustache",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<>"
+        }
+      }
+    },
+    {
+      "name": "mustache: a missing value names the slot",
+      "params": {
+        "template": "{{x}}",
+        "syntax": "mustache",
+        "slots": "[{\"name\":\"x\"}]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotMissing",
+        "values": {
+          "slot": "{{x}}"
+        }
+      }
+    },
+    {
+      "name": "mustache: a section isn't supported",
+      "params": {
+        "template": "{{#items}}x{{/items}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: an inverted section isn't supported",
+      "params": {
+        "template": "{{^a}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a closing tag isn't supported",
+      "params": {
+        "template": "a {{/a}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "mustache: a partial isn't supported",
+      "params": {
+        "template": "{{> part}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a comment isn't supported",
+      "params": {
+        "template": "{{! note }}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a delimiter change isn't supported",
+      "params": {
+        "template": "{{=<% %>=}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: & isn't supported",
+      "params": {
+        "template": "{{&a}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: triple braces aren't supported",
+      "params": {
+        "template": "{{{a}}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a tag's mark after spaces",
+      "params": {
+        "template": "{{ # a}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotTag",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: an unclosed slot after é€😀",
+      "params": {
+        "template": "é€😀 {{name",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosedTag",
+        "values": {
+          "position": "5",
+          "close": "}}"
+        }
+      }
+    },
+    {
+      "name": "mustache: an unclosed slot closed by one brace",
+      "params": {
+        "template": "{{a}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosedTag",
+        "values": {
+          "position": "1",
+          "close": "}}"
+        }
+      }
+    },
+    {
+      "name": "mustache: {{}} needs a name",
+      "params": {
+        "template": "{{}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: {{ }} needs a name",
+      "params": {
+        "template": "{{ }}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "mustache: a dotted name isn't one",
+      "params": {
+        "template": "{{a.b}}",
+        "syntax": "mustache",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "percent: %name%",
+      "params": {
+        "template": "%USER% at %HOST%",
+        "syntax": "percent",
+        "slots": "[{\"name\":\"USER\"},{\"name\":\"HOST\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "ann"
+        },
+        "slot2": {
+          "text": "box"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "ann at box"
+        }
+      }
+    },
+    {
+      "name": "percent: %% is a literal %",
+      "params": {
+        "template": "100%% of %a%",
+        "syntax": "percent",
+        "slots": "[{\"name\":\"a\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "x"
+        }
+      },
+      "types": {
+        "slot1": "text"
+      },
+      "out": {
+        "out": {
+          "text": "100% of x"
+        }
+      }
+    },
+    {
+      "name": "percent: names at the text's ends",
+      "params": {
+        "template": "%a%%b%",
+        "syntax": "percent",
+        "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
+      },
+      "in": {
+        "slot1": {
+          "text": "<"
+        },
+        "slot2": {
+          "text": ">"
+        }
+      },
+      "types": {
+        "slot1": "text",
+        "slot2": "text"
+      },
+      "out": {
+        "out": {
+          "text": "<>"
+        }
+      }
+    },
+    {
+      "name": "percent: a missing value names the slot",
+      "params": {
+        "template": "%x%",
+        "syntax": "percent",
+        "slots": "[{\"name\":\"x\"}]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotMissing",
+        "values": {
+          "slot": "%x%"
+        }
+      }
+    },
+    {
+      "name": "percent: a lone % is refused",
+      "params": {
+        "template": "50% off",
+        "syntax": "percent",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosed",
+        "values": {
+          "position": "3",
+          "open": "%",
+          "close": "%",
+          "escape": "%%"
+        }
+      }
+    },
+    {
+      "name": "percent: %%% is a literal % and an unclosed slot",
+      "params": {
+        "template": "%%%",
+        "syntax": "percent",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotUnclosed",
+        "values": {
+          "position": "3",
+          "open": "%",
+          "close": "%",
+          "escape": "%%"
+        }
+      }
+    },
+    {
+      "name": "percent: a name with a space",
+      "params": {
+        "template": "a %b c% d",
+        "syntax": "percent",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "percent: a name with a digit first",
+      "params": {
+        "template": "%1%",
+        "syntax": "percent",
+        "slots": "[]"
+      },
+      "in": {},
+      "error": {
+        "key": "text.template.fill.errors.slotName",
+        "values": {
+          "position": "1"
         }
       }
     },

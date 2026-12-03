@@ -1,5 +1,6 @@
 import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { TEMPLATE_OP } from '@shared/tools/bitsmixer/projection/template';
 import type { NewNode } from './sheet-store';
 import { chainPortSize } from '../features/nodes/chain-port-layout';
 
@@ -29,6 +30,12 @@ export const TREE_NODE_MIN_SIZE = CHECK_MONITOR_MIN_SIZE;
  */
 export const INPUT_DEFAULT_SIZE = { width: 600, height: 240 };
 export const INPUT_MIN_SIZE = { width: 360, height: 60 };
+/**
+ * The Template node: its width, and its editor's height (the slot rows above it come on top). The
+ * least holds a slot's row with its three chips, and two lines of the template
+ */
+export const TEMPLATE_DEFAULT_SIZE = { width: 460, height: 140 };
+export const TEMPLATE_MIN_SIZE = { width: 340, height: 56 };
 
 /** A node's size before it is measured */
 export function estimatedSize(
@@ -37,6 +44,12 @@ export function estimatedSize(
 ): { width: number; height: number } {
   switch (node.kind) {
     case 'op':
+      return node.op === TEMPLATE_OP
+        ? {
+            width: ('width' in node && node.width) || TEMPLATE_DEFAULT_SIZE.width,
+            height: (('height' in node && node.height) || TEMPLATE_DEFAULT_SIZE.height) + 110,
+          }
+        : { width: 300, height: 170 };
     case 'chain':
       return { width: 300, height: 170 };
     case 'chainOutput':

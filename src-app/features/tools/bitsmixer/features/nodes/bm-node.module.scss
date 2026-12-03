@@ -1044,3 +1044,44 @@
   color: var(--app-secondary-text-color, #b3b0be);
   font-size: 11px;
 }
+
+// The slot's name chip: the template's own marks, in the editor's font
+.slotNameChip {
+  display: inline-flex;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+}
+
+// The Template's editor: the node's content under its slot rows, the node's full width
+.templateField {
+  padding: 6px 16px 2px;
+  min-width: 0;
+}
+
+.templateHost {
+  width: 100%;
+}
+
+// Its text's pieces, drawn under the transparent text: a slot in the accent of a value going in,
+// an escape quieter than the text, a slot the syntax refuses in the error red
+.templateSlot {
+  color: #7dd3fc;
+  background-color: rgba(56, 189, 248, 0.12);
+  border-radius: 2px;
+}
+
+.templateEscape {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.templateProblem {
+  color: #f87171;
+  background-color: rgba(239, 68, 68, 0.14);
+  border-radius: 2px;
+  text-decoration: underline wavy rgba(248, 113, 113, 0.8);
+  text-underline-offset: 2px;
+}
+
+// The Template node's body: its corner resizes it
+.templateWrap {
+  position: relative;
+}

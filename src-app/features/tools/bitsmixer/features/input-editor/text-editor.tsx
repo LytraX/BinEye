@@ -1,8 +1,7 @@
 /**
  * The Input node's Text mode (UI.md, "The Input node's editor"): the bytes as text in the field's
- * encoding, in a multi-line text area drawn as the hex editor is (its font, its row height, its
- * frame: the field's). A real textarea takes the typing, so an IME, the clipboard and the
- * browser's own undo of the text area work; every change is the bytes of the text in the encoding.
+ * encoding, in the editor's text area (text-area.tsx: a real textarea drawn as the hex editor is,
+ * shared with the Template node); every change is the bytes of the text in the encoding.
  *
  * Bytes that aren't valid in the encoding: the field shows the text it can read with each bad
  * stretch marked as its bytes (`\xNN`), and says so; the value changes only when the user types.
@@ -17,6 +16,7 @@ import {
   type EncodingId,
 } from '@shared/tools/bitsmixer/encodings/encodings';
 import { ROW_HEIGHT } from '@/bitsmixer/features/hex/hex-render';
+import { EditorTextArea } from './text-area';
 import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
 
@@ -160,18 +160,6 @@ function TextEditorComponent({
     value.edited();
   };
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      value.flush();
-      onLeave();
-      return;
-    }
-    // The canvas's keys (Delete removes a node) never see the text's
-    e.stopPropagation();
-  };
-
   const readOnly = !bytes;
 
   return (
@@ -208,22 +196,20 @@ function TextEditorComponent({
           )}
         </div>
       )}
-      <textarea
-        ref={areaRef}
-        className={styles.textArea}
-        data-bm-input-text
-        tabIndex={keysTabIndex}
+      <EditorTextArea
+        areaRef={areaRef}
+        data={{ 'data-bm-input-text': true }}
+        keysTabIndex={keysTabIndex}
         style={marked ? { position: 'absolute', opacity: 0, pointerEvents: 'none' } : undefined}
-        value={text}
+        text={text}
         placeholder={placeholder}
         readOnly={readOnly}
-        aria-label={t('tools.bitsmixer.nodes.input.textLabel', { encoding: enc.name })}
-        spellCheck={false}
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
+        ariaLabel={t('tools.bitsmixer.nodes.input.textLabel', { encoding: enc.name })}
         onChange={onChange}
-        onKeyDown={onKeyDown}
+        onEscape={() => {
+          value.flush();
+          onLeave();
+        }}
         onFocus={() => {
           onEditing(true);
           if (marked) setTakeOver(true);

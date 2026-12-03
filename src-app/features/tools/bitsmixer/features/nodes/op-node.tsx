@@ -43,15 +43,21 @@ import { COMMENTS_PORT, CommentsStrip } from './comments-strip';
 import { DetectedNote } from './detected-note';
 import { ArchiveNote } from './archive-note';
 import { typeWords } from './type-words';
+import { NoSlotsNote, TemplateSlotRow, WireNotice } from './template-slots';
+import { TemplateField } from './template-editor';
 import {
-  NoSlotsNote,
-  slotWord,
-  TemplateSlotRow,
-  TemplateTextRow,
-  WireNotice,
-} from './template-slots';
-import { nodeSpec, TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
+  nodeSpec,
+  TEMPLATE_OP,
+  templatePortId,
+  templateRules,
+  templateSlotOf,
+  templateSyntaxOf,
+  templateTextOf,
+} from '@shared/tools/bitsmixer/projection/template';
+import { slotWord, type SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import { templateRemovedWires } from '@/bitsmixer/stores/template-edits';
+import { TEMPLATE_DEFAULT_SIZE, TEMPLATE_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
+import { useCornerResize } from './use-corner-resize';
 
 import { useChainValues, useShownDefinition, withChainValues } from './promote-menu';
 import { outputsShownOf } from '@/bitsmixer/stores/param-rows';
@@ -374,30 +380,34 @@ const MatchesStrip = React.forwardRef<
 function TemplateSlots({
   nodeId,
   params,
+  syntax,
   types,
   anchorRefs,
 }: {
   nodeId: string;
   params: Readonly<Record<string, BmParam>>;
+  syntax: SlotSyntax;
   types: ReadonlyMap<string, string>;
   anchorRefs: Map<string, React.RefObject<HTMLElement | null>>;
 }) {
   const rules = useMemo(() => templateRules(params), [params]);
-  if (!rules.length) return <NoSlotsNote />;
+  if (!rules.length) return <NoSlotsNote syntax={syntax} />;
   return (
     <>
-      {rules.map(rule => (
-        <TemplateSlotRow
-          key={rule.name}
-          nodeId={nodeId}
-          rule={rule}
-          wiredType={types.get(rule.name)}
-          labelRef={anchorRefs.get(rule.name) as React.Ref<HTMLSpanElement>}
-          typeView={
-            <InputType nodeId={nodeId} port={rule.name} type={types.get(rule.name) ?? 'any'} />
-          }
-        />
-      ))}
+      {rules.map(rule => {
+        const port = templatePortId(rule.name);
+        return (
+          <TemplateSlotRow
+            key={rule.name}
+            nodeId={nodeId}
+            rule={rule}
+            syntax={syntax}
+            wiredType={types.get(port)}
+            labelRef={anchorRefs.get(port) as React.Ref<HTMLSpanElement>}
+            typeView={<InputType nodeId={nodeId} port={port} type={types.get(port) ?? 'any'} />}
+          />
+        );
+      })}
     </>
   );
 }
@@ -448,6 +458,16 @@ function OpBody({
 
   // Template's inputs are its slots, by name (projection/template.ts)
   const isTemplate = spec.id === TEMPLATE_OP;
+  const syntax = templateSyntaxOf(shownParams);
+  // The Template's corner: its width and its editor's height
+  const corner = useCornerResize(
+    node.id,
+    {
+      width: node.width ?? TEMPLATE_DEFAULT_SIZE.width,
+      height: node.height ?? TEMPLATE_DEFAULT_SIZE.height,
+    },
+    TEMPLATE_MIN_SIZE
+  );
   const inputs = nodeSpec(spec, shownParams).inputs;
   const anchorIds = useMemo(
     () => [
@@ -468,7 +488,7 @@ function OpBody({
           ? // A slot takes any value: its glyph is its wire's type
             nodePoint(p.id, 'receiver', 0.2, 'any', types.ins.get(p.id), {
               key: 'tools.bitsmixer.nodes.template.slot',
-              values: { slot: slotWord(p.id) },
+              values: { slot: slotWord(templateSlotOf(p.id) ?? p.id, syntax) },
             })
           : nodePoint(
               p.id,
@@ -493,7 +513,7 @@ function OpBody({
         nodePoint(p.id, 'transmitter', 0.9, p.type, types.outs.get(p.id), tip(p.id))
       ),
     ];
-  }, [spec, inputs, isTemplate, types, shownIds, outputsShown]);
+  }, [spec, inputs, isTemplate, syntax, types, shownIds, outputsShown]);
 
   const isQuery = spec.id === QUERY_OP;
   // List archive and Extract file on Detect: the format found, on the first strip
@@ -501,17 +521,14 @@ function OpBody({
     ARCHIVE_NOTE_OPS.has(spec.id) && (shownParams.format ?? 'detect') === 'detect' ? (
       <ArchiveNote nodeId={node.id} />
     ) : null;
-  const visible = spec.params.filter(p => shownIds.has(p.id));
+  // The Template's text and syntax are its editor, not rows
+  const visible = spec.params.filter(
+    p => shownIds.has(p.id) && !(isTemplate && (p.id === 'template' || p.id === 'syntax'))
+  );
   const basic = visible.filter(p => !p.advanced);
   const advanced = visible.filter(p => p.advanced);
   const row = (p: (typeof visible)[number]) =>
-    isTemplate && p.id === 'template' ? (
-      <TemplateTextRow
-        key={p.id}
-        nodeId={node.id}
-        value={typeof shownParams.template === 'string' ? shownParams.template : ''}
-      />
-    ) : isQuery && p.id === 'expression' ? (
+    isQuery && p.id === 'expression' ? (
       <div key={p.id} data-bm-param={p.id} data-node-canvas-port-row>
         <QueryExpression
           nodeId={node.id}
@@ -552,6 +569,7 @@ function OpBody({
       opId={spec.id}
       accent={categoryColor(spec.category)}
       minWidth={OP_NODE_MIN_WIDTH}
+      {...(isTemplate ? { width: corner.width } : {})}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
       menu
@@ -567,6 +585,7 @@ function OpBody({
           <TemplateSlots
             nodeId={node.id}
             params={shownParams}
+            syntax={syntax}
             types={types.ins}
             anchorRefs={anchorRefs}
           />
@@ -594,6 +613,15 @@ function OpBody({
           ))}
         {basic.map(row)}
         {isTemplate && <TemplateWiresNotice params={node.params} />}
+        {isTemplate && (
+          <TemplateField
+            nodeId={node.id}
+            value={templateTextOf(shownParams)}
+            syntax={syntax}
+            height={corner.height}
+            {...(definition ? { promotable: node } : {})}
+          />
+        )}
         {advanced.length > 0 && (
           <NodeFold
             open={!!node.advanced}
@@ -659,6 +687,14 @@ function OpBody({
             />
           )
         )
+      )}
+      {isTemplate && (
+        <span
+          className={styles.resize}
+          title={t('tools.bitsmixer.nodes.input.resize')}
+          onMouseDown={corner.onResizeDown}
+          data-bm-template-resize
+        />
       )}
     </BmNodeFrame>
   );

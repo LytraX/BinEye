@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.template.fill",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [
@@ -37,6 +37,13 @@
       "type": "text",
       "default": "Hello, ${name}!",
       "control": "text"
+    },
+    {
+      "id": "syntax",
+      "type": "enum",
+      "values": ["dollar", "shell", "brace", "mustache", "percent"],
+      "default": "dollar",
+      "control": "choice"
     },
     {
       "id": "slots",

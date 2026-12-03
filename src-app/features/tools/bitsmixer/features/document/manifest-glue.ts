@@ -74,6 +74,8 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         ...(n.advanced !== undefined ? { advanced: n.advanced } : {}),
         ...(n.bypass ? { bypass: true } : {}),
         ...(n.repeat ? { repeat: manifestRepeat(n.repeat) } : {}),
+        ...(n.width !== undefined ? { width: n.width } : {}),
+        ...(n.height !== undefined ? { height: n.height } : {}),
         ...n.extra,
       } as OpNodeDoc;
     }

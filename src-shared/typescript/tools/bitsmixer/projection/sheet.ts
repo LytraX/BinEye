@@ -66,6 +66,12 @@ export interface OpNode {
    * document; bypass wins. Absent: off
    */
   repeat?: RepeatMode;
+  /**
+   * The Template node's size, from its corner: its width and its editor's height. Absent: the
+   * default; other ops are laid out by their content and have none
+   */
+  width?: number;
+  height?: number;
   /** Fields this build doesn't know, written back as they were */
   extra?: Record<string, unknown>;
 }

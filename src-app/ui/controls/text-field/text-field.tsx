@@ -19,6 +19,8 @@ export interface TextFieldProps {
   lines?: boolean;
   /** The length the value must have: the length chip counts against it (`0 / 58`) */
   need?: number;
+  /** The most characters the value may have: the length chip counts against it (`12 / 64`) */
+  max?: number;
   /** The quiet text of the empty field (what it takes) */
   placeholder?: string;
   disabled?: boolean;
@@ -32,7 +34,10 @@ export interface TextFieldProps {
   /** A draft to start from (the field drawn again) */
   initialDraft?: string | null;
   editRequest?: number;
-  /** The length chip; by default a field of several lines, or one that needs a length, has it */
+  /**
+   * The length chip; by default a field of several lines, or one with a length it needs or may not
+   * pass, has it
+   */
   showLength?: boolean;
   /** Fit into a row beside other fields, keeping the value on one line at rest. */
   compact?: boolean;
@@ -65,8 +70,9 @@ export function valueOffset(value: string, shownOffset: number): number {
  * The text field (bitsmixer-nodes.md 4.2, `text`), edited in place in the edge (`EdgeField`): a
  * click turns the field into its editor, on one line (Enter confirms); the Lines chip, or a value
  * with a line break, edits it in several lines in the same frame (Enter breaks a line,
- * Ctrl+Enter confirms). The length chip counts the characters, against the length it needs when
- * it has one; a one-line field has neither chip unless it needs a length (an alphabet).
+ * Ctrl+Enter confirms). The length chip counts the characters, against the length it needs or the
+ * most it may have; a one-line field has neither chip unless it has one of those (an alphabet, a
+ * name).
  *
  * A value `check` finds a problem in is red as it's typed, with the problem on hover; confirmed,
  * it's kept here, red, and not sent: the parameter keeps its last good value until the text is
@@ -78,6 +84,7 @@ export const TextField: React.FC<TextFieldProps> = ({
   check,
   lines = true,
   need,
+  max,
   placeholder,
   disabled = false,
   onChange,
@@ -85,7 +92,7 @@ export const TextField: React.FC<TextFieldProps> = ({
   onDraft,
   initialDraft,
   editRequest,
-  showLength = lines || need !== undefined,
+  showLength = lines || need !== undefined || max !== undefined,
   compact = false,
 }) => {
   const { t } = useTranslation();
@@ -138,9 +145,9 @@ export const TextField: React.FC<TextFieldProps> = ({
                 data-bm-text-length
                 data-invalid={state.problem !== null}
               >
-                {need === undefined
+                {need === undefined && max === undefined
                   ? t('controls.textField.length', { count: length })
-                  : t('controls.textField.lengthOf', { count: length, need })}
+                  : t('controls.textField.lengthOf', { count: length, need: need ?? max })}
                 <HoverHint hint={() => state.problem} disabled={state.problem === null} />
               </span>
             )}

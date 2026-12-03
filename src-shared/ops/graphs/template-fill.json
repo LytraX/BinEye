@@ -8,7 +8,7 @@
         "opVersion": 1,
         "params": {
           "template": "<li>${item}</li>",
-          "slots": "[{\"escape\":\"xml\",\"name\":\"item\"}]"
+          "slots": "[{\"escape\":\"xmlText\",\"name\":\"item\"}]"
         }
       },
       "t1l": {
@@ -286,23 +286,61 @@
         "op": "text.template.fill",
         "opVersion": 1,
         "params": {
+          "template": "{{\"user\": \"{name}\", \"tags\": [{tag}]}}",
+          "slots": "[{\"escape\":\"json\",\"name\":\"name\"},{\"name\":\"tag\"}]",
+          "syntax": "brace"
+        }
+      },
+      "t9n": {
+        "type": "input",
+        "value": {
+          "text": "O\"Neil",
+          "valueType": "text"
+        }
+      },
+      "t9g": {
+        "type": "input",
+        "value": {
+          "text": "\"a\", \"b\"",
+          "valueType": "text"
+        }
+      },
+      "t9p": {
+        "type": "op",
+        "op": "parse.json.parse",
+        "opVersion": 2,
+        "params": {}
+      },
+      "t9f": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 6,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "t10": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
           "template": "${n} bytes",
           "slots": "[{\"name\":\"n\"}]"
         }
       },
-      "t9d": {
+      "t10d": {
         "type": "input",
         "value": {
           "hex": "00010203"
         }
       },
-      "t9len": {
+      "t10len": {
         "type": "op",
         "op": "bytes.measure.size",
         "opVersion": 1,
         "params": {}
       },
-      "t10": {
+      "t11": {
         "type": "op",
         "op": "text.template.fill",
         "opVersion": 1,
@@ -311,20 +349,20 @@
           "slots": "[{\"escape\":\"url\",\"name\":\"r\"}]"
         }
       },
-      "t10j": {
+      "t11j": {
         "type": "input",
         "value": {
           "text": "{\"a\": [1, 2], \"b\": \"c d\"}",
           "valueType": "text"
         }
       },
-      "t10p": {
+      "t11p": {
         "type": "op",
         "op": "parse.json.parse",
         "opVersion": 2,
         "params": {}
       },
-      "t10f": {
+      "t11f": {
         "type": "op",
         "op": "format.json.format",
         "opVersion": 6,
@@ -332,7 +370,7 @@
           "style": "minified"
         }
       },
-      "t11": {
+      "t12": {
         "type": "op",
         "op": "text.template.fill",
         "opVersion": 1,
@@ -341,28 +379,28 @@
           "slots": "[{\"name\":\"first\"},{\"name\":\"last\"},{\"name\":\"email\"}]"
         }
       },
-      "t11first": {
+      "t12first": {
         "type": "input",
         "value": {
           "text": "Ada",
           "valueType": "text"
         }
       },
-      "t11last": {
+      "t12last": {
         "type": "input",
         "value": {
           "text": "Lovelace",
           "valueType": "text"
         }
       },
-      "t11email": {
+      "t12email": {
         "type": "input",
         "value": {
           "text": "ada@example.org",
           "valueType": "text"
         }
       },
-      "t11tree": {
+      "t12tree": {
         "type": "op",
         "op": "record.tree.build",
         "opVersion": 7,
@@ -370,7 +408,7 @@
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"name\": \"to\", \"slot\": 0}]}}"
         }
       },
-      "t11f": {
+      "t12f": {
         "type": "op",
         "op": "format.json.format",
         "opVersion": 6,
@@ -475,44 +513,60 @@
         "to": "t8f.in"
       },
       {
-        "from": "t9d.out",
-        "to": "t9len.in"
-      },
-      {
-        "from": "t9len.out",
+        "from": "t9n.out",
         "to": "t9.slot1"
       },
       {
-        "from": "t10j.out",
-        "to": "t10p.in"
+        "from": "t9g.out",
+        "to": "t9.slot2"
       },
       {
-        "from": "t10p.out",
-        "to": "t10f.in"
+        "from": "t9.out",
+        "to": "t9p.in"
       },
       {
-        "from": "t10f.out",
+        "from": "t9p.out",
+        "to": "t9f.in"
+      },
+      {
+        "from": "t10d.out",
+        "to": "t10len.in"
+      },
+      {
+        "from": "t10len.out",
         "to": "t10.slot1"
       },
       {
-        "from": "t11first.out",
+        "from": "t11j.out",
+        "to": "t11p.in"
+      },
+      {
+        "from": "t11p.out",
+        "to": "t11f.in"
+      },
+      {
+        "from": "t11f.out",
         "to": "t11.slot1"
       },
       {
-        "from": "t11last.out",
-        "to": "t11.slot2"
+        "from": "t12first.out",
+        "to": "t12.slot1"
       },
       {
-        "from": "t11email.out",
-        "to": "t11.slot3"
+        "from": "t12last.out",
+        "to": "t12.slot2"
       },
       {
-        "from": "t11.out",
-        "to": "t11tree.slot1"
+        "from": "t12email.out",
+        "to": "t12.slot3"
       },
       {
-        "from": "t11tree.out",
-        "to": "t11f.in"
+        "from": "t12.out",
+        "to": "t12tree.slot1"
+      },
+      {
+        "from": "t12tree.out",
+        "to": "t12f.in"
       },
       {
         "from": "plainData.out",
@@ -709,9 +763,21 @@
       }
     },
     {
+      "name": "JSON from a braces template, read by Parse JSON",
+      "request": {
+        "node": "t9f"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "{\"user\":\"O\\\"Neil\",\"tags\":[\"a\",\"b\"]}"
+        }
+      }
+    },
+    {
       "name": "a number from Length",
       "request": {
-        "node": "t9"
+        "node": "t10"
       },
       "expect": {
         "outcome": "value",
@@ -723,7 +789,7 @@
     {
       "name": "a record's JSON into a slot, URL-escaped",
       "request": {
-        "node": "t10"
+        "node": "t11"
       },
       "expect": {
         "outcome": "value",
@@ -735,7 +801,7 @@
     {
       "name": "a template's text as a Tree's value",
       "request": {
-        "node": "t11f"
+        "node": "t12f"
       },
       "expect": {
         "outcome": "value",

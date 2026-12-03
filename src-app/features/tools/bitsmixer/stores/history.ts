@@ -6,7 +6,11 @@ import { baseSizeOf, type PatchPiece } from '@/bitsmixer/features/input-editor/p
 import { patchOfRef } from '@/bitsmixer/features/input-editor/input-value';
 import type { TreeRow } from '@shared/tools/bitsmixer/projection/tree-rows';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
+import {
+  TEMPLATE_OP,
+  templatePortId,
+  templateRules,
+} from '@shared/tools/bitsmixer/projection/template';
 import type { PortRef } from '@features/node-canvas/graph/edges';
 import { withTemplateRule } from './template-edits';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
@@ -498,7 +502,7 @@ export function finishTemplateBytes(
     const wired = edges.some(
       e =>
         e.to.node === nodeId &&
-        e.to.port === slot &&
+        e.to.port === templatePortId(slot) &&
         e.from.node === from.node &&
         e.from.port === from.port
     );

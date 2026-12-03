@@ -82,7 +82,8 @@
 }
 
 .textArea,
-.marked {
+.marked,
+.layer {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -117,6 +118,33 @@
 .textArea {
   top: 0;
   left: 0;
+}
+
+// A text drawn under the area (the Template's slots coloured): the same box, font and wrapping,
+// so each character sits under its own; the area's text is transparent, its caret and selection
+// shown
+.layered {
+  position: relative;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.overLayer {
+  position: relative;
+  height: 100%;
+  color: transparent;
+  caret-color: var(--bm-hex-byte, #e2e8f0);
+
+  &::selection {
+    color: transparent;
+    background: rgba(148, 163, 184, 0.35);
+  }
 }
 
 .marked {

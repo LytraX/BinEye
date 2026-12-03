@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { OpSpec } from '../op-spec';
 import {
   nodeSpec,
@@ -6,16 +8,34 @@ import {
   templateEdit,
   templateEnginePort,
   templateNames,
+  templatePortId,
+  templatePortOfEngine,
+  templatePortRead,
   templateProblem,
+  templateRename,
   templateRules,
-  templateSlotOfPort,
+  templateSlotOf,
   withSlotRule,
 } from './template';
+import { readTextSlots, renameTextSlot, textSlots, type SlotSyntax } from './text-slots';
 
-const params = (template: string, slots?: string) => ({
+const params = (template: string, slots?: string, syntax?: SlotSyntax) => ({
   template,
-  slots: slots ?? slotsParam(templateNames(template).map(name => ({ name }))),
+  ...(syntax ? { syntax } : {}),
+  slots: slots ?? slotsParam(templateNames(template, syntax).map(name => ({ name }))),
 });
+
+const spec = {
+  id: 'text.template.fill',
+  inputs: Array.from({ length: 256 }, (_, k) => ({
+    id: `slot${k + 1}`,
+    type: 'bytes',
+    accepts: ['text', 'number', 'bool'],
+    variadic: { min: 0, max: 256 },
+  })),
+  outputs: [{ id: 'out', type: 'text' }],
+  params: [],
+} as unknown as OpSpec;
 
 describe('the Template node', () => {
   it('reads each distinct slot once, in the order it first appears', () => {
@@ -25,10 +45,20 @@ describe('the Template node', () => {
     expect(templateNames(TEMPLATE_DEFAULT)).toEqual(['name']);
   });
 
-  it('refuses a template as it is typed, with the op’s words', () => {
-    expect(templateProblem('a ${b')).toEqual({ error: 'slotUnclosed', values: { position: '3' } });
-    expect(templateProblem('${1a}')).toEqual({ error: 'slotName', values: { position: '1' } });
-    expect(templateProblem('${}')).toEqual({ error: 'slotName', values: { position: '1' } });
+  it('refuses a template as it is typed, with the op’s words and where it is', () => {
+    expect(templateProblem('a ${b')).toEqual({
+      error: 'slotUnclosed',
+      values: { position: '3', open: '${', close: '}', escape: '$${' },
+      start: 2,
+      end: 4,
+    });
+    expect(templateProblem('${1a}')).toMatchObject({
+      error: 'slotName',
+      values: { position: '1' },
+      start: 0,
+      end: 5,
+    });
+    expect(templateProblem('${}')).toMatchObject({ error: 'slotName', values: { position: '1' } });
     const many = Array.from({ length: 257 }, (_, k) => '${s' + k + '}').join('');
     expect(templateProblem(many)).toEqual({ error: 'templateSlotsMax', values: { limit: '256' } });
     expect(templateProblem(many.slice(0, many.lastIndexOf('$')))).toBeNull();
@@ -53,6 +83,17 @@ describe('the Template node', () => {
     expect(withSlotRule(p, 'b', { escape: 'json' })).toBe(
       '[{"name":"a"},{"escape":"json","name":"b"}]'
     );
+  });
+
+  it('reads a document’s older XML rule as XML attribute, and writes it so', () => {
+    const p = params('${a}', '[{"escape":"xml","name":"a"}]');
+    expect(templateRules(p)).toEqual([{ name: 'a', escape: 'xmlAttribute' }]);
+    expect(withSlotRule(p, 'a', { missing: 'empty' })).toBe(
+      '[{"escape":"xmlAttribute","missing":"empty","name":"a"}]'
+    );
+    expect(templateRules(params('${a}', '[{"escape":"xmlText","name":"a"}]'))).toEqual([
+      { name: 'a', escape: 'xmlText' },
+    ]);
   });
 
   it('keeps rules and wires by name: edits elsewhere, a move, a rename, a removal', () => {
@@ -94,42 +135,156 @@ describe('the Template node', () => {
     expect(templateEdit(p, '${a')).toBeNull();
   });
 
-  it('finds the engine port from a slot’s place, and back', () => {
-    const p = params('${x}${y}${x}${z}');
-    expect(['x', 'y', 'z', 'w'].map(n => templateEnginePort(p, n))).toEqual([
-      'slot1',
-      'slot2',
-      'slot3',
+  it('renames a slot used twice in every place, its rules kept; typing one place at a time drops it', () => {
+    const p = params('${a} ${a} ${b}', '[{"escape":"url","name":"a"},{"name":"b"}]');
+    // Typed one occurrence at a time, the last one leaves `a` gone and `c` new: no rename
+    expect(templateEdit(p, '${c} ${a} ${b}')?.removed).toEqual([]);
+    const typedAll = templateEdit(params('${c} ${a} ${b}', p.slots), '${c} ${c} ${b}');
+    expect(typedAll?.removed).toEqual(['a']);
+
+    const renamed = templateRename(p, 'a', 'c');
+    expect(renamed?.template).toBe('${c} ${c} ${b}');
+    expect(renamed?.removed).toEqual([]);
+    expect(renamed?.kept.get('c')).toBe('a');
+    expect(renamed?.slots).toBe('[{"escape":"url","name":"c"},{"name":"b"}]');
+    // A taken name, or one that isn't one, isn't a rename
+    expect(templateRename(p, 'a', 'b')).toBeNull();
+    expect(templateRename(p, 'a', '1x')).toBeNull();
+  });
+
+  it('renames in the form each slot is written in', () => {
+    expect(renameTextSlot('$a ${a} $ab $$a', 'shell', 'a', 'user')).toBe('$user ${user} $ab $$a');
+    expect(renameTextSlot('{{ a }}{{a}} {a}', 'mustache', 'a', 'b')).toBe('{{ b }}{{b}} {a}');
+    expect(renameTextSlot('{{a}} {a} }}', 'brace', 'a', 'b')).toBe('{{a}} {b} }}');
+    expect(renameTextSlot('%a% %%a%%', 'percent', 'a', 'b')).toBe('%b% %%a%%');
+    expect(renameTextSlot('%a%%%a%', 'percent', 'a', 'b')).toBeNull();
+    expect(renameTextSlot('${a', 'dollar', 'a', 'b')).toBeNull();
+  });
+
+  it('gives each slot a port id of its own, so a slot may be named as any port', () => {
+    // `out` is the op's output, `slot1` and `in` other ops' ports: each slot is still its own port
+    const p = params('${out} ${in} ${slot1} ${slot:x}', undefined);
+    expect(templateNames(p.template)).toEqual([]);
+    const q = params('${out} ${in} ${slot1} ${out}');
+    const shaped = nodeSpec(spec, q);
+    expect(shaped.inputs.map(i => i.id)).toEqual(['slot:out', 'slot:in', 'slot:slot1']);
+    expect(shaped.outputs.map(o => o.id)).toEqual(['out']);
+    const ids = [...shaped.inputs.map(i => i.id), ...shaped.outputs.map(o => o.id)];
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(
+      ['slot:out', 'slot:in', 'slot:slot1', 'out', 'slot1'].map(n => templateEnginePort(q, n))
+    ).toEqual(['slot1', 'slot2', 'slot3', null, null]);
+    expect(['slot1', 'slot3', 'slot4', 'out'].map(n => templatePortOfEngine(q, n))).toEqual([
+      'slot:out',
+      'slot:slot1',
+      null,
       null,
     ]);
-    expect(['slot2', 'slot4', 'slot0', 'out'].map(n => templateSlotOfPort(p, n))).toEqual([
-      'y',
-      null,
-      null,
-      null,
+    expect(templateSlotOf('slot:out')).toBe('out');
+    expect(templateSlotOf('out')).toBeNull();
+    expect(templatePortId('in')).toBe('slot:in');
+    // A wire saved with the bare name reads as the slot's port
+    expect(templatePortRead('name')).toBe('slot:name');
+    expect(templatePortRead('slot:name')).toBe('slot:name');
+  });
+
+  it('gives a node’s spec its slots as ports, the same object for the same template and syntax', () => {
+    const one = nodeSpec(spec, params('${a}${b}'));
+    expect(one.inputs.map(p => [p.id, p.optional, 'variadic' in p])).toEqual([
+      ['slot:a', true, false],
+      ['slot:b', true, false],
+    ]);
+    expect(nodeSpec(spec, params('${a}${b}', 'other rules'))).toBe(one);
+    expect(nodeSpec(spec, {}).inputs.map(p => p.id)).toEqual(['slot:name']);
+    // The braces read `${b}`'s `{b}` too: a dollar is text to them
+    expect(nodeSpec(spec, params('{a}${b}$c', undefined, 'brace')).inputs.map(p => p.id)).toEqual([
+      'slot:a',
+      'slot:b',
+    ]);
+    const other = { ...spec, id: 'text.trim.trim' } as OpSpec;
+    expect(nodeSpec(other, params('${a}'))).toBe(other);
+  });
+
+  it('changes the syntax: the text read again, a name still there keeps its rules', () => {
+    const p = params('%a% ${b}', '[{"escape":"json","name":"b"}]');
+    const percent0 = templateEdit(p, p.template, 'percent');
+    expect(percent0?.syntax).toBe('percent');
+    expect(percent0?.removed).toEqual(['b']);
+    expect(percent0?.slots).toBe('[{"name":"a"}]');
+    const brace = templateEdit(p, p.template, 'brace');
+    expect(brace?.removed).toEqual([]);
+    expect(brace?.slots).toBe('[{"escape":"json","name":"b"}]');
+    // A text the new syntax refuses: no slots, every wire taken away (the note says so)
+    const percent = templateEdit(p, 'a % b ${b}', 'percent');
+    expect(percent?.slots).toBe('[]');
+    expect(percent?.removed).toEqual(['b']);
+    const shell = templateEdit(
+      params('${b} $c', '[{"escape":"json","name":"b"}]'),
+      '${b} $c',
+      'shell'
+    );
+    expect(shell?.slots).toBe('[{"escape":"json","name":"b"},{"name":"c"}]');
+  });
+
+  it('reads the five syntaxes with their literals and refusals', () => {
+    const names = (text: string, syntax: SlotSyntax) => {
+      const r = textSlots(text, syntax);
+      return 'names' in r ? r.names : r.error + '@' + r.position;
+    };
+    expect(names('$a ${b} $$c $5 $', 'shell')).toEqual(['a', 'b']);
+    expect(names('{{"k": {v}}}', 'brace')).toEqual(['v']);
+    expect(names('a}', 'brace')).toBe('slotStray@2');
+    expect(names('{{ a }} { } }} {{b}}', 'mustache')).toEqual(['a', 'b']);
+    expect(names('{{#a}}', 'mustache')).toBe('slotTag@1');
+    expect(names('é {{a', 'mustache')).toBe('slotUnclosedTag@3');
+    expect(names('%a%%%%b%', 'percent')).toEqual(['a', 'b']);
+    expect(names('50% off', 'percent')).toBe('slotUnclosed@3');
+    // The highlight's pieces: a slot's name within it, an escape apart
+    const read = readTextSlots('x {{ a }}', 'mustache');
+    expect('tokens' in read && read.tokens).toEqual([
+      { kind: 'text', start: 0, end: 2 },
+      { kind: 'slot', start: 2, end: 9, name: 'a', nameStart: 5, nameEnd: 6 },
+    ]);
+    const refused = readTextSlots('ab $$ ${c', 'shell');
+    expect('error' in refused && [refused.start, refused.end, refused.tokens]).toEqual([
+      6,
+      7,
+      [
+        { kind: 'text', start: 0, end: 3 },
+        { kind: 'escape', start: 3, end: 5 },
+        { kind: 'text', start: 5, end: 6 },
+      ],
     ]);
   });
 
-  it('gives a node’s spec its slots as ports, the same object for the same template', () => {
-    const spec = {
-      id: 'text.template.fill',
-      inputs: Array.from({ length: 256 }, (_, k) => ({
-        id: `slot${k + 1}`,
-        type: 'bytes',
-        accepts: ['text', 'number', 'bool'],
-        variadic: { min: 0, max: 256 },
-      })),
-      outputs: [{ id: 'out', type: 'text' }],
-      params: [],
-    } as unknown as OpSpec;
-    const one = nodeSpec(spec, params('${a}${b}'));
-    expect(one.inputs.map(p => [p.id, p.optional, 'variadic' in p])).toEqual([
-      ['a', true, false],
-      ['b', true, false],
-    ]);
-    expect(nodeSpec(spec, params('${a}${b}', 'other rules'))).toBe(one);
-    expect(nodeSpec(spec, {}).inputs.map(p => p.id)).toEqual(['name']);
-    const other = { ...spec, id: 'text.trim.trim' } as OpSpec;
-    expect(nodeSpec(other, params('${a}'))).toBe(other);
+  /** The engine's vectors: the page reads every template as the engine did */
+  it('reads every vector’s template as the engine does, in its syntax', () => {
+    const file = path.resolve(__dirname, '../../../../ops/text/template/vectors/made.json');
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      cases: {
+        name: string;
+        params: { template: string; syntax?: SlotSyntax; slots: string };
+        error?: string | { key: string; values: Record<string, string> };
+      }[];
+    };
+    let read = 0;
+    for (const c of doc.cases) {
+      const syntax = c.params.syntax ?? 'dollar';
+      const problem = templateProblem(c.params.template, syntax);
+      const key = typeof c.error === 'string' ? c.error : c.error?.key;
+      const word = key?.split('.').pop();
+      if (problem && problem.error !== 'templateSize') {
+        expect([c.name, problem.error, problem.values]).toEqual([
+          c.name,
+          word,
+          typeof c.error === 'object' ? c.error.values : undefined,
+        ]);
+      } else if (word !== 'templateSlots') {
+        const slotNames = (JSON.parse(c.params.slots) as { name: string }[]).map(r => r.name);
+        expect([c.name, templateNames(c.params.template, syntax)]).toEqual([c.name, slotNames]);
+      }
+      read++;
+    }
+    expect(read).toBeGreaterThan(100);
   });
 });

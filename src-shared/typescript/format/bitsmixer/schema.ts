@@ -87,6 +87,9 @@ export const OpNodeSchema = looseObject({
   params: record(string(), ParamSchema),
   forms: optional(record(string(), Form)),
   advanced: optional(boolean()),
+  // The Template node's size from its corner: its width and its editor's height
+  width: optional(number()),
+  height: optional(number()),
 });
 
 const USER_CHAIN_ID = /^ch-[0-9a-f]{32}$/;

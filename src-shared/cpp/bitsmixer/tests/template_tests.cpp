@@ -179,8 +179,63 @@ void bounds(Tally& t, Store& st) {
     t.check(key(R"([{"name":"a","escape":"json"}])") ==
                 key(" [ { \"escape\" : \"json\", \"name\":\"a\" } ] "),
             "template: the slots' rules' key: white space and member order don't change it");
-    t.check(key(R"([{"name":"a","escape":"json"}])") != key(R"([{"name":"a","escape":"xml"}])"),
+    t.check(key(R"([{"name":"a","escape":"json"}])") != key(R"([{"name":"a","escape":"xmlText"}])"),
             "template: the slots' rules' key: another rule is another key");
+}
+
+// Each syntax reads a megabyte of its worst texts in one pass: every character a mark, every few
+// characters a slot, an opener whose close is never found
+void syntaxes(Tally& t) {
+    using record::SlotSyntax;
+    struct Case {
+        const char* what;
+        SlotSyntax syntax;
+        std::string unit;
+        size_t names; // the slots' distinct names; SIZE_MAX: refused
+    };
+    const std::vector<Case> cases = {
+        {"dollar: every character a $", SlotSyntax::Dollar, "$", 0},
+        {"dollar: a slot every 4 characters", SlotSyntax::Dollar, "${a}", 1},
+        {"shell: every character a $$", SlotSyntax::Shell, "$$", 0},
+        {"shell: a slot every 3 characters", SlotSyntax::Shell, "$a ", 1},
+        {"braces: every character a {{", SlotSyntax::Brace, "{{", 0},
+        {"braces: a slot every 3 characters", SlotSyntax::Brace, "{a}", 1},
+        {"mustache: every character a brace", SlotSyntax::Mustache, "{}", 0},
+        {"mustache: a slot every 5 characters", SlotSyntax::Mustache, "{{a}}", 1},
+        {"percent: every character a %%", SlotSyntax::Percent, "%%", 0},
+        {"percent: a slot every 3 characters", SlotSyntax::Percent, "%a%", 1},
+    };
+    for (const Case& c : cases) {
+        std::string text;
+        while (text.size() + c.unit.size() <= (size_t{1} << 20)) text += c.unit;
+        const auto t0 = std::chrono::steady_clock::now();
+        const record::TextSlots parsed = record::parseTextSlots(text, c.syntax);
+        const double ms =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0)
+                .count();
+        t.check(parsed.names.size() == c.names && ms < 1000,
+                "template syntax: 1 MiB, " + std::string(c.what) + ", read in " +
+                    std::to_string(ms) + " ms");
+    }
+    // An opener whose close is never found: one search, refused at the opener
+    const std::string far(size_t{1} << 20, 'x');
+    const std::vector<std::pair<SlotSyntax, std::string>> opened = {{SlotSyntax::Dollar, "${"},
+                                                                    {SlotSyntax::Shell, "${"},
+                                                                    {SlotSyntax::Brace, "{"},
+                                                                    {SlotSyntax::Mustache, "{{"},
+                                                                    {SlotSyntax::Percent, "%"}};
+    for (const auto& [syntax, open] : opened) {
+        std::string error;
+        size_t offset = 0;
+        try {
+            record::parseTextSlots("ab" + open + far, syntax);
+        } catch (const record::SlotError& e) {
+            error = e.name;
+            offset = e.offset;
+        }
+        t.check(error == "slotUnclosed" && offset == 2,
+                "template syntax: " + open + " never closed is refused at its place");
+    }
 }
 
 } // namespace
@@ -192,6 +247,7 @@ void runTemplateTests(Tally& t, const std::string& spillRoot) {
     if (!t.check(findOp(kOp) != nullptr, "the Template op is in the table")) return;
     stepsDontMatter(t, st);
     bounds(t, st);
+    syntaxes(t);
 }
 
 void runTemplateBench(const std::string& spillRoot, uint64_t mib) {

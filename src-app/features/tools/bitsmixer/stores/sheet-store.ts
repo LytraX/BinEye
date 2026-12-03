@@ -35,8 +35,18 @@ import {
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { tidyTreeWires } from '@shared/tools/bitsmixer/projection/tree-wires';
 import { editTreeRows, treeRemovedWires, type TreeEdit } from './tree-edits';
-import { editedTemplate, templateWired, withTemplateRule } from './template-edits';
-import { TEMPLATE_OP, type TemplateRule } from '@shared/tools/bitsmixer/projection/template';
+import {
+  editedTemplate,
+  renamedTemplateSlot,
+  templateWired,
+  withTemplateRule,
+} from './template-edits';
+import {
+  TEMPLATE_OP,
+  templateTextOf,
+  type TemplateRule,
+} from '@shared/tools/bitsmixer/projection/template';
+import { slotSyntaxOf, type SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
 import {
@@ -76,6 +86,7 @@ import {
   CHECK_MONITOR_MIN_SIZE,
   TREE_NODE_DEFAULT_SIZE,
   INPUT_MIN_SIZE,
+  TEMPLATE_MIN_SIZE,
 } from './node-sizes';
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { normalizeAngle } from '@shared/format/common/junction';
@@ -191,6 +202,13 @@ export interface SheetState extends BmSheet {
    * refused or changes nothing
    */
   editTemplate(id: string, text: string): boolean;
+  /**
+   * A Template's syntax: its text read again, a slot whose name is still there keeping its rules
+   * and wire, the others' wires taken away (counted on the node). False when it changes nothing
+   */
+  setTemplateSyntax(id: string, syntax: SlotSyntax): boolean;
+  /** Every occurrence of a Template's slot renamed, its rules and wire kept */
+  renameTemplateSlot(id: string, from: string, to: string): boolean;
   /** A Template slot's escaping, bytes rule or missing rule */
   setTemplateRule(id: string, slot: string, patch: TemplateRulePatch): void;
   /**
@@ -438,7 +456,13 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
                         width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
                         height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
                       }
-                    : n
+                    : n.kind === 'op' && n.op === TEMPLATE_OP
+                      ? {
+                          ...n,
+                          width: Math.max(TEMPLATE_MIN_SIZE.width, Math.round(width)),
+                          height: Math.max(TEMPLATE_MIN_SIZE.height, Math.round(height)),
+                        }
+                      : n
       ),
     }));
   },
@@ -456,6 +480,10 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
       if (typeof value === 'string') get().editTemplate(id, value);
       return;
     }
+    if (node?.kind === 'op' && node.op === TEMPLATE_OP && param === 'syntax') {
+      get().setTemplateSyntax(id, slotSyntaxOf(value));
+      return;
+    }
     if (!editable('setParam', id, param)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
@@ -471,6 +499,22 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   editTemplate(id, text) {
     const result = editedTemplate(get(), id, text);
     if (!result || !editable('setParam', id, 'template')) return false;
+    set({ nodes: result.nodes, edges: result.edges });
+    return true;
+  },
+
+  setTemplateSyntax(id, syntax) {
+    const node = get().nodes.find(n => n.id === id);
+    if (node?.kind !== 'op') return false;
+    const result = editedTemplate(get(), id, templateTextOf(node.params), syntax);
+    if (!result || !editable('setParam', id, 'syntax')) return false;
+    set({ nodes: result.nodes, edges: result.edges });
+    return true;
+  },
+
+  renameTemplateSlot(id, from, to) {
+    const result = renamedTemplateSlot(get(), id, from, to);
+    if (!result || !editable('renameTemplateSlot', id)) return false;
     set({ nodes: result.nodes, edges: result.edges });
     return true;
   },
@@ -1156,6 +1200,7 @@ export type SheetAction =
   | 'removeCheckRow'
   | 'removeNode'
   | 'removePin'
+  | 'renameTemplateSlot'
   | 'resizeNode'
   | 'rotateReroutes'
   | 'setAdvanced'

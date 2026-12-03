@@ -221,6 +221,12 @@ the op's (below).
     is the same, a string, and an older build's fallback for an unknown id is the one wanted. It's the monitor's view, never the value's. A build
   before task 118 doesn't know `monitorType: "text"`: it keeps the node as an opaque frame and writes
   it back unchanged (below). The monitor's line index (UI.md) is the engine's, never saved.
+- **`width`, `height`** (optional, on an `op` node): a resizable op node's size in CSS px, absent
+  for its default; only the Template node has one (its width, and its text editor's height). A
+  build that doesn't know them keeps them as unknown members and writes them back.
+- **A Template's wires** end at the port `slot:<name>`, the slot's name after the prefix, so a
+  slot may be named as any port of the op. A wire saved with the bare name reads as
+  `slot:<name>`.
 - **`bypass`** (task 122, optional, on an `op` node): `true` when the node is bypassed
   (`bitsmixer-nodes.md` 2.10): it doesn't run, its main input passes to its main output, and its
   parameters are kept as they are for when it's turned on.

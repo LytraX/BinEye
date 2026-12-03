@@ -1,10 +1,12 @@
 // Template (ENGINE.md, "Template") under libFuzzer + AddressSanitizer, against a plain reference
-// written here: the slots' parser, the rules, each escaping, the bytes rules and the missing
-// rules, run in steps of a size the input picks.
+// written here: the slots' parser in each syntax, the rules, each escaping, the bytes rules and the
+// missing rules, run in steps of a size the input picks.
 //
-// The input: a mode byte, a rules byte, then the template up to the next zero, then the slots'
-// values one after another, each up to the next zero. The rules byte gives the first four slots'
-// escapings (two bits each; the others repeat them). The mode's bits:
+// The input: a mode byte, a rules byte, a syntax byte, then the template up to the next zero, then
+// the slots' values one after another, each up to the next zero. The syntax byte's low three bits
+// pick the syntax (of five, wrapping); the first four slots' escapings (of five, wrapping; the
+// others repeat them) are two bits each of the rules byte and one bit each of the syntax byte's
+// four high bits. The mode's bits:
 // - 1: the values are bytes, read by the bytes rule in bits 2 and 4 (Base64, Hex, Text, Detect);
 // - 8: a slot with no value is written as nothing (else the run fails naming it);
 // - 16 and 32: the step's budget (1, 7, 4096 bytes of work, or the whole run);
@@ -57,8 +59,136 @@ Store& store() {
     return *s;
 }
 
-const char* kEscapes[4] = {"none", "json", "xml", "url"};
+const char* kEscapes[5] = {"none", "json", "xmlText", "xmlAttribute", "url"};
+const char* kSyntaxes[5] = {"dollar", "shell", "brace", "mustache", "percent"};
+enum { kNone, kJson, kXmlText, kXmlAttribute, kUrl };
+enum { kDollar, kShell, kBrace, kMustache, kPercent };
 const char* kBytes[4] = {"base64", "hex", "text", "detect"};
+
+// The reference's reading of a template: its pieces (a literal text, or a slot's index) and
+// names, or the refusal's word
+struct RefPiece {
+    bool slot = false;
+    std::string text;
+    size_t index = 0;
+};
+struct RefSlots {
+    std::vector<RefPiece> pieces;
+    std::vector<std::string> names;
+    std::string error;
+};
+
+bool isName(const std::string& n) {
+    if (n.empty()) return false;
+    for (size_t i = 0; i < n.size(); ++i) {
+        const char c = n[i];
+        const bool letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+        if (!letter && !(i > 0 && c >= '0' && c <= '9')) return false;
+    }
+    return true;
+}
+
+RefSlots refParse(const std::string& s, int syntax) {
+    RefSlots r;
+    std::string lit;
+    auto add = [&](const std::string& name) {
+        if (!lit.empty()) r.pieces.push_back({false, lit, 0});
+        lit.clear();
+        size_t k = 0;
+        while (k < r.names.size() && r.names[k] != name) ++k;
+        if (k == r.names.size()) r.names.push_back(name);
+        r.pieces.push_back({true, "", k});
+    };
+    // From `from`, the name up to `close`; false with the refusal's word set when there's none
+    auto take = [&](size_t& i, size_t from, const std::string& close, bool trim) {
+        const size_t end = s.find(close, from);
+        if (end == std::string::npos) {
+            r.error = "slotUnclosed";
+            return false;
+        }
+        std::string name = s.substr(from, end - from);
+        if (trim) {
+            while (!name.empty() && (name[0] == ' ' || name[0] == '\t')) name.erase(0, 1);
+            while (!name.empty() && (name.back() == ' ' || name.back() == '\t')) name.pop_back();
+        }
+        if (!isName(name)) {
+            r.error = "slotName";
+            return false;
+        }
+        add(name);
+        i = end + close.size();
+        return true;
+    };
+    auto starts = [&](size_t i, const char* w) { return s.compare(i, std::strlen(w), w) == 0; };
+    size_t i = 0;
+    while (i < s.size() && r.error.empty()) {
+        const char c = s[i];
+        if (syntax == kDollar) {
+            if (starts(i, "$${")) {
+                lit += "${";
+                i += 3;
+            } else if (starts(i, "${")) {
+                take(i, i + 2, "}", false);
+            } else {
+                lit += c;
+                ++i;
+            }
+        } else if (syntax == kShell) {
+            if (starts(i, "$$")) {
+                lit += '$';
+                i += 2;
+            } else if (starts(i, "${")) {
+                take(i, i + 2, "}", false);
+            } else if (c == '$' && i + 1 < s.size() && isName(std::string(1, s[i + 1]))) {
+                size_t e = i + 1;
+                while (e < s.size() && isName("a" + std::string(1, s[e]))) ++e;
+                add(s.substr(i + 1, e - i - 1));
+                i = e;
+            } else {
+                lit += c;
+                ++i;
+            }
+        } else if (syntax == kBrace) {
+            if (starts(i, "{{") || starts(i, "}}")) {
+                lit += c;
+                i += 2;
+            } else if (c == '}') {
+                r.error = "slotStray";
+            } else if (c == '{') {
+                take(i, i + 1, "}", false);
+            } else {
+                lit += c;
+                ++i;
+            }
+        } else if (syntax == kMustache) {
+            if (starts(i, "{{{")) {
+                r.error = "slotTag";
+            } else if (starts(i, "{{")) {
+                size_t f = i + 2;
+                while (f < s.size() && (s[f] == ' ' || s[f] == '\t')) ++f;
+                if (f < s.size() && std::strchr("#^/>!=&", s[f]) && s[f] != 0)
+                    r.error = "slotTag";
+                else
+                    take(i, i + 2, "}}", true);
+            } else {
+                lit += c;
+                ++i;
+            }
+        } else {
+            if (starts(i, "%%")) {
+                lit += '%';
+                i += 2;
+            } else if (c == '%') {
+                take(i, i + 1, "%", false);
+            } else {
+                lit += c;
+                ++i;
+            }
+        }
+    }
+    if (!lit.empty()) r.pieces.push_back({false, lit, 0});
+    return r;
+}
 
 // The reference's answer: the text, or the error key's last word
 struct Expect {
@@ -169,7 +299,7 @@ std::string base64Of(const std::string& s) {
 
 // One value's text escaped, or the refusal's word
 Expect escaped(const std::string& text, int escape, bool bytesAsText) {
-    if (escape == 3) {
+    if (escape == kUrl) {
         std::string o;
         if (bytesAsText && !decode(text).whole) return {"", "slotBytesNotUtf8"};
         for (unsigned char c : text) {
@@ -183,13 +313,13 @@ Expect escaped(const std::string& text, int escape, bool bytesAsText) {
         }
         return {o, ""};
     }
-    if (escape == 0 && !bytesAsText) return {text, ""};
+    if (escape == kNone && !bytesAsText) return {text, ""};
     // The first problem in the text's order is the refusal: a character XML can't hold before a
     // sequence that isn't UTF-8, or the other way round
     const Decoded d = decode(text);
     std::string o;
     for (uint32_t cp : d.cps) {
-        if (escape == 1) {
+        if (escape == kJson) {
             switch (cp) {
             case '"':
                 o += "\\\"";
@@ -218,24 +348,27 @@ Expect escaped(const std::string& text, int escape, bool bytesAsText) {
                 else
                     o += utf8(cp);
             }
-        } else if (escape == 2) {
+        } else if (escape == kXmlText || escape == kXmlAttribute) {
             if (!xmlChar(cp)) return {"", "slotXmlChar"};
-            switch (cp) {
-            case '&':
+            const bool attribute = escape == kXmlAttribute;
+            if (cp == '&')
                 o += "&amp;";
-                break;
-            case '<':
+            else if (cp == '<')
                 o += "&lt;";
-                break;
-            case '>':
+            else if (cp == '>')
                 o += "&gt;";
-                break;
-            case '"':
+            else if (cp == '\r')
+                o += "&#13;";
+            else if (attribute && cp == '"')
                 o += "&quot;";
-                break;
-            default:
+            else if (attribute && cp == '\'')
+                o += "&apos;";
+            else if (attribute && cp == '\t')
+                o += "&#9;";
+            else if (attribute && cp == '\n')
+                o += "&#10;";
+            else
                 o += utf8(cp);
-            }
         } else {
             o += utf8(cp);
         }
@@ -270,10 +403,16 @@ std::string quoted(const std::string& s) {
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
-    if (size < 2 || size > 64 * 1024) return 0;
-    const uint8_t mode = data[0], rulesByte = data[1];
-    data += 2;
-    size -= 2;
+    if (size < 3 || size > 64 * 1024) return 0;
+    const uint8_t mode = data[0], rulesByte = data[1], syntaxByte = data[2];
+    data += 3;
+    size -= 3;
+    const int syntax = (syntaxByte & 7) % 5;
+    auto escapeOf = [&](size_t k) {
+        const int low = (rulesByte >> (2 * (k % 4))) & 3;
+        const int high = (syntaxByte >> (3 + k % 4)) & 1;
+        return (low | (high << 2)) % 5;
+    };
     const uint8_t* zero = static_cast<const uint8_t*>(std::memchr(data, 0, size));
     const size_t head = zero ? static_cast<size_t>(zero - data) : size;
     const std::string tpl(reinterpret_cast<const char*>(data), head);
@@ -294,18 +433,24 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
 
     // The reference: the slots, then each one's rules
     Expect expect;
-    record::TextSlots parsed;
+    const RefSlots parsed = refParse(tpl, syntax);
     std::string rules = "[]";
+    expect.error = parsed.error;
+    // Mustache's unclosed slot has its own words: there's no literal to write instead
+    if (expect.error == "slotUnclosed" && syntax == kMustache) expect.error = "slotUnclosedTag";
+    // The engine's parser must read the template as the reference does
     try {
-        parsed = record::parseTextSlots(tpl);
+        const record::TextSlots engine =
+            record::parseTextSlots(tpl, static_cast<record::SlotSyntax>(syntax));
+        if (!parsed.error.empty() || engine.names != parsed.names) std::abort();
     } catch (const record::SlotError& e) {
-        expect.error = e.name;
+        if (e.name != parsed.error) std::abort();
     }
     if (expect.error.empty() && parsed.names.size() > 256) expect.error = "templateSlotsMax";
     if (expect.error.empty()) {
         rules = "[";
         for (size_t k = 0; k < parsed.names.size(); ++k) {
-            const int escape = (rulesByte >> (2 * (k % 4))) & 3;
+            const int escape = escapeOf(k);
             rules += std::string(k ? "," : "") + "{\"name\":" + quoted(parsed.names[k]) +
                      ",\"escape\":\"" + kEscapes[escape] + "\",\"bytes\":\"" + kBytes[bytesRule] +
                      "\",\"missing\":\"" + (empty ? "empty" : "fail") + "\"}";
@@ -320,7 +465,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         std::vector<Expect> made(parsed.names.size());
         for (size_t k = 0; k < parsed.names.size(); ++k) {
             if (k >= values.size()) continue;
-            const int escape = (rulesByte >> (2 * (k % 4))) & 3;
+            const int escape = escapeOf(k);
             std::string text = values[k];
             bool asText = false;
             if (asBytes) {
@@ -357,6 +502,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (!spec) std::abort();
     RawParams params;
     params["template"] = RawParam::ofString(tpl);
+    params["syntax"] = RawParam::ofString(kSyntaxes[syntax]);
     params["slots"] = RawParam::ofString(rules);
     RunInputs inputs;
     std::vector<ValueType> types;

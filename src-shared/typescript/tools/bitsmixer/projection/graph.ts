@@ -30,7 +30,7 @@ import { listIndexOf } from './list-index';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
 import { convertedType, converterId, passesThrough } from './converters';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
-import { TEMPLATE_OP, templateEnginePort, templateRules } from './template';
+import { TEMPLATE_OP, templateEnginePort, templateRules, templateSlotOf } from './template';
 import { TREE_ROWS_OP } from './tree-rows';
 import { treeProducer } from './tree-producer';
 
@@ -355,16 +355,18 @@ export function graphProjection(specOf: OpLookup) {
       wires.push({ from, to: `${e.to.node}.${port}` });
       // A slot whose bytes rule waits for its first value: a hidden Detect encoding on the
       // bytes, whose answer the page keeps as the rule (runtime.ts)
+      const slot = template ? templateSlotOf(e.to.port) : null;
       if (
         template &&
-        templateRules(template.params).find(r => r.name === e.to.port)?.bytes === 'detect'
+        slot !== null &&
+        templateRules(template.params).find(r => r.name === slot)?.bytes === 'detect'
       ) {
         const carried = outputTypeOf(sheet, e.from);
         const conv = converterOf(sheet, e);
         const type = conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
         const detector = specOf(DETECT_OP);
         if (type === 'bytes' && detector?.outputs.some(output => output.id === 'content')) {
-          const hint = templateDetectId(e.to.node, e.to.port);
+          const hint = templateDetectId(e.to.node, slot);
           nodes[hint] = { type: 'op', op: DETECT_OP, opVersion: detector.version, params: {} };
           wires.push({ from, to: hint + '.in' });
         }

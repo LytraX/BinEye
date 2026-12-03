@@ -8,6 +8,9 @@
  *   that one (one value into several ops);
  * - *Stop showing on the chain*: on a shown row; the instances' values for it go.
  *
+ * A row that can't be shown at all (the Template's text and syntax: an instance's own would bypass
+ * the slots its ports are) has the menu with its items greyed and the reason.
+ *
  * Each is an edit of the definition (a new version, its instances following). Read-only in a
  * built-in chain: the items are shown, greyed with the reason. A shown row has the chain mark after
  * its label, its hover naming the chain's parameter.
@@ -128,6 +131,7 @@ export function PromoteMenu({
   param,
   label,
   wired,
+  blocked,
   at,
   onClose,
 }: {
@@ -137,6 +141,8 @@ export function PromoteMenu({
   label: string;
   /** The row's port is wired here */
   wired: boolean;
+  /** Why the row can't be shown on the chain at all (the Template's text): its items greyed */
+  blocked?: string;
   at: { x: number; y: number } | null;
   onClose: () => void;
 }) {
@@ -160,11 +166,13 @@ export function PromoteMenu({
   const readOnly = isBuiltInChainId(definition.id);
   const promoted = promotionOf(definition, node.id, param);
   const others = promoted ? [] : joinable(definition, node, param);
-  const off = readOnly
-    ? t('tools.bitsmixer.promote.readOnly')
-    : wired
-      ? t('tools.bitsmixer.promote.wiredInside')
-      : null;
+  const off = blocked
+    ? blocked
+    : readOnly
+      ? t('tools.bitsmixer.promote.readOnly')
+      : wired
+        ? t('tools.bitsmixer.promote.wiredInside')
+        : null;
   return (
     <ContextMenu open anchorEl={anchor} placement="bottom-start" onClose={onClose}>
       {promoted ? (

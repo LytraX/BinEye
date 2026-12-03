@@ -40,23 +40,23 @@ beforeEach(() => {
 it('has a port per slot, by name, and starts at the op’s default', () => {
   const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
   expect(node(id).params).toMatchObject({ template: 'Hello, ${name}!' });
-  expect(slotPorts(id)).toEqual(['name']);
+  expect(slotPorts(id)).toEqual(['slot:name']);
   store().editTemplate(id, '${b}${a}${b}');
-  expect(slotPorts(id)).toEqual(['b', 'a']);
+  expect(slotPorts(id)).toEqual(['slot:b', 'slot:a']);
   // An edit that changes nothing is no edit
   expect(store().editTemplate(id, '${b}${a}${b}')).toBe(false);
   expect(store().editTemplate(id, '${b')).toBe(false);
   // The slots' rules are the node's own controls, never a row
   const spec = specOf(TEMPLATE_OP);
-  expect(spec && rowsShown(spec, node(id).params, new Set())).toEqual(['template']);
+  expect(spec && rowsShown(spec, node(id).params, new Set())).toEqual(['template', 'syntax']);
 });
 
 it('keeps wires through edits elsewhere and a rename, and maps them to the engine’s ports', () => {
   const id = template('{"user": "${name}", "id": ${id}}');
   const text = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
   const number = store().addNode({ kind: 'input.number' }, { x: 0, y: 0 });
-  expect(store().connect({ node: text, port: 'out' }, { node: id, port: 'name' })).toBe(true);
-  expect(store().connect({ node: number, port: 'out' }, { node: id, port: 'id' })).toBe(true);
+  expect(store().connect({ node: text, port: 'out' }, { node: id, port: 'slot:name' })).toBe(true);
+  expect(store().connect({ node: number, port: 'out' }, { node: id, port: 'slot:id' })).toBe(true);
   store().setTemplateRule(id, 'name', { escape: 'json' });
   flushHistory();
   expect(projectGraph(currentSheet()).wires).toEqual(
@@ -69,8 +69,8 @@ it('keeps wires through edits elsewhere and a rename, and maps them to the engin
   store().editTemplate(id, '{"id": ${id}, "user": "${name}"}');
   flushHistory();
   expect(wiresInto(id)).toEqual([
-    [text, 'name'],
-    [number, 'id'],
+    [text, 'slot:name'],
+    [number, 'slot:id'],
   ]);
   expect(projectGraph(currentSheet()).wires).toEqual(
     expect.arrayContaining([
@@ -82,8 +82,8 @@ it('keeps wires through edits elsewhere and a rename, and maps them to the engin
   store().editTemplate(id, '{"id": ${id}, "user": "${login}"}');
   flushHistory();
   expect(wiresInto(id)).toEqual([
-    [text, 'login'],
-    [number, 'id'],
+    [text, 'slot:login'],
+    [number, 'slot:id'],
   ]);
   expect(rules(id)).toEqual([{ name: 'id' }, { name: 'login', escape: 'json', bytes: 'detect' }]);
   expect(templateRemovedWires.get(node(id).params)).toBeUndefined();
@@ -93,14 +93,14 @@ it('says how many wires an edit removed, and Ctrl+Z brings them back', () => {
   const id = template('${a}-${b}');
   const a = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
   const b = store().addNode({ kind: 'input.number' }, { x: 0, y: 0 });
-  store().connect({ node: a, port: 'out' }, { node: id, port: 'a' });
-  store().connect({ node: b, port: 'out' }, { node: id, port: 'b' });
+  store().connect({ node: a, port: 'out' }, { node: id, port: 'slot:a' });
+  store().connect({ node: b, port: 'out' }, { node: id, port: 'slot:b' });
   store().setTemplateRule(id, 'a', { missing: 'empty', escape: 'url' });
   flushHistory();
 
   store().editTemplate(id, 'just ${b}');
   flushHistory();
-  expect(wiresInto(id)).toEqual([[b, 'b']]);
+  expect(wiresInto(id)).toEqual([[b, 'slot:b']]);
   expect(templateRemovedWires.get(node(id).params)).toBe(1);
   // The next edit says nothing more
   store().editTemplate(id, 'only ${b}');
@@ -110,8 +110,8 @@ it('says how many wires an edit removed, and Ctrl+Z brings them back', () => {
   expect(applyHistory('undo')).toBe(true);
   expect(applyHistory('undo')).toBe(true);
   expect(wiresInto(id)).toEqual([
-    [a, 'a'],
-    [b, 'b'],
+    [a, 'slot:a'],
+    [b, 'slot:b'],
   ]);
   expect(rules(id)).toEqual([
     { name: 'a', escape: 'url', missing: 'empty', bytes: 'detect' },
@@ -124,7 +124,7 @@ it('detects a bytes slot’s rule from its first value, outside the history', ()
   const input = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
   const number = store().addNode({ kind: 'input.number' }, { x: 0, y: 0 });
   const from = { node: input, port: 'out' };
-  const to = { node: id, port: 'blob' };
+  const to = { node: id, port: 'slot:blob' };
 
   // A number is no bytes: nothing to detect
   store().connect({ node: number, port: 'out' }, to);
@@ -160,7 +160,7 @@ it('detects a bytes slot’s rule from its first value, outside the history', ()
   expect(applyHistory('undo')).toBe(true);
   expect(rules(id)[0].bytes).toBe('text');
   expect(applyHistory('undo')).toBe(true);
-  expect(wiresInto(id)).toEqual([[number, 'blob']]);
+  expect(wiresInto(id)).toEqual([[number, 'slot:blob']]);
   expect(applyHistory('redo')).toBe(true);
   expect(rules(id)[0].bytes).toBe('text');
 });
@@ -204,6 +204,7 @@ it('maps a Template’s wires inside a Chain', () => {
         },
       ],
       edges: [
+        // Saved with the slot's bare name, as a document from before slot ports had their own ids
         { from: { node: 'input', port: 'out' }, to: { node: id, port: 'b' } },
         { from: { node: id, port: 'out' }, to: { node: 'output', port: 'in' } },
       ],
@@ -211,4 +212,86 @@ it('maps a Template’s wires inside a Chain', () => {
   };
   const graph = projectDefinition(definition, readChains([]), specOf);
   expect(graph.wires).toContainEqual({ from: 'input.out', to: `${id}.slot2` });
+});
+
+it('takes a slot named as the op’s own output: both wired, each to its own port', () => {
+  const id = template('{"out": "${out}", "in": "${in}"}');
+  const a = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const b = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const after = store().addNode({ kind: 'op', op: 'text.case.change' }, { x: 0, y: 0 });
+  expect(slotPorts(id)).toEqual(['slot:out', 'slot:in']);
+  expect(store().connect({ node: a, port: 'out' }, { node: id, port: 'slot:out' })).toBe(true);
+  expect(store().connect({ node: b, port: 'out' }, { node: id, port: 'slot:in' })).toBe(true);
+  expect(store().connect({ node: id, port: 'out' }, { node: after, port: 'in' })).toBe(true);
+  flushHistory();
+  expect(projectGraph(currentSheet()).wires).toEqual(
+    expect.arrayContaining([
+      { from: `${a}.out`, to: `${id}.slot1` },
+      { from: `${b}.out`, to: `${id}.slot2` },
+      { from: `${id}.out`, to: `${after}.in` },
+    ])
+  );
+  // Each port once among the node's ports
+  const ids = portsOf(node(id)).map(p => p.direction + ':' + p.id);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+it('renames a slot used twice, every place, its wire and rules kept, one undo step', () => {
+  const id = template('${a} and ${a} or ${b}');
+  const a = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  store().connect({ node: a, port: 'out' }, { node: id, port: 'slot:a' });
+  store().setTemplateRule(id, 'a', { escape: 'json' });
+  flushHistory();
+
+  expect(store().renameTemplateSlot(id, 'a', 'b')).toBe(false);
+  expect(store().renameTemplateSlot(id, 'a', '9x')).toBe(false);
+  expect(store().renameTemplateSlot(id, 'a', 'user')).toBe(true);
+  flushHistory();
+  expect(node(id).params.template).toBe('${user} and ${user} or ${b}');
+  expect(wiresInto(id)).toEqual([[a, 'slot:user']]);
+  expect(rules(id)).toEqual([{ name: 'user', escape: 'json', bytes: 'detect' }, { name: 'b' }]);
+  expect(templateRemovedWires.get(node(id).params)).toBeUndefined();
+
+  expect(applyHistory('undo')).toBe(true);
+  expect(node(id).params.template).toBe('${a} and ${a} or ${b}');
+  expect(wiresInto(id)).toEqual([[a, 'slot:a']]);
+});
+
+it('changes the syntax: the text read again, a name still there keeps its wire', () => {
+  const id = template('${a} %b% $c');
+  const a = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  store().connect({ node: a, port: 'out' }, { node: id, port: 'slot:a' });
+  store().setTemplateRule(id, 'a', { escape: 'url' });
+  flushHistory();
+
+  // The shell's reads ${a} and $c: a keeps its wire and rule
+  store().setParam(id, 'syntax', 'shell');
+  flushHistory();
+  expect(node(id).params.syntax).toBe('shell');
+  expect(slotPorts(id)).toEqual(['slot:a', 'slot:c']);
+  expect(wiresInto(id)).toEqual([[a, 'slot:a']]);
+  expect(rules(id)[0]).toMatchObject({ name: 'a', escape: 'url' });
+
+  // The percent signs' reads only %b%: a's wire goes, said on the node, one undo step brings it
+  // back
+  store().setParam(id, 'syntax', 'percent');
+  flushHistory();
+  expect(slotPorts(id)).toEqual(['slot:b']);
+  expect(wiresInto(id)).toEqual([]);
+  expect(templateRemovedWires.get(node(id).params)).toBe(1);
+  expect(applyHistory('undo')).toBe(true);
+  expect(node(id).params.syntax).toBe('shell');
+  expect(wiresInto(id)).toEqual([[a, 'slot:a']]);
+});
+
+it('resizes from its corner, at least its least size, and the document keeps it', () => {
+  const id = template('${a}');
+  store().resizeNode(id, 10, 10);
+  expect([node(id).width, node(id).height]).toEqual([340, 56]);
+  store().resizeNode(id, 640.4, 300.6);
+  expect(nodeToDoc(node(id))).toMatchObject({ type: 'op', width: 640, height: 301 });
+  // Another op has no size of its own
+  const other = store().addNode({ kind: 'op', op: 'text.case.change' }, { x: 0, y: 0 });
+  store().resizeNode(other, 640, 300);
+  expect('width' in node(other)).toBe(false);
 });

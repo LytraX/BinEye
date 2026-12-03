@@ -725,7 +725,8 @@ opens at its _More_ button, whose hint closes while the menu or properties are o
 **The chain's properties** (choose _Properties…_ in the chain actions;
 `chain-properties.tsx`, in the app's menu surface by the part):
 
-- the card: name (1 to 64 characters), the description's line, a longer text, keywords (commas),
+- the card: name (1 to 64 characters, its length chip counting against the cap: `7 / 64`; a
+  `TextField` given a `max` shows its count so), the description's line, a longer text, keywords (commas),
   category (none or a built-in one), colour (the category's, or one of `c1`…`c8`, swatches);
 - the interface order: inputs, outputs and promoted parameters, each a list whose rows drag by
   their handle, or move by ↑ and ↓ (Alt+↑ and Alt+↓ too) on the focused handle; one move is one
@@ -2896,36 +2897,73 @@ references on save.
 
 ## The Template node (task 186)
 
-The picker's **Template** in Text (`text.template.fill`) fills a text's `${name}` slots with the
-values wired into them. Its _Template_ field takes several lines (it keeps its LINES chip). A name
-is a letter or `_`, then letters, digits or `_`; the same name twice is one slot, and `$${` writes
-a literal `${`. An unclosed slot, a slot without a name, more than 256 slots or more than 1 MiB of
-text is refused as it's typed, red, with the op's own words on hover, and isn't sent.
+The picker's **Template** in Text (`text.template.fill`) fills a text's slots with the values
+wired into them. A name is a letter or `_`, then letters, digits or `_`; the same name twice is
+one slot.
+
+**The node is laid out as the Input node is:** the slots' rows on top, and under them the text,
+a full-width editor of several lines that fills the rest of the node and grows with it
+(`features/nodes/template-editor.tsx`). It has no label and no LINES chip. The editor is the
+Input node's Text area (`features/input-editor/text-area.tsx`, `EditorTextArea`: a real textarea,
+so an IME, the clipboard and the browser's own undo of the text work), with a layer drawn under
+its transparent text: the slots coloured, the escapes quieter, and a refused slot marked red with a
+wavy line where it is, the op's own words on a line under the editor. A refused text isn't sent.
+The node's corner resizes it (default 460 × 140 for the editor, minimum 340 × 56,
+`stores/node-sizes.ts`); the document keeps the op node's `width` and `height`.
+
+**The syntax** is a chip on the editor's bottom edge, showing the slot's form (`${…}`, `{…}` …),
+its menu the five with what each is for:
+
+| Syntax | A slot | A literal |
+| --- | --- | --- |
+| Dollar (default) | `${name}` | `$${` |
+| Shell | `$name`, `${name}` | `$$` |
+| Braces | `{name}` | `{{` and `}}` |
+| Mustache | `{{name}}`, spaces inside trimmed | none; sections, partials and `{{{…}}}` are refused with words |
+| Percent signs | `%name%` | `%%` |
+
+The page reads the text as the engine does (`projection/text-slots.ts`, the same errors at the
+same place). Changing the syntax reads the text again in one undo step: a wired slot whose name
+is still there keeps its wire, the others go with the note below. A text the new syntax refuses
+is kept, marked, with no slots.
 
 - Each distinct name is a row and an input port, in the order the names first appear, labelled
-  `${name}`. A port takes any value and its glyph follows the wire's type; the row's right side
-  shows the type, as an op's input does. A template without slots says where its inputs come
-  from.
+  as the syntax writes it. A port takes any value and its glyph follows the wire's type; the row's
+  right side shows the type, as an op's input does. A template without slots says how to write
+  one in its syntax.
+- A slot's port id is `slot:<name>` (the label stays the name), so a slot may be named `out`,
+  `in` or as any other port of the op. A document saved with the bare name reads it as
+  `slot:<name>`.
 - A wire belongs to the slot's name, not its place. Editing the template elsewhere, moving a slot
   or renaming one slot in place (the same slots but one, the old name gone, the new one new) keeps
-  every wire and the slot's rules. A pause in typing sends the text as any field's does, unless
-  it would take away a wired slot: that waits for the text to be confirmed, so a half-typed name
-  never drops a wire. An edit that does remove wired slots says so under the rows (_1 wire
-  removed: Ctrl+Z brings it back_) until the next edit; Ctrl+Z brings back the text, the wires
-  and the rules.
-- Each row has quiet chips: the escaping (None, JSON, XML, URL), the bytes rule when bytes are
-  wired (Base64, Hex, Text), and what a missing value does (_Required_ fails, naming the slot;
-  _Optional_ writes nothing). A new bytes wire from another source starts at Detect: the first
-  value decides (Text for readable UTF-8, else Base64), the page keeps the answer as the rule
-  outside the history, as the Tree's cells do, and the user's pick wins from then on.
+  every wire and the slot's rules. Typing commits by the editor's rules: one undo step a pause in
+  typing, unless the text would take away a wired slot: that waits until the editor is left, so a
+  half-typed name never drops a wire. An edit that does remove wired slots says so under the rows
+  (_1 wire removed: Ctrl+Z brings it back_) until the next edit; Ctrl+Z brings back the text, the
+  wires and the rules.
+- **Rename slot…** in the slot name's chip menu (_Renames every ${name}, keeps the wire_) asks for
+  the new name in the edit popper, refuses one that isn't a name or is already a slot, and renames
+  every occurrence in the form it's written in (`$a` stays without braces, `{{ a }}` keeps its
+  spaces): one undo step, the wire and the rules kept. Retyping a slot used twice one occurrence
+  at a time still drops its wire when the last one goes, with the note.
+- Each row has quiet chips: the escaping (None, JSON, XML text, XML attribute, URL; the menu says
+  where each goes, its hover the characters), the bytes rule when bytes are wired (Base64, Hex,
+  Text), and what a missing value does (_Required_ fails, naming the slot; _Optional_ writes
+  nothing). A new bytes wire from another source starts at Detect: the first value decides (Text
+  for readable UTF-8, else Base64), the page keeps the answer as the rule outside the history, as
+  the Tree's cells do, and the user's pick wins from then on. A rule saved as `xml` reads as XML
+  attribute.
 - Numbers go in as their exact text, `true`/`false` as words, a record as its JSON (pick JSON
   escaping to put it inside a string), and a list fills the template once per item.
 
 The page keeps the rules in the op's internal `slots` parameter, canonical JSON in the template's
 order, written with the template in one edit (`projection/template.ts`). The engine's ports are
-`slot1` to `slot256` in the names' order: `projection/graph.ts` maps each wire's name to its port
-when the graph is made, inside a chain's definition too. The template isn't promotable to a
-chain's parameter: an instance's own template would move the slots under the definition's wires.
+`slot1` to `slot256` in the names' order: `projection/graph.ts` maps each wire's slot to its port
+when the graph is made, inside a chain's definition too. The template and the syntax aren't
+promotable to a chain's parameter: an instance's own template would move the slots under the
+definition's wires. Inside a chain's definition, a right-click on the editor or the syntax chip
+opens the promote menu with _Show on the chain_ greyed and the reason: _The slots come from the
+template, so it stays inside the chain_.
 
 ## The Check monitor (task 134)
 

@@ -4,7 +4,7 @@ import { isList, itemOf, listOf, typing, type Typing } from '../list-types';
 import { bypassRules } from './bypass';
 import { chainPorts, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
-import { nodeSpec } from './template';
+import { nodeSpec, templateSlotOf, templateSlotWord } from './template';
 import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
 import { convertedType, converterOpFor, converterRules, type ActiveConverter } from './converters';
 import {
@@ -175,7 +175,9 @@ export function portRules(specOf: OpLookup) {
             id: p.id,
             direction: 'in' as const,
             type: p.type,
-            ...(named ? { label: '${' + p.id + '}' } : {}),
+            ...(named
+              ? { label: templateSlotWord(node.params, templateSlotOf(p.id) ?? p.id) }
+              : {}),
             ...(p.accepts ? { accepts: p.accepts } : {}),
             ...(p.items ? { items: p.items } : {}),
           })),
