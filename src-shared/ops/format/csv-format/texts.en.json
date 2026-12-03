@@ -49,6 +49,7 @@
   },
   "examples": {
     "records-as-csv": "Writes JSON records as CSV: a header row of their names, quotes only around a field with a comma, null as an empty field.",
-    "nested-cell": "A list and a record in a cell are written as compact JSON, quoted because they hold quotes and commas."
+    "nested-cell": "A list and a record in a cell are written as compact JSON, quoted because they hold quotes and commas.",
+    "lists-back": "Writes Parse CSV's rows as lists back as CSV: a list of lists, row by row, the header row left out."
   }
 }

@@ -169,6 +169,82 @@
           }
         }
       ]
+    },
+    {
+      "id": "rows-as-lists",
+      "source": "written by hand from the op's description and texts; the expected text from scripts/bitsmixer/csv-oracle.py (Python's csv and json)",
+      "graph": {
+        "nodes": {
+          "csv": {
+            "type": "input",
+            "value": {
+              "text": "name,age\r\nAda,36\r\nAlan,41\r\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.csv.parse",
+            "opVersion": 1,
+            "params": {
+              "rows": "lists"
+            }
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 7,
+            "params": {
+              "style": "minified"
+            }
+          },
+          "names": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "csv.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "json.in"
+          },
+          {
+            "from": "parse.names",
+            "to": "names.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The data rows as lists, without the header row",
+          "request": {
+            "node": "json"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[[\"Ada\",\"36\"],[\"Alan\",\"41\"]]"
+            }
+          }
+        },
+        {
+          "name": "The header's names, one a line",
+          "request": {
+            "node": "names"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "name\nage"
+            }
+          }
+        }
+      ]
     }
   ]
 }

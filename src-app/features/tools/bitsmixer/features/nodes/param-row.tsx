@@ -32,7 +32,7 @@ import { PromoteMenu, PromotedMark } from './promote-menu';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { pinStatus } from '@/bitsmixer/features/tree/pin-model';
 import { NumberParamField } from './number-param-field';
-import { OP_CHOICES, useOpChoice } from './op-choice';
+import { OP_CHOICES, choiceParts, useOpChoice } from './op-choice';
 import { useWiredSource } from './use-wired-source';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -292,16 +292,18 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   const choice = OP_CHOICES[opId];
   const choosing = choice?.param === param.id && enumValue === choice.value && !wired;
   const chosen = useOpChoice(nodeId, choosing ? choice.port : null);
-  const chosenText =
-    choosing && chosen
-      ? t('tools.bitsmixer.nodes.choice.chosen', {
-          value: valueTexts(opId, param, choice.value).short,
-          choice:
-            chosen === choice.none
-              ? t('tools.bitsmixer.nodes.choice.none')
-              : valueTexts(opId, param, chosen).short,
-        })
-      : null;
+  const chosenText = choosing && chosen ? choiceText(chosen) : null;
+  function choiceText(raw: string): string {
+    const { value: picked, how } = choiceParts(raw);
+    const named =
+      picked === choice.none
+        ? t('tools.bitsmixer.nodes.choice.none')
+        : valueTexts(opId, param, picked).short;
+    return t('tools.bitsmixer.nodes.choice.chosen', {
+      value: valueTexts(opId, param, choice.value).short,
+      choice: how ? t(`tools.bitsmixer.nodes.choice.how.${how}`, { choice: named }) : named,
+    });
+  }
 
   let control: React.ReactNode = null;
   switch (param.control) {

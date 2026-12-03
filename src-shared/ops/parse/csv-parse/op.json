@@ -21,13 +21,19 @@
   "inputs": [{ "id": "in", "type": "bytes" }],
   "outputs": [
     { "id": "out", "type": "record" },
+    {
+      "id": "names",
+      "type": "list",
+      "items": ["text"],
+      "visibleWhen": { "param": "header", "equals": true }
+    },
     { "id": "chosen", "type": "text", "internal": true }
   ],
   "params": [
     {
       "id": "delimiter",
       "type": "enum",
-      "values": ["detect", "comma", "semicolon", "tab", "pipe"],
+      "values": ["detect", "comma", "semicolon", "tab", "pipe", "none"],
       "default": "detect",
       "control": "choice"
     },
@@ -39,6 +45,14 @@
       "min": 1,
       "max": 4294967295,
       "control": "number",
+      "visibleWhen": { "param": "header", "equals": true }
+    },
+    {
+      "id": "rows",
+      "type": "enum",
+      "values": ["records", "lists"],
+      "default": "records",
+      "control": "segmented",
       "visibleWhen": { "param": "header", "equals": true }
     }
   ],

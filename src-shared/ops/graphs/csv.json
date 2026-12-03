@@ -1,5 +1,5 @@
 {
-  "source": "made (task 188): Parse CSV and Format CSV in the evaluator (ENGINE.md, \"Parse CSV\", \"Format CSV\"): JSON records through Format CSV and back through Parse CSV (Detect) to Format JSON, a semicolon file with a title line read by Detect from line 2, the delimiter read with on Parse CSV's internal port, and Format CSV's refusals of a YAML .inf and of an XML tree. Each step with an \"oracle\" has its expected text from scripts/bitsmixer/csv-oracle.py (--check reads them): Python's json and csv.writer, and the oracle's own Parse CSV",
+  "source": "made (task 188): Parse CSV and Format CSV in the evaluator (ENGINE.md, \"Parse CSV\", \"Format CSV\"): JSON records through Format CSV and back through Parse CSV (Detect) to Format JSON, a semicolon file with a title line read by Detect from line 2, the delimiter read with on Parse CSV's internal port, a file's bytes through Parse CSV and Format CSV equal to the file (and not with one byte changed), its header's names, Rows as Lists written back, and Format CSV's refusals of a YAML .inf and of an XML tree. Each step with an \"oracle\" has its expected text from scripts/bitsmixer/csv-oracle.py (--check reads them): Python's json and csv.writer, and the oracle's own Parse CSV",
   "graph": {
     "nodes": {
       "json": {
@@ -46,7 +46,31 @@
       "yamlCsv": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
       "xml": { "type": "input", "value": { "text": "<rows><row>1</row></rows>" } },
       "parseXml": { "type": "op", "op": "parse.xml.parse", "opVersion": 3 },
-      "xmlCsv": { "type": "op", "op": "format.csv.format", "opVersion": 1 }
+      "xmlCsv": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
+      "file": {
+        "type": "input",
+        "value": {
+          "hex": "6e616d652c636974792c6a6f696e65640d0a4164612c4c6f6e646f6e2c313833330d0a22547572696e672c20416c616e222c57696c6d736c6f772c313933360d0a47726163652c4e657720596f726b2c31393334"
+        }
+      },
+      "fileRead": { "type": "op", "op": "parse.csv.parse", "opVersion": 1 },
+      "fileBack": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
+      "same": { "type": "op", "op": "bytes.test.equal", "opVersion": 2 },
+      "changed": {
+        "type": "input",
+        "value": {
+          "hex": "6e616d652c636974792c6a6f696e65640d0a4164612c4c6f6e646f6e2c313833330d0a22547572696e672c20416c616e222c57696c6d736c6f772c313933370d0a47726163652c4e657720596f726b2c31393334"
+        }
+      },
+      "differ": { "type": "op", "op": "bytes.test.equal", "opVersion": 2 },
+      "fileLists": {
+        "type": "op",
+        "op": "parse.csv.parse",
+        "opVersion": 1,
+        "params": { "rows": "lists" }
+      },
+      "listsBack": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
+      "names": { "type": "op", "op": "list.join.join", "opVersion": 1 }
     },
     "wires": [
       { "from": "json.out", "to": "parseJson.in" },
@@ -59,7 +83,16 @@
       { "from": "yaml.out", "to": "parseYaml.in" },
       { "from": "parseYaml.out", "to": "yamlCsv.in" },
       { "from": "xml.out", "to": "parseXml.in" },
-      { "from": "parseXml.out", "to": "xmlCsv.in" }
+      { "from": "parseXml.out", "to": "xmlCsv.in" },
+      { "from": "file.out", "to": "fileRead.in" },
+      { "from": "fileRead.out", "to": "fileBack.in" },
+      { "from": "fileBack.out", "to": "same.a" },
+      { "from": "file.out", "to": "same.b" },
+      { "from": "fileBack.out", "to": "differ.a" },
+      { "from": "changed.out", "to": "differ.b" },
+      { "from": "file.out", "to": "fileLists.in" },
+      { "from": "fileLists.out", "to": "listsBack.in" },
+      { "from": "fileRead.names", "to": "names.in" }
     ]
   },
   "steps": [
@@ -120,6 +153,31 @@
       "name": "An XML tree: refused",
       "request": { "node": "xmlCsv" },
       "expect": { "outcome": "error", "error": "format.csv.format.errors.xmlTree" }
+    },
+    {
+      "name": "A file read by Parse CSV and written by Format CSV: its text's UTF-8 bytes equal the file's",
+      "request": { "node": "same" },
+      "expect": { "outcome": "value", "out": { "hex": "01" } }
+    },
+    {
+      "name": "The same text against the file with one byte changed: not equal",
+      "request": { "node": "differ" },
+      "expect": { "outcome": "value", "out": { "hex": "00" } }
+    },
+    {
+      "name": "The header's names on Parse CSV's Names output, joined one a line",
+      "request": { "node": "names" },
+      "expect": { "outcome": "value", "out": { "text": "name\ncity\njoined" } }
+    },
+    {
+      "name": "Rows as Lists written back: the data rows, without the header",
+      "request": { "node": "listsBack" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Ada,London,1833\r\n\"Turing, Alan\",Wilmslow,1936\r\nGrace,New York,1934"
+        }
+      }
     }
   ]
 }

@@ -101,6 +101,58 @@
           }
         }
       ]
+    },
+    {
+      "id": "lists-back",
+      "source": "written by hand from the op's description and texts; the expected text from scripts/bitsmixer/csv-oracle.py (Python's csv and json)",
+      "graph": {
+        "nodes": {
+          "csv": {
+            "type": "input",
+            "value": {
+              "text": "name,age\r\nAda,36\r\nAlan,41\r\n",
+              "valueType": "text"
+            }
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.csv.parse",
+            "opVersion": 1,
+            "params": {
+              "rows": "lists"
+            }
+          },
+          "back": {
+            "type": "op",
+            "op": "format.csv.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "csv.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "back.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Parse CSV's rows as lists written back: the data rows, without the header",
+          "request": {
+            "node": "back"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Ada,36\r\nAlan,41"
+            }
+          }
+        }
+      ]
     }
   ]
 }

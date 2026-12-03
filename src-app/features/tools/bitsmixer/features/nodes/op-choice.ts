@@ -19,28 +19,40 @@ const PRIORITY = 4;
 
 /**
  * The op's choice on `port` (null: not watched), read again when the node's value changes; null
- * while it runs, and when it fails (the node's error says why)
+ * while it runs, and when it fails (the node's error says why). A choice read for another node,
+ * port or value is never shown: the answer is kept with the request it answers.
+ *
+ * An op may add a word after its choice, how it found it ("semicolon sep": from the file's
+ * `sep=` line); `choiceParts` splits the two.
  */
 export function useOpChoice(nodeId: string, port: string | null): string | null {
   const key = useEngineStore(s => s.keys[nodeId]);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const request = port ? JSON.stringify([nodeId, port, key ?? null]) : null;
+  const [got, setGot] = useState<{ request: string; chosen: string | null } | null>(null);
   useEffect(() => {
-    if (!port) {
-      setChosen(null);
-      return;
-    }
+    if (!request || !port) return;
     let gone = false;
     void runtime.ensureClient().then(async client => {
+      let chosen: string | null = null;
       try {
         const w = await client.request(nodeId, port, 0, 64, { priority: PRIORITY }).result;
-        if (!gone) setChosen(new TextDecoder().decode(w.bytes) || null);
+        chosen = new TextDecoder().decode(w.bytes) || null;
       } catch {
-        if (!gone) setChosen(null);
+        // The node's error says why
       }
+      if (!gone) setGot({ request, chosen });
     });
     return () => {
       gone = true;
     };
-  }, [nodeId, port, key]);
-  return chosen;
+  }, [nodeId, port, request]);
+  return got !== null && got.request === request ? got.chosen : null;
+}
+
+/** A choice's value and the word saying how the op found it, if any ("semicolon sep") */
+export function choiceParts(chosen: string): { value: string; how: string | null } {
+  const space = chosen.indexOf(' ');
+  return space < 0
+    ? { value: chosen, how: null }
+    : { value: chosen.slice(0, space), how: chosen.slice(space + 1) };
 }

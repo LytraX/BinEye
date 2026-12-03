@@ -69,13 +69,19 @@ std::vector<uint32_t> countsOf(const uint8_t* s, size_t n, bool atEnd, uint32_t 
 
 Detection detect(const uint8_t* sample, size_t n, bool atEnd, bool header) {
     Detection d;
+    // Blank lines at the input's end are no rows, so no records either
+    if (atEnd) {
+        while (n && (sample[n - 1] == '\r' || sample[n - 1] == '\n')) --n;
+    }
     const uint32_t limit = kSampleRecords + (header ? 1 : 0);
+    d.firstNone = true;
     for (int k = 0; k < kCandidates; ++k) {
         Candidate& c = d.candidates[k];
         c.delimiter = kDelimiters[k];
         std::vector<uint32_t> counts = countsOf(sample, n, atEnd, limit, c.delimiter);
         c.records = static_cast<uint32_t>(counts.size());
         if (counts.empty()) continue;
+        if (counts[0]) d.firstNone = false;
         std::map<uint32_t, uint32_t> often;
         c.everyRecord = true;
         for (uint32_t x : counts) {
@@ -175,7 +181,20 @@ CsvIndexer::CsvIndexer(const Rope& input, ChunkSink& out, CsvOptions opt)
         decided_ = true;
         delim_ = opt_.delimiter;
         special_[delim_] = 1;
+    } else if (opt_.oneColumn) {
+        decided_ = true;
     }
+}
+
+std::vector<std::string> CsvIndexer::names() const {
+    std::vector<std::string> out;
+    out.reserve(header_.size());
+    for (const Field& f : header_) {
+        std::string raw(static_cast<size_t>(f.length), '\0');
+        in_.read(f.offset, raw.size(), reinterpret_cast<uint8_t*>(raw.data()));
+        out.push_back(csvText(raw, f.style));
+    }
+    return out;
 }
 
 void CsvIndexer::lineColumn(uint64_t offset, uint64_t& line, uint64_t& column) const {
@@ -286,10 +305,12 @@ void CsvIndexer::failDetect(const csv::Detection& d) {
         words += candidateName(c.delimiter);
         words += " (" + std::to_string(uint64_t{c.count} + 1) +
                  (c.count ? " fields in " : " field in ") + std::to_string(c.alike) + " of " +
-                 std::to_string(c.records) + " rows)";
+                 std::to_string(c.records) + (c.records == 1 ? " row)" : " rows)");
     }
     ParseError e;
-    e.name = d.tie ? "detectTie" : "detectNone";
+    // A first line with none of them reads best as one column whose values hold a delimiter (a
+    // decimal comma): the words point at None
+    e.name = d.tie ? "detectTie" : d.firstNone ? "detectOneColumn" : "detectNone";
     e.values = {{"candidates", words}};
     throw e;
 }
@@ -333,8 +354,27 @@ void CsvIndexer::beginUtf8(uint8_t c) {
     st_ = St::Utf8;
 }
 
+void CsvIndexer::flushBlanks() {
+    // More data after blank lines: each was a row of one empty field
+    std::vector<std::pair<uint64_t, uint64_t>> blanks;
+    blanks.swap(blanks_);
+    for (const auto& [at, line] : blanks) {
+        rowOpen_ = true;
+        rowStart_ = at;
+        rowLine_ = line;
+        if (!anyRow_) {
+            anyRow_ = true;
+            headerAt_ = at;
+        }
+        fieldStart_ = at;
+        endField(at, false);
+        endRow(at);
+    }
+}
+
 void CsvIndexer::openRow() {
     if (rowOpen_) return;
+    if (!blanks_.empty()) flushBlanks();
     rowOpen_ = true;
     rowStart_ = pos_;
     rowLine_ = line_;
@@ -365,7 +405,8 @@ void CsvIndexer::writeItem(const Item& it) {
 
 void CsvIndexer::readHeader() {
     std::unordered_map<std::string, size_t> seen;
-    for (size_t i = 0; i < fields_.size(); ++i) {
+    // Names key the rows only as records: as lists, an empty name or one twice is just listed
+    for (size_t i = 0; i < (opt_.lists ? 0 : fields_.size()); ++i) {
         const Field& f = fields_[i];
         std::string raw(static_cast<size_t>(f.length), '\0');
         in_.read(f.offset, raw.size(), reinterpret_cast<uint8_t*>(raw.data()));
@@ -411,7 +452,7 @@ void CsvIndexer::endRow(uint64_t end) {
         ParseError e;
         e.name = header ? "fieldCountHeader" : "fieldCountFirst";
         e.values = {{"line", std::to_string(rowLine_)},
-                    {"found", std::to_string(fields_.size())},
+                    {"count", std::to_string(fields_.size())},
                     {"expected", std::to_string(expected)},
                     {header ? "headerLine" : "firstLine",
                      std::to_string(header ? headerLineRead_ : firstLine_)}};
@@ -426,7 +467,7 @@ void CsvIndexer::endRow(uint64_t end) {
         it.length = f.length;
         it.style = f.style;
         it.flags = f.flags;
-        if (header) {
+        if (header && !opt_.lists) {
             const Field& h = header_[i];
             uint64_t delta = f.offset - h.offset;
             // A member's name is at most 4 GiB before its value (the item's 32 bits)
@@ -445,7 +486,7 @@ void CsvIndexer::endRow(uint64_t end) {
         writeItem(it);
     }
     Item row;
-    row.kind = header ? Kind::Object : Kind::Array;
+    row.kind = header && !opt_.lists ? Kind::Object : Kind::Array;
     row.offset = rowStart_;
     row.length = end - rowStart_;
     row.count = static_cast<uint32_t>(fields_.size());
@@ -472,6 +513,12 @@ void CsvIndexer::consume(uint8_t c) {
         }
         return;
     case St::FieldStart:
+        // A blank line past the header: a row only if more data follows
+        if ((c == '\r' || c == '\n') && !rowOpen_ && (opt_.headerLine == 0 || haveHeader_)) {
+            blanks_.emplace_back(pos_, line_);
+            lineBreak(c);
+            return;
+        }
         openRow();
         fieldStart_ = pos_;
         if (c == '"') {
@@ -562,7 +609,59 @@ void CsvIndexer::start() {
     if (n >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF) {
         pos_ = lineStart_ = bomEnd_ = 3;
     }
+    readSepLine();
     st_ = opt_.headerLine > 1 ? St::Preamble : St::FieldStart;
+}
+
+void CsvIndexer::readSepLine() {
+    // "sep=", one character (1 to 4 bytes), then a line break or the end
+    uint8_t s[9] = {};
+    const size_t n = in_.read(pos_, std::min<uint64_t>(sizeof s, size_ - pos_), s);
+    if (n < 5 || s[0] != 's' || s[1] != 'e' || s[2] != 'p' || s[3] != '=') return;
+    const uint8_t lead = s[4];
+    size_t len = lead < 0x80                    ? 1
+                 : lead >= 0xC2 && lead <= 0xDF ? 2
+                 : lead >= 0xE0 && lead <= 0xEF ? 3
+                 : lead >= 0xF0 && lead <= 0xF4 ? 4
+                                                : 0;
+    if (!len || lead == '\r' || lead == '\n' || 4 + len > n) return;
+    for (size_t i = 5; i < 4 + len; ++i) {
+        if ((s[i] & 0xC0) != 0x80) return;
+    }
+    const size_t end = 4 + len;
+    if (end < n && s[end] != '\r' && s[end] != '\n') return;
+    const std::string ch(reinterpret_cast<const char*>(s + 4), len);
+    uint8_t declared = 0;
+    for (uint8_t d : csv::kDelimiters) {
+        if (len == 1 && lead == d) declared = d;
+    }
+    if (!declared) {
+        ParseError e;
+        e.name = "sepUnknown";
+        e.values = {{"found", lead == ' ' ? "a space" : "`" + ch + "`"}};
+        throw e;
+    }
+    // A set Delimiter (or None) that differs from the file's own statement
+    if (opt_.oneColumn || (opt_.delimiter && opt_.delimiter != declared)) {
+        ParseError e;
+        e.name = "sepConflict";
+        e.values = {{"declared", delimiterWord(declared)},
+                    {"set", opt_.oneColumn ? "None (one column)" : candidateName(opt_.delimiter)},
+                    {"pick", candidateName(declared)}};
+        throw e;
+    }
+    decided_ = true;
+    declared_ = true;
+    delim_ = declared;
+    special_[delim_] = 1;
+    // The line is never data: the header's line counts from the next one
+    // (a declared delimiter is one byte, so its line break is within the bytes read)
+    pos_ += end;
+    lineOffset_ = 1;
+    if (end == n) return; // the file's only line
+    pos_ += s[end] == '\r' && end + 1 < n && s[end + 1] == '\n' ? 2 : 1;
+    line_ = 2;
+    lineStart_ = pos_;
 }
 
 void CsvIndexer::endInput() {
@@ -597,7 +696,9 @@ void CsvIndexer::endInput() {
         uint64_t lines = line_ - 1 + (size_ > lineStart_ ? 1 : 0);
         ParseError e;
         e.name = "headerPast";
-        e.values = {{"line", std::to_string(opt_.headerLine)}, {"lines", std::to_string(lines)}};
+        // The file's own line numbers: a `sep=` line comes before the header's line 1
+        e.values = {{"line", std::to_string(opt_.headerLine + lineOffset_)},
+                    {"count", std::to_string(lines)}};
         throw e;
     }
     if (bufLen_) {

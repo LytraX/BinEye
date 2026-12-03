@@ -9,11 +9,17 @@
 // - Quoting: a field that starts with a quote may hold the delimiter, line breaks and "" for a
 //   quote; after its closing quote comes the delimiter, a line break or the end. A quote inside a
 //   field without quotes, and a quote never closed, are errors at their place.
-// - Line breaks between rows are CRLF, LF or CR, mixed. A line break at the very end is no row; a
-//   blank line anywhere else is a row of one empty field.
+// - Line breaks between rows are CRLF, LF or CR, mixed. Blank lines at the end of the file are no
+//   rows, however many (an editor's trailing line breaks); a blank line before more data is a row
+//   of one empty field.
+// - Excel's `sep=` line: a first line that is exactly `sep=` and one character declares the
+//   delimiter. It is never data, and the header's line counts from the line after it (errors keep
+//   the file's own line numbers). A character other than the four, or a set Delimiter that
+//   differs, is an error.
 // - The header: the lines before its line are skipped as they are (a title, comments), counted
 //   by the file's line breaks before any CSV is read. Its fields are the names: none empty, none
-//   twice. Every row has as many fields as the header (without a header: as the first row).
+//   twice when they key the rows (records). Every row has as many fields as the header (without a
+//   header: as the first row). Rows as lists keep the header's names apart (names()).
 // - Detect (csv::detect, ENGINE.md "Parse CSV"): the delimiter from a bounded sample at the
 //   header's line, by one rule, so the same bytes always give the same choice.
 // - Every error is a ParseError: its name (one of Parse CSV's errors) and values: the line, the
@@ -26,6 +32,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace bineye::record {
@@ -63,6 +70,7 @@ struct Detection {
     bool oneColumn = false; // no candidate appears at all
     bool tie = false;       // refused: the best candidates score alike
     bool none = false;      // refused: some appear, none scores
+    bool firstNone = false; // the sample's first record has none of them (one column, likely)
     Candidate candidates[kCandidates];
 };
 
@@ -70,14 +78,17 @@ struct Detection {
 // a delimiter inside a quoted field doesn't count; a quote elsewhere is a character). It scores
 // when it appears in every record, at least once, and the records with its most common count are
 // more than half of them. The winner has the most such records, then the most fields; two alike at
-// the top are a tie. Nothing at all: one column
+// the top are a tie. Nothing at all: one column. At the input's end, the line breaks that end the
+// sample are no records (blank lines at the end are no rows)
 Detection detect(const uint8_t* sample, size_t n, bool atEnd, bool header);
 
 } // namespace csv
 
 struct CsvOptions {
     uint64_t headerLine = 1; // 0: no header
-    uint8_t delimiter = 0;   // 0: Detect
+    uint8_t delimiter = 0;   // 0: Detect, or one column with `oneColumn`
+    bool oneColumn = false;  // no delimiter: each record one field (quotes still read)
+    bool lists = false;      // with a header, each row a list (the names apart, names())
 };
 
 class CsvIndexer {
@@ -93,6 +104,10 @@ public:
     uint64_t position() const { return pos_; }
     // The delimiter read with (0: one column); csv::delimiterId names it
     uint8_t delimiter() const { return delim_; }
+    // The delimiter came from a `sep=` line
+    bool declared() const { return declared_; }
+    // The header's names, as text, in order (empty without a header)
+    std::vector<std::string> names() const;
 
 private:
     enum class St : uint8_t {
@@ -110,6 +125,8 @@ private:
     };
 
     void start();
+    void readSepLine();
+    void flushBlanks();
     void endInput();
     void consume(uint8_t c);
     void lineBreak(uint8_t c);
@@ -145,6 +162,8 @@ private:
     uint64_t skipped_ = 0;
     // The delimiter: decided at the header's line (Detect), or set
     bool decided_ = false;
+    bool declared_ = false;   // by a `sep=` line
+    uint64_t lineOffset_ = 0; // the lines before the header's line counts: a `sep=` line's
     uint8_t delim_ = 0;
     uint8_t special_[256] = {};  // what ends a run in a field without quotes
     uint8_t specialQ_[256] = {}; // in a quoted field
@@ -168,6 +187,9 @@ private:
     size_t firstCount_ = 0;
     uint64_t firstLine_ = 0;
     uint64_t dataEnd_ = 0;
+    // Blank lines not yet known to be rows: each line break's offset and line. Rows when more
+    // data follows; nothing at the end
+    std::vector<std::pair<uint64_t, uint64_t>> blanks_;
     // The items: each row's fields written as the row ends; the rows kept (encoded) until the end
     std::vector<uint8_t> buf_;
     size_t bufLen_ = 0;

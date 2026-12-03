@@ -1361,11 +1361,22 @@ CSV as RFC 4180 quotes it, our own reader in steps.
   delimiter, CR and LF are text and `""` is one quote. An unclosed quote is refused where it opens
   (`unclosedQuote`), a quote inside an unquoted field where it is (`quoteInField`), and anything but
   the delimiter or a line break after a closing quote (`afterQuote`).
-- **Lines:** CRLF, LF and CR end a row, mixed in one file. A blank line is a row of one empty field;
-  a line break at the end of the file isn't a row.
+- **Lines:** CRLF, LF and CR end a row, mixed in one file. A blank line between rows is a row of one
+  empty field (refused by the field count when the rows have more); blank lines at the end of the
+  file aren't rows, however many and whatever their line breaks (a spreadsheet's export often ends
+  with some). The reader holds the blank lines it meets and makes them rows only when a row follows.
+- **Excel's `sep=` line:** a first line (after a BOM) of exactly `sep=` and one character, then a line
+  break or the end, declares the delimiter. It is never data: *Header line* 1 is the line after it,
+  and the errors keep the file's own line numbers. With Detect the declared delimiter is used (the
+  node shows *Detect: Semicolon (sep=)*); a set delimiter that differs is refused naming both
+  (`sepConflict`), and so is a character that isn't one of the four (`sepUnknown`).
 - **The header:** *First line is a header* (on) and *Header line* (1): the lines before the header's
   are skipped as they are (a title, a comment: not read as CSV, but their bytes must be UTF-8). With a
   header, the root is a list of records, each named by the header's fields; without, a list of lists.
+  *Rows as* Lists (with a header) gives the data rows as lists of lists, the header's row left out;
+  the names aren't checked then (an empty or repeated name is read as it is). The output `names`
+  (*Names*) is a list of the header's names, as text; with *First line is a header* off it writes nothing
+  (the page hides the port).
   Refused with the row's line: a row with another field count than the header's (`fieldCountHeader`)
   or, without a header, than the first row's (`fieldCountFirst`); a name twice (`duplicateName`); an
   empty name (`emptyName`); a header line past the file's last line (`headerPast`).
@@ -1382,10 +1393,11 @@ CSV as RFC 4180 quotes it, our own reader in steps.
 
 #### Detect's rule
 
-*Delimiter*: Detect (the default), Comma, Semicolon, Tab or Pipe. Detect is computed once, inside
-the op, when its reader reaches the header's line (it reads the sample ahead of itself). The op
-gives what it chose on the internal output `chosen` (`comma`, `semicolon`, `tab`, `pipe`, or
-`none`), which the node shows as *Detect: Semicolon* beside its result.
+*Delimiter*: Detect (the default), Comma, Semicolon, Tab, Pipe or None (one column: each line one
+field, whatever it holds). Detect is computed once, inside the op, when its reader reaches the
+header's line (it reads the sample ahead of itself). The op gives what it chose on the internal
+output `chosen` (`comma`, `semicolon`, `tab`, `pipe`, or `none`; followed by ` sep` when a `sep=`
+line declared it), which the node shows as *Detect: Semicolon* in its Delimiter field.
 
 1. **The sample:** from the header's line (the lines skipped before it don't count), the first 64 KiB
    or the first 100 records past the header (101 with it; 100 without a header), whichever ends
@@ -1399,8 +1411,12 @@ gives what it chose on the internal output `chosen` (`comma`, `semicolon`, `tab`
 4. **The best:** the scoring candidate with the most records at that count, then the most fields.
    Two at the top on both is a tie, refused (`detectTie`), naming the two with their field counts
    and rows ("Comma (2 fields in 3 of 3 rows) and Semicolon (…)"). Some candidate appears but none
-   scores: refused (`detectNone`), naming the ones that appear. None appears at all: the file is
-   one column, and the note says so (*Detect: one column*).
+   scores: refused (`detectNone`), naming the ones that appear; when the header's line (the
+   sample's first record) has none of them, the refusal suggests None (one column)
+   (`detectOneColumn`: a one-column file whose values hold decimal commas). None appears at all:
+   the file is one column, and the note says so (*Detect: one column*). The line breaks at the
+   very end of the file are left out of the sample, so blank lines there don't count as records
+   without a candidate.
 
 There is no silent fallback to comma: a file Detect can't decide is refused with words, and the
 user picks the delimiter. **Where it differs from Python's `csv.Sniffer`** (the oracle runs both on
@@ -1414,9 +1430,11 @@ records and bytes from the header line.
 - **The proof:** `scripts/bitsmixer/csv-oracle.py` (standard library only) reads each vector by its
   own byte reader and by `csv.reader(strict=True)` (each field's text must agree), writes the record
   by `record.h`'s layout, and runs its own Detect beside `csv.Sniffer`. Vectors
-  (`vectors/made.json`, 71 cases): each delimiter, quoting, line breaks, BOMs, the header's line,
-  every refusal with its words, Detect's sample edges (100 records, 64 KiB, a record across the cut),
-  ties and one column, and two files over a megabyte generated when the tests run.
+  (`vectors/made.json`, 112 cases): each delimiter and None, quoting, line breaks, blank lines at
+  the end (one, two, CRLF) and in the middle, BOMs, the header's line, `sep=` lines (used, conflicting,
+  unknown, with a BOM, with a header line), Rows as Lists and the header's names, every refusal with
+  its words (singular and plural counts), Detect's sample edges (100 records, 64 KiB, a record across
+  the cut), ties and one column, and two files over a megabyte generated when the tests run.
 
 ### Format JSON
 
@@ -1730,8 +1748,9 @@ text out (RFC 4180), UTF-8 without a BOM.
 - **The proof:** `csv-oracle.py` writes each case with `csv.writer` (QUOTE_MINIMAL, the line ending
   asked, a field quoted by the rules above where QUOTE_MINIMAL wouldn't), from the values
   `json-oracle.py` reads (Python's `json`). Vectors (`vectors/made.json`, 33 cases), and the round
-  trip in `graphs/csv.json`: JSON records → Format CSV → Parse CSV (Detect) → Format JSON, each text
-  the oracle's.
+  trips in `graphs/csv.json`: JSON records → Format CSV → Parse CSV (Detect) → Format JSON, each text
+  the oracle's; a file's bytes → Parse CSV → Format CSV equal to the file (Equal), and not with one
+  byte changed; Rows as Lists → Format CSV, the data rows without the header.
 
 ### The conversions' proofs
 

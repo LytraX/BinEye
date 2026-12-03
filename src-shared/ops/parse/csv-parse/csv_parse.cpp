@@ -1,14 +1,17 @@
 // Parse CSV (RFC 4180): CSV text into a record (record/record.h, format 6), whose leaves are
 // byte ranges of the input. The value is the input itself, shared (no byte is copied), then the
 // items, then the trailer: ENGINE.md, "Records" and "Parse CSV". With a header the root is a list
-// of records keyed by its names, without one a list of lists; every value is a string.
+// of records keyed by its names (or, as Lists, of lists, the names on Header alone), without one
+// a list of lists; every value is a string.
 //
 // A whole op run in steps (WholeOp::step): the reader (record/csv_index.h) keeps its place at any
 // byte, so a slice stays short; Detect reads its bounded sample once, at the header's line, inside
-// the same run. The delimiter read with is the Chosen output, which the node shows. Vectors: the
+// the same run. The delimiter read with is the Chosen output, which the node shows ("semicolon",
+// or "semicolon sep" when a `sep=` line declared it). Vectors: the
 // expected records from Python's csv module, its header and row rules and Detect's
 // (scripts/bitsmixer/csv-oracle.py), run apart.
 #include "bm_ops_gen.h"
+#include "engine/list.h"
 #include "engine/op.h"
 #include "record/csv_index.h"
 
@@ -37,6 +40,9 @@ const std::map<std::string, ErrorId>& errorIds() {
         {"headerPast", spec::errors::headerPast},
         {"detectTie", spec::errors::detectTie},
         {"detectNone", spec::errors::detectNone},
+        {"detectOneColumn", spec::errors::detectOneColumn},
+        {"sepUnknown", spec::errors::sepUnknown},
+        {"sepConflict", spec::errors::sepConflict},
         {"limitDistance", spec::errors::limitDistance},
     };
     return ids;
@@ -80,6 +86,9 @@ public:
                 record::CsvOptions opt;
                 opt.headerLine = p.header ? static_cast<uint64_t>(p.headerLine) : 0;
                 opt.delimiter = delimiterOf(p.delimiter);
+                opt.oneColumn = p.delimiter == spec::Delimiter::none;
+                opt.lists = p.header && p.rows == spec::Rows::lists;
+                header_ = p.header;
                 ChunkSink& out = ctx.out(spec::outputs::out);
                 // The source first: the input's own chunks, no copy
                 out.appendShared(in.rope());
@@ -91,7 +100,19 @@ public:
             bool done = indexer_->step(std::min<uint64_t>(bytes, kStepBytes));
             ctx.progress.set(indexer_->position(), in.size());
             if (!done) return false;
+            // The header's names as a list of text; nothing without a header (the port is hidden)
+            if (header_) {
+                ChunkSink& names = ctx.out(spec::outputs::names);
+                list::Builder list(ctx.store(), names, ValueType::Text);
+                for (const std::string& name : indexer_->names()) {
+                    const uint64_t at = names.written();
+                    names.write(reinterpret_cast<const uint8_t*>(name.data()), name.size());
+                    list.add(at, name.size());
+                }
+                list.finish();
+            }
             std::string chosen = record::csv::delimiterId(indexer_->delimiter());
+            if (indexer_->declared()) chosen += " sep";
             ctx.out(spec::outputs::chosen)
                 .write(reinterpret_cast<const uint8_t*>(chosen.data()), chosen.size());
             return true;
@@ -102,6 +123,7 @@ public:
 
 private:
     std::unique_ptr<record::CsvIndexer> indexer_;
+    bool header_ = false;
 };
 
 } // namespace

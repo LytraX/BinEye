@@ -94,6 +94,11 @@ export const PORT_TYPES_FOR_PARAM: Record<(typeof PARAM_TYPES)[number], readonly
 };
 
 const ID = /^[a-z][a-zA-Z0-9]*$/;
+/**
+ * An error's text key: its id, or its id with an i18next plural suffix (`fieldCountHeader_one`),
+ * the form i18next picks by the error's `count` value
+ */
+const ERROR_KEY = /^[a-z][a-zA-Z0-9]*(_(zero|one|two|few|many|other))?$/;
 export const OP_ID = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 
 const intLen = z.number().int().min(0);
@@ -746,7 +751,7 @@ export const opTextsSchema = z.strictObject({
       fromRecord: z.string().min(1).optional(),
     })
   ),
-  errors: z.record(z.string().regex(ID), z.string().min(1)),
+  errors: z.record(z.string().regex(ERROR_KEY), z.string().min(1)),
   /** Each example's caption (`examples.json`), by the example's id: one sentence, what it shows */
   examples: z.record(z.string(), z.string().min(1)).optional(),
 });
@@ -779,6 +784,10 @@ export function checkOpTexts(spec: OpSpec, texts: OpTexts): string[] {
   }
   for (const id of Object.keys(texts.params)) {
     if (!spec.params.some(p => p.id === id)) say(`param "${id}" isn't in the spec`);
+  }
+  for (const key of Object.keys(texts.errors)) {
+    const base = key.replace(/_[a-z]+$/, '');
+    if (base !== key && !texts.errors[base]) say(`error "${key}" has no "${base}" beside it`);
   }
   return problems;
 }

@@ -168,7 +168,13 @@ export function errorText(
     }
   }
   const key = errorKey(error.key);
-  const text = decorate(i18n.exists(key) ? i18n.t(key, values) : error.key);
+  // A count picks the text's plural form (`<name>_one` beside `<name>`): i18next chooses by a
+  // number, and the engine's values are strings. One past 2^53 stays as written (the general form)
+  const options: Record<string, unknown> = { ...values };
+  if (/^\d+$/.test(values.count ?? '') && Number.isSafeInteger(Number(values.count))) {
+    options.count = Number(values.count);
+  }
+  const text = decorate(i18n.exists(key) ? i18n.t(key, options) : error.key);
   // A chain's pass that failed: "Pass 4: ..."
   if (
     error.key !== 'engine.errors.chainNoPass' &&

@@ -15,9 +15,11 @@ own; their changes are listed under the release they lead to. Versions follow
 ### Added
 
 - BitsMixer: Parse CSV reads a CSV file as a Tree: a list of records named by its header line (any
-  line, so a title above it is skipped), or a list of lists without one. Detect finds the
-  delimiter (comma, semicolon, tab or pipe) and the node shows which; a file it can't decide is
-  refused with words, never read as commas by default.
+  line, so a title above it is skipped), or a list of lists without one; *Rows as* Lists gives
+  the data rows as lists and the header's names on their own output. Detect finds the delimiter
+  (comma, semicolon, tab or pipe, or Excel's `sep=` line) and the node shows which; a file it
+  can't decide is refused with words, never read as commas by default. None reads one column.
+  Blank lines at the end of a file aren't rows.
 - BitsMixer: Format CSV writes a Tree of records or lists as CSV, with a header row, quotes only
   where a field needs them, and a list or a record in a cell as compact JSON.
 - BitsMixer: Template fills a text's slots with the values wired into them, one input per slot.

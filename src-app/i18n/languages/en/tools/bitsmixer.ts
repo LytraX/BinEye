@@ -512,6 +512,8 @@ export default {
     choice: {
       chosen: '{{value}}: {{choice}}',
       none: 'one column',
+      // How the op found its choice: a word after it
+      how: { sep: '{{choice}} (sep=)' },
       hint: '{{choice}}, read from the file by the op itself. Choose a value to set one',
     },
     detect: {

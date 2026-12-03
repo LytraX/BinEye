@@ -148,11 +148,17 @@ def counts_of(s, at_end, limit, d):
 
 
 def detect(sample, at_end, header):
+    # Blank lines at the input's end are no rows, so no records either
+    if at_end:
+        sample = sample.rstrip(b"\r\n")
     limit = SAMPLE_RECORDS + (1 if header else 0)
     cands = []
+    first_none = True
     for d in ORDER:
         counts = counts_of(sample, at_end, limit, d)
         c = {"d": d, "records": len(counts), "alike": 0, "count": 0, "appears": False, "scores": False}
+        if counts and counts[0]:
+            first_none = False
         if counts:
             often = {}
             for x in counts:
@@ -172,13 +178,14 @@ def detect(sample, at_end, header):
         return {"kind": "ok", "d": tied[0]["d"]}
     shown = [c for c in cands if c["appears"]]
     if shown:
-        return {"kind": "none", "words": words(shown)}
+        return {"kind": "none", "words": words(shown), "first_none": first_none}
     return {"kind": "one"}
 
 
 def words(cands):
     parts = [
-        f"{NAMES[c['d']]} ({c['count'] + 1} field{'' if c['count'] == 0 else 's'} in {c['alike']} of {c['records']} rows)" for c in cands
+        f"{NAMES[c['d']]} ({c['count'] + 1} field{'' if c['count'] == 0 else 's'} in {c['alike']} of "
+        f"{c['records']} row{'' if c['records'] == 1 else 's'})" for c in cands
     ]
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
@@ -220,9 +227,10 @@ def name_words(raw, quoted):
     return s[:40] + "…" if len(s) > 40 or len(cut) < len(raw) else s
 
 
-def read(data, delimiter="detect", header=True, header_line=1):
+def read(data, delimiter="detect", header=True, header_line=1, lists=False):
     """The rows read from `data`: (bom, chosen, header fields or None, rows, first row start),
-    each row (start, end, line, fields), each field (offset, length, quoted, escapes); or Refused
+    each row (start, end, line, fields), each field (offset, length, quoted, escapes); or Refused.
+    `delimiter` "none" reads one column; `lists` (with a header) leaves the names unchecked
     """
     size = len(data)
     for head, enc in ((b"\xff\xfe\x00\x00", "UTF-32 LE"), (b"\x00\x00\xfe\xff", "UTF-32 BE"),
@@ -243,6 +251,28 @@ def read(data, delimiter="detect", header=True, header_line=1):
         raise Refused(name, v)
 
     pos = bom
+    # Excel's "sep=" line: exactly "sep=" and one character, then a line break or the end. It
+    # declares the delimiter and is never data; the header's line counts from the next line
+    declared, line_offset = None, 0
+    first_end = next((i for i in range(bom, size) if data[i] in (CR, LF)), size)
+    if data[bom:bom + 4] == b"sep=":
+        try:
+            ch = data[bom + 4:first_end].decode("utf-8")
+        except UnicodeDecodeError:
+            ch = ""
+        if len(ch) == 1:
+            if ch not in ORDER:
+                raise Refused("sepUnknown", {"found": "a space" if ch == " " else f"`{ch}`"})
+            word = ["a comma", "a semicolon", "a tab", "a pipe"][ORDER.index(ch)]
+            if delimiter == "none":
+                raise Refused("sepConflict", {"declared": word, "set": "None (one column)", "pick": NAMES[ch]})
+            if delimiter != "detect" and DELIMS[delimiter] != ch:
+                raise Refused("sepConflict", {"declared": word, "set": NAMES[DELIMS[delimiter]],
+                                              "pick": NAMES[ch]})
+            declared, line_offset = ch, 1
+            pos = first_end
+            if pos < size:
+                pos += 2 if data[pos:pos + 2] == b"\r\n" else 1
     # The lines before the header's, as they are
     need = hl - 1 if hl > 1 else 0
     skipped = 0
@@ -255,13 +285,18 @@ def read(data, delimiter="detect", header=True, header_line=1):
                 pos += 1
             skipped += 1
         pos += 1
-    if delimiter == "detect":
+    if declared:
+        d = declared
+    elif delimiter == "none":
+        d = None
+    elif delimiter == "detect":
         if pos < size:
             n = min(SAMPLE_BYTES, size - pos)
             det = detect(data[pos:pos + n], pos + n == size, bool(hl))
             if det["kind"] in ("tie", "none"):
-                raise Refused("detectTie" if det["kind"] == "tie" else "detectNone",
-                              {"candidates": det["words"]})
+                name = ("detectTie" if det["kind"] == "tie"
+                        else "detectOneColumn" if det["first_none"] else "detectNone")
+                raise Refused(name, {"candidates": det["words"]})
             d = det.get("d")
         else:
             d = None
@@ -271,8 +306,10 @@ def read(data, delimiter="detect", header=True, header_line=1):
     st, row_open, fields, rows, hdr, first_count = "start", False, [], [], None, None
     row_start = row_line = fstart = 0
     esc = False
-    # The line at the data's start: the lines skipped
-    line = 1 + skipped
+    # The line at the data's start: a sep= line and the lines skipped
+    line = 1 + line_offset + skipped
+    # Blank lines past the header not yet known to be rows: (offset, line)
+    blanks = []
     skip_lf = False
     first_row = None
     first_line = None
@@ -283,7 +320,8 @@ def read(data, delimiter="detect", header=True, header_line=1):
         row_open = False
         if hl and hdr is None:
             seen = {}
-            for i, (o, ln, q, e) in enumerate(fields):
+            # As lists, the names key nothing: an empty one or one twice is listed as it is
+            for i, (o, ln, q, e) in enumerate([] if lists else fields):
                 name = unquote(data[o:o + ln], q)
                 if not name:
                     raise Refused("emptyName", {"line": str(row_line), "column": str(i + 1)})
@@ -301,9 +339,9 @@ def read(data, delimiter="detect", header=True, header_line=1):
         expected = len(hdr) if hl else first_count
         if len(fields) != expected:
             if hl:
-                raise Refused("fieldCountHeader", {"line": str(row_line), "found": str(len(fields)),
+                raise Refused("fieldCountHeader", {"line": str(row_line), "count": str(len(fields)),
                                                    "expected": str(expected), "headerLine": str(hdr_line)})
-            raise Refused("fieldCountFirst", {"line": str(row_line), "found": str(len(fields)),
+            raise Refused("fieldCountFirst", {"line": str(row_line), "count": str(len(fields)),
                                               "expected": str(expected), "firstLine": str(first_line)})
         rows.append(("row", row_start, end, row_line, fields))
         fields = []
@@ -318,8 +356,19 @@ def read(data, delimiter="detect", header=True, header_line=1):
         if pos == bad:
             fail("badUtf8", pos)
         brk = c == CR or c == LF
-        if st == "start":
+        if st == "start" and brk and not row_open and (not hl or hdr is not None):
+            # A blank line: a row only if more data follows
+            blanks.append((pos, line))
+        elif st == "start":
             if not row_open:
+                # More data after blank lines: each was a row of one empty field
+                for at, ln in blanks:
+                    row_start, row_line = at, ln
+                    if first_row is None:
+                        first_row = at
+                    fields.append((at, 0, False, False))
+                    end_row(at)
+                blanks = []
                 row_open, row_start, row_line = True, pos, line
                 if first_row is None:
                     first_row = pos
@@ -382,18 +431,22 @@ def read(data, delimiter="detect", header=True, header_line=1):
         breaks += body.replace(b"\r\n", b"").count(b"\r") + body.replace(b"\r\n", b"").count(b"\n")
         last = max(body.rfind(b"\r"), body.rfind(b"\n"))
         lines = breaks + (1 if len(body) > last + 1 else 0)
-        raise Refused("headerPast", {"line": str(hl), "lines": str(lines)})
-    chosen = IDS.get(d, "none")
-    return {"bom": bom, "chosen": chosen, "d": d, "rows": rows, "first": first_row, "data_start": pos}
+        raise Refused("headerPast", {"line": str(hl + line_offset), "count": str(lines)})
+    chosen = IDS.get(d, "none") + (" sep" if declared else "")
+    return {"bom": bom, "chosen": chosen, "d": d, "rows": rows, "first": first_row, "data_start": pos,
+            "lists": lists}
 
 
 def python_rows(data, start, d):
-    """csv.reader's rows from `start` (strict), a blank line one empty field"""
+    """csv.reader's rows from `start` (strict): a blank line one empty field, but blank lines at
+    the end no rows (csv.reader gives each as [])"""
     text = data[start:].decode("utf-8")
     delim = d
     if not delim:
         delim = next(ch for ch in "\x1f\x1e\x1d\x01" if ch not in text)
     rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delim, strict=True))
+    while rows and not rows[-1]:
+        rows.pop()
     return [r if r else [""] for r in rows]
 
 
@@ -410,7 +463,7 @@ def item(kind, offset, length, flags=0, style=0, count=0, first=0, key_delta=0, 
 
 
 def record(data, r):
-    header = r["rows"][0][4] if r["rows"] and r["rows"][0][0] == "header" else None
+    header = r["rows"][0][4] if r["rows"] and r["rows"][0][0] == "header" and not r["lists"] else None
     body = [x for x in r["rows"] if x[0] == "row"]
     fields, rows = [], []
     for _, start, end, _, fs in body:
@@ -436,9 +489,16 @@ def record(data, r):
     return data + b"".join(items) + t + bytes(64 - len(t))
 
 
+def names_of(data, r):
+    """The header's names as text (None without a header)"""
+    if not (r["rows"] and r["rows"][0][0] == "header"):
+        return None
+    return [unquote(data[o:o + ln], q) for o, ln, q, _ in r["rows"][0][4]]
+
+
 def values_of(data, r):
     """The rows' texts: records by the header's names, or lists"""
-    header = r["rows"][0][4] if r["rows"] and r["rows"][0][0] == "header" else None
+    header = r["rows"][0][4] if r["rows"] and r["rows"][0][0] == "header" and not r["lists"] else None
     names = [unquote(data[o:o + ln], q) for o, ln, q, _ in header] if header is not None else None
     out = []
     for kind, _, _, _, fs in r["rows"]:
@@ -459,8 +519,9 @@ def parse_case(name, value, params=None, note=None, big=False):
     delimiter = params.get("delimiter", "detect")
     header = params.get("header", True)
     hl = params.get("headerLine", 1)
+    lists = header and params.get("rows", "records") == "lists"
     try:
-        r = read(data, delimiter, header, hl)
+        r = read(data, delimiter, header, hl, lists)
     except Refused as e:
         case["error"] = {"key": PERR + e.name, "values": e.values}
         # csv.reader refuses what it knows too
@@ -487,6 +548,10 @@ def parse_case(name, value, params=None, note=None, big=False):
         case["out"] = {"out": {"sha256": hashlib.sha256(rec).hexdigest()}, "chosen": {"text": r["chosen"]}}
     else:
         case["out"] = {"out": {"hex": rec.hex()}, "chosen": {"text": r["chosen"]}}
+    # The header's names as a list of text, with a header (the output is hidden without one)
+    if header:
+        names = names_of(data, r) or []
+        case["out"]["names"] = {"list": {"type": "text", "items": [{"text": t} for t in names]}}
     if note:
         case["note"] = note
     return case
@@ -505,7 +570,7 @@ def read_start(data, delimiter, header, hl):
             skipped += 1
         pos += 1
     if delimiter != "detect":
-        return pos, DELIMS[delimiter]
+        return pos, DELIMS.get(delimiter)
     n = min(SAMPLE_BYTES, len(data) - pos)
     det = detect(data[pos:pos + n], pos + n == len(data), header)
     return (pos, det.get("d")) if det["kind"] in ("ok", "one") else None
@@ -600,8 +665,66 @@ def parse_cases():
     add("a trailing line break isn't a row", "a\n1\n", {"delimiter": "comma"})
     add("a blank line inside: a row of one empty field (one column)", "a\n1\n\n2\n", {"delimiter": "comma"})
     add("a blank line inside, two columns: refused", "a,b\n1,2\n\n3,4\n", {"delimiter": "comma"})
-    add("two line breaks at the end: the blank line is a row", "a,b\n1,2\n\n", {"delimiter": "comma"})
-    add("only a line break, no header: one blank row", "\n", {"delimiter": "comma", "header": False})
+    # Blank lines at the end are no rows, however many; one before more data still is a row
+    add("a blank line at the end: no row", "a,b\n1,2\n\n", {"delimiter": "comma"})
+    add("two blank lines at the end: no rows", "a,b\n1,2\n\n\n", {"delimiter": "comma"})
+    add("CRLF blank lines at the end: no rows", "a,b\r\n1,2\r\n\r\n\r\n", {"delimiter": "comma"})
+    add("CR blank lines at the end: no rows", "a,b\r1,2\r\r", {"delimiter": "comma"})
+    add("blank lines at the end, one column: no rows", "a\n1\n\n\n", {"delimiter": "comma"})
+    add("blank lines at the end with Detect: the sample ends at the last row",
+        "a;b\n1;2\n\n\n", {}, detect_case=True)
+    add("a blank line in the middle, then blank lines at the end: refused at the middle one",
+        "a,b\n1,2\n\n3,4\n\n\n", {"delimiter": "comma"})
+    add("a blank line in the middle of one column, blank lines at the end: one empty row",
+        "a\n1\n\n2\n\n", {"delimiter": "comma"})
+    add("blank lines at the end, no header: no rows", "1,2\n3,4\n\n\n", {"delimiter": "comma", "header": False})
+    add("only a line break, no header: no rows", "\n", {"delimiter": "comma", "header": False})
+    add("blank lines, then data, no header: the blank lines are rows", "\n\n1\n",
+        {"delimiter": "comma", "header": False})
+    add("a header, then only blank lines: no rows", "a,b\n\n\n", {"delimiter": "comma"})
+    add("blank lines after a quoted field at the end: no rows", 'a,b\n1,"x\ny"\n\n',
+        {"delimiter": "comma"})
+    # Excel's sep= line: declared, never data; the header's line counts after it
+    add("sep=; with Detect: the semicolon declared", "sep=;\r\nname;price\r\ntea;1,50\r\n", {})
+    add("sep=, with the comma set", "sep=,\nname,age\nAda,36\n", {"delimiter": "comma"})
+    add("sep=| with a title after it: header line 2 is the file's line 3",
+        "sep=|\nStock\nitem|n\ntea|12\n", {"headerLine": 2})
+    add("sep=\\t (a tab) with Detect", "sep=\t\na\tb\n1\t2\n", {})
+    add("sep=; after a byte order mark", "﻿sep=;\na;b\n1;2\n", {})
+    add("sep=; then a row with too many fields: the file's own line", "sep=;\na;b\n1;2;3\n", {})
+    add("sep=; and nothing else", "sep=;", {"header": False})
+    add("sep=; with a header past the end: the file's line numbers", "sep=;\n", {})
+    add("sep=; with no header", "sep=;\n1;2\n3;4\n", {"header": False})
+    add("sep=; with the comma set: refused", "sep=;\na;b\n", {"delimiter": "comma"})
+    add("sep=; with None set: refused", "sep=;\na;b\n", {"delimiter": "none"})
+    add("sep=: (another character): refused", "sep=:\na:b\n", {})
+    add("sep= and a space: refused", "sep= \na b\n", {})
+    add("sep=€ (a character of three bytes): refused", "sep=€\na€b\n", {})
+    add("sep=;; isn't a declaration: a line of data", "sep=;;\na;b\n", {"delimiter": "semicolon", "header": False})
+    add("Sep=; (a capital) isn't a declaration", "Sep=;\na;b\n", {"delimiter": "semicolon", "header": False})
+    add("sep= on line 2 isn't a declaration", "a;b\nsep=;\n", {"delimiter": "semicolon", "header": False})
+    # None: one column whose values may hold any delimiter
+    add("None: one column with decimal commas", "price\n1,5\n2,75\n", {"delimiter": "none"})
+    add("None: quotes still read, a line break inside one", 'note\n"a, b"\n"two\nlines"\n',
+        {"delimiter": "none"})
+    add("None: no header", "1;2\n3,4\n", {"delimiter": "none", "header": False})
+    add("None: a character after a closing quote", 'a\n"x",y\n', {"delimiter": "none"})
+    add("Detect: one column with decimal commas, refused, pointing at None", "price\n1,5\n2,75\n", {},
+        detect_case=True)
+    add("Detect: the header has a delimiter, the rows mostly not: refused as before", "a,b\nx\ny,z\nw\n", {},
+        detect_case=True)
+    # Rows as Lists: the data rows as lists, the names on Header
+    add("Rows as Lists: lists without the header row", "name,age\nAda,36\nAlan,41\n",
+        {"delimiter": "comma", "rows": "lists"})
+    add("Rows as Lists: a name twice and an empty name, listed as they are", "id,,id\n1,2,3\n",
+        {"delimiter": "comma", "rows": "lists"})
+    add("Rows as Lists: a row with another count, refused", "a,b\n1,2\n3\n",
+        {"delimiter": "comma", "rows": "lists"})
+    add("Rows as Lists on header line 2", "Report\na;b\n1;2\n", {"headerLine": 2, "rows": "lists"})
+    add("Rows as Lists with no header: as without", "1,2\n3,4\n",
+        {"delimiter": "comma", "header": False, "rows": "lists"})
+    add("Rows as Lists: a header and no rows", "a,b\n", {"delimiter": "comma", "rows": "lists"})
+    add("the header's names, quoted with a doubled quote", '"say ""a""",b\n1,2\n', {"delimiter": "comma"})
     add("a CR line break at the end isn't a row", "a,b\r1,2\r", {"delimiter": "comma"})
     # Detect
     add("Detect: comma", "name,age,city\nAda,36,London\nAlan,41,Wilmslow\n", {}, detect_case=True)

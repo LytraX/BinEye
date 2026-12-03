@@ -72,6 +72,8 @@ const fail = msg => {
   process.exit(1);
 };
 const IDENT = /^[a-z][a-zA-Z0-9]*$/;
+// i18next's plural suffixes (English uses _one; the others for languages that need them)
+const PLURAL = /_(zero|one|two|few|many|other)$/;
 // An enum value or a parameter's field that's a C++ keyword gets an underscore (Query's itemType
 // `bool`: ItemType::bool_; the Tree node's `template`: Params::template_)
 const KEYWORDS = new Set([
@@ -208,7 +210,14 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
   for (const p of [...spec.inputs, ...spec.outputs, ...spec.params]) {
     if (!IDENT.test(p.id)) fail(`${rel}: "${p.id}" isn't a C++ identifier`);
   }
-  const errors = Object.keys(texts.errors ?? {});
+  // An error's plural forms (i18next's "<name>_one" beside "<name>", the page's choice by the
+  // error's `count` value) are texts of that error, not errors of their own
+  const all = Object.keys(texts.errors ?? {});
+  const errors = all.filter(e => !PLURAL.test(e));
+  for (const e of all) {
+    const base = e.replace(PLURAL, '');
+    if (e !== base && !errors.includes(base)) fail(`${rel}: "${e}" has no error "${base}"`);
+  }
   for (const e of errors) if (!IDENT.test(e)) fail(`${rel}: the error "${e}" isn't an identifier`);
 
   header += `\n// ${spec.id} (src-shared/ops/${rel})\nnamespace ${ns} {\n`;

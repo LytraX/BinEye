@@ -16,10 +16,12 @@ import {
   isBypassPair,
   repeatPair,
   checkOpExamples,
+  checkOpTexts,
   checkOpSpecRules,
   examplesSchemaJson,
   opSchemaJson,
   opSpecSchema,
+  opTextsSchema,
   paramShown,
   resolveSharedParams,
 } from './op-spec';
@@ -534,5 +536,36 @@ describe("An op's examples", () => {
       'text.case.change examples: "big": the input src holds 1025 bytes, more than 1024',
       'text.case.change examples: the caption examples.stray has no example',
     ]);
+  });
+});
+
+describe("An op's error texts", () => {
+  const texts = (errors: Record<string, string>) => ({
+    title: 'Op',
+    description: 'What it does',
+    ports: {},
+    params: {},
+    errors,
+  });
+  const spec = () => {
+    const op = ops.find(o => o.spec.id === 'parse.csv.parse');
+    if (!op) throw new Error('Parse CSV is missing');
+    return op.spec;
+  };
+
+  it('takes a plural form beside its error, as i18next names it', () => {
+    const t = texts({ fieldCount: '{{count}} fields', fieldCount_one: '{{count}} field' });
+    expect(opTextsSchema.safeParse(t).success).toBe(true);
+    expect(checkOpTexts(spec(), opTextsSchema.parse(t))).not.toContainEqual(
+      expect.stringContaining('fieldCount')
+    );
+  });
+
+  it('refuses a plural form without its error, and a suffix that isn’t a plural form', () => {
+    const lone = opTextsSchema.parse(texts({ fieldCount_one: '{{count}} field' }));
+    expect(checkOpTexts(spec(), lone)).toContain(
+      'parse.csv.parse texts: error "fieldCount_one" has no "fieldCount" beside it'
+    );
+    expect(opTextsSchema.safeParse(texts({ fieldCount_single: 'x' })).success).toBe(false);
   });
 });
