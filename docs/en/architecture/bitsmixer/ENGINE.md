@@ -277,7 +277,8 @@ BM_OP(encode_base64_decode, Base64Decode)
 - **An op never allocates its output itself, never opens a file, never reads the clock and never
   starts a thread.** The import check refuses those. MSVC's `std::chrono` clocks are inline, so
   on Windows the check looks for what they import (`_Query_perf_counter`,
-  `_Query_perf_frequency`, `_Xtime_get_ticks`). A step's length is bounded by its work: a budget
+  `_Query_perf_frequency`, `_Xtime_get_ticks`, with or without the leading underscore, also as
+  `__imp_` names). A step's length is bounded by its work: a budget
   of bytes or items a step, never a deadline.
 
 ## Text encodings
@@ -1562,6 +1563,21 @@ declaration's encoding is updated.
 The writer visits the record in steps and streams output through a 64 KiB buffer under a 1 GiB
 output budget. A step's budget is the work the engine gives it: one visit per 64 bytes of its
 byte budget, so a four-chunk step's slice stays near 5 ms and a 256 KiB one under 1 ms. Its conversion tests compare steps of one with a single run.
+
+Work that grows with a name or an element counts against the same budget, so no visit is long:
+
+- **A long name** (over 16 KiB, in JSON text) is read from the source, unescaped, checked against
+  XML's Name and hashed 64 KiB a visit. Its path is spelled out only for a refusal.
+- **Bytes of other work** (a name copied, written or compared, a table filled) cost a visit per
+  8 bytes. A visit that cost more than it was given is owed, and paid from the next.
+- **Duplicate attributes** are compared one by one while an element has up to 32 of at most 64
+  bytes, then found through a table sized for the element's members: no visit grows it all at once.
+- **xml:space** on a parsed element is looked for 256 attributes a visit.
+
+The slice benchmark on these inputs (an element of a million attributes, 4 MiB element and
+attribute names, forty 512 KiB attribute names, an XML element of 100,000 attributes and one of a
+4 MiB name): the longest slice is under 7 ms in four chunks and under 6 ms in 256 KiB ones.
+Before, it was up to 219 ms. The output is the same byte for byte.
 `scripts/bitsmixer/xml-format-oracle.py` generates independent ElementTree reference vectors and
 checks the round trips with C14N 2.0. It removes layout indentation only for generated
 element-only content. For parsed documents, both sides of the comparison first lose the

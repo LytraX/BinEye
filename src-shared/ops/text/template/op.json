@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.template.fill",
-  "version": 2,
+  "version": 1,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [

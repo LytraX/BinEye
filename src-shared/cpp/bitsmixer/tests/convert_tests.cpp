@@ -38,6 +38,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace bineye::bitsmixer::test {
@@ -373,6 +374,107 @@ void runXmlRoundTrips(Tally& t, std::ofstream* report, Store& store) {
         "convert-suite: XML writer: %zu data layouts, %d XML layouts, %d pretty outputs "
         "minified again, %d convention round trips, %d convention exemptions\n",
         std::size(data) * 4, direct, reminified, inverse, exempt);
+}
+
+// The XML writer's work that grows with a name or an element: names read over several steps (with
+// escapes and characters across its pieces), many attributes, duplicates past the first few, the
+// path of a refusal under a long name, xml:space after many attributes. Each in any step size
+void runXmlLongWork(Tally& t, Store& store) {
+    using record::XmlConvention;
+    using record::XmlLayout;
+    auto options = [](XmlConvention convention) {
+        record::XmlWriteOptions o;
+        o.convention = convention;
+        o.layout = XmlLayout::Minified;
+        o.declaration = false;
+        return o;
+    };
+    auto write = [&](const std::string& source, Fmt fmt, XmlConvention convention,
+                     const std::string& name) {
+        Parsed input = parse(store, source, fmt);
+        if (!t.check(!input.refused, name + " parses: " + input.error)) return Out{true, ""};
+        Out one = formatXml(store, input.rec, options(convention), UINT64_MAX);
+        for (uint64_t steps : {uint64_t{1}, uint64_t{7}, uint64_t{100}}) {
+            Out other = formatXml(store, input.rec, options(convention), steps);
+            t.check(other.refused == one.refused && other.text == one.text,
+                    name + " gives the same output in steps of " + std::to_string(steps));
+        }
+        return one;
+    };
+    auto path = [](std::initializer_list<std::string> names) {
+        std::string p = "$";
+        for (const std::string& n : names) record::appendNormalizedName(p, n);
+        return p;
+    };
+    auto expect = [&](const Out& out, const std::string& text, const std::string& name) {
+        t.check(out.text == text, name + ": " + out.text.substr(0, 200));
+    };
+
+    // Names longer than a piece: escapes (one a surrogate pair) and UTF-8 across the pieces' ends
+    std::string elementJson = "e", element = "e";
+    for (int i = 0; element.size() < (70u << 10); ++i) {
+        if (i % 4 == 0) {
+            elementJson += "\\u00e9";
+            element += "\xC3\xA9";
+        } else if (i % 4 == 1) {
+            elementJson += "\\ud800\\udc00";
+            element += "\xF0\x90\x80\x80";
+        } else {
+            elementJson += "nnnnnnn";
+            element += "nnnnnnn";
+        }
+    }
+    std::string attribute = "a";
+    while (attribute.size() < (70u << 10)) attribute += "\xC3\xA9";
+    expect(write("{\"" + elementJson + "\":{\"@" + attribute + "\":\"v\",\"c\":1}}", Fmt::Json,
+                 XmlConvention::XmlToDict, "long names"),
+           "<" + element + " " + attribute + "=\"v\"><c>1</c></" + element + ">", "long names");
+
+    // Many attributes: compared one by one at first, then through the table
+    std::string members, attributes, jsonml;
+    for (int i = 0; i < 300; ++i) {
+        const std::string n = "a" + std::to_string(i);
+        members += "\"@" + n + "\":\"" + std::to_string(i) + "\",";
+        jsonml += (i ? ",\"" : "\"") + n + "\":" + std::to_string(i);
+        attributes += " " + n + "=\"" + std::to_string(i) + "\"";
+    }
+    expect(write("{\"r\":{" + members + "\"c\":1}}", Fmt::Json, XmlConvention::XmlToDict,
+                 "many attributes"),
+           "<r" + attributes + "><c>1</c></r>", "many attributes");
+    expect(write("[\"r\",{" + jsonml + "},[\"c\"]]", Fmt::Json, XmlConvention::JsonML,
+                 "many JsonML attributes"),
+           "<r" + attributes + "><c/></r>", "many JsonML attributes");
+
+    // A duplicate from a namespace and an attribute: among a few, past many, and a long name
+    const std::string longPrefix = "p" + std::string(20u << 10, 'q');
+    for (const auto& [before, prefix, name] :
+         {std::tuple{std::string(), std::string("p"), "a duplicate among a few"},
+          std::tuple{members, std::string("p"), "a duplicate past many"},
+          std::tuple{members, longPrefix, "a duplicate with a long name"}}) {
+        Out out = write("{\"r\":{" + before + "\"@xmlns\":{\"" + prefix +
+                            "\":\"urn:a\"},\"@xmlns:" + prefix + "\":\"urn:b\"}}",
+                        Fmt::Json, XmlConvention::BadgerFish, name);
+        expect(out, "refused xmlDuplicateAttribute at " + path({"r", "@xmlns:" + prefix}), name);
+    }
+
+    // A refusal's path spells out the long names on it
+    const std::string longName = "n" + std::string(20u << 10, 'm');
+    expect(write("{\"" + longName + "\":{\"x\":[[1]]}}", Fmt::Json, XmlConvention::XmlToDict,
+                 "a refusal under a long name"),
+           "refused xmlArray at " + path({longName, "x"}) + "[0]", "a refusal under a long name");
+    expect(write("{\"r\":{\"" + longName + "!\":1}}", Fmt::Json, XmlConvention::XmlToDict,
+                 "a long name that isn't XML's"),
+           "refused xmlName at " + path({"r", longName + "!"}), "a long name that isn't XML's");
+
+    // xml:space after many attributes keeps the element as parsed; without it, laid out
+    std::string xmlAttributes;
+    for (int i = 0; i < 600; ++i) xmlAttributes += " a" + std::to_string(i) + "=\"1\"";
+    const std::string preserved = "<r" + xmlAttributes + " xml:space=\"preserve\">\n  <i/>\n</r>";
+    expect(write(preserved, Fmt::Xml, XmlConvention::JsonML, "xml:space past many attributes"),
+           preserved, "xml:space past many attributes");
+    expect(write("<r" + xmlAttributes + ">\n  <i/>\n</r>", Fmt::Xml, XmlConvention::JsonML,
+                 "many attributes without xml:space"),
+           "<r" + xmlAttributes + "><i/></r>", "many attributes without xml:space");
 }
 
 // toml-test's tagged JSON of a record's value (as suite_tests.cpp's)
@@ -823,6 +925,7 @@ void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report)
     Store store(cfg);
     runRoundTrips(t, opsDir, report, store);
     runXmlRoundTrips(t, report, store);
+    runXmlLongWork(t, store);
 }
 
 } // namespace bineye::bitsmixer::test

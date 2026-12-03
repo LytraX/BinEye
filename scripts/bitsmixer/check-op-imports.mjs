@@ -11,35 +11,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { isWindows, log, parseArgs, run } from './lib/toolchain.mjs';
-
-// Each pattern is matched against an undefined symbol's name (demangled where the tool can)
-const REFUSED = [
-  [
-    'files',
-    /\b(_?w?fopen|freopen|fdopen|_?w?open(at)?|creat|CreateFile[AW2]?|_wsopen|fstream|filebuf|unlink|remove|rename|mkdir|opendir|readdir|FindFirstFile[AW]?)\b/,
-  ],
-  [
-    'the clock',
-    // MSVC's std::chrono clocks are inline and import _Query_perf_counter or _Xtime_get_ticks
-    /\b(_?time(64)?|_time32|clock|gettimeofday|clock_gettime|mach_absolute_time|QueryPerformanceCounter|_Query_perf_(counter|frequency)|_Xtime_get_ticks|GetSystemTime\w*|GetTickCount\w*|timespec_get)\b|chrono::\w+_clock::now/,
-  ],
-  [
-    'randomness',
-    /\b(s?rand|random|srandom|arc4random\w*|getrandom|getentropy|BCryptGenRandom|RtlGenRandom|RAND_\w+)\b|random_device/,
-  ],
-  [
-    'sockets',
-    /\b(socket|connect|bind|listen|accept|send(to)?|recv(from)?|getaddrinfo|gethostbyname|WSAStartup|closesocket)\b/,
-  ],
-  [
-    'threads',
-    /\b(pthread_create|_beginthread(ex)?|CreateThread|_Thrd_start|_Thrd_create)\b|std::thread|std::jthread|std::async/,
-  ],
-  [
-    'the environment and processes',
-    /\b(getenv|_wgetenv|putenv|setenv|system|popen|_popen|fork|exec[lv]p?e?|CreateProcess[AW]?|ShellExecute\w*)\b/,
-  ],
-];
+// The refused names and how a symbol is read: lib/op-imports.mjs
+import { REFUSED, plain } from './lib/op-imports.mjs';
 
 const a = parseArgs();
 if (!a.build) {
@@ -86,10 +59,6 @@ function imports() {
   }
   return byObject;
 }
-
-// A C symbol's plain name: without Windows' DLL import prefix (__imp_) and without the leading
-// underscores of macOS and of the CRT's own names (_time64, _wfopen)
-const plain = s => s.replace(/^__imp_/, '').replace(/^_+/, '');
 
 const byObject = imports();
 let refused = 0;
