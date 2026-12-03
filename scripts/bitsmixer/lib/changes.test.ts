@@ -261,3 +261,87 @@ describe("an op's examples and its version", () => {
     ).toEqual([false, true]);
   });
 });
+
+describe("the record library's files an op includes", () => {
+  /** includedRecordFiles for an op of the test repository, and changedCode over them */
+  function included(): { files: string[]; changed: string[] } {
+    const script = `
+      import path from 'node:path';
+      import { changedCode, includedRecordFiles } from ${JSON.stringify(CHANGES)};
+      const repo = ${JSON.stringify(repo)};
+      const op = { spec: { id: 'record.edit.set' }, dir: path.join(repo, 'src-shared/ops/record/set') };
+      const files = includedRecordFiles(op, repo);
+      console.log(JSON.stringify({ files, changed: changedCode('base', files, repo) }));
+    `;
+    const r = spawnNode(['--input-type=module', '-e', script], { cwd: repo, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+    return JSON.parse(r.stdout);
+  }
+  const LIB = 'src-shared/cpp/bineye/record/';
+
+  beforeEach(() => {
+    put('src-shared/ops/record/set/set.cpp', '#include "engine/op.h"\n#include "record/edit.h"\n');
+    put(`${LIB}edit.h`, '#pragma once\n#include "record.h"\n#include "core/rope.h"\nint edit();\n');
+    put(`${LIB}edit.cpp`, '#include "edit.h"\n#include "convert.h"\nint edit() { return 1; }\n');
+    put(`${LIB}record.h`, '#pragma once\n#include "names.inc"\n');
+    put(`${LIB}record.cpp`, '#include "record.h"\nint r = 1;\n');
+    put(`${LIB}names.inc`, '"a", "b",\n');
+    put(`${LIB}convert.h`, '#pragma once\nint convert();\n');
+    put(`${LIB}convert.cpp`, '#include "convert.h"\n#include "convert_internal.h"\n');
+    put(`${LIB}convert_internal.h`, '#pragma once\n');
+    // No header of its own: the code of convert_internal.h, which has no .cpp
+    put(`${LIB}convert_toml.cpp`, '#include "convert_internal.h"\nint toml = 1;\n');
+    // Neither included nor the code of an included header
+    put(`${LIB}json_index.h`, '#pragma once\n#include "record.h"\n');
+    put(`${LIB}json_index.cpp`, '#include "json_index.h"\nint j = 1;\n');
+    put(`${LIB}stray.cpp`, '#include "record.h"\nint s = 1;\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'record');
+    git('tag', '-f', 'base');
+  });
+
+  it('follows the includes through the library, each header with its .cpp, never past it', () => {
+    expect(included().files).toEqual(
+      [
+        'convert.cpp',
+        'convert.h',
+        'convert_internal.h',
+        'convert_toml.cpp',
+        'edit.cpp',
+        'edit.h',
+        'names.inc',
+        'record.cpp',
+        'record.h',
+      ].map(f => LIB + f)
+    );
+  });
+
+  it("a code change to an included file is the op's change; one elsewhere, or a comment, isn't", () => {
+    put(`${LIB}edit.cpp`, '#include "edit.h"\n#include "convert.h"\nint edit() { return 2; }\n');
+    put(`${LIB}convert_toml.cpp`, '#include "convert_internal.h"\n// a note\nint toml = 1;\n');
+    put(`${LIB}json_index.cpp`, '#include "json_index.h"\nint j = 2;\n');
+    expect(included().changed).toEqual([`${LIB}edit.cpp`]);
+    put(`${LIB}convert_toml.cpp`, '#include "convert_internal.h"\nint toml = 2;\n');
+    expect(included().changed.sort()).toEqual([`${LIB}convert_toml.cpp`, `${LIB}edit.cpp`]);
+  });
+});
+
+describe('an example run with an op that is gone', () => {
+  it('says the op was removed, and another that changed, changed', () => {
+    const script = `
+      import { opVersionVerdicts } from ${JSON.stringify(CHANGES)};
+      const ex = { name: 'upper / out', ops: ['text.case.change', 'text.gone.op', 'text.trim.trim'] };
+      console.log(JSON.stringify(opVersionVerdicts([
+        { id: 'text.case.change', base: 1, version: 1, reasons: [], examples: [ex] },
+        { id: 'text.trim.trim', base: 1, version: 2, reasons: ['trim.cpp changed'], examples: [] },
+      ], 'base')));
+    `;
+    const r = spawnNode(['--input-type=module', '-e', script], { cwd: repo, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+    const [own] = JSON.parse(r.stdout) as { ok: boolean; line: string }[];
+    expect(own.ok).toBe(true);
+    expect(own.line).toBe(
+      'text.case.change: unchanged code and outputs (version 1); the example "upper / out" changed with text.trim.trim, which changed, and with text.gone.op, which was removed'
+    );
+  });
+});

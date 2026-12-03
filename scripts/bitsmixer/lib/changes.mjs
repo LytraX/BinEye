@@ -54,6 +54,78 @@ export function opFolder(op, repo = REPO) {
   return path.relative(repo, op.dir).split(path.sep).join('/');
 }
 
+/** The record library: code the record ops include from outside their folders */
+export const RECORD_LIB = 'src-shared/cpp/bineye/record/';
+
+const INCLUDE = /^[ \t]*#[ \t]*include[ \t]*"([^"]+)"/gm;
+
+/**
+ * The record library's files an op's code includes (repo-relative, sorted), directly or through
+ * another of them: each header with the .cpp beside it, and the .inc files they include. Read from
+ * the tree's files, so a change to any of them is the op's change, as its own code's is. An include
+ * outside the library (the engine's core, text/) isn't followed: the core's changes are every op's
+ */
+export function includedRecordFiles(op, repo = REPO) {
+  const found = new Set();
+  const read = rel => {
+    const file = path.join(repo, rel);
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  };
+  // An include names a library file as "record/x.h" from anywhere, or as "x.h" from inside it
+  const visit = (text, inLibrary) => {
+    for (const m of text.matchAll(INCLUDE)) {
+      const name = m[1];
+      let rel = null;
+      if (name.startsWith('record/')) rel = RECORD_LIB + name.slice('record/'.length);
+      else if (inLibrary && !name.includes('/')) rel = RECORD_LIB + name;
+      if (!rel || found.has(rel)) continue;
+      const own = read(rel);
+      if (own === null) continue;
+      found.add(rel);
+      visit(own, true);
+      if (rel.endsWith('.h')) {
+        const cpp = rel.slice(0, -2) + '.cpp';
+        const body = found.has(cpp) ? null : read(cpp);
+        if (body !== null) {
+          found.add(cpp);
+          visit(body, true);
+        }
+      }
+    }
+  };
+  const dir = path.join(repo, opFolder(op, repo));
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+    if (/\.(cpp|h|inc)$/.test(f)) visit(fs.readFileSync(path.join(dir, f), 'utf8'), false);
+  }
+  // A library .cpp without a header of its own (convert_toml.cpp) is the code of a header it
+  // includes that has no .cpp of its own (convert_internal.h): it joins when that header did
+  const lib = path.join(repo, RECORD_LIB);
+  const orphans = (fs.existsSync(lib) ? fs.readdirSync(lib) : [])
+    .filter(f => f.endsWith('.cpp') && !fs.existsSync(path.join(lib, f.slice(0, -4) + '.h')))
+    .map(f => RECORD_LIB + f);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const rel of orphans) {
+      if (found.has(rel)) continue;
+      const text = read(rel);
+      const joins = [...text.matchAll(INCLUDE)].some(m => {
+        const h = RECORD_LIB + m[1].replace(/^record\//, '');
+        return (
+          h.endsWith('.h') &&
+          found.has(h) &&
+          !fs.existsSync(path.join(repo, h.slice(0, -2) + '.cpp'))
+        );
+      });
+      if (joins) {
+        found.add(rel);
+        visit(text, true);
+        grew = true;
+      }
+    }
+  }
+  return [...found].sort();
+}
+
 /**
  * The ops whose built files (.cpp, .h, op.json, texts.en.json; the vectors aren't built in) changed
  * in code since `base`
@@ -148,10 +220,17 @@ export function opVersionVerdicts(entries, baseName = 'the base') {
     const reasons = [...e.reasons];
     const notes = [];
     for (const ex of e.examples) {
-      // An op the graph runs that isn't an op here any more is gone: it changed too
-      const others = ex.ops.filter(o => o !== e.id && (changed.has(o) || !known.has(o)));
-      if (others.length) {
-        notes.push(`the example "${ex.name}" changed with ${others.join(', ')}, which changed`);
+      // An op the graph runs that isn't an op here any more is gone: it changed too, and the line
+      // says it was removed
+      const others = ex.ops.filter(o => o !== e.id && known.has(o) && changed.has(o));
+      const removed = ex.ops.filter(o => o !== e.id && !known.has(o));
+      if (others.length || removed.length) {
+        const parts = [];
+        if (others.length) parts.push(`${others.join(', ')}, which changed`);
+        if (removed.length) {
+          parts.push(`${removed.join(', ')}, which ${removed.length > 1 ? 'were' : 'was'} removed`);
+        }
+        notes.push(`the example "${ex.name}" changed with ${parts.join(', and with ')}`);
       } else {
         reasons.push(`the expected result of the example "${ex.name}" changed`);
       }

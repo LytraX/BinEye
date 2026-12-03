@@ -16,6 +16,10 @@
 // parser or a formatter) when that op changed too, and then the example's own op needs nothing
 // (opVersionVerdicts).
 //
+// The record library (src-shared/cpp/bineye/record/) is an op's code too: each file its code
+// includes, directly or through another (lib/changes.mjs, includedRecordFiles), counts as the op's
+// own.
+//
 // Only code counts: an op's .cpp or .h whose tokens are the base's, comments aside
 // (lib/changes.mjs, changedCode), hasn't changed, so a comment-only edit needs no bump and isn't
 // reported. A change inside a string or a raw string is code.
@@ -36,9 +40,11 @@ import {
   changedCode,
   changedExampleResults,
   git,
+  includedRecordFiles,
   isCommit,
   opFolder,
   opVersionVerdicts,
+  RECORD_LIB,
 } from './lib/changes.mjs';
 import { casesOf } from './lib/generate.mjs';
 import { loadOps, OPS_DIR, REPO } from './lib/ops.mjs';
@@ -138,8 +144,16 @@ for (const op of loadOps()) {
     const now = portVersion(pinsNow, port);
     if (was !== now) reasons.push(`its library ${port} changed (${was} -> ${now})`);
   }
-  for (const f of changedCode(a.base, [rel, ...(sharedDetector.get(op.spec.id) ?? [])])) {
-    if (/\.(cpp|h|inc)$/.test(f)) reasons.push(`${path.basename(f)} changed`);
+  // Its own folder, the shared code its detector reads, and the record library's files its code
+  // includes (lib/changes.mjs, includedRecordFiles): a change to any of them is its change
+  const shared = [...(sharedDetector.get(op.spec.id) ?? []), ...includedRecordFiles(op)];
+  for (const f of changedCode(a.base, [rel, ...shared])) {
+    if (/\.(cpp|h|inc)$/.test(f)) {
+      const name = f.startsWith(RECORD_LIB)
+        ? `record/${f.slice(RECORD_LIB.length)}`
+        : path.basename(f);
+      reasons.push(`${name} changed`);
+    }
     if (/\/examples\.json$/.test(f)) {
       const was = git(['show', `${a.base}:${f}`]);
       const now = fs.existsSync(path.join(REPO, f))

@@ -6856,7 +6856,13 @@ base's, comments aside, hasn't changed (the check compares their tokens, strings
 whole, through `scripts/utils/comments.ts`), so a comment-only edit needs no bump. An example's
 expected result is an output too: one that changes while its graph and request stay the same
 needs a bump, as a vector's does; a new example, or one that runs another graph, needs none
-(`lib/changes.mjs`, `changedExampleResults`).
+(`lib/changes.mjs`, `changedExampleResults`). An example whose graph runs an op that no longer
+exists says so: "…, which was removed". The record library (`src-shared/cpp/bineye/record/`) is
+each op's code too: the files its `.cpp` includes, directly or through one another (each header
+with the `.cpp` beside it; a `.cpp` without a header of its own, such as `convert_toml.cpp`, with
+the header it includes that has no `.cpp`), are read for code changes as its own folder is
+(`includedRecordFiles`), so a change to `record/edit.cpp` asks Set at path, Delete at path and the
+other ops that include it for a bump.
 
 ### An op's examples (`examples.json`)
 
