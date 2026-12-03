@@ -44,7 +44,7 @@
           "expect": {
             "outcome": "value",
             "out": {
-              "text": "name,langs,active\r\nAda,2,true\r\n\"Alan, M.\",1,"
+              "text": "name,langs,active\r\nAda,2,true\r\n\"Alan, M.\",1,\r\n"
             }
           }
         }
@@ -96,7 +96,7 @@
           "expect": {
             "outcome": "value",
             "out": {
-              "text": "id,tags,meta\n1,\"[\"\"x\"\",\"\"y\"\"]\",\"{\"\"k\"\":\"\"v\"\"}\""
+              "text": "id,tags,meta\n1,\"[\"\"x\"\",\"\"y\"\"]\",\"{\"\"k\"\":\"\"v\"\"}\"\n"
             }
           }
         }
@@ -148,7 +148,7 @@
           "expect": {
             "outcome": "value",
             "out": {
-              "text": "Ada,36\r\nAlan,41"
+              "text": "Ada,36\r\nAlan,41\r\n"
             }
           }
         }

@@ -1,5 +1,5 @@
 {
-  "source": "Made (task 188): the input records written by json-oracle.py (Python's json module) or by scripts/bitsmixer/csv-oracle.py's Parse CSV; the expected text by Python's csv.writer (QUOTE_MINIMAL, the line ending asked; a field it wouldn't quote but Format CSV does, a space at either end or a CR with LF line endings, by a QUOTE_ALL writer), nothing after the last row. 14 cases of records of text read back through the oracle's Parse CSV to the same records",
+  "source": "Made (task 188): the input records written by json-oracle.py (Python's json module) or by scripts/bitsmixer/csv-oracle.py's Parse CSV; the expected text by Python's csv.writer (QUOTE_MINIMAL, the line ending asked; a field it wouldn't quote but Format CSV does, a space at either end or a CR with LF line endings, by a QUOTE_ALL writer), each line ended by its terminator, the last one stripped when End with a line break is off. 14 cases of records of text read back through the oracle's Parse CSV to the same records",
   "made": true,
   "cases": [
     {
@@ -11,7 +11,7 @@
       },
       "out": {
         "out": {
-          "text": "name,age\r\nAda,36\r\nAlan,41"
+          "text": "name,age\r\nAda,36\r\nAlan,41\r\n"
         }
       }
     },
@@ -27,7 +27,105 @@
       },
       "out": {
         "out": {
+          "text": "name,age\nAda,36\nAlan,41\n"
+        }
+      }
+    },
+    {
+      "name": "End with a line break off: nothing after the last row",
+      "params": {
+        "endLine": false
+      },
+      "in": {
+        "in": {
+          "hex": "5b7b226e616d65223a22416461222c22616765223a33367d2c7b226e616d65223a22416c616e222c22616765223a34317d5d04000900000000000500000000000000000000000000000007000000060000000308150000000000020000000000000000000000000000000600000005000000040021000000000006000000000000000000000000000000070000000600000003082e0000000000020000000000000000000000000000000600000005000000060001000000000017000000000000000200000000000000000000000000000006001900000000001800000000000000020000000200000000000000000000000500000000000000320000000000000002000000040000000000000000000000424d5231010001000700000000000000060000000000000032000000000000000200000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "name,age\r\nAda,36\r\nAlan,41"
+        }
+      }
+    },
+    {
+      "name": "End with a line break off, LF",
+      "params": {
+        "lineEnding": "lf",
+        "endLine": false
+      },
+      "in": {
+        "in": {
+          "hex": "5b7b226e616d65223a22416461222c22616765223a33367d2c7b226e616d65223a22416c616e222c22616765223a34317d5d04000900000000000500000000000000000000000000000007000000060000000308150000000000020000000000000000000000000000000600000005000000040021000000000006000000000000000000000000000000070000000600000003082e0000000000020000000000000000000000000000000600000005000000060001000000000017000000000000000200000000000000000000000000000006001900000000001800000000000000020000000200000000000000000000000500000000000000320000000000000002000000040000000000000000000000424d5231010001000700000000000000060000000000000032000000000000000200000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
           "text": "name,age\nAda,36\nAlan,41"
+        }
+      }
+    },
+    {
+      "name": "End with a line break off, a last row of one empty field: \"\"",
+      "params": {
+        "endLine": false
+      },
+      "in": {
+        "in": {
+          "hex": "5b5b2261225d2c5b22225d5d040002000000000003000000000000000000000000000000000000000000000004000800000000000200000000000000000000000000000000000000000000000500010000000000050000000000000001000000000000000000000000000000050007000000000004000000000000000100000001000000000000000000000005000000000000000c0000000000000002000000020000000000000000000000424d523101000100050000000000000004000000000000000c000000000000000200000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\r\n\"\""
+        }
+      }
+    },
+    {
+      "name": "End with a line break off, a list of lists",
+      "params": {
+        "endLine": false
+      },
+      "in": {
+        "in": {
+          "hex": "5b5b2261222c2262225d2c5b2231222c2232225d5d0400020000000000030000000000000000000000000000000000000000000000040006000000000003000000000000000000000000000000000000000000000004000c00000000000300000000000000000000000000000000000000000000000400100000000000030000000000000000000000000000000000000000000000050001000000000009000000000000000200000000000000000000000000000005000b00000000000900000000000000020000000200000000000000000000000500000000000000150000000000000002000000040000000000000000000000424d5231010001000700000000000000060000000000000015000000000000000200000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a,b\r\n1,2"
+        }
+      }
+    },
+    {
+      "name": "End with a line break off, an empty list: no text",
+      "params": {
+        "endLine": false
+      },
+      "in": {
+        "in": {
+          "hex": "5b5d0500000000000000020000000000000000000000000000000000000000000000424d5231010001000100000000000000000000000000000002000000000000000100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "End with a line break off, no header row",
+      "params": {
+        "header": false,
+        "endLine": false
+      },
+      "in": {
+        "in": {
+          "hex": "5b7b226e616d65223a22416461227d5d040009000000000005000000000000000000000000000000070000000600000006000100000000000e00000000000000010000000000000000000000000000000500000000000000100000000000000001000000010000000000000000000000424d5231010001000300000000000000020000000000000010000000000000000200000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ada"
         }
       }
     },
@@ -43,7 +141,7 @@
       },
       "out": {
         "out": {
-          "text": "Ada,36\r\nAlan,41"
+          "text": "Ada,36\r\nAlan,41\r\n"
         }
       }
     },
@@ -56,7 +154,7 @@
       },
       "out": {
         "out": {
-          "text": "a,b,c,d\r\n1,2,,\r\n,3,4,\r\n6,,,5"
+          "text": "a,b,c,d\r\n1,2,,\r\n,3,4,\r\n6,,,5\r\n"
         }
       }
     },
@@ -69,7 +167,7 @@
       },
       "out": {
         "out": {
-          "text": "b,a\r\n2,3"
+          "text": "b,a\r\n2,3\r\n"
         }
       }
     },
@@ -82,7 +180,7 @@
       },
       "out": {
         "out": {
-          "text": "id,tags,meta,empty,none\r\n1,\"[\"\"x\"\",\"\"y\"\"]\",\"{\"\"k\"\":[1,2],\"\"q\"\":\"\"say \\\"\"hi\\\"\"\"\"}\",[],{}"
+          "text": "id,tags,meta,empty,none\r\n1,\"[\"\"x\"\",\"\"y\"\"]\",\"{\"\"k\"\":[1,2],\"\"q\"\":\"\"say \\\"\"hi\\\"\"\"\"}\",[],{}\r\n"
         }
       }
     },
@@ -95,7 +193,7 @@
       },
       "out": {
         "out": {
-          "text": "n,t,f,x,y,z\r\n,true,false,1.50,-0,1e400"
+          "text": "n,t,f,x,y,z\r\n,true,false,1.50,-0,1e400\r\n"
         }
       }
     },
@@ -108,7 +206,7 @@
       },
       "out": {
         "out": {
-          "text": "plain,comma,quote,cr,lf,lead,trail,inner,semi\r\nabc,\"a,b\",\"5\"\" disk\",\"a\rb\",\"a\nb\",\" x\",\"x \",a b,a;b"
+          "text": "plain,comma,quote,cr,lf,lead,trail,inner,semi\r\nabc,\"a,b\",\"5\"\" disk\",\"a\rb\",\"a\nb\",\" x\",\"x \",a b,a;b\r\n"
         }
       }
     },
@@ -121,7 +219,7 @@
       },
       "out": {
         "out": {
-          "text": "\"﻿a\"\r\n﻿b"
+          "text": "\"﻿a\"\r\n﻿b\r\n"
         }
       }
     },
@@ -137,7 +235,7 @@
       },
       "out": {
         "out": {
-          "text": "\"﻿b\",﻿d\r\n﻿e,f"
+          "text": "\"﻿b\",﻿d\r\n﻿e,f\r\n"
         }
       }
     },
@@ -150,7 +248,7 @@
       },
       "out": {
         "out": {
-          "text": "\"﻿x\",﻿y\r\n﻿z"
+          "text": "\"﻿x\",﻿y\r\n﻿z\r\n"
         }
       }
     },
@@ -166,7 +264,7 @@
       },
       "out": {
         "out": {
-          "text": "a;b\r\n1,5;\"x;y\""
+          "text": "a;b\r\n1,5;\"x;y\"\r\n"
         }
       }
     },
@@ -182,7 +280,7 @@
       },
       "out": {
         "out": {
-          "text": "a\tb\r\n1\ttwo words\r\n3\t\"x\ty\""
+          "text": "a\tb\r\n1\ttwo words\r\n3\t\"x\ty\"\r\n"
         }
       }
     },
@@ -198,7 +296,7 @@
       },
       "out": {
         "out": {
-          "text": "a|b\r\n\"x|y\"|2"
+          "text": "a|b\r\n\"x|y\"|2\r\n"
         }
       }
     },
@@ -214,7 +312,7 @@
       },
       "out": {
         "out": {
-          "text": "a\n\"x\ry\""
+          "text": "a\n\"x\ry\"\n"
         }
       }
     },
@@ -227,7 +325,7 @@
       },
       "out": {
         "out": {
-          "text": "\"a,b\",\"say \"\"x\"\"\",\" lead\"\r\n1,2,3"
+          "text": "\"a,b\",\"say \"\"x\"\"\",\" lead\"\r\n1,2,3\r\n"
         }
       }
     },
@@ -240,7 +338,7 @@
       },
       "out": {
         "out": {
-          "text": "a,b,c\r\n1\r\n\r\nx,2,,true"
+          "text": "a,b,c\r\n1\r\n\r\nx,2,,true\r\n"
         }
       }
     },
@@ -256,7 +354,7 @@
       },
       "out": {
         "out": {
-          "text": "a,b\r\n1,2"
+          "text": "a,b\r\n1,2\r\n"
         }
       }
     },
@@ -269,7 +367,7 @@
       },
       "out": {
         "out": {
-          "text": "\"\"\r\na\r\n\"\""
+          "text": "\"\"\r\na\r\n\"\"\r\n"
         }
       }
     },
@@ -282,7 +380,7 @@
       },
       "out": {
         "out": {
-          "text": "a,b\r\nx,\r\n,\r\n,y"
+          "text": "a,b\r\nx,\r\n,\r\n,y\r\n"
         }
       }
     },
@@ -295,7 +393,7 @@
       },
       "out": {
         "out": {
-          "text": "\r\n\r\n"
+          "text": "\r\n\r\n\r\n"
         }
       }
     },
@@ -321,7 +419,7 @@
       },
       "out": {
         "out": {
-          "text": "a,,c\r\n,"
+          "text": "a,,c\r\n,\r\n"
         }
       }
     },
@@ -334,7 +432,7 @@
       },
       "out": {
         "out": {
-          "text": "名前,ville\r\nこんにちは,Zürich"
+          "text": "名前,ville\r\nこんにちは,Zürich\r\n"
         }
       }
     },
@@ -434,7 +532,7 @@
       },
       "out": {
         "out": {
-          "text": "name,note\r\nAda,\"a, b\"\r\nAlan,\"say \"\"hi\"\"\""
+          "text": "name,note\r\nAda,\"a, b\"\r\nAlan,\"say \"\"hi\"\"\"\r\n"
         }
       }
     },
@@ -450,7 +548,7 @@
       },
       "out": {
         "out": {
-          "text": "k,v\n1,\"two\nlines\""
+          "text": "k,v\n1,\"two\nlines\"\n"
         }
       }
     },
@@ -466,7 +564,7 @@
       },
       "out": {
         "out": {
-          "text": "a;b\r\n1,5;2"
+          "text": "a;b\r\n1,5;2\r\n"
         }
       }
     }

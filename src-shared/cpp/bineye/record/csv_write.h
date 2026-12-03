@@ -14,8 +14,9 @@
 //   with a space at either end, is quoted, its quotes written twice; the text's first field is
 //   quoted when it starts with U+FEFF (it would read back as a byte order mark); and a row of one
 //   empty field is written "" (an empty line would read as no row at the end).
-// - Rows end with CRLF (RFC 4180) or LF; nothing after the last row. A run in steps, a few rows a
-//   step, after a pass over the records' names when they're records.
+// - Rows end with CRLF (RFC 4180) or LF, and so does the last one when asked (`endLine`: as
+//   spreadsheets, Python's csv and pandas write); an empty list is no text either way. A run in
+//   steps, a few rows a step, after a pass over the records' names when they're records.
 #include "format.h"
 #include "record.h"
 
@@ -33,6 +34,8 @@ struct CsvWriteOptions {
     uint8_t delimiter = ',';
     bool header = true;
     bool crlf = true;
+    // A line break after the last row too
+    bool endLine = true;
 };
 
 // What can't be written: `name` one of Format CSV's errors (notTable, firstRow, rowNotRecord,
@@ -96,6 +99,7 @@ private:
     std::string text_;         // a cell's text
     std::string buf_;
     bool anyLine_ = false;
+    bool ended_ = false;
     bool atStart_ = true; // no field written yet
 };
 

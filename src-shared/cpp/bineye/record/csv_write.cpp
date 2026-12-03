@@ -271,6 +271,10 @@ bool CsvWriteRun::step(uint64_t work, ChunkSink& out) {
         work -= std::min(work, cost);
         if (buf_.size() >= kFlushAt) flush(out);
     }
+    if (phase_ == Phase::Done && opt_.endLine && anyLine_ && !ended_) {
+        buf_ += opt_.crlf ? "\r\n" : "\n";
+        ended_ = true;
+    }
     flush(out);
     return phase_ == Phase::Done;
 }

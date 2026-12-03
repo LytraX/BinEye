@@ -28,11 +28,15 @@
     },
     "lineEnding": {
       "label": "Line endings",
-      "tooltip": "CRLF (RFC 4180, what spreadsheets write) or LF. Nothing follows the last row",
+      "tooltip": "CRLF (RFC 4180, what spreadsheets write) or LF",
       "values": {
         "crlf": "CRLF",
         "lf": "LF"
       }
+    },
+    "endLine": {
+      "label": "End with a line break",
+      "tooltip": "On: the last row ends with a line break too, as spreadsheets, Python's csv and pandas write. Off: nothing follows the last row. RFC 4180 allows either; Parse CSV reads both the same"
     }
   },
   "errors": {

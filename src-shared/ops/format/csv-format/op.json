@@ -33,7 +33,8 @@
       "values": ["crlf", "lf"],
       "default": "crlf",
       "control": "segmented"
-    }
+    },
+    { "id": "endLine", "type": "bool", "default": true, "control": "toggle" }
   ],
   "shape": "whole",
   "seekable": false,

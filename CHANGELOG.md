@@ -21,7 +21,8 @@ own; their changes are listed under the release they lead to. Versions follow
   can't decide is refused with words, never read as commas by default. None reads one column.
   Blank lines at the end of a file aren't rows.
 - BitsMixer: Format CSV writes a Tree of records or lists as CSV, with a header row, quotes only
-  where a field needs them, and a list or a record in a cell as compact JSON.
+  where a field needs them, and a list or a record in a cell as compact JSON. Its last row ends
+  with a line break, as spreadsheets write (*End with a line break*, on by default).
 - BitsMixer: Template fills a text's slots with the values wired into them, one input per slot.
   The slots are written `${name}`, shell's `$name`, `{name}`, Mustache's `{{name}}` or `%name%`,
   as its Syntax says; the text is a full-width editor that grows with the node, slots highlighted

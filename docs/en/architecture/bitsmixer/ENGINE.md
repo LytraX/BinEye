@@ -1739,15 +1739,19 @@ text out (RFC 4180), UTF-8 without a BOM.
   space at either end, is quoted, its quotes doubled. The text's first field is quoted when it
   starts with U+FEFF (Parse CSV would drop it as a byte order mark). A row of one empty field is
   written `""` (an empty line at the end would read as no row).
-- ***Delimiter***: Comma (default), Semicolon, Tab, Pipe. ***Line ending***: CRLF (default) or LF;
-  nothing after the last row.
+- ***Delimiter***: Comma (default), Semicolon, Tab, Pipe. ***Line ending***: CRLF (default) or LF.
+  ***End with a line break*** (on by default): the last row ends with the line ending too, as
+  Excel, Python's `csv` and pandas write, so a file read by Parse CSV and written back is the same
+  bytes; off, nothing follows the last row. RFC 4180 allows either, and Parse CSV reads both
+  alike. An empty list is no text either way.
 - **In steps:** a pass over the records' names first, then rows, a step's work the slice's bytes
   / 32 (half a megabyte at most), each cell, name or 32 bytes written one unit, through a 64 KiB
   buffer; output budget 1 GiB. A row's names are matched to the columns by their place first (CSV's
   rows share the header's names), then by their bytes.
 - **The proof:** `csv-oracle.py` writes each case with `csv.writer` (QUOTE_MINIMAL, the line ending
-  asked, a field quoted by the rules above where QUOTE_MINIMAL wouldn't), from the values
-  `json-oracle.py` reads (Python's `json`). Vectors (`vectors/made.json`, 33 cases), and the round
+  asked after every line, the last one stripped when *End with a line break* is off; a field
+  quoted by the rules above where QUOTE_MINIMAL wouldn't), from the values
+  `json-oracle.py` reads (Python's `json`). Vectors (`vectors/made.json`, 39 cases), and the round
   trips in `graphs/csv.json`: JSON records → Format CSV → Parse CSV (Detect) → Format JSON, each text
   the oracle's; a file's bytes → Parse CSV → Format CSV equal to the file (Equal), and not with one
   byte changed; Rows as Lists → Format CSV, the data rows without the header.

@@ -3,12 +3,14 @@
 // - bit 7 clear: the rest is CSV. Parse CSV reads it with the delimiter bits 0..2 pick (Detect,
 //   comma, semicolon, tab, pipe), a header or none (bit 3), on line 1 to 4 (bits 4..5). A record
 //   it gives must be one Format JSON writes as JSON; then Format CSV writes it (the delimiter
-//   Parse CSV read with, CRLF or LF by bit 6) and Parse CSV reads that back with the same
-//   delimiter, the header on line 1: the same values, every field and name (the round trip);
+//   Parse CSV read with, CRLF or LF by bit 6, a line break after the last row unless bit 4 is
+//   set) and Parse CSV reads that back with the same delimiter, the header on line 1: the same
+//   values, every field and name (the round trip);
 // - bit 7 set: the rest is JSON (Parse JSON's reader). Format CSV writes its record, the
-//   delimiter and the header by the low bits; Parse CSV reads the text it gives, or refuses it in
-//   words.
+//   delimiter and the header by the low bits, the line break at the end by bit 4; Parse CSV reads
+//   the text it gives, or refuses it in words.
 // The rules: no crash, no leak, no hang, and no exception but the typed op errors.
+#include "bm_ops_gen.h"
 #include "core/chunk_sink.h"
 #include "core/store.h"
 #include "engine/errors.h"
@@ -102,11 +104,13 @@ std::optional<RunResult> parseCsv(const Rope& in, const char* delimiter, bool he
     return run("parse.csv.parse", p, in, ValueType::Bytes);
 }
 
-std::optional<RunResult> formatCsv(const Rope& rec, const char* delimiter, bool header, bool crlf) {
+std::optional<RunResult> formatCsv(const Rope& rec, const char* delimiter, bool header, bool crlf,
+                                   bool endLine) {
     RawParams p;
     p["delimiter"] = RawParam::ofString(delimiter);
     p["header"] = RawParam::ofBool(header);
     p["lineEnding"] = RawParam::ofString(crlf ? "crlf" : "lf");
+    p["endLine"] = RawParam::ofBool(endLine);
     return run("format.csv.format", p, rec, ValueType::Record);
 }
 
@@ -118,12 +122,14 @@ void csvMode(uint8_t mode, const uint8_t* data, size_t size) {
     auto first = parseCsv(in, delimiter, header, 1 + ((mode >> 4) & 3));
     if (!first) return;
     std::string json = jsonOf(first->outputs.at(0));
-    std::string chosen = textOf(first->outputs.at(1));
+    // The delimiter read with, without the word saying a sep= line declared it
+    std::string chosen = textOf(first->outputs.at(ops::parse_csv_parse::outputs::chosen));
+    chosen = chosen.substr(0, chosen.find(' '));
     // One column: any delimiter writes it, as none appears in it unquoted
     const char* again = chosen == "none" ? "comma" : chosen.c_str();
     record::Reader r(first->outputs.at(0));
     if (r.root().count == 0) return; // no rows: Format CSV writes nothing, not even the header
-    auto text = formatCsv(first->outputs.at(0), again, header, (mode & 64) != 0);
+    auto text = formatCsv(first->outputs.at(0), again, header, (mode & 64) != 0, (mode & 16) == 0);
     if (!text) std::abort(); // Parse CSV's own record is a table Format CSV writes
     auto back = parseCsv(text->outputs.at(0), again, header, 1);
     if (!back) std::abort();
@@ -150,7 +156,7 @@ void jsonMode(uint8_t mode, const uint8_t* data, size_t size) {
     }
     const char* delimiter = kDelimiters[1 + (mode & 3)];
     bool header = (mode & 8) != 0;
-    auto text = formatCsv(rec, delimiter, header, (mode & 64) != 0);
+    auto text = formatCsv(rec, delimiter, header, (mode & 64) != 0, (mode & 16) == 0);
     if (!text) return;
     // Read back, or refused in words (a list of lists of other lengths, a row with no fields)
     parseCsv(text->outputs.at(0), delimiter, header, 1);

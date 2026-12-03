@@ -82,6 +82,7 @@ private:
         o.delimiter = delimiterOf(p.delimiter);
         o.header = p.header;
         o.crlf = p.lineEnding == spec::LineEnding::crlf;
+        o.endLine = p.endLine;
         run_ = std::make_unique<record::CsvWriteRun>(*reader_, o);
     }
 

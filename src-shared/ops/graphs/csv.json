@@ -50,7 +50,7 @@
       "file": {
         "type": "input",
         "value": {
-          "hex": "6e616d652c636974792c6a6f696e65640d0a4164612c4c6f6e646f6e2c313833330d0a22547572696e672c20416c616e222c57696c6d736c6f772c313933360d0a47726163652c4e657720596f726b2c31393334"
+          "hex": "6e616d652c636974792c6a6f696e65640d0a4164612c4c6f6e646f6e2c313833330d0a22547572696e672c20416c616e222c57696c6d736c6f772c313933360d0a47726163652c4e657720596f726b2c313933340d0a"
         }
       },
       "fileRead": { "type": "op", "op": "parse.csv.parse", "opVersion": 1 },
@@ -59,7 +59,7 @@
       "changed": {
         "type": "input",
         "value": {
-          "hex": "6e616d652c636974792c6a6f696e65640d0a4164612c4c6f6e646f6e2c313833330d0a22547572696e672c20416c616e222c57696c6d736c6f772c313933370d0a47726163652c4e657720596f726b2c31393334"
+          "hex": "6e616d652c636974792c6a6f696e65640d0a4164612c4c6f6e646f6e2c313833330d0a22547572696e672c20416c616e222c57696c6d736c6f772c313933370d0a47726163652c4e657720596f726b2c313933340d0a"
         }
       },
       "differ": { "type": "op", "op": "bytes.test.equal", "opVersion": 2 },
@@ -103,7 +103,7 @@
       "expect": {
         "outcome": "value",
         "out": {
-          "text": "id,name,note,tags,ok,none,extra\r\n1,\"Ada, Countess\",\"says \"\"hi\"\"\",\"[\"\"a\"\",\"\"b\"\"]\",true,,\r\n2.5,\" padded \",\"two\nlines\",,,,Ωmega"
+          "text": "id,name,note,tags,ok,none,extra\r\n1,\"Ada, Countess\",\"says \"\"hi\"\"\",\"[\"\"a\"\",\"\"b\"\"]\",true,,\r\n2.5,\" padded \",\"two\nlines\",,,,Ωmega\r\n"
         }
       }
     },
@@ -175,7 +175,7 @@
       "expect": {
         "outcome": "value",
         "out": {
-          "text": "Ada,London,1833\r\n\"Turing, Alan\",Wilmslow,1936\r\nGrace,New York,1934"
+          "text": "Ada,London,1833\r\n\"Turing, Alan\",Wilmslow,1936\r\nGrace,New York,1934\r\n"
         }
       }
     }

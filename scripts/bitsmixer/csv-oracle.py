@@ -872,8 +872,9 @@ def write_line(cells, d, lt, first=False):
     return d.join(write_field(c, d, lt, first and i == 0) for i, c in enumerate(cells))
 
 
-def format_text(tree, d=",", header=True, crlf=True):
-    """Format CSV's text for a tree (loads' form), or Refused"""
+def format_text(tree, d=",", header=True, crlf=True, end=True):
+    """Format CSV's text for a tree (loads' form), or Refused. Each line as csv.writer ends it, with
+    its line terminator; `end` off: the last one stripped"""
     lt = "\r\n" if crlf else "\n"
 
     def kind(v):
@@ -906,7 +907,8 @@ def format_text(tree, d=",", header=True, crlf=True):
             lines.append(write_line([cell(v) for v in row], d, lt, not lines))
     else:
         raise Refused("firstRow", {"kind": kind(tree[0])})
-    return lt.join(lines)
+    text = "".join(line + lt for line in lines)
+    return text if end else text[: -len(lt)]
 
 
 def round_trip(tree, text, d, header, crlf):
@@ -948,6 +950,7 @@ def format_cases():
         d = DELIMS[p.get("delimiter", "comma")]
         header = p.get("header", True)
         crlf = p.get("lineEnding", "crlf") == "crlf"
+        end = p.get("endLine", True)
         if json_text is not None:
             rec, tree = json_record(json_text), loads(json_text)
         else:
@@ -960,7 +963,7 @@ def format_cases():
             case["params"] = p
         case["in"] = {"in": {"hex": rec.hex()}}
         try:
-            text = format_text(tree, d, header, crlf)
+            text = format_text(tree, d, header, crlf, end)
             case["out"] = {"out": {"text": text}}
             if round_trip(tree, text, d, header, crlf):
                 trips[0] += 1
@@ -970,6 +973,14 @@ def format_cases():
 
     add("a list of records, a header row, CRLF", '[{"name":"Ada","age":36},{"name":"Alan","age":41}]')
     add("LF line endings", '[{"name":"Ada","age":36},{"name":"Alan","age":41}]', {"lineEnding": "lf"})
+    add("End with a line break off: nothing after the last row", '[{"name":"Ada","age":36},{"name":"Alan","age":41}]',
+        {"endLine": False})
+    add("End with a line break off, LF", '[{"name":"Ada","age":36},{"name":"Alan","age":41}]',
+        {"lineEnding": "lf", "endLine": False})
+    add("End with a line break off, a last row of one empty field: \"\"", '[["a"],[""]]', {"endLine": False})
+    add("End with a line break off, a list of lists", '[["a","b"],["1","2"]]', {"endLine": False})
+    add("End with a line break off, an empty list: no text", "[]", {"endLine": False})
+    add("End with a line break off, no header row", '[{"name":"Ada"}]', {"header": False, "endLine": False})
     add("no header row", '[{"name":"Ada","age":36},{"name":"Alan","age":41}]', {"header": False})
     add("the columns: the first record's names, then each new name at the end, empty where missing",
         '[{"a":"1","b":"2"},{"b":"3","c":"4"},{"d":"5","a":"6"}]')
@@ -1018,7 +1029,8 @@ def format_vectors():
         "source": "Made (task 188): the input records written by json-oracle.py (Python's json module) or by "
         "scripts/bitsmixer/csv-oracle.py's Parse CSV; the expected text by Python's csv.writer "
         "(QUOTE_MINIMAL, the line ending asked; a field it wouldn't quote but Format CSV does, a space at "
-        "either end or a CR with LF line endings, by a QUOTE_ALL writer), nothing after the last row. "
+        "either end or a CR with LF line endings, by a QUOTE_ALL writer), each line ended by its terminator, the last one stripped when End with a "
+        "line break is off. "
         f"{trips} cases of records of text read back through the oracle's Parse CSV to the same records",
         "made": True,
         "cases": cases,
@@ -1042,10 +1054,11 @@ def check_graphs():
             continue
         o = st["oracle"]
         src = nodes[o["input"]]["value"]["text"]
+        written = (DELIMS[o.get("delimiter", "comma")], True, o.get("crlf", True), o.get("endLine", True))
         if o["kind"] == "json-csv":
-            got = format_text(loads(src), DELIMS[o.get("delimiter", "comma")], True, o.get("crlf", True))
+            got = format_text(loads(src), *written)
         elif o["kind"] == "json-csv-json":
-            text = format_text(loads(src), DELIMS[o.get("delimiter", "comma")], True, o.get("crlf", True))
+            text = format_text(loads(src), *written)
             data = text.encode("utf-8")
             back = values_of(data, read(data, "detect", True, 1))
             got = json.dumps(back, ensure_ascii=False, separators=(",", ":"))
