@@ -20,7 +20,8 @@ const REFUSED = [
   ],
   [
     'the clock',
-    /\b(_?time(64)?|_time32|clock|gettimeofday|clock_gettime|mach_absolute_time|QueryPerformanceCounter|GetSystemTime\w*|GetTickCount\w*|timespec_get)\b|chrono::\w+_clock::now/,
+    // MSVC's std::chrono clocks are inline and import _Query_perf_counter or _Xtime_get_ticks
+    /\b(_?time(64)?|_time32|clock|gettimeofday|clock_gettime|mach_absolute_time|QueryPerformanceCounter|_Query_perf_(counter|frequency)|_Xtime_get_ticks|GetSystemTime\w*|GetTickCount\w*|timespec_get)\b|chrono::\w+_clock::now/,
   ],
   [
     'randomness',

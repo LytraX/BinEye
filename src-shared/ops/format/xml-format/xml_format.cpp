@@ -3,7 +3,6 @@
 #include "record/convert.h"
 
 #include <algorithm>
-#include <chrono>
 #include <memory>
 
 namespace bineye::bitsmixer {
@@ -18,18 +17,18 @@ public:
     }
 
     bool step(OpContext& ctx, uint64_t bytes) override {
-        using Clock = std::chrono::steady_clock;
-        const auto until = Clock::now() + std::chrono::milliseconds(6);
         ctx.checkCancel();
         try {
             if (!writer_) start(ctx);
-            uint64_t steps = bytes == UINT64_MAX ? bytes : std::max<uint64_t>(1, bytes / 32);
+            // The budget in writer steps (an item, a tag, or a piece of a long text): one per 64
+            // bytes keeps a step near half the evaluator's slice time, so a slice stays under
+            // 10 ms by the work done, never by the clock
+            uint64_t steps = bytes == UINT64_MAX ? bytes : std::max<uint64_t>(1, bytes / 64);
             while (steps) {
                 ctx.checkCancel();
                 const uint64_t batch = std::min<uint64_t>(steps, 128);
                 if (writer_->step(batch, ctx.out(spec::outputs::out))) return true;
                 steps -= batch;
-                if (bytes != UINT64_MAX && Clock::now() >= until) return false;
             }
             return false;
         } catch (const record::ConvertError& e) {
