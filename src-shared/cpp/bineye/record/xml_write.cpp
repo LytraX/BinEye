@@ -1,5 +1,6 @@
 #include "convert_internal.h"
 
+#include "scalar_pieces.h"
 #include "scalar_text.h"
 #include "xml_chars.h"
 #include "xml_text.h"
@@ -29,6 +30,8 @@ constexpr size_t kShortAttribute = 64;
 // bytes a step; its path is spelled out only for a refusal
 constexpr size_t kLongName = 16 << 10;
 constexpr size_t kNameChunk = 64 << 10;
+// Bytes read past a JSON name's piece so it can end past a whole escape (a surrogate pair's two)
+constexpr size_t kHoldJson = 12;
 // An xml:space value up to this many source bytes is read at once; a longer one (padding,
 // references) a piece a step
 constexpr uint64_t kShortSpace = 64;
@@ -121,90 +124,6 @@ struct NameText {
     }
 };
 
-// How a long name's source bytes decode, a piece at a time: JSON's escapes, or a format's scalar
-// style (its pieces wrapped in the style's quotes and decoded as the reader decodes the whole)
-struct Decoding {
-    enum class Kind : uint8_t { Json, Yaml, Toml, Json5Key, Json5String };
-    Kind kind = Kind::Json;
-    uint16_t style = 0;
-    // The quote the source's bytes were between (0: none)
-    char quote = 0;
-    bool escapes = false;
-    // Where a piece may end (cutAt): backslash escapes, YAML's '' for a quote, YAML's white space
-    // before a line break, \U with eight digits
-    bool pairs = false;
-    bool white = false;
-    bool longU = false;
-
-    std::string decode(std::string_view raw) const {
-        std::string wrapped;
-        if (quote) {
-            wrapped.reserve(raw.size() + 2);
-            wrapped += quote;
-            wrapped += raw;
-            wrapped += quote;
-        }
-        const std::string_view s = quote ? std::string_view(wrapped) : raw;
-        switch (kind) {
-        case Kind::Json:
-            return escapes ? unescape(raw) : std::string(raw);
-        case Kind::Yaml:
-            return yaml::scalarText(s, style, 0);
-        case Kind::Toml:
-            return toml::stringText(s, style);
-        case Kind::Json5Key:
-            return json5::keyText(s, style);
-        case Kind::Json5String:
-            return json5::stringText(s);
-        }
-        return {};
-    }
-};
-
-bool lineBreak(unsigned char c) {
-    return c == '\n' || c == '\r';
-}
-bool blank(unsigned char c) {
-    return c == ' ' || c == '\t';
-}
-
-// The end of the piece to decode from the window `s` (the name's next source bytes): the first
-// place at or past `limit` between two tokens (a byte, an escape, a quote pair) where neither side
-// is a line break, white space that a following break would drop, an escaped break or a high
-// surrogate's escape (it joins the next), and no character is cut. Decoded alone, the pieces give
-// the whole's text. 0: no such place in `s`
-size_t cutAt(std::string_view s, size_t limit, const Decoding& d) {
-    bool after = false;
-    for (size_t i = 0; i < s.size();) {
-        const auto c = static_cast<unsigned char>(s[i]);
-        const bool quiet = !lineBreak(c) && !(d.white && blank(c));
-        if (i >= limit && after && quiet && (c & 0xC0) != 0x80) return i;
-        size_t n = 1;
-        after = quiet;
-        if (d.escapes && c == '\\') {
-            if (i + 1 >= s.size()) return 0;
-            const auto e = static_cast<unsigned char>(s[i + 1]);
-            const size_t digits = e == 'x' ? 2 : e == 'u' ? 4 : e == 'U' && d.longU ? 8 : 0;
-            n = 2 + digits;
-            if (i + n > s.size()) return 0;
-            after = !lineBreak(e) && !blank(e);
-            if (e == 'u') {
-                uint32_t v = 0;
-                for (size_t k = i + 2; k < i + 6; ++k) {
-                    const char h = s[k];
-                    v = v * 16 + (h <= '9' ? h - '0' : (h | 0x20) - 'a' + 10);
-                }
-                if (v >= 0xD800 && v <= 0xDBFF) after = false;
-            }
-        } else if (d.pairs && c == '\'') {
-            if (i + 1 >= s.size()) return 0;
-            n = 2;
-        }
-        i += n;
-    }
-    return 0;
-}
-
 // A member's name (or JsonML's tag) as the writer reads it: its text, whether it is an XML name,
 // and the hash of the attribute name it gives (its text from `from`, after the prefix the seed
 // holds). A long one is read, decoded, checked and hashed a piece a step, into one string
@@ -218,9 +137,18 @@ struct Name {
     NameCheck check;
     uint64_t hash = kFnvSeed;
     size_t from = 0;
+    // The text checked and hashed so far: what no later piece changes
+    size_t checked = 0;
     // The source bytes still to read
     uint64_t at = 0, end = 0;
-    Decoding how;
+    // JSON's text (its escapes read by `unescape`, a piece ending past a whole escape), or the
+    // format's scalar decoded by ScalarPieces
+    bool json = false;
+    bool jsonEscapes = false;
+    ScalarPieces pieces;
+    // Only its first character is wanted (`first`, -1: it has none)
+    bool peek = false;
+    int first = -1;
     bool ready = false;
 
     bool pending() const { return item != kNone && !ready; }
@@ -411,19 +339,132 @@ struct Frame {
     bool hasText = false;
 };
 
+// A long xml:space value read a character at a time, as the reader reads it (references, line ends
+// as spaces; for a type the DTD declares, its spaces trimmed and collapsed), to tell whether it is
+// "preserve". What it holds doesn't grow with the value: the text so far (no more than
+// "preserve"'s 8 bytes), a character reference's value (its leading zeros counted, not kept) and
+// an entity's name up to the longest the reader knows. Any reference the reader keeps as written
+// starts with `&`, which "preserve" hasn't: the value is known not to be it
+struct SpaceValue {
+    enum class Ref : uint8_t { None, Amp, Hash, Decimal, Hex, Entity };
+    static constexpr size_t kEntity = 4; // "apos", "quot"
+    std::string text;
+    Ref ref = Ref::None;
+    uint32_t cp = 0;
+    bool digits = false;
+    std::array<char, kEntity> entity{};
+    uint8_t entityLength = 0;
+    bool tokens = false;
+    bool cr = false;
+    bool trailing = false;
+    bool over = false;
+
+    void feed(char c) {
+        switch (ref) {
+        case Ref::None:
+            if (cr) {
+                // CR LF is one line end
+                cr = false;
+                if (c == '\n') return;
+            }
+            if (c == '&')
+                ref = Ref::Amp;
+            else if (c == '\r') {
+                put(' ');
+                cr = true;
+            } else
+                put(c == '\n' || c == '\t' ? ' ' : c);
+            return;
+        case Ref::Amp:
+            if (c == '#') {
+                ref = Ref::Hash;
+                cp = 0;
+                digits = false;
+            } else if (c == ';') {
+                over = true;
+            } else {
+                entity[0] = c;
+                entityLength = 1;
+                ref = Ref::Entity;
+            }
+            return;
+        case Ref::Entity:
+            if (c == ';') {
+                const char e = xml::predefined(std::string_view(entity.data(), entityLength));
+                if (e)
+                    put(e);
+                else
+                    over = true;
+                ref = Ref::None;
+            } else if (entityLength == kEntity) {
+                over = true;
+            } else {
+                entity[entityLength++] = c;
+            }
+            return;
+        case Ref::Hash:
+            if (c == 'x') {
+                ref = Ref::Hex;
+                return;
+            }
+            ref = Ref::Decimal;
+            [[fallthrough]];
+        default: {
+            if (c == ';') {
+                if (!digits) {
+                    over = true;
+                } else {
+                    std::string u;
+                    appendUtf8(u, cp);
+                    for (const char b : u) put(b);
+                }
+                ref = Ref::None;
+                return;
+            }
+            const bool hex = ref == Ref::Hex;
+            uint32_t d;
+            if (c >= '0' && c <= '9')
+                d = static_cast<uint32_t>(c - '0');
+            else if (hex && c >= 'a' && c <= 'f')
+                d = static_cast<uint32_t>(c - 'a' + 10);
+            else if (hex && c >= 'A' && c <= 'F')
+                d = static_cast<uint32_t>(c - 'A' + 10);
+            else {
+                over = true;
+                return;
+            }
+            cp = cp * (hex ? 16 : 10) + d;
+            if (cp > 0x10FFFF) cp = 0x110000; // stays past the range
+            digits = true;
+            return;
+        }
+        }
+    }
+    // A character of the value's text
+    void put(char c) {
+        if (tokens && c == ' ') {
+            trailing = !text.empty();
+            return;
+        }
+        if ((tokens && trailing) || text.size() == 8) {
+            over = true;
+            return;
+        }
+        text += c;
+    }
+    // At the value's end: a reference without its `;` is kept as written
+    bool preserve() const { return !over && ref == Ref::None && text == "preserve"; }
+};
+
 // An element of a parsed XML record being laid out
 struct Node {
     Item element;
     uint64_t next = 0;
     // The attributes read for xml:space so far
     uint64_t attrScan = 0;
-    // A long xml:space value being read: its source bytes still to read, the bytes left of the
-    // last piece (a reference or a CR cut short), and its text so far (no more than "preserve"'s)
+    // A long xml:space value being read: its source bytes still to read, and what is read so far
     uint64_t spaceAt = 0, spaceEnd = 0;
-    std::string spaceCarry{}, spaceText{};
-    uint16_t spaceStyle = 0;
-    uint8_t spaceFlags = 0;
-    bool spaceTrailing = false;
+    SpaceValue space{};
     bool attrsRead = false;
     bool preserve = false;
     bool scanning = true;
@@ -720,54 +761,84 @@ struct XmlWriteRun::Impl {
     }
 
     // Where a long name's text is in the source and how it decodes (a key's, or a string value's:
-    // JsonML's tag); false when it is read whole: a short one, one refused, a block scalar or a
-    // multi-line string (their lines decode together)
+    // JsonML's tag); false when it is read whole: a short one, or one refused at once (a complex
+    // key, refused from its first bytes; a comment)
     bool longSource(const Item& it, bool isKey, Name& n) const {
         const uint64_t offset = isKey ? it.keyOffset() : it.offset;
         const uint64_t length = isKey ? it.keyLength : it.length;
         if (length <= kLongName) return false;
-        if (isKey ? it.complexKey() || (it.flags & kKeyLoneSurrogate)
-                  : (it.flags & kLoneSurrogate) || (it.style & style::kComment))
-            return false;
+        if (isKey ? it.complexKey() : (it.style & style::kComment) != 0) return false;
+        using K = ScalarPieces::Kind;
         const uint16_t st = isKey ? style::key(it.style) : style::value(it.style);
-        Decoding d;
-        d.style = st;
-        if (st == style::kSingle || st == style::kDouble)
-            d.quote = st == style::kSingle ? '\'' : '"';
+        uint64_t quotes = 0;
+        K kind = K::YamlPlain;
+        n.json = false;
         switch (r.format()) {
         case kFormatJson:
             if (jsonText) {
-                d.kind = Decoding::Kind::Json;
-                d.escapes = (it.flags & (isKey ? kKeyEscapes : kValueEscapes)) != 0;
-                d.quote = '"';
+                n.json = true;
+                n.jsonEscapes = (it.flags & (isKey ? kKeyEscapes : kValueEscapes)) != 0;
+                quotes = 1;
             } else {
                 // JSON5: an identifier's \uHHHH escapes, a string's in either quotes
-                d.kind = isKey ? Decoding::Kind::Json5Key : Decoding::Kind::Json5String;
-                d.escapes = true;
-                d.quote = isKey && st == style::kPlain ? 0 : '"';
+                kind = isKey && st == style::kPlain ? K::Json5Ident : K::Json5String;
+                quotes = kind == K::Json5Ident ? 0 : 1;
             }
             break;
         case kFormatYaml:
-            if (st != style::kPlain && st != style::kSingle && st != style::kDouble) return false;
-            d.kind = Decoding::Kind::Yaml;
-            d.escapes = st == style::kDouble;
-            d.pairs = st == style::kSingle;
-            d.white = true;
-            d.longU = true;
+            switch (st) {
+            case style::kPlain:
+                break;
+            case style::kSingle:
+                kind = K::YamlSingle;
+                quotes = 1;
+                break;
+            case style::kDouble:
+                kind = K::YamlDouble;
+                quotes = 1;
+                break;
+            case style::kLiteral:
+                kind = K::YamlLiteral;
+                break;
+            case style::kFolded:
+                kind = K::YamlFolded;
+                break;
+            default:
+                return false;
+            }
             break;
         case kFormatToml:
-            if (st != style::kPlain && st != style::kSingle && st != style::kDouble) return false;
-            d.kind = Decoding::Kind::Toml;
-            d.escapes = st == style::kDouble;
-            d.longU = true;
+            switch (st) {
+            case style::kPlain:
+                kind = K::TomlBare;
+                break;
+            case style::kSingle:
+                kind = K::TomlLiteral;
+                quotes = 1;
+                break;
+            case style::kDouble:
+                kind = K::TomlBasic;
+                quotes = 1;
+                break;
+            case style::kLiteral:
+                kind = K::TomlMultiLiteral;
+                quotes = 3;
+                break;
+            case style::kFolded:
+                kind = K::TomlMultiBasic;
+                quotes = 3;
+                break;
+            default:
+                return false;
+            }
             break;
         default:
             return false;
         }
-        const uint64_t quotes = d.quote ? 1 : 0;
+        // A block scalar's indentation: a value's as the reader gives it, a name's from its lines
+        if (!n.json) n.pieces = ScalarPieces(kind, isKey ? 0 : static_cast<uint32_t>(it.count));
         n.at = offset + quotes;
         n.end = std::min(offset + length - quotes, r.trailer().itemsOffset);
-        n.how = d;
         return true;
     }
 
@@ -776,20 +847,41 @@ struct XmlWriteRun::Impl {
     // at once; a long one a piece a step: null until it is all read, and the step that asked runs
     // again (the member not passed) and gets it. The name stays until the next one is asked
     const Name* takeName(const Item& it, uint64_t seed = kFnvSeed, size_t from = 0) {
-        return take(it, true, seed, from);
+        return take(it, true, seed, from, false);
     }
     // A string value read as a name (JsonML's tag), the same way
-    const Name* takeTag(const Item& it) { return take(it, false, kFnvSeed, 0); }
+    const Name* takeTag(const Item& it) { return take(it, false, kFnvSeed, 0, false); }
 
-    const Name* take(const Item& it, bool isKey, uint64_t seed, size_t from) {
+    // A long member name's first character, read a piece a step until one is settled: '@' tells an
+    // attribute's member without its whole name. -1 while it is being read; kWhole for a name read
+    // whole (a short one)
+    static constexpr int kWhole = -2;
+    int firstOfLong(const Item& it) {
+        if (it.keyLength <= kLongName || it.complexKey()) return kWhole;
+        // Its whole name is being read already: its first character was not '@'
+        if (nm.item == it.keyOffset() && !nm.peek) return kWhole;
+        const Name* n = take(it, true, kFnvSeed, 0, true);
+        if (!n) return -1;
+        return n->first < 0 ? kWhole : n->first;
+    }
+
+    const Name* take(const Item& it, bool isKey, uint64_t seed, size_t from, bool firstOnly) {
         const uint64_t id = isKey ? it.keyOffset() : it.offset;
-        if (nm.item == id && nm.ready) {
+        if (nm.item == id && nm.ready && nm.peek == firstOnly) {
             nm.item = Name::kNone;
+            if (!firstOnly && isKey && (it.flags & kKeyLoneSurrogate)) {
+                // Read as the reader reads it (U+FFFD), then refused as a short one is
+                member(nm.text);
+                fail("xmlChar", "unpaired surrogate");
+            }
             return &nm;
         }
         nm.check = {};
         nm.hash = seed;
         nm.from = from;
+        nm.checked = 0;
+        nm.peek = firstOnly;
+        nm.first = -1;
         nm.ready = false;
         nm.text.big.reset();
         if (!longSource(it, isKey, nm)) {
@@ -798,6 +890,7 @@ struct XmlWriteRun::Impl {
             nm.check.check(text, 0);
             nm.check.finish(text.size());
             nm.hash = fnv(seed, std::string_view(text).substr(std::min(from, text.size())));
+            nm.first = text.empty() ? -1 : static_cast<unsigned char>(text[0]);
             if (text.size() > kLongName)
                 nm.text.big = std::make_shared<const std::string>(std::move(text));
             else
@@ -805,54 +898,72 @@ struct XmlWriteRun::Impl {
             nm.item = Name::kNone;
             return &nm;
         }
-        // Its text is no longer than its source: one allocation, never grown
+        // One allocation, never grown: the most its source decodes to (JSON's escapes write no more
+        // than they read; ScalarPieces::most says the formats'), or for its first character a piece
+        const auto read = static_cast<size_t>(
+            firstOnly ? std::min<uint64_t>(nm.end - nm.at, kNameChunk + kHoldJson)
+                      : nm.end - nm.at);
         nm.building = std::make_shared<std::string>();
-        nm.building->reserve(static_cast<size_t>(nm.end - nm.at));
+        nm.building->reserve(nm.json ? read : ScalarPieces::most(nm.pieces.kind(), read));
         nm.item = id;
         return nullptr;
     }
 
     // A piece of the long name being read: its source's next bytes, decoded as the reader decodes
-    // the whole, then checked and hashed; once all are read, the name is shared as it is
+    // the whole (what a piece can't finish is left for the next), then checked and hashed as far as
+    // no later piece changes it; once all are read, the name is shared as it is
     void stepName() {
         std::string& text = *nm.building;
         if (nm.at < nm.end) {
             const uint64_t left = nm.end - nm.at;
-            size_t m;
-            if (nm.how.kind == Decoding::Kind::Json) {
-                const uint64_t n = std::min<uint64_t>(left, kNameChunk);
-                r.bytesTo(nm.at, std::min<uint64_t>(left, n + 12), source);
-                m = jsonPrefix(source, std::min<size_t>(source.size(), static_cast<size_t>(n)),
-                               nm.how.escapes);
-            } else {
-                // A window past kNameChunk to find a place to cut, doubled while it has none
-                for (uint64_t window = kNameChunk + kPiece;; window *= 2) {
-                    r.bytesTo(nm.at, std::min(left, window), source);
-                    if (window >= left) {
-                        m = source.size();
-                        break;
-                    }
-                    m = cutAt(source, kNameChunk, nm.how);
-                    if (m) break;
-                    charge(source.size());
-                }
-            }
-            source.resize(m);
-            nm.at += m;
             const size_t before = text.size();
-            if (nm.how.kind == Decoding::Kind::Json && !nm.how.escapes)
-                text += source;
-            else
-                text += nm.how.decode(source);
-            charge(m + text.size() - before);
-            nm.check.check(text, before);
-            const size_t h = std::max(before, nm.from);
-            if (text.size() > h) nm.hash = fnv(nm.hash, std::string_view(text).substr(h));
+            size_t m;
+            size_t settled;
+            if (nm.json) {
+                const uint64_t n = std::min<uint64_t>(left, kNameChunk);
+                r.bytesTo(nm.at, std::min<uint64_t>(left, n + kHoldJson), source);
+                m = jsonPrefix(source, std::min<size_t>(source.size(), static_cast<size_t>(n)),
+                               nm.jsonEscapes);
+                source.resize(m);
+                if (nm.jsonEscapes)
+                    text += unescape(source);
+                else
+                    text += source;
+                settled = text.size();
+            } else {
+                const uint64_t n = std::min<uint64_t>(left, kNameChunk);
+                r.bytesTo(nm.at, n, source);
+                m = nm.pieces.feed(source, n == left, text);
+                settled = nm.pieces.settled();
+            }
+            nm.at += m;
+            charge(m + (text.size() > before ? text.size() - before : 0));
+            settleName(text, settled);
+            if (nm.peek && nm.checked > 0) {
+                nm.first = static_cast<unsigned char>(text[0]);
+                nm.ready = true;
+            }
             return;
         }
+        settleName(text, text.size());
         nm.check.finish(text.size());
-        nm.text.big = std::move(nm.building);
+        if (nm.peek) {
+            nm.first = text.empty() ? -1 : static_cast<unsigned char>(text[0]);
+            nm.building.reset();
+        } else {
+            nm.text.big = std::move(nm.building);
+        }
         nm.ready = true;
+    }
+
+    // The long name's text up to `upTo` checked and hashed
+    void settleName(const std::string& text, size_t upTo) {
+        if (upTo <= nm.checked) return;
+        const std::string_view t(text.data(), upTo);
+        nm.check.check(t, nm.checked);
+        const size_t h = std::max(nm.checked, nm.from);
+        if (upTo > h) nm.hash = fnv(nm.hash, t.substr(h));
+        nm.checked = upTo;
     }
 
     // A member whose name can't be an attribute or an element's text: in JSON, a name without
@@ -1104,8 +1215,8 @@ struct XmlWriteRun::Impl {
                 } else {
                     n.spaceAt = a.offset + quote;
                     n.spaceEnd = std::min(a.offset + a.length - quote, r.trailer().itemsOffset);
-                    n.spaceStyle = a.style;
-                    n.spaceFlags = a.flags;
+                    n.space = SpaceValue{};
+                    n.space.tokens = (a.style & style::kXmlTokens) != 0;
                     return false;
                 }
             }
@@ -1113,9 +1224,7 @@ struct XmlWriteRun::Impl {
         return n.attrScan == e.attrs;
     }
 
-    // A piece of a long xml:space value, decoded as the reader decodes it (its references and line
-    // ends; for a type the DTD declares, its spaces collapsed) and kept only while it can still be
-    // "preserve"
+    // A piece of a long xml:space value, read until it can no longer be "preserve"
     void spacePiece(Node& n) {
         const uint64_t left = n.spaceEnd - n.spaceAt;
         r.bytesTo(n.spaceAt, std::min<uint64_t>(left, kPiece), source);
@@ -1130,35 +1239,14 @@ struct XmlWriteRun::Impl {
         }
         n.spaceAt += source.size();
         charge(source.size());
-        std::string& s = n.spaceCarry;
-        s += utf16() ? r.source(source) : source;
-        size_t cut = s.size();
-        if (n.spaceAt < n.spaceEnd) {
-            // A reference or a CR LF cut short waits for the next piece
-            const size_t amp = s.rfind('&');
-            if (amp != std::string::npos && s.find(';', amp) == std::string::npos) cut = amp;
-            if (cut && s[cut - 1] == '\r') --cut;
+        if (utf16()) source = r.source(source);
+        for (const char c : source) {
+            n.space.feed(c);
+            if (n.space.over) break;
         }
-        const std::string text = xml::itemText(Kind::Attribute, n.spaceStyle & ~style::kXmlTokens,
-                                               n.spaceFlags, "\"" + s.substr(0, cut) + "\"");
-        s.erase(0, cut);
-        const bool tokens = (n.spaceStyle & style::kXmlTokens) != 0;
-        bool over = false;
-        for (const char c : text) {
-            if (tokens && c == ' ') {
-                n.spaceTrailing = !n.spaceText.empty();
-                continue;
-            }
-            if ((tokens && n.spaceTrailing) || n.spaceText.size() == 8) {
-                over = true;
-                break;
-            }
-            n.spaceText += c;
-        }
-        if (over || n.spaceAt >= n.spaceEnd) {
-            n.preserve = !over && n.spaceText == "preserve";
+        if (n.space.over || n.spaceAt >= n.spaceEnd) {
+            n.preserve = n.space.preserve();
             n.spaceAt = n.spaceEnd;
-            s.clear();
         }
     }
 
@@ -1383,6 +1471,16 @@ struct XmlWriteRun::Impl {
             return;
         }
         Item child = r.child(f.value, f.next);
+        if (!f.wrapper) {
+            // The attributes' members were written with the start tag: a long one is told by its
+            // first character, not read whole again
+            const int first = firstOfLong(child);
+            if (first == -1) return;
+            if (first == '@') {
+                ++f.next;
+                return;
+            }
+        }
         const Name* n = takeName(child);
         if (!n) return;
         ++f.next;

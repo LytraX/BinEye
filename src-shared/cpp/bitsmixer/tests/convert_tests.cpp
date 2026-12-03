@@ -25,6 +25,9 @@
 #include "core/store.h"
 #include "record/convert.h"
 #include "record/format.h"
+#include "record/record.h"
+#include "record/scalar_pieces.h"
+#include "record/scalar_text.h"
 #include "record/json_index.h"
 #include "record/toml_index.h"
 #include "record/xml_index.h"
@@ -607,6 +610,104 @@ void runXmlLongWork(Tally& t, Store& store) {
     expect(write("<r" + padded + "\n  <i/>\n</r>", Fmt::Xml, XmlConvention::JsonML,
                  "a long xml:space with spaces"),
            "<r" + padded + "<i/></r>", "a long xml:space with spaces");
+
+    // One reference with a long run of leading zeros; an entity name longer than any known; a
+    // reference never closed; a value that decodes to more than "preserve"
+    const std::string zeros(300u << 10, '0');
+    const std::string oneRef = "<r xml:space=\"&#x" + zeros + "70;reserve\">\n  <i/>\n</r>";
+    expect(write(oneRef, Fmt::Xml, XmlConvention::JsonML, "one long xml:space reference"), oneRef,
+           "one long xml:space reference");
+    const std::string decimalRef = "<r xml:space=\"&#" + zeros + "112;reserve\">\n  <i/>\n</r>";
+    expect(write(decimalRef, Fmt::Xml, XmlConvention::JsonML, "one long decimal reference"),
+           decimalRef, "one long decimal reference");
+    for (const std::string& value :
+         {"&#x" + zeros + "70;reserve!", "&#x" + zeros + "70;reservE", "&amp" + zeros + ";",
+          std::string("x&#x70;reserve"), "&#x" + zeros + "700;reserve"}) {
+        const std::string source = "<r xml:space=\"" + value + "\">\n  <i/>\n</r>";
+        Parsed input = parse(store, source, Fmt::Xml);
+        if (input.refused) continue; // a reference XML itself refuses
+        expect(
+            write(source, Fmt::Xml, XmlConvention::JsonML, "a long xml:space that isn't preserve"),
+            "<r xml:space=\"" + value + "\"><i/></r>", "a long xml:space that isn't preserve");
+    }
+
+    // Escaped line breaks back to back: nothing to cut between them but the escapes themselves
+    std::string breaks;
+    while (breaks.size() < (200u << 10)) breaks += "\\\n";
+    expect(write("{'a" + breaks + "b': 1}", Fmt::Json5, XmlConvention::XmlToDict,
+                 "a JSON5 name of escaped line breaks"),
+           "<ab>1</ab>", "a JSON5 name of escaped line breaks");
+    // YAML's continuation lines indented past the key's
+    std::string indented;
+    while (indented.size() < (200u << 10)) indented += "\\\n ";
+    expect(write("? \"a" + indented + "b\"\n: 1\n", Fmt::Yaml, XmlConvention::XmlToDict,
+                 "a YAML name of escaped line breaks"),
+           "<ab>1</ab>", "a YAML name of escaped line breaks");
+    expect(write("[\"a" + breaks + "b\", [\"c\"]]\n", Fmt::Yaml, XmlConvention::JsonML,
+                 "a YAML JsonML tag of escaped line breaks"),
+           "<ab><c/></ab>", "a YAML JsonML tag of escaped line breaks");
+
+    // Runs of spaces and of line breaks in a quoted name: refused, the path spelling them as read
+    const std::string spaces(200u << 10, ' '), lines(200u << 10, '\n');
+    expect(write("? \"a" + spaces + "b\"\n: 1\n", Fmt::Yaml, XmlConvention::XmlToDict,
+                 "a YAML name with a run of spaces"),
+           "refused xmlName at " + path({"a" + spaces + "b"}), "a YAML name with a run of spaces");
+    expect(write("? \"a" + lines + " b\"\n: 1\n", Fmt::Yaml, XmlConvention::XmlToDict,
+                 "a YAML name with a run of line breaks"),
+           "refused xmlName at " + path({"a" + lines.substr(1) + "b"}),
+           "a YAML name with a run of line breaks");
+
+    // Block scalars as names and tags: literal and folded, a line's text across the pieces
+    {
+        const auto [name, text] = spell(plain);
+        expect(write("? |-\n  " + name + "\n: 1\n", Fmt::Yaml, XmlConvention::XmlToDict,
+                     "a long literal block name"),
+               "<" + text + ">1</" + text + ">", "a long literal block name");
+        expect(write("? >-\n  " + name + "\n: 1\n", Fmt::Yaml, XmlConvention::XmlToDict,
+                     "a long folded block name"),
+               "<" + text + ">1</" + text + ">", "a long folded block name");
+        expect(write("- |-\n    " + name + "\n- - c\n", Fmt::Yaml, XmlConvention::JsonML,
+                     "a long literal block JsonML tag"),
+               "<" + text + "><c/></" + text + ">", "a long literal block JsonML tag");
+        expect(write("- >-\n  " + name + "\n- - c\n", Fmt::Yaml, XmlConvention::JsonML,
+                     "a long folded block JsonML tag"),
+               "<" + text + "><c/></" + text + ">", "a long folded block JsonML tag");
+        // Many lines: folded to spaces, kept as line breaks, a line more indented kept as written
+        std::string blockLines, foldedText, literalText;
+        for (int i = 0; i < 9000; ++i) {
+            const std::string line = (i % 7 == 3 ? "   x" : "nnnnnnn") + std::to_string(i);
+            blockLines += "  " + line + "\n";
+            literalText += (i ? "\n" : "") + line;
+        }
+        Out literal = write("? |\n" + blockLines + ": 1\n", Fmt::Yaml, XmlConvention::XmlToDict,
+                            "a long literal block name over lines");
+        expect(literal, "refused xmlName at " + path({literalText + "\n"}),
+               "a long literal block name over lines");
+        Out foldedOut = write("? >\n" + blockLines + "\n\n: 1\n", Fmt::Yaml,
+                              XmlConvention::XmlToDict, "a long folded block name over lines");
+        t.check(foldedOut.refused && foldedOut.text.rfind("refused xmlName at ", 0) == 0,
+                "a long folded block name over lines is refused");
+    }
+
+    // A long key with a lone surrogate: read in pieces, then refused as XML's characters
+    {
+        std::string json = "{\"", text;
+        while (text.size() < (70u << 10)) {
+            json += "nnnnnnn";
+            text += "nnnnnnn";
+        }
+        // The path spells the name out, its lone surrogate as the record holds it
+        const std::string at = "refused xmlChar at $['" + text;
+        const Out fromJson = write(json + "\\ud800\": 1}", Fmt::Json, XmlConvention::XmlToDict,
+                                   "a long name with a lone surrogate");
+        t.check(fromJson.text.rfind(at, 0) == 0 && fromJson.text.size() > at.size(),
+                "a long name with a lone surrogate: " + fromJson.text.substr(0, 40));
+        const Out fromJson5 =
+            write("{'" + text + "\\ud800': 1}", Fmt::Json5, XmlConvention::XmlToDict,
+                  "a long JSON5 name with a lone surrogate");
+        t.check(fromJson5.text == fromJson.text,
+                "a long JSON5 name with a lone surrogate: " + fromJson5.text.substr(0, 40));
+    }
 }
 
 // toml-test's tagged JSON of a record's value (as suite_tests.cpp's)
@@ -1047,6 +1148,222 @@ void runRules(Tally& t) {
     t.check(record::splitNames("").empty(), "convert: splitNames of nothing");
 }
 
+// ScalarPieces gives the whole decoder's text from any cut of a scalar's bytes: every cut into two
+// pieces and pieces of small sizes, over hand-picked and generated scalars of every style. Each
+// piece leaves no more than kHold bytes, and what it says is settled never changes
+void runScalarPieces(Tally& t) {
+    using record::ScalarPieces;
+    using K = ScalarPieces::Kind;
+    namespace st = record::style;
+
+    const auto whole = [](K k, const std::string& c, uint32_t indent) -> std::string {
+        switch (k) {
+        case K::YamlPlain:
+            return record::yaml::scalarText(c, st::kPlain, 0);
+        case K::YamlSingle:
+            return record::yaml::scalarText("'" + c + "'", st::kSingle, 0);
+        case K::YamlDouble:
+            return record::yaml::scalarText("\"" + c + "\"", st::kDouble, 0);
+        case K::YamlLiteral:
+            return record::yaml::scalarText(c, st::kLiteral, indent);
+        case K::YamlFolded:
+            return record::yaml::scalarText(c, st::kFolded, indent);
+        case K::TomlBare:
+            return record::toml::stringText(c, st::kPlain);
+        case K::TomlLiteral:
+            return record::toml::stringText("'" + c + "'", st::kSingle);
+        case K::TomlBasic:
+            return record::toml::stringText("\"" + c + "\"", st::kDouble);
+        case K::TomlMultiLiteral:
+            return record::toml::stringText("'''" + c + "'''", st::kLiteral);
+        case K::TomlMultiBasic:
+            return record::toml::stringText("\"\"\"" + c + "\"\"\"", st::kFolded);
+        case K::Json5Ident:
+            return record::json5::keyText(c, st::kPlain);
+        case K::Json5String:
+            return record::json5::stringText("\"" + c + "\"");
+        }
+        return {};
+    };
+    // The text from pieces of `w` bytes, the first `cut` bytes long when given; `sound` false when
+    // a piece left more than kHold bytes or a settled text changed
+    const auto pieces = [](K k, const std::string& c, uint32_t indent, size_t cut, size_t w,
+                           bool& sound) {
+        ScalarPieces p(k, indent);
+        std::string out, settled;
+        size_t pos = 0;
+        sound = true;
+        for (bool first = true;; first = false) {
+            size_t len = first && cut ? cut : w;
+            const bool last = pos + len >= c.size();
+            if (last) len = c.size() - pos;
+            const size_t m = p.feed(std::string_view(c).substr(pos, len), last, out);
+            pos += m;
+            if (p.settled() < settled.size() || out.compare(0, settled.size(), settled) != 0 ||
+                p.settled() > out.size() || len - m > ScalarPieces::kHold)
+                sound = false;
+            settled = out.substr(0, p.settled());
+            if (last) break;
+            // A piece shorter than an escape: the rest at once (the writer's pieces are 64 KiB)
+            if (m == 0) w = c.size();
+        }
+        return out;
+    };
+
+    struct Style {
+        K kind;
+        const char* name;
+        std::vector<std::string> tokens;
+        std::vector<std::string> cases;
+    };
+    const std::vector<std::string> common = {
+        "a",    "b",  "\xC3\xA9", "\xE2\x82\xAC", "\xF0\x9F\x98\x80", " ", "\t", "\n",
+        "\r\n", "\r", "  "};
+    const auto with = [&](std::vector<std::string> extra) {
+        extra.insert(extra.end(), common.begin(), common.end());
+        return extra;
+    };
+    std::vector<Style> styles = {
+        {K::YamlPlain, "YAML plain", with({"#", ":"}), {"a b\n  c", "a\n\n\n b", "a  \n  b  "}},
+        {K::YamlSingle, "YAML single", with({"''", "''''"}), {"it''s", "a \n\n b ''"}},
+        {K::YamlDouble,
+         "YAML double",
+         with({"\\n",
+               "\\t",
+               "\\\t",
+               "\\ ",
+               "\\L",
+               "\\P",
+               "\\N",
+               "\\_",
+               "\\x41",
+               "\\u00e9",
+               "\\uD83D\\uDE00",
+               "\\uD83D",
+               "\\uDE00",
+               "\\U0001F600",
+               "\\\n",
+               "\\\r\n",
+               "\\\"",
+               "\\\\",
+               "\\/",
+               "\\0",
+               "\\e"}),
+         {"a\\\n\\\n\\\nb", "\\uD83D\\uDE00\\uD83D \\uDE00", "a \\\n  \n  b", "\\L\\P\\L"}},
+        {K::TomlBare, "TOML bare", {"a", "-", "_", "1"}, {"bare-key_1"}},
+        {K::TomlLiteral, "TOML literal", with({"\\"}), {"C:\\path"}},
+        {K::TomlBasic,
+         "TOML basic",
+         with({"\\b", "\\t", "\\n", "\\f", "\\r", "\\e", "\\\"", "\\\\", "\\u00e9", "\\U0001F600",
+               "\\x41"}),
+         {"a\\u00e9\\U0001F600b"}},
+        {K::TomlMultiLiteral, "TOML multi-line literal", with({"'", "\\"}), {"\na\r\nb", "\r\nx"}},
+        {K::TomlMultiBasic,
+         "TOML multi-line basic",
+         with({"\\\n", "\\  \n  ", "\\ \t x", "\\\r\n", "\\n", "\\u00e9", "\\\\", "\\\""}),
+         {"\nThe \\\n   quick \\\n\n  brown", "a\\  b", "\\ \t \r\n\t c"}},
+        {K::Json5Ident,
+         "JSON5 identifier",
+         {"a", "$", "_", "\\u0061", "\\uD83D\\uDE00", "\\uD83D", "\\uDE00", "\xC3\xA9"},
+         {"\\uD83D\\uD83D\\uDE00"}},
+        {K::Json5String,
+         "JSON5 string",
+         with({"\\'",
+               "\\\"",
+               "\\\\",
+               "\\b",
+               "\\f",
+               "\\n",
+               "\\r",
+               "\\t",
+               "\\v",
+               "\\0",
+               "\\x41",
+               "\\u00e9",
+               "\\uD83D",
+               "\\uDE00",
+               "\\uD83D\\uDE00",
+               "\\uD83D\\\n\\uDE00",
+               "\\\n",
+               "\\\r\n",
+               "\\\r",
+               "\\\xE2\x80\xA8",
+               "\\\xE2\x80\xA9",
+               "\\a",
+               "\\\xC3\xA9"}),
+         {"\\uD83D\\\n\\\r\n\\\xE2\x80\xA8\\uDE00", "a\\\n\\\n\\\nb"}},
+    };
+    uint64_t seed = 0x9E3779B97F4A7C15ull;
+    const auto next = [&seed](size_t n) {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        return static_cast<size_t>(seed % n);
+    };
+    for (Style& s : styles) {
+        for (int k = 0; k < 300; ++k) {
+            std::string c;
+            const size_t count = 1 + next(14);
+            for (size_t j = 0; j < count; ++j) c += s.tokens[next(s.tokens.size())];
+            s.cases.push_back(c);
+        }
+    }
+    // Block scalars: a header, then lines at the indentation (2), more indented, empty or white
+    {
+        const std::vector<std::string> headers = {
+            "|", "|-", "|+", "|2", "|-2", ">", ">-", ">+", "> # a comment", "|+2 #"};
+        const std::vector<std::string> lines = {"  a", "  b c", "   more", "  \tx",
+                                                "",    "  ",    "    ",    "  \xE2\x82\xAC"};
+        for (K kind : {K::YamlLiteral, K::YamlFolded}) {
+            Style s{kind, kind == K::YamlLiteral ? "YAML literal" : "YAML folded", {}, {}};
+            for (int k = 0; k < 400; ++k) {
+                std::string c = headers[next(headers.size())];
+                const char* brk = next(4) ? "\n" : "\r\n";
+                const size_t count = next(7);
+                // An empty line before the first with text has no more spaces than it
+                bool text = false;
+                for (size_t j = 0; j < count; ++j) {
+                    std::string l = lines[next(lines.size())];
+                    if (!text && l.find_first_not_of(' ') == std::string::npos)
+                        l = next(2) ? "" : "  ";
+                    text = text || l.find_first_not_of(' ') != std::string::npos;
+                    c += brk;
+                    c += l;
+                }
+                if (next(2)) c += brk;
+                s.cases.push_back(c);
+            }
+            styles.push_back(s);
+        }
+    }
+    for (const Style& s : styles) {
+        int good = 0, bad = 0;
+        for (const std::string& c : s.cases) {
+            for (uint32_t indent : {0u, 2u}) {
+                const bool block = s.kind == K::YamlLiteral || s.kind == K::YamlFolded;
+                if (!block && indent) continue;
+                const std::string want = whole(s.kind, c, indent);
+                bool ok = true, sound = true;
+                for (size_t cut = 1; ok && sound && cut < c.size(); ++cut)
+                    ok = pieces(s.kind, c, indent, cut, c.size(), sound) == want;
+                for (size_t w : {1u, 2u, 3u, 5u, 7u, 13u, 64u}) {
+                    if (!ok || !sound) break;
+                    ok = pieces(s.kind, c, indent, 0, w, sound) == want;
+                }
+                if (ok && sound) {
+                    ++good;
+                } else if (++bad <= 3) {
+                    t.check(false, std::string("scalar pieces: ") + s.name + " " + json(c).dump() +
+                                       " indent " + std::to_string(indent) +
+                                       (sound ? " decodes otherwise" : " held too much or moved"));
+                }
+            }
+        }
+        t.check(bad == 0, std::string("scalar pieces: ") + s.name + ", " + std::to_string(good) +
+                              " scalars at every cut");
+    }
+}
+
 } // namespace
 
 void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
@@ -1058,6 +1375,7 @@ void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report)
     runRoundTrips(t, opsDir, report, store);
     runXmlRoundTrips(t, report, store);
     runXmlLongWork(t, store);
+    runScalarPieces(t);
 }
 
 } // namespace bineye::bitsmixer::test

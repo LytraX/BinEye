@@ -1568,11 +1568,26 @@ Work that grows with a name or an element counts against the same budget, so no 
 
 - **A long name** (over 16 KiB; a member's name in JSON, JSON5, YAML or TOML, and JsonML's tag) is
   read from the source 64 KiB a visit, decoded as the reader decodes it, checked against XML's Name
-  and hashed, into one string. JSON's pieces end past a whole escape; the other formats' pieces end
-  between two characters with no escape, quote pair, white space or line break beside them, and
-  each is decoded alone in its style's quotes. YAML's block scalars and TOML's multi-line strings
-  are read whole. The name is then held once: the path (spelled out only for a refusal), the
-  element and the attribute table share it, and the tags write it 4 KiB a visit.
+  and hashed, into one string. JSON's pieces end past a whole escape (12 bytes read past the piece
+  for it). The other formats' names go through a resumable decoder (`record/scalar_pieces.h`), one
+  per style: YAML's plain, quoted, literal and folded scalars, TOML's bare, literal and basic
+  strings and their multi-line forms, JSON5's identifiers and strings. A piece may end anywhere;
+  what it can't finish (an escape, a line end, a character cut short, at most 12 bytes) is read
+  again with the next. What depends on what follows is carried as state, not text: a fold's line
+  breaks counted, a high surrogate waiting for its pair, a block scalar's indentation, chomping and
+  empty lines. Only the decoded text no later piece changes is checked and hashed, so the window
+  never grows. The name's string is reserved once for the most its source decodes to: the source's
+  size, half again for YAML's double-quoted escapes (`\L` and `\P` are two bytes that write three),
+  and a few bytes for a block scalar's last line feed. A complex key (a mapping or a sequence as a
+  name) is refused at once from its first bytes, without reading it. A key with a lone surrogate
+  is read in pieces like any other, then refused. The name is then held once: the path (spelled
+  out only for a refusal), the element and the attribute table share it, and the tags write it
+  4 KiB a visit. (TOML's multi-line strings are never a name: its keys are on one line, and JsonML
+  needs an array at the root. The decoder reads them all the same.)
+- **An attribute among an element's members** is known by its name's first character: a long
+  name is read only until its first character is settled, to see whether it is `@` (for most names
+  the first piece; for a quoted name that opens with white space a fold could drop, until that
+  white space is settled), then read whole once, as an attribute's or an element's.
 - **Bytes of other work** (a piece written; a name decoded, copied or compared; a table filled)
   cost a visit per 8 bytes. A visit that cost more than it was given is owed, and paid from the
   next.
@@ -1582,7 +1597,13 @@ Work that grows with a name or an element counts against the same budget, so no 
   reserved for an element's members, which may be mostly children.
 - **xml:space** on a parsed element is looked for 256 attributes a visit. A value of up to 64
   bytes is read at once, a longer one (white space, references) 4 KiB a visit while it can still
-  be `preserve`.
+  be `preserve`. A reference in it is read by a small state machine across the pieces: its kind
+  (decimal, hexadecimal, an entity), the code point so far (leading zeros only counted), and an
+  entity's name up to the longest XML predefines; nothing held grows with the value.
+- **A refusal under a long name** spells the name out in the error's path, and the refused name
+  in its text, at once: that last visit is as long as the name (a 50 MiB name takes 0.4 to 0.8 s).
+  A name that is refused for its white space (a run of spaces or line breaks) also writes a fold's
+  line breaks when the fold ends.
 
 The slice benchmark on these inputs (an element of a million attributes, 4 MiB element and
 attribute names, forty 512 KiB attribute names, an XML element of 100,000 attributes and one of a
@@ -1590,7 +1611,13 @@ attribute names, forty 512 KiB attribute names, an XML element of 100,000 attrib
 a TOML basic key; an element of 33 attributes and 5 million children): the longest slice is under
 8 ms in four chunks and under 6 ms in 256 KiB ones. Before, it was up to 480 ms (the JsonML tag),
 and the element of 5 million children took 297 MiB more memory while it was written instead of
-119 MiB. The output is the same byte for byte.
+119 MiB. The output is the same byte for byte. On 50 MiB names that decode through the resumable
+decoders (a JSON5 key and a YAML key and JsonML tag of escaped line breaks back to back, YAML
+literal and folded block keys and a literal block tag) and an `xml:space` reference of 50 MiB of
+leading zeros, the longest slice is under 4 ms in four chunks and under 1 ms in 256 KiB ones.
+Before, these were read whole in one slice (250 to 470 ms), and the reference was searched again
+every piece (1.9 s slices, 99 s in all). A 50 MiB attribute name takes 101 MiB more memory while
+it is written instead of 152 MiB, its name no longer read in full to find its `@`.
 `scripts/bitsmixer/xml-format-oracle.py` generates independent ElementTree reference vectors and
 checks the round trips with C14N 2.0. It removes layout indentation only for generated
 element-only content. For parsed documents, both sides of the comparison first lose the

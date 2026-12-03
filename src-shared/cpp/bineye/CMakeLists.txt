@@ -25,7 +25,7 @@ set(BINEYE_SHARED_SOURCES
   record/edit.cpp record/json_value.cpp record/text_slots.cpp
   record/css_select.cpp record/format.cpp record/xml_write.cpp record/html_index.cpp record/html_text.cpp
   record/html_tokenizer.cpp record/item_text.cpp record/json_index.cpp record/jsonpath.cpp
-  record/match_record.cpp record/query.cpp record/tree_record.cpp record/record.cpp record/scalar_text.cpp
+  record/match_record.cpp record/query.cpp record/tree_record.cpp record/record.cpp record/scalar_pieces.cpp record/scalar_text.cpp
   record/select.cpp record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp
   record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp
   text/cjk.cpp text/detect.cpp text/encodings.cpp text/mojibake.cpp text/regex.cpp text/stats.cpp
