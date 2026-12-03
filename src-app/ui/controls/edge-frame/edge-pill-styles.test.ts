@@ -13,18 +13,26 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { compile } from 'sass-embedded';
 import { parse } from 'postcss-scss';
+import * as edgeModule from './edge-frame';
 
 const ROOT = resolve(__dirname, '../../../..');
 const APP = join(ROOT, 'src-app');
-const EDGE = join(APP, 'ui', 'controls', 'edge-frame', 'edge-frame.tsx');
 // The edge component's exports that a pill or an item is drawn with, and those that draw the frame
 // around the edit box (its border, the strip the pill sits in, the corner button)
 const ITEM_TAGS = ['EdgePill', 'EdgeChip', 'EdgeValue'];
 const FRAME_TAGS = ['EdgeFrame', 'EdgeStrip', 'EdgeCorner'];
-/** Every component the edge exports (a capitalised function or constant) */
-const EDGE_EXPORTS = [
-  ...readFileSync(EDGE, 'utf8').matchAll(/^export (?:const|function) ([A-Z]\w*)/gm),
-].map(m => m[1]);
+/**
+ * Every component the edge exports, read from the module whatever the export's form: a named one
+ * (capitalised) by its name, a default one by its component's
+ */
+const EDGE_EXPORTS = Object.entries(edgeModule as Record<string, unknown>).flatMap(
+  ([name, value]) =>
+    name === 'default' ? [componentName(value)] : /^[A-Z]/.test(name) ? [name] : []
+);
+function componentName(value: unknown): string {
+  const c = value as { displayName?: string; name?: string; render?: { name?: string } };
+  return c.displayName ?? c.render?.name ?? c.name ?? 'default';
+}
 // A `ChoiceChip` drawn `inPill` is the edge's dropdown item; drawn alone, its own button
 const CHOICE_CHIP = 'ChoiceChip';
 
