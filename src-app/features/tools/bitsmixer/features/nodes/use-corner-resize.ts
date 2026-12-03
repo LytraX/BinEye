@@ -1,6 +1,6 @@
 /**
  * The corner handle of a resizable node (UI.md, "The corner resize"): the Tree, Hex,
- * Text, Entropy and Check views and the Input node share it.
+ * Text, Entropy and Check views, the Input node and the Template node share it.
  * - **The content follows the drag:** the size is the node's own state while the button is down,
  *   set at most once per animation frame, so only that node re-renders and lays out at the new
  *   size. The canvas's ResizeObserver moves the ports and wires with the frame.

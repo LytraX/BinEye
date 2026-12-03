@@ -176,11 +176,8 @@ function EncodingPickerComponent({
   return (
     <>
       {variant === 'edge' ? (
-        <EdgeChip {...triggerProps} unavailable={disabled}>
+        <EdgeChip {...triggerProps} dropdown unavailable={disabled}>
           {shortName}
-          <span className={styles.caret} aria-hidden>
-            ▾
-          </span>
         </EdgeChip>
       ) : (
         <button

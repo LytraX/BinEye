@@ -32,7 +32,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { nodeTitle, outputLabel } from '../nodes/node-look';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
-import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
+import { EdgeChip, EdgePill } from '@ui/controls/edge-frame/edge-frame';
 import { ExactNumberField } from '@ui/controls/number-field/exact-number-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { InlineField } from '@ui/controls/inline-field/inline-field';
@@ -260,12 +260,7 @@ export function TreeRowView({
           <span className={styles.wiredKind}>{valueType || t(K + '.fromWire')}</span>
         ) : (
           <ChoiceChip
-            label={
-              <>
-                {t(K + '.kinds.' + row.kind)}{' '}
-                <LuChevronDown className={styles.chevron} aria-hidden />
-              </>
-            }
+            label={t(K + '.kinds.' + row.kind)}
             choices={TREE_KINDS.filter(kind => parent || treeContainer(kind)).map(kind => ({
               value: kind,
               label: t(K + '.kinds.' + kind),
@@ -273,7 +268,7 @@ export function TreeRowView({
             current={row.kind}
             hint={t(K + '.kind')}
             data="tree-kind"
-            tone="test"
+            tone="quiet"
             disabled={readOnly}
             openRequest={!objectName && !canEditValue ? editRequest : undefined}
             onPick={kind => edit({ action: 'setTreeKind', row: row.id, kind })}
@@ -335,35 +330,37 @@ export function TreeRowView({
               onConfirm={value => edit({ action: 'setTreeValue', row: row.id, fields: { value } })}
             />
           ) : row.kind === 'bool' ? (
-            <EdgeChip
-              role="switch"
-              aria-checked={row.value === true}
-              aria-label={t(K + '.value')}
-              active={row.value === true}
-              disabled={readOnly}
-              className={styles.boolean}
-              onClick={() =>
-                edit({ action: 'setTreeValue', row: row.id, fields: { value: !row.value } })
-              }
-            >
-              {t(row.value ? K + '.true' : K + '.false')}
-            </EdgeChip>
+            <EdgePill inline>
+              <EdgeChip
+                role="switch"
+                aria-checked={row.value === true}
+                aria-label={t(K + '.value')}
+                active={row.value === true}
+                disabled={readOnly}
+                onClick={() =>
+                  edit({ action: 'setTreeValue', row: row.id, fields: { value: !row.value } })
+                }
+              >
+                {t(row.value ? K + '.true' : K + '.false')}
+              </EdgeChip>
+            </EdgePill>
           ) : null}
           {!row.wiredValue && row.kind === 'array' && (
-            <EdgeChip
-              active={row.perItem}
-              aria-pressed={!!row.perItem}
-              unavailable={readOnly || childCount !== 1}
-              className={styles.perItem}
-              onClick={() =>
-                edit({ action: 'setTreeRule', row: row.id, fields: { perItem: !row.perItem } })
-              }
-            >
-              {t(`${K}.perItem`)}
-              <HoverHint
-                hint={() => t(childCount === 1 ? `${K}.perItemHint` : `${K}.perItemNeedsChild`)}
-              />
-            </EdgeChip>
+            <EdgePill inline className={styles.perItem}>
+              <EdgeChip
+                active={row.perItem}
+                aria-pressed={!!row.perItem}
+                unavailable={readOnly || childCount !== 1}
+                onClick={() =>
+                  edit({ action: 'setTreeRule', row: row.id, fields: { perItem: !row.perItem } })
+                }
+              >
+                {t(`${K}.perItem`)}
+                <HoverHint
+                  hint={() => t(childCount === 1 ? `${K}.perItemHint` : `${K}.perItemNeedsChild`)}
+                />
+              </EdgeChip>
+            </EdgePill>
           )}
         </WireDropCell>
         {!readOnly && (
@@ -675,16 +672,20 @@ function RowButton({
   reason?: string;
   buttonRef?: Ref<HTMLButtonElement>;
 }) {
+  // An icon on the row, not a pill's item: the items' text look (tree-node.module.scss), its own box
+  const { onClick, ...rest } = props;
   return (
-    <EdgeChip
+    <button
       ref={buttonRef}
+      type="button"
       aria-label={label}
-      unavailable={!!reason}
+      aria-disabled={reason ? true : undefined}
       className={`${styles.button} ${className ?? ''}`}
-      {...props}
+      onClick={reason ? undefined : onClick}
+      {...rest}
     >
       {children}
       <HoverHint hint={() => reason ?? label} />
-    </EdgeChip>
+    </button>
   );
 }

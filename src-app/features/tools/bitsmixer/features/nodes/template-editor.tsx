@@ -10,6 +10,7 @@
  *   but never a text that would take a wired slot away; that waits for the editor to be left
  *   (a click outside, Escape), and the node then says how many wires went (Ctrl+Z brings them back).
  * - **On the bottom edge:** the Syntax chip (`${name}`, `$name`, `{name}`, `{{name}}`, `%name%`).
+ *   A syntax that refuses the template is greyed, its words saying what it refuses and where.
  * - **Inside a chain's definition:** a right-click opens the row menu with *Show on the chain*
  *   greyed, its words saying why: an instance's own template would bypass the slots its ports are.
  */
@@ -160,6 +161,36 @@ function TemplateFieldComponent({
     [nodeId, syntax]
   );
 
+  // Another syntax reads a kept text again: its words are the new syntax's, and a text the new
+  // syntax takes is sent as leaving the editor sends it
+  const syntaxRead = useRef(syntax);
+  useEffect(() => {
+    if (syntaxRead.current === syntax) return;
+    syntaxRead.current = syntax;
+    if (draft === null) return;
+    if (!editing && !problemWords(draft, syntax) && !dropsWire(nodeId, draft)) {
+      commit(draft);
+      setDraft(null);
+    } else setDraft(draft);
+  }, [syntax, draft, editing, nodeId, commit, setDraft]);
+
+  // Each syntax's choice; one that refuses the template (what a switch keeps) is greyed, with the
+  // words the editor would show under it
+  const syntaxChoices = useMemo(
+    () =>
+      SLOT_SYNTAXES.map(s => {
+        const refused = s === syntax ? null : problemWords(value, s);
+        return {
+          value: s,
+          label: slotWord('…', s) + (s === 'shell' ? ' $…' : ''),
+          // i18next reads a doubled brace as its own mark, so the braces' literals are values
+          detail: refused ?? t(`${K}.syntax.details.${s}`, { ...slotMarks(s), closeEscape: '}}' }),
+          disabled: refused !== null,
+        };
+      }),
+    [syntax, value, t]
+  );
+
   const onChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const next = e.target.value;
     setDraft(next);
@@ -214,24 +245,19 @@ function TemplateFieldComponent({
           />
         </EdgeFrame>
         <EdgeStrip editing={editing} onMouseDown={e => e.stopPropagation()}>
-          <EdgePill>
-            <span onContextMenu={promotable ? openMenu('syntax') : undefined}>
-              <ChoiceChip
-                label={slotWord('…', syntax)}
-                choices={SLOT_SYNTAXES.map(s => ({
-                  value: s,
-                  label: slotWord('…', s) + (s === 'shell' ? ' $…' : ''),
-                  // i18next reads a doubled brace as its own mark, so the braces' literals are values
-                  detail: t(`${K}.syntax.details.${s}`, { ...slotMarks(s), closeEscape: '}}' }),
-                }))}
-                current={syntax}
-                data="template-syntax"
-                tone="quiet"
-                disabled={readOnly}
-                hint={t(`${K}.syntax.hint`)}
-                onPick={s => useSheetStore.getState().setTemplateSyntax(nodeId, s)}
-              />
-            </span>
+          <EdgePill onContextMenu={promotable ? openMenu('syntax') : undefined}>
+            <ChoiceChip
+              inPill
+              verbatim
+              label={slotWord('…', syntax)}
+              choices={syntaxChoices}
+              current={syntax}
+              data="template-syntax"
+              tone="quiet"
+              disabled={readOnly}
+              hint={t(`${K}.syntax.hint`)}
+              onPick={s => useSheetStore.getState().setTemplateSyntax(nodeId, s)}
+            />
           </EdgePill>
         </EdgeStrip>
       </div>

@@ -95,6 +95,8 @@ export const OpNodeSchema = looseObject({
 const USER_CHAIN_ID = /^ch-[0-9a-f]{32}$/;
 export const CHAIN_DEF_VERSION = 1;
 export const CHAIN_HISTORY_LIMIT = 64;
+/** The most characters (code points) a chain's name has, counted trimmed as it's kept */
+export const CHAIN_NAME_MAX = 64;
 export const ChainIdSchema = string().check(
   refine(id => USER_CHAIN_ID.test(id) || OP_ID.test(id), 'expected a chain id')
 );
@@ -872,8 +874,8 @@ export const ChainSchema = looseObject({
   card: looseObject({
     name: string().check(
       refine(
-        name => name.length > 0 && [...name].length <= 64,
-        'expected a name of 1 to 64 characters'
+        name => name.length > 0 && [...name].length <= CHAIN_NAME_MAX,
+        `expected a name of 1 to ${CHAIN_NAME_MAX} characters`
       )
     ),
     description: optional(string()),

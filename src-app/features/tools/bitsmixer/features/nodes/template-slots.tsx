@@ -18,6 +18,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/template';
 import { slotWord, type SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
+import { EdgePill } from '@ui/controls/edge-frame/edge-frame';
 import { ChoiceChip } from '../check/choice-chip';
 import styles from './bm-node.module.scss';
 
@@ -75,6 +76,7 @@ function SlotName({
         current={null}
         data="template-slot-name"
         tone="quiet"
+        verbatim
         disabled={readOnly}
         hint={t(`${K}.rename.hint`, { slot: word })}
         onPick={() => requestAnimationFrame(rename)}
@@ -122,8 +124,9 @@ export function TemplateSlotRow({
       <span ref={labelRef} className={cc([styles.inputLabel, styles.slotName])}>
         <SlotName nodeId={nodeId} name={rule.name} syntax={syntax} readOnly={readOnly} />
       </span>
-      <span className={styles.slotChips}>
+      <EdgePill inline className={styles.slotChips}>
         <ChoiceChip
+          inPill
           label={t(`${K}.escape.${escape}`)}
           choices={TEMPLATE_ESCAPES.map(value => ({
             value,
@@ -139,6 +142,7 @@ export function TemplateSlotRow({
         />
         {(bytesIn || pending) && (
           <ChoiceChip
+            inPill
             label={t(`${K}.bytes.${rule.bytes ?? 'base64'}`)}
             choices={TEMPLATE_BYTES.map(value => ({ value, label: t(`${K}.bytes.${value}`) }))}
             current={pending ? null : (rule.bytes ?? 'base64')}
@@ -149,6 +153,7 @@ export function TemplateSlotRow({
           />
         )}
         <ChoiceChip
+          inPill
           label={t(`${K}.missing.${missing}`)}
           choices={TEMPLATE_MISSING.map(value => ({
             value,
@@ -161,7 +166,7 @@ export function TemplateSlotRow({
           hint={t(`${K}.missing.hint`)}
           onPick={value => set({ missing: value })}
         />
-      </span>
+      </EdgePill>
       <span className={styles.inputType}>{typeView}</span>
     </div>
   );

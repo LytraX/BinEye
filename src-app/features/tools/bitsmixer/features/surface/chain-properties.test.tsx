@@ -120,6 +120,36 @@ describe('the chain’s properties and a press outside', () => {
     anchor.remove();
   });
 
+  it('counts and checks the name as it is kept, trimmed', async () => {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    const view = render(<ChainProperties anchorEl={anchor} onClose={() => undefined} />);
+    await frame();
+    fireEvent.click(
+      view.baseElement.querySelector('[data-bm-prop="name"] [role="button"]') as HTMLElement
+    );
+    const field = await waitFor(() => {
+      const f = view.baseElement.querySelector(
+        '[data-bm-prop="name"] textarea, [data-bm-prop="name"] input'
+      );
+      if (!f) throw new Error('the name’s editor');
+      return f;
+    });
+    const count = () =>
+      view.baseElement.querySelector('[data-bm-prop="name"] [data-bm-text-length]')?.textContent;
+    const invalid = () =>
+      view.baseElement.querySelector('[data-bm-prop="name"] [aria-invalid="true"]') !== null;
+    // The cap's 64 characters, spaces around them: 64, not 67, and fine
+    fireEvent.change(field, { target: { value: `  ${'é'.repeat(64)} ` } });
+    expect(count()).toBe('64 / 64');
+    expect(invalid()).toBe(false);
+    // One more: past the cap, by both
+    fireEvent.change(field, { target: { value: `  ${'é'.repeat(65)} ` } });
+    expect(count()).toBe('65 / 64');
+    expect(invalid()).toBe(true);
+    view.unmount();
+    anchor.remove();
+  });
+
   it('stays open on an emptied name, its problem shown', async () => {
     const anchor = document.body.appendChild(document.createElement('div'));
     const onClose = jest.fn();

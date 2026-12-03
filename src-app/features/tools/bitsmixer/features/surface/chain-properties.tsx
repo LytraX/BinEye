@@ -23,7 +23,7 @@ import { LuGripVertical, LuCheck } from 'react-icons/lu';
 import { ContextMenu } from '@ui/menu';
 import { TextField } from '@ui/controls/text-field/text-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { isBuiltInChainId, type ChainDoc } from '@shared/format/bitsmixer/schema';
+import { CHAIN_NAME_MAX, isBuiltInChainId, type ChainDoc } from '@shared/format/bitsmixer/schema';
 import { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { SectionHeading } from './section-heading';
@@ -37,6 +37,17 @@ import { typeWords } from '@/bitsmixer/features/nodes/type-words';
 import styles from './chain-properties.module.scss';
 
 const COLOURS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] as const;
+
+/**
+ * What's wrong with a chain's name, read trimmed as it's kept (the length chip counts it so too):
+ * empty, or longer than the schema's limit; null when it's fine
+ */
+export function chainNameProblem(value: string, t: (key: string) => string): string | null {
+  const name = value.trim();
+  if (!name) return t('tools.bitsmixer.properties.nameNeeded');
+  if ([...name].length > CHAIN_NAME_MAX) return t('tools.bitsmixer.properties.nameLong');
+  return null;
+}
 
 type Card = ChainDoc['card'];
 
@@ -227,17 +238,13 @@ export function CardFields({
             onDraft={onHeld?.('name')}
             disabled={readOnly}
             lines={false}
-            max={64}
-            check={v =>
-              !v.trim()
-                ? t('tools.bitsmixer.properties.nameNeeded')
-                : [...v.trim()].length > 64
-                  ? t('tools.bitsmixer.properties.nameLong')
-                  : null
-            }
+            max={CHAIN_NAME_MAX}
+            // The name is kept trimmed: the count and the check both read it so
+            trim
+            check={v => chainNameProblem(v, t)}
             onChange={v => {
               const name = v.trim();
-              if (name && [...name].length <= 64 && name !== card.name) put({ name });
+              if (!chainNameProblem(name, t) && name !== card.name) put({ name });
             }}
           />
         </span>

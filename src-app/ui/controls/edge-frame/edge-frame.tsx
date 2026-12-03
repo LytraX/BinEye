@@ -9,7 +9,11 @@
  * - `EdgeStrip`: the strip under the frame, lifted so the pill sits on the frame's bottom edge.
  *   The field it belongs to takes the lift off its margin (`edgeClasses.host`).
  * - `EdgePill`: the quiet pill of chips, a rule between each, with the corner button at the
- *   row's right end. `EdgeChip`: a chip, plain or a control (a switch's side, lit when chosen).
+ *   row's right end; `inline`, a pill on its own in a row (a rule's chips), the same pill.
+ * - The items, each kind once, so no field styles its own: `EdgeValue` (a value: `6 B`),
+ *   `EdgeChip` (a control: a choice's side, lit when `active`; a `dropdown`, its chevron after the
+ *   text; `unavailable` or `disabled`). An item has no ground, radius or padding of its own, and
+ *   its hover only lightens its text. `verbatim` keeps a value's case (labels are upper-cased).
  * - `EdgeCorner`: the corner button (copy), shown on the host's hover (`edgeClasses.cornerOnHover`)
  *   and, for a field typed into, while it has the focus (`edgeClasses.cornerOnFocus`).
  */
@@ -83,9 +87,18 @@ export function EdgeStrip({
 export interface EdgePillProps extends React.HTMLAttributes<HTMLDivElement> {
   /** The corner button, at the row's right end */
   corner?: React.ReactNode;
+  /** A pill on its own in a row, not on a field's edge: no row, no corner */
+  inline?: boolean;
 }
 
-export function EdgePill({ corner, className, children, ...props }: EdgePillProps) {
+export function EdgePill({ corner, inline = false, className, children, ...props }: EdgePillProps) {
+  if (inline) {
+    return (
+      <span className={cc([styles.pill, styles.pillInline, className])} {...props}>
+        {children}
+      </span>
+    );
+  }
   return (
     <div className={styles.row}>
       <div className={cc([styles.pill, className])} {...props}>
@@ -96,9 +109,28 @@ export function EdgePill({ corner, className, children, ...props }: EdgePillProp
   );
 }
 
+export interface EdgeValueProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** Written as it is, not upper-cased */
+  verbatim?: boolean;
+}
+
+/** An item that is a value */
+export function EdgeValue({ verbatim = false, className, ...props }: EdgeValueProps) {
+  return (
+    <span
+      className={cc([styles.chipValue, verbatim && styles.chipVerbatim, className])}
+      {...props}
+    />
+  );
+}
+
 export interface EdgeChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** Lit: the chosen side of a switch */
   active?: boolean;
+  /** Opens a menu: the chevron after its text */
+  dropdown?: boolean;
+  /** Written as it is, not upper-cased */
+  verbatim?: boolean;
   /**
    * Can't be chosen here; still hoverable, so a hint inside it can say why (a disabled button
    * gets no pointer events)
@@ -108,19 +140,39 @@ export interface EdgeChipProps extends React.ButtonHTMLAttributes<HTMLButtonElem
 
 /** A chip that is a control; a plain chip is any element in the pill (a `span`) */
 export const EdgeChip = forwardRef<HTMLButtonElement, EdgeChipProps>(function EdgeChip(
-  { active = false, unavailable = false, className, onClick, children, ...props },
+  {
+    active = false,
+    dropdown = false,
+    verbatim = false,
+    unavailable = false,
+    className,
+    onClick,
+    children,
+    ...props
+  },
   ref
 ) {
   return (
     <button
       ref={ref}
       type="button"
-      className={cc([styles.chipButton, active && styles.chipActive, className])}
+      className={cc([
+        styles.chipButton,
+        active && styles.chipActive,
+        verbatim && styles.chipVerbatim,
+        className,
+      ])}
       aria-disabled={unavailable || undefined}
+      aria-haspopup={dropdown ? 'listbox' : undefined}
       onClick={unavailable ? undefined : onClick}
       {...props}
     >
       {children}
+      {dropdown && (
+        <span className={styles.chevron} aria-hidden data-edge-chevron>
+          ▾
+        </span>
+      )}
     </button>
   );
 });

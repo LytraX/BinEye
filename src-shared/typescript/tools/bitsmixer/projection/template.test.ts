@@ -9,7 +9,6 @@ import {
   templateEnginePort,
   templateNames,
   templatePortId,
-  templatePortOfEngine,
   templatePortRead,
   templateProblem,
   templateRename,
@@ -174,12 +173,6 @@ describe('the Template node', () => {
     expect(
       ['slot:out', 'slot:in', 'slot:slot1', 'out', 'slot1'].map(n => templateEnginePort(q, n))
     ).toEqual(['slot1', 'slot2', 'slot3', null, null]);
-    expect(['slot1', 'slot3', 'slot4', 'out'].map(n => templatePortOfEngine(q, n))).toEqual([
-      'slot:out',
-      'slot:slot1',
-      null,
-      null,
-    ]);
     expect(templateSlotOf('slot:out')).toBe('out');
     expect(templateSlotOf('out')).toBeNull();
     expect(templatePortId('in')).toBe('slot:in');
@@ -214,10 +207,9 @@ describe('the Template node', () => {
     const brace = templateEdit(p, p.template, 'brace');
     expect(brace?.removed).toEqual([]);
     expect(brace?.slots).toBe('[{"escape":"json","name":"b"}]');
-    // A text the new syntax refuses: no slots, every wire taken away (the note says so)
-    const percent = templateEdit(p, 'a % b ${b}', 'percent');
-    expect(percent?.slots).toBe('[]');
-    expect(percent?.removed).toEqual(['b']);
+    // A syntax that refuses the text isn't switched to: the node keeps its syntax and slots
+    expect(templateEdit(p, 'a % b ${b}', 'percent')).toBeNull();
+    expect(templateEdit(params('{a', undefined, 'dollar'), '{a', 'brace')).toBeNull();
     const shell = templateEdit(
       params('${b} $c', '[{"escape":"json","name":"b"}]'),
       '${b} $c',

@@ -20,8 +20,9 @@ own; their changes are listed under the release they lead to. Versions follow
   and a malformed one marked where it is. Each slot can escape its value for JSON, XML text, an
   XML attribute or a URL; numbers, true/false, bytes and records go in as text, and a list fills
   the template once per item. *Rename slot…* renames every use of a slot and keeps its wire, and
-  so does editing the text around it or switching to a syntax that still has the slot. A slot
-  can be named like any port, `out` included.
+  so does editing the text around it or switching to a syntax that still has the slot. A syntax
+  that can't read the text is greyed in the menu, saying why. A slot can be named like any port,
+  `out` included.
 - BitsMixer: Format XML writes a Tree using xmltodict-style, BadgerFish or JsonML. It can also
   re-indent or minify a parsed XML document, keeping its declaration, doctype, comments, CDATA
   and mixed content as written.

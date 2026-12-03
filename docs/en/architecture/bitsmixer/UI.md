@@ -1621,6 +1621,17 @@ components (`EdgeFrame`, `EdgeStrip`, `EdgePill`, `EdgeChip`, `EdgeCorner`) draw
 input draws its own frame from the mixins and its pill and corner with the components; Words
 didn't change by a pixel (screenshots before and after, 100 % and 200 %, view, hover and editing).
 
+**One pill, every kind of item.** Every pill in BitsMixer is `EdgePill` (`inline` for one on its
+own in a row: a check's rule, the Tree's kinds, the Template's syntax) and its items are the
+edge's: `EdgeValue` (a value, `6 B`), `EdgeChip` (a control: `active` for a switch's side,
+`dropdown` with its chevron, `unavailable` or `disabled`, `verbatim` to keep a value's case).
+`ChoiceChip` is an `EdgeChip dropdown`. An item has no ground, radius or padding of its own, and
+its hover only lightens its text; a chip with a colour of its own (a check's tones, the pins' add
+action) gives its lighter hover colour as `--edge-item-hover`. The pill has one weight and size:
+no item is bold. `edge-pill-styles.test.ts` keeps it so: it finds every class given to a pill or
+an item in every component, compiles their stylesheets and fails on a radius, padding, height,
+line height, weight or size of their own, or a ground on hover.
+
 | Words' number input                                                                  | The Input node's field                                                                                                                                                                       | Why                                                                                                                                                                               |
 | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The value sits in the node, no box                                                   | The same: the rows of bytes (or the text) with no frame                                                                                                                                      |                                                                                                                                                                                   |
@@ -2924,8 +2935,12 @@ its menu the five with what each is for:
 
 The page reads the text as the engine does (`projection/text-slots.ts`, the same errors at the
 same place). Changing the syntax reads the text again in one undo step: a wired slot whose name
-is still there keeps its wire, the others go with the note below. A text the new syntax refuses
-is kept, marked, with no slots.
+is still there keeps its wire, the others go with the note below. A syntax that refuses the text
+is greyed in the menu, the problem's words in place of its literals (_The slot opened at
+character 17 needs a closing }…_): it can't be picked, by a click or by the keys, which pass over
+it, and the pointer doesn't light it. A text kept as a draft (one not sent: refused, or waiting
+on a wire it would drop) is read again in the new syntax: its words change with it, and a draft
+the new syntax takes, dropping no wire, is sent.
 
 - Each distinct name is a row and an input port, in the order the names first appear, labelled
   as the syntax writes it. A port takes any value and its glyph follows the wire's type; the row's

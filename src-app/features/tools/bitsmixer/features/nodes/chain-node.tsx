@@ -6,6 +6,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { openInstance, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useEditPopper } from '@ui/edit-popper';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import { chainNameProblem } from '../surface/chain-properties';
 import { renameChain, sayRefused } from '@/bitsmixer/stores/chain-actions';
 import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import type { ChainNode as ChainNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
@@ -73,9 +74,8 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
       defaultValue: definition.card.name,
       onConfirm: value => {
         const name = value.trim();
-        if (!name) return { valid: false, error: t('tools.bitsmixer.properties.nameNeeded') };
-        if ([...name].length > 64)
-          return { valid: false, error: t('tools.bitsmixer.properties.nameLong') };
+        const problem = chainNameProblem(name, t);
+        if (problem) return { valid: false, error: problem };
         if (name !== definition.card.name)
           renameChain({ id: definition.id, hash: definition.hash }, name);
         closeEditPopper();

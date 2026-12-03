@@ -8,12 +8,14 @@ import '@i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { TEMPLATE_OP } from '@shared/tools/bitsmixer/projection/template';
+import { TEMPLATE_OP, templateProblem } from '@shared/tools/bitsmixer/projection/template';
+import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import { opText } from '@/bitsmixer/engine/ops';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
+import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { templateRemovedWires } from '@/bitsmixer/stores/template-edits';
@@ -130,6 +132,91 @@ it('says each syntax’s literals in its menu, the doubled braces too', () => {
   expect(menu).toContain('$${ writes a literal ${');
   expect(menu).toContain('{{ and }} write braces');
   expect(menu).toContain('%% writes a literal %');
+  view.unmount();
+});
+
+/** A refused template's words in a syntax, as the editor says them */
+function wordsIn(text: string, syntax: SlotSyntax): string {
+  const p = templateProblem(text, syntax);
+  if (!p) throw new Error(`${syntax} takes ${text}`);
+  return opText(TEMPLATE_OP, `errors.${p.error}`, p.values);
+}
+
+it('greys a syntax that refuses the text, its words saying why; picking it changes nothing', () => {
+  jest.useRealTimers();
+  const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
+  store().editTemplate(id, '${a} {b');
+  flushHistory();
+  const before = store().nodes;
+  const view = render(field(id));
+  fireEvent.click(
+    view.container.querySelector('[data-bm-check-chip="template-syntax"]') as HTMLElement
+  );
+  const choice = (s: SlotSyntax) =>
+    document.body.querySelector(`[data-bm-check-choice="${s}"]`) as HTMLElement;
+  // The braces' syntax reads {b as a slot never closed: greyed, its words instead of its literals
+  expect(choice('brace').getAttribute('aria-disabled')).toBe('true');
+  expect(choice('brace').textContent).toContain(wordsIn('${a} {b', 'brace'));
+  expect(choice('brace').textContent).not.toContain('write braces');
+  for (const s of ['dollar', 'shell', 'mustache', 'percent'] as const)
+    expect(choice(s).hasAttribute('aria-disabled')).toBe(false);
+
+  fireEvent.click(choice('brace'));
+  expect(store().nodes).toBe(before);
+  expect(node(id).params.syntax ?? 'dollar').toBe('dollar');
+  // Still open: nothing was picked
+  expect(choice('brace')).not.toBeNull();
+  // A syntax that takes it switches
+  fireEvent.click(choice('percent'));
+  expect(node(id).params.syntax).toBe('percent');
+
+  // The pointer over a greyed choice doesn't make it the active one, and the keys pass over it:
+  // from Percent, up is Mustache, then Shell
+  view.rerender(field(id));
+  fireEvent.click(
+    view.container.querySelector('[data-bm-check-chip="template-syntax"]') as HTMLElement
+  );
+  const menu = document.body.querySelector('[data-bm-check-menu="template-syntax"]') as HTMLElement;
+  fireEvent.pointerMove(choice('brace'));
+  fireEvent.keyDown(menu, { key: 'ArrowUp' });
+  fireEvent.keyDown(menu, { key: 'ArrowUp' });
+  fireEvent.keyDown(menu, { key: 'Enter' });
+  expect(node(id).params.syntax).toBe('shell');
+  view.unmount();
+});
+
+it('reads a kept text again in a new syntax: its words, or it is sent when the syntax takes it', () => {
+  const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
+  store().editTemplate(id, '${a}');
+  flushHistory();
+  const view = render(field(id));
+  const a = area(view.container);
+  const kept = () => useParamDrafts.getState().drafts[id]?.template ?? null;
+
+  // Refused in the dollar syntax (a slot with no name), kept after leaving
+  fireEvent.focus(a);
+  fireEvent.change(a, { target: { value: '${a} } ${1x}' } });
+  fireEvent.blur(a);
+  expect(kept()).toBe(wordsIn('${a} } ${1x}', 'dollar'));
+
+  // The braces' syntax takes ${a} (the node's text) but not the kept one (a } that closes no
+  // slot): its own words now
+  act(() => {
+    store().setTemplateSyntax(id, 'brace');
+  });
+  view.rerender(<TemplateField nodeId={id} value="${a}" syntax="brace" height={120} />);
+  expect(kept()).toBe(wordsIn('${a} } ${1x}', 'brace'));
+  expect(kept()).not.toBe(wordsIn('${a} } ${1x}', 'dollar'));
+  expect(view.container.querySelector('[data-bm-template-problem]')?.textContent).toBe(kept());
+  expect(node(id).params.template).toBe('${a}');
+
+  // The percent signs' syntax takes it: sent, nothing kept
+  act(() => {
+    store().setTemplateSyntax(id, 'percent');
+  });
+  view.rerender(<TemplateField nodeId={id} value="${a}" syntax="percent" height={120} />);
+  expect(node(id).params.template).toBe('${a} } ${1x}');
+  expect(kept()).toBeNull();
   view.unmount();
 });
 

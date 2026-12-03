@@ -89,6 +89,61 @@ $strip-lift: 7px;
   }
 }
 
+// An item in the pill has no box of its own: no ground, no radius, no padding but the chips' (the
+// pill's height is its text's). The kinds: a value as it is, a choice among values, a dropdown
+// (the chevron after its text), each of them disabled. A control's hover only lightens its text:
+// an item with a colour of its own sets `--edge-item-hover` to its lighter shade.
+@mixin pill-item {
+  appearance: none;
+  margin: 0;
+  border-top: none;
+  border-bottom: none;
+  border-left: none;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+
+// A value written as it is (a size, a path, an encoding's name): not upper-cased as a label is
+@mixin pill-item-verbatim {
+  text-transform: none;
+}
+
+@mixin pill-item-control {
+  cursor: pointer;
+  transition: color 0.15s;
+
+  &:hover:not([aria-disabled='true']):not(:disabled) {
+    color: var(--edge-item-hover, var(--joy-palette-neutral-200));
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-focusVisible);
+    outline-offset: 0;
+  }
+}
+
+// The chosen one of a choice: lit as the number input lights a set bit
+@mixin pill-item-active {
+  color: var(--bitnum-selected-bit-color, #f9e65c);
+}
+
+@mixin pill-item-disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+// A dropdown's chevron after its text, small and quieter
+@mixin pill-chevron {
+  display: inline-block;
+  margin-left: 3px;
+  font-size: 0.85em;
+  opacity: 0.7;
+  text-transform: none;
+}
+
 // The corner button (copy): on the pill row's right end, shown by `corner-shown`
 @mixin corner {
   position: absolute;

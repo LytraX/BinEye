@@ -46,41 +46,46 @@
   @include edge.pill-chips;
 }
 
-// A chip that is a control (a switch's side, a menu): the chip's text, no button look
+// A pill on its own in a row (a rule's chips, a kind), not on a field's edge: the same pill
+.pillInline {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+  // Its own width in a grid's cell too (a grid stretches its items)
+  justify-self: start;
+  align-self: center;
+}
+
+// An item that is a value: the chip's text
+.chipValue {
+  @include edge.pill-item;
+}
+
+// An item that is a control (a choice's side, a dropdown): the chip's text, no button look
 .chipButton {
-  appearance: none;
-  margin: 0;
-  border-top: none;
-  border-bottom: none;
-  border-left: none;
-  background: none;
-  font: inherit;
-  line-height: inherit;
-  color: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color 0.15s;
+  @include edge.pill-item;
+  @include edge.pill-item-control;
 
-  &:hover:not([aria-disabled='true']) {
-    color: var(--joy-palette-neutral-200);
-  }
-
-  &:focus-visible {
-    outline: 1px solid var(--joy-palette-focusVisible);
-    outline-offset: 0;
-    border-radius: 3px;
-  }
-
-  &[aria-disabled='true'] {
-    cursor: default;
-    opacity: 0.45;
+  &[aria-disabled='true'],
+  &:disabled {
+    @include edge.pill-item-disabled;
   }
 }
 
-// The chosen one: lit as the number input lights a set bit
+.chipVerbatim {
+  @include edge.pill-item-verbatim;
+}
+
+// The chosen one
 .chipActive,
-.chipActive:hover:not([aria-disabled='true']) {
-  color: var(--bitnum-selected-bit-color, #f9e65c);
+.chipActive:hover:not([aria-disabled='true']):not(:disabled) {
+  @include edge.pill-item-active;
+}
+
+.chevron {
+  @include edge.pill-chevron;
 }
 
 .corner {

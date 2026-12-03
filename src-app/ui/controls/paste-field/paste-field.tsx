@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EdgeChip, EdgeFrame } from '../edge-frame/edge-frame';
+import { EdgeChip, EdgeFrame, EdgePill } from '../edge-frame/edge-frame';
 import styles from './paste-field.module.scss';
 
 interface PasteFieldProps {
@@ -100,10 +100,12 @@ export function PasteField({
         </div>
       )}
       <div className={styles.actions}>
-        <EdgeChip onClick={onDismiss}>{cancelLabel}</EdgeChip>
-        <EdgeChip active unavailable={busy || !text.trim()} onClick={() => void apply()}>
-          {busy ? busyLabel : applyLabel}
-        </EdgeChip>
+        <EdgePill inline>
+          <EdgeChip onClick={onDismiss}>{cancelLabel}</EdgeChip>
+          <EdgeChip active unavailable={busy || !text.trim()} onClick={() => void apply()}>
+            {busy ? busyLabel : applyLabel}
+          </EdgeChip>
+        </EdgePill>
       </div>
     </div>
   );

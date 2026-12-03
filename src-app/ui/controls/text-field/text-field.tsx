@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { EdgeChip } from '../edge-frame/edge-frame';
+import { EdgeChip, EdgeValue } from '../edge-frame/edge-frame';
 import { EdgeField, type EdgeFieldProps } from '../edge-field/edge-field';
 import { HoverHint } from '../hint-tooltip';
 import styles from './text-field.module.scss';
@@ -21,6 +21,8 @@ export interface TextFieldProps {
   need?: number;
   /** The most characters the value may have: the length chip counts against it (`12 / 64`) */
   max?: number;
+  /** The value is kept trimmed: the length chip counts the text without its outer spaces */
+  trim?: boolean;
   /** The quiet text of the empty field (what it takes) */
   placeholder?: string;
   disabled?: boolean;
@@ -85,6 +87,7 @@ export const TextField: React.FC<TextFieldProps> = ({
   lines = true,
   need,
   max,
+  trim = false,
   placeholder,
   disabled = false,
   onChange,
@@ -125,7 +128,7 @@ export const TextField: React.FC<TextFieldProps> = ({
       editRequest={editRequest}
       frameProps={{ 'data-bm-text-field': true }}
       chips={state => {
-        const length = Array.from(state.text).length;
+        const length = Array.from(trim ? state.text.trim() : state.text).length;
         return (
           <>
             {lines && (
@@ -140,7 +143,8 @@ export const TextField: React.FC<TextFieldProps> = ({
               </EdgeChip>
             )}
             {showLength && (
-              <span
+              <EdgeValue
+                verbatim
                 className={cc([styles.length, state.problem !== null && styles.invalid])}
                 data-bm-text-length
                 data-invalid={state.problem !== null}
@@ -149,7 +153,7 @@ export const TextField: React.FC<TextFieldProps> = ({
                   ? t('controls.textField.length', { count: length })
                   : t('controls.textField.lengthOf', { count: length, need: need ?? max })}
                 <HoverHint hint={() => state.problem} disabled={state.problem === null} />
-              </span>
+              </EdgeValue>
             )}
           </>
         );

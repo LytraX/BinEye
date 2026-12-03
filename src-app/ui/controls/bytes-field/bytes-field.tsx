@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { EdgeChip } from '../edge-frame/edge-frame';
+import { EdgeChip, EdgeValue } from '../edge-frame/edge-frame';
 import { EdgeField, type EdgeFieldProps } from '../edge-field/edge-field';
 import { HoverHint } from '../hint-tooltip';
 import {
@@ -138,14 +138,15 @@ export const BytesField: React.FC<BytesFieldProps> = ({
             >
               {t('controls.bytesField.text')}
             </EdgeChip>
-            <span
+            <EdgeValue
+              verbatim
               className={cc([styles.length, !lengthOk(length, constraint) && styles.invalid])}
               data-bm-bytes-length
               data-invalid={!lengthOk(length, constraint)}
             >
               {t('controls.bytesField.length', { length })}
               <HoverHint hint={lengthHint} disabled={constraint === undefined} />
-            </span>
+            </EdgeValue>
           </>
         );
       }}

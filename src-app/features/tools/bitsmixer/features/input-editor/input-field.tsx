@@ -24,6 +24,7 @@ import {
   EdgeFrame,
   EdgePill,
   EdgeStrip,
+  EdgeValue,
   edgeClasses,
 } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -203,7 +204,9 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
               </EdgeCorner>
             }
           >
-            <span data-bm-input-size>{formatSize(length)}</span>
+            <EdgeValue verbatim data-bm-input-size>
+              {formatSize(length)}
+            </EdgeValue>
             <EdgeChip
               active={mode === 'hex'}
               aria-pressed={mode === 'hex'}

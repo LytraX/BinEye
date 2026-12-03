@@ -196,7 +196,7 @@ export interface TemplateEdit {
  * slot renamed in place (the same slots but one, at its place, the old name gone and the new one
  * not there before) keeps them under its new name, as does every slot `renamed` names (old name
  * to new); a new name starts at the defaults. Null when the text is refused (`templateProblem`),
- * unless the syntax changes: a text the new syntax refuses has no slots
+ * in the syntax it would have: a syntax that refuses the text isn't switched to
  */
 export function templateEdit(
   params: Params,
@@ -204,8 +204,8 @@ export function templateEdit(
   syntax: SlotSyntax = templateSyntaxOf(params),
   renamed?: ReadonlyMap<string, string>
 ): TemplateEdit | null {
+  if (templateProblem(text, syntax)) return null;
   const syntaxChanged = syntax !== templateSyntaxOf(params);
-  if (templateProblem(text, syntax) && !syntaxChanged) return null;
   const before = templateNamesOf(params);
   const after = templateNames(text, syntax);
   const stored = storedRules(params);
@@ -266,14 +266,6 @@ export function templateEnginePort(params: Params, port: string): string | null 
   if (name === null) return null;
   const k = templateNamesOf(params).indexOf(name);
   return k < 0 ? null : `slot${k + 1}`;
-}
-
-/** The page port an engine port is (`slot2`: the second name's), or null */
-export function templatePortOfEngine(params: Params, port: string): string | null {
-  const m = /^slot([1-9][0-9]*)$/.exec(port);
-  if (!m) return null;
-  const name = templateNamesOf(params)[Number(m[1]) - 1];
-  return name === undefined ? null : templatePortId(name);
 }
 
 const specs = new WeakMap<OpSpec, Map<string, OpSpec>>();

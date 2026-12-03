@@ -1024,11 +1024,9 @@
   font-size: 0.8125rem;
 }
 
+// The rules' pill (the edge's, inline): it keeps its width beside the name
 .slotChips {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: 4px;
 }
 
 // A template without slots: where its inputs come from, quiet
@@ -1046,6 +1044,7 @@
 }
 
 // The slot's name chip: the template's own marks, in the editor's font
+// The name's pill, in the slots' monospace
 .slotNameChip {
   display: inline-flex;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;

@@ -284,6 +284,19 @@ it('changes the syntax: the text read again, a name still there keeps its wire',
   expect(wiresInto(id)).toEqual([[a, 'slot:a']]);
 });
 
+it("doesn't switch to a syntax that refuses the text: nothing changes, no undo step", () => {
+  const id = template('${a} {b');
+  flushHistory();
+  const before = store().nodes;
+  // The braces' syntax reads {b as a slot never closed
+  expect(store().setTemplateSyntax(id, 'brace')).toBe(false);
+  store().setParam(id, 'syntax', 'brace');
+  flushHistory();
+  expect(store().nodes).toBe(before);
+  expect(node(id).params.syntax ?? 'dollar').toBe('dollar');
+  expect(slotPorts(id)).toEqual(['slot:a']);
+});
+
 it('resizes from its corner, at least its least size, and the document keeps it', () => {
   const id = template('${a}');
   store().resizeNode(id, 10, 10);

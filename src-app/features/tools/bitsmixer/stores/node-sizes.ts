@@ -36,6 +36,11 @@ export const INPUT_MIN_SIZE = { width: 360, height: 60 };
  */
 export const TEMPLATE_DEFAULT_SIZE = { width: 460, height: 140 };
 export const TEMPLATE_MIN_SIZE = { width: 340, height: 56 };
+/**
+ * The Template node's rows besides its editor, before they're measured: the header, a slot's row,
+ * the syntax's strip under the editor and the result's line
+ */
+export const TEMPLATE_ROWS_HEIGHT = 110;
 
 /** A node's size before it is measured */
 export function estimatedSize(
@@ -47,7 +52,9 @@ export function estimatedSize(
       return node.op === TEMPLATE_OP
         ? {
             width: ('width' in node && node.width) || TEMPLATE_DEFAULT_SIZE.width,
-            height: (('height' in node && node.height) || TEMPLATE_DEFAULT_SIZE.height) + 110,
+            height:
+              (('height' in node && node.height) || TEMPLATE_DEFAULT_SIZE.height) +
+              TEMPLATE_ROWS_HEIGHT,
           }
         : { width: 300, height: 170 };
     case 'chain':

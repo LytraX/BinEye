@@ -24,6 +24,7 @@ import {
 import cc from 'classcat';
 import { Popover } from '@ui/popover/popover';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { EdgeChip, EdgePill, EdgeValue } from '@ui/controls/edge-frame/edge-frame';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
@@ -347,22 +348,21 @@ function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: stri
   // An item of a list: its type is the list's, nothing to choose
   if (item) {
     return (
-      <span className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
-        <span className={styles.type} data-bm-pin-type={pin.id} data-bm-pin-type-fixed>
+      <EdgePill inline className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
+        <EdgeValue className={styles.type} data-bm-pin-type={pin.id} data-bm-pin-type-fixed>
           {width ?? t(`tools.bitsmixer.nodes.tree.pins.types.${item as PinType}`)}
           <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.itemTypeHint')} />
-        </span>
-      </span>
+        </EdgeValue>
+      </EdgePill>
     );
   }
   return (
-    <span className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
-      <button
+    <EdgePill inline className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
+      <EdgeChip
         ref={chipRef}
-        type="button"
+        dropdown
         className={cc([styles.type, open && styles.typeOpen])}
         data-bm-pin-type={pin.id}
-        aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? close(false) : setOpen(true))}
         onKeyDown={e => {
@@ -374,11 +374,8 @@ function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: stri
         }}
       >
         {width ?? t(`tools.bitsmixer.nodes.tree.pins.types.${pin.type}`)}
-        <span className={styles.caret} aria-hidden>
-          ▾
-        </span>
         {!open && <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.typeHint')} />}
-      </button>
+      </EdgeChip>
       <Popover
         onDismiss={() => close(false)}
         open={open}
@@ -432,7 +429,7 @@ function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: stri
           ))}
         </div>
       </Popover>
-    </span>
+    </EdgePill>
   );
 }
 
@@ -625,27 +622,23 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml, item 
           }}
         />
         {status.state === 'several' && (
-          <button
-            type="button"
-            className={styles.action}
-            data-bm-pin-first={pin.id}
-            onMouseDown={e => e.stopPropagation()}
-            onClick={() => useSheetStore.getState().updatePin(tree, pin.id, { first: true })}
-          >
-            {t('tools.bitsmixer.nodes.tree.pins.useFirst')}
-          </button>
-        )}
-        {status.state === 'several' && (
-          <button
-            type="button"
-            className={styles.action}
-            data-bm-pin-query={pin.id}
-            onMouseDown={e => e.stopPropagation()}
-            onClick={() => addQuery(canvas, tree, pin.path)}
-          >
-            {t('tools.bitsmixer.nodes.tree.pins.makeQuery')}
-            <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.makeQueryHint')} />
-          </button>
+          <EdgePill inline className={styles.actionsPill} onMouseDown={e => e.stopPropagation()}>
+            <EdgeChip
+              className={styles.action}
+              data-bm-pin-first={pin.id}
+              onClick={() => useSheetStore.getState().updatePin(tree, pin.id, { first: true })}
+            >
+              {t('tools.bitsmixer.nodes.tree.pins.useFirst')}
+            </EdgeChip>
+            <EdgeChip
+              className={styles.action}
+              data-bm-pin-query={pin.id}
+              onClick={() => addQuery(canvas, tree, pin.path)}
+            >
+              {t('tools.bitsmixer.nodes.tree.pins.makeQuery')}
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.makeQueryHint')} />
+            </EdgeChip>
+          </EdgePill>
         )}
       </span>
       <TypeChip tree={tree} pin={pin} item={item} />
