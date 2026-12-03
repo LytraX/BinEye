@@ -2916,6 +2916,7 @@ they're useful on their own, with vectors from Python's standard library
 | **Contains bytes** (`bytes.test.contains`) | A run of bytes (*Find*, hex or text, up to 4096 bytes) anywhere (Knuth-Morris-Pratt in steps, Find bytes' search, stopping at the first match), at the start (only the start is read) or at the end (only the end). An empty Find is the node's error. |
 | **Is valid UTF-8** (`text.test.utf8`) | Decode text's rule: the WHATWG decoder's state machine (bytes needed, seen, lower and upper boundaries) kept across spans, so overlongs, surrogates, past U+10FFFF and a cut sequence are invalid. |
 | **Kinds of the matches** (`record.path.kinds`, internal) | A Query's matches' kinds, a list of texts: JSON, YAML and TOML's `string`, `number`, `bool`, `null`, `object`, `array`; XML and HTML's `element`, `attribute`, `text` (CDATA too), `comment`, `instruction`, `doctype`, `document`. A record that isn't a Query's matches gives its root's kind. For *is of type*. |
+| **Equal records** (`record.test.equal`, internal) | Whether two records hold the same value, whatever their formats: a record's members by name in any order (a name twice by its last value), a list's items in order, text by its characters, numbers by value as Compare's = (1 = 1.0, YAML's `0x1F` = 31; a number no number value holds by its spelling), true, false and null as themselves, XML and HTML trees item by item. The pairs to compare are kept on a stack, so a deep tree is no deeper a call chain; it stops at the first pair that differs. For a record row's = and ≠. Vectors from `check-oracle.py` (Python's `==` on the `json` module's values, a bool never a number). |
 | **The summary** (`math.logic.checks`, internal) | Row 1 to Row 64 (bools), `rows` (how many are wired) and `notChecked` (the rows the page couldn't make ops for): *passed* (every wired row true and none not checked) and *failures* (an integer: the rows that didn't pass). |
 
 **Two port flags** (`op-spec.ts`, `op.schema.json`, the op table's `PortSpec`):
@@ -2945,7 +2946,9 @@ nothing of its own.
   bytes, Matches regex, Is number, Is valid UTF-8, Size or Count against a hidden 0 (*is empty*),
   the Query's count against 0 (*exists*, *is missing*), the kinds compared with a typed kind (*is of
   type*); a bool against a typed true is the value itself, against false its Not, against another
-  bool Logic XOR (and Not for =);
+  bool Logic XOR (and Not for =); a record against another record Equal records (and Not for ≠);
+  a text against bytes, either way round, Equal on the text's UTF-8 bytes (the row says *as UTF-8*,
+  and Ignore case folds ASCII's letters there), only for = and ≠;
 - **the quantifier** on a list's items or a path's matches (the test runs per item by the lifting
   rule and gives a list of bools): All, Any, Any then Not (*none*), or Filter of the bools by
   themselves, Count and Compare with n (*exactly n*);

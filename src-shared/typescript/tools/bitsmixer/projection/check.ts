@@ -6,6 +6,9 @@
  * - **A row is `[what] [is] [against]`:** an input (its letter) or a property of one (size,
  *   length, count, an item, a path), a test, and a value typed or another input. A list's items (or
  *   a path's matches, which are a list) take a quantifier: all, any, none, exactly n.
+ * - **Against another input:** never the row's own input. = and ≠ compare text with bytes by the
+ *   text's UTF-8 bytes, and a record with a record by value (Equal records: names in any order,
+ *   numbers by value).
  * - **The monitor evaluates nothing:** each checkable row is a small chain of hidden ops
  *   (`<check>~row~<row>~<role>`): the *what* (Size, Length, Count, First, Last, Item at, Query's
  *   Values), the test (Compare, Compare text, Equal, Within, Contains text, Contains bytes,
@@ -163,7 +166,7 @@ export function propsOf(inType: string): CheckProp[] {
     case 'text':
       return ['value', 'length', 'size'];
     case 'record':
-      return ['path', 'matches'];
+      return ['path', 'matches', 'value'];
     default:
       return ['value'];
   }
@@ -199,6 +202,7 @@ export function testsOf(type: string, op?: CheckOperand): CheckTest[] {
     case 'number':
       return ['eq', 'ne', 'lt', 'le', 'gt', 'ge', 'within'];
     case 'bool':
+    case 'record':
       return ['eq', 'ne'];
     default:
       return [];
@@ -239,6 +243,39 @@ export function needsAgainst(test: CheckTest): boolean {
 /** Whether a test can compare with another input (the rest take a typed value only) */
 export function takesInput(test: CheckTest): boolean {
   return ['eq', 'ne', 'lt', 'le', 'gt', 'ge', 'within'].includes(test);
+}
+
+/**
+ * Whether a test compares `subject` with an input of `other`: the same type, or text with bytes
+ * for = and ≠ (the text's UTF-8 bytes against the bytes)
+ */
+export function comparable(test: CheckTest, subject: string, other: string): boolean {
+  if (subject === other) return true;
+  return (test === 'eq' || test === 'ne') && asUtf8(subject, other);
+}
+
+/** Whether a row compares text with bytes, so by the text's UTF-8 bytes */
+export function asUtf8(subject: string | undefined, other: string | undefined): boolean {
+  return (
+    subject !== undefined &&
+    other !== undefined &&
+    subject !== other &&
+    ['text', 'bytes'].includes(subject) &&
+    ['text', 'bytes'].includes(other)
+  );
+}
+
+/** The type an input against gives (its property's), or undefined when it isn't one or unwired */
+export function againstType(
+  row: CheckRow,
+  typeOf: (letter: string) => string | undefined
+): string | undefined {
+  const a = row.against;
+  if (a?.kind !== 'input') return undefined;
+  const type = typeOf(a.operand.input);
+  if (type === undefined) return undefined;
+  if (a.operand.prop === 'path') return a.operand.itemType ?? 'text';
+  return propType(type, a.operand) ?? undefined;
 }
 
 // ---- letters -------------------------------------------------------------------------------------
@@ -338,12 +375,14 @@ export function whyNotChecked(row: CheckRow, inputs: CheckInputs): NotChecked | 
     return { key: 'noCount', values: {} };
   if (!needsAgainst(row.test)) return null;
   const a = row.against;
+  // A record compares with another record only, never a typed value
+  if (subject === 'record' && a?.kind !== 'input') return { key: 'recordAgainst', values: {} };
   if (!a) return { key: 'noAgainst', values: {} };
   if (a.kind === 'input') {
     if (!takesInput(row.test)) return { key: 'typedOnly', values: { test: row.test } };
     const right = operandWhy(a.operand, inputs, true);
     if (typeof right !== 'string') return right;
-    if (right !== subject) {
+    if (!comparable(row.test, subject, right)) {
       return {
         key: 'types',
         values: { input: row.what.input, type: subject, other: a.operand.input, otherType: right },
@@ -576,6 +615,10 @@ export function checkGraph(
 
     // The test
     const T = id('T');
+    const utf8 = asUtf8(
+      subject,
+      againstType(row, l => inputs.type(l))
+    );
     let out: string;
     const not = (from: string, role: string) => {
       op(id(role), 'math.logic.not');
@@ -684,12 +727,18 @@ export function checkGraph(
             const wanted = a?.kind === 'typed' ? (a.bool ?? true) === (test === 'eq') : true;
             out = wanted ? left : not(left, 'T');
           }
+        } else if (subject === 'record') {
+          // Two records by value
+          op(T, 'record.test.equal');
+          wire(left, `${T}.a`);
+          wire(right as string, `${T}.b`);
+          out = test === 'eq' ? `${T}.out` : not(`${T}.out`, 'x');
         } else if (subject === 'number') {
           op(T, 'math.compare.compare', { operation: test });
           wire(left, `${T}.a`);
           wire(right as string, `${T}.b`);
           out = `${T}.out`;
-        } else if (subject === 'text' && row.ignoreCase) {
+        } else if (subject === 'text' && row.ignoreCase && !utf8) {
           // Text without case: Compare text folds both, = and ≠ included (no Same for: a fold
           // can change a character's bytes, so there's no one byte where they differ)
           op(T, 'text.compare.compare', { operation: test, ignoreCase: true });
@@ -699,10 +748,11 @@ export function checkGraph(
         } else if (test === 'eq' || test === 'ne') {
           // Bytes and text: Equal, window by window; its Same for says where they differ. Bytes'
           // Ignore ASCII case folds A–Z there
+          // Text against bytes: the text's UTF-8 bytes, so Ignore case is ASCII's there too
           op(
             T,
             'bytes.test.equal',
-            subject === 'bytes' && row.ignoreCase ? { ignoreCase: true } : {}
+            row.ignoreCase && (subject === 'bytes' || utf8) ? { ignoreCase: true } : {}
           );
           wire(left, `${T}.a`);
           wire(right as string, `${T}.b`);

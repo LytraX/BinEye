@@ -333,6 +333,7 @@ describe('BitsMixer ops', () => {
       'math.logic.checks': 'several ports, no passThrough',
       'record.path.kinds': 'record in, list out',
       'text.compare.compare': 'several ports, no passThrough',
+      'record.test.equal': 'several ports, no passThrough',
       'text.measure.length': 'text in, number out',
       'text.test.utf8': 'bytes in, bool out',
       // Lists: a list in or out of a single value, or a record in

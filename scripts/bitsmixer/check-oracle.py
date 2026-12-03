@@ -24,6 +24,8 @@
 - **Kinds of the matches:** a Query's matches (query-oracle.py's record) and the kinds of the
   nodes its walker finds on json's own tree.
 - **The summary:** its rule written out: passed when every row is true and none isn't checked.
+- **Equal records:** two records (json-oracle.py's and csv-oracle.py's) and == on Python's json
+  values of the same texts, a bool never equal to a number.
 
 Large inputs are the runner's generated values (`generate`, with `set` to plant a difference or a
 pattern), made here by the same xorshift64* as op-oracle.py's, so nothing large is committed.
@@ -585,6 +587,82 @@ def kinds_cases():
     return cases
 
 
+# ---- Equal records -------------------------------------------------------------------------------
+
+def same_value(x, y):
+    """json's values equal as the Check means it: Python's == (an object's names in any order, a
+    list's items in order, an int and a float exactly), but a bool is never a number"""
+    def kind(v):
+        if isinstance(v, bool):
+            return "bool"
+        if v is None:
+            return "null"
+        if isinstance(v, (int, float)):
+            return "number"
+        return type(v).__name__
+    if kind(x) != kind(y):
+        return False
+    if isinstance(x, list):
+        return len(x) == len(y) and all(same_value(a, b) for a, b in zip(x, y))
+    if isinstance(x, dict):
+        return x.keys() == y.keys() and all(same_value(x[k], y[k]) for k in x)
+    return x == y
+
+
+def record_equal_cases():
+    jo = load("json_oracle", "json-oracle.py")
+    co = load("csv_oracle", "csv-oracle.py")
+
+    def from_json(text):
+        return jo.record(text.encode("utf-8"))[0], json.loads(text)
+
+    def from_csv(text):
+        data = text.encode("utf-8")
+        r = co.read(data, "comma", True, 1)
+        return co.record(data, r), co.values_of(data, r)
+
+    deep_a = "[" * 400 + "1" + "]" * 400
+    deep_b = "[" * 400 + "1.0" + "]" * 400
+    pairs = [
+        ("the same text", from_json('{"a": 1, "b": [true, null]}'), from_json('{"a": 1, "b": [true, null]}')),
+        ("a record's names in another order", from_json('{"a": 1, "b": 2}'), from_json('{"b": 2, "a": 1}')),
+        ("a value differs", from_json('{"a": 1, "b": 2}'), from_json('{"a": 1, "b": 3}')),
+        ("a name missing", from_json('{"a": 1, "b": 2}'), from_json('{"a": 1}')),
+        ("a name more", from_json('{"a": 1}'), from_json('{"a": 1, "c": 2}')),
+        ("another name, as many", from_json('{"a": 1}'), from_json('{"c": 1}')),
+        ("a list's items in another order", from_json("[1, 2]"), from_json("[2, 1]")),
+        ("a list longer", from_json("[1, 2]"), from_json("[1, 2, 3]")),
+        ("numbers by value: 1, 1.0, 1e0, 10E-1", from_json("[1, 1, 1, 1]"), from_json("[1.0, 1e0, 10E-1, 1.000]")),
+        ("-0 and 0", from_json("[-0, -0.0]"), from_json("[0, 0.0]")),
+        ("an integer past 2^53 and the float nearest it", from_json("[9007199254740993]"),
+         from_json("[9007199254740992.0]")),
+        ("a wide integer, itself", from_json("[123456789012345678901234567890]"),
+         from_json("[123456789012345678901234567890]")),
+        ("text and a number", from_json('["1"]'), from_json("[1]")),
+        ("true and 1", from_json("[true]"), from_json("[1]")),
+        ("null and false", from_json("[null]"), from_json("[false]")),
+        ("text by its characters: an escape and the character", from_json('["\\u0041\\n"]'),
+         from_json('["A\\n"]')),
+        ("text differs in case", from_json('["a"]'), from_json('["A"]')),
+        ("a name twice: its last value", from_json('{"a": 1, "a": 2}'), from_json('{"a": 2}')),
+        ("a name twice, against its first value", from_json('{"a": 1, "a": 2}'), from_json('{"a": 1}')),
+        ("a name written with an escape", from_json('{"\\u0061": 1}'), from_json('{"a": 1}')),
+        ("an empty record and an empty list", from_json("{}"), from_json("[]")),
+        ("400 levels deep, 1 and 1.0", from_json(deep_a), from_json(deep_b)),
+        ("CSV and JSON: the same records of text", from_csv("name,age\r\nAda,36\r\n"),
+         from_json('[{"age": "36", "name": "Ada"}]')),
+        ("CSV and JSON: a number isn't text", from_csv("name,age\nAda,36\n"),
+         from_json('[{"name": "Ada", "age": 36}]')),
+        ("CSV and CSV: quoted and unquoted fields, other line breaks", from_csv('name,age\r\n"Ada",36\r\n'),
+         from_csv('"name","age"\nAda,"36"\n')),
+    ]
+    cases = []
+    for name, (ra, va), (rb, vb) in pairs:
+        cases.append(case(name, {}, {"a": raw(ra), "b": raw(rb)}, {"out": boolean(same_value(va, vb))}))
+        cases[-1]["types"] = {"a": "record", "b": "record"}
+    return cases
+
+
 # ---- The summary ---------------------------------------------------------------------------------
 
 def summary_cases():
@@ -618,6 +696,7 @@ FILES = {
     "bytes/contains": contains_cases,
     "text/valid-utf8": utf8_cases,
     "record/path-kinds": kinds_cases,
+    "record/test-equal": record_equal_cases,
     "math/checks": summary_cases,
 }
 SOURCE = ("Made for task 134: every expected value is from Python's standard library "
@@ -625,6 +704,12 @@ SOURCE = ("Made for task 134: every expected value is from Python's standard lib
           "for the first difference, str's comparison (code points), ints, floats and "
           "fractions.Fraction for Within, `in`, startswith and endswith, decode('utf-8', 'strict'), "
           "json's kinds on query-oracle.py's walker, and the summary's rule written out")
+# Files made later, with their own source
+SOURCES = {
+    "record/test-equal": "Made from the Check monitor's = on two records: each expected value is == on "
+    "Python's json values (a bool never a number) of the records json-oracle.py and csv-oracle.py "
+    "write (scripts/bitsmixer/check-oracle.py)",
+}
 
 
 def main():
@@ -632,7 +717,7 @@ def main():
     problems = 0
     total = 0
     for folder, make in FILES.items():
-        doc = {"source": SOURCE, "made": True, "cases": make()}
+        doc = {"source": SOURCES.get(folder, SOURCE), "made": True, "cases": make()}
         names = [c["name"] for c in doc["cases"]]
         dup = {n for n in names if names.count(n) > 1}
         assert not dup, dup

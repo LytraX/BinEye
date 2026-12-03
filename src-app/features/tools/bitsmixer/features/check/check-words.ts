@@ -4,6 +4,8 @@
  * byte 0x1F4: 3A, not 3B"). Pure: the node gives it the values it read from the row's hidden ops.
  */
 import {
+  againstType,
+  asUtf8,
   caseFold,
   needsAgainst,
   propType,
@@ -281,12 +283,18 @@ export function rowLine(t: Tr, row: CheckRow, typing: Typing): string {
   if (quantified(row.what, row.test) && (row.quant ?? 'all') !== 'all')
     parts.push(t(`${K}.quant.${row.quant ?? 'all'}`, { n: row.n ?? 0 }));
   parts.push(t(`${K}.tests.${row.test}`));
+  const utf8 = asUtf8(
+    subject,
+    againstType(row, l => typing.type(l))
+  );
   if (needsAgainst(row.test)) {
     const a = row.against;
     if (a?.kind === 'input') parts.push(operandWords(t, a.operand));
     else if (a) parts.push(typedWords(row, subject ?? 'text'));
   }
-  const fold = row.ignoreCase ? caseFold(row.test, subject) : null;
+  // Text against bytes: the text's UTF-8 bytes (and ASCII's case, when ignored)
+  if (utf8) parts.push(t(`${K}.typed.asUtf8`));
+  const fold = row.ignoreCase ? caseFold(row.test, utf8 ? 'bytes' : subject) : null;
   if (fold)
     parts.push(t(fold === 'ascii' ? `${K}.typed.ignoringAsciiCase` : `${K}.typed.ignoringCase`));
   return parts.filter(Boolean).join(' ');

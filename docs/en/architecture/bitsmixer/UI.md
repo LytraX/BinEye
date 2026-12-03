@@ -3012,8 +3012,8 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
   that opens a crafted popover (`ChoiceChip`: the pin type chip's popper, look and keys):
   - **what:** each input's parts, grouped by letter with its type: a value; a bytes value's
     _size_; a text's _length_ (code points) and _size_; a list's _each item_, _count_, _first_,
-    _last_, _item n_ (an index field) and its value (for _is empty_); a record's _path_ and _match
-    count_. A path is typed in Query's own field (`QueryField` with a binding: the engine's checks,
+    _last_, _item n_ (an index field) and its value (for _is empty_); a record's _path_, _match
+    count_ and its value (= and ≠ against another record, by value: Equal records). A path is typed in Query's own field (`QueryField` with a binding: the engine's checks,
     the examples, the completion read from the data) with the item type as a segmented control (as
     text, numbers, bools, raw bytes: Query's Values).
   - **is:** only the tests the type has (the design's 3.2 table), each with its meaning on hover.
@@ -3022,8 +3022,11 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
     the decimal mark beside it; text as typed (with _Ignore case_ for contains, starts with, ends
     with); bytes in the bytes field with its hex/text toggle; a bool as two segments; a regex in the
     regex field with its templates and flags (`RegexField` with a binding); a kind from a menu (_is
-    of type_). Another input offers only operands of the row's type; a path there gives its first
-    match, typed in its own Query field. _≈ within_ adds the tolerance field. Nothing typed, or bytes
+    of type_). Another input offers only operands of the row's type, never the row's own input (an
+    `a = a` can't be built); a path there gives its first match, typed in its own Query field. For
+    = and ≠, text and bytes are offered against each other, the other type's entries marked "as
+    UTF-8" and the row saying so: the text's UTF-8 bytes are compared (Equal), Ignore case folding
+    ASCII's letters. A record has no typed value: only another record. _≈ within_ adds the tolerance field. Nothing typed, or bytes
     that aren't hex, makes the chip amber.
   - **The quantifier** (on a list's items or a path's matches): all (the default), any, none,
     exactly n (its count field).

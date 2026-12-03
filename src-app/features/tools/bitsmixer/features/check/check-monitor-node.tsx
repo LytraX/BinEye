@@ -57,7 +57,10 @@ import { useCheckResults, type FailingRow } from '@/bitsmixer/stores/check-resul
 import {
   CHECK_FAILURES,
   CHECK_PASSED,
+  againstType,
+  asUtf8,
   caseFold,
+  comparable,
   MAX_ROWS,
   nextLetter,
   needsAgainst,
@@ -1147,6 +1150,35 @@ function operandChoices(
   return out;
 }
 
+/**
+ * The inputs *against* offers: the operands of the subject's type (and, for = and ≠ on text or
+ * bytes, of the other one, compared as UTF-8), never the row's own input
+ */
+export function againstChoices(
+  t: Tr,
+  row: CheckRow,
+  subject: string | undefined,
+  letters: readonly string[],
+  typing: Typing
+): Choice<string>[] {
+  if (!takesInput(row.test) || !subject) return [];
+  const others = letters.filter(l => l !== row.what.input);
+  return [
+    ...operandChoices(t, others, typing, subject),
+    ...(['text', 'bytes'] as const)
+      .filter(o => o !== subject && comparable(row.test, subject, o))
+      .flatMap(o =>
+        operandChoices(t, others, typing, o).map(c => ({
+          ...c,
+          detail: `${c.detail ?? ''} · ${t(`${K}.typed.asUtf8`)}`,
+        }))
+      ),
+  ].filter(
+    // A path is offered for either type (its first match): once, as the subject's
+    (c, i, all) => !c.value.endsWith(':items') && all.findIndex(x => x.value === c.value) === i
+  );
+}
+
 function operandOf(choice: string, prev: CheckOperand): CheckOperand {
   const [input, prop] = choice.split(':') as [string, CheckProp];
   return {
@@ -1387,14 +1419,14 @@ function AgainstChip({
       />
     );
   }
-  // Another input, when the test takes one: the operands of the subject's type
-  const inputChoices: Choice<string>[] =
-    takesInput(row.test) && subject
-      ? operandChoices(t, letters, typing, subject).filter(c => !c.value.endsWith(':items'))
-      : [];
+  const inputChoices = againstChoices(t, row, subject, letters, typing);
+  const utf8 = asUtf8(
+    subject,
+    againstType(row, l => typing.type(l))
+  );
   const shown =
     a.kind === 'input'
-      ? operandWords(t, a.operand)
+      ? `${operandWords(t, a.operand)}${utf8 ? ` ${t(`${K}.typed.asUtf8`)}` : ''}`
       : typedWords(row, subject ?? 'text') || t(`${K}.typed.empty`);
   const empty = a.kind === 'typed' && !typedWords(row, subject ?? 'text');
   const badHex =
@@ -1424,7 +1456,7 @@ function AgainstChip({
       stayOpen
     >
       <div className={styles.editor} data-bm-check-editor={row.id}>
-        {inputChoices.length > 0 && (
+        {inputChoices.length > 0 && subject !== 'record' && (
           <Segmented<'typed' | 'input'>
             options={[
               { value: 'typed', label: t(`${K}.typed.value`) },
@@ -1454,7 +1486,7 @@ function AgainstChip({
             }}
           />
         )}
-        {a.kind === 'typed' && (
+        {a.kind === 'typed' && subject !== 'record' && (
           <TypedEditor
             check={check}
             row={row}
@@ -1463,7 +1495,7 @@ function AgainstChip({
             update={update}
           />
         )}
-        <CaseToggle row={row} subject={subject} update={update} />
+        <CaseToggle row={row} subject={utf8 ? 'bytes' : subject} update={update} />
         {row.test === 'within' && (
           <TextField
             value={row.tolerance ?? '0'}

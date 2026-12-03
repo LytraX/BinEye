@@ -202,6 +202,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: the Check monitor's = menu no longer offers a row's own input, and compares text with
+  bytes (by the text's UTF-8 bytes, the row saying "as UTF-8") and a Tree with another Tree by
+  value; before, a Tree's menu was empty.
 - BitsMixer: a JSONPath in Query or a pin finds a JSON5 member whose name has no quotes or single
   quotes (`{a: 1}`); before, it found nothing.
 - On Windows, when another program has one of your BitsMixer documents open (a backup tool, an

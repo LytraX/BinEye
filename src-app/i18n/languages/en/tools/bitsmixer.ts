@@ -1029,7 +1029,7 @@ export default {
         matches: 'match count',
       },
       propHints: {
-        value: 'The value itself',
+        value: 'The value itself (a tree: compared with another tree by value)',
         size: 'Its size in bytes (a text’s UTF-8 bytes)',
         length: 'Its length in code points, as the text ops count characters',
         count: 'How many items the list has',
@@ -1139,6 +1139,7 @@ export default {
           'A–Z match a–z, and nothing else: bytes aren’t text, so É and é still differ. To compare bytes as Unicode text, decode them first (Decode text) and check the text',
         ignoringCase: '(ignoring case)',
         ignoringAsciiCase: '(ignoring ASCII case)',
+        asUtf8: 'as UTF-8',
         reader: 'Read as',
         mark: 'Decimal mark',
         group: 'Group separator',
@@ -1162,6 +1163,8 @@ export default {
         typesNumber:
           '{{input}} is {{type}} and {{other}} is {{otherType}}: use “is number”, or convert the text with Text to number first',
         noAgainst: 'Nothing to compare with: type a value',
+        recordAgainst:
+          'Nothing to compare with: pick another input, a tree (a tree compares with a tree)',
         notHex: '“{{text}}” isn’t hex: two digits a byte, spaces and 0x allowed',
         noCount: 'Type how many items should pass',
         typedOnly: '“{{test}}” compares with a typed value',

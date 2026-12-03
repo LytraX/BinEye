@@ -1,0 +1,13 @@
+{
+  "title": "Equal records",
+  "description": "Whether two trees hold the same value (internal: the Check monitor's = and ≠ on two records), whatever their formats or spellings: a record's names in any order, a list's items in order, text by its characters, numbers by value (1, 1.0 and YAML's 0x1 are equal), true, false and null as themselves. A name written twice counts by its last value. XML and HTML trees compare item by item, in order.",
+  "ports": {
+    "a": { "label": "a", "tooltip": "A tree" },
+    "b": { "label": "b", "tooltip": "Another tree" },
+    "out": { "label": "Equal", "tooltip": "True when the two trees hold the same value" }
+  },
+  "params": {},
+  "errors": {
+    "notRecord": "Input {{name}} isn't a record"
+  }
+}

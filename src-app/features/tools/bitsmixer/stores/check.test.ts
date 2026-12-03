@@ -8,7 +8,9 @@ import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import {
   MAX_ROWS,
+  asUtf8,
   caseFold,
+  comparable,
   propsOf,
   rowNodeId,
   summaryId,
@@ -100,7 +102,7 @@ describe('what each type offers (design 3.1, 3.2)', () => {
     expect(propsOf('number')).toEqual(['value']);
     expect(propsOf('bool')).toEqual(['value']);
     expect(propsOf('list<number>')).toEqual(['items', 'count', 'first', 'last', 'item', 'value']);
-    expect(propsOf('record')).toEqual(['path', 'matches']);
+    expect(propsOf('record')).toEqual(['path', 'matches', 'value']);
   });
 
   it('offers only the tests a type has', () => {
@@ -123,8 +125,8 @@ describe('what each type offers (design 3.1, 3.2)', () => {
     expect(testsOf('bool')).toEqual(['eq', 'ne']);
     // A list's value: is empty only (its items take the item's tests)
     expect(testsOf('list<text>')).toEqual(['empty']);
-    // A record isn't compared whole: pick a path
-    expect(testsOf('record')).toEqual([]);
+    // A record whole: = and ≠ against another record, by value
+    expect(testsOf('record')).toEqual(['eq', 'ne']);
     // A path: exists, is missing, is of type, and its items' type's tests
     expect(testsOf('list<number>', { input: 'b', prop: 'path', itemType: 'number' })).toEqual([
       'exists',
@@ -813,5 +815,100 @@ describe('the edits reach the engine upstream first', () => {
     };
     const connects = diffGraphs(prev, next).flatMap(e => ('connect' in e ? [e.connect.to] : []));
     expect(connects).toEqual(['z.in', 'm.in', 'b.in']);
+  });
+});
+
+describe('against another input: text with bytes, a record with a record', () => {
+  /** The sheet with the file's bytes on x and its JSON parsed again on y */
+  function more(rows: Omit<CheckRow, 'id'>[]): BmSheet {
+    const s = sheet(rows, ['a', 'b', 'x', 'y']);
+    const check = s.nodes.find(n => n.id === 'c1') as CheckMonitorNode;
+    check.inputs = ['a', 'b', 'x', 'y'];
+    return {
+      nodes: [
+        ...s.nodes,
+        { id: 'json2', x: 0, y: 0, kind: 'op', op: 'parse.json.parse', params: {} },
+      ],
+      edges: [
+        ...s.edges,
+        { from: { node: 'dec', port: 'out' }, to: { node: 'json2', port: 'in' } },
+        { from: { node: 'f', port: 'out' }, to: { node: 'c1', port: 'x' } },
+        { from: { node: 'json2', port: 'out' }, to: { node: 'c1', port: 'y' } },
+      ],
+    };
+  }
+  const input = (l: string) => ({
+    kind: 'input' as const,
+    operand: { input: l, prop: 'value' as const },
+  });
+
+  it('text and bytes compare by = and ≠ only, the text as its UTF-8 bytes', () => {
+    expect(asUtf8('text', 'bytes')).toBe(true);
+    expect(asUtf8('bytes', 'text')).toBe(true);
+    expect(asUtf8('text', 'text')).toBe(false);
+    expect(asUtf8('text', 'number')).toBe(false);
+    expect(comparable('eq', 'text', 'bytes')).toBe(true);
+    expect(comparable('ne', 'bytes', 'text')).toBe(true);
+    expect(comparable('lt', 'text', 'bytes')).toBe(false);
+    expect(comparable('eq', 'record', 'record')).toBe(true);
+    expect(comparable('eq', 'record', 'text')).toBe(false);
+  });
+
+  it('text = bytes: Equal on the text and the bytes; ≠ adds Not; Ignore case folds ASCII there', () => {
+    const eq = projectGraph(
+      more([{ what: { input: 'a', prop: 'value' }, test: 'eq', against: input('x') }])
+    );
+    expect(opOf(eq, id('T'))).toBe('bytes.test.equal');
+    expect(wired(eq, 'dec.out', `${id('T')}.a`)).toBe(true);
+    expect(wired(eq, 'f.out', `${id('T')}.b`)).toBe(true);
+    const ne = projectGraph(
+      more([
+        { what: { input: 'x', prop: 'value' }, test: 'ne', against: input('a'), ignoreCase: true },
+      ])
+    );
+    expect(opOf(ne, id('T'))).toBe('bytes.test.equal');
+    expect((ne.nodes[id('T')] as { params: Record<string, unknown> }).params.ignoreCase).toBe(true);
+    expect(opOf(ne, id('x'))).toBe('math.logic.not');
+    const folded = projectGraph(
+      more([
+        { what: { input: 'a', prop: 'value' }, test: 'eq', against: input('x'), ignoreCase: true },
+      ])
+    );
+    expect(opOf(folded, id('T'))).toBe('bytes.test.equal');
+  });
+
+  it('a record = a record: Equal records; ≠ adds Not; typed, nothing to compare with', () => {
+    const eq = projectGraph(
+      more([{ what: { input: 'b', prop: 'value' }, test: 'eq', against: input('y') }])
+    );
+    expect(opOf(eq, id('T'))).toBe('record.test.equal');
+    expect(wired(eq, 'json.out', `${id('T')}.a`)).toBe(true);
+    expect(wired(eq, 'json2.out', `${id('T')}.b`)).toBe(true);
+    const ne = projectGraph(
+      more([{ what: { input: 'b', prop: 'value' }, test: 'ne', against: input('y') }])
+    );
+    expect(opOf(ne, id('x'))).toBe('math.logic.not');
+    const inputs = {
+      type: (l: string) => ({ b: 'record', y: 'record', a: 'text' })[l],
+      noValue: () => false,
+    };
+    expect(
+      whyNotChecked(
+        { id: 'r', what: { input: 'b', prop: 'value' }, test: 'eq', against: typed('x') },
+        inputs
+      )?.key
+    ).toBe('recordAgainst');
+    expect(
+      whyNotChecked(
+        { id: 'r', what: { input: 'b', prop: 'value' }, test: 'eq', against: input('a') },
+        inputs
+      )?.key
+    ).toBe('types');
+    expect(
+      whyNotChecked(
+        { id: 'r', what: { input: 'b', prop: 'value' }, test: 'eq', against: input('y') },
+        inputs
+      )
+    ).toBeNull();
   });
 });

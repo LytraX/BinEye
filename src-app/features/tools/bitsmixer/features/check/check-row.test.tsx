@@ -2,13 +2,14 @@
  * The Check monitor's row and ports: a named row keeps its chips, the selected row
  * is one block (its name, chips and failure line), and a letter's port is filled only when wired.
  */
-import '@i18n';
 import { useRef } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { useRowDrag } from '@features/node-canvas/geometry/use-row-drag';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { CheckRowView, dropPlace, letterPorts } from './check-monitor-node';
+import { i18n } from '@i18n';
+import { asTr } from '@/bitsmixer/utils/tr';
+import { CheckRowView, againstChoices, dropPlace, letterPorts } from './check-monitor-node';
 
 // The node's frame isn't rendered here (it reaches the document's links, whose module-level
 // `exports` variable Jest's CommonJS wrapper refuses)
@@ -216,5 +217,51 @@ describe('dragging a row', () => {
     expect(list.querySelector('[data-check-test-drop]')).toBeNull();
     if (outcome === 'drop') expect(drop).toHaveBeenCalledWith('r1', 2);
     else expect(drop).not.toHaveBeenCalled();
+  });
+});
+
+describe("the = menu's inputs", () => {
+  const t = asTr(i18n.t.bind(i18n));
+  const types: Record<string, string> = {
+    a: 'text',
+    b: 'bytes',
+    c: 'text',
+    d: 'record',
+    e: 'record',
+  };
+  const many = { type: (l: string) => types[l] };
+  const letters = ['a', 'b', 'c', 'd', 'e'];
+  const values = (r: CheckRow, subject: string) =>
+    againstChoices(t, r, subject, letters, many).map(c => c.value);
+
+  it('never offers the row’s own input', () => {
+    for (const l of letters) {
+      const r = row({ what: { input: l, prop: 'value' } });
+      expect(values(r, types[l]).filter(v => v.split(':')[0] === l)).toEqual([]);
+    }
+  });
+
+  it('text offers text and bytes, the bytes “as UTF-8”; bytes the same the other way', () => {
+    const a = againstChoices(
+      t,
+      row({ what: { input: 'a', prop: 'value' } }),
+      'text',
+      letters,
+      many
+    );
+    expect(a.map(c => c.value)).toEqual(expect.arrayContaining(['c:value', 'b:value']));
+    expect(a.find(c => c.value === 'b:value')?.detail).toContain('as UTF-8');
+    expect(a.find(c => c.value === 'c:value')?.detail ?? '').not.toContain('as UTF-8');
+    expect(values(row({ what: { input: 'b', prop: 'value' } }), 'bytes')).toEqual(
+      expect.arrayContaining(['a:value', 'c:value'])
+    );
+  });
+
+  it('a record offers the other record, so the menu isn’t empty', () => {
+    expect(values(row({ what: { input: 'd', prop: 'value' } }), 'record')).toContain('e:value');
+  });
+
+  it('a test that takes no input offers none', () => {
+    expect(values(row({ what: { input: 'a', prop: 'value' }, test: 'empty' }), 'text')).toEqual([]);
   });
 });
