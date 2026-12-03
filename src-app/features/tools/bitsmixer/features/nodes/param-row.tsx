@@ -32,6 +32,7 @@ import { PromoteMenu, PromotedMark } from './promote-menu';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { pinStatus } from '@/bitsmixer/features/tree/pin-model';
 import { NumberParamField } from './number-param-field';
+import { OP_CHOICES, useOpChoice } from './op-choice';
 import { useWiredSource } from './use-wired-source';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -287,6 +288,20 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   // A setting that would hide a wired parameter's row can't be chosen
   const off = wired || lockedBy !== null || onChain !== undefined;
   const enumValue = typeof value === 'string' ? value : '';
+  // A value that lets the op choose (Detect): the field names what it chose
+  const choice = OP_CHOICES[opId];
+  const choosing = choice?.param === param.id && enumValue === choice.value && !wired;
+  const chosen = useOpChoice(nodeId, choosing ? choice.port : null);
+  const chosenText =
+    choosing && chosen
+      ? t('tools.bitsmixer.nodes.choice.chosen', {
+          value: valueTexts(opId, param, choice.value).short,
+          choice:
+            chosen === choice.none
+              ? t('tools.bitsmixer.nodes.choice.none')
+              : valueTexts(opId, param, chosen).short,
+        })
+      : null;
 
   let control: React.ReactNode = null;
   switch (param.control) {
@@ -299,6 +314,18 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           disabled={off}
           aria-label={label}
           onChange={(_e, v) => v !== null && setParam(v)}
+          renderValue={o =>
+            chosenText && o?.value === enumValue ? (
+              <span
+                title={t('tools.bitsmixer.nodes.choice.hint', { choice: chosenText })}
+                data-bm-chosen={chosen}
+              >
+                {chosenText}
+              </span>
+            ) : (
+              o?.label
+            )
+          }
         >
           {(param.values ?? []).map(v => (
             <Option key={v} value={v}>

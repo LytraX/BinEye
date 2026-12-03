@@ -51,6 +51,15 @@ export const XML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: "//*[local-name()='path']", key: 'xmlLocalName' },
 ];
 
+/** CSV's: a list of rows, every value text (a filter compares it with a quoted text) */
+export const CSV_EXAMPLES: readonly { expression: string; key: string }[] = [
+  { expression: '$[0]', key: 'csvFirst' },
+  { expression: '$[*].name', key: 'csvColumn' },
+  { expression: "$[?@.city == 'Athens']", key: 'csvFilter' },
+  { expression: '$[1:4]', key: 'csvSlice' },
+  { expression: '$[-1]', key: 'csvLast' },
+];
+
 /** HTML's are CSS selectors, and one XPath: a shop page's shape */
 export const HTML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: 'a[href^="https:"]', key: 'htmlLinks' },
@@ -60,7 +69,7 @@ export const HTML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: 'count(//a)', key: 'htmlXPath' },
 ];
 
-/** The examples for a record's format (FORMAT): JSON's, YAML's, TOML's, XML's or HTML's */
+/** The examples for a record's format (FORMAT): JSON's, YAML's, TOML's, XML's, HTML's or CSV's */
 export function examplesFor(format: number): readonly { expression: string; key: string }[] {
   return format === FORMAT.yaml
     ? YAML_EXAMPLES
@@ -70,7 +79,9 @@ export function examplesFor(format: number): readonly { expression: string; key:
         ? XML_EXAMPLES
         : format === FORMAT.html
           ? HTML_EXAMPLES
-          : QUERY_EXAMPLES;
+          : format === FORMAT.csv
+            ? CSV_EXAMPLES
+            : QUERY_EXAMPLES;
 }
 
 export function QueryExamples({

@@ -508,6 +508,12 @@ export default {
         rar5: 'Detect found RAR5’s signature at 0. Choose RAR to keep it so',
       },
     },
+    // A choice the op makes itself (Parse CSV's Detect delimiter), named in its field
+    choice: {
+      chosen: '{{value}}: {{choice}}',
+      none: 'one column',
+      hint: '{{choice}}, read from the file by the op itself. Choose a value to set one',
+    },
     detect: {
       detected: 'detected: {{encoding}}',
       title: 'Detected from the first 64 KiB, best first',
@@ -585,6 +591,12 @@ export default {
           htmlHas: 'the articles with an image in them',
           htmlNot: 'the items but the first',
           htmlXPath: 'how many links there are (XPath: it starts with a function)',
+          // CSV's: rows, every value text
+          csvFirst: 'the first row',
+          csvColumn: 'every row’s name field',
+          csvFilter: 'the rows whose city is Athens (values are text: compare with quotes)',
+          csvSlice: 'the second to the fourth row',
+          csvLast: 'the last row',
         },
       },
     },

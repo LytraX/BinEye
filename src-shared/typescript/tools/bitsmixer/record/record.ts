@@ -33,7 +33,7 @@ export const LAYOUT_VERSION_2 = 2;
 /** A record with comments: a comment table, or comment strings */
 export const LAYOUT_VERSION_3 = 3;
 /** The trailer's format */
-export const FORMAT = { json: 1, yaml: 2, toml: 3, xml: 4, html: 5 } as const;
+export const FORMAT = { json: 1, yaml: 2, toml: 3, xml: 4, html: 5, csv: 6 } as const;
 /** XML's kinds, read by XML's rules or HTML's */
 export function isMarkup(format: number): boolean {
   return format === FORMAT.xml || format === FORMAT.html;
@@ -317,7 +317,7 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
   if (b.byteLength < TRAILER_SIZE) return null;
   if (b[0] !== 0x42 || b[1] !== 0x4d || b[2] !== 0x52 || b[3] !== 0x31) return null;
   const format = b[6] | (b[7] << 8);
-  if (format < FORMAT.json || format > FORMAT.html) return null;
+  if (format < FORMAT.json || format > FORMAT.csv) return null;
   const dialect = format === FORMAT.json ? b[40] : DIALECT.json;
   if (dialect > DIALECT.json5) return null;
   // Each format's layout: JSON and JSONC 1, JSON5, YAML, TOML and XML 2; 3 with comments (XML
@@ -585,6 +585,10 @@ export function textOf(it: RecordItem, raw: Uint8Array, whole = true): string {
       return it.kind === 'string'
         ? tomlStringText(utf8.decode(raw), it.style & STYLE.valueMask, whole)
         : utf8.decode(raw);
+    case FORMAT.csv:
+      return it.kind === 'string'
+        ? csvFieldText(utf8.decode(raw), it.style & STYLE.valueMask, whole)
+        : utf8.decode(raw);
     default:
       if (it.kind !== 'string') return utf8.decode(raw);
       // JSON5's strings in either quotes
@@ -592,6 +596,16 @@ export function textOf(it: RecordItem, raw: Uint8Array, whole = true): string {
         ? json5StringText(utf8.decode(raw), whole)
         : unescapeJson(raw, whole);
   }
+}
+
+/**
+ * A CSV field's text: as written, or, quoted (STYLE.double), without its quotes and with a doubled
+ * quote as one. `whole`: the closing quote is in the bytes (a preview may end before it)
+ */
+export function csvFieldText(raw: string, style: number, whole = true): string {
+  if (style !== STYLE.double || !raw.startsWith('"')) return raw;
+  const inner = whole && raw.length > 1 && raw.endsWith('"') ? raw.slice(1, -1) : raw.slice(1);
+  return inner.split('""').join('"');
 }
 
 /** A string that is a comment: a Comments output's */
@@ -620,6 +634,8 @@ export function keyTextOf(it: RecordItem, raw: Uint8Array, whole = true): string
       return yamlScalarText(utf8.decode(raw), style, 0, whole);
     case FORMAT.toml:
       return tomlStringText(utf8.decode(raw), style, whole);
+    case FORMAT.csv:
+      return csvFieldText(utf8.decode(raw), style, whole);
     default:
       // JSON5's names: an identifier, or a string in either quotes
       if (it.dialect === DIALECT.json5) return json5KeyText(utf8.decode(raw), style, whole);
