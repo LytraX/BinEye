@@ -1,0 +1,59 @@
+{
+  "title": "Parse CSV",
+  "description": "Reads CSV text (RFC 4180) into a tree: with a header, a list of records keyed by the header's names; without one, a list of lists. Every value is text, as written: nothing is guessed, so 01234 stays 01234. Quoted fields may hold the delimiter, line breaks and \"\" for a quote. Detect picks the comma, semicolon, tab or pipe that splits the first rows alike, and the node shows which. Nothing is copied: every value in the tree is a range of the input's bytes.",
+  "ports": {
+    "in": {
+      "label": "CSV",
+      "tooltip": "CSV text in UTF-8 (bytes or text); a leading byte order mark is dropped"
+    },
+    "out": {
+      "label": "Tree",
+      "tooltip": "The rows: records keyed by the header's names, or lists without a header, for a Tree monitor"
+    },
+    "chosen": {
+      "label": "Delimiter read with",
+      "tooltip": "comma, semicolon, tab or pipe, or none for one column: the one Detect chose, or the one set"
+    }
+  },
+  "params": {
+    "delimiter": {
+      "label": "Delimiter",
+      "tooltip": "What separates the fields. Detect reads the first 64 KiB, or the first 100 rows past the header's line, and picks the one that splits them alike; it refuses a tie rather than guess",
+      "values": {
+        "detect": "Detect",
+        "comma": "Comma",
+        "semicolon": "Semicolon",
+        "tab": "Tab",
+        "pipe": "Pipe"
+      }
+    },
+    "header": {
+      "label": "Header",
+      "tooltip": "On: a line of the file holds the columns' names, and each row is a record keyed by them. Off: no header, each row a list"
+    },
+    "headerLine": {
+      "label": "Header line",
+      "tooltip": "The file's line that holds the names; the lines before it (a title, comments) are skipped as they are"
+    }
+  },
+  "errors": {
+    "notUtf8Bom": "The input starts with a {{encoding}} byte order mark, and Parse CSV reads UTF-8. Put Decode text ({{encoding}}) before Parse CSV",
+    "badUtf8": "The bytes at line {{line}}, column {{column}} (byte {{offset}}) aren't UTF-8. Parse CSV reads UTF-8: Decode text can read another encoding first",
+    "unclosedQuote": "The quoted field that starts at line {{line}}, column {{column}} (byte {{offset}}) has no closing quote",
+    "quoteInField": "A quote inside a field without quotes, at line {{line}}, column {{column}} (byte {{offset}}): quote the whole field and write the quote twice (\"say \"\"hi\"\"\")",
+    "afterQuote": "Expected {{expected}} after the closing quote at line {{line}}, column {{column}} (byte {{offset}}); found {{found}}. A quote inside a quoted field is written twice",
+    "fieldCountHeader": "The row at line {{line}} has {{found}} fields, and the header (line {{headerLine}}) has {{expected}}",
+    "fieldCountFirst": "The row at line {{line}} has {{found}} fields, and the first row (line {{firstLine}}) has {{expected}}",
+    "duplicateName": "The header (line {{line}}) has the name `{{name}}` twice: columns {{first}} and {{second}}",
+    "emptyName": "The header (line {{line}}) has no name in column {{column}}: every column needs one",
+    "headerPast": "The header's line {{line}} is past the file's end: the file has {{lines}} lines",
+    "detectTie": "Detect can't choose the delimiter: {{candidates}} split the first rows alike. Pick one in Delimiter",
+    "detectNone": "Detect found no delimiter that splits the first rows alike: {{candidates}}. Pick one in Delimiter",
+    "limitDistance": "The row at line {{line}} is more than 4 GiB after the header: a tree's names reach at most that far back"
+  },
+  "examples": {
+    "records-as-json": "Reads a CSV file with a header line as a list of records, shown through Format JSON: every value is text, as written.",
+    "detect-semicolon": "Detect reads a semicolon file without being told, and the node shows the delimiter it chose.",
+    "title-line": "Skips a title line above the names: the header is on line 2."
+  }
+}

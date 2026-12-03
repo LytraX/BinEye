@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "analyse.format.detect",
-  "version": 2,
+  "version": 3,
   "paramsVersion": 1,
   "category": "analyse",
   "aliases": ["detect file type", "magic bytes", "signature", "identify format"],

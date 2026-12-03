@@ -1,0 +1,170 @@
+// Parse CSV and Format CSV (ENGINE.md, "Parse CSV", "Format CSV") under libFuzzer +
+// AddressSanitizer. The first byte picks the mode:
+// - bit 7 clear: the rest is CSV. Parse CSV reads it with the delimiter bits 0..2 pick (Detect,
+//   comma, semicolon, tab, pipe), a header or none (bit 3), on line 1 to 4 (bits 4..5). A record
+//   it gives must be one Format JSON writes as JSON; then Format CSV writes it (the delimiter
+//   Parse CSV read with, CRLF or LF by bit 6) and Parse CSV reads that back with the same
+//   delimiter, the header on line 1: the same values, every field and name (the round trip);
+// - bit 7 set: the rest is JSON (Parse JSON's reader). Format CSV writes its record, the
+//   delimiter and the header by the low bits; Parse CSV reads the text it gives, or refuses it in
+//   words.
+// The rules: no crash, no leak, no hang, and no exception but the typed op errors.
+#include "core/chunk_sink.h"
+#include "core/store.h"
+#include "engine/errors.h"
+#include "engine/op_spec.h"
+#include "engine/run.h"
+#include "record/format.h"
+#include "record/json_index.h"
+#include "record/json_value.h"
+#include "record/record.h"
+
+#include <cstdlib>
+#include <cstring>
+#include <optional>
+#include <string>
+#include <vector>
+
+using namespace bineye;
+using namespace bineye::bitsmixer;
+
+namespace {
+
+Store* gStore = nullptr;
+
+void closeStore() {
+    if (gStore && gStore->stats().chunksLive == 0) {
+        delete gStore;
+        gStore = nullptr;
+    }
+}
+
+Store& store() {
+    static Store* s = [] {
+        StoreConfig c;
+        c.memoryBudget = 32u << 20;
+        c.chunkSize = 4u << 10; // small: the fields and items cross chunks
+        c.spill = false;
+        gStore = new Store(c);
+        std::atexit(closeStore);
+        return gStore;
+    }();
+    return *s;
+}
+
+const char* const kDelimiters[] = {"detect", "comma", "semicolon", "tab", "pipe"};
+
+std::string textOf(const Rope& r) {
+    std::string s(static_cast<size_t>(r.size()), '\0');
+    if (!s.empty()) r.read(0, s.size(), reinterpret_cast<uint8_t*>(s.data()));
+    return s;
+}
+
+// A record's values as minified JSON; the text must read back as JSON
+std::string jsonOf(const Rope& rec) {
+    record::Reader r(rec);
+    if (!r.valid()) std::abort();
+    ChunkSink fs(store(), 64u << 20);
+    record::FormatOptions fo;
+    fo.pretty = false;
+    record::FormatRun fmt(r, fo);
+    while (!fmt.step(37, fs)) {
+    }
+    std::string text = textOf(fs.finish());
+    try {
+        record::parseJsonValue(text, 8192);
+    } catch (const record::JsonValueError&) {
+        std::abort();
+    }
+    return text;
+}
+
+// An op's outputs, or none when it refuses in words or by a limit
+std::optional<RunResult> run(const char* op, const RawParams& params, const Rope& in,
+                             ValueType type) {
+    const OpSpec* spec = findOp(op);
+    if (!spec) std::abort();
+    RunOptions o;
+    o.inputTypes = {{"in", type}};
+    try {
+        return runOp(store(), *spec, params, {{"in", in}}, o);
+    } catch (const OpError&) {
+        return std::nullopt;
+    }
+}
+
+std::optional<RunResult> parseCsv(const Rope& in, const char* delimiter, bool header,
+                                  uint64_t line) {
+    RawParams p;
+    p["delimiter"] = RawParam::ofString(delimiter);
+    p["header"] = RawParam::ofBool(header);
+    p["headerLine"] = RawParam::ofUInt(line);
+    return run("parse.csv.parse", p, in, ValueType::Bytes);
+}
+
+std::optional<RunResult> formatCsv(const Rope& rec, const char* delimiter, bool header, bool crlf) {
+    RawParams p;
+    p["delimiter"] = RawParam::ofString(delimiter);
+    p["header"] = RawParam::ofBool(header);
+    p["lineEnding"] = RawParam::ofString(crlf ? "crlf" : "lf");
+    return run("format.csv.format", p, rec, ValueType::Record);
+}
+
+// The CSV's round trip: Parse CSV, Format CSV, Parse CSV again, the same values
+void csvMode(uint8_t mode, const uint8_t* data, size_t size) {
+    Rope in = ropeFromBytes(store(), data, size);
+    const char* delimiter = kDelimiters[(mode & 7) % 5];
+    bool header = (mode & 8) != 0;
+    auto first = parseCsv(in, delimiter, header, 1 + ((mode >> 4) & 3));
+    if (!first) return;
+    std::string json = jsonOf(first->outputs.at(0));
+    std::string chosen = textOf(first->outputs.at(1));
+    // One column: any delimiter writes it, as none appears in it unquoted
+    const char* again = chosen == "none" ? "comma" : chosen.c_str();
+    record::Reader r(first->outputs.at(0));
+    if (r.root().count == 0) return; // no rows: Format CSV writes nothing, not even the header
+    auto text = formatCsv(first->outputs.at(0), again, header, (mode & 64) != 0);
+    if (!text) std::abort(); // Parse CSV's own record is a table Format CSV writes
+    auto back = parseCsv(text->outputs.at(0), again, header, 1);
+    if (!back) std::abort();
+    if (jsonOf(back->outputs.at(0)) != json) std::abort();
+}
+
+// JSON's records as CSV: written, or refused in words; the text UTF-8 that Parse CSV reads
+void jsonMode(uint8_t mode, const uint8_t* data, size_t size) {
+    Rope rec;
+    try {
+        Rope in = ropeFromBytes(store(), data, size);
+        ChunkSink sink(store(), 8u << 20);
+        sink.appendShared(in);
+        record::JsonOptions o;
+        o.maxDepth = 64;
+        o.maxItems = 100000;
+        record::JsonIndexer ix(in, sink, o);
+        while (!ix.step(4096)) {
+        }
+        ix.finish();
+        rec = sink.finish();
+    } catch (const record::ParseError&) {
+        return;
+    }
+    const char* delimiter = kDelimiters[1 + (mode & 3)];
+    bool header = (mode & 8) != 0;
+    auto text = formatCsv(rec, delimiter, header, (mode & 64) != 0);
+    if (!text) return;
+    // Read back, or refused in words (a list of lists of other lengths, a row with no fields)
+    parseCsv(text->outputs.at(0), delimiter, header, 1);
+}
+
+} // namespace
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
+    if (size < 1) return 0;
+    uint8_t mode = data[0];
+    if (mode & 128) {
+        jsonMode(mode, data + 1, size - 1);
+    } else {
+        csvMode(mode, data + 1, size - 1);
+    }
+    return 0;
+}

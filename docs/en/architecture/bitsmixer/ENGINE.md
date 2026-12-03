@@ -460,10 +460,11 @@ CSS selectors or XPath on HTML (the pins XPath), JSONPath on the others.
   and every walk is bounded at 4096 levels (`kMaxWalkDepth`; Parse JSON's *Deepest nesting* can't
   be set past it).
 - **The trailer** at the value's end: `BMR1`, the layout's version, the format (1 JSON, 2 YAML, 3
-  TOML, 4 XML, 5 HTML), the item count, the root's index, the items' offset (the source's length), the deepest
-  nesting, flags (a name twice; an alias somewhere), and YAML's document count; XML's (task 125):
-  bytes 44..63 name the encoding its declaration gave when the bytes were read as UTF-8 all the
-  same (byte 44 the name's length, 45..63 its first 19 bytes), for Parse XML's note.
+  TOML, 4 XML, 5 HTML, 6 CSV), the item count, the root's index, the items' offset (the source's
+  length), the deepest nesting, flags (a name twice; an alias somewhere), and YAML's document
+  count; XML's (task 125): bytes 44..63 name the encoding its declaration gave when the bytes were
+  read as UTF-8 all the same (byte 44 the name's length, 45..63 its first 19 bytes), for Parse
+  XML's note.
 - **Task 127:** a JSON record's byte 40 is its dialect (0 JSON, 1 JSONC, 2 JSON5); bytes 48..55
   count the comment table's entries (JSON, YAML, TOML); the flag `kTrailerComments` (16) says some
   string is a comment (a Comments output). Below, "JSON's dialects and the comments in the layout".
@@ -1349,6 +1350,74 @@ JSON's is JSONPath.
   run (it lands in under 1 ms), the count asked again, the matches' record from the same run, an
   edit to an expression with no match.
 
+### Parse CSV (task 188)
+
+`parse.csv.parse` (`src-shared/ops/parse/csv-parse`, `record/csv_index.h`): `bytes` → `record`.
+CSV as RFC 4180 quotes it, our own reader in steps.
+
+- **The bytes:** UTF-8; a BOM is dropped (the first row starts after it); a UTF-16 or UTF-32 BOM is
+  refused (`notUtf8Bom`), and so is a byte that isn't UTF-8, at its line and column (`badUtf8`).
+- **Quoting:** a field that starts with a quote ends at the next quote not doubled; inside it, the
+  delimiter, CR and LF are text and `""` is one quote. An unclosed quote is refused where it opens
+  (`unclosedQuote`), a quote inside an unquoted field where it is (`quoteInField`), and anything but
+  the delimiter or a line break after a closing quote (`afterQuote`).
+- **Lines:** CRLF, LF and CR end a row, mixed in one file. A blank line is a row of one empty field;
+  a line break at the end of the file isn't a row.
+- **The header:** *First line is a header* (on) and *Header line* (1): the lines before the header's
+  are skipped as they are (a title, a comment: not read as CSV, but their bytes must be UTF-8). With a
+  header, the root is a list of records, each named by the header's fields; without, a list of lists.
+  Refused with the row's line: a row with another field count than the header's (`fieldCountHeader`)
+  or, without a header, than the first row's (`fieldCountFirst`); a name twice (`duplicateName`); an
+  empty name (`emptyName`); a header line past the file's last line (`headerPast`).
+- **Every value is text**, as written: `12` and `true` are strings. Format JSON shows them quoted.
+- **In the layout** (format 6, CSV): the root is an array of rows, a row an object (with a header)
+  or an array (without), a field a string whose range is its bytes as written, quotes included. A
+  quoted field is styled "double" (`style::kDouble`), and its text is read without its quotes, a
+  doubled quote as one (`record::csvText`). A row's members' names are the header's fields (each a
+  distance back from the value, as every format's names are), so the header's bytes are named once
+  and shared by every row. Items: the fields, then the rows, then the root; the deepest nesting is 2.
+- **In steps:** about the slice's bytes a step, half a megabyte at most; the rows' items are
+  written in steps after the last byte is read, through 1 MiB blocks. Output budget 1 GiB; past
+  4 GiB from a header's name to a value, refused (`limitDistance`).
+
+#### Detect's rule
+
+*Delimiter*: Detect (the default), Comma, Semicolon, Tab or Pipe. Detect is computed once, inside
+the op, when its reader reaches the header's line (it reads the sample ahead of itself). The op
+gives what it chose on the internal output `chosen` (`comma`, `semicolon`, `tab`, `pipe`, or
+`none`), which the node shows as *Detect: Semicolon* beside its result.
+
+1. **The sample:** from the header's line (the lines skipped before it don't count), the first 64 KiB
+   or the first 100 records past the header (101 with it; 100 without a header), whichever ends
+   first. A record the 64 KiB cut leaves open is left out, unless no record ends inside the 64 KiB:
+   then that one record is the sample.
+2. **Each candidate** (comma, semicolon, tab, pipe) is counted per record, outside quoted fields:
+   the sample is read with the candidate as the delimiter, so a quote opens a field only at a field's
+   start, and a delimiter or a line break inside quotes doesn't count.
+3. **It scores** when it appears in every record of the sample and its most common count (the larger
+   count when two are as common) is the count of more than half the records.
+4. **The best:** the scoring candidate with the most records at that count, then the most fields.
+   Two at the top on both is a tie, refused (`detectTie`), naming the two with their field counts
+   and rows ("Comma (2 fields in 3 of 3 rows) and Semicolon (…)"). Some candidate appears but none
+   scores: refused (`detectNone`), naming the ones that appear. None appears at all: the file is
+   one column, and the note says so (*Detect: one column*).
+
+There is no silent fallback to comma: a file Detect can't decide is refused with words, and the
+user picks the delimiter. **Where it differs from Python's `csv.Sniffer`** (the oracle runs both on
+every Detect vector and notes where they differ): Sniffer reads a fixed sample and settles a tie by
+a preference order (comma first), where Detect refuses a tie; Sniffer gives up ("Could not determine
+delimiter") on a file of one column, where Detect reads one column, and on a file whose rows mostly
+agree, where Detect takes the delimiter most rows agree on (and the row that doesn't is then refused
+by its field count); Sniffer doesn't count records past its own sample, where Detect samples by
+records and bytes from the header line.
+
+- **The proof:** `scripts/bitsmixer/csv-oracle.py` (standard library only) reads each vector by its
+  own byte reader and by `csv.reader(strict=True)` (each field's text must agree), writes the record
+  by `record.h`'s layout, and runs its own Detect beside `csv.Sniffer`. Vectors
+  (`vectors/made.json`, 71 cases): each delimiter, quoting, line breaks, BOMs, the header's line,
+  every refusal with its words, Detect's sample edges (100 records, 64 KiB, a record across the cut),
+  ties and one column, and two files over a megabyte generated when the tests run.
+
 ### Format JSON
 
 `format.json.format` (`src-shared/ops/format/json-format`, `record/format.h`, task 121): a `record`
@@ -1366,8 +1435,10 @@ version 2): YAML → JSON and TOML → JSON work through it.
   none; pretty, one member or item a line, the indent per level, `": "` after a name, `{}` and `[]`
   when empty, no line break at the end. A UTF-8 BOM isn't written (the root starts after it). A
   synthetic root (a Query's matches) is written as an array of its children.
-- **In steps:** a token at a time, about the slice's bytes / 32 tokens a step, through a 64 KiB
-  buffer; the output budget is 1 GiB.
+- **In steps:** a token at a time, about the slice's bytes / 32 tokens a step (each 32 bytes
+  written counting as a token more, so long strings keep a step short), through a 64 KiB buffer;
+  the output budget is 1 GiB. A record from another format keeps its last names' quoted forms (64,
+  by the name's place), since a list of records repeats the same names row after row.
 - **The proof:** `json-oracle.py` lays the text out again from the spans of `json`'s own tokens by
   the same rules (`format_record`) and the output must equal it byte for byte; `json.loads` of the
   output must equal `json.loads` of the input. Vectors (`vectors/made.json`, 34 cases, written by
@@ -1629,6 +1700,38 @@ element-only content. For parsed documents, both sides of the comparison first l
 white-space-only texts of element content, by the rule above. A Pretty output read back and
 written Minified must equal the source written Minified, byte for byte. The inverse cases
 document the losses of each convention.
+
+### Format CSV (task 188)
+
+`format.csv.format` (`src-shared/ops/format/csv-format`, `record/csv_write.h`): a `record` in, CSV
+text out (RFC 4180), UTF-8 without a BOM.
+
+- **The input:** a list of records, or a list of lists (as the first row is); anything else is
+  refused with its kind (`notTable`, `firstRow`, `rowNotRecord`, `rowNotList` with the row's path).
+  XML and HTML trees are refused (`xmlTree`, `htmlTree`).
+- **Columns** (a list of records): the first record's names in order, then each name a later record
+  has first, at the end; a record without a column's name gives an empty field. A header row of the
+  names first, when *Header row* is on (the default). A list of lists is written row by row, each as
+  long as it is: nothing is padded.
+- **Values:** a string's text as it is; a number as Format JSON writes it (YAML's `0x1F` 31); true and
+  false; null as an empty field; a record or a list as its compact JSON (Format JSON's minified). A
+  number JSON can't hold (`.inf`) is refused (`nonFinite`), and so is a complex name (`complexKey`),
+  each with its path.
+- **Quoting only where needed:** a field holding the delimiter, a quote, a CR or an LF, or with a
+  space at either end, is quoted, its quotes doubled. The text's first field is quoted when it
+  starts with U+FEFF (Parse CSV would drop it as a byte order mark). A row of one empty field is
+  written `""` (an empty line at the end would read as no row).
+- ***Delimiter***: Comma (default), Semicolon, Tab, Pipe. ***Line ending***: CRLF (default) or LF;
+  nothing after the last row.
+- **In steps:** a pass over the records' names first, then rows, a step's work the slice's bytes
+  / 32 (half a megabyte at most), each cell, name or 32 bytes written one unit, through a 64 KiB
+  buffer; output budget 1 GiB. A row's names are matched to the columns by their place first (CSV's
+  rows share the header's names), then by their bytes.
+- **The proof:** `csv-oracle.py` writes each case with `csv.writer` (QUOTE_MINIMAL, the line ending
+  asked, a field quoted by the rules above where QUOTE_MINIMAL wouldn't), from the values
+  `json-oracle.py` reads (Python's `json`). Vectors (`vectors/made.json`, 33 cases), and the round
+  trip in `graphs/csv.json`: JSON records → Format CSV → Parse CSV (Detect) → Format JSON, each text
+  the oracle's.
 
 ### The conversions' proofs
 
@@ -6754,12 +6857,11 @@ and the legacy provider as absent.
 
 The structured-data categories are:
 
-- **Parse** (`parse`): reads JSON, YAML, TOML, XML, HTML and media into records. CSV and P-list
-  parsers will join this category.
+- **Parse** (`parse`): reads JSON, YAML, TOML, XML, HTML, CSV and media into records. A P-list
+  parser will join this category.
 - **Records** (`record`): builds, queries and edits records. It also holds XML to JSON, the
   internal pin and path ops, and Kinds of the matches.
-- **Format** (`format`): writes records as JSON, YAML, TOML or XML text. Format CSV will join
-  this category.
+- **Format** (`format`): writes records as JSON, YAML, TOML, XML or CSV text.
 
 1. **A folder** `src-shared/ops/<category>/<name>/`, where the category is the first part of the id.
 2. **`op.json`:** the spec (`"$schema": "../../op.schema.json"` gives editors the schema). The id is

@@ -56,6 +56,8 @@ public:
 
     // About `steps` tokens; true once the text is written to `out` (flushed). Throws FormatError
     bool step(uint64_t steps, ChunkSink& out);
+    // The same, the text appended to `out` (a value written into another text: Format CSV's cell)
+    bool stepText(uint64_t steps, std::string& out);
 
 private:
     struct Frame {
@@ -67,7 +69,9 @@ private:
     [[noreturn]] void refuse(const char* name, const Item& it);
     void newline(size_t depth);
     void put(const std::string& s) { buf_ += s; }
-    void flush(ChunkSink& out);
+    // step's and stepText's work: the text goes to the sink, or to the string when there's none
+    bool run(uint64_t steps, ChunkSink* out, std::string* text);
+    void flush(ChunkSink* out, std::string* text);
 
     const Reader& r_;
     FormatOptions opt_;
@@ -78,6 +82,14 @@ private:
     bool started_ = false;
     bool json_ = true; // the record's own text is JSON's
     std::string buf_;
+    // The names written lately, by where their bytes are (64 places)
+    struct NameCache {
+        uint64_t at = 0; // the name's offset + 1 (0: empty)
+        uint64_t length = 0;
+        uint16_t style = 0;
+        std::string quoted;
+    };
+    std::vector<NameCache> names_ = std::vector<NameCache>(64);
 };
 
 } // namespace bineye::record

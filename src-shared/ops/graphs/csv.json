@@ -1,0 +1,125 @@
+{
+  "source": "made (task 188): Parse CSV and Format CSV in the evaluator (ENGINE.md, \"Parse CSV\", \"Format CSV\"): JSON records through Format CSV and back through Parse CSV (Detect) to Format JSON, a semicolon file with a title line read by Detect from line 2, the delimiter read with on Parse CSV's internal port, and Format CSV's refusals of a YAML .inf and of an XML tree. Each step with an \"oracle\" has its expected text from scripts/bitsmixer/csv-oracle.py (--check reads them): Python's json and csv.writer, and the oracle's own Parse CSV",
+  "graph": {
+    "nodes": {
+      "json": {
+        "type": "input",
+        "value": {
+          "text": "[{\"id\":1,\"name\":\"Ada, Countess\",\"note\":\"says \\\"hi\\\"\",\"tags\":[\"a\",\"b\"],\"ok\":true,\"none\":null},{\"id\":2.5,\"name\":\" padded \",\"note\":\"two\\nlines\",\"extra\":\"Ωmega\"}]"
+        }
+      },
+      "parseJson": { "type": "op", "op": "parse.json.parse", "opVersion": 3 },
+      "toCsv": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
+      "fromCsv": { "type": "op", "op": "parse.csv.parse", "opVersion": 1 },
+      "back": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 7,
+        "params": { "style": "minified" }
+      },
+      "semi": {
+        "type": "input",
+        "value": {
+          "text": "Stock count, March\r\nitem;count;where\r\ntea;12;shelf 1, left\r\nmilk;3;fridge\r\n"
+        }
+      },
+      "readSemi": {
+        "type": "op",
+        "op": "parse.csv.parse",
+        "opVersion": 1,
+        "params": { "headerLine": 2 }
+      },
+      "semiJson": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 7,
+        "params": { "style": "minified" }
+      },
+      "readComma": {
+        "type": "op",
+        "op": "parse.csv.parse",
+        "opVersion": 1,
+        "params": { "delimiter": "comma", "headerLine": 2 }
+      },
+      "yaml": { "type": "input", "value": { "text": "- a: 1\n  b: .inf\n" } },
+      "parseYaml": { "type": "op", "op": "parse.yaml.parse", "opVersion": 3 },
+      "yamlCsv": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
+      "xml": { "type": "input", "value": { "text": "<rows><row>1</row></rows>" } },
+      "parseXml": { "type": "op", "op": "parse.xml.parse", "opVersion": 3 },
+      "xmlCsv": { "type": "op", "op": "format.csv.format", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "json.out", "to": "parseJson.in" },
+      { "from": "parseJson.out", "to": "toCsv.in" },
+      { "from": "toCsv.out", "to": "fromCsv.in" },
+      { "from": "fromCsv.out", "to": "back.in" },
+      { "from": "semi.out", "to": "readSemi.in" },
+      { "from": "readSemi.out", "to": "semiJson.in" },
+      { "from": "semi.out", "to": "readComma.in" },
+      { "from": "yaml.out", "to": "parseYaml.in" },
+      { "from": "parseYaml.out", "to": "yamlCsv.in" },
+      { "from": "xml.out", "to": "parseXml.in" },
+      { "from": "parseXml.out", "to": "xmlCsv.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "JSON records as CSV: the columns in the order first seen, quotes only where needed, a list as compact JSON",
+      "oracle": { "kind": "json-csv", "input": "json" },
+      "request": { "node": "toCsv" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "id,name,note,tags,ok,none,extra\r\n1,\"Ada, Countess\",\"says \"\"hi\"\"\",\"[\"\"a\"\",\"\"b\"\"]\",true,,\r\n2.5,\" padded \",\"two\nlines\",,,,Ωmega"
+        }
+      }
+    },
+    {
+      "name": "Back through Parse CSV (Detect) and Format JSON: every value is text",
+      "oracle": { "kind": "json-csv-json", "input": "json" },
+      "request": { "node": "back" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"id\":\"1\",\"name\":\"Ada, Countess\",\"note\":\"says \\\"hi\\\"\",\"tags\":\"[\\\"a\\\",\\\"b\\\"]\",\"ok\":\"true\",\"none\":\"\",\"extra\":\"\"},{\"id\":\"2.5\",\"name\":\" padded \",\"note\":\"two\\nlines\",\"tags\":\"\",\"ok\":\"\",\"none\":\"\",\"extra\":\"Ωmega\"}]"
+        }
+      }
+    },
+    {
+      "name": "The delimiter Detect read with",
+      "request": { "node": "fromCsv", "port": "chosen" },
+      "expect": { "outcome": "value", "out": { "text": "comma" } }
+    },
+    {
+      "name": "A semicolon file with a title line: Detect from the header on line 2",
+      "oracle": { "kind": "csv-json", "input": "semi", "headerLine": 2 },
+      "request": { "node": "semiJson" },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[{\"item\":\"tea\",\"count\":\"12\",\"where\":\"shelf 1, left\"},{\"item\":\"milk\",\"count\":\"3\",\"where\":\"fridge\"}]"
+        }
+      }
+    },
+    {
+      "name": "Detect read it with semicolons",
+      "request": { "node": "readSemi", "port": "chosen" },
+      "expect": { "outcome": "value", "out": { "text": "semicolon" } }
+    },
+    {
+      "name": "The same file read with commas: a row with more fields than the header, refused with its line",
+      "request": { "node": "readComma" },
+      "expect": { "outcome": "error", "error": "parse.csv.parse.errors.fieldCountHeader" }
+    },
+    {
+      "name": "A YAML .inf in a cell: refused, a number CSV can't write as JSON does",
+      "request": { "node": "yamlCsv" },
+      "expect": { "outcome": "error", "error": "format.csv.format.errors.nonFinite" }
+    },
+    {
+      "name": "An XML tree: refused",
+      "request": { "node": "xmlCsv" },
+      "expect": { "outcome": "error", "error": "format.csv.format.errors.xmlTree" }
+    }
+  ]
+}

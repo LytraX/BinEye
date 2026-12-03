@@ -14,6 +14,12 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Parse CSV reads a CSV file as a Tree: a list of records named by its header line (any
+  line, so a title above it is skipped), or a list of lists without one. Detect finds the
+  delimiter (comma, semicolon, tab or pipe) and the node shows which; a file it can't decide is
+  refused with words, never read as commas by default.
+- BitsMixer: Format CSV writes a Tree of records or lists as CSV, with a header row, quotes only
+  where a field needs them, and a list or a record in a cell as compact JSON.
 - BitsMixer: Template fills a text's slots with the values wired into them, one input per slot.
   The slots are written `${name}`, shell's `$name`, `{name}`, Mustache's `{{name}}` or `%name%`,
   as its Syntax says; the text is a full-width editor that grows with the node, slots highlighted

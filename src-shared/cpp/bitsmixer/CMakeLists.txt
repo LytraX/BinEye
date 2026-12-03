@@ -22,6 +22,7 @@
 #                     node, lists and the run per item;
 #                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath, -html, -css: the record's parsers;
 #                     bm-fuzz-convert: Format YAML, Format TOML and XML to JSON;
+#                     bm-fuzz-csv: Parse CSV and Format CSV's round trip;
 #                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops;
 #                     bm-fuzz-number: the number reader and the number bridges;
 #                     bm-fuzz-check: Equal, Contains bytes, Is valid UTF-8;
@@ -285,6 +286,14 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-template PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-template PRIVATE -fsanitize=fuzzer)
+  endif()
+  # Parse CSV and Format CSV (tests/fuzz_csv.cpp): CSV read with every option, written and read
+  # back to the same values; JSON's records written as CSV and read back
+  add_executable(bm-fuzz-csv tests/fuzz_csv.cpp)
+  bineye_cpp_settings(bm-fuzz-csv)
+  target_link_libraries(bm-fuzz-csv PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-csv PRIVATE -fsanitize=fuzzer)
   endif()
   # Lists and the run per item (tests/fuzz_list.cpp): Split, Join, an op per item, Text
   # to number with Skip, the lifting rule checked against separate runs

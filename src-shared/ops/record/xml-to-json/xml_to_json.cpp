@@ -27,6 +27,8 @@ std::string formatWords(const record::Reader& r) {
         return "YAML";
     case record::kFormatToml:
         return "TOML";
+    case record::kFormatCsv:
+        return "CSV";
     default:
         return r.dialect() == record::kDialectJson5   ? "JSON5"
                : r.dialect() == record::kDialectJsonc ? "JSONC"

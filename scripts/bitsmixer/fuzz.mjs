@@ -20,7 +20,8 @@
 // do `jsonpath` (tests/fuzz_jsonpath.cpp), `repeat` (tests/fuzz_repeat.cpp), and
 // `yaml` and `toml` (tests/fuzz_structured.cpp, with the record's library too), and
 // `xml` and `xpath` (tests/fuzz_xml.cpp), `html` and `css` (tests/fuzz_html.cpp), `convert`
-// (tests/fuzz_convert.cpp), `tree` (tests/fuzz_tree.cpp) and `template` (tests/fuzz_template.cpp).
+// (tests/fuzz_convert.cpp), `tree` (tests/fuzz_tree.cpp), `csv` (tests/fuzz_csv.cpp) and `template`
+// (tests/fuzz_template.cpp).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -38,6 +39,7 @@ import {
   CONTAINER_TARGET,
   CONVERT_TARGET,
   TREE_TARGET,
+  CSV_TARGET,
   TEMPLATE_TARGET,
   LIST_TARGET,
   REGEX_TARGET,
@@ -111,6 +113,7 @@ function plan() {
     id === CSS_TARGET ||
     id === CONVERT_TARGET ||
     id === TREE_TARGET ||
+    id === CSV_TARGET ||
     id === TEMPLATE_TARGET ||
     id === LIST_TARGET ||
     id === REGEX_TARGET ||
@@ -149,6 +152,7 @@ function plan() {
       CSS_TARGET,
       CONVERT_TARGET,
       TREE_TARGET,
+      CSV_TARGET,
       TEMPLATE_TARGET,
       LIST_TARGET,
       REGEX_TARGET,
@@ -719,6 +723,40 @@ async function fuzzOne(id) {
         fs.writeFileSync(
           path.join(fresh, `seed-${k++}`),
           Buffer.concat([Buffer.from([mode, rules]), Buffer.from(t), Buffer.from([0]), values])
+        );
+      }
+    }
+    seeds = k;
+  } else if (id === CSV_TARGET) {
+    // A mode byte, then CSV (bit 7 clear) or JSON (set) (tests/fuzz_csv.cpp): quoting, line
+    // breaks, a BOM, a title line, each delimiter; records and lists with nested values
+    fs.mkdirSync(fresh, { recursive: true });
+    const csv = [
+      'id,name,note\r\n1,"Ada, C.","says ""hi"""\r\n2,,"two\nlines"\r\n',
+      'Title\nitem;count\ntea;12\nmilk;3\n',
+      '﻿a\tb\r1\t2\r',
+      'x|y\n"|"|""\n\n',
+      'one\n\ntwo',
+    ];
+    const json = [
+      '[{"a":1,"b":"x, y"},{"b":null,"c":[1,{"d":true}]}]',
+      '[[1,2,3],["a"],[]]',
+      '[{" a ":"\\u00e9\\n"},{}]',
+    ];
+    let k = 0;
+    for (const t of csv) {
+      for (const mode of [0, 8, 1 | 8 | 64, 2 | 8 | 16, 3, 4 | 8 | 32]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([mode]), Buffer.from(t)])
+        );
+      }
+    }
+    for (const t of json) {
+      for (const mode of [128, 128 | 8, 128 | 1 | 64, 128 | 3 | 8]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([mode]), Buffer.from(t)])
         );
       }
     }

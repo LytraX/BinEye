@@ -289,6 +289,8 @@ export const CSS_TARGET = 'css';
 export const CONVERT_TARGET = 'convert';
 /** The trees: the Tree op's rows, Set, Delete and Merge (tests/fuzz_tree.cpp), as XML's */
 export const TREE_TARGET = 'tree';
+/** Parse CSV and Format CSV, read, written and read back (tests/fuzz_csv.cpp), as XML's */
+export const CSV_TARGET = 'csv';
 /** Template: its slots and values against a reference (tests/fuzz_template.cpp), as XML's too */
 export const TEMPLATE_TARGET = 'template';
 /** Files only the template target depends on (the record's changes run it too) */
@@ -488,6 +490,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         CSS_TARGET,
         CONVERT_TARGET,
         TREE_TARGET,
+        CSV_TARGET,
         TEMPLATE_TARGET,
         LIST_TARGET,
         REGEX_TARGET,
@@ -596,6 +599,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
       CSS_TARGET,
       CONVERT_TARGET,
       TREE_TARGET,
+      CSV_TARGET,
       TEMPLATE_TARGET
     );
     reasons.push(...rec);

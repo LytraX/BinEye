@@ -86,6 +86,7 @@ describe('the Query node', () => {
       'compress.archive.list',
       // Strings: its Matches are Find all's
       'extract.strings.find',
+      'parse.csv.parse',
       'parse.html.parse',
       'parse.json.parse',
       // Parse media: its objects' ranges are the entries, boxes and pictures it read

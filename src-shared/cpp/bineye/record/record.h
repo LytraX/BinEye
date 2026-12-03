@@ -26,7 +26,7 @@
 //
 // Trailer:
 //   0..3   "BMR1"            4..5  the layout's version        6..7  the format (1 JSON, 2 YAML,
-//                                                                     3 TOML, 4 XML)
+//                                                                     3 TOML, 4 XML, 5 HTML, 6 CSV)
 //   8..15  item count        16..23 the root's index           24..31 the items' offset (= the
 //                                                                     source's length)
 //   32..35 the deepest nesting  36..39 flags (kTrailerDup, kTrailerAliases, kTrailerUtf16*)
@@ -82,6 +82,13 @@
 //     document's mode (kTrailerQuirks, kTrailerLimitedQuirks);
 //   - the parse errors' table, after the items: the first kMaxHtmlErrors of them, 16 bytes each
 //     (HtmlError below), in the order of their bytes. A query's or a pin's record has none.
+//
+// CSV is format 6, with layout version 2 (an older reader refuses a format it doesn't know). Its
+// tree is JSON's kinds: the root an array of rows, a row an object keyed by the header's names (or
+// an array, without a header), a field a string. A field's bytes are as written: an unquoted one
+// its characters, a quoted one with its quotes (style kDouble), read without them and with each
+// "" as one quote (csvText). A row's member's name is the header's field, keyDelta before it,
+// styled the same way.
 #include "core/rope.h"
 
 #include <algorithm>
@@ -262,6 +269,7 @@ constexpr uint16_t kFormatYaml = 2;
 constexpr uint16_t kFormatToml = 3;
 constexpr uint16_t kFormatXml = 4;
 constexpr uint16_t kFormatHtml = 5;
+constexpr uint16_t kFormatCsv = 6;
 // XML's kinds, read by XML's or HTML's rules
 inline bool markupFormat(uint16_t f) {
     return f == kFormatXml || f == kFormatHtml;
@@ -456,6 +464,9 @@ private:
 std::string unescape(std::string_view raw, bool keepSurrogates = false);
 // The same over a quoted string ("..."): the quotes are dropped
 std::string unescapeQuoted(std::string_view quoted, bool keepSurrogates = false);
+// A CSV field's text from its bytes: a quoted one (style::kDouble) without its quotes and with
+// each "" as one quote; any other as it is
+std::string csvText(std::string_view raw, uint16_t fieldStyle);
 
 // RFC 9535 2.7: a normalized path's name selector, ['...'] with its escapes
 std::string normalizedName(std::string_view utf8Name);

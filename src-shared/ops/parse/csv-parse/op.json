@@ -1,0 +1,53 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.csv.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "csv",
+    "parse csv",
+    "read csv",
+    "comma separated values",
+    "tsv",
+    "tab separated",
+    "semicolon",
+    "spreadsheet",
+    "table",
+    "rows",
+    "delimiter"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "out", "type": "record" },
+    { "id": "chosen", "type": "text", "internal": true }
+  ],
+  "params": [
+    {
+      "id": "delimiter",
+      "type": "enum",
+      "values": ["detect", "comma", "semicolon", "tab", "pipe"],
+      "default": "detect",
+      "control": "choice"
+    },
+    { "id": "header", "type": "bool", "default": true, "control": "toggle" },
+    {
+      "id": "headerLine",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 4294967295,
+      "control": "number",
+      "visibleWhen": { "param": "header", "equals": true }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null, "outputBudget": { "absolute": 1073741824 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

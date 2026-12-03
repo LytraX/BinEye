@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "record.path.set",
-  "version": 2,
+  "version": 3,
   "paramsVersion": 1,
   "category": "record",
   "aliases": [

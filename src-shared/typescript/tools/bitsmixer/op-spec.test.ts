@@ -280,6 +280,8 @@ describe('BitsMixer ops', () => {
       'parse.toml.parse': 'several ports, no passThrough',
       'parse.xml.parse': 'several ports, no passThrough',
       'parse.html.parse': 'several ports, no passThrough',
+      // Parse CSV's tree and the delimiter it read with (internal)
+      'parse.csv.parse': 'several ports, no passThrough',
       // A record, a text and a list
       'parse.media.parse': 'several ports, no passThrough',
       'format.json.format': 'record in, text out',
@@ -287,6 +289,7 @@ describe('BitsMixer ops', () => {
       'format.yaml.format': 'record in, text out',
       'format.toml.format': 'record in, text out',
       'format.xml.format': 'record in, text out',
+      'format.csv.format': 'record in, text out',
       'record.xml.to-json': 'record in, text out',
       'record.path.bool': 'record in, bool out',
       'record.path.bytes': 'record in, bytes out',

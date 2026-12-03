@@ -24,7 +24,7 @@ set(BINEYE_SHARED_SOURCES
   record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp
   record/edit.cpp record/json_value.cpp record/text_slots.cpp
   record/css_select.cpp record/format.cpp record/xml_write.cpp record/html_index.cpp record/html_text.cpp
-  record/html_tokenizer.cpp record/item_text.cpp record/json_index.cpp record/jsonpath.cpp
+  record/csv_index.cpp record/csv_write.cpp record/html_tokenizer.cpp record/item_text.cpp record/json_index.cpp record/jsonpath.cpp
   record/match_record.cpp record/query.cpp record/tree_record.cpp record/record.cpp record/scalar_pieces.cpp record/scalar_text.cpp
   record/select.cpp record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp
   record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp

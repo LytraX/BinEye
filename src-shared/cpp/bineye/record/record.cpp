@@ -155,7 +155,7 @@ void encodeTrailer(const Trailer& t, uint8_t* p) {
 bool decodeTrailer(const uint8_t* p, Trailer& t) {
     if (std::memcmp(p, "BMR1", 4) != 0) return false;
     t.format = static_cast<uint16_t>(get(p + 6, 2));
-    if (t.format < kFormatJson || t.format > kFormatHtml) return false;
+    if (t.format < kFormatJson || t.format > kFormatCsv) return false;
     t.itemCount = get(p + 8, 8);
     t.root = get(p + 16, 8);
     t.itemsOffset = get(p + 24, 8);
@@ -396,6 +396,8 @@ std::string Reader::key(const Item& it) const {
         return yaml::scalarText(r, style::key(it.style), 0);
     case kFormatToml:
         return toml::stringText(r, style::key(it.style));
+    case kFormatCsv:
+        return csvText(r, style::key(it.style));
     default:
         // JSON5's names: an identifier, or a string in either quotes
         if (t_.dialect == kDialectJson5) return json5::keyText(r, style::key(it.style));
@@ -538,6 +540,8 @@ std::string Reader::text(const Item& it) const {
         return yaml::scalarText(r, style::value(it.style), it.count);
     case kFormatToml:
         return it.kind == Kind::String ? toml::stringText(r, style::value(it.style)) : r;
+    case kFormatCsv:
+        return it.kind == Kind::String ? csvText(r, style::value(it.style)) : r;
     default:
         if (it.kind != Kind::String) return r;
         return t_.dialect == kDialectJson5 ? json5::stringText(r) : unescapeQuoted(r);
@@ -555,6 +559,20 @@ std::string Reader::numberText(const Item& it) const {
         // JSON5's: hex, a sign, a leading or trailing dot, Infinity and NaN
         return t_.dialect == kDialectJson5 ? json5::jsonNumber(raw(it)) : raw(it);
     }
+}
+
+std::string csvText(std::string_view raw, uint16_t fieldStyle) {
+    if (fieldStyle != style::kDouble || raw.empty() || raw.front() != '"') return std::string(raw);
+    // Inside the quotes (a field cut short may have lost its closing one); "" is one quote
+    raw.remove_prefix(1);
+    if (!raw.empty() && raw.back() == '"') raw.remove_suffix(1);
+    std::string out;
+    out.reserve(raw.size());
+    for (size_t i = 0; i < raw.size(); ++i) {
+        out += raw[i];
+        if (raw[i] == '"' && i + 1 < raw.size() && raw[i + 1] == '"') ++i;
+    }
+    return out;
 }
 
 std::string unescape(std::string_view raw, bool keepSurrogates) {

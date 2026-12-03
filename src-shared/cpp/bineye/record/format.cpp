@@ -1,11 +1,15 @@
 #include "format.h"
 
+#include <algorithm>
+
 namespace bineye::record {
 
 namespace {
 
 // What the buffer holds before it goes to the sink
 constexpr size_t kFlushAt = 64 * 1024;
+// The bytes written that count as one step (a token's are about this many)
+constexpr uint64_t kBytesPerStep = 32;
 
 } // namespace
 
@@ -112,9 +116,12 @@ void FormatRun::newline(size_t depth) {
     for (size_t i = 0; i < depth; ++i) buf_ += opt_.indent;
 }
 
-void FormatRun::flush(ChunkSink& out) {
+void FormatRun::flush(ChunkSink* out, std::string* text) {
     if (buf_.empty()) return;
-    out.write(reinterpret_cast<const uint8_t*>(buf_.data()), buf_.size());
+    if (out)
+        out->write(reinterpret_cast<const uint8_t*>(buf_.data()), buf_.size());
+    else
+        *text += buf_;
     buf_.clear();
 }
 
@@ -141,15 +148,27 @@ void FormatRun::value(const Item& it) {
 }
 
 bool FormatRun::step(uint64_t steps, ChunkSink& out) {
+    return run(steps, &out, nullptr);
+}
+
+bool FormatRun::stepText(uint64_t steps, std::string& out) {
+    return run(steps, nullptr, &out);
+}
+
+bool FormatRun::run(uint64_t steps, ChunkSink* out, std::string* text) {
     if (!started_) {
         started_ = true;
         value(fromRoot_ ? r_.root() : start_);
         if (stack_.empty()) {
-            flush(out);
+            flush(out, text);
             return true;
         }
     }
-    while (steps--) {
+    while (steps) {
+        --steps;
+        // A long string or name counts as more than one step: a step's bytes stay about its
+        // budget's
+        const size_t before = buf_.size();
         Frame& f = stack_.back();
         bool object = f.it.kind == Kind::Object;
         if (f.k == f.it.count) {
@@ -157,7 +176,7 @@ bool FormatRun::step(uint64_t steps, ChunkSink& out) {
             newline(stack_.size());
             buf_ += object ? '}' : ']';
             if (stack_.empty()) {
-                flush(out);
+                flush(out, text);
                 return true;
             }
             continue;
@@ -172,14 +191,24 @@ bool FormatRun::step(uint64_t steps, ChunkSink& out) {
                 buf_ += r_.bytes(c.keyOffset(), c.keyLength);
             } else {
                 if (c.complexKey()) refuse("complexKey", c);
-                buf_ += jsonQuoted(r_.key(c));
+                // A name met before at the same bytes (CSV's rows share the header's; a YAML
+                // sequence of mappings repeats few): its quoted text again, not read again
+                NameCache& n = names_[(c.keyOffset() * 0x9E3779B97F4A7C15ull) >> 58];
+                if (n.at != c.keyOffset() + 1 || n.length != c.keyLength || n.style != c.style) {
+                    n.at = c.keyOffset() + 1;
+                    n.length = c.keyLength;
+                    n.style = c.style;
+                    n.quoted = jsonQuoted(r_.key(c));
+                }
+                buf_ += n.quoted;
             }
             buf_ += opt_.pretty ? ": " : ":";
         }
         value(c); // f may be gone from here (a container pushed)
-        if (buf_.size() >= kFlushAt) flush(out);
+        steps -= std::min<uint64_t>(steps, (buf_.size() - before) / kBytesPerStep);
+        if (buf_.size() >= kFlushAt) flush(out, text);
     }
-    flush(out);
+    flush(out, text);
     return false;
 }
 
