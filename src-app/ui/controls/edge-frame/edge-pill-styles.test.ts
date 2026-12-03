@@ -4,8 +4,10 @@
  * The look of the pills on an edit box's edge is the edge's alone (_edge-frame.scss): a stylesheet
  * that gives a pill or one of its items a box of its own (a radius, padding, a height) or paints a
  * background on hover would make that pill drift from Words' number input. This finds every class
- * a pill or an item gets (the `className` of EdgePill, EdgeChip and EdgeValue, in every component)
- * and checks the compiled rules that style them.
+ * an edge item gets (the `className` of each pill and item the edge component exports, and of a
+ * `ChoiceChip` drawn `inPill`, in every component) and checks the compiled rules that style them.
+ * A control is outside it only by not being an edge item: a choice chip's own button, a row's
+ * buttons.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -14,9 +16,17 @@ import { parse } from 'postcss-scss';
 
 const ROOT = resolve(__dirname, '../../../..');
 const APP = join(ROOT, 'src-app');
-// The edge's pill and items only: a row's controls (a choice chip on its own, a button) keep
-// their own look and stylesheets
-const TAGS = ['EdgePill', 'EdgeChip', 'EdgeValue'];
+const EDGE = join(APP, 'ui', 'controls', 'edge-frame', 'edge-frame.tsx');
+// The edge component's exports that a pill or an item is drawn with, and those that draw the frame
+// around the edit box (its border, the strip the pill sits in, the corner button)
+const ITEM_TAGS = ['EdgePill', 'EdgeChip', 'EdgeValue'];
+const FRAME_TAGS = ['EdgeFrame', 'EdgeStrip', 'EdgeCorner'];
+/** Every component the edge exports (a capitalised function or constant) */
+const EDGE_EXPORTS = [
+  ...readFileSync(EDGE, 'utf8').matchAll(/^export (?:const|function) ([A-Z]\w*)/gm),
+].map(m => m[1]);
+// A `ChoiceChip` drawn `inPill` is the edge's dropdown item; drawn alone, its own button
+const CHOICE_CHIP = 'ChoiceChip';
 
 // The look a pill's ground or an item can't set: the edge's mixins own them (an item's weight
 // too: the pill's text is one weight, as in Words' number input)
@@ -51,12 +61,18 @@ function sources(dir: string, out: string[] = []): string[] {
 }
 
 /**
- * The text of each JSX opening tag named in `TAGS`: up to its `>` outside braces; braces in a
+ * The text of each JSX opening tag of an edge item: up to its `>` outside braces; braces in a
  * string or a comment not counted (a template literal's `${…}` is code again)
  */
 function openingTags(code: string): string[] {
+  return tagsNamed(code, [...ITEM_TAGS, CHOICE_CHIP]).filter(
+    tag => !tag.startsWith(`<${CHOICE_CHIP}`) || /\binPill\b/.test(tag)
+  );
+}
+
+function tagsNamed(code: string, names: string[]): string[] {
   const out: string[] = [];
-  const start = new RegExp(`<(${TAGS.join('|')})\\b`, 'g');
+  const start = new RegExp(`<(${names.join('|')})\\b`, 'g');
   for (let m = start.exec(code); m; m = start.exec(code)) {
     // Each open brace's kind: code, or a template literal's slot (closing it resumes the literal)
     const stack: ('code' | 'slot')[] = [];
@@ -91,41 +107,42 @@ interface Used {
   where: string;
 }
 
-/** The components that draw an edge pill */
-const pillComponents: string[] = [];
+/** The components that draw an edge item, and the borrowed items each row control was found with */
+const edgeUsers: string[] = [];
+const borrowedFound: Record<string, string[]> = {};
 
 /** Each stylesheet's classes given to a pill or an item */
 function pillClasses(): Map<string, Used[]> {
   const byFile = new Map<string, Used[]>();
   for (const file of sources(APP)) {
     const code = readFileSync(file, 'utf8');
-    // Items outside any edge pill are a row's controls borrowing the item's look (the Tree's row
-    // buttons): their own stylesheet is theirs
-    if (!/<EdgePill\b/.test(code)) continue;
-    pillComponents.push(relative(ROOT, file).replace(/\\/g, '/'));
     const tags = openingTags(code);
     if (!tags.length) continue;
+    const where = relative(ROOT, file).replace(/\\/g, '/');
+    edgeUsers.push(where);
     const sheets = new Map<string, string>();
     for (const m of code.matchAll(/import\s+(\w+)\s+from\s+'([^']+\.module\.scss)'/g))
       sheets.set(m[1], resolveImport(file, m[2]));
-    const where = relative(ROOT, file).replace(/\\/g, '/');
+    const add = (sheet: string, name: string, prefix: boolean) => {
+      if (!prefix && BORROWED[where]?.includes(name)) {
+        (borrowedFound[where] ??= []).push(name);
+        return;
+      }
+      const list = byFile.get(sheet) ?? [];
+      list.push({ name, prefix, where });
+      byFile.set(sheet, list);
+    };
     for (const tag of tags) {
       const at = tag.indexOf('className=');
       if (at < 0) continue;
       const value = tag.slice(at);
       for (const m of value.matchAll(/\b(\w+)\.(\w+)\b/g)) {
         const sheet = sheets.get(m[1]);
-        if (!sheet) continue;
-        const list = byFile.get(sheet) ?? [];
-        list.push({ name: m[2], prefix: false, where });
-        byFile.set(sheet, list);
+        if (sheet) add(sheet, m[2], false);
       }
       for (const m of value.matchAll(/\b(\w+)\[`(\w+)\$\{/g)) {
         const sheet = sheets.get(m[1]);
-        if (!sheet) continue;
-        const list = byFile.get(sheet) ?? [];
-        list.push({ name: m[2], prefix: true, where });
-        byFile.set(sheet, list);
+        if (sheet) add(sheet, m[2], true);
       }
     }
   }
@@ -139,29 +156,54 @@ function subjectClasses(selector: string): string[] {
   return [...last.matchAll(/\.([\w-]+)/g)].map(m => m[1]);
 }
 
-// The edit boxes whose edge carries a pill
+// Every component that draws an edge item: the edit boxes whose edge carries a pill, and the items
+// they put in it (a field's chips and length, the encoding's dropdown, a choice chip `inPill`)
 const EDGE_USERS = [
+  'src-app/features/tools/bitsmixer/features/check/choice-chip.tsx',
+  'src-app/features/tools/bitsmixer/features/encoding-picker/encoding-picker.tsx',
   'src-app/features/tools/bitsmixer/features/input-editor/input-field.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/template-editor.tsx',
+  'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx',
+  'src-app/ui/controls/bytes-field/bytes-field.tsx',
   'src-app/ui/controls/compact-number/compact-number-input/compact-number-input.tsx',
+  'src-app/ui/controls/compact-number/compact-number-view/compact-number-view.tsx',
   'src-app/ui/controls/edge-field/edge-field.tsx',
   'src-app/ui/controls/paste-field/paste-field.tsx',
+  'src-app/ui/controls/text-field/text-field.tsx',
 ];
-// A row's controls, with looks of their own
+// A row's controls drawn as edge chips for their behaviour (a switch, a pressed state, a reason's
+// hover), with a box of their own: the Tree's row buttons, its per-item toggle and its true/false
+// switch. Named one by one: any other item in these files is checked
+const BORROWED: Record<string, string[]> = {
+  'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx': [
+    'boolean',
+    'perItem',
+    'button',
+  ],
+};
+// Controls with looks of their own, never edge items: a choice chip's own button, a check's terms,
+// a slot's rules, a pin's type
 const ROW_CONTROLS = [
-  'src-app/features/tools/bitsmixer/features/check/choice-chip.tsx',
   'src-app/features/tools/bitsmixer/features/check/check-monitor-node.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/template-slots.tsx',
   'src-app/features/tools/bitsmixer/features/tree/pins-section.tsx',
-  'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx',
 ];
 
 describe("the pills' stylesheets", () => {
   const used = pillClasses();
 
-  it("finds the pills on the edit boxes' edges, and no row control among them", () => {
-    expect(pillComponents).toEqual(expect.arrayContaining(EDGE_USERS));
-    for (const row of ROW_CONTROLS) expect(pillComponents).not.toContain(row);
+  it('knows every component the edge exports as an item or a part of the frame', () => {
+    expect([...EDGE_EXPORTS].sort()).toEqual([...ITEM_TAGS, ...FRAME_TAGS].sort());
+  });
+
+  it('finds exactly the components that draw an edge item, and no row control among them', () => {
+    expect([...edgeUsers].sort()).toEqual([...EDGE_USERS].sort());
+    for (const row of ROW_CONTROLS) expect(edgeUsers).not.toContain(row);
+  });
+
+  it('finds each borrowed item it lets keep a box of its own', () => {
+    for (const [where, names] of Object.entries(BORROWED))
+      expect([...new Set(borrowedFound[where])].sort()).toEqual([...names].sort());
   });
 
   it('give no pill or item a box of its own, nor a ground on hover', () => {
