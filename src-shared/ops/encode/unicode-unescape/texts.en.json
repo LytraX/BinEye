@@ -1,6 +1,6 @@
 {
   "title": "Unescape Unicode",
-  "description": "Turns one form of code point escapes in a text into their characters, and keeps everything else as written: \\u00E9, U+00E9, %u00E9 or &#xE9; (and &#233;) become é. The text is ordinary text with escapes in it, so something that looks like an escape and isn't one of the chosen form (\\u12z, U+12, &#x;) stays as it is. Hex digits are read in either case. The text is read as UTF-8.",
+  "description": "Turns one form of code point escapes in a text into their characters, and keeps everything else as written: \\u00E9, U+00E9, %u00E9 or &#xE9; (and &#233;) become é. The text is ordinary text with escapes in it, so something that looks like an escape and isn't one of the chosen form (\\u12z, U+12, &#x;) stays as it is. The \\u form also reads JavaScript's code point form, \\u with 1 to 6 hex digits in braces, a character past U+FFFF in one escape. Hex digits are read in either case. The text is read as UTF-8.",
   "ports": {
     "in": {
       "label": "Escaped",
@@ -14,7 +14,7 @@
   "params": {
     "style": {
       "label": "Style",
-      "tooltip": "\\u: \\u and four hex digits, a surrogate pair's two escapes one character. U+: U+ and four to six hex digits, as many as there are. %u: as \\u, with %. HTML/XML: &#x and hex digits, or &# and decimal digits, then ;. Named references such as &amp; stay as they are",
+      "tooltip": "\\u: \\u and four hex digits, a surrogate pair's two escapes one character, or \\u and 1 to 6 hex digits in braces (JavaScript's code point form). U+: U+ and four to six hex digits, as many as there are. %u: as \\u, with %. HTML/XML: &#x and hex digits, or &# and decimal digits, then ;. Named references such as &amp; stay as they are",
       "values": {
         "backslash": "\\u",
         "uPlus": "U+",

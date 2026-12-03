@@ -14,7 +14,7 @@
   "params": {
     "style": {
       "label": "Style",
-      "tooltip": "Whose escapes. JSON: RFC 8259, \\uXXXX past ~ and a surrogate pair past U+FFFF. JavaScript: ECMA-262's \\xHH, \\uXXXX, and \\u with the code point in braces past U+FFFF. C: C11's, on bytes, so with Non-ASCII too a UTF-8 character is its bytes as \\xHH each; a hex digit right after a \\x escape is written as \\ooo, since \\x reads every hex digit. Python: as repr() and ascii() write, \\xHH, \\uXXXX and \\UXXXXXXXX",
+      "tooltip": "Whose escapes. JSON: RFC 8259, \\uXXXX past ~ and a surrogate pair past U+FFFF. JavaScript: ECMA-262's \\xHH, \\uXXXX, and \\u with the code point in braces past U+FFFF. C: C11's, on bytes, so with Non-ASCII too a UTF-8 character is its bytes as \\xHH each; a hex digit right after a \\x escape is written as \\ooo, since \\x reads every hex digit, and a ? after a ? as \\?, since ?? begins a trigraph. Python: as repr() and ascii() write, \\xHH, \\uXXXX and \\UXXXXXXXX",
       "values": {
         "json": "JSON",
         "javascript": "JavaScript",

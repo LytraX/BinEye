@@ -9,7 +9,8 @@
 // - C (C11 6.4.4.4): on bytes, not characters. The quote and \ escaped, the controls 0x00 to 0x1F
 //   and 0x7F as \a \b \f \n \r \t \v or \xHH. Non-ASCII too: every byte from 0x80 as \xHH (a
 //   UTF-8 character's bytes each). A hex escape reads every hex digit after it, so a hex digit
-//   written right after one is written as a three-digit octal escape instead.
+//   written right after one is written as a three-digit octal escape instead. A ? right after a ?
+//   is written \?, since ?? begins a trigraph (5.2.1.1) where a compiler still reads them.
 // - Python (the str literal): the quote and \ escaped, the controls U+0000 to U+001F and U+007F as
 //   \t \n \r or \xHH, as repr() writes them. Non-ASCII too: U+0080 to U+00FF as \xHH, the rest of
 //   the BMP as \uXXXX, past U+FFFF as \UXXXXXXXX, as ascii() writes them.
@@ -17,7 +18,7 @@
 // which takes any bytes); bytes that aren't are refused at their first byte.
 //
 // Streaming: a character cut between pieces waits in the UTF-8 reader, and C remembers whether
-// the last thing written was a hex escape. Not seekable.
+// the last thing written was a hex escape and whether the last byte was a ?. Not seekable.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 #include "text/utf8_reader.h"
@@ -219,6 +220,8 @@ private:
     void cByte(SinkWriter& w, uint8_t b) {
         bool afterHex = afterHex_;
         afterHex_ = false;
+        bool afterQuestion = afterQuestion_;
+        afterQuestion_ = b == '?';
         if (b == static_cast<uint8_t>(quote_) || b == '\\') {
             w.put('\\');
             w.put(b);
@@ -251,6 +254,7 @@ private:
             break;
         }
         if (simple) return put(w, simple);
+        if (b == '?' && afterQuestion) return put(w, "\\?");
         if (b < 0x20 || b == 0x7F || (nonAscii_ && b >= 0x80)) {
             hexByte(w, b);
             afterHex_ = true;
@@ -272,6 +276,7 @@ private:
     bool nonAscii_ = false;
     char quote_ = '"';
     bool afterHex_ = false;
+    bool afterQuestion_ = false;
     uint64_t offset_ = 0;
 };
 

@@ -1,6 +1,8 @@
 // Escape Unicode: characters as their code points in one of four forms, the rest kept as written.
 // - \u: \uXXXX, a character past U+FFFF as its UTF-16 surrogate pair (two escapes);
-// - U+: U+XXXX, four hex digits, or five or six past U+FFFF (The Unicode Standard's notation);
+// - U+: U+XXXX, four hex digits, or five or six past U+FFFF (The Unicode Standard's notation).
+//   U+ has no end mark and is read with up to six digits, so an escape followed by a hex digit
+//   that is kept as written gets six, zero-padded (U+0000E9 before "1"), and reads back;
 // - %u: %uXXXX, surrogate pairs as \u's (the old JavaScript escape());
 // - HTML/XML: &#xXXXX;, a hexadecimal character reference with no leading zeros (XML 1.0
 //   section 4.1, the HTML Standard's "Character references").
@@ -8,7 +10,8 @@
 // upper case, or lower case with Lower case. The input is read as UTF-8; bytes that aren't are
 // refused at their first byte.
 //
-// Streaming: a character cut between pieces waits in the UTF-8 reader. Not seekable.
+// Streaming: a character cut between pieces waits in the UTF-8 reader, and a U+ escape waits for
+// the character after it. Not seekable.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 #include "text/utf8_reader.h"
@@ -34,8 +37,19 @@ public:
             if (s == text::Utf8Reader::Step::Bad) badUtf8(utf8_.start());
             if (s != text::Utf8Reader::Step::Char) continue;
             uint32_t cp = utf8_.cp();
-            if (cp < 0x80 && p_.what == spec::What::nonAscii) {
+            bool kept = cp < 0x80 && p_.what == spec::What::nonAscii;
+            if (waiting_) {
+                // Six digits when a hex digit is written right after, which would extend it
+                waiting_ = false;
+                uPlus(w, waitingCp_, kept && hexDigit(cp));
+            }
+            if (kept) {
                 w.put(b);
+                continue;
+            }
+            if (p_.style == spec::Style::uPlus) {
+                waiting_ = true;
+                waitingCp_ = cp;
                 continue;
             }
             escape(w, cp);
@@ -44,11 +58,25 @@ public:
     }
 
     void end(OpContext& ctx) override {
-        (void)ctx;
         if (utf8_.pending()) badUtf8(utf8_.start());
+        if (waiting_) {
+            SinkWriter w(ctx.out(spec::outputs::out));
+            uPlus(w, waitingCp_, false);
+            w.flush();
+        }
     }
 
 private:
+    static bool hexDigit(uint32_t c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    }
+
+    void uPlus(SinkWriter& w, uint32_t cp, bool six) const {
+        w.put('U');
+        w.put('+');
+        hex(w, cp, six ? 6 : cp < 0x10000 ? 4 : cp < 0x100000 ? 5 : 6);
+    }
+
     [[noreturn]] static void badUtf8(uint64_t at) {
         throw InputError(spec::errors::badUtf8, {{"offset", std::to_string(at)}});
     }
@@ -78,9 +106,7 @@ private:
             return;
         }
         case spec::Style::uPlus:
-            w.put('U');
-            w.put('+');
-            hex(w, cp, cp < 0x10000 ? 4 : cp < 0x100000 ? 5 : 6);
+            uPlus(w, cp, false);
             return;
         case spec::Style::html: {
             w.put('&');
@@ -98,6 +124,9 @@ private:
     spec::Params p_;
     text::Utf8Reader utf8_;
     const char* digits_ = "0123456789ABCDEF";
+    // A U+ escape written once the next character shows its width
+    bool waiting_ = false;
+    uint32_t waitingCp_ = 0;
     uint64_t offset_ = 0;
 };
 

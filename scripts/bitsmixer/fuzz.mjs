@@ -535,16 +535,25 @@ async function fuzzOne(id) {
       Buffer.from([0x61, 0xff, 0xc3, 0x28, 0xed, 0xa0, 0x80, 0xf0, 0x9f, 0x98]),
     ];
     const escaped = {
-      [CHARCODE_TARGET]: ['72 101 108 108 111', '48,65,1f600', '0000720000101', '72\n\n101'],
+      [CHARCODE_TARGET]: [
+        '72 101 108 108 111',
+        '48,65,1f600',
+        '0000720000101',
+        '72\n\n101',
+        '72\n101\r\n\n \t',
+      ],
       [STRING_ESCAPE_TARGET]: [
         'Hi\\nthere \\ud83d\\ude00 \\"q\\"',
         '\\x41\\101\\u{1F600}\\0\\\nx',
         'a\\xff\\377\\U0001F600\\N{X}\\q\\u12',
+        'What??! ??= ?\\??',
       ],
       [UNICODE_ESCAPE_TARGET]: [
         'caf\\u00E9 \\uD83D\\uDE00 \\u12z',
         'U+00E9 U+1F600 U+12 %u00E9 %uD83D%uDE00',
         '&#xE9; &#233; &amp; &#x110000; &#xD800;',
+        '\\u{1F302} \\u{e9} \\u{0000E9} \\u{110000} \\u{D800} \\u{12',
+        'r\u00e9alit\u00e9 \u00e91 \ud83d\ude00A',
       ],
     }[id];
     let k = 0;

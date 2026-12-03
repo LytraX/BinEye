@@ -1178,6 +1178,139 @@
       }
     },
     {
+      "name": "white space at the end is ignored, no delimiter: a line break at the end",
+      "params": {
+        "base": "dec",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "00000720000101\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He"
+        }
+      }
+    },
+    {
+      "name": "white space at the end is ignored, no delimiter: CRLF and spaces at the end",
+      "params": {
+        "base": "hex",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "00004800006901f600  \r\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hi😀"
+        }
+      }
+    },
+    {
+      "name": "white space at the end is ignored, line break: two line breaks at the end",
+      "params": {
+        "base": "dec",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "72\n101\n\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He"
+        }
+      }
+    },
+    {
+      "name": "white space at the end is ignored, line break: blank lines and spaces at the end",
+      "params": {
+        "base": "dec",
+        "delimiter": "lineBreak"
+      },
+      "in": {
+        "in": {
+          "text": "72\r\n101\r\n\r\n  \t\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He"
+        }
+      }
+    },
+    {
+      "name": "white space at the end is ignored, comma: a line break at the end",
+      "params": {
+        "base": "dec",
+        "delimiter": "comma"
+      },
+      "in": {
+        "in": {
+          "text": "72, 101, 108\r\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hel"
+        }
+      }
+    },
+    {
+      "name": "white space at the end is ignored, semicolon: spaces at the end",
+      "params": {
+        "base": "hex",
+        "delimiter": "semicolon"
+      },
+      "in": {
+        "in": {
+          "text": "48;65   "
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He"
+        }
+      }
+    },
+    {
+      "name": "white space at the end is ignored, space: a tab and a line break at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "72 101\t\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "He"
+        }
+      }
+    },
+    {
+      "name": "white space at the end is ignored, no delimiter: only a line break",
+      "params": {
+        "base": "dec",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
       "name": "U+0000 and U+10FFFF",
       "params": {
         "base": "hex",
@@ -1489,20 +1622,39 @@
       }
     },
     {
-      "name": "two line breaks at the end",
+      "name": "a comma at the end, a line break after it",
       "params": {
         "base": "dec",
-        "delimiter": "lineBreak"
+        "delimiter": "comma"
       },
       "in": {
         "in": {
-          "text": "72\n101\n\n"
+          "text": "72,101,\n"
         }
       },
       "error": {
         "key": "encode.charcode.decode.errors.emptyCode",
         "values": {
-          "offset": "7"
+          "offset": "8"
+        }
+      }
+    },
+    {
+      "name": "no delimiter: white space inside the codes",
+      "params": {
+        "base": "dec",
+        "delimiter": "none"
+      },
+      "in": {
+        "in": {
+          "text": "0000072\n0000101\n"
+        }
+      },
+      "error": {
+        "key": "encode.charcode.decode.errors.badDigit",
+        "values": {
+          "offset": "7",
+          "base": "10"
         }
       }
     },

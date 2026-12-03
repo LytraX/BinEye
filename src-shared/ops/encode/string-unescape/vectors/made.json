@@ -3011,6 +3011,38 @@
       }
     },
     {
+      "name": "round trip: c, needed: a ? after a ?",
+      "params": {
+        "style": "c"
+      },
+      "in": {
+        "in": {
+          "text": "What?\\?! Really?\\?\\? ?\\?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "What??! Really??? ??="
+        }
+      }
+    },
+    {
+      "name": "round trip: c, nonAscii: a ? after a ?",
+      "params": {
+        "style": "c"
+      },
+      "in": {
+        "in": {
+          "text": "What?\\?! Really?\\?\\? ?\\?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "What??! Really??? ??="
+        }
+      }
+    },
+    {
       "name": "json: every escape",
       "params": {
         "style": "json"
@@ -3055,6 +3087,38 @@
       "out": {
         "out": {
           "text": "café\n☃ A"
+        }
+      }
+    },
+    {
+      "name": "json: a raw tab and an unescaped quote are kept, as a log line has them",
+      "params": {
+        "style": "json"
+      },
+      "in": {
+        "in": {
+          "text": "level=warn\tmsg=\"disk \\u00e9 full\"\\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "level=warn\tmsg=\"disk é full\"\n"
+        }
+      }
+    },
+    {
+      "name": "javascript: a raw tab, line break and quote are kept",
+      "params": {
+        "style": "javascript"
+      },
+      "in": {
+        "in": {
+          "text": "a\tb\n\"c\" \\x41"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\tb\n\"c\" A"
         }
       }
     },

@@ -14,7 +14,7 @@
   "params": {
     "style": {
       "label": "Style",
-      "tooltip": "\\u: \\uXXXX, a character past U+FFFF as a surrogate pair. U+: four hex digits, five or six past U+FFFF. %u: as \\u, with %. HTML/XML: a hex character reference, &#xE9;",
+      "tooltip": "\\u: \\uXXXX, a character past U+FFFF as a surrogate pair. U+: four hex digits, five or six past U+FFFF; U+ has no end mark, so before a hex digit kept as it is the escape has six, U+0000E9. %u: as \\u, with %. HTML/XML: a hex character reference, &#xE9;",
       "values": {
         "backslash": "\\u",
         "uPlus": "U+",

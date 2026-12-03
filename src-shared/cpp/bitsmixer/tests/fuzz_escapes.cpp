@@ -11,8 +11,7 @@
 //   writing op refuses only text that isn't UTF-8 (Escape string's C takes any bytes). Escape
 //   string's Non-ASCII too writes ASCII only.
 // - Escape Unicode's round trip holds for Everything. For Non-ASCII only it holds when the input
-//   reads as itself (no escape of the style in it already), and for U+ when no escaped character
-//   is followed by a hex digit (U+ reads up to six).
+//   reads as itself (no escape of the style in it already).
 // The rules: no crash, no leak, no hang, and the agreements above.
 #include "core/rope.h"
 #include "core/store.h"
@@ -103,10 +102,6 @@ bool validUtf8(const Bytes& b) {
     return true;
 }
 
-bool hexDigit(uint8_t c) {
-    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-}
-
 // Writes with `there`, reads back with `back`: the input again. Refused only when not UTF-8
 void roundTrip(const char* there, const RawParams& tp, const char* back, const RawParams& bp,
                const Bytes& in, uint8_t seed, bool anyBytes) {
@@ -171,15 +166,6 @@ void one(uint8_t mode, uint8_t seed, const Bytes& in) {
         if (!read || *read != in) {
             run("encode.unicode.escape", p, in, seed);
             return;
-        }
-        if ((mode & 3) == 1) {
-            for (size_t i = 0; i + 1 < in.size(); ++i) {
-                bool last = in[i] >= 0x80 && (in[i + 1] & 0xC0) != 0x80;
-                if (last && hexDigit(in[i + 1])) {
-                    run("encode.unicode.escape", p, in, seed);
-                    return;
-                }
-            }
         }
     }
     roundTrip("encode.unicode.escape", p, "encode.unicode.unescape", back, in, seed, false);

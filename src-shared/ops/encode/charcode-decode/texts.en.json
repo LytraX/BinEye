@@ -1,6 +1,6 @@
 {
   "title": "From Charcode",
-  "description": "Reads numbers, each a code point in base 10, 16, 2 or 8, and writes their characters as UTF-8: 72 101 108 108 111 is Hello. The delimiter and the base are the ones the numbers were written with; with Space any run of white space is one delimiter, and with Comma, Semicolon or Line break white space around a number is allowed. A number may have leading zeros, as many as written.",
+  "description": "Reads numbers, each a code point in base 10, 16, 2 or 8, and writes their characters as UTF-8: 72 101 108 108 111 is Hello. The delimiter and the base are the ones the numbers were written with; with Space any run of white space is one delimiter, and with Comma, Semicolon or Line break white space around a number is allowed. White space at the very end, as pasted text often has, is ignored with every delimiter. A number may have leading zeros, as many as written.",
   "ports": {
     "in": {
       "label": "Codes",
@@ -24,7 +24,7 @@
     },
     "delimiter": {
       "label": "Delimiter",
-      "tooltip": "What's between two numbers. Line break reads LF or CRLF, and allows one after the last number. None reads numbers of a fixed width, U+10FFFF's in the base (7 digits in base 10, 6 in 16, 21 in 2, 7 in 8), as To Charcode writes them",
+      "tooltip": "What's between two numbers. Line break reads LF or CRLF. None reads numbers of a fixed width, U+10FFFF's in the base (7 digits in base 10, 6 in 16, 21 in 2, 7 in 8), as To Charcode writes them",
       "values": {
         "space": "Space",
         "comma": "Comma",

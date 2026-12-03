@@ -4,7 +4,7 @@
 //   end;
 // - Comma, Semicolon: that character between two codes, with white space allowed around a code;
 // - Line break: LF between two codes (CRLF too: CR is white space), white space allowed around a
-//   code, and one line break after the last;
+//   code;
 // - None: codes of a fixed width, U+10FFFF's in the base (21, 7, 7 or 6 digits), nothing between.
 // A code is read with its leading zeros, as many as written; its value stops counting once it's
 // past U+10FFFF, so no number width limits it. Hex digits are read in either case.
@@ -14,8 +14,12 @@
 // U+DFFF), at its first digit; an empty code (a delimiter with no code before it, or a Comma or
 // Semicolon at the end), at the delimiter or the end; two codes with no delimiter between them, at
 // the second; with None, a last code cut short, at its first digit.
+// White space at the very end (spaces, tabs, line breaks), as pasted text often has, is ignored
+// with every delimiter: a refusal a white-space byte would cause (with None, or a second line
+// break) waits until something other than white space follows it.
 //
-// Streaming: a code's value and where it began cross pieces. Not seekable.
+// Streaming: a code's value, where it began, and a refusal waiting on white space cross pieces.
+// Not seekable.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 #include "text/codec.h"
@@ -82,6 +86,10 @@ public:
         SinkWriter w(ctx.out(spec::outputs::out));
         for (size_t i = 0; i < piece.size; ++i, ++offset_) {
             uint8_t c = piece.data[i];
+            if (waiting_ != Waiting::none) {
+                if (whiteSpace(c)) continue;
+                refuseWaiting();
+            }
             int d = digitOf(c);
             if (d < static_cast<int>(base_)) {
                 if (!inCode_) {
@@ -99,7 +107,14 @@ public:
             if (delim_ != spec::Delimiter::none) {
                 if (sep_ && c == sep_) {
                     if (inCode_) endCode(w);
-                    if (!fieldHasCode_) emptyCode(offset_);
+                    if (!fieldHasCode_) {
+                        // A line break: refused only if more than white space follows
+                        if (whiteSpace(c)) {
+                            wait(Waiting::emptyCode);
+                            continue;
+                        }
+                        emptyCode(offset_);
+                    }
                     fieldHasCode_ = false;
                     sawDelimiter_ = true;
                     continue;
@@ -111,8 +126,11 @@ public:
                     continue;
                 }
             }
-            throw InputError(spec::errors::badDigit, {{"offset", std::to_string(offset_)},
-                                                      {"base", std::to_string(base_)}});
+            if (whiteSpace(c)) {
+                wait(Waiting::badDigit);
+                continue;
+            }
+            badDigit(offset_);
         }
         w.flush();
     }
@@ -133,6 +151,23 @@ public:
     }
 
 private:
+    enum class Waiting : uint8_t { none, badDigit, emptyCode };
+
+    void wait(Waiting why) {
+        waiting_ = why;
+        waitingAt_ = offset_;
+    }
+
+    [[noreturn]] void refuseWaiting() const {
+        if (waiting_ == Waiting::emptyCode) emptyCode(waitingAt_);
+        badDigit(waitingAt_);
+    }
+
+    [[noreturn]] void badDigit(uint64_t at) const {
+        throw InputError(spec::errors::badDigit,
+                         {{"offset", std::to_string(at)}, {"base", std::to_string(base_)}});
+    }
+
     [[noreturn]] static void emptyCode(uint64_t at) {
         throw InputError(spec::errors::emptyCode, {{"offset", std::to_string(at)}});
     }
@@ -174,7 +209,9 @@ private:
     bool over_ = false;
     uint32_t value_ = 0;
     int count_ = 0;
-    uint64_t codeAt_ = 0, offset_ = 0;
+    // A refusal at white space, made only if something other than white space follows
+    Waiting waiting_ = Waiting::none;
+    uint64_t codeAt_ = 0, offset_ = 0, waitingAt_ = 0;
 };
 
 } // namespace

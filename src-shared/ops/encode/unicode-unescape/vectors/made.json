@@ -195,6 +195,54 @@
       }
     },
     {
+      "name": "round trip: backslash, nonAscii: réalité, a hex letter after an escape",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "r\\u00E9alit\\u00E9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, nonAscii: é1, a digit after an escape",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u00E91"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, nonAscii: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\uD83D\\uDE00A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
       "name": "round trip: backslash, nonAscii, lower case: ASCII",
       "params": {
         "style": "backslash"
@@ -383,6 +431,54 @@
       "out": {
         "out": {
           "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, nonAscii, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "r\\u00e9alit\\u00e9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, nonAscii, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u00e91"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, nonAscii, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\ud83d\\ude00A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
         }
       }
     },
@@ -579,6 +675,54 @@
       }
     },
     {
+      "name": "round trip: backslash, everything: réalité, a hex letter after an escape",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u0072\\u00E9\\u0061\\u006C\\u0069\\u0074\\u00E9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, everything: é1, a digit after an escape",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u00E9\\u0031"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, everything: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\uD83D\\uDE00\\u0041"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
       "name": "round trip: backslash, everything, lower case: ASCII",
       "params": {
         "style": "backslash"
@@ -767,6 +911,534 @@
       "out": {
         "out": {
           "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, everything, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u0072\\u00e9\\u0061\\u006c\\u0069\\u0074\\u00e9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, everything, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u00e9\\u0031"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: backslash, everything, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\ud83d\\ude00\\u0041"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: ASCII",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: Latin-1",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "cafU+00E9 crU+00E8me, naU+00EFve, U+00C6rU+00F8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: Greek",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+039FU+03B4U+03C5U+03C3U+03C3U+03B5U+03CDU+03C2"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσεύς"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: CJK",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+65E5U+672CU+8A9EU+306EU+30C6U+30ADU+30B9U+30C8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "日本語のテキスト"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: euro and BMP symbols",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+20AC 9,99 U+2014 U+00BD U+2713"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: emoji, past U+FFFF",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+1F600 U+1F44DU+1F3FD U+1F1ECU+1F1F7"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: mixed",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "ZoU+00EB said U+201ChiU+201D U+1F44B at 5 U+20AC"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: é",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+00E9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: a character before hex digits",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+0000E91F cafU+00E9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1F café"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: the last code point, U+10FFFF",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+10FFFF"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "􏿿"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: escape-like text",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: réalité, a hex letter after an escape",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "rU+0000E9alitU+00E9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: é1, a digit after an escape",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+0000E91"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+01F600A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: ASCII",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: Latin-1",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "cafU+00e9 crU+00e8me, naU+00efve, U+00c6rU+00f8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème, naïve, Ærø"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: Greek",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+039fU+03b4U+03c5U+03c3U+03c3U+03b5U+03cdU+03c2"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Οδυσσεύς"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: CJK",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+65e5U+672cU+8a9eU+306eU+30c6U+30adU+30b9U+30c8"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "日本語のテキスト"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: euro and BMP symbols",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+20ac 9,99 U+2014 U+00bd U+2713"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "€ 9,99 — ½ ✓"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: emoji, past U+FFFF",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+1f600 U+1f44dU+1f3fd U+1f1ecU+1f1f7"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 🇬🇷"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: mixed",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "ZoU+00eb said U+201chiU+201d U+1f44b at 5 U+20ac"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zoë said “hi” 👋 at 5 €"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: é",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+00e9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: a character before hex digits",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+0000e91F cafU+00e9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1F café"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: U+0000 to U+001F and U+007F",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "a\u0000\u001fb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\u0000\u001fb"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: the last code point, U+10FFFF",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+10ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "􏿿"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: escape-like text",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "rU+0000e9alitU+00e9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+0000e91"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, nonAscii, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+01f600A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
         }
       }
     },
@@ -963,6 +1635,54 @@
       }
     },
     {
+      "name": "round trip: uPlus, everything: réalité, a hex letter after an escape",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+0072U+00E9U+0061U+006CU+0069U+0074U+00E9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, everything: é1, a digit after an escape",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+00E9U+0031"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, everything: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+1F600U+0041"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
       "name": "round trip: uPlus, everything, lower case: ASCII",
       "params": {
         "style": "uPlus"
@@ -1151,6 +1871,54 @@
       "out": {
         "out": {
           "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, everything, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+0072U+00e9U+0061U+006cU+0069U+0074U+00e9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, everything, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+00e9U+0031"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: uPlus, everything, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "uPlus"
+      },
+      "in": {
+        "in": {
+          "text": "U+1f600U+0041"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
         }
       }
     },
@@ -1347,6 +2115,54 @@
       }
     },
     {
+      "name": "round trip: percent, nonAscii: réalité, a hex letter after an escape",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "r%u00E9alit%u00E9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, nonAscii: é1, a digit after an escape",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%u00E91"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, nonAscii: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%uD83D%uDE00A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
       "name": "round trip: percent, nonAscii, lower case: ASCII",
       "params": {
         "style": "percent"
@@ -1535,6 +2351,54 @@
       "out": {
         "out": {
           "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, nonAscii, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "r%u00e9alit%u00e9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, nonAscii, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%u00e91"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, nonAscii, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%ud83d%ude00A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
         }
       }
     },
@@ -1731,6 +2595,54 @@
       }
     },
     {
+      "name": "round trip: percent, everything: réalité, a hex letter after an escape",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%u0072%u00E9%u0061%u006C%u0069%u0074%u00E9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, everything: é1, a digit after an escape",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%u00E9%u0031"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, everything: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%uD83D%uDE00%u0041"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
       "name": "round trip: percent, everything, lower case: ASCII",
       "params": {
         "style": "percent"
@@ -1919,6 +2831,54 @@
       "out": {
         "out": {
           "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, everything, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%u0072%u00e9%u0061%u006c%u0069%u0074%u00e9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, everything, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%u00e9%u0031"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: percent, everything, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "percent"
+      },
+      "in": {
+        "in": {
+          "text": "%ud83d%ude00%u0041"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
         }
       }
     },
@@ -2115,6 +3075,54 @@
       }
     },
     {
+      "name": "round trip: html, nonAscii: réalité, a hex letter after an escape",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "r&#xE9;alit&#xE9;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: html, nonAscii: é1, a digit after an escape",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#xE9;1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: html, nonAscii: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#x1F600;A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
       "name": "round trip: html, nonAscii, lower case: ASCII",
       "params": {
         "style": "html"
@@ -2303,6 +3311,54 @@
       "out": {
         "out": {
           "text": "\\u12z U+12 %u &#x; &amp;"
+        }
+      }
+    },
+    {
+      "name": "round trip: html, nonAscii, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "r&#xe9;alit&#xe9;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: html, nonAscii, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#xe9;1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: html, nonAscii, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#x1f600;A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
         }
       }
     },
@@ -2499,6 +3555,54 @@
       }
     },
     {
+      "name": "round trip: html, everything: réalité, a hex letter after an escape",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#x72;&#xE9;&#x61;&#x6C;&#x69;&#x74;&#xE9;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: html, everything: é1, a digit after an escape",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#xE9;&#x31;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: html, everything: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#x1F600;&#x41;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
       "name": "round trip: html, everything, lower case: ASCII",
       "params": {
         "style": "html"
@@ -2691,6 +3795,54 @@
       }
     },
     {
+      "name": "round trip: html, everything, lower case: réalité, a hex letter after an escape",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#x72;&#xe9;&#x61;&#x6c;&#x69;&#x74;&#xe9;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "réalité"
+        }
+      }
+    },
+    {
+      "name": "round trip: html, everything, lower case: é1, a digit after an escape",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#xe9;&#x31;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "é1"
+        }
+      }
+    },
+    {
+      "name": "round trip: html, everything, lower case: 😀A, a hex letter after a character past U+FFFF",
+      "params": {
+        "style": "html"
+      },
+      "in": {
+        "in": {
+          "text": "&#x1f600;&#x41;"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀A"
+        }
+      }
+    },
+    {
       "name": "\\u: café 😀",
       "params": {
         "style": "backslash"
@@ -2751,6 +3903,102 @@
       "out": {
         "out": {
           "text": "café 😀"
+        }
+      }
+    },
+    {
+      "name": "\\u: the code point form, past U+FFFF",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u{1F302} umbrella"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "🌂 umbrella"
+        }
+      }
+    },
+    {
+      "name": "\\u: the code point form, two digits",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "caf\\u{e9}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café"
+        }
+      }
+    },
+    {
+      "name": "\\u: the code point form, six digits",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "caf\\u{0000E9}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café"
+        }
+      }
+    },
+    {
+      "name": "\\u: the code point form beside \\uXXXX and a pair",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u{1F600}\\u00E9\\uD83D\\uDE00"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀é😀"
+        }
+      }
+    },
+    {
+      "name": "\\u: the code point form cut short stays",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u{12 and \\u{} and \\u{1F3O2}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u{12 and \\u{} and \\u{1F3O2}"
+        }
+      }
+    },
+    {
+      "name": "\\u: the code point form with seven digits stays",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\u{01F3020}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\u{01F3020}"
         }
       }
     },
@@ -3098,6 +4346,57 @@
         "key": "encode.unicode.unescape.errors.badUtf8",
         "values": {
           "offset": "6"
+        }
+      }
+    },
+    {
+      "name": "\\u: the code point form past U+10FFFF",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "ok \\u{110000}"
+        }
+      },
+      "error": {
+        "key": "encode.unicode.unescape.errors.pastMax",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "\\u: a surrogate in the code point form",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "ok \\u{D800}"
+        }
+      },
+      "error": {
+        "key": "encode.unicode.unescape.errors.loneSurrogate",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "\\u: a high surrogate before the code point form",
+      "params": {
+        "style": "backslash"
+      },
+      "in": {
+        "in": {
+          "text": "\\uD83D\\u{DE00}"
+        }
+      },
+      "error": {
+        "key": "encode.unicode.unescape.errors.loneSurrogate",
+        "values": {
+          "offset": "0"
         }
       }
     },

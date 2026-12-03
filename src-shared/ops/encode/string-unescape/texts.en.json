@@ -1,6 +1,6 @@
 {
   "title": "Unescape string",
-  "description": "Reads the inside of a string literal in JSON, JavaScript, C or Python and writes the text it stands for, as UTF-8: \\n becomes a line break, \\u00e9 becomes é. Only the chosen language's escapes are read, exactly; another escape, or one cut short, is refused where it is, never guessed. No quotes are expected around the text. In C, \\xHH and octal escapes give their bytes, which may not be UTF-8.",
+  "description": "Reads the inside of a string literal in JSON, JavaScript, C or Python and writes the text it stands for, as UTF-8: \\n becomes a line break, \\u00e9 becomes é. Only the chosen language's escapes are read, exactly; another escape, or one cut short, is refused where it is, never guessed. No quotes are expected around the text, and what isn't an escape is kept as it is: a raw tab, line break or quote too, which a JSON or JavaScript literal couldn't hold, since text with escapes in it is often pasted from a log rather than from source code. In C, \\xHH and octal escapes give their bytes, which may not be UTF-8.",
   "ports": {
     "in": {
       "label": "Escaped",

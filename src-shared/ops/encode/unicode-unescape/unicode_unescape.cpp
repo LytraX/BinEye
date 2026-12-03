@@ -1,14 +1,16 @@
 // Unescape Unicode: one form of code point escapes in ordinary text turned into their characters;
 // everything else, a form that doesn't match among it, stays as written.
 // - \u: \u and four hex digits, a UTF-16 code unit: a high surrogate's escape followed by a low
-//   one's is one character;
+//   one's is one character; also \u{ with 1 to 6 hex digits and }, a code point (JavaScript's
+//   form), where a surrogate is refused;
 // - %u: the same with %u;
 // - U+: U+ and four to six hex digits, as many as there are (a code point);
 // - HTML/XML: &#x (or &#X) and hex digits, or &# and decimal digits, then ";" (XML 1.0 section
 //   4.1; the value is the code point as written, as XML reads it, so &#x80; is U+0080).
 // Hex digits are read in either case, and a reference's digits with their leading zeros, as many
-// as written. Refused at its place: a lone surrogate (a high one not followed by a low one's
-// escape, a low one alone, or any surrogate in U+ and HTML/XML), and a value past U+10FFFF. The
+// as written. A \u{ with no } after its digits, or with more than six, stays as written. Refused
+// at its place: a lone surrogate (a high one not followed by a low one's escape, a low one alone,
+// or any surrogate in \u{...}, U+ and HTML/XML), and a value past U+10FFFF. The
 // text is read as UTF-8; bytes that aren't are refused at their first byte.
 //
 // Streaming: the escape being read waits, as written, until it matches or doesn't, and a high
@@ -80,6 +82,7 @@ private:
         Lead,   // \ % U or & read
         Second, // \u %u U+ or &# read
         X,      // &#x read: a hex digit next
+        Brace,  // \u{ read: hex digits, then }
         Digits, // digits read (count_)
     };
 
@@ -113,6 +116,11 @@ private:
             return false;
         }
         case St::Second:
+            if (style_ == spec::Style::backslash && b == '{') {
+                hold(b);
+                st_ = St::Brace;
+                return false;
+            }
             if (style_ == spec::Style::html) {
                 if (b == 'x' || b == 'X') {
                     hold(b);
@@ -132,6 +140,18 @@ private:
             return digit(w, b);
         case St::Digits:
             return digit(w, b);
+        case St::Brace:
+            if (b == '}' && count_ > 0) {
+                held_.clear();
+                st_ = St::Text;
+                codePoint(w);
+                return false;
+            }
+            if (hexValue(b) < 0 || count_ == 6) return mismatch(w);
+            hold(b);
+            ++count_;
+            value_ = value_ * 16 + static_cast<uint32_t>(hexValue(b));
+            return false;
         }
         return false;
     }
@@ -199,6 +219,16 @@ private:
         }
         uint8_t buf[4];
         w.write(buf, text::utf8Of(v, buf));
+    }
+
+    // A \u{...} escape's value: a code point, never half of a pair
+    void codePoint(SinkWriter& w) {
+        if (value_ > kMax)
+            throw InputError(spec::errors::pastMax, {{"offset", std::to_string(escAt_)}});
+        if (highWaiting_) lone(highAt_);
+        if (value_ >= 0xD800 && value_ <= 0xDFFF) lone(escAt_);
+        uint8_t buf[4];
+        w.write(buf, text::utf8Of(value_, buf));
     }
 
     [[noreturn]] static void badUtf8(uint64_t at) {

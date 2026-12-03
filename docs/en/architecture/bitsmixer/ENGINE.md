@@ -428,8 +428,9 @@ seekable: the state between pieces is a few bytes and a value.
   number in *Base* 10, 16 (lower case, no prefix), 2 or 8, joined by *Delimiter* Space, Comma,
   Semicolon, Line break or None. None pads each code to U+10FFFF's width in the base (7, 6, 21, 7
   digits) so it reads back. From Charcode reads any run of white space as Space's delimiter, allows
-  white space around a code for the others, CRLF for Line break and one line break after the last
-  code. A code's value stops counting past U+10FFFF, so leading zeros are read as written with no
+  white space around a code for the others, and CRLF for Line break. White space at the very end
+  (spaces, tabs, line breaks, as pasted text has) is ignored with every delimiter, None included;
+  inside the codes the rules stay. A code's value stops counting past U+10FFFF, so leading zeros are read as written with no
   width limit. Refused: a digit not in the base (`badDigit`), past U+10FFFF (`pastMax`), a surrogate
   (`surrogate`), an empty code (`emptyCode`: a delimiter at the start, two together, a Comma or
   Semicolon at the end), two codes with no delimiter between (`noDelimiter`), a fixed-width code cut
@@ -455,24 +456,31 @@ seekable: the state between pieces is a few bytes and a value.
   own form: JSON `\uXXXX` as `json.dumps` writes; JavaScript `\xHH`, `\uXXXX`, `\u{…}`; Python as
   `ascii()`; C each UTF-8 byte as `\xHH`), so the output is ASCII. Hex is lower case. *Quote* (`"`
   or `'`, shown for the styles with two) is the only quote escaped. In C a hex digit right after a
-  `\x` escape is written as a three-digit octal escape, since `\x` would read it. Unescape reads
+  `\x` escape is written as a three-digit octal escape, since `\x` would read it, and a `?` right
+  after a `?` is written `\?`, since `??` begins a trigraph (5.2.1.1) for a compiler that reads
+  them. Unescape reads
   exactly the style: an escape it doesn't have (`unknownEscape`) or one cut short (`cutShort`,
   naming the escape's start, `\x`, `\u`, `\u{`) is refused at its backslash, and a lone surrogate
   in JSON or JavaScript at its escape (`loneSurrogate`); a past-U+10FFFF value is `pastMax`. Text
   that isn't an escape is kept as written, raw line breaks and quotes included: the input is a
-  body, and no quotes are expected or taken off. The output is UTF-8 except C's bytes.
+  body, and no quotes are expected or taken off. This is lenient on purpose: a JSON or JavaScript
+  literal can't hold a raw tab, a raw line break or an unescaped `"`, but text with escapes in it
+  is often pasted from a log, not from source code, and refusing those would refuse it for nothing
+  (the vectors keep cases that show it). The output is UTF-8 except C's bytes.
 - **Escape Unicode, Unescape Unicode** (`encode.unicode.escape`, `.unescape`), *Style* `\u`
-  (`\uXXXX`, surrogate pairs), `U+` (4 to 6 hex digits), `%u` (as `\u`) or HTML/XML (`&#xXXXX;`,
-  no leading zeros). Escape: *Escape* Non-ASCII only (from U+0080) or Everything; upper-case hex
+  (`\uXXXX`, surrogate pairs; Unescape also reads JavaScript's code point form `\u{X…}`, 1 to 6
+  hex digits, where a surrogate is refused and a `\u{` with no `}` stays as written), `U+` (4 to
+  6 hex digits; `U+` has no end mark, so an escape followed by a hex digit kept as written is
+  widened to six, `U+0000E9`, and reads back), `%u` (as `\u`) or HTML/XML (`&#xXXXX;`, no leading
+  zeros). Escape: *Escape* Non-ASCII only (from U+0080) or Everything; upper-case hex
   unless *Lower case*. Unescape turns the style's escapes into characters and keeps everything else
   as written, a form that doesn't match (`\u12z`, `U+12`, `&#x;`, `&amp;`) included: `U+` reads as
   many hex digits as there are up to six, HTML/XML also `&#X` and decimal `&#NNN;`, both with any
   leading zeros, and `\u` and `%u` pair surrogates. A reference's value is the code point as written,
   XML 1.0 4.1's reading (`&#x80;` is U+0080; HTML's parser would map it to €). Refused: a lone
-  surrogate (any surrogate in `U+` and HTML/XML) and a value past U+10FFFF.
+  surrogate (any surrogate in `\u{…}`, `U+` and HTML/XML) and a value past U+10FFFF.
   - **Round trips:** Everything always reads back. Non-ASCII only reads back when the text holds
-    none of the style's escapes already; for `U+` also only when no escaped character is followed
-    by a hex digit (`é1` is `U+00E91`, read as U+E91), so its vectors' round trips are Everything's.
+    none of the style's escapes already (`réalité` in `U+` is `rU+0000E9alitU+00E9`).
 
 **The proofs.** `scripts/bitsmixer/escapes-oracle.py` (the standard library only) holds every case
 and writes `vectors/made.json` for the six ops (1,017 cases) and the 12 KB `mixed-text.txt` input:

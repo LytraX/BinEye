@@ -46,6 +46,7 @@ import html
 import json
 import os
 import re
+import string
 import sys
 import warnings
 
@@ -187,6 +188,10 @@ def code_value(tok, at, base):
 def from_charcode(p, data):
     bname, delim = p.get("base", "dec"), p.get("delimiter", "space")
     base = BASES[bname]
+    # White space at the very end, as pasted text has it, is ignored with every delimiter; a
+    # refusal at the end still names the text's end
+    size = len(data)
+    data = data.rstrip(b" \t\r\n\f\v")
 
     def first_bad(tok, at):
         for i, b in enumerate(tok):
@@ -223,7 +228,7 @@ def from_charcode(p, data):
             if end is not None:
                 raise Refused("emptyCode", end)
             if len(fields) > 1 and delim != "lineBreak":
-                raise Refused("emptyCode", len(data))
+                raise Refused("emptyCode", size)
             continue
         for i, (t_at, tok) in enumerate(toks):
             if i and is_digit(tok[0], base):
@@ -280,10 +285,11 @@ def escape_py(s, non_ascii, q):
 
 
 def escape_c(data, non_ascii, q):
-    out, after_hex = bytearray(), False
+    out, after_hex, after_q = bytearray(), False, False
     qb = ord(q)
     for b in data:
         was_hex, after_hex = after_hex, False
+        was_q, after_q = after_q, b == 0x3F
         if b in (qb, 0x5C):
             out += bytes([0x5C, b])
         elif b in C_SIMPLE:
@@ -291,6 +297,9 @@ def escape_c(data, non_ascii, q):
         elif b < 0x20 or b == 0x7F or (non_ascii and b >= 0x80):
             out += ("\\x%02x" % b).encode()
             after_hex = True
+        elif was_q and b == 0x3F:
+            # 5.2.1.1: ?? begins a trigraph where a compiler reads them; \? is a ? either way
+            out += b"\\?"
         elif was_hex and b in DIGITS[16]:
             # 6.4.4.4: a hex escape takes every hex digit after it; an octal one at most three
             out += ("\\%03o" % b).encode()
@@ -603,6 +612,14 @@ def html_plain(v):
     return html.unescape("&#x%X;" % v) == chr(v) if v <= MAXCP and not 0xD800 <= v <= 0xDFFF else False
 
 
+def reads_as_itself(style, data):
+    """Text with none of the style's escapes in it: Non-ASCII only's escape of it reads back"""
+    try:
+        return unescape_unicode({"style": style}, data) == data
+    except Refused:
+        return False
+
+
 def escape_unicode(p, data):
     style = p.get("style", "backslash")
     every = p.get("what", "nonAscii") == "everything"
@@ -610,12 +627,16 @@ def escape_unicode(p, data):
     s = utf8(data)
     x4, x = ("%04x", "%x") if lower else ("%04X", "%X")
     out = []
-    for c in s:
+    kept = lambda c: ord(c) < 0x80 and not every
+    for i, c in enumerate(s):
         o = ord(c)
-        if o < 0x80 and not every:
+        if kept(c):
             out.append(c)
         elif style == "uPlus":
-            out.append("U+" + x4 % o)
+            # No end mark: before a hex digit kept as written, six digits so it isn't read on
+            after = s[i + 1] if i + 1 < len(s) else ""
+            six = after != "" and kept(after) and after in string.hexdigits
+            out.append("U+" + ((x4.replace("4", "6") if six else x4) % o))
         elif style == "html":
             out.append("&#x" + x % o + ";")
         else:
@@ -628,13 +649,14 @@ def escape_unicode(p, data):
     text = "".join(out)
     if style == "html" and html.unescape(s) == s and all(html_plain(ord(c)) for c in s):
         check(html.unescape(text) == s, "html.unescape reads the references back")
-    if every or style != "uPlus":
+    if every or reads_as_itself(style, data):
         check(unescape_unicode({"style": style}, text.encode("utf-8")) == data, "the escape reads back")
     return text.encode("utf-8")
 
 
 UNI = {
-    "backslash": re.compile(rb"\\u(" + HEX + rb"{4})"),
+    # \uXXXX, or JavaScript's code point form \u{X...} with 1 to 6 digits
+    "backslash": re.compile(rb"\\u(" + HEX + rb"{4})|\\u\{(" + HEX + rb"{1,6})\}"),
     "percent": re.compile(rb"%u(" + HEX + rb"{4})"),
     "uPlus": re.compile(rb"U\+(" + HEX + rb"{4,6})"),
     "html": re.compile(rb"&#[xX](" + HEX + rb"+);|&#([0-9]+);"),
@@ -654,10 +676,22 @@ def unescape_unicode(p, data):
         utf8(raw, at)
         out += raw
         at = m.end()
-        hexd, dec = m.group(1), m.group(2) if style == "html" else None
+        brace = style == "backslash" and m.group(2) is not None
+        hexd = m.group(2) if brace else m.group(1)
+        dec = m.group(2) if style == "html" else None
         v = int(hexd, 16) if hexd is not None else int(dec)
         if v > MAXCP:
             raise Refused("pastMax", m.start())
+        if brace:
+            # A code point, never half of a pair; JavaScript's form read by the string oracle agrees
+            if high:
+                raise Refused("loneSurrogate", high[1])
+            if 0xD800 <= v <= 0xDFFF:
+                raise Refused("loneSurrogate", m.start())
+            check(unescape_string({"style": "javascript"}, m.group()) == chr(v).encode("utf-8"),
+                  "the string oracle reads the same code point as JavaScript")
+            out += chr(v).encode("utf-8")
+            continue
         if style == "html" and html_plain(v):
             check(html.unescape(m.group().decode()) == chr(v), "html.unescape agrees")
         if 0xD800 <= v <= 0xDFFF:
@@ -809,6 +843,18 @@ def charcode_cases(mixed):
             b"000000000000001001000000000000000001101001")
     dec.add("an empty text", {}, b"")
     dec.add("only white space", {}, b" \n\t ")
+    for name, p, data in [
+        ("no delimiter: a line break at the end", {"base": "dec", "delimiter": "none"}, b"00000720000101\n"),
+        ("no delimiter: CRLF and spaces at the end", {"base": "hex", "delimiter": "none"}, b"00004800006901f600  \r\n"),
+        ("line break: two line breaks at the end", {"base": "dec", "delimiter": "lineBreak"}, b"72\n101\n\n"),
+        ("line break: blank lines and spaces at the end", {"base": "dec", "delimiter": "lineBreak"},
+         b"72\r\n101\r\n\r\n  \t\n"),
+        ("comma: a line break at the end", {"base": "dec", "delimiter": "comma"}, b"72, 101, 108\r\n"),
+        ("semicolon: spaces at the end", {"base": "hex", "delimiter": "semicolon"}, b"48;65   "),
+        ("space: a tab and a line break at the end", {}, b"72 101\t\n"),
+        ("no delimiter: only a line break", {"base": "dec", "delimiter": "none"}, b"\n"),
+    ]:
+        dec.add(f"white space at the end is ignored, {name}", p, data)
     dec.add("U+0000 and U+10FFFF", p16, b"0 10ffff")
     dec.add("U+D7FF and U+E000, either side of the surrogates", p16, b"d7ff e000")
     for name, p, data, key, at in [
@@ -829,7 +875,10 @@ def charcode_cases(mixed):
         ("only white space between two semicolons", {"base": "dec", "delimiter": "semicolon"}, b"72; ;101",
          "emptyCode", 4),
         ("an empty line", {"base": "dec", "delimiter": "lineBreak"}, b"72\n\n101", "emptyCode", 3),
-        ("two line breaks at the end", {"base": "dec", "delimiter": "lineBreak"}, b"72\n101\n\n", "emptyCode", 7),
+        ("a comma at the end, a line break after it", {"base": "dec", "delimiter": "comma"}, b"72,101,\n",
+         "emptyCode", 8),
+        ("no delimiter: white space inside the codes", {"base": "dec", "delimiter": "none"},
+         b"0000072\n0000101\n", "badDigit", 7),
         ("two codes with only a space between, comma delimited", {"base": "dec", "delimiter": "comma"},
          b"72,101 108", "noDelimiter", 7),
         ("no delimiter: the last code cut short", {"base": "dec", "delimiter": "none"}, b"000007200001",
@@ -883,6 +932,10 @@ def string_cases(mixed):
         une.add(f"round trip: c, {what}: bytes that aren't UTF-8", {"style": "c"}, value_bytes(c["out"]["out"]))
     esc.add("c: a hex digit after \\xff is written in octal", {"style": "c", "what": "nonAscii"}, b"\xffabc")
     esc.add("c: an F after \\x7f, a 9 after a tab", {"style": "c"}, b"\x7fF\t9")
+    for what in ("needed", "nonAscii"):
+        c = esc.add(f"c, {what}: a ? after a ? (a trigraph's start)", {"style": "c", "what": what},
+                    b"What??! Really??? ??=")
+        une.add(f"round trip: c, {what}: a ? after a ?", {"style": "c"}, value_bytes(c["out"]["out"]))
     for style in ("json", "javascript", "python"):
         esc.refuse(f"{style}: a byte that isn't UTF-8", {"style": style}, b"ok \xc3\x28", "badUtf8", 3)
         esc.refuse(f"{style}: a character cut short at the end", {"style": style}, b"ok \xf0\x9f\x98", "badUtf8", 3)
@@ -892,6 +945,9 @@ def string_cases(mixed):
         ("json: every escape", J, b'\\" \\\\ \\/ \\b \\f \\n \\r \\t \\u00e9 \\u20AC \\ud83d\\ude00'),
         ("json: a line break and an emoji", J, b"Hi\\nthere \\ud83d\\ude00"),
         ("json: raw text is kept, a raw line break too", J, b("caf\u00e9\n\u2603 \\u0041")),
+        ("json: a raw tab and an unescaped quote are kept, as a log line has them", J,
+         b'level=warn\tmsg="disk \\u00e9 full"\\n'),
+        ("javascript: a raw tab, line break and quote are kept", JS, b'a\tb\n"c" \\x41'),
         ("json: \\u0000", J, b"a\\u0000b"),
         ("javascript: every escape", JS,
          b"\\' \\\" \\\\ \\b \\f \\n \\r \\t \\v \\0 \\x41 \\u00e9 \\u{1F600} \\u{0000041} \\uD83D\\uDE00"),
@@ -978,13 +1034,16 @@ def unicode_cases(mixed):
     texts["U+0000 to U+001F and U+007F"] = "a\x00\x1f\x7fb"
     texts["the last code point, U+10FFFF"] = "\U0010ffff"
     texts["escape-like text"] = "\\u12z U+12 %u &#x; &amp;"
+    texts["r\u00e9alit\u00e9, a hex letter after an escape"] = "r\u00e9alit\u00e9"
+    texts["\u00e91, a digit after an escape"] = "\u00e91"
+    texts["\U0001f600A, a hex letter after a character past U+FFFF"] = "\U0001f600A"
     for style in ("backslash", "uPlus", "percent", "html"):
         for what in ("nonAscii", "everything"):
             for lower in (False, True):
                 p = {"style": style, "what": what, "lowerCase": lower}
                 for label, text in texts.items():
                     c = esc.add(f"{style}, {what}{', lower case' if lower else ''}: {label}", p, b(text))
-                    if what == "everything" or style != "uPlus":
+                    if what == "everything" or reads_as_itself(style, b(text)):
                         une.add(f"round trip: {style}, {what}{', lower case' if lower else ''}: {label}",
                                 {"style": style}, value_bytes(c["out"]["out"]))
         esc.add(f"{style}: 12 KB of mixed text", {"style": style}, mixed, file=MIX_FILE)
@@ -997,6 +1056,12 @@ def unicode_cases(mixed):
         ("\\u: lower-case hex", B, b"\\u00e9\\ud83d\\ude00"),
         ("\\u: a form that doesn't match stays", B, b"\\u12z \\u \\x41 \\\\u0041 \\U00E9"),
         ("\\u: text with no escapes", B, b("café 😀")),
+        ("\\u: the code point form, past U+FFFF", B, b"\\u{1F302} umbrella"),
+        ("\\u: the code point form, two digits", B, b"caf\\u{e9}"),
+        ("\\u: the code point form, six digits", B, b"caf\\u{0000E9}"),
+        ("\\u: the code point form beside \\uXXXX and a pair", B, b"\\u{1F600}\\u00E9\\uD83D\\uDE00"),
+        ("\\u: the code point form cut short stays", B, b"\\u{12 and \\u{} and \\u{1F3O2}"),
+        ("\\u: the code point form with seven digits stays", B, b"\\u{01F3020}"),
         ("%u: café 😀", P, b"caf%u00E9 %uD83D%uDE00"),
         ("%u: percent-encoding stays", P, b"%41%u00E9%2"),
         ("U+: four, five and six digits", U, b"U+00E9 U+1F600 U+10FFFF"),
@@ -1021,6 +1086,9 @@ def unicode_cases(mixed):
         ("HTML/XML: a decimal reference past U+10FFFF, many digits", H, b"&#99999999999999999999;", "pastMax", 0),
         ("HTML/XML: a surrogate", H, b"&#xD83D;&#xDE00;", "loneSurrogate", 0),
         ("\\u: bytes that aren't UTF-8", B, b"\\u0041\xc3", "badUtf8", 6),
+        ("\\u: the code point form past U+10FFFF", B, b"ok \\u{110000}", "pastMax", 3),
+        ("\\u: a surrogate in the code point form", B, b"ok \\u{D800}", "loneSurrogate", 3),
+        ("\\u: a high surrogate before the code point form", B, b"\\uD83D\\u{DE00}", "loneSurrogate", 0),
     ]:
         une.refuse(name, p, body, key, at)
     big = repeat("caf\\u00E9 \\uD83D\\uDE00 \\u12z\n", 1_100_000 // 28 * 28)
