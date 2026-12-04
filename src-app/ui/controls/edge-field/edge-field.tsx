@@ -63,6 +63,8 @@ export interface EdgeFieldProps {
   className?: string;
   /** The chips on the edge */
   chips: (state: EdgeFieldState) => React.ReactNode;
+  /** Details of the text currently shown, below the edge's pill */
+  details?: (state: EdgeFieldState) => React.ReactNode;
   /** A confirmed text the check passes, when it differs from the value */
   onConfirm: (text: string) => void;
   /** Lets the owning document commit the current draft when typing pauses. */
@@ -150,6 +152,7 @@ export function EdgeField({
   disabled = false,
   className,
   chips,
+  details,
   onConfirm,
   onTyping,
   onDraft,
@@ -342,9 +345,16 @@ export function EdgeField({
             autoComplete="off"
             onChange={e => {
               const next = e.target.value;
+              shownRef.current = next;
               setTyped(next);
               onTyping?.(e.target, () => {
-                if (!leavingRef.current && next !== text && !check?.(next)) onConfirm(next);
+                if (
+                  !leavingRef.current &&
+                  shownRef.current === next &&
+                  next !== text &&
+                  !check?.(next)
+                )
+                  onConfirm(next);
               });
             }}
             onKeyDown={onKeyDown}
@@ -404,6 +414,7 @@ export function EdgeField({
       >
         <EdgePill>{chips(state)}</EdgePill>
       </EdgeStrip>
+      {details?.(state)}
     </div>
   );
 }

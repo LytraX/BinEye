@@ -2,6 +2,41 @@
 // them under `tools.bitsmixer` when the tool loads, from src-shared/ops/ (engine/ops.ts)
 export default {
   name: 'BitsMixer',
+  paramActions: {
+    now: 'Set to now',
+  },
+  datePattern: {
+    placeholder: 'Type a date pattern',
+    presets: 'Presets',
+    fields: {
+      year: 'year',
+      extendedYear: 'extended year',
+      weekYear: 'week-based year',
+      month: 'month',
+      day: 'day of the month',
+      ordinal: 'day of the year',
+      weekday: 'weekday',
+      week: 'ISO week',
+      period: 'AM or PM',
+      hour12: '12-hour clock',
+      hour: 'hour',
+      minute: 'minute',
+      second: 'second',
+      fraction: 'fraction',
+      offset: 'offset',
+      zone: 'zone',
+      literal: 'text',
+      date: 'calendar date',
+      time: 'time',
+      microseconds: 'microseconds',
+      nanoseconds: 'nanoseconds',
+      unsupported: 'unsupported field',
+    },
+    warnings: {
+      weekYear: 'YYYY is the week-based year. Use yyyy for the calendar year.',
+      ordinal: 'DD is the day of the year. Use dd for the day of the month.',
+    },
+  },
   // The picker (bitsmixer-nodes.md 4.6): a sidebar of the categories with a search box on top
   picker: {
     search: 'Search operations',
@@ -73,6 +108,7 @@ export default {
       parse: 'Parse',
       record: 'Records',
       format: 'Format',
+      date: 'Date',
       bridge: 'Bridge',
       generate: 'Generate',
       list: 'Lists',
@@ -94,6 +130,7 @@ export default {
       parse: 'Read bytes or text into a record',
       record: 'Build, query, and edit records',
       format: 'Write records as text',
+      date: 'Parse, format and calculate with dates and timestamps',
       bridge: 'Between types: numbers and text, bytes and numbers',
       generate: 'Values made from parameters: random bytes, patterns, ranges',
       list: 'Lists of values: made, filtered, sorted, reduced',

@@ -1,0 +1,64 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "date.text.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "date",
+  "aliases": [
+    "parse datetime",
+    "parse date time",
+    "iso 8601",
+    "rfc 3339",
+    "rfc 5322",
+    "http date",
+    "strptime",
+    "apache log",
+    "php date"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "pattern",
+      "type": "text",
+      "control": "datePattern",
+      "default": "Auto"
+    },
+    {
+      "id": "offsetIfNone",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "none"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 65536,
+    "outputBudget": {
+      "absolute": 65536
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

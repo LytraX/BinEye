@@ -17,6 +17,8 @@ import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import { TextField } from '@ui/controls/text-field/text-field';
 import { RegexField } from './regex-field';
+import { DatePatternField } from './date-pattern-field';
+import { ParamAction } from './param-action';
 import { alphabetProblem } from '@shared/tools/bitsmixer/alphabet';
 import { bytesToHex } from '@ui/controls/bytes-field/bytes-value';
 import { Segmented } from '@ui/controls/segmented/segmented';
@@ -432,6 +434,9 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           disabled={off}
           // An alphabet is one line, and needs its size; a name, a number or a path is one line
           lines={!rule && param.lines !== false}
+          edgeAction={fill =>
+            param.action && <ParamAction action={param.action} disabled={off} onFill={fill} />
+          }
           need={rule?.size}
           placeholder={rule ? t('controls.textField.characters', { count: rule.size }) : undefined}
           onDraft={onDraft}
@@ -450,6 +455,23 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       );
       break;
     }
+    case 'datePattern':
+      control = (
+        <DatePatternField
+          value={
+            typeof value === 'string'
+              ? value
+              : typeof param.default === 'string'
+                ? param.default
+                : ''
+          }
+          allowAuto={param.default === 'Auto'}
+          label={label}
+          disabled={off}
+          onChange={setParam}
+        />
+      );
+      break;
     case 'regex':
       control = (
         <RegexField
@@ -505,6 +527,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
         param.control === 'bytes' ||
         param.control === 'number' ||
         param.control === 'text' ||
+        param.control === 'datePattern' ||
         param.control === 'regex'
           ? styles.rowTall
           : styles.row

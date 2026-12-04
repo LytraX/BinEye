@@ -35,3 +35,5 @@ src-shared/html/** -text
 src-shared/unicode/** -text
 # IANA's Character Sets registry as fetched: its SHA-256 is in src-shared/iana/README.md
 src-shared/iana/*.csv -text
+# The IERS's published leap-second list (SHA-256 in the adjacent README)
+src-shared/cpp/bineye/date/iers/leap-seconds.list -text

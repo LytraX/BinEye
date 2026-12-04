@@ -1,8 +1,8 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { EdgeChip, EdgeValue } from '../edge-frame/edge-frame';
-import { EdgeField, type EdgeFieldProps } from '../edge-field/edge-field';
+import { EdgeField, type EdgeFieldHandle, type EdgeFieldProps } from '../edge-field/edge-field';
 import { HoverHint } from '../hint-tooltip';
 import styles from './text-field.module.scss';
 
@@ -43,6 +43,8 @@ export interface TextFieldProps {
   showLength?: boolean;
   /** Fit into a row beside other fields, keeping the value on one line at rest. */
   compact?: boolean;
+  /** An action in the field's edge pill */
+  edgeAction?: (fill: (value: string) => void) => React.ReactNode;
 }
 
 /** The most characters the field draws at rest; a longer value ends in an ellipsis */
@@ -97,8 +99,10 @@ export const TextField: React.FC<TextFieldProps> = ({
   editRequest,
   showLength = lines || need !== undefined || max !== undefined,
   compact = false,
+  edgeAction,
 }) => {
   const { t } = useTranslation();
+  const field = useRef<EdgeFieldHandle>(null);
   const fullCheck = useCallback(
     (text: string) =>
       !lines && /[\r\n]/.test(text) ? t('controls.textField.oneLine') : (check?.(text) ?? null),
@@ -123,6 +127,7 @@ export const TextField: React.FC<TextFieldProps> = ({
       className={cc([styles.text, compact && styles.compact])}
       onTyping={onTyping}
       onConfirm={onChange}
+      handleRef={field}
       onDraft={onDraft}
       initialDraft={initialDraft}
       editRequest={editRequest}
@@ -131,6 +136,7 @@ export const TextField: React.FC<TextFieldProps> = ({
         const length = Array.from(trim ? state.text.trim() : state.text).length;
         return (
           <>
+            {edgeAction?.(next => field.current?.set(next))}
             {lines && (
               <EdgeChip
                 active={state.multiline}

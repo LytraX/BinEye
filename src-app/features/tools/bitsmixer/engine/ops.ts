@@ -38,6 +38,7 @@ export const CATEGORY_ORDER: readonly OpCategory[] = [
   'parse',
   'record',
   'format',
+  'date',
   'bridge',
   'math',
   'list',

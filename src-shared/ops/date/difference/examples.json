@@ -1,0 +1,84 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "feed-shift",
+      "source": "scripts/bitsmixer/date-oracle.py",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "text": "2024-01-31T11:00:00Z",
+              "valueType": "text"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "text": "2024-03-01T11:00:00Z",
+              "valueType": "text"
+            }
+          },
+          "delta": {
+            "type": "op",
+            "op": "date.calendar.difference",
+            "opVersion": 1,
+            "params": {
+              "form": "calendar"
+            }
+          },
+          "shift": {
+            "type": "op",
+            "op": "date.calendar.shift",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "delta.a"
+          },
+          {
+            "from": "b.out",
+            "to": "delta.b"
+          },
+          {
+            "from": "a.out",
+            "to": "shift.in"
+          },
+          {
+            "from": "delta.out",
+            "to": "shift.duration"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The calendar duration",
+          "request": {
+            "node": "delta"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "P1M1D"
+            }
+          }
+        },
+        {
+          "name": "Apply the duration",
+          "request": {
+            "node": "shift"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "2024-03-01T11:00:00Z"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -6404,6 +6404,65 @@ xxHash's share is 9.6 KB (the library's XXH32, XXH64 and XXH3 streaming code, wh
 store's one-shot XXH3-128 didn't pull in), MurmurHash3's 2.3 KB, FNV's 1.0 KB; gzip's shares don't
 add up to the whole exactly.
 
+## Dates
+
+The eight Date operations use text ports. The wire value is an ISO 8601 extended calendar date
+and clock, such as `2026-12-04T21:29:07.123456789+02:00`. Writers drop trailing fractional zeros
+and use `Z` for UTC. Consumers also accept the basic form, such as `20261204T212907Z`.
+A date with no offset is civil time. Parse date and Number to date can assign an offset with
+**Offset if none**. Other date inputs go through Parse date first.
+
+The calendar is proleptic Gregorian with astronomical years. Year zero is 1 BC, and years outside
+0000–9999 have an explicit sign in ISO text. The supported local years run from
+−300,000,000,000 through +300,000,000,000. The date library stores the local day and nanoseconds
+within that day separately. It uses wide integers to combine them for epoch arithmetic and
+differences. The engine consults neither the machine's time zone nor a zone database. UNIX time
+has no leap seconds, so the date wire refuses a clock second of 60.
+
+| Operation | Parameters and behavior |
+| --- | --- |
+| Number to date | **Epoch**, **Offset if none** (DOS), **Output offset**. Read UNIX s, ms, µs or ns, FILETIME, Cocoa, HFS+, GPS or a packed DOS time. UTC is the default output offset. A DOS date stays civil unless assigned an offset. |
+| Date to number | **Epoch**. Integer epochs require exact alignment to their units. An instant needs an offset. DOS requires a civil date in 1980–2107 at a whole even second. |
+| Parse date | **Pattern** and **Offset if none**. Auto recognizes ISO calendar, ordinal and week dates, email and HTTP dates, the web log timestamp, and PHP absolute forms such as `7 August 2008` and `@1700000000`. One final line break is ignored. |
+| Format date | **Pattern** and **Output offset**. Write in the date's offset, UTC or a selected fixed offset. A civil date keeps its missing offset. The HTTP preset uses UTC for instants. Translate DateTime Format is Parse followed by Format. |
+| Shift date | **Duration**, which can also be wired as text. Use a signed ISO duration. Years and months move together, clamping to the end of the destination month. A day adds 86,400 seconds. |
+| Date difference | **Form**. Subtract A from B as exact seconds, a signed ISO duration in days and time, or a calendar duration containing the largest whole months allowed by the same clamping rule. For two offset dates, the calendar calculation uses A's offset. Both dates need matching offset presence. |
+| Now | **Stored time**. **Set to now** reads the page clock in UTC at millisecond resolution and saves the text as a parameter. Empty time asks for the button. Runs use the stored value. |
+| Date parts | Build a record with year, month, day, hour, minute, second, nanosecond, fraction as written, offset and offset seconds, ISO weekday and name, ISO week and week-year, ordinal day, leap year and exact UNIX seconds. A missing offset yields null for offset, offset seconds and UNIX seconds. Tree, record paths and Query can read the parts. |
+
+The number port currently holds integers up to 1024 bits and binary64. The decimal kind is
+reserved. Binary64 input is read using its shortest round-trip decimal spelling. An epoch unit is
+then applied exactly and a value finer than a nanosecond is refused. Cocoa output rounds once to
+the nearest binary64. FILETIME counts 100 ns since 1601-01-01. Cocoa, HFS+ and GPS start on
+2001-01-01, 1904-01-01 and 1980-01-06 respectively. DOS uses the packed FAT date in the high
+16 bits and the packed clock in the low 16, as ZIP does.
+
+The [vendored IERS list](../../../../src-shared/cpp/bineye/date/iers/README.md) supplies the GPS
+transitions. The offset is 18 seconds from 2017-01-01 and the last offset holds after expiry.
+A GPS value within an inserted leap second has no date representation and is refused.
+HFS+ reads UTC counts, such as the volume's modification date.
+
+Auto refuses ambiguous numeric text and asks for a pattern. Relative text points to Now and
+Shift date. English month and weekday names follow the C locale. UTC names are Z, UTC, GMT and
+UT. The eight RFC 5322 US abbreviations are fixed offsets. Obsolete email military letters
+other than J and Z, and the email marker `-0000`, leave the offset absent. The RFC 850 two-digit HTTP
+year has a fixed 1950–2049 interpretation so it has no dependency on the current time. Custom
+two-digit years use the same window. Other zone names require a numeric offset.
+
+Patterns use Unicode date fields `y yy yyyy`, `u`, `M MM MMM MMMM`, `d dd`, `D DD DDD`,
+`E EEE EEEE`, `e`, `a`, `h hh H HH`, `m mm s ss`, `S` through `SSSSSSSSS`,
+`X XX XXX`, `x xx xxx`, `Z`, `z`, `Y` and `w`. Here `y` is the calendar year of the
+era, `u` is the signed extended calendar year, `Y` is the ISO week-year, and `D` is the
+ordinal day. Quote literal letters with single quotes and double a single quote to write it.
+Patterns containing `%` instead use strftime: `%Y %y %m %d %e %j %H %I %M %S %p %a %A %b %B
+%z %Z %F %T %G %V %u %% %f %N`. Fraction fields emit the requested leading digits. The field's
+legend names the tokens as the user types and warns about `YYYY` without `w` and `DD` beside
+`MM`. Both nodes use the same edge-pill preset picker.
+
+An op can declare a page-side action on a text parameter. The action supplies a value through
+the same setter as a manual edit, with the usual graph updates and history. The engine sees
+only the stored value. The action registry is in `param-action.tsx`.
+
 ## Parse P-list (task 192)
 
 **Parse P-list** (`parse.plist.parse`, category Parse) reads an Apple property list, binary

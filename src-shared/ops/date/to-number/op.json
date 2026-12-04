@@ -1,0 +1,68 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "date.epoch.to-number",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "date",
+  "aliases": [
+    "to unix timestamp",
+    "unix timestamp",
+    "epoch",
+    "filetime",
+    "cocoa time",
+    "hfs+",
+    "gps time",
+    "dos date",
+    "fat time"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "epoch",
+      "type": "enum",
+      "control": "choice",
+      "default": "unixSeconds",
+      "values": [
+        "unixSeconds",
+        "unixMilliseconds",
+        "unixMicroseconds",
+        "unixNanoseconds",
+        "filetime",
+        "cocoa",
+        "hfs",
+        "gps",
+        "dos"
+      ]
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 65536,
+    "outputBudget": {
+      "absolute": 65536
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

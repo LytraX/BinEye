@@ -1,0 +1,670 @@
+{
+  "source": "Civil arithmetic and standard-library cross-checks in scripts/bitsmixer/date-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/date-oracle.py --write",
+  "cases": [
+    {
+      "name": "Auto 2026-12-04T21:29:07.123456789+02:00",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00\r\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      }
+    },
+    {
+      "name": "Auto 20261204T212907Z",
+      "in": {
+        "in": {
+          "text": "20261204T212907Z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07Z"
+        }
+      }
+    },
+    {
+      "name": "Auto 2026-338",
+      "in": {
+        "in": {
+          "text": "2026-338"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Auto 2026338T212907,123Z",
+      "in": {
+        "in": {
+          "text": "2026338T212907,123Z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07.123Z"
+        }
+      }
+    },
+    {
+      "name": "Auto 2026-W49-5",
+      "in": {
+        "in": {
+          "text": "2026-W49-5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Auto 2026W495T212907-0330",
+      "in": {
+        "in": {
+          "text": "2026W495T212907-0330"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07-03:30"
+        }
+      }
+    },
+    {
+      "name": "Auto 2019-W01-1",
+      "in": {
+        "in": {
+          "text": "2019-W01-1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2018-12-31T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Auto 0000-02-29",
+      "in": {
+        "in": {
+          "text": "0000-02-29"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000-02-29T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Auto -0001-01-01T00:00:00Z",
+      "in": {
+        "in": {
+          "text": "-0001-01-01T00:00:00Z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "Auto +10000-01-01",
+      "in": {
+        "in": {
+          "text": "+10000-01-01"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "+10000-01-01T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Auto 7 August 2008",
+      "in": {
+        "in": {
+          "text": "7 August 2008"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2008-08-07T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Auto Aug 7, 2008",
+      "in": {
+        "in": {
+          "text": "Aug 7, 2008"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2008-08-07T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Auto 2008-08-07 18:11:31",
+      "in": {
+        "in": {
+          "text": "2008-08-07 18:11:31"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2008-08-07T18:11:31"
+        }
+      }
+    },
+    {
+      "name": "Auto @1700000000",
+      "in": {
+        "in": {
+          "text": "@1700000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2023-11-14T22:13:20Z"
+        }
+      }
+    },
+    {
+      "name": "Auto [10/Oct/2000:13:55:36 -0700]",
+      "in": {
+        "in": {
+          "text": "[10/Oct/2000:13:55:36 -0700]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2000-10-10T13:55:36-07:00"
+        }
+      }
+    },
+    {
+      "name": "Auto 10/Oct/2000:13:55:36 -0700",
+      "in": {
+        "in": {
+          "text": "10/Oct/2000:13:55:36 -0700"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2000-10-10T13:55:36-07:00"
+        }
+      }
+    },
+    {
+      "name": "Auto 2026-12-04T21.5Z",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21.5Z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:30:00Z"
+        }
+      }
+    },
+    {
+      "name": "RFC 5322 example Date",
+      "in": {
+        "in": {
+          "text": "Fri, 21 Nov 1997 09:55:06 -0600"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1997-11-21T09:55:06-06:00"
+        }
+      }
+    },
+    {
+      "name": "RFC 5322 second example Date",
+      "in": {
+        "in": {
+          "text": "Tue, 1 Jul 2003 10:52:37 +0200"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2003-07-01T10:52:37+02:00"
+        }
+      }
+    },
+    {
+      "name": "Obsolete fixed US zone, lowercase",
+      "in": {
+        "in": {
+          "text": "Fri, 21 nov 1997 09:55:06 cst"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1997-11-21T09:55:06-06:00"
+        }
+      }
+    },
+    {
+      "name": "Email unknown source offset",
+      "in": {
+        "in": {
+          "text": "Fri, 21 Nov 1997 09:55:06 -0000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1997-11-21T09:55:06"
+        }
+      }
+    },
+    {
+      "name": "Obsolete military zone treated as unknown",
+      "in": {
+        "in": {
+          "text": "Fri, 21 Nov 1997 09:55:06 A"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1997-11-21T09:55:06"
+        }
+      }
+    },
+    {
+      "name": "HTTP IMF-fixdate",
+      "in": {
+        "in": {
+          "text": "Sun, 06 Nov 1994 08:49:37 GMT"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1994-11-06T08:49:37Z"
+        }
+      }
+    },
+    {
+      "name": "HTTP RFC 850",
+      "in": {
+        "in": {
+          "text": "Sunday, 06-Nov-94 08:49:37 GMT"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1994-11-06T08:49:37Z"
+        }
+      }
+    },
+    {
+      "name": "HTTP asctime",
+      "in": {
+        "in": {
+          "text": "Sun Nov  6 08:49:37 1994"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1994-11-06T08:49:37Z"
+        }
+      }
+    },
+    {
+      "name": "HTTP Last-Modified",
+      "in": {
+        "in": {
+          "text": "Sat, 29 Oct 1994 19:43:31 GMT"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1994-10-29T19:43:31Z"
+        }
+      }
+    },
+    {
+      "name": "Refuse 01/02/2008",
+      "in": {
+        "in": {
+          "text": "01/02/2008"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.ambiguous"
+      }
+    },
+    {
+      "name": "Refuse 1.2.08",
+      "in": {
+        "in": {
+          "text": "1.2.08"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.ambiguous"
+      }
+    },
+    {
+      "name": "Refuse 2016-12-31T23:59:60Z",
+      "in": {
+        "in": {
+          "text": "2016-12-31T23:59:60Z"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.leapSecond"
+      }
+    },
+    {
+      "name": "Refuse 2026-12-04T21:29:07 CET",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07 CET"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.zone",
+        "values": {
+          "detail": "CET"
+        }
+      }
+    },
+    {
+      "name": "Refuse next monday",
+      "in": {
+        "in": {
+          "text": "next monday"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.relative"
+      }
+    },
+    {
+      "name": "Refuse +1 week",
+      "in": {
+        "in": {
+          "text": "+1 week"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.relative"
+      }
+    },
+    {
+      "name": "Refuse 2026-12-04T21:29:07.1234567890Z",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.1234567890Z"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.precision"
+      }
+    },
+    {
+      "name": "Refuse 2026-13-04",
+      "in": {
+        "in": {
+          "text": "2026-13-04"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.field",
+        "values": {
+          "detail": "month"
+        }
+      }
+    },
+    {
+      "name": "Refuse 2021-W53-1",
+      "in": {
+        "in": {
+          "text": "2021-W53-1"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.field",
+        "values": {
+          "detail": "ISO week"
+        }
+      }
+    },
+    {
+      "name": "Refuse 2026-366",
+      "in": {
+        "in": {
+          "text": "2026-366"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.field",
+        "values": {
+          "detail": "day of the year"
+        }
+      }
+    },
+    {
+      "name": "Refuse +300000000001-01-01",
+      "in": {
+        "in": {
+          "text": "+300000000001-01-01"
+        }
+      },
+      "error": {
+        "key": "date.text.parse.errors.range"
+      }
+    },
+    {
+      "name": "dd/MM/yyyy",
+      "in": {
+        "in": {
+          "text": "01/02/2008"
+        }
+      },
+      "params": {
+        "pattern": "dd/MM/yyyy",
+        "offsetIfNone": "UTC"
+      },
+      "out": {
+        "out": {
+          "text": "2008-02-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "MM/dd/yyyy",
+      "in": {
+        "in": {
+          "text": "01/02/2008"
+        }
+      },
+      "params": {
+        "pattern": "MM/dd/yyyy",
+        "offsetIfNone": "UTC"
+      },
+      "out": {
+        "out": {
+          "text": "2008-01-02T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "%F %T.%f %z",
+      "in": {
+        "in": {
+          "text": "2026-12-04 21:29:07.123450 +0200"
+        }
+      },
+      "params": {
+        "pattern": "%F %T.%f %z",
+        "offsetIfNone": "UTC"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07.12345+02:00"
+        }
+      }
+    },
+    {
+      "name": "yyyy-MM-dd 'at' h:mm:ss a XX",
+      "in": {
+        "in": {
+          "text": "2026-12-04 at 9:29:07 PM +0200"
+        }
+      },
+      "params": {
+        "pattern": "yyyy-MM-dd 'at' h:mm:ss a XX",
+        "offsetIfNone": "UTC"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07+02:00"
+        }
+      }
+    },
+    {
+      "name": "d-M-yy",
+      "in": {
+        "in": {
+          "text": "4-12-26"
+        }
+      },
+      "params": {
+        "pattern": "d-M-yy",
+        "offsetIfNone": "UTC"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "Exact custom spaces",
+      "in": {
+        "in": {
+          "text": "4  December 2026"
+        }
+      },
+      "params": {
+        "pattern": "d MMMM yyyy"
+      },
+      "error": {
+        "key": "date.text.parse.errors.patternMatch"
+      }
+    },
+    {
+      "name": "Weekday conflicts with civil date",
+      "in": {
+        "in": {
+          "text": "Monday 4 December 2026"
+        }
+      },
+      "params": {
+        "pattern": "EEEE d MMMM yyyy"
+      },
+      "error": {
+        "key": "date.text.parse.errors.conflict"
+      }
+    },
+    {
+      "name": "Case-insensitive UTC abbreviation in email",
+      "in": {
+        "in": {
+          "text": "Fri, 21 Nov 1997 09:55:06 z"
+        }
+      },
+      "params": {
+        "pattern": "RFC 5322"
+      },
+      "out": {
+        "out": {
+          "text": "1997-11-21T09:55:06Z"
+        }
+      }
+    },
+    {
+      "name": "Email obsolete comments in time fields",
+      "in": {
+        "in": {
+          "text": "Fri, 21 Nov 1997 09(comment): 55 : 06 -0600"
+        }
+      },
+      "params": {
+        "pattern": "RFC 5322"
+      },
+      "out": {
+        "out": {
+          "text": "1997-11-21T09:55:06-06:00"
+        }
+      }
+    },
+    {
+      "name": "HTTP preset includes the obsolete format",
+      "in": {
+        "in": {
+          "text": "Sunday, 06-Nov-94 08:49:37 GMT"
+        }
+      },
+      "params": {
+        "pattern": "HTTP date"
+      },
+      "out": {
+        "out": {
+          "text": "1994-11-06T08:49:37Z"
+        }
+      }
+    },
+    {
+      "name": "Web log preset accepts surrounding brackets",
+      "in": {
+        "in": {
+          "text": "[10/Oct/2000:13:55:36 -0700]"
+        }
+      },
+      "params": {
+        "pattern": "Web server log"
+      },
+      "out": {
+        "out": {
+          "text": "2000-10-10T13:55:36-07:00"
+        }
+      }
+    },
+    {
+      "name": "UNIX date preset with no zone",
+      "in": {
+        "in": {
+          "text": "Fri Dec  4 21:29:07 2026"
+        }
+      },
+      "params": {
+        "pattern": "UNIX date"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07"
+        }
+      }
+    }
+  ]
+}

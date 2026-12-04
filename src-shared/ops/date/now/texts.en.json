@@ -1,0 +1,29 @@
+{
+  "title": "Now",
+  "description": "Output a stored time. Set to now reads the page clock, stores the UTC timestamp at millisecond resolution and gives a repeatable result whenever the sheet runs.",
+  "ports": {
+    "out": {
+      "label": "Date",
+      "tooltip": "ISO 8601 date text"
+    }
+  },
+  "params": {
+    "time": {
+      "label": "Stored time",
+      "tooltip": "The stored UTC date. Set to now fills this value from the page clock"
+    }
+  },
+  "errors": {
+    "emptyNow": "Press Set to now to store the page's current UTC time",
+    "wire": "Use ISO 8601 calendar date and time, extended or basic. Run other forms through Parse date first",
+    "precision": "This value has finer precision than a nanosecond (nine decimal places in seconds)",
+    "range": "The date is outside the supported years −300,000,000,000 through +300,000,000,000",
+    "field": "The {{detail}} field is out of range or has the wrong form",
+    "leapSecond": "UNIX time has no leap seconds. The leap second cannot be represented as a date on the wire",
+    "conflict": "The date's fields disagree",
+    "nowUtc": "Use a stored UTC date ending in Z, or press Set to now"
+  },
+  "examples": {
+    "stored-time": "A timestamp already captured by Set to now"
+  }
+}

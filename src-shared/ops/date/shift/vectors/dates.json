@@ -1,0 +1,130 @@
+{
+  "source": "Civil arithmetic and standard-library cross-checks in scripts/bitsmixer/date-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/date-oracle.py --write",
+  "cases": [
+    {
+      "name": "Clamp leap February",
+      "in": {
+        "in": {
+          "text": "2024-01-31T23:00:00Z"
+        }
+      },
+      "params": {
+        "duration": "P1M"
+      },
+      "out": {
+        "out": {
+          "text": "2024-02-29T23:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "Clamp ordinary February",
+      "in": {
+        "in": {
+          "text": "2023-01-31T23:00:00"
+        }
+      },
+      "params": {
+        "duration": "P1M"
+      },
+      "out": {
+        "out": {
+          "text": "2023-02-28T23:00:00"
+        }
+      }
+    },
+    {
+      "name": "Cross year zero",
+      "in": {
+        "in": {
+          "text": "0000-01-31T23:00:00+02:00"
+        }
+      },
+      "params": {
+        "duration": "-P1M"
+      },
+      "out": {
+        "out": {
+          "text": "-0001-12-31T23:00:00+02:00"
+        }
+      }
+    },
+    {
+      "name": "Subtract one nanosecond",
+      "in": {
+        "in": {
+          "text": "1970-01-01T00:00:00Z"
+        }
+      },
+      "params": {
+        "duration": "-PT0.000000001S"
+      },
+      "out": {
+        "out": {
+          "text": "1969-12-31T23:59:59.999999999Z"
+        }
+      }
+    },
+    {
+      "name": "Calendar and clock duration",
+      "in": {
+        "in": {
+          "text": "2023-12-31T23:00:00Z"
+        }
+      },
+      "params": {
+        "duration": "P1Y2M3DT4H5M6.5S"
+      },
+      "out": {
+        "out": {
+          "text": "2025-03-04T03:05:06.5Z"
+        }
+      }
+    },
+    {
+      "name": "Week on a fixed offset",
+      "in": {
+        "in": {
+          "text": "2024-03-31T00:00:00+01:00"
+        }
+      },
+      "params": {
+        "duration": "P1W"
+      },
+      "out": {
+        "out": {
+          "text": "2024-04-07T00:00:00+01:00"
+        }
+      }
+    },
+    {
+      "name": "Duration fields must be ordered",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "duration": "P1D1Y"
+      },
+      "error": {
+        "key": "date.calendar.shift.errors.duration"
+      }
+    },
+    {
+      "name": "Year cap on shift",
+      "in": {
+        "in": {
+          "text": "+300000000000-12-31T00:00:00Z"
+        }
+      },
+      "params": {
+        "duration": "P1D"
+      },
+      "error": {
+        "key": "date.calendar.shift.errors.range"
+      }
+    }
+  ]
+}

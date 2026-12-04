@@ -1,0 +1,108 @@
+{
+  "source": "RFC 5322 Appendix A.1.1 Date header, with email.utils as the reference",
+  "graph": {
+    "nodes": {
+      "email": {
+        "type": "input",
+        "value": {
+          "text": "Fri, 21 Nov 1997 09:55:06 -0600",
+          "valueType": "text"
+        }
+      },
+      "parse": {
+        "type": "op",
+        "op": "date.text.parse",
+        "opVersion": 1
+      },
+      "parts": {
+        "type": "op",
+        "op": "date.calendar.parts",
+        "opVersion": 1
+      },
+      "query": {
+        "type": "op",
+        "op": "record.path.query",
+        "opVersion": 9,
+        "params": {
+          "expression": "$.weekdayName"
+        }
+      },
+      "json": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 8,
+        "params": {
+          "style": "minified"
+        }
+      },
+      "weekday": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 7,
+        "params": {
+          "path": "$.weekday"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "email.out",
+        "to": "parse.in"
+      },
+      {
+        "from": "parse.out",
+        "to": "parts.in"
+      },
+      {
+        "from": "parts.out",
+        "to": "query.in"
+      },
+      {
+        "from": "query.out",
+        "to": "json.in"
+      },
+      {
+        "from": "parts.out",
+        "to": "weekday.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "The offset stays attached to the email date",
+      "request": {
+        "node": "parse"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "1997-11-21T09:55:06-06:00"
+        }
+      }
+    },
+    {
+      "name": "Read the ISO weekday as a number",
+      "request": {
+        "node": "weekday"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "Query the record for the weekday name",
+      "request": {
+        "node": "json"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "[\"Friday\"]"
+        }
+      }
+    }
+  ]
+}

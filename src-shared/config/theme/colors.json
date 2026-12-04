@@ -306,6 +306,10 @@
           "dark": "#fb923c",
           "light": "#fff"
         },
+        "date": {
+          "dark": "#86c5f4",
+          "light": "#fff"
+        },
         "bridge": {
           "dark": "#0bf5e8",
           "light": "#fff"

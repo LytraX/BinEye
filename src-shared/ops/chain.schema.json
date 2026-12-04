@@ -24,6 +24,7 @@
         "parse",
         "record",
         "format",
+        "date",
         "bridge",
         "generate",
         "list",

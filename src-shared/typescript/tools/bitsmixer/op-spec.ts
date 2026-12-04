@@ -39,6 +39,7 @@ export const CATEGORIES = [
   'parse',
   'record',
   'format',
+  'date',
   'bridge',
   'generate',
   'list',
@@ -70,6 +71,7 @@ export const CONTROL_TYPES = {
   number: ['int', 'number'],
   bytes: ['bytes'],
   text: ['text'],
+  datePattern: ['text'],
   regex: ['regex'],
   encoding: ['encoding'],
   bits: ['int', 'number'],
@@ -204,6 +206,8 @@ export const paramSchema = z.strictObject({
   // number there isn't exact in every reader
   default: z.union([z.boolean(), z.number(), z.string(), bytesLiteralSchema]),
   control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
+  /** A page action that fills this parameter with a value, saved like an edit */
+  action: z.enum(['now']).optional(),
   /** An enum's values; an encoding's choices besides the table's ids (auto, detect) */
   values: z.array(z.string().regex(ID)).min(1).optional(),
   min: z.union([z.number(), z.string()]).optional(),
@@ -643,6 +647,7 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     if (p.alphabet && p.type !== 'text') say(`param "${p.id}": an alphabet is a text param`);
     if (p.canonical && p.type !== 'text') say(`param "${p.id}": canonical JSON is a text param`);
     if (p.lines === false && p.type !== 'text') say(`param "${p.id}": lines is a text param's`);
+    if (p.action && p.control !== 'text') say(`param "${p.id}": an action needs a text control`);
     if (p.internal && p.port) say(`param "${p.id}": an internal parameter has no port`);
     if (p.unit && p.type !== 'int') say(`param "${p.id}": a unit is an int param's`);
     if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {

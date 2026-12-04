@@ -26,6 +26,7 @@
         "parse",
         "record",
         "format",
+        "date",
         "bridge",
         "generate",
         "list",
@@ -530,6 +531,7 @@
                   "number",
                   "bytes",
                   "text",
+                  "datePattern",
                   "regex",
                   "encoding",
                   "bits",
@@ -537,6 +539,7 @@
                   "bitRange"
                 ]
               },
+              "action": { "type": "string", "enum": ["now"] },
               "values": {
                 "minItems": 1,
                 "type": "array",

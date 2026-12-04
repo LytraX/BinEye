@@ -84,6 +84,7 @@ describe('the Query node', () => {
       'bytes.find.find',
       // List archive: its Entries are a record of matches, as Strings' are
       'compress.archive.list',
+      'date.calendar.parts',
       // Strings: its Matches are Find all's
       'extract.strings.find',
       'parse.csv.parse',

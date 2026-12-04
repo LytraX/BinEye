@@ -1,0 +1,337 @@
+{
+  "source": "Civil arithmetic and standard-library cross-checks in scripts/bitsmixer/date-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/date-oracle.py --write",
+  "cases": [
+    {
+      "name": "ISO 8601",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "ISO 8601"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      }
+    },
+    {
+      "name": "RFC 3339",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "RFC 3339"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      }
+    },
+    {
+      "name": "RFC 5322",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "RFC 5322"
+      },
+      "out": {
+        "out": {
+          "text": "Fri, 04 Dec 2026 21:29:07 +0200"
+        }
+      }
+    },
+    {
+      "name": "HTTP date",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "HTTP date"
+      },
+      "out": {
+        "out": {
+          "text": "Fri, 04 Dec 2026 19:29:07 GMT"
+        }
+      }
+    },
+    {
+      "name": "Web server log",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "Web server log"
+      },
+      "out": {
+        "out": {
+          "text": "04/Dec/2026:21:29:07 +0200"
+        }
+      }
+    },
+    {
+      "name": "UNIX date",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "UNIX date"
+      },
+      "out": {
+        "out": {
+          "text": "Fri Dec  4 21:29:07 +02:00 2026"
+        }
+      }
+    },
+    {
+      "name": "yyyy-MM-dd",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "yyyy-MM-dd"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04"
+        }
+      }
+    },
+    {
+      "name": "dd/MM/yyyy",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "dd/MM/yyyy"
+      },
+      "out": {
+        "out": {
+          "text": "04/12/2026"
+        }
+      }
+    },
+    {
+      "name": "MM/dd/yyyy",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "MM/dd/yyyy"
+      },
+      "out": {
+        "out": {
+          "text": "12/04/2026"
+        }
+      }
+    },
+    {
+      "name": "EEEE d MMMM yyyy",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "EEEE d MMMM yyyy"
+      },
+      "out": {
+        "out": {
+          "text": "Friday 4 December 2026"
+        }
+      }
+    },
+    {
+      "name": "ISO week date",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "ISO week date"
+      },
+      "out": {
+        "out": {
+          "text": "2026-W49-5"
+        }
+      }
+    },
+    {
+      "name": "%F %T.%N %z %%",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "%F %T.%N %z %%"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04 21:29:07.123456789 +0200 %"
+        }
+      }
+    },
+    {
+      "name": "YYYY-MM-DD",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "YYYY-MM-DD"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-338"
+        }
+      }
+    },
+    {
+      "name": "h hh a X XX XXX x xx xxx Z z",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "h hh a X XX XXX x xx xxx Z z"
+      },
+      "out": {
+        "out": {
+          "text": "9 09 PM +02 +0200 +02:00 +02 +0200 +02:00 +0200 +02:00"
+        }
+      }
+    },
+    {
+      "name": "'it''s' E '' yy u",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "'it''s' E '' yy u"
+      },
+      "out": {
+        "out": {
+          "text": "it's Fri ' 26 2026"
+        }
+      }
+    },
+    {
+      "name": "Unsupported Unicode token",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "uuu DDD ee"
+      },
+      "error": {
+        "key": "date.text.format.errors.patternToken",
+        "values": {
+          "detail": "ee"
+        }
+      }
+    },
+    {
+      "name": "Unsupported POSIX directive",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "%Q"
+      },
+      "error": {
+        "key": "date.text.format.errors.patternToken",
+        "values": {
+          "detail": "%Q"
+        }
+      }
+    },
+    {
+      "name": "Unclosed quote",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "pattern": "uuuu 'broken"
+      },
+      "error": {
+        "key": "date.text.format.errors.patternQuote"
+      }
+    },
+    {
+      "name": "Offset conversion",
+      "in": {
+        "in": {
+          "text": "2026-12-04T21:29:07.123456789+02:00"
+        }
+      },
+      "params": {
+        "outputOffset": "-03:30"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T15:59:07.123456789-03:30"
+        }
+      }
+    },
+    {
+      "name": "Civil time stays civil",
+      "in": {
+        "in": {
+          "text": "20261204T212907"
+        }
+      },
+      "params": {
+        "outputOffset": "UTC"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07"
+        }
+      }
+    },
+    {
+      "name": "Use Parse for a date without clock",
+      "in": {
+        "in": {
+          "text": "2026-12-04"
+        }
+      },
+      "error": {
+        "key": "date.text.format.errors.wire"
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import '@i18n';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { EdgeChip } from '../edge-frame/edge-frame';
 import { shownText, TextField, valueOffset } from './text-field';
 
 // The text control, edited in place in the edge: the same frame turns into its
@@ -11,6 +12,30 @@ describe('TextField', () => {
   const editor = () => frame().querySelector('textarea');
   const length = () => document.querySelector('[data-bm-text-length]') as HTMLElement;
   const fourChars = (v: string) => (v.length === 4 ? null : `${v.length} characters; it needs 4`);
+
+  it('fills and commits the field with an edge action while an edit is pending', () => {
+    const onChange = jest.fn();
+    let flush: (() => void) | undefined;
+    render(
+      <TextField
+        value="stored"
+        label="Value"
+        lines={false}
+        onChange={onChange}
+        onTyping={(_target, save) => {
+          flush = save;
+        }}
+        edgeAction={fill => <EdgeChip onClick={() => fill('captured')}>Capture</EdgeChip>}
+      />
+    );
+    fireEvent.click(view());
+    fireEvent.change(editor() as HTMLTextAreaElement, { target: { value: 'typing' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Capture' }));
+    expect(editor()?.value).toBe('captured');
+    expect(onChange).toHaveBeenLastCalledWith('captured');
+    flush?.();
+    expect(onChange).not.toHaveBeenCalledWith('typing');
+  });
 
   it('draws line breaks and tabs at rest, and edits in place: Enter confirms', () => {
     const onChange = jest.fn();

@@ -1,0 +1,78 @@
+{
+  "source": "First local header from the stored-files ZIP fixture in compress/archive-list/vectors",
+  "graph": {
+    "nodes": {
+      "header": {
+        "type": "input",
+        "value": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000"
+        }
+      },
+      "read": {
+        "type": "op",
+        "op": "bridge.number.read",
+        "opVersion": 1,
+        "params": {
+          "offset": 10,
+          "type": "int32"
+        }
+      },
+      "date": {
+        "type": "op",
+        "op": "date.epoch.from-number",
+        "opVersion": 1,
+        "params": {
+          "epoch": "dos"
+        }
+      },
+      "format": {
+        "type": "op",
+        "op": "date.text.format",
+        "opVersion": 1,
+        "params": {
+          "pattern": "EEEE d MMMM yyyy"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "header.out",
+        "to": "read.in"
+      },
+      {
+        "from": "read.out",
+        "to": "date.in"
+      },
+      {
+        "from": "date.out",
+        "to": "format.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "The ZIP date has no offset",
+      "request": {
+        "node": "date"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "2024-05-06T07:08:10"
+        }
+      }
+    },
+    {
+      "name": "Format the ZIP calendar day",
+      "request": {
+        "node": "format"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Monday 6 May 2024"
+        }
+      }
+    }
+  ]
+}

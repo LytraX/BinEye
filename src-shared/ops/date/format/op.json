@@ -1,0 +1,63 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "date.text.format",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "date",
+  "aliases": [
+    "translate datetime format",
+    "translate date time format",
+    "strftime",
+    "format time",
+    "format datetime",
+    "iso 8601",
+    "rfc 3339",
+    "http date"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "pattern",
+      "type": "text",
+      "control": "datePattern",
+      "default": "ISO 8601"
+    },
+    {
+      "id": "outputOffset",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "given"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 65536,
+    "outputBudget": {
+      "absolute": 65536
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

@@ -170,6 +170,8 @@ const EDGE_USERS = [
   'src-app/features/tools/bitsmixer/features/check/choice-chip.tsx',
   'src-app/features/tools/bitsmixer/features/encoding-picker/encoding-picker.tsx',
   'src-app/features/tools/bitsmixer/features/input-editor/input-field.tsx',
+  'src-app/features/tools/bitsmixer/features/nodes/date-pattern-field.tsx',
+  'src-app/features/tools/bitsmixer/features/nodes/param-action.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/template-editor.tsx',
   'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx',
   'src-app/ui/controls/bytes-field/bytes-field.tsx',

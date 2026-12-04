@@ -14,6 +14,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Date operations for UNIX, FILETIME, Cocoa, HFS+, GPS and DOS timestamps. Parse and
+  format dates with presets or a custom pattern and its live legend, shift dates by calendar and
+  clock units, compare two dates, inspect Date parts in a Tree, or store the current UTC time with Now.
 - BitsMixer: Parse P-list reads Apple property lists, binary or XML, as a Tree, in Parse: dates
   and data show as such, integers keep all their digits, and a damaged file is refused where it is.
   A P-list inside a signed profile (`.mobileprovision`) is pointed at, with the range to Slice.
