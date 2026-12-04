@@ -82,6 +82,25 @@ function roundTrip(action: () => void) {
   check(after);
 }
 
+it('restores a stored seed and time together and leaves a wired time alone', () => {
+  const uuid = add({ kind: 'op', op: 'generate.uuid.make' });
+  const now = add({ kind: 'op', op: 'date.clock.now' });
+  const target = { node: uuid, port: 'time' };
+  const time = '2024-12-01T04:05:06.789Z';
+  const params = () => sheet().nodes.find(n => n.id === uuid && n.kind === 'op');
+  expect(params()).toMatchObject({ params: { name: { hex: '' } } });
+  sheet().setParam(uuid, 'version', 'v7');
+  resetHistory();
+  roundTrip(() => sheet().fillParams(uuid, 'seed', { seed: '01'.repeat(16), time }));
+  expect(params()).toMatchObject({ params: { time, seed: '01'.repeat(16) } });
+
+  sheet().connect({ node: now, port: 'out' }, target);
+  roundTrip(() =>
+    sheet().fillParams(uuid, 'seed', { seed: '02'.repeat(16), time: '2024-12-01T05:06:07.890Z' })
+  );
+  expect(params()).toMatchObject({ params: { time, seed: '02'.repeat(16) } });
+});
+
 it('captures sheet mutations and direct writes with the same projection on restore', () => {
   const input = add({ kind: 'input' });
   const list = add({ kind: 'input.list' });

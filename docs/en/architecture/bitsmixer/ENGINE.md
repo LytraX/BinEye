@@ -6464,9 +6464,42 @@ combination when the date it describes falls in a different calendar year. Both 
 same edge-pill preset picker. Offset parameters offer their named settings in the same kind of
 picker and accept a typed fixed offset.
 
-An op can declare a page-side action on a text parameter. The action supplies a value through
-the same setter as a manual edit, with the usual graph updates and history. The engine sees
-only the stored value. The action registry is in `param-action.tsx`.
+## UUIDs and stored parameter actions
+
+**Generate UUID** (`generate.uuid.make`) emits one UUID per line, up to 100,000. It supports
+RFC 9562 versions 1, 3, 4, 5, 6, 7 and 8, and Nil and Max. Forms are lowercase canonical,
+uppercase canonical, braced, URN and 32 hex digits. Versions 3 and 5 hash the namespace's
+16 bytes followed by the name's exact bytes, using MD5 and SHA-1 respectively. The Namespace
+field accepts DNS, URL, OID, X.500 or a UUID. The Name field accepts UTF-8 text or bytes.
+
+Versions 1, 4, 6, 7 and 8 take a 128-bit seed as 32 hex digits. The random stream is the
+unkeyed BLAKE3 XOF of those 16 bytes. Versions 4 and 8 take 16 successive bytes per UUID
+and overwrite the version and variant bits. Versions 1 and 6 take the clock sequence and node
+from the first eight bytes and set the node's multicast bit. The clock sequence and node stay
+fixed within a batch. Both versions take unsigned 100 ns ticks since 1582-10-15 and advance one
+tick per UUID. Version 7 takes unsigned Unix milliseconds and sets its initial 74-bit random
+field from the first 16 stream bytes in their UUID field positions. It increments that field
+by one per UUID while keeping the millisecond fixed (RFC 9562 §6.2, Method 2). The generator
+refuses overflow. Time is date wire text with a UTC or fixed offset and must fall on a boundary
+of the version's time unit. Now, Parse date and Number to date can supply this port.
+
+**Analyse UUID** (`analyse.uuid.read`) reads canonical, braced, URN and compact hex text in
+either case. It accepts one final line break. Microsoft order reverses the first four, next
+two and next two bytes before interpreting the fields. This is the order of the fields of a
+GUID stored as bytes. The Tree record gives the RFC-order bytes, canonical spelling, variant
+and version. Versions 1, 6 and 7 include the UTC date. Versions 1 and 6 include the
+clock sequence and node, with the node's multicast bit reported as `randomNode`. The random
+or custom bits of versions 4, 7 and 8 are packed into a hex string with the leading nibble
+padded. Name-based versions identify their hash. Tree pins can read fields such as `time`.
+
+An op can declare `action: "now"` or `action: "generate"` on a parameter. Set to now stores
+UTC date text. Generate takes `actionBytes` bytes from the page's `crypto.getRandomValues`
+and writes the existing parameter representation for text, number or bytes. Extra clock
+targets in `actionFills` are written only while their parameters are shown and unwired. A
+wired parameter's action is hidden. One click saves all eligible values in one sheet edit,
+with one undo step. Random bytes gets a 64-bit integer and the two PQ keygens get 64-byte
+and 32-byte seeds. Encapsulate and hedged signing each get 32 bytes. The engine receives
+only saved or wired values. It has no clock or random-source dependency for these operations.
 
 ## Parse P-list (task 192)
 

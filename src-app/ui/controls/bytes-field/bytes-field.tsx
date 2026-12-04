@@ -36,6 +36,7 @@ export interface BytesFieldProps {
   label: string;
   /** What it says while it's empty, instead of the usual "empty" */
   placeholder?: string;
+  edgeAction?: React.ReactNode;
   onTyping?: EdgeFieldProps['onTyping'];
   onChange: (hex: string) => void;
   onFormChange: (form: BytesFieldForm) => void;
@@ -59,6 +60,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
   disabled: readOnly = false,
   label,
   placeholder,
+  edgeAction,
   onChange,
   onTyping,
   onFormChange,
@@ -118,6 +120,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
         const length = typedLength ?? wired?.size ?? hexLength(hex);
         return (
           <>
+            {edgeAction}
             <EdgeChip
               active={form === 'hex'}
               aria-pressed={form === 'hex'}

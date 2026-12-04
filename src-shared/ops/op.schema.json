@@ -539,7 +539,13 @@
                   "bitRange"
                 ]
               },
-              "action": { "type": "string", "enum": ["now"] },
+              "action": { "type": "string", "enum": ["now", "generate"] },
+              "actionBytes": { "type": "integer", "minimum": 1, "maximum": 64 },
+              "actionFills": {
+                "type": "object",
+                "propertyNames": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                "additionalProperties": { "type": "string", "const": "now" }
+              },
               "offsetPresets": {
                 "minItems": 1,
                 "type": "array",

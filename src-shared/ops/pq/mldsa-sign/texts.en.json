@@ -39,8 +39,8 @@
     },
     "rnd": {
       "label": "Rnd",
-      "tooltip": "32 bytes of randomness for a hedged signature. Wire Random bytes here; random bytes are never chosen for you",
-      "empty": "Wire Random bytes here"
+      "tooltip": "32 bytes of randomness for a hedged signature. Generate, enter or wire the randomness.",
+      "empty": "Press Generate or supply bytes"
     }
   },
   "errors": {

@@ -4,6 +4,7 @@ export default {
   name: 'BitsMixer',
   paramActions: {
     now: 'Set to now',
+    generate: 'Generate',
   },
   dateOffset: {
     presets: 'Presets',

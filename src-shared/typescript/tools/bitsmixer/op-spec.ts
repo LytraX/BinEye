@@ -207,7 +207,10 @@ export const paramSchema = z.strictObject({
   default: z.union([z.boolean(), z.number(), z.string(), bytesLiteralSchema]),
   control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
   /** A page action that fills this parameter with a value, saved like an edit */
-  action: z.enum(['now']).optional(),
+  action: z.enum(['now', 'generate']).optional(),
+  /** Number of random bytes to store, and any additional parameters filled from the page clock */
+  actionBytes: z.number().int().min(1).max(64).optional(),
+  actionFills: z.record(z.string().regex(ID), z.literal('now')).optional(),
   /** Named fixed-offset presets offered beside an editable offset */
   offsetPresets: z
     .array(z.enum(['none', 'given', 'UTC']))
@@ -652,7 +655,25 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     if (p.alphabet && p.type !== 'text') say(`param "${p.id}": an alphabet is a text param`);
     if (p.canonical && p.type !== 'text') say(`param "${p.id}": canonical JSON is a text param`);
     if (p.lines === false && p.type !== 'text') say(`param "${p.id}": lines is a text param's`);
-    if (p.action && p.control !== 'text') say(`param "${p.id}": an action needs a text control`);
+    if (p.action === 'now' && p.control !== 'text')
+      say(`param "${p.id}": the now action needs a text control`);
+    if (p.action === 'generate') {
+      if (p.actionBytes === undefined) say(`param "${p.id}": Generate needs a byte count`);
+      if (p.control !== 'text' && p.control !== 'bytes' && p.control !== 'number')
+        say(`param "${p.id}": Generate needs a text, bytes or number control`);
+      if (p.control === 'number' && (p.type !== 'int' || (p.actionBytes ?? 0) > 8))
+        say(`param "${p.id}": Generate on a number needs an integer and at most eight bytes`);
+      if (p.control === 'bytes' && p.constraint?.len !== p.actionBytes)
+        say(`param "${p.id}": Generate needs the bytes control's fixed length`);
+    } else if (p.actionBytes !== undefined || p.actionFills !== undefined) {
+      say(`param "${p.id}": actionBytes and actionFills are for Generate`);
+    }
+    if (p.action && (p.offsetPresets || p.internal))
+      say(`param "${p.id}": a page action needs its own visible control`);
+    for (const id of Object.keys(p.actionFills ?? {})) {
+      if (id === p.id || spec.params.find(q => q.id === id)?.control !== 'text')
+        say(`param "${p.id}": actionFills needs another text parameter named "${id}"`);
+    }
     if (p.offsetPresets && (p.control !== 'text' || p.lines !== false))
       say(`param "${p.id}": offset presets need a single-line text control`);
     if (p.internal && p.port) say(`param "${p.id}": an internal parameter has no port`);

@@ -81,6 +81,7 @@ describe('the Query node', () => {
     // Find all and Find bytes too: their Matches record starts with their input
     expect([...parserOpIds()].sort()).toEqual([
       'analyse.format.detect',
+      'analyse.uuid.read',
       'bytes.find.find',
       // List archive: its Entries are a record of matches, as Strings' are
       'compress.archive.list',

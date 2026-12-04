@@ -8,7 +8,7 @@
     "size": { "label": "Size", "tooltip": "How many bytes, up to 1 GiB" },
     "seed": {
       "label": "Seed",
-      "tooltip": "Any whole number; each seed gives its own bytes, the same every time"
+      "tooltip": "A 64-bit unsigned integer. Press Generate to store a new seed."
     }
   },
   "errors": {}

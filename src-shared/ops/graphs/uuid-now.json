@@ -1,0 +1,89 @@
+{
+  "source": "scripts/bitsmixer/uuid-oracle.py",
+  "graph": {
+    "nodes": {
+      "now": {
+        "type": "op",
+        "op": "date.clock.now",
+        "opVersion": 1,
+        "params": {
+          "time": "2022-02-22T19:22:22Z"
+        }
+      },
+      "make": {
+        "type": "op",
+        "op": "generate.uuid.make",
+        "opVersion": 1,
+        "params": {
+          "version": "v7",
+          "seed": "000102030405060708090a0b0c0d0e0f"
+        }
+      },
+      "analyse": {
+        "type": "op",
+        "op": "analyse.uuid.read",
+        "opVersion": 1
+      },
+      "time": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$.time"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "now.out",
+        "to": "make.time"
+      },
+      {
+        "from": "make.out",
+        "to": "analyse.in"
+      },
+      {
+        "from": "analyse.out",
+        "to": "time.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "Now supplies the stored instant",
+      "request": {
+        "node": "now"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "2022-02-22T19:22:22Z"
+        }
+      }
+    },
+    {
+      "name": "Generate uses the wired instant",
+      "request": {
+        "node": "make"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "017f22e2-79b0-7830-8b75-fdb713465aa4"
+        }
+      }
+    },
+    {
+      "name": "Read the same instant from the record",
+      "request": {
+        "node": "time"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "2022-02-22T19:22:22Z"
+        }
+      }
+    }
+  ]
+}

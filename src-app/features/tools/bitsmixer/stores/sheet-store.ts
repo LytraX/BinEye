@@ -25,6 +25,7 @@ import {
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { specOf } from '@/bitsmixer/engine/ops';
+import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { withParam } from './custom-alphabet';
 import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import {
@@ -196,6 +197,7 @@ export interface SheetState extends BmSheet {
   resizeNode(id: string, width: number, height: number): void;
   bringToFront(id: string): void;
   setParam(id: string, param: string, value: BmParam): void;
+  fillParams(id: string, param: string, values: Record<string, BmParam>): void;
   /**
    * A Template's text (template-edits.ts): its slots' rules and wires follow, a renamed slot's
    * under its new name, a removed slot's taken away (counted on the node). False when the text is
@@ -495,6 +497,26 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
             : n
       ),
     }));
+  },
+
+  fillParams(id, param, values) {
+    const { nodes, edges } = get();
+    const node = nodes.find(n => n.id === id);
+    if (node?.kind !== 'op') return;
+    const spec = specOf(node.op);
+    if (!spec) return;
+    const fills = spec.params.filter(
+      p =>
+        Object.prototype.hasOwnProperty.call(values, p.id) &&
+        paramShown(spec, p, node.params) &&
+        !edges.some(e => e.to.node === id && e.to.port === p.id)
+    );
+    if (!fills.some(p => p.id === param) || !editable('setParam', id, param)) return;
+    const params = fills.reduce(
+      (current, p) => withParam(spec, current, p.id, values[p.id]),
+      node.params
+    );
+    set({ nodes: mapNode(nodes, id, n => (n === node ? { ...node, params } : n)) });
   },
 
   editTemplate(id, text) {

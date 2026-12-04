@@ -21,6 +21,8 @@
     },
     {
       "id": "seed",
+      "action": "generate",
+      "actionBytes": 8,
       "type": "int",
       "default": 0,
       "min": 0,

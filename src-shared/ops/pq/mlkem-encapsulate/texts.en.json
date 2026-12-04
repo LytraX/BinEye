@@ -1,6 +1,6 @@
 {
   "title": "ML-KEM encapsulate",
-  "description": "ML-KEM's encapsulation (FIPS 203, ML-KEM.Encaps_internal): from an encapsulation key and 32 bytes of randomness m, a ciphertext and a 32-byte shared secret. The same m gives the same ciphertext: wire Random bytes into Randomness for a new one.",
+  "description": "ML-KEM's encapsulation (FIPS 203, ML-KEM.Encaps_internal): from an encapsulation key and 32 bytes of randomness m, a ciphertext and a 32-byte shared secret. The same m gives the same ciphertext. Press Generate to store new randomness.",
   "ports": {
     "ek": {
       "label": "Encapsulation key",
@@ -27,8 +27,8 @@
     },
     "randomness": {
       "label": "Randomness",
-      "tooltip": "32 bytes: FIPS 203's m. Wire Random bytes here; random bytes are never chosen for you",
-      "empty": "Wire Random bytes here"
+      "tooltip": "32 bytes: FIPS 203's m. Generate, enter or wire the randomness.",
+      "empty": "Press Generate or supply bytes"
     }
   },
   "errors": {

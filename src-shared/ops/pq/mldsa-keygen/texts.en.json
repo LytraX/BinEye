@@ -1,6 +1,6 @@
 {
   "title": "ML-DSA key generation",
-  "description": "ML-DSA's key generation (FIPS 204, ML-DSA.KeyGen_internal) from a 32-byte seed ξ: the public key and the private key, in FIPS 204's encodings. The same seed gives the same keys: wire Random bytes into Seed for new ones. Dilithium is its earlier name.",
+  "description": "ML-DSA's key generation (FIPS 204, ML-DSA.KeyGen_internal) from a 32-byte seed ξ: the public key and the private key, in FIPS 204's encodings. The same seed gives the same keys. Press Generate to store a new seed. Dilithium is its earlier name.",
   "ports": {
     "publicKey": {
       "label": "Public key",
@@ -23,8 +23,8 @@
     },
     "seed": {
       "label": "Seed",
-      "tooltip": "32 bytes: FIPS 204's ξ. Wire Random bytes here; random bytes are never chosen for you",
-      "empty": "Wire Random bytes here"
+      "tooltip": "32 bytes: FIPS 204's ξ. Generate, enter or wire the seed.",
+      "empty": "Press Generate or supply bytes"
     }
   },
   "errors": {}

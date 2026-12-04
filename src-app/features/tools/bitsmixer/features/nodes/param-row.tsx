@@ -16,6 +16,7 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import { TextField } from '@ui/controls/text-field/text-field';
+import { EdgePill } from '@ui/controls/edge-frame/edge-frame';
 import { RegexField } from './regex-field';
 import { DatePatternField } from './date-pattern-field';
 import { ParamAction } from './param-action';
@@ -290,6 +291,18 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   const wired = wiredFrom !== null;
   // A setting that would hide a wired parameter's row can't be chosen
   const off = wired || lockedBy !== null || onChain !== undefined;
+  const action = !wired && param.action && (
+    <ParamAction
+      param={param}
+      id={paramId}
+      disabled={off}
+      onFill={values =>
+        onSet
+          ? onSet(values[paramId])
+          : useSheetStore.getState().fillParams(nodeId, paramId, values)
+      }
+    />
+  );
   const enumValue = typeof value === 'string' ? value : '';
   // A value that lets the op choose (Detect): the field names what it chose
   const choice = OP_CHOICES[opId];
@@ -403,6 +416,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           disabled={off}
           label={label}
           {...(empty ? { placeholder: empty } : {})}
+          edgeAction={action}
           onTyping={historyTyping}
           onChange={h => setParam({ hex: h })}
           onFormChange={f => useSheetStore.getState().setBytesForm(nodeId, paramId, f)}
@@ -451,7 +465,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
                 data="date-offset-presets"
               />
             ) : (
-              param.action && <ParamAction action={param.action} disabled={off} onFill={fill} />
+              action
             )
           }
           need={rule?.size}
@@ -591,7 +605,12 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           <HoverHint hint={() => t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })} />
         </span>
       ) : (
-        <span className={styles.control}>{control}</span>
+        <span
+          className={cc([styles.control, param.control === 'number' && action && styles.action])}
+        >
+          {control}
+          {param.control === 'number' && action && <EdgePill inline>{action}</EdgePill>}
+        </span>
       )}
     </div>
   );

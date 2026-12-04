@@ -267,6 +267,7 @@ describe('BitsMixer ops', () => {
       'generate.fill.pattern': 'no input',
       'generate.fill.zeros': 'no input',
       'generate.random.bytes': 'no input',
+      'generate.uuid.make': 'no input',
       'date.clock.now': 'no input',
       'date.calendar.difference': 'several ports, no passThrough',
       'date.calendar.parts': 'text in, record out',
@@ -277,6 +278,7 @@ describe('BitsMixer ops', () => {
       'analyse.bytes.entropy': 'several ports, no passThrough',
       'analyse.bytes.frequency': 'bytes in, list out',
       'analyse.format.detect': 'several ports, no passThrough',
+      'analyse.uuid.read': 'text in, record out',
       'extract.strings.find': 'several ports, no passThrough',
       'compress.archive.list': 'several ports, no passThrough',
       // Detect's note (internal)

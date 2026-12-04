@@ -108,6 +108,7 @@ const sheetActions = [
   'duplicateCheckRow',
   'editTemplate',
   'editTree',
+  'fillParams',
   'load',
   'moveCheckRow',
   'moveNode',

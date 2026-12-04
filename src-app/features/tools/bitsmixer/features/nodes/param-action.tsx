@@ -1,31 +1,52 @@
 import { useTranslation } from 'react-i18next';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
+import { bytesToHex } from '@ui/controls/bytes-field/bytes-value';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
+import { rangeOf, toStored } from './number-param';
 
-type Action = NonNullable<OpParam['action']>;
+function now(): string {
+  return new Date().toISOString();
+}
 
-const fill: Record<Action, () => string> = {
-  now: () => new Date().toISOString(),
-};
+function seed(param: OpParam): BmParam {
+  if (param.actionBytes === undefined) throw new Error('Generate needs a byte count');
+  const hex = bytesToHex(crypto.getRandomValues(new Uint8Array(param.actionBytes)));
+  if (param.control === 'bytes') return { hex };
+  if (param.control === 'number') return toStored(BigInt(`0x${hex}`), rangeOf(param));
+  return hex;
+}
 
-/** Run a page action on click and pass its result through the regular parameter setter. */
+/** Read the page's clock or random source only when the user asks for a stored value. */
 export function ParamAction({
-  action,
+  param,
+  id,
   disabled,
   onFill,
 }: {
-  action: Action;
+  param: OpParam;
+  id: string;
   disabled: boolean;
-  onFill: (value: string) => void;
+  onFill: (values: Record<string, BmParam>) => void;
 }) {
   const { t } = useTranslation();
+  const { action } = param;
+  if (!action) return null;
+
+  function run() {
+    const values: Record<string, BmParam> = {
+      [id]: action === 'now' ? now() : seed(param),
+    };
+    const fills = Object.keys(param.actionFills ?? {});
+    if (fills.length) {
+      const time = now();
+      for (const id of fills) values[id] = time;
+    }
+    onFill(values);
+  }
+
   return (
-    <EdgeChip
-      verbatim
-      disabled={disabled}
-      onClick={() => onFill(fill[action]())}
-      data-bm-action={action}
-    >
+    <EdgeChip verbatim disabled={disabled} onClick={run} data-bm-action={action}>
       {t(`tools.bitsmixer.paramActions.${action}`)}
     </EdgeChip>
   );

@@ -11,6 +11,7 @@
 #include "engine/run.h"
 #include "core/store.h"
 #include "engine/value_pool.h"
+#include "uuid/uuid.h"
 
 #include <chrono>
 #include <cmath>
@@ -468,6 +469,23 @@ void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item) 
     group("inputs", [&] { inputs(t, spillRoot); });
     group("numbers", [&] { numbers(t); });
     group("error-values", [&] { errorValues(t); });
+    group("uuid", [&] {
+        uuid::Bytes bytes{};
+        uuid::read("919108f7-52d1-3320-5bac-f847db4148a8", bytes);
+        uuid::layout(bytes, 4);
+        t.check(uuid::format(bytes, "-") == "919108f7-52d1-4320-9bac-f847db4148a8",
+                "RFC 9562 Appendix A.3 maps the random bytes to version 4");
+        uuid::read("2489e9ad-2ee2-0e00-0ec9-32d5f69181c0", bytes);
+        uuid::layout(bytes, 8);
+        t.check(uuid::format(bytes, "-") == "2489e9ad-2ee2-8e00-8ec9-32d5f69181c0",
+                "RFC 9562 Appendix B.1 maps custom bytes to version 8");
+        uuid::read("017f22e2-79b0-7aff-bfff-ffffffffffff", bytes);
+        t.check(uuid::incrementRandom(bytes) &&
+                    uuid::format(bytes, "-") == "017f22e2-79b0-7b00-8000-000000000000",
+                "v7 random carry skips the variant and leaves the version and time intact");
+        uuid::read("017f22e2-79b0-7fff-bfff-ffffffffffff", bytes);
+        t.check(!uuid::incrementRandom(bytes), "v7 random overflow is refused");
+    });
 }
 
 } // namespace bineye::bitsmixer::test

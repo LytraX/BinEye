@@ -41,6 +41,8 @@
     },
     {
       "id": "randomness",
+      "action": "generate",
+      "actionBytes": 32,
       "type": "bytes",
       "control": "bytes",
       "default": {

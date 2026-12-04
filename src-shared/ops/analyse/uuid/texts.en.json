@@ -1,0 +1,33 @@
+{
+  "title": "Analyse UUID",
+  "description": "Read a UUID into a Tree record, with its version, variant and fields. Read GUID bytes in Microsoft order to reverse the first three fields.",
+  "ports": {
+    "in": {
+      "label": "UUID",
+      "tooltip": "Canonical, braced, URN or 32 hex digits"
+    },
+    "out": {
+      "label": "Fields",
+      "tooltip": "Decoded UUID fields"
+    }
+  },
+  "params": {
+    "byteOrder": {
+      "label": "Byte order",
+      "tooltip": "Use Microsoft order for the mixed-endian bytes of a GUID",
+      "values": {
+        "rfc": "RFC",
+        "microsoft": "Microsoft"
+      }
+    }
+  },
+  "errors": {
+    "length": "A UUID needs 32 hex digits, or 36 characters with hyphens",
+    "character": "The UUID contains an invalid hex digit or misplaced hyphen",
+    "brace": "A braced UUID needs one opening brace and one closing brace"
+  },
+  "examples": {
+    "version-seven": "Read the UTC time and random bits of a version 7 UUID",
+    "guid-byte-order": "Read a GUID from its Microsoft-order bytes"
+  }
+}
