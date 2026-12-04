@@ -77,18 +77,10 @@ export function htmlRowQueries(path: XmlPath, value: string | null): RowQuery[] 
       const attr = last.test.replace(/^@/, '');
       if (!attr.includes(':')) {
         const expression = `${cssIdent(nameOfStep(el))}[${cssIdent(attr)}=${cssString(value)}]`;
-        out.push({
-          kind: 'cssWhere',
-          expression,
-          values: { member: attr, value: cssString(value) },
-        });
+        out.push({ kind: 'cssWhere', expression, values: {} });
       }
     }
-    out.push({
-      kind: 'cssNamed',
-      expression: cssIdent(nameOfStep(el)),
-      values: { name: nameOfStep(el) },
-    });
+    out.push({ kind: 'cssNamed', expression: cssIdent(nameOfStep(el)), values: {} });
   }
   return out.concat(xmlRowQueries(path, value));
 }

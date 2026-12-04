@@ -715,21 +715,24 @@ export default {
         nonFinite: 'Not copied as JSON: it holds NaN or an infinity, which JSON has no number for',
         nothing: 'Nothing to copy: the pin has no value',
       },
-      // A row's menu: queries made from the row, into a Query node
+      // A row's menu: queries made from the row, into a Query node. The words name no key or
+      // value (a long one would widen the menu): the expression beside each shows them
       query: {
         new: 'Query: a new Query node',
         into: 'Query: into {{node}}, the one you used last',
         value: 'This value',
-        like: 'All like this, every item of {{array}}',
+        like: 'All like this, every item of its array',
+        likeOuter_one: 'All like this, every item of the array one level up',
+        likeOuter_other: 'All like this, every item of the array {{count}} levels up',
         likeAll: 'All like this, every item of every array',
-        where: 'Where {{member}} is {{value}}',
-        whereBelow: 'Where {{member}} is {{value}}, then its {{member}}',
-        named: 'Everything named “{{name}}”',
+        where: 'Where this member has this value',
+        whereBelow: 'Where this member has this value, then the member',
+        named: 'Everything with this name',
         // HTML: CSS selectors, then the XPath ones
         cssValue: 'This element (CSS)',
         cssLike: 'All like it (CSS)',
-        cssWhere: 'Elements whose {{member}} is {{value}} (CSS)',
-        cssNamed: 'Every <{{name}}> (CSS)',
+        cssWhere: 'Elements whose attribute has this value (CSS)',
+        cssNamed: 'Every element with this name (CSS)',
         error: 'refused',
       },
       range: 'Its bytes: {{size}} at {{offset}}',

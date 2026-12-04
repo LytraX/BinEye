@@ -2550,8 +2550,11 @@ For people who don't write JSONPath: each writes a raw expression the field then
   value** (the row's path, `$.users[3].name`); **All like this** (an index on the path as `[*]`,
   one entry per index, innermost first, and one with all of them); **Where …** (for a row inside an
   object that is an array's item, with a value of its own: the array filtered by that value,
-  `$.users[?@.role == 'admin']`, and the same with the row's path below it); **Everything named
-  …** (`$..name`). A string goes in single quotes with its escapes, a number as written.
+  `$.users[?@.role == 'admin']`, and the same with the row's path below it); **Everything with
+  this name** (`$..name`). A string goes in single quotes with its escapes, a number as written.
+  The words name no key, value or path ("All like this, every item of its array", "... of the
+  array one level up"), so a long key doesn't widen the menu: the expression beside each shows
+  them.
 - **Each entry shows its expression and its count** before the click: while the menu is open, a
   hidden Query op per entry (`<tree>~query~<k>`) counts it. The menu item's `detail` column
   (`ui/menu`) holds them, and the menu widens for it.
@@ -2567,8 +2570,8 @@ For people who don't write JSONPath: each writes a raw expression the field then
 **On XML** (task 125, `features/query/xml-queries.ts`): **This value** (the row's XPath);
 **All like this** (its path with every place dropped, `/catalog/book/title`); **Where …** (for a
 leaf element or an attribute under a repeated element: that element filtered by the row's value,
-`/catalog/book[title='Solaris']`, and the same with the row's path below it); **Everything named
-…** (`//title`, `//@id`). A literal goes in single quotes, double ones when it holds an apostrophe,
+`/catalog/book[title='Solaris']`, and the same with the row's path below it); **Everything with
+this name** (`//title`, `//@id`). A literal goes in single quotes, double ones when it holds an apostrophe,
 `concat()` when it holds both.
 
 ### Format JSON

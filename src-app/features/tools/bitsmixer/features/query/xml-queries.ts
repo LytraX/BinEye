@@ -7,7 +7,7 @@
  * - **Where …:** for a row with a value of its own under a repeated element (a step with a place):
  *   that element filtered by the row's value, `/catalog/book[title='Dune']`, and the same with
  *   the row's own path below it, `/catalog/book[title='Dune']/title`.
- * - **Everything named …:** `//title`, `//@id`.
+ * - **Everything with this name:** `//title`, `//@id`.
  */
 import type { XmlPath } from '@/bitsmixer/features/tree/xml-path';
 import { xpathLiteral } from '@/bitsmixer/features/tree/xml-path';
@@ -50,15 +50,14 @@ export function xmlRowQueries(path: XmlPath, value: string | null): RowQuery[] {
           .map(s => s.text)
           .concat(`${steps[at].test}[${filter}]`)
           .join('/');
-      const values = { member: rel, value: xpathLiteral(value) };
-      out.push({ kind: 'where', expression: head, values });
-      out.push({ kind: 'whereBelow', expression: `${head}/${rel}`, values });
+      out.push({ kind: 'where', expression: head, values: {} });
+      out.push({ kind: 'whereBelow', expression: `${head}/${rel}`, values: {} });
     }
   }
   const name =
     last.item.kind === 'attribute' ? last.test : last.item.kind === 'element' ? last.test : null;
   if (name && !name.startsWith('*')) {
-    out.push({ kind: 'named', expression: `//${name}`, values: { name: name.replace(/^@/, '@') } });
+    out.push({ kind: 'named', expression: `//${name}`, values: {} });
   }
   return out;
 }

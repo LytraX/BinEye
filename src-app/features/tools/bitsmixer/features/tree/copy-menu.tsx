@@ -144,8 +144,13 @@ export function CopyMenu({
       )}
       {queries && queries.length > 0 && <ContextMenu.Divider />}
       {queries && queries.length > 0 && <QueryHeader title={queryTitle ?? ''} />}
-      {(queries ?? []).map(q => (
-        <ContextMenu.Item key={q.label} label={q.label} detail={q.detail} onAction={q.onPick} />
+      {(queries ?? []).map((q, k) => (
+        <ContextMenu.Item
+          key={`${k} ${q.label}`}
+          label={q.label}
+          detail={q.detail}
+          onAction={q.onPick}
+        />
       ))}
     </ContextMenu>
   );

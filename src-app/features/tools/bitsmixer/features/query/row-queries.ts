@@ -5,12 +5,16 @@
  *
  * - **This value:** the row's own path, `$.users[3].name`.
  * - **All like this:** an array index on the path made `[*]`: one entry per index, innermost
- *   first (its words name the array), and one with all of them when there are several.
+ *   first (its words count the arrays up from the row's own), and one with all of them when there
+ *   are several.
  * - **Where …:** for a row inside an object that is an array's item, with a value of its own (a
  *   string, a number, true, false, null): the array filtered by that member's value,
  *   `$.users[?@.role == 'admin']`; and the same with the row's own path below it,
  *   `$.users[?@.role == 'admin'].role`.
- * - **Everything named `key`:** `$..key`, for a member's row.
+ * - **Everything with this name:** `$..key`, for a member's row.
+ *
+ * The words name no key or value, so a long one doesn't widen the menu: the expression beside
+ * each entry shows them.
  */
 import {
   friendlyPath,
@@ -24,6 +28,7 @@ import {
 export type RowQueryKind =
   | 'value'
   | 'like'
+  | 'likeOuter'
   | 'likeAll'
   | 'where'
   | 'whereBelow'
@@ -37,8 +42,8 @@ export type RowQueryKind =
 export interface RowQuery {
   kind: RowQueryKind;
   expression: string;
-  /** Its words' values: the index made `[*]`, the member and the value, the name */
-  values: Record<string, string>;
+  /** Its words' values: how many arrays up from the row's own the index made `[*]` is */
+  values: Record<string, string | number>;
 }
 
 /** RFC 9535 2.5.1.1: a name a dot can write (`.name`) */
@@ -113,14 +118,13 @@ export function rowQueries(steps: readonly PathStep[], literal: string | null): 
   const out: RowQuery[] = [{ kind: 'value', expression: friendlyPath(steps), values: {} }];
   // All like this: innermost index first, then all of them
   const indexes = steps.flatMap((s, i) => ('index' in s ? [i] : []));
-  for (const i of [...indexes].reverse()) {
-    const before = friendlyPath(steps.slice(0, i));
+  [...indexes].reverse().forEach((i, up) => {
     out.push({
-      kind: 'like',
+      kind: up === 0 ? 'like' : 'likeOuter',
       expression: withWildcards(steps, new Set([i])),
-      values: { array: before },
+      values: up === 0 ? {} : { count: up },
     });
-  }
+  });
   if (indexes.length > 1) {
     out.push({ kind: 'likeAll', expression: withWildcards(steps, new Set(indexes)), values: {} });
   }
@@ -133,17 +137,8 @@ export function rowQueries(steps: readonly PathStep[], literal: string | null): 
       const rel = friendlyPath(steps.slice(a + 1)).slice(1); // `.role`, `['a b']`, `.p.city`
       const head = friendlyPath(steps.slice(0, a));
       const filter = `[?@${rel} == ${literal}]`;
-      const shown = rel.startsWith('.') ? rel.slice(1) : rel;
-      out.push({
-        kind: 'where',
-        expression: head + filter,
-        values: { member: shown, value: literal },
-      });
-      out.push({
-        kind: 'whereBelow',
-        expression: head + filter + rel,
-        values: { member: shown, value: literal },
-      });
+      out.push({ kind: 'where', expression: head + filter, values: {} });
+      out.push({ kind: 'whereBelow', expression: head + filter + rel, values: {} });
       break;
     }
   }
@@ -153,7 +148,7 @@ export function rowQueries(steps: readonly PathStep[], literal: string | null): 
     out.push({
       kind: 'named',
       expression: '$..' + (SHORTHAND.test(last.name) ? last.name : normalizedName(last.name)),
-      values: { name: last.name },
+      values: {},
     });
   }
   return out;

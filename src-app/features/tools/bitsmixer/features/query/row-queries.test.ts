@@ -16,7 +16,7 @@ describe("a Tree monitor's row's queries", () => {
     expect(rowQueries(steps, "'x'").map(q => [q.kind, q.expression])).toEqual([
       ['value', '$.users[3].tags[0]'],
       ['like', '$.users[3].tags[*]'],
-      ['like', '$.users[*].tags[0]'],
+      ['likeOuter', '$.users[*].tags[0]'],
       ['likeAll', '$.users[*].tags[*]'],
       // The row is inside users[3], an object: filtered by its value at `.tags[0]`
       ['where', "$.users[?@.tags[0] == 'x']"],
@@ -34,8 +34,8 @@ describe("a Tree monitor's row's queries", () => {
       "$.users[?@.role == 'admin'].role",
       '$..role',
     ]);
-    expect(qs.find(q => q.kind === 'where')?.values).toEqual({ member: 'role', value: "'admin'" });
-    expect(qs.find(q => q.kind === 'like')?.values).toEqual({ array: '$.users' });
+    // The words name no key or value: the expression shows them
+    expect(qs.every(q => Object.keys(q.values).length === 0)).toBe(true);
   });
 
   it('writes a name that needs quoting in brackets, with its escapes', () => {
