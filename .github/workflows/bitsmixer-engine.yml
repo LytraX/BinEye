@@ -466,7 +466,7 @@ jobs:
   #   GitHub runs schedules, and offers workflow_dispatch, only from the default branch: both
   #   start once this file is on master. A manual run without `minutes` fuzzes what changed
   #   against its `base`;
-  # - up to 8 targets at once, bounded by the job's available CPU and memory. Each target
+  # - up to 12 targets at once, bounded by the job's available CPU and memory. Each target
   #   uses -rss_limit_mb=2048;
   # - each op's corpus is kept between runs: on the self-hosted runner beside its vcpkg cache
   #   (/home/runner/cache/bitsmixer-fuzz-corpus), on GitHub's runners in the Actions cache;
@@ -573,7 +573,7 @@ jobs:
           CORPUS: ${{ steps.corpus.outputs.dir }}
         run: |
           common=(--build "$RUNNER_TEMP/fuzz" --max-len 4096 --corpus "$CORPUS" --corpus-cap-mb 16
-                  --worker-memory-mib 2048
+                  --max-jobs 12 --worker-memory-mib 2048
                   --artifacts "$RUNNER_TEMP/fuzz-artifacts" --json "$RUNNER_TEMP/fuzz.json")
           if [ -n "$LONG" ]; then
             node scripts/bitsmixer/fuzz.mjs --all --seconds $((MINUTES * 60)) --fork 2 "${common[@]}"

@@ -5,7 +5,7 @@
 //
 //   node scripts/bitsmixer/fuzz.mjs --build <dir> [--base <ref> | --all | --op <id>]
 //        [--ops a,b] [--seconds 60] [--core-seconds 10] [--max-len 4096] [--jobs n] [--fork n]
-//        [--worker-memory-mib n]
+//        [--max-jobs n] [--worker-memory-mib n]
 //        [--corpus <dir>] [--corpus-cap-mb 16] [--artifacts <dir>] [--json <file>]
 //   node scripts/bitsmixer/fuzz.mjs --plan --base <ref> [--github-output]
 //
@@ -237,6 +237,7 @@ if (!a.build) {
 const build = path.resolve(a.build);
 const fork = Number(a.fork ?? 0);
 const cores = os.availableParallelism ? os.availableParallelism() : os.cpus().length;
+const maxJobs = Number(a['max-jobs'] ?? 8);
 const workerMiB = Number(a['worker-memory-mib'] ?? 0);
 const fanout = Math.max(1, fork);
 // CI budgets for all forked children and leaves capacity for other jobs.
@@ -244,11 +245,14 @@ const memoryJobs = workerMiB
   ? Math.floor(availableMemory() / 2 / (workerMiB * 1024 ** 2) / fanout)
   : Infinity;
 const coreJobs = Math.floor(cores / 2 / (workerMiB ? fanout : 1));
-const jobs = Number(a.jobs ?? Math.max(1, Math.min(8, coreJobs, memoryJobs)));
+const jobs = Number(a.jobs ?? Math.max(1, Math.min(maxJobs, coreJobs, memoryJobs)));
 if (
   !Number.isSafeInteger(jobs) ||
   jobs < 1 ||
   a.jobs === true ||
+  !Number.isSafeInteger(maxJobs) ||
+  maxJobs < 1 ||
+  a['max-jobs'] === true ||
   !Number.isSafeInteger(fork) ||
   fork < 0 ||
   a.fork === true ||
