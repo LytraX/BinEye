@@ -84,8 +84,15 @@ protected:
 private:
     Failure why(int rc) const {
         Failure f;
-        f.offset = streamStart() + z_.total_in;
         f.why = Failure::Why::Damaged;
+        if (rc == Z_NEED_DICT) {
+            // inflate returns this before it counts the call's input in total_in, so total_in
+            // depends on how the input was cut. The byte at fault is the header's FLG, whose
+            // FDICT bit asks for the dictionary
+            f.offset = streamStart() + 1;
+            return f;
+        }
+        f.offset = streamStart() + z_.total_in;
         const char* msg = z_.msg ? z_.msg : "";
         if (rc == Z_DATA_ERROR && std::strcmp(msg, "incorrect data check") == 0) {
             f.why = Failure::Why::BadCheck;

@@ -5668,6 +5668,24 @@
       }
     },
     {
+      "name": "zlib: a preset dictionary (FDICT)",
+      "params": {
+        "format": "zlib"
+      },
+      "in": {
+        "in": {
+          "hex": "78f9613c0ffa2d8bb10d80300c0457f909588092499ed848299c44b691607b5cd0fdebee8e69cb354205c2241a07f4591c82f32d73de51bbc20bd94d630721dafe6a3a5c59b827188522ebdbf60164bd1f5a"
+        }
+      },
+      "error": {
+        "key": "compress.deflate.decompress.errors.damaged",
+        "values": {
+          "format": "zlib",
+          "offset": "1"
+        }
+      }
+    },
+    {
       "name": "gzip: a byte flipped inside the data",
       "params": {
         "format": "gzip"

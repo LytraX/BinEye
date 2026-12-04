@@ -600,6 +600,18 @@ def made_deflate_decompress():
     bad[-1] ^= 0x01
     c.add("zlib: a wrong ADLER-32", {"format": "zlib"}, bytes(bad), error="badCheck",
           values=err("zlib", check="ADLER-32", offset=len(zs)))
+    # A preset dictionary (FDICT): the op has no way to give one, so the stream is damaged at the
+    # header's FLG byte, the one whose FDICT bit asks for it
+    co = zlib.compressobj(9, zlib.DEFLATED, 15, zdict=b"the quick brown fox jumps over the lazy dog")
+    zd = co.compress(SENTENCE) + co.flush()
+    assert zd[1] & 0x20, "FDICT isn't set"
+    try:
+        zlib.decompress(zd)
+        raise AssertionError("Python read a stream that needs a dictionary")
+    except zlib.error:
+        pass
+    c.add("zlib: a preset dictionary (FDICT)", {"format": "zlib"}, zd, error="damaged",
+          values=err("zlib", offset=1))
     # A damaged middle: a flipped byte inside the data (some damage is only found by the check)
     d = bytearray(deflate(text_sample(3000, 5), "gzip"))
     d[40] ^= 0x55

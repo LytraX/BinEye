@@ -3958,7 +3958,11 @@ cache miss.
   they've read; zstd takes it ahead into its own buffer and says nothing of where it is on an error,
   so the decoder feeds it one unit of the frame at a time (RFC 8878's magic, frame header, each
   block's header and body, the checksum; a skippable frame's header and data), and a failure's
-  offset is that unit's end. The chunk checks hold every error case to it.
+  offset is that unit's end. One exception in zlib-ng: a zlib stream whose header asks for a
+  preset dictionary (FDICT) returns `Z_NEED_DICT` before inflate counts the call's input, so its
+  `damaged` offset is the header's FLG byte (the stream's start plus 1), not `total_in`; the
+  other errors leave through inflate's common exit, which counts it. The chunk checks hold every
+  error case to it.
 - **Zstandard's window:** at most 128 MiB (`ZSTD_d_windowLogMax` 27, zstd's default without
   `--long`); a frame asking for more is `window`, naming the window its header asks for (read from
   its frame header descriptor and window descriptor, RFC 8878 3.1.1.1.2). **liblzma's memory:** at
