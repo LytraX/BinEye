@@ -6576,9 +6576,12 @@ run is cut where a value is shared or named. Finished values are stored under bo
   the ticket) under the lock, and the job is taken in as paused only after the slice returns, under
   the lock again. A ticket dropped between the two (the session drops it from another thread as it
   completes) found a job still running and cancelled it, and the next window ran the prefix again
-  (task 191 fix 1, seen under ThreadSanitizer's timing). A fused job whose open runs have all
-  published what they were asked for, and none held, is kept as a paused one is. The graph unit
-  tests force that order with the evaluator's hooks.
+  (task 191 fix 1, seen under ThreadSanitizer's timing). A running fused job whose open runs have
+  all published what they were asked for, none held, and at least one asked for something, is kept
+  as a paused one is. Only that one: a job planned but never asked (an upstream job of a fan-out, a
+  side input before its consumer's first slice) goes with the ticket, as any job nothing needs
+  does (task 191 fix 2). The graph unit tests force the order with the evaluator's hooks, and drop
+  a fan-out's ticket before anything ran.
 - **Work given up is planned again.** A run its job gave up (cancelled, or before a fused run's
   failure) is left unfinished, and nothing will finish it. A request never joins a run whose job is
   already cancelled: a new job makes the value. A job that reads a run given up plans it again (in

@@ -783,6 +783,40 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     }
 
+    // A ticket dropped before anything ran: the work planned for it goes too, the upstream job of
+    // a fan-out (b64, read by enc and by rev) included, though nothing has been asked of it yet
+    {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "base64", 8u << 20, 6));
+            addOp(g, "b64", "encode.base64.decode");
+            addOp(g, "enc", "encode.base64.encode");
+            addOp(g, "rev", "bytes.order.reverse");
+            g.connect({{"in", "out"}, {"b64", "in"}});
+            g.connect({{"b64", "out"}, {"enc", "in"}});
+            g.connect({{"b64", "out"}, {"rev", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "enc";
+            rq.length = 64 * 1024;
+            TicketPtr tk = ev.request(rq);
+            tk.reset();
+            NodeState b = ev.status("b64").state, e = ev.status("enc").state;
+            t.check(b != NodeState::Partial && b != NodeState::Running && b != NodeState::Waiting,
+                    std::string("a fan-out's upstream job planned but never asked goes with the "
+                                "ticket: b64 is ") +
+                        nodeStateName(b) + ", enc " + nodeStateName(e));
+            size_t ran = exec.pump(100);
+            t.check(ran == 0 && ev.counters("b64").runs == 0,
+                    "nothing runs after the drop (" + std::to_string(ran) + " slices, b64 runs " +
+                        std::to_string(ev.counters("b64").runs) + ")");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    }
+
     // Priorities: the request that comes second, with a higher priority, runs first
     {
         Store store(unitStore(64u << 20, 1u << 20, spillRoot));
