@@ -199,4 +199,5 @@
 ../../parse/plist-parse/vectors/a-preferences-file-binary-plistlib-s-writer-a-da-bbf53323.plist	bplist
 ../../parse/plist-parse/vectors/an-app-s-info-plist-xml-plistlib-s-writer-9eb4b0c5.plist	xml-plist
 ../../parse/plist-parse/vectors/an-nskeyedarchiver-archive-binary-plistlib-s-wri-1724c141.plist	bplist
+../../parse/plist-parse/vectors/not-a-p-list-a-signed-provisioning-profile-its-x-1e7ac7cb.mobileprovision	-
 ../../parse/plist-parse/vectors/the-same-info-plist-binary-plistlib-s-writer-the-848be615.plist	bplist

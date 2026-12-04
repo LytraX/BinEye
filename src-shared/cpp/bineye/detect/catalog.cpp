@@ -532,6 +532,32 @@ Verdict dmg(Reader& in, Evidence& evidence, Profile, std::vector<Refinement>&) {
                : Reject;
 }
 
+// An XML P-list's signature counts where the document starts: after a UTF-8 byte order mark,
+// white space, the XML declaration and comments. Found further in, the P-list sits inside other
+// bytes (a signed profile's CMS wrapper, for one), which a P-list reader can't read as it is.
+Verdict xmlPlist(Reader& in, Evidence& evidence, Profile, std::vector<Refinement>&) {
+    const uint64_t start = evidence.range.offset;
+    uint8_t text[1024];
+    if (start > sizeof text || !in.read(0, static_cast<size_t>(start), text)) return Reject;
+    const std::string_view s(reinterpret_cast<const char*>(text), static_cast<size_t>(start));
+    size_t at = s.starts_with("\xEF\xBB\xBF") ? 3 : 0;
+    auto space = [&] {
+        while (at < s.size() && (s[at] == ' ' || s[at] == '\t' || s[at] == '\r' || s[at] == '\n'))
+            ++at;
+    };
+    auto skip = [&](std::string_view open, std::string_view close) {
+        if (!s.substr(at).starts_with(open)) return false;
+        const size_t end = s.find(close, at + open.size());
+        if (end == std::string_view::npos) return false;
+        at = end + close.size();
+        return true;
+    };
+    space();
+    if (skip("<?xml", "?>")) space();
+    while (skip("<!--", "-->")) space();
+    return at == s.size() ? Pass : Reject;
+}
+
 } // namespace
 
 std::span<const Entry> catalog() {

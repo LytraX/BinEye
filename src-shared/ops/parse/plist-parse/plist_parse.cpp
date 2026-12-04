@@ -19,6 +19,7 @@ const std::map<std::string, ErrorId>& errorIds() {
     static const std::map<std::string, ErrorId> ids = {
         {"empty", spec::errors::empty},
         {"notPlist", spec::errors::notPlist},
+        {"plistAt", spec::errors::plistAt},
         {"binaryShort", spec::errors::binaryShort},
         {"binaryVersion", spec::errors::binaryVersion},
         {"trailerSizes", spec::errors::trailerSizes},
@@ -36,6 +37,7 @@ const std::map<std::string, ErrorId>& errorIds() {
         {"uidRange", spec::errors::uidRange},
         {"keyNotString", spec::errors::keyNotString},
         {"cycle", spec::errors::cycle},
+        {"tooManyCopies", spec::errors::tooManyCopies},
         {"limitDepth", spec::errors::limitDepth},
         {"limitItems", spec::errors::limitItems},
         {"badXml", spec::errors::badXml},

@@ -270,6 +270,11 @@ def fixtures(out, compressed):
     add("sample.plist", "bplist", plistlib.dumps(plist, fmt=plistlib.FMT_BINARY))
     add("sample-xml.plist", "xml-plist", plistlib.dumps(plist, fmt=plistlib.FMT_XML))
     add("no-doctype.plist", "xml-plist", b'<plist version="1.0"><true/></plist>')
+    xml_plist = plistlib.dumps(plist, fmt=plistlib.FMT_XML)
+    head, rest = xml_plist.split(b"?>", 1)
+    add("bom-comment.plist", "xml-plist", bytes.fromhex("efbbbf") + head + b"?>" + b"\n<!-- exported -->" + rest)
+    # A P-list further in (a signed profile's CMS content) is no XML P-list file
+    add("wrapped.plist", "", bytes.fromhex("3082") + bytes(60) + xml_plist)
     add("bplist-other-version", "", b"bplist15" + bytes(40))
     add("sample.dmg", "dmg", bytes(1024) + b"koly" + struct.pack(">II", 4, 512) + bytes(500))
     for name, content in (("abc", b"abc"), ("data.json", b'{"x": 1}'),

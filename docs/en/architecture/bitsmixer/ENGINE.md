@@ -1674,7 +1674,8 @@ whose root is a map, as TOML 1.0 (the version Parse TOML reads). No parameters.
 `record.xml.to-json` (`src-shared/ops/record/xml-to-json`, `record/xml_json.cpp`): an XML or HTML
 record (a Query's too) as JSON, by a convention the user picks, each from its own published
 description. XML has no single JSON form, so nothing converts it implicitly. Any other record is
-refused (`notMarkup`: "Use Format JSON").
+refused (`notMarkup`, naming its format: "This tree is a P-list, not XML or HTML. Use Format
+JSON").
 
 | Convention | An element | Attributes | Text | What it loses |
 | --- | --- | --- | --- | --- |
@@ -6419,12 +6420,18 @@ its pins and Query (JSONPath). The reader is `bineye/record/plist.h`, the op
   (`listOfRecords`).
 - **Which format** is read from the first bytes, with no parameter: `bplist` starts the binary
   one; an XML start (a UTF-8 or UTF-16 byte order mark, white space, then `<` within the first 512
-  bytes) the XML one. Anything else is refused as not a P-list (`notPlist`, its first 16 bytes in
-  hex), or, when Detect format's catalog knows the bytes, by that format's name (`notPlistIs`: "a
-  PNG image"). Old-style text P-lists (`{ key = value; }`) aren't read.
+  bytes) the XML one. Anything else is refused as not a P-list. When a P-list starts further in,
+  among the first 64 KiB (`bplist00`, or an XML declaration whose document, after white space and
+  comments, starts with the plist DOCTYPE or `<plist`), the refusal is `plistAt` at that byte,
+  pointing at Slice: a signed `.mobileprovision` or `.mobileconfig` holds its XML P-list inside
+  CMS (DER), from about byte 60. Otherwise it's `notPlist` (its first 16 bytes in hex), or, when
+  Detect format's catalog knows the bytes, that format's name (`notPlistIs`: "a PNG image").
+  Old-style text P-lists (`{ key = value; }`) aren't read.
 - **Detect format** knows both: `bplist` ("Binary property list", `bplist00` at 0) and `xml-plist`
   ("XML property list": the plist DTD's public identifier, or `<plist version="1.0"`, in the first
-  1,024 bytes). Detect format's version is 4.
+  1,024 bytes, and where the document starts: after a UTF-8 byte order mark, white space, the XML
+  declaration and comments, its confirmation `xmlPlist` checks). A P-list inside other bytes isn't
+  named, so Parse P-list isn't offered for it. Detect format's version is 4.
 
 ### The binary format
 
@@ -6458,6 +6465,15 @@ object's index and the table's offset, 8 bytes each, big-endian).
 - **Objects referenced twice** appear in each place, and count against both limits each time; an
   object that contains itself through its references is `cycle`, found by the offsets on the
   path, as CF does. The walk is iterative: no nesting the limits allow can exhaust a stack.
+- **Copies are bounded by the file.** Writing an object again (a second reference's copy, and
+  everything inside it) is a copy: it counts once, and its text (a string's, a date's, data's
+  Base64, and a key object's name used again) counts its bytes. Past 16 copies for each object of
+  the file and 4,096 more, or past 16 bytes of copied text for each byte of the file and 64 KiB
+  more, the read stops with `tooManyCopies` at the reference that passed it. Without the bound a
+  file of 146 bytes (25 arrays, each `[next, next]`) writes about 0.5 GiB before Most items stops
+  it, and a dict whose keys are all one long string grows the text with few items. Real files are
+  far below it: the vectors' and examples' files reach 1.8 copies per object and 0.27 copied bytes
+  per byte of the file.
 
 ### The XML format
 
@@ -6502,7 +6518,7 @@ Hex view of the input; named members' ranges are the block's, as Parse media's.
 ### The vectors
 
 `scripts/bitsmixer/plist-oracle.py` (standard library only, `python -I -B`, `--check` by
-default, `--write` writes them) makes `vectors/made.json`, its five files and the examples:
+default, `--write` writes them) makes `vectors/made.json`, its six files and the examples:
 
 - **Real-shaped files** written by `plistlib`: an app's Info.plist in XML and in binary, a
   preferences file, an NSKeyedArchiver archive with UIDs, a dict `plistlib` shares between places.
@@ -6511,7 +6527,9 @@ default, `--write` writes them) makes `vectors/made.json`, its five files and th
   text: every element, CF's integer and real grammars, UTF-16, a byte order mark, 512 nested
   arrays, and past 1 MiB (`concat` around `generate`: a megabyte no reference reaches, a megabyte
   comment).
-- **Each refusal at its place,** binary and XML, and the limits.
+- **Each refusal at its place,** binary and XML, and the limits: among them the doubling file and
+  the shared long strings (`tooManyCopies`), and a provisioning profile's shape, CMS SignedData
+  around an XML P-list (`plistAt`).
 - **The records** are worked out by the script's own readers (binary from the bytes, XML over
   expat), never the engine; every accepted case is read by `plistlib` too and must give the same
   record, but where it differs by design (a case's `plistlib` note): a name twice (it keeps the

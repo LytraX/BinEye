@@ -4,7 +4,8 @@
 // as Parse media's is (tree_record.h).
 //
 // - **Which one:** from the first bytes: `bplist` is the binary format, an XML start (a byte order
-//   mark, white space, then `<`) the XML one. Anything else is refused as not a P-list.
+//   mark, white space, then `<`) the XML one. Anything else is refused as not a P-list, at the
+//   byte where a P-list starts further in when the first 64 KiB hold one (a signed profile's).
 // - **Binary:** the header, the objects, the offset table and the 32-byte trailer, as
 //   CoreFoundation's CFBinaryPList.c (CF-1153.18) lays them out and reads them. Every offset,
 //   reference and object is checked against the file before it's read; a marker CoreFoundation's
@@ -20,7 +21,9 @@
 //   binary64), true and false, date → a string in ISO 8601 UTC flagged as a date, data → a Base64
 //   string flagged as data, a UID → {"CF$UID": n}.
 // - **Limits:** every value written counts against `maxItems` (an object referenced twice counts
-//   twice), and containers against `maxDepth`.
+//   twice), and containers against `maxDepth`. Copies a second reference makes are bounded by
+//   the file: 16 values for each of its objects and 4096 more, 16 bytes of text for each of its
+//   bytes and 64 KiB more.
 // - **Errors** are ParseErrors named as Parse P-list's errors, with the byte (`offset`) where the
 //   file went wrong, and the line and column in XML.
 #include "parse_error.h"

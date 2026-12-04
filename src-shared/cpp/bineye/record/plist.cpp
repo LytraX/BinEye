@@ -288,7 +288,7 @@ public:
 
     void run() {
         trailer();
-        value(top_, Place{});
+        value(top_, Place{}, 0);
         while (!stack_.empty()) {
             Frame& f = stack_.back();
             if (f.k == f.count) {
@@ -309,7 +309,7 @@ public:
                 p.slot = Place::Item;
                 at = f.refs + k * refSize_;
             }
-            value(ref(at), p);
+            value(ref(at), p, at);
         }
     }
 
@@ -494,9 +494,33 @@ private:
         return out;
     }
 
-    void value(uint64_t index, const Place& p) {
+    // An object written before is written again where a second reference (at `at`) asks for it:
+    // a copy. Copies count, values and text both, against bounds tied to the file, so a small file
+    // of shared references can't write far more than it holds.
+    bool copy(uint64_t index, uint64_t at) {
+        if (written_.insert(index).second) return false;
+        if (++copies_ > 16 * count_ + 4096) tooManyCopies(at);
+        return true;
+    }
+    void copiedText(uint64_t bytes, uint64_t at) {
+        copiedText_ += bytes;
+        if (copiedText_ > 16 * n_ + 65536) tooManyCopies(at);
+    }
+    [[noreturn]] void tooManyCopies(uint64_t at) const {
+        fail("tooManyCopies", {{"offset", num(at)},
+                               {"values", num(16 * count_ + 4096)},
+                               {"bytes", num(16 * n_ + 65536)}});
+    }
+    void string(const Place& p, const std::string& utf8, bool copied, uint64_t at,
+                uint16_t style = 0) {
+        if (copied) copiedText(utf8.size(), at);
+        w_.string(p, utf8, style);
+    }
+
+    void value(uint64_t index, const Place& p, uint64_t at) {
         Object o = object(index);
         w_.count(o.offset);
+        const bool copied = copy(index, at);
         uint8_t hi = o.marker >> 4;
         switch (hi) {
         case 0x0:
@@ -540,16 +564,16 @@ private:
             uint16_t ignored;
             if (!isoDate(d, iso))
                 fail("binaryDate", {{"seconds", realText(d, ignored)}, {"offset", num(o.offset)}});
-            w_.string(p, iso, style::kOffsetDateTime << style::kDateShift);
+            string(p, iso, copied, at, style::kOffsetDateTime << style::kDateShift);
             return;
         }
         case 0x4:
-            w_.string(p, base64(p_ + o.body, static_cast<size_t>(o.count)),
-                      style::kData << style::kDateShift);
+            string(p, base64(p_ + o.body, static_cast<size_t>(o.count)), copied, at,
+                   style::kData << style::kDateShift);
             return;
         case 0x5:
         case 0x6:
-            w_.string(p, text(o));
+            string(p, text(o), copied, at);
             return;
         case 0x8: {
             // At most 32 bits (CoreFoundation's keyed archiver UIDs); wider bytes must be zeros
@@ -578,12 +602,16 @@ private:
         if (dict) {
             f.names.reserve(static_cast<size_t>(o.count));
             for (uint64_t i = 0; i < o.count; ++i) {
-                Object key = object(ref(o.body + i * refSize_));
+                const uint64_t keyAt = o.body + i * refSize_;
+                const uint64_t keyIndex = ref(keyAt);
+                Object key = object(keyIndex);
                 if (!isString(key))
                     fail("keyNotString", {{"marker", hexByte(key.marker)},
                                           {"dict", num(o.offset)},
                                           {"offset", num(key.offset)}});
                 f.names.push_back(text(key));
+                // A name a key object gave before is a copy of its text
+                if (!written_.insert(keyIndex).second) copiedText(f.names.back().size(), keyAt);
             }
             f.shadowed = shadowedNames(f.names, w_.dup);
         }
@@ -598,6 +626,8 @@ private:
     uint64_t count_ = 0, top_ = 0, table_ = 0;
     std::vector<Frame> stack_;
     std::unordered_set<uint64_t> onPath_;
+    std::unordered_set<uint64_t> written_;
+    uint64_t copies_ = 0, copiedText_ = 0;
 };
 
 // ---- XML: Apple's plist DTD over Parse XML's reader --------------------------------------------
@@ -1026,6 +1056,37 @@ bool xmlStart(const Rope& in) {
     return false;
 }
 
+// Where a P-list starts further in, among the first 64 KiB, or -1: `bplist00`, or an XML
+// declaration whose document (after white space and comments) starts with the plist DOCTYPE or a
+// <plist> element. Signed profiles and other wrappers hold one so; a refusal points at it.
+int64_t startWithin(const Rope& in) {
+    std::string head(static_cast<size_t>(std::min<uint64_t>(64 * 1024, in.size())), '\0');
+    head.resize(in.read(0, head.size(), reinterpret_cast<uint8_t*>(head.data())));
+    const std::string_view s = head;
+    auto space = [&](size_t at) {
+        while (at < s.size() && (s[at] == ' ' || s[at] == '\t' || s[at] == '\r' || s[at] == '\n'))
+            ++at;
+        return at;
+    };
+    size_t binary = s.find("bplist00", 1);
+    for (size_t at = s.find("<?xml", 1); at != std::string_view::npos && at < binary;
+         at = s.find("<?xml", at + 1)) {
+        size_t end = s.find("?>", at + 5);
+        if (end == std::string_view::npos) break;
+        size_t i = space(end + 2);
+        while (s.substr(i).starts_with("<!--")) {
+            size_t close = s.find("-->", i + 4);
+            if (close == std::string_view::npos) break;
+            i = space(close + 3);
+        }
+        const std::string_view rest = s.substr(i);
+        if (rest.starts_with("<!DOCTYPE plist") || rest.starts_with("<plist>") ||
+            rest.starts_with("<plist "))
+            return static_cast<int64_t>(at);
+    }
+    return binary == std::string_view::npos ? -1 : static_cast<int64_t>(binary);
+}
+
 } // namespace
 
 std::string headHex(const Rope& in) {
@@ -1053,6 +1114,8 @@ void parse(const Rope& in, Store& store, uint64_t budget, ChunkSink& out, const 
         Binary(bytes, w).run();
     } else if (xmlStart(in)) {
         Xml(in, store, budget, w, opt).run();
+    } else if (int64_t at = startWithin(in); at > 0) {
+        fail("plistAt", {{"offset", num(static_cast<uint64_t>(at))}});
     } else {
         fail("notPlist", {{"head", headHex(in)}});
     }

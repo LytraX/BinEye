@@ -258,6 +258,8 @@ class Binary:
     def __init__(self, data, max_depth=512, max_items=16777216):
         self.d, self.max_depth, self.max_items = data, max_depth, max_items
         self.items = 0
+        # Objects written so far, and what writing one again (a shared reference's copy) has cost
+        self.written, self.copies, self.copied_text = set(), 0, 0
 
     def read(self):
         d, n = self.d, len(self.d)
@@ -285,7 +287,7 @@ class Binary:
             if off < 8 or off >= self.table:
                 raise Refused("offsetPast", index=i, value=off, end=self.table - 1, offset=at)
             self.offsets.append(off)
-        return self.value(self.top, set(), 0)
+        return self.value(self.top, set(), 0, 0)
 
     def ref(self, at):
         r = int.from_bytes(self.d[at:at + self.ref_size], "big")
@@ -366,13 +368,34 @@ class Binary:
             i += 1
         return "".join(out)
 
-    def value(self, index, path, depth):
+    def too_many_copies(self, at):
+        raise Refused("tooManyCopies", offset=at, values=16 * self.count + 4096, bytes=16 * len(self.d) + 65536)
+
+    def copy(self, index, at):
+        """Whether the object was written before; a copy counts against 16 values for each object
+        of the file and 4096 more"""
+        if index not in self.written:
+            self.written.add(index)
+            return False
+        self.copies += 1
+        if self.copies > 16 * self.count + 4096:
+            self.too_many_copies(at)
+        return True
+
+    def copied(self, text, at):
+        """A copy's text counts against 16 bytes for each byte of the file and 64 KiB more"""
+        self.copied_text += len(text.encode("utf-8"))
+        if self.copied_text > 16 * len(self.d) + 65536:
+            self.too_many_copies(at)
+
+    def value(self, index, path, depth, at):
         o = self.object(index)
         m, off, body, count, end = o
         d = self.d
         self.items += 1
         if self.items > self.max_items:
             raise Refused("limitItems", limit=self.max_items, offset=off)
+        is_copy = self.copy(index, at)
         hi = m >> 4
         if hi == 0x0:
             return m == 0x09
@@ -388,11 +411,19 @@ class Binary:
             iso = iso_from_seconds(s)
             if iso is None:
                 raise Refused("binaryDate", seconds=real_text(s), offset=off)
+            if is_copy:
+                self.copied(iso, at)
             return {"date": iso}
         if hi == 0x4:
-            return {"data": base64.b64encode(d[body:end]).decode()}
+            b64 = base64.b64encode(d[body:end]).decode()
+            if is_copy:
+                self.copied(b64, at)
+            return {"data": b64}
         if hi in (0x5, 0x6):
-            return self.text(o)
+            t = self.text(o)
+            if is_copy:
+                self.copied(t, at)
+            return t
         if hi == 0x8:
             v = int.from_bytes(d[body:end], "big")
             if v > 0xFFFFFFFF:
@@ -408,18 +439,26 @@ class Binary:
         if hi == 0xD:
             names = []
             for i in range(count):
-                k = self.object(self.ref(body + i * self.ref_size))
+                key_at = body + i * self.ref_size
+                ki = self.ref(key_at)
+                k = self.object(ki)
                 if k[0] >> 4 not in (0x5, 0x6):
                     raise Refused("keyNotString", marker=f"{k[0]:02X}", dict=off, offset=k[1])
                 names.append(self.text(k))
+                if ki in self.written:
+                    self.copied(names[-1], key_at)
+                else:
+                    self.written.add(ki)
         if depth + 1 > self.max_depth:
             raise Refused("limitDepth", limit=self.max_depth, offset=off)
         path = path | {off}
         if hi == 0xA:
-            return [self.value(self.ref(body + i * self.ref_size), path, depth + 1) for i in range(count)]
+            return [self.value(self.ref(body + i * self.ref_size), path, depth + 1, body + i * self.ref_size)
+                    for i in range(count)]
         pairs = []
         for i in range(count):
-            pairs.append([names[i], self.value(self.ref(body + (count + i) * self.ref_size), path, depth + 1)])
+            at = body + (count + i) * self.ref_size
+            pairs.append([names[i], self.value(self.ref(at), path, depth + 1, at)])
         return {"object": mark_shadowed(pairs)}
 
 
@@ -768,7 +807,36 @@ def read_own(data, params):
         head = head[3:]
     if head.lstrip(b" \t\r\n")[:1] == b"<":
         return Xml(data, md, mi, utf16).read()
+    at = start_within(data)
+    if at is not None:
+        raise Refused("plistAt", offset=at)
     raise Refused("notPlist", head=" ".join(f"{b:02X}" for b in data[:16]))
+
+
+def start_within(data):
+    """Where a P-list starts further in, among the first 64 KiB: bplist00, or an XML declaration whose
+    document, after white space and comments, starts with the plist DOCTYPE or a plist element"""
+    head = data[:64 * 1024]
+    found = []
+    b = head.find(b"bplist00", 1)
+    if b >= 0:
+        found.append(b)
+    at = head.find(b"<?xml", 1)
+    while at >= 0:
+        end = head.find(b"?>", at + 5)
+        if end < 0:
+            break
+        rest = head[end + 2:].lstrip(b" \t\r\n")
+        while rest.startswith(b"<!--"):
+            close = rest.find(b"-->", 4)
+            if close < 0:
+                break
+            rest = rest[close + 3:].lstrip(b" \t\r\n")
+        if rest.startswith((b"<!DOCTYPE plist", b"<plist>", b"<plist ")):
+            found.append(at)
+            break
+        at = head.find(b"<?xml", at + 1)
+    return min(found) if found else None
 
 
 CASES = []
@@ -991,7 +1059,20 @@ def binary_refusals():
     # A small forged file: 24 arrays of two references to the next, 2^24 values in all
     objs = [o_array([i + 1, i + 1]) for i in range(24)] + [o_ascii("leaf")]
     case("binary: 24 arrays each referring twice to the next stops at Most items", bplist(objs),
-         params={"maxItems": 100000}, expect="limitItems")
+         params={"maxItems": 1000}, expect="limitItems")
+    # The same, 25 deep: 2^25 values and about 0.5 GiB of record from 146 bytes, stopped by its copies
+    objs = [o_array([i + 1, i + 1]) for i in range(25)] + [o_ascii("leaf")]
+    case("binary: 25 arrays each referring twice to the next copies too often", bplist(objs),
+         expect="tooManyCopies")
+    # One 4 KiB string, and an array of 400 references to it
+    objs = [o_array([1] * 400), o_ascii("x" * 4096)]
+    case("binary: an array of 400 references to one 4 KiB string copies too much text", bplist(objs),
+         expect="tooManyCopies")
+    # A dict whose 300 keys are one 2 KiB string (a name 300 times), each with the integer 1
+    objs = [o_dict([1] * 300, [2] * 300), o_ascii("k" * 2048), o_int(1, 1)]
+    case("binary: a dict's 300 keys all one 2 KiB string copy too much text", bplist(objs),
+         plistlib_note="refused: plistlib keeps one member of a name given 300 times",
+         expect="tooManyCopies")
     objs = [o_array([i + 1]) for i in range(10)] + [o_ascii("bottom")]
     case("binary: nesting past Deepest nesting", bplist(objs), params={"maxDepth": 8}, expect="limitDepth")
     case("binary: a UID counts as its object and its number", bplist([o_array([1]), o_uid(3, 1)]),
@@ -1097,10 +1178,44 @@ def xml_refusals():
          params={"maxItems": 10}, expect="limitItems")
 
 
+def der(tag, body):
+    """A DER element: its tag, its length (short or long form) and its body"""
+    n = len(body)
+    if n < 0x80:
+        return bytes([tag]) + bytes([n]) + body
+    size = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([tag, 0x80 | len(size)]) + size + body
+
+
+def signed_profile():
+    """A provisioning profile's shape: CMS SignedData (RFC 5652) around an XML P-list, its content an
+    OCTET STRING; no certificates and no signer, which the bytes before the P-list don't need"""
+    profile = {
+        "AppIDName": "Field Notes",
+        "CreationDate": datetime.datetime(2026, 12, 4, 9, 30),
+        "ExpirationDate": datetime.datetime(2027, 12, 4, 9, 30),
+        "Name": "Field Notes Development",
+        "Platform": ["iOS"],
+        "TeamIdentifier": ["A1B2C3D4E5"],
+        "TimeToLive": 365,
+        "UUID": "6f1c2a9e-3b7d-4e2a-9c51-0d8e7f4b2a16",
+        "Version": 1,
+    }
+    content = der(0x30, der(0x06, bytes.fromhex("2a864886f70d010701")) +
+                  der(0xA0, der(0x04, plistlib.dumps(profile, fmt=plistlib.FMT_XML))))
+    sha256 = der(0x30, der(0x06, bytes.fromhex("608648016503040201")) + der(0x05, b""))
+    signed = der(0x30, der(0x02, b"\x01") + der(0x31, sha256) + content + der(0x31, b""))
+    return der(0x30, der(0x06, bytes.fromhex("2a864886f70d010702")) + der(0xA0, signed))
+
+
 def other_refusals():
     case("empty", b"", expect="empty")
     case("not a P-list: text", b"hello, world\n", expect="notPlist")
     case("not a P-list: old-style text P-list", b'{ key = "value"; }\n', expect="notPlist")
+    data = signed_profile()
+    case("not a P-list: a signed provisioning profile, its XML P-list inside CMS", data,
+         ext="mobileprovision", expect="plistAt")
+    assert CASES[-1]["error"]["values"]["offset"] == str(data.index(b"<?xml"))
     png = bytes.fromhex("89504E470D0A1A0A0000000D49484452000000010000000108060000001F15C489")
     case("not a P-list: a PNG, named by Detect format", png, expect="notPlist")
     CASES[-1]["error"] = {"key": f"{OP}.errors.notPlistIs", "values": {"format": "PNG image"}}
@@ -1244,7 +1359,7 @@ def main():
     if "--write" in args:
         os.makedirs(DIR, exist_ok=True)
         for f in os.listdir(DIR):
-            if f.endswith(".plist") and f not in FILES:
+            if f != "made.json" and f not in FILES:
                 os.remove(os.path.join(DIR, f))
         for f, data in FILES.items():
             with open(os.path.join(DIR, f), "wb") as out:
@@ -1261,7 +1376,7 @@ def main():
     if json.load(open(ex_path, encoding="utf-8")) != json.loads(json.dumps(ex)):
         bad += 1
         print("examples.json isn't what --write writes")
-    on_disk = {f for f in os.listdir(DIR) if f.endswith(".plist")}
+    on_disk = {f for f in os.listdir(DIR) if f != "made.json"}
     if on_disk != set(FILES):
         bad += 1
         print("the files aren't the ones --write writes")
