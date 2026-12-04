@@ -40,7 +40,8 @@
     "tooFewParts": "The address ending at offset {{offset}} has too few dotted parts ({{parts}}); an IPv4 address has four",
     "tooManyParts": "The dot at offset {{offset}} starts a fifth dotted part; an IPv4 address has four",
     "pastMax": "The number at offset {{offset}} is past 4294967295 (2^32 − 1), the largest IPv4 address",
-    "notDigit": "The byte at offset {{offset}} isn't a digit of the {{form}} form. Hex without 0x needs From Hex",
+    "notDigit": "The byte at offset {{offset}} isn't a digit of the {{form}} form",
+    "hexWithout0x": "The byte at offset {{offset}} is a hex digit on a line read as decimal: hex without 0x needs From Hex",
     "noDigits": "Digits are missing at offset {{offset}}: an empty dotted part, or 0x with nothing after it",
     "moreOnLine": "The byte at offset {{offset}} comes after the line's address: one address a line, with only spaces and tabs around it"
   },

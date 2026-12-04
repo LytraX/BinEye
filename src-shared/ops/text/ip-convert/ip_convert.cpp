@@ -13,8 +13,9 @@
 // Refused at its place (the byte offset): a dotted part with a leading zero (010 is 8 to some
 // readers and 10 to others), at the zero; a part past 255, or a value past 2^32 - 1, at the digit
 // that takes it past; three parts or fewer, at the address's end, and five or more, at the fourth
-// dot; a byte that isn't a digit of the form; no digits where some must be (0x alone, an empty
-// dotted part); anything after an address but spaces.
+// dot; a byte that isn't a digit of the form (a hex letter where decimal is read, its own refusal
+// that points at From Hex); no digits where some must be (0x alone, an empty dotted part);
+// anything after an address but spaces.
 //
 // Streaming with no buffer: a line is read byte by byte. Under Detect the dotted reading and the
 // one-number reading run side by side until a dot or the address's end decides between them, each
@@ -147,7 +148,12 @@ struct Number {
         int d = digitOf(c);
         unsigned base = form == Form::Hex ? 16 : form == Form::Octal ? 8 : 10;
         if (d >= static_cast<int>(base)) {
-            err.set(spec::errors::notDigit, at, "form", formName(form));
+            // A hex letter read as decimal: hex written without 0x, which only From Hex reads
+            if (form == Form::Decimal && d < 16) {
+                err.set(spec::errors::hexWithout0x, at);
+            } else {
+                err.set(spec::errors::notDigit, at, "form", formName(form));
+            }
             return;
         }
         if (count == 1) firstZero = d == 0;

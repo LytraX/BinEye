@@ -389,6 +389,12 @@ public:
     // Input bytes taken so far
     uint64_t offset() const { return at_; }
 
+    // The bytes after this point were encoded on their own (MIME's next encoded word, which its
+    // encoder starts afresh): an ISO-2022-JP escape sequence right here isn't an error for
+    // following the previous one, as it is inside one stream. Nothing else changes; a decoder
+    // reading one stream (Decode text) never calls it.
+    void partBoundary() { output_ = false; }
+
 private:
     template <class Sink>
     void fail(Sink& sink, size_t n) {

@@ -989,10 +989,42 @@
         }
       },
       "error": {
+        "key": "text.ip.convert.errors.hexWithout0x",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "hex without 0x under From Decimal",
+      "params": {
+        "from": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777\nc0a80101"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.hexWithout0x",
+        "values": {
+          "offset": "11"
+        }
+      }
+    },
+    {
+      "name": "a hex letter in an octal number: no hint",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "030052000a01"
+        }
+      },
+      "error": {
         "key": "text.ip.convert.errors.notDigit",
         "values": {
-          "offset": "0",
-          "form": "decimal"
+          "offset": "9",
+          "form": "octal"
         }
       }
     },

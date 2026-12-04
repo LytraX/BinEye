@@ -2649,7 +2649,9 @@ refuse name the byte offset (`offset`), and the page marks it in the input's vie
   (`leadingZero`, at the zero), a part past 255 (`partPast255`) or a value past 2^32 − 1
   (`pastMax`), at the digit that takes it past; three parts or fewer (`tooFewParts`, at the
   address's end) and five (`tooManyParts`, at the fourth dot); a byte not of the form
-  (`notDigit`), missing digits (`noDigits`), anything after the address (`moreOnLine`). No buffer:
+  (`notDigit`, its message naming the form being read), a hex letter on a line read as decimal
+  (`hexWithout0x`, the hint that hex without `0x` needs From Hex: Detect or From Decimal), missing
+  digits (`noDigits`), anything after the address (`moreOnLine`). No buffer:
   under Detect the dotted reading and the one-number reading run side by side until a dot or the
   address's end decides, each keeping its first refusal.
 - **MIME header decode** (`encode.mime.decode`, in **encode**; RFC 2047, with RFC 2045 6.8's
@@ -2657,18 +2659,28 @@ refuse name the byte offset (`offset`), and the page marks it in the input's vie
   in header text, each written as its text in UTF-8; everything else stays as written. A word is
   read only when it's whole and well formed (section 2: the charset a token, B or Q, encoded text
   of printable ASCII but `?` and space, `?=`). White space between two words, a folded line's
-  break included, is dropped (section 6.2); words in a row with the same encoding have their
-  bytes joined in one decoder, since mailers split a character across words. The charset goes
-  through `text/charset_names.h` (WHATWG's labels and IANA's names for the engine's encodings;
-  ISO-8859-1, -9 and -11 are themselves, not WHATWG's Windows pages; US-ASCII is ASCII alone;
-  UTF-16 and UTF-32 only with their byte order) to the engine's codecs (`text/codec.h`, Decode
-  text's). Refused: an unknown charset (`unknownCharset`), bad Base64 (`badBase64`: a character
+  break included, is dropped (section 6.2); words in a row with the same encoding (whatever the
+  names) have their bytes joined in one decoder, since mailers split a character across words.
+  ISO-2022-JP's encoders start each word afresh (an escape sequence at its start, ASCII at its
+  end), so at a word's start the decoder's rule against two escape sequences side by side (WHATWG's
+  output flag) starts over; inside a word, and in Decode text, it stays. A charset may hold a dot
+  (`ANSI_X3.4-1968`, glibc's name for ASCII). Charset names are read as browsers read them
+  (WHATWG), through `text/charset_names.h`: WHATWG's 221 labels as WHATWG maps them (ISO-8859-1,
+  latin1 and US-ASCII as windows-1252, ISO-8859-9 as windows-1254, TIS-620 and ISO-8859-11 as
+  windows-874, UTF-16 and UCS-2 as UTF-16LE); IANA's other registered names and aliases for the
+  same charsets (74, from IANA's `character-sets-1.csv` of 2026-10-13, kept in `src-shared/iana`
+  with its source and licence; `scripts/bitsmixer/charset-names.py` makes the table from it and the
+  WHATWG labels, and checks it), each to the encoding WHATWG
+  gives that charset; Microsoft's names for its code pages (`cp932`, `cp949`, `ms949`, `cp950`,
+  `ms950`, `cp874`, `cp737`, `ibm737`, `cp65001`); `x-mac-greek`; 305 names in all, each
+  checked to name an encoding the engine has (`text_tests.cpp`). UTF-32 only with its byte order.
+  The names go to the engine's codecs (`text/codec.h`, Decode text's). Refused: an unknown charset (`unknownCharset`), bad Base64 (`badBase64`: a character
   outside the alphabet, a length not a multiple of 4, padding in the wrong place), a bad `=XX` in
   Q (`badQ`), bytes the charset can't decode (`badBytes`, at the encoded character the bad bytes
   start in). A word waits until it's whole or broken, and the white space after a word until the
   next word or text decides; a broken word's `=` is text and the bytes after it are read again.
   Only decoding.
-- **Vectors** (`vectors/made.json`, 30, 93, 72 and 58 cases), written and checked by
+- **Vectors** (`vectors/made.json`, 30, 93, 74 and 62 cases), written and checked by
   `scripts/bitsmixer/filter-ansi-ip-mime-oracle.py` (`--check` also checks the examples):
   - Filter bytes by a comprehension over the bytes: every byte value under each class both ways,
     a hex dump, UTF-16 text, Unicode spaces kept, the empty set both ways, 1.1 MB of words and of
@@ -2685,12 +2697,16 @@ refuse name the byte offset (`offset`), and the page marks it in the input's vie
   - MIME header decode by the oracle's reading of RFC 2047 and Python's incremental decoders, and,
     for the 26 cases Python reads under the same rules, by `email.header.decode_header` and
     `make_header` too (the oracle's docstring lists where Python is more lenient: spaces in a word,
-    missing Base64 padding, a bad `=XX` kept, `*language`, a word against text). The engine's 245
-    charset names are checked against Python's codec lookup: 162 the same codec, 68 unknown to
-    Python, 15 that WHATWG reads wider (GB2312 as GBK, Big5 as Big5-HKSCS, Shift_JIS as
-    windows-31j, EUC-KR and KS_C_5601-1987 as windows-949, TIS-620 as ISO-8859-11). Real header
-    forms: UTF-8 B and Q, ISO-8859-1 Q, Greek (UTF-8 and ISO-8859-7), Japanese (ISO-2022-JP and
-    Shift_JIS), a word split mid-character (B, and Q across a folded line), a word next to text, a
+    missing Base64 padding, a bad `=XX` kept, `*language`, a word against text). The engine's 305
+    charset names are checked against Python's codec lookup: 150 the same codec, 106 unknown to
+    Python, 49 read as WHATWG reads them where Python's codec differs (ISO-8859-1 and US-ASCII as
+    cp1252, TIS-620 as cp874, GB2312 as GBK, Big5 and cp950 as Big5-HKSCS, Shift_JIS as
+    windows-31j, EUC-KR as windows-949, UTF-16 as UTF-16LE). Real header forms: UTF-8 B and Q,
+    ISO-8859-1 Q (Outlook's `=92`, `=93` and `=94` quotes), Greek (UTF-8 and ISO-8859-7), Japanese
+    (ISO-2022-JP and Shift_JIS), two- and three-word ISO-2022-JP subjects (one folded by hand,
+    two from Python's `email.header.Header`, whose codec has no output flag and agrees: each word
+    is its own stream), `ANSI_X3.4-1968`, a word split mid-character (B, and Q across a folded
+    line; not in ISO-2022-JP, whose encoders never split a character), a word next to text, a
     folded header, words that aren't (kept as written), each refusal, and 1.1 MB of folded headers
     that ends inside a word.
 - **Fuzz:** `filter-bytes`, `ansi`, `ip` and `mime` (`tests/fuzz_filters.cpp`, a build each), as

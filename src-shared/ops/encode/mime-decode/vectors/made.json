@@ -73,16 +73,16 @@
       }
     },
     {
-      "name": "ISO-8859-1 is Latin-1: 0x80 is a C1 control, not the euro",
+      "name": "ISO-8859-1 read as windows-1252 (WHATWG): Outlook's =92, =93 and =94 are quotes",
       "params": {},
       "in": {
         "in": {
-          "text": "=?iso-8859-1?Q?=80?="
+          "text": "Subject: =?iso-8859-1?Q?It=92s_=93done=94?="
         }
       },
       "out": {
         "out": {
-          "text": ""
+          "text": "Subject: It’s “done”"
         }
       }
     },
@@ -97,6 +97,48 @@
       "out": {
         "out": {
           "text": "Subject: Γειά σου κόσμε"
+        }
+      }
+    },
+    {
+      "name": "a two-word ISO-2022-JP subject, folded",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?ISO-2022-JP?B?GyRCJUYlOSVIGyhC?=\r\n =?ISO-2022-JP?B?GyRCJWEhPCVrGyhC?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: テストメール"
+        }
+      }
+    },
+    {
+      "name": "a 2-word ISO-2022-JP subject from Python's encoder (email.header.Header)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?iso-2022-jp?b?GyRCMnE1RCRONUQ7dk8/JEg8ITJzGyhC?=\n =?iso-2022-jp?b?GyRCJE5NPURqJEskRCQkJEYbKEI=?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: 会議の議事録と次回の予定について"
+        }
+      }
+    },
+    {
+      "name": "a 3-word ISO-2022-JP subject from Python's encoder (email.header.Header)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?iso-2022-jp?b?GyRCMnE1RCRONUQbKEI=?=\n =?iso-2022-jp?b?GyRCO3ZPPyRIPCEycyROTT0bKEI=?=\n =?iso-2022-jp?b?GyRCRGokSyREJCQkRhsoQg==?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: 会議の議事録と次回の予定について"
         }
       }
     },
@@ -381,6 +423,48 @@
       }
     },
     {
+      "name": "glibc's name for ASCII, with dots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?ANSI_X3.4-1968?Q?plain_text?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: plain text"
+        }
+      }
+    },
+    {
+      "name": "a byte past 7F in US-ASCII: windows-1252's (WHATWG)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?us-ascii?Q?caf=E9?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café"
+        }
+      }
+    },
+    {
+      "name": "UTF-16 without its byte order: UTF-16LE (WHATWG)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-16?B?QQBCAA==?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "AB"
+        }
+      }
+    },
+    {
       "name": "Q writes = as =3D and ? as =3F",
       "params": {},
       "in": {
@@ -507,20 +591,6 @@
       }
     },
     {
-      "name": "not a word, kept as written: a dot in the charset (an especial)",
-      "params": {},
-      "in": {
-        "in": {
-          "text": "=?utf.8?Q?a?="
-        }
-      },
-      "out": {
-        "out": {
-          "text": "=?utf.8?Q?a?="
-        }
-      }
-    },
-    {
       "name": "not a word, kept as written: a word the input ends inside",
       "params": {},
       "in": {
@@ -621,18 +691,18 @@
       }
     },
     {
-      "name": "UTF-16 without its byte order",
+      "name": "UTF-32 without its byte order",
       "params": {},
       "in": {
         "in": {
-          "text": "=?UTF-16?B?AEEAQg==?="
+          "text": "=?UTF-32?B?QQAAAA==?="
         }
       },
       "error": {
         "key": "encode.mime.decode.errors.unknownCharset",
         "values": {
           "offset": "2",
-          "charset": "UTF-16"
+          "charset": "UTF-32"
         }
       }
     },
@@ -771,22 +841,6 @@
         "values": {
           "offset": "13",
           "charset": "UTF-8"
-        }
-      }
-    },
-    {
-      "name": "a byte past 7F in US-ASCII",
-      "params": {},
-      "in": {
-        "in": {
-          "text": "=?us-ascii?Q?caf=E9?="
-        }
-      },
-      "error": {
-        "key": "encode.mime.decode.errors.badBytes",
-        "values": {
-          "offset": "16",
-          "charset": "us-ascii"
         }
       }
     },

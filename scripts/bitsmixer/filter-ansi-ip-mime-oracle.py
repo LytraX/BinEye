@@ -30,10 +30,11 @@ the section 2 grammar, the white space between two words (section 6.2) by anothe
 base64.b64decode(validate=True) after this script's padding rules (RFC 2045 6.8), Q by this
 script's reading of section 4.2, and each run of words with one charset decoded with Python's
 incremental decoder for the encoding the charset name means. The names are the engine's table
-(src-shared/cpp/bineye/text/charset_names.cpp), checked here name by name against Python's own
-codec lookup: each one Python knows must mean the same codec, but for a listed few where the engine
-follows WHATWG's wider encoding (gb2312 as GBK, big5 as Big5-HKSCS, shift_jis as windows-31j,
-euc-kr as windows-949) or ISO-8859-11 (tis-620).
+(src-shared/cpp/bineye/text/charset_names.cpp), read as browsers read them (WHATWG), checked here
+name by name against Python's own codec lookup: each one Python knows must mean the same codec, or
+the one WHATWG gives the label where Python's differs (WHATWG_READS: ISO-8859-1, latin1 and
+US-ASCII as cp1252, TIS-620 and ISO-8859-11 as cp874, ISO-8859-9 as cp1254, UTF-16 as UTF-16LE,
+gb2312 as GBK, big5 as Big5-HKSCS, shift_jis as windows-31j, euc-kr as windows-949).
 Every case Python's email.header reads under the same rules is also read by
 str(make_header(decode_header(...))) and must agree. Python reads more than the rules, and those
 cases aren't compared there:
@@ -44,7 +45,8 @@ cases aren't compared there:
 - a word with text or another word right next to it (it puts a space between them);
 - white space at a line's start (it drops it), line breaks outside two words' gap (it unfolds them);
 - words in a row with one encoding under two names (it joins words by the name as written);
-- us-ascii words (it spaces them as plain text).
+- us-ascii words (it spaces them as plain text);
+- words whose name WHATWG reads as another encoding than Python does (ISO-8859-1 among them).
 
 Without --write the vectors files must equal what this script makes; --write writes them.
 --check also checks the four ops' examples (examples.json): each step's expected text or bytes
@@ -280,6 +282,9 @@ def number_value(tok, at, form):
     digits = "0123456789abcdefABCDEF"[: base if base <= 10 else 22]
     for k in range(k0, len(tok)):
         if chr(tok[k]) not in digits:
+            # A hex letter read as decimal: hex written without 0x, its own refusal
+            if form == "decimal" and chr(tok[k]) in "abcdefABCDEF":
+                raise Refused("hexWithout0x", at + k)
             raise Refused("notDigit", at + k, form=form)
         if int(tok[k0:k + 1], base) > IP_MAX:
             raise Refused("pastMax", at + k)
@@ -350,8 +355,9 @@ def change_ip(p, data):
 # ---- MIME header decode -------------------------------------------------------------------------
 
 # RFC 2047 section 2: "=?" charset "?" encoding "?" encoded-text "?="; the charset a token (no
-# space, controls or especials), the text printable ASCII but "?" and space
-WORD = re.compile(rb'=\?([^\x00-\x20\x7f-\xff()<>@,;:"/\[\]?.=]+)\?([BbQq])\?([\x21-\x3e\x40-\x7e]+)\?=')
+# space, controls or especials, but ".": glibc's tools write ANSI_X3.4-1968), the text printable
+# ASCII but "?" and space
+WORD = re.compile(rb'=\?([^\x00-\x20\x7f-\xff()<>@,;:"/\[\]?=]+)\?([BbQq])\?([\x21-\x3e\x40-\x7e]+)\?=')
 # Section 6.2's linear-white-space between two words: spaces and tabs, a line break only before one
 GAP = re.compile(rb"(?:[ \t]|\r?\n[ \t])*")
 
@@ -362,7 +368,6 @@ CODEC = {
     "utf-16be": "utf-16-be",
     "utf-32le": "utf-32-le",
     "utf-32be": "utf-32-be",
-    "us-ascii": "ascii",
     "iso-8859-1": "latin-1",
     **{f"iso-8859-{n}": f"iso8859-{n}" for n in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16)},
     **{f"windows-{n}": f"cp{n}" for n in range(1250, 1259)},
@@ -381,17 +386,31 @@ CODEC = {
     "shift_jis": "cp932",
     "euc-kr": "cp949",
 }
-# Names Python's lookup gives another codec, by design (the module's docstring)
-WIDER = {"tis-620", "chinese", "csiso58gb231280", "gb2312", "iso-ir-58", "big5", "csbig5",
-         "csshiftjis", "shift-jis", "shift_jis", "sjis", "euc-kr", "korean", "ks_c_5601-1987",
-         "ksc5601"}
+# Names read as browsers read them (WHATWG), where Python's lookup gives another codec: Python's
+# codec, and the encoding WHATWG gives the label
+WHATWG_READS = {
+    "latin-1": "windows-1252",       # ISO-8859-1, latin1, l1, cp819...
+    "ascii": "windows-1252",         # US-ASCII and its aliases
+    "iso8859-9": "windows-1254",     # ISO-8859-9, latin5
+    "iso8859-11": "windows-874",     # ISO-8859-11
+    "tis-620": "windows-874",
+    "utf-16": "utf-16le",            # UTF-16, UCS-2, unicode
+    "gb2312": "gbk",
+    "big5": "big5",                  # read as Big5-HKSCS
+    "cp950": "big5",                 # Microsoft's cp950 and ms950: WHATWG's Big5 holds code page 950
+    "shift_jis": "shift_jis",        # read as windows-31j
+    "euc_kr": "euc-kr",              # read as windows-949
+}
 
 
 def charset_table():
-    """The engine's names (charset_names.cpp's kNames), each checked against Python's lookup"""
+    """The engine's names (charset_names.cpp's kNames), each checked against Python's lookup: the
+    same codec, or the one WHATWG gives the label (WHATWG_READS)"""
     src = open(CHARSET_NAMES, encoding="utf-8").read()
     names = dict(re.findall(r'\{"([^"]+)", "([^"]+)"\}', src))
     check(len(names) > 100, "charset_names.cpp's table wasn't read")
+    # Keyed by Python's own name for each codec (latin-1's is iso8859-1)
+    reads = {codecs.lookup(py).name: eid for py, eid in WHATWG_READS.items()}
     agree = unknown = 0
     for name, eid in names.items():
         check(name == name.lower(), f"{name}: the table's names are lower case")
@@ -402,7 +421,7 @@ def charset_table():
             unknown += 1
             continue
         same = py == codecs.lookup(CODEC[eid]).name
-        check(same != (name in WIDER), f"{name}: Python reads it as {py}, the engine as {eid}")
+        check(same or reads.get(py) == eid, f"{name}: Python reads it as {py}, the engine as {eid}")
         agree += same
     return names, agree, unknown
 
@@ -455,7 +474,9 @@ def q_bytes(text, at):
 
 class MimeRun:
     """Words in a row with one charset: an incremental decoder, fed a byte at a time so its error
-    names the byte it starts at"""
+    names the byte it starts at. ISO-2022-JP's words each end with ESC ( B and the next starts with
+    ESC $ B: the engine's decoder (WHATWG's) refuses two escapes side by side, so it's told where a
+    word starts; Python's codec has no such rule, and reads the joined bytes as the engine does"""
 
     def __init__(self, eid, name):
         self.eid, self.name = eid, name
@@ -793,7 +814,9 @@ def ip_cases():
     c.refuse("a decimal value past 2^32 - 1", {}, b"4294967296", "pastMax", 9)
     c.refuse("a hex value past 2^32 - 1", {}, b"0x1ffffffff", "pastMax", 10)
     c.refuse("an octal value past 2^32 - 1", {}, b"040000000000", "pastMax", 11)
-    c.refuse("hex without 0x is read as decimal: its letter is refused", {}, b"c0a80101", "notDigit", 0)
+    c.refuse("hex without 0x is read as decimal: its letter is refused", {}, b"c0a80101", "hexWithout0x", 0)
+    c.refuse("hex without 0x under From Decimal", {"from": "decimal"}, b"3232235777\nc0a80101", "hexWithout0x", 11)
+    c.refuse("a hex letter in an octal number: no hint", {}, b"030052000a01", "notDigit", 9)
     c.refuse("an octal digit 8", {}, b"0800", "notDigit", 1)
     c.refuse("0x alone", {}, b"0x", "noDigits", 2)
     c.refuse("0x alone, then a line break", {}, b"0x\r\n", "noDigits", 2)
@@ -824,9 +847,20 @@ def mime_cases():
     c.same("an ISO-8859-1 Q word", {}, b"From: =?ISO-8859-1?Q?Andr=E9_Pirard?= <pirard@example.com>",
            "From: André Pirard <pirard@example.com>".encode())
     c.same("windows-1252's euro sign", {}, b"=?windows-1252?Q?Price:_100_=80?=", "Price: 100 €".encode())
-    c.same("ISO-8859-1 is Latin-1: 0x80 is a C1 control, not the euro", {}, b"=?iso-8859-1?Q?=80?=", "\x80".encode())
+    c.same("ISO-8859-1 read as windows-1252 (WHATWG): Outlook's =92, =93 and =94 are quotes", {},
+           b"Subject: =?iso-8859-1?Q?It=92s_=93done=94?=", "Subject: It’s “done”".encode())
     c.same("a Greek subject in ISO-8859-7", {}, b"Subject: =?ISO-8859-7?B?" + base64.b64encode(
         "Γειά σου κόσμε".encode("iso8859-7")) + b"?=", "Subject: Γειά σου κόσμε".encode())
+    c.same("a two-word ISO-2022-JP subject, folded", {},
+           b"Subject: =?ISO-2022-JP?B?GyRCJUYlOSVIGyhC?=\r\n =?ISO-2022-JP?B?GyRCJWEhPCVrGyhC?=",
+           "Subject: テストメール".encode())
+    # The line length that makes Python's encoder fold the subject into that many words
+    subject = "会議の議事録と次回の予定について"
+    for words, width in ((2, 60), (3, 50)):
+        header = email.header.Header(subject, "iso-2022-jp", maxlinelen=width, header_name="Subject").encode()
+        check(header.count("=?iso-2022-jp?") == words, f"Python's encoder wrote {header.count('=?iso-2022-jp?')} words")
+        c.same(f"a {words}-word ISO-2022-JP subject from Python's encoder (email.header.Header)", {},
+               b"Subject: " + header.encode(), ("Subject: " + subject).encode())
     jp = "日本語のメール"
     c.same("a Japanese subject in ISO-2022-JP", {}, b"Subject: " + b_word("ISO-2022-JP", jp.encode("iso-2022-jp")).encode(),
            ("Subject: " + jp).encode())
@@ -864,6 +898,9 @@ def mime_cases():
     c.same("UTF-16BE with its byte order in the name", {}, b_word("UTF-16BE", "Ωmega".encode("utf-16-be")).encode(),
            "Ωmega".encode())
     c.same("US-ASCII", {}, b"=?US-ASCII?Q?plain_text?=", b"plain text")
+    c.same("glibc's name for ASCII, with dots", {}, b"Subject: =?ANSI_X3.4-1968?Q?plain_text?=", b"Subject: plain text")
+    c.same("a byte past 7F in US-ASCII: windows-1252's (WHATWG)", {}, b"=?us-ascii?Q?caf=E9?=", "café".encode())
+    c.same("UTF-16 without its byte order: UTF-16LE (WHATWG)", {}, b_word("UTF-16", "AB".encode("utf-16-le")).encode(), b"AB")
     c.same("Q writes = as =3D and ? as =3F", {}, b"=?UTF-8?Q?a=3Db=3F?=", b"a=b?")
     c.same("Q's other printable characters are themselves", {}, b"=?UTF-8?Q?(a+b)*c!?=", b"(a+b)*c!")
     c.same("white space at the end stays", {}, b"=?UTF-8?Q?a?= \r\n", b"a \r\n")
@@ -874,7 +911,6 @@ def mime_cases():
         ("an encoding that isn't B or Q", b"=?UTF-8?X?abc?="),
         ("an empty charset", b"=??Q?abc?="),
         ("an empty encoded text", b"=?UTF-8?Q??="),
-        ("a dot in the charset (an especial)", b"=?utf.8?Q?a?="),
         ("a word the input ends inside", b"Subject: =?UTF-8?Q?abc"),
         ("a ? not followed by =", b"=?UTF-8?Q?a?b"),
         ("an equals sign and a question mark in text", b"2+2=? and =?"),
@@ -884,7 +920,7 @@ def mime_cases():
     c.same("a broken word, then a word", {}, b"=?UTF-8?Q?a b?= =?UTF-8?Q?=C3=A9?=", "=?UTF-8?Q?a b?= é".encode())
     c.same("a word starting inside a broken one", {}, b"=?x=?UTF-8?Q?=C3=A9?=", "=?xé".encode())
     c.refuse("an unknown charset", {}, b"Subject: =?x-unknown?Q?a?=", "unknownCharset", 11)
-    c.refuse("UTF-16 without its byte order", {}, b"=?UTF-16?B?AEEAQg==?=", "unknownCharset", 2)
+    c.refuse("UTF-32 without its byte order", {}, b"=?UTF-32?B?QQAAAA==?=", "unknownCharset", 2)
     c.refuse("a character outside Base64's alphabet", {}, b"=?UTF-8?B?w6k*?=", "badBase64", 13)
     c.refuse("Base64 missing its padding", {}, b"=?UTF-8?B?w6k?=", "badBase64", 13)
     c.refuse("Base64 with data after its padding", {}, b"=?UTF-8?B?w6=k?=", "badBase64", 12)
@@ -895,7 +931,6 @@ def mime_cases():
     c.refuse("a UTF-8 character cut short at the word's end", {}, b"=?UTF-8?Q?caf=C3?= x", "badBytes", 13)
     c.refuse("a UTF-8 character cut short, the next word in another charset", {},
              b"=?UTF-8?Q?caf=C3?= =?ISO-8859-1?Q?=A9?=", "badBytes", 13)
-    c.refuse("a byte past 7F in US-ASCII", {}, b"=?us-ascii?Q?caf=E9?=", "badBytes", 16)
     c.refuse("a byte ISO-8859-3 doesn't define", {}, b"=?ISO-8859-3?Q?=A5?=", "badBytes", 15)
     c.refuse("bad Base64 in the second word of a run", {}, b"=?UTF-8?Q?a?= =?UTF-8?B?!!!!?=", "badBase64", 24)
     line = "Subject: " + b_word("UTF-8", greek.encode()) + "\r\n =?UTF-8?Q?=E2=82=AC_10?=\r\n"
@@ -963,7 +998,7 @@ def main():
     bad = False
     groups = all_cases()
     print(f"filter-ansi-ip-mime-oracle: charset names: {len(CHARSETS)}, {CHARSETS_AGREE} the same codec in "
-          f"Python, {CHARSETS_UNKNOWN} unknown to Python, the others wider by design")
+          f"Python, {CHARSETS_UNKNOWN} unknown to Python, the others read as WHATWG reads them")
     for c in groups:
         names = [x["name"] for x in c.cases]
         check(len(names) == len(set(names)), f"{c.op}: case names once each")

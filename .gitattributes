@@ -31,3 +31,5 @@ src-shared/json5/json5-tests/** -text
 src-shared/html/** -text
 # The Unicode Character Database files (task 132), byte for byte as downloaded
 src-shared/unicode/** -text
+# IANA's Character Sets registry as fetched: its SHA-256 is in src-shared/iana/README.md
+src-shared/iana/*.csv -text

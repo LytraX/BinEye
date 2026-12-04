@@ -6,9 +6,11 @@
 //   code point, ...), its text, units, bytes and the code points it can't hold checked by SHA-256
 //   against what the oracle (scripts/bitsmixer/encoding-oracle.py) gave; every code point an
 //   encoding holds decoded back to itself;
-// - the table: every encoding of the file is in it, and every encoding in it has cases.
+// - the table: every encoding of the file is in it, and every encoding in it has cases;
+// - the charset names (text/charset_names.h): each name's encoding is in the table.
 // Each case is a report line (op "text-codec"), compared between native and WebAssembly.
 #include "check.h"
+#include "text/charset_names.h"
 #include "text/codec.h"
 #include "text/encodings.h"
 #include "vectors.h"
@@ -287,6 +289,21 @@ void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
         t.check(covered.count(id) == 1, "text: " + id + " has vectors");
     }
     std::printf("text codecs: %d cases, %zu encodings\n", n, text::encodingCount());
+
+    // The charset names (text/charset_names.h): each once, its encoding in the table, and found by
+    // its name in either case
+    std::set<std::string> names;
+    for (size_t i = 0; i < text::charsetNameCount(); ++i) {
+        std::string name(text::charsetNameAt(i)), id(text::charsetEncodingIdAt(i)), upper = name;
+        for (char& c : upper) c = (c >= 'a' && c <= 'z') ? static_cast<char>(c - 32) : c;
+        const text::Encoding* e = text::findEncoding(id);
+        t.check(names.insert(name).second, "charset names: " + name + " once");
+        t.check(e != nullptr, "charset names: " + name + "'s encoding " + id + " is in the table");
+        t.check(text::charsetOf(name) == e && text::charsetOf(upper) == e,
+                "charset names: " + name + " finds " + id);
+    }
+    t.check(text::charsetOf("x-unknown-charset") == nullptr, "charset names: an unknown name");
+    std::printf("charset names: %zu\n", text::charsetNameCount());
 }
 
 } // namespace bineye::bitsmixer::test

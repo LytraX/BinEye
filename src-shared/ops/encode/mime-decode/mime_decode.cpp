@@ -1,18 +1,20 @@
 // MIME encoded words (RFC 2047): header text with =?charset?B?...?= and =?charset?Q?...?= words
 // in it, each word written as its text in UTF-8.
 // - A word is read only when it's whole and well formed (RFC 2047 section 2): "=?", a charset (a
-//   token: printable ASCII but especials and "?"), "?", B or Q in either case, "?", one or more
-//   printable ASCII characters but "?" and space, "?=". Anything else stays as written, and so
-//   does everything around the words: the input is header text with words in it.
-// - The charset is looked up in text/charset_names.h, after RFC 2231's "*language" is cut off,
-//   and decoded with the engine's own codecs (text/codec.h, Decode text's).
+//   token: printable ASCII but especials and "?", with "." allowed), "?", B or Q in either case,
+//   "?", one or more printable ASCII characters but "?" and space, "?=". Anything else stays as
+//   written, and so does everything around the words: the input is header text with words in it.
+// - The charset is looked up in text/charset_names.h, after RFC 2231's "*language" is cut off: a
+//   name is read as browsers read it (WHATWG), so ISO-8859-1 and US-ASCII are windows-1252. It's
+//   decoded with the engine's own codecs (text/codec.h, Decode text's).
 // - B is Base64 (RFC 2045 6.8): the alphabet, a length that's a multiple of 4, and at most two "="
 //   at the end. Q (RFC 2047 4.2): "_" is a space, "=" and two hex digits (either case) a byte,
 //   anything else itself.
 // - Adjacent words (RFC 2047 section 6.2): white space between two words is dropped, a folded
 //   line's break included (a line break followed by a space or a tab). Words in a row with the
-//   same charset have their bytes joined before decoding, since mailers split a character across
-//   two words.
+//   same encoding have their bytes joined before decoding, since mailers split a character across
+//   two words; each word starts afresh, so ISO-2022-JP's escape that opens a word is no error for
+//   following the one that closed the word before it.
 // Refused at its place (the byte offset), only in a well-formed word: an unknown charset (at the
 // charset), bad Base64 (at the bad character, at the first "=" when the padding is wrong, at the
 // word's closing "?" when the length isn't a multiple of 4), a bad "=XX" in Q (at the "="), bytes
@@ -36,7 +38,8 @@ namespace bineye::bitsmixer {
 namespace {
 namespace spec = bineye::bitsmixer::ops::encode_mime_decode;
 
-// RFC 2047's token: printable ASCII but space and the especials
+// RFC 2047's token: printable ASCII but space and the especials, "." excepted: glibc's tools write
+// ANSI_X3.4-1968, and the "?" on each side already delimits the charset
 bool tokenChar(uint8_t c) {
     if (c <= 0x20 || c >= 0x7F) return false;
     switch (c) {
@@ -53,7 +56,6 @@ bool tokenChar(uint8_t c) {
     case '[':
     case ']':
     case '?':
-    case '.':
     case '=':
         return false;
     default:
@@ -132,7 +134,7 @@ private:
     // The words in a row with one charset: their decoder, and the input offset of each of the
     // last bytes given to it (an error unit is never longer than a few bytes)
     struct Run {
-        text::Charset cs;
+        const text::Encoding* encoding;
         std::string name;
         text::Decoder dec;
         uint64_t fed = 0;
@@ -290,8 +292,8 @@ private:
         std::string_view name = word.substr(2, charsetEnd_ - 2);
         size_t star = name.find('*');
         if (star != std::string_view::npos) name = name.substr(0, star);
-        auto cs = text::charsetOf(name);
-        if (!cs) {
+        const text::Encoding* encoding = text::charsetOf(name);
+        if (!encoding) {
             throw InputError(spec::errors::unknownCharset, {{"offset", std::to_string(wordAt_ + 2)},
                                                             {"charset", std::string(name)}});
         }
@@ -306,18 +308,19 @@ private:
         } else {
             q(body, n, bodyAt);
         }
-        if (run_ && (run_->cs.encoding != cs->encoding || run_->cs.asciiOnly != cs->asciiOnly))
-            closeRun();
+        if (run_ && run_->encoding != encoding) closeRun();
         gap_.clear();
         gapCr_ = gapNeedSpace_ = false;
-        if (!run_) run_.emplace(Run{*cs, std::string(name), text::Decoder(*cs->encoding)});
+        if (run_) {
+            // Each word was encoded on its own: ISO-2022-JP's mailers end a word with ESC ( B and
+            // start the next with ESC $ B, two escapes side by side once joined
+            run_->dec.partBoundary();
+        } else {
+            run_.emplace(Run{encoding, std::string(name), text::Decoder(*encoding)});
+        }
         Sink s{this};
         for (size_t k = 0; k < bytes_.size(); ++k) {
             uint8_t b = bytes_[k];
-            if (cs->asciiOnly && b >= 0x80) {
-                throw InputError(spec::errors::badBytes,
-                                 {{"offset", std::to_string(at_[k])}, {"charset", run_->name}});
-            }
             run_->at[run_->fed % 16] = at_[k];
             ++run_->fed;
             run_->dec.push(&b, 1, s);
