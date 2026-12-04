@@ -251,15 +251,19 @@ export function graphProjection(specOf: OpLookup) {
           };
           wires.push({ from, to: `${id}.in` });
         }
-        // A copy from a pin: its item's own bytes, while it's asked (features/tree/copy.ts)
+        // A copy from a pin, while it's asked (features/tree/copy.ts): its item's own bytes, or
+        // a Query with its path (a built record's item, whose JSON is written from its items)
         const probe = probes[t.id];
         if (probe) {
-          const spec = specOf('record.path.bytes');
+          const op = probe.query ? 'record.path.query' : 'record.path.bytes';
+          const spec = specOf(op);
           nodes[copyNodeId(t.id)] = {
             type: 'op',
-            op: 'record.path.bytes',
+            op,
             ...(spec ? { opVersion: spec.version } : {}),
-            params: { path: probe.path, ...(probe.first ? { first: true } : {}) },
+            params: probe.query
+              ? { expression: probe.path }
+              : { path: probe.path, ...(probe.first ? { first: true } : {}) },
           };
           wires.push({ from, to: `${copyNodeId(t.id)}.in` });
         }

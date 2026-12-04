@@ -33,6 +33,11 @@ export interface CopyProbe {
   path: string;
   first: boolean;
   seq: number;
+  /**
+   * A Query with the path in place of the item's bytes: on a built record its matches keep their
+   * items, so the copy writes JSON from them
+   */
+  query?: boolean;
 }
 
 export interface PinDraft {

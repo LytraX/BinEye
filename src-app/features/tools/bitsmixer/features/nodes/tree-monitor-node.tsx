@@ -1059,6 +1059,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         item={isListValue ? listItem : undefined}
         anchors={anchorRefs}
         asWritten={!!trailer && !jsonItems(trailer.format)}
+        built={built}
       />
     </BmNodeFrame>
   );

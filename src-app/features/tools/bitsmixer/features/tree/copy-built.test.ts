@@ -147,4 +147,12 @@ describe('Copy as JSON of a built record', () => {
     const r = plistRecord();
     expect(await builtJson(r.read, r.trailer, r.root, 40)).toBe('tooLarge');
   });
+
+  it('refuses a container too large to copy before reading its items', async () => {
+    // 9 million items write at least 18 million characters, past the 16 MiB a copy takes
+    const r = plistRecord();
+    const huge = { ...r.root, kind: 'array' as const, count: 9_000_000 };
+    expect(await builtJson(r.read, r.trailer, huge)).toBe('tooLarge');
+    expect(r.reads).toEqual([]);
+  });
 });

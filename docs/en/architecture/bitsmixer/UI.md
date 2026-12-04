@@ -2108,8 +2108,9 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   media's, a match record's), a container's range is input bytes (a binary P-list's, an image's)
   or two bytes of the block, never its JSON: Copy as JSON, and Copy value of a container, write
   JSON from its items as Format JSON does by default (pretty, two spaces; `builtJson`), reading
-  each container's items and then its names and scalars at once; NaN or an infinity is refused in
-  the note, as Format JSON refuses it. On Windows the clipboard gives a copied line
+  each container's items and then its names and scalars at once (a container whose items alone
+  would pass 16 MiB, at two characters each, is too large before they're read); NaN or an infinity
+  is refused in the note, as Format JSON refuses it. On Windows the clipboard gives a copied line
   break back as CR LF, as it does any text's.
 - **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
   the rows' items are read, or 1 s (as the hex monitor's, 116 fix 2: no blank frame). What was open
@@ -2351,7 +2352,10 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   `$['a b']`; off when the path ends otherwise), its path the pin's own. Its value and JSON come
   from the pin's item, which the engine finds: while it's asked, the glue adds `<tree>~copy`
   (`record.path.bytes` with the pin's path, so the item's own bytes, zero copy) and takes it away
-  after. A pin with no value has nothing to copy.
+  after. On a built record (Parse P-list's, Parse media's) `<tree>~copy` is a Query with the pin's
+  path instead: its match keeps the item's items, so Copy as JSON, and Copy value of a container,
+  write JSON from them with the rows' writer (`pinBuiltCopy`, `builtJson`), and Copy value of a
+  scalar gives its value as a row's does. A pin with no value has nothing to copy.
 - **The type menu** (task 120 fix 1): the type chip opens a menu over the canvas (a Popper at the
   page's root, as the encoding control's panel), placed by the chip and flipped above it when
   there's no room below, so a node's edge never cuts it. The current type is marked; Up and Down,

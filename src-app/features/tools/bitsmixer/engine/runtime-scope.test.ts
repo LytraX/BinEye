@@ -342,6 +342,14 @@ it('projects a copy’s probe inside an instance, never on a tab Tree of the sam
   // What the copy waits for: the probe in the engine's nodes the shown sheet names
   await ticks();
   expect(runtime.engineParams('tr~copy')).toMatchObject({ path: '$.a' });
+  // A built record's copy: a Query with the pin's path
+  usePinDrafts
+    .getState()
+    .setProbe(pageStateKey('tr'), { path: '$.a', first: true, seq: 2, query: true });
+  expect(scopeGraph(engineScope()).chains?.[innerHash()]?.nodes['tr~copy']).toMatchObject({
+    op: 'record.path.query',
+    params: { expression: '$.a' },
+  });
   usePinDrafts.getState().setProbe(pageStateKey('tr'), null);
   goTo(0);
 });

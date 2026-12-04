@@ -41,6 +41,7 @@ import {
   COPY_MAX,
   jsonText,
   lastName,
+  pinBuiltCopy,
   pinItemBytes,
   pinOutputBytes,
   pinOutputText,
@@ -443,13 +444,24 @@ interface PinRowProps {
   anchorRef: React.RefObject<HTMLElement | null>;
   /** The record isn't JSON: Copy as JSON copies the item as written */
   asWritten?: boolean;
+  /** A built record (Parse P-list's, Parse media's): Copy as JSON writes JSON from its items */
+  built?: boolean;
   /** An XML tree: the path is an XPath */
   xml?: boolean;
   /** A Tree view on a list: the pin is an item, of this type; its path an index */
   item?: string;
 }
 
-function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml, item }: PinRowProps) {
+function PinRowComponent({
+  tree,
+  pin,
+  hasInput,
+  anchorRef,
+  asWritten,
+  built,
+  xml,
+  item,
+}: PinRowProps) {
   const { t } = useTranslation();
   const node = pinNodeId(tree, pin.id);
   const result = useEngineStore(s => s.results[node]);
@@ -511,6 +523,24 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml, item 
         return;
       }
       text = got;
+    } else if (built && (what === 'json' || what === 'value')) {
+      // A built record's container covers input bytes (or none): its JSON is written from its
+      // items, as a row's copy writes it
+      const got = await pinBuiltCopy(tree, pin.path, !!pin.first, what);
+      if ('tooLarge' in got || 'nonFinite' in got) {
+        show(
+          'tooLarge' in got
+            ? t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) })
+            : t('tools.bitsmixer.nodes.tree.copy.nonFinite'),
+          false
+        );
+        return;
+      }
+      if ('error' in got) {
+        show(t('tools.bitsmixer.nodes.tree.copy.nothing'), false);
+        return;
+      }
+      text = got.text;
     } else {
       const got = await pinItemBytes(tree, pin.path, !!pin.first);
       if ('tooLarge' in got) {
@@ -672,6 +702,7 @@ export function PinsSection({
   hasInput,
   anchors,
   asWritten,
+  built,
   xml,
   item,
 }: {
@@ -681,6 +712,8 @@ export function PinsSection({
   anchors: Map<string, React.RefObject<HTMLElement | null>>;
   /** The record isn't JSON: its pins' Copy as JSON copies the item as written */
   asWritten?: boolean;
+  /** A built record: its pins' Copy as JSON writes JSON from its items */
+  built?: boolean;
   /** An XML tree: its pins' paths are XPath */
   xml?: boolean;
   /** A Tree view on a list: its pins are items of this type */
@@ -706,6 +739,7 @@ export function PinsSection({
           hasInput={hasInput}
           anchorRef={anchors.get(p.id) ?? { current: null }}
           asWritten={asWritten}
+          built={built}
           xml={xml}
           item={item}
         />
