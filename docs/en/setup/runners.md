@@ -200,7 +200,7 @@ finish so package installs on all active instances take the shared lock.
 | npm and pip | The new instances set distinct persistent npm cache paths. `setup-node` restores and saves the calling instance's npm cache. The spec job installs clang-format into a private venv with pip's download cache disabled. |
 | Fuzz corpus | LibFuzzer writes and prunes its own runner's corpus. The original instance keeps its existing directory. |
 | Linux packages | All instances share the installed tools, apt lists and dpkg database. Job installs take `/var/lock/bineye-apt.lock` over both apt commands. Schedule administrator package upgrades while jobs are idle. |
-| Temporary files and ports | Engine tests make unique spill and report directories for each process, the fuzz container uses its PID in its temporary filename, and other engine jobs use job-local paths. Engine jobs have no listening sockets. The AppImage job's output stays in its own workspace. The installed-snap smoke test uses a separate distribution and discovers the app's chosen port. |
+| Temporary files and ports | Engine tests make unique spill and report directories for each process, the fuzz container uses its PID in its temporary filename, and other engine jobs use job-local paths. Engine jobs have no listening sockets. The AppImage tool extracts into the job's `RUNNER_TEMP` and writes the package in the job's workspace. The installed-snap smoke test uses a separate distribution and discovers the app's chosen port. |
 
 1. Update `D:\Runners\wsl\run-runner.ps1` from the listing above. The existing tasks can keep
    using its default folder.
@@ -233,7 +233,7 @@ finish so package installs on all active instances take the shared lock.
    '@
    foreach ($instance in 2, 3) {
      gh api -X POST repos/clytras/BinEyeApp/actions/runners/registration-token --jq .token |
-       wsl.exe -d BinEyeLinux -u runner -- bash -c ($register -replace "`r", '') bash $instance
+       wsl.exe -d BinEyeLinux -u runner -e bash -c ($register -replace "`r", '') bash $instance
      if ($LASTEXITCODE -ne 0) { throw "Registration failed for bineye-linux-$instance" }
    }
    ```
@@ -300,7 +300,7 @@ token=${token%$'\r'}
 ./config.sh remove --token "$token"
 '@
 gh api -X POST repos/clytras/BinEyeApp/actions/runners/remove-token --jq .token |
-  wsl.exe -d BinEyeLinux -u runner -- bash -c ($remove -replace "`r", '') bash $instance
+  wsl.exe -d BinEyeLinux -u runner -e bash -c ($remove -replace "`r", '') bash $instance
 if ($LASTEXITCODE -eq 0) {
   Unregister-ScheduledTask "BinEye runner (linux-$instance)" -Confirm:$false
 }

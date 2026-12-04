@@ -528,7 +528,7 @@ jobs:
 
           # --appimage-extract-and-run: the runner has no FUSE
           mkdir out
-          ARCH=x86_64 "$tools/appimagetool" --appimage-extract-and-run --runtime-file "$tools/runtime" \
+          TMPDIR="$RUNNER_TEMP" ARCH=x86_64 "$tools/appimagetool" --appimage-extract-and-run --runtime-file "$tools/runtime" \
             AppDir "out/BinEye-$VERSION-linux-x64.AppImage"
           ls -l out
           # The newest glibc symbol the binary needs

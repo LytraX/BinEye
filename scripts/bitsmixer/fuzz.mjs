@@ -29,8 +29,9 @@
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
-// Up to --jobs targets run at once (default: 8, or half the cores if that's fewer), each with
-// -rss_limit_mb=2048 and a deadline of its time plus 2 minutes. --corpus keeps each op's corpus
+// The default job count divides half the cores by the fork fanout and caps the result at 8.
+// Up to --jobs targets run at once, each with -rss_limit_mb=2048 and a deadline of its time plus
+// 2 minutes. --corpus keeps each op's corpus
 // between runs (<dir>/<op>): each run reads it, and its new inputs are merged in with -merge=1,
 // then the oldest files go until the op's corpus is under --corpus-cap-mb. A target fails on a
 // crash, a leak, an AddressSanitizer report, an exception that isn't a typed op error, or a run
@@ -79,7 +80,7 @@ import {
 } from './lib/changes.mjs';
 import { generateSeedFiles } from './lib/seeds.mjs';
 import { cppName, loadOps, REPO } from './lib/ops.mjs';
-import { buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
+import { availableMemory, buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
 
 const a = parseArgs();
 const ops = loadOps();
@@ -244,7 +245,7 @@ const fanout = Math.max(1, fork);
 const memoryJobs = workerMiB
   ? Math.floor(availableMemory() / 2 / (workerMiB * 1024 ** 2) / fanout)
   : Infinity;
-const coreJobs = Math.floor(cores / 2 / (workerMiB ? fanout : 1));
+const coreJobs = Math.floor(cores / 2 / fanout);
 const jobs = Number(a.jobs ?? Math.max(1, Math.min(maxJobs, coreJobs, memoryJobs)));
 if (
   !Number.isSafeInteger(jobs) ||

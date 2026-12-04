@@ -7,9 +7,20 @@ import path from 'node:path';
 
 export const isWindows = process.platform === 'win32';
 
-// MemAvailable includes reclaimable pages. A cgroup may expose a smaller usable budget.
+// Include reclaimable pages in the worker budget where the OS reports them separately.
 export function availableMemory() {
+  if (process.platform === 'darwin') {
+    const stats = spawnSync('/usr/bin/vm_stat', { encoding: 'utf8' });
+    if (stats.status !== 0) return os.totalmem() / 2;
+    const pageSize = Number(/page size of (\d+) bytes/.exec(stats.stdout)?.[1]);
+    const pages = ['free', 'inactive', 'speculative', 'purgeable'].map(kind =>
+      Number(new RegExp(`^Pages ${kind}:\\s+(\\d+)\\.$`, 'm').exec(stats.stdout)?.[1])
+    );
+    const available = pageSize * pages.reduce((sum, count) => sum + count, 0);
+    return Number.isFinite(available) ? available : os.totalmem() / 2;
+  }
   if (process.platform !== 'linux') return os.freemem();
+  // A cgroup may expose a smaller usable budget than MemAvailable.
   const readSystemFile = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
   const availableKiB = Number(/^MemAvailable:\s+(\d+)/m.exec(readSystemFile('/proc/meminfo'))?.[1]);
   const limit = Number(readSystemFile('/sys/fs/cgroup/memory.max').trim());
