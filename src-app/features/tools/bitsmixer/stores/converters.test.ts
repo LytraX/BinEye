@@ -88,7 +88,7 @@ describe('the converter on a wire', () => {
     expect(graph.nodes[id]).toMatchObject({
       type: 'op',
       op: FORMAT_JSON,
-      opVersion: 7,
+      opVersion: 8,
       params: { style: 'minified' },
     });
     expect(graph.wires).toEqual(
@@ -114,7 +114,7 @@ describe('the converter on a wire', () => {
         to,
         converter: {
           op: FORMAT_JSON,
-          opVersion: 7,
+          opVersion: 8,
           params: { style: 'pretty', indent: 'four', bytesItems: 'refuse' },
         },
       },

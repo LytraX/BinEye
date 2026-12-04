@@ -155,7 +155,7 @@ void encodeTrailer(const Trailer& t, uint8_t* p) {
 bool decodeTrailer(const uint8_t* p, Trailer& t) {
     if (std::memcmp(p, "BMR1", 4) != 0) return false;
     t.format = static_cast<uint16_t>(get(p + 6, 2));
-    if (t.format < kFormatJson || t.format > kFormatCsv) return false;
+    if (t.format < kFormatJson || t.format > kFormatPlist) return false;
     t.itemCount = get(p + 8, 8);
     t.root = get(p + 16, 8);
     t.itemsOffset = get(p + 24, 8);
@@ -309,6 +309,12 @@ Item Reader::rawItem(uint64_t index) const {
             keep |= style::kValueMask | style::kKeyMask | style::kNonFinite;
         }
         if (t_.flags & kTrailerComments) keep |= style::kComment | style::kCommentMask;
+        it.style &= keep;
+    } else if (t_.format == kFormatPlist) {
+        // A date's or data's kind on a string, and a number that isn't finite: nothing else
+        uint16_t keep = it.kind == Kind::String   ? style::kDateMask
+                        : it.kind == Kind::Number ? style::kNonFinite
+                                                  : 0;
         it.style &= keep;
     } else if (!(t_.flags & kTrailerComments) && !markupFormat(t_.format)) {
         it.style &= static_cast<uint16_t>(~(style::kComment | style::kCommentMask));
@@ -555,6 +561,9 @@ std::string Reader::numberText(const Item& it) const {
         return yaml::jsonNumber(text(it));
     case kFormatToml:
         return toml::jsonNumber(raw(it));
+    case kFormatPlist:
+        // NaN and the infinities (`.nan`, `.inf`, `-.inf`): JSON has none
+        return it.style & style::kNonFinite ? std::string() : raw(it);
     default:
         // JSON5's: hex, a sign, a leading or trailing dot, Infinity and NaN
         return t_.dialect == kDialectJson5 ? json5::jsonNumber(raw(it)) : raw(it);

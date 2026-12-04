@@ -108,7 +108,7 @@ export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): stri
       if (!bytes) return null;
       const whole = item.length <= VALUE_READ;
       const text = oneLine(textOf(item, bytes, whole));
-      // A TOML date-time is drawn as one: its text, no quotes
+      // A TOML date-time is drawn as one: its text, no quotes (a P-list's date and data too)
       if (dateKind(item)) return text;
       return `"${text}${whole ? '"' : '…'}`;
     }
@@ -677,7 +677,13 @@ function RowContent({
           ])}
           title={
             date
-              ? t(`tools.bitsmixer.nodes.tree.date.${date}` as 'tools.bitsmixer.nodes.tree.date.1')
+              ? item.format === FORMAT.plist
+                ? t(
+                    `tools.bitsmixer.nodes.tree.plistKind.${date}` as 'tools.bitsmixer.nodes.tree.plistKind.1'
+                  )
+                : t(
+                    `tools.bitsmixer.nodes.tree.date.${date}` as 'tools.bitsmixer.nodes.tree.date.1'
+                  )
               : undefined
           }
           data-bm-tree-value

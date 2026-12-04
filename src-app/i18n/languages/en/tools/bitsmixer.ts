@@ -685,6 +685,10 @@ export default {
         '3': 'A date (TOML’s local date)',
         '4': 'A time of day (TOML’s local time)',
       },
+      plistKind: {
+        '1': 'A date and time in UTC (a P-list’s date)',
+        '5': 'Bytes, written as Base64 (a P-list’s data)',
+      },
       path: 'The selected row’s path (RFC 9535’s normalized path; an XML or HTML tree’s, its XPath)',
       copyPath: 'Copy the path',
       copied: 'Copied',

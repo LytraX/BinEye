@@ -26,7 +26,8 @@
 //
 // Trailer:
 //   0..3   "BMR1"            4..5  the layout's version        6..7  the format (1 JSON, 2 YAML,
-//                                                                     3 TOML, 4 XML, 5 HTML, 6 CSV)
+//                                                                     3 TOML, 4 XML, 5 HTML, 6 CSV,
+//                                                                     7 P-list)
 //   8..15  item count        16..23 the root's index           24..31 the items' offset (= the
 //                                                                     source's length)
 //   32..35 the deepest nesting  36..39 flags (kTrailerDup, kTrailerAliases, kTrailerUtf16*)
@@ -89,6 +90,16 @@
 // its characters, a quoted one with its quotes (style kDouble), read without them and with each
 // "" as one quote (csvText). A row's member's name is the header's field, keyDelta before it,
 // styled the same way.
+//
+// P-list is format 7, with layout version 2 (an older reader refuses a format it doesn't know).
+// Its items are a built record's (tree_record.h): JSON's kinds, every scalar and name JSON text in
+// a block after the input, read as JSON's. Three styles say what JSON can't:
+//   - a date: a string (ISO 8601 in UTC) whose date kind (bits 6..8) is kOffsetDateTime, as a
+//     TOML offset date-time's;
+//   - data: a string (its bytes as Base64) whose date kind is kData;
+//   - NaN and the infinities: a number styled kNonFinite, written `.nan`, `.inf`, `-.inf` as
+//   YAML's.
+// Any other style bit is dropped by the reader.
 #include "core/rope.h"
 
 #include <algorithm>
@@ -162,6 +173,8 @@ constexpr uint16_t kKeyMask = 7 << kKeyShift;
 constexpr int kDateShift = 6;
 constexpr uint16_t kDateMask = 7 << kDateShift;
 constexpr uint16_t kOffsetDateTime = 1, kLocalDateTime = 2, kLocalDate = 3, kLocalTime = 4;
+// The same bits on a P-list's string: its bytes as Base64 (a P-list's data)
+constexpr uint16_t kData = 5;
 constexpr uint16_t kTagged = 1 << 9;    // a YAML tag that isn't one of the standard ones, kept
 constexpr uint16_t kAnchored = 1 << 10; // a YAML anchor (`&name`) before the value
 // The member's name is a YAML mapping or sequence (`? [a, b]`): its bytes are the name's range,
@@ -270,6 +283,7 @@ constexpr uint16_t kFormatToml = 3;
 constexpr uint16_t kFormatXml = 4;
 constexpr uint16_t kFormatHtml = 5;
 constexpr uint16_t kFormatCsv = 6;
+constexpr uint16_t kFormatPlist = 7;
 // XML's kinds, read by XML's or HTML's rules
 inline bool markupFormat(uint16_t f) {
     return f == kFormatXml || f == kFormatHtml;

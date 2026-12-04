@@ -5,7 +5,7 @@
       "t1": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "<li>${item}</li>",
           "slots": "[{\"escape\":\"xmlText\",\"name\":\"item\"}]"
@@ -33,7 +33,7 @@
       "t2": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "${k}=${v}${sep}",
           "slots": "[{\"name\":\"k\"},{\"escape\":\"url\",\"name\":\"v\"},{\"name\":\"sep\"}]"
@@ -87,7 +87,7 @@
       "t3": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "${a}${b}",
           "slots": "[{\"name\":\"a\"},{\"name\":\"b\"}]"
@@ -169,7 +169,7 @@
       "t4": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "${n}:${b}",
           "slots": "[{\"name\":\"n\"},{\"bytes\":\"detect\",\"name\":\"b\"}]"
@@ -178,7 +178,7 @@
       "t5": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "[${x}]",
           "slots": "[{\"name\":\"x\"}]"
@@ -194,13 +194,13 @@
       "t5p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {}
       },
       "t5f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 6,
+        "opVersion": 8,
         "params": {
           "style": "minified"
         }
@@ -208,7 +208,7 @@
       "t6": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "[${x}]",
           "slots": "[{\"missing\":\"empty\",\"name\":\"x\"}]"
@@ -224,13 +224,13 @@
       "t6p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {}
       },
       "t6f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 6,
+        "opVersion": 8,
         "params": {
           "style": "minified"
         }
@@ -238,7 +238,7 @@
       "t7": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "a${x}b",
           "slots": "[{\"missing\":\"empty\",\"name\":\"x\"}]"
@@ -247,7 +247,7 @@
       "t8": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "{\"user\": \"${name}\", \"id\": ${id}}",
           "slots": "[{\"escape\":\"json\",\"name\":\"name\"},{\"name\":\"id\"}]"
@@ -270,13 +270,13 @@
       "t8p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {}
       },
       "t8f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 6,
+        "opVersion": 8,
         "params": {
           "style": "minified"
         }
@@ -284,7 +284,7 @@
       "t9": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "{{\"user\": \"{name}\", \"tags\": [{tag}]}}",
           "slots": "[{\"escape\":\"json\",\"name\":\"name\"},{\"name\":\"tag\"}]",
@@ -308,13 +308,13 @@
       "t9p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {}
       },
       "t9f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 6,
+        "opVersion": 8,
         "params": {
           "style": "minified"
         }
@@ -322,7 +322,7 @@
       "t10": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "${n} bytes",
           "slots": "[{\"name\":\"n\"}]"
@@ -343,7 +343,7 @@
       "t11": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "payload=${r}",
           "slots": "[{\"escape\":\"url\",\"name\":\"r\"}]"
@@ -359,13 +359,13 @@
       "t11p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {}
       },
       "t11f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 6,
+        "opVersion": 8,
         "params": {
           "style": "minified"
         }
@@ -373,7 +373,7 @@
       "t12": {
         "type": "op",
         "op": "text.template.fill",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "template": "${first} ${last} <${email}>",
           "slots": "[{\"name\":\"first\"},{\"name\":\"last\"},{\"name\":\"email\"}]"
@@ -403,7 +403,7 @@
       "t12tree": {
         "type": "op",
         "op": "record.tree.build",
-        "opVersion": 7,
+        "opVersion": 10,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"name\": \"to\", \"slot\": 0}]}}"
         }
@@ -411,7 +411,7 @@
       "t12f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 6,
+        "opVersion": 8,
         "params": {
           "style": "minified"
         }
@@ -588,7 +588,7 @@
           "tpl": {
             "type": "op",
             "op": "text.template.fill",
-            "opVersion": 1,
+            "opVersion": 3,
             "params": {
               "template": "<${b}>",
               "slots": "[{\"bytes\":\"detect\",\"name\":\"b\"}]"

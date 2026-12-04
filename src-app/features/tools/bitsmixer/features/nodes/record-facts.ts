@@ -65,6 +65,7 @@ export function formatName(format: number, dialect = 0): string {
   if (format === FORMAT.xml) return 'XML';
   if (format === FORMAT.html) return 'HTML';
   if (format === FORMAT.csv) return 'CSV';
+  if (format === FORMAT.plist) return 'P-list';
   if (dialect === DIALECT.jsonc) return 'JSONC';
   if (dialect === DIALECT.json5) return 'JSON5';
   return 'JSON';

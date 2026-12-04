@@ -9,6 +9,8 @@
 //   [ the items: each container's children side by side, the root last ][ the trailer ]
 //
 // - A JSON record (format 1, layout version 1), kTrailerScattered: every reader reads it already.
+//   Parse P-list's is the same with format 7 (record.h): its items keep a style (a date's, data's,
+//   a number that isn't finite), which JSON's drop.
 // - **An array's item may be a container with a range in the input** (objectAt, arrayAt): its
 //   range is those bytes, so a Tree view's row highlights them in a Hex view of the input, as a
 //   match's does. The root has the range it's given (the whole input).
@@ -43,8 +45,9 @@ class TreeBuilder;
 
 class TreeRecord {
 public:
-    // `budget`: the most bytes of its own the record may hold in each of its sinks
-    TreeRecord(Store& store, const Rope& source, uint64_t budget);
+    // `budget`: the most bytes of its own the record may hold in each of its sinks; `format`: the
+    // trailer's (kFormatJson, or kFormatPlist)
+    TreeRecord(Store& store, const Rope& source, uint64_t budget, uint16_t format = kFormatJson);
     ~TreeRecord();
     TreeRecord(const TreeRecord&) = delete;
     TreeRecord& operator=(const TreeRecord&) = delete;
@@ -53,6 +56,8 @@ public:
     void finish(ChunkSink& out, const Item& root);
     // The record's own bytes so far
     uint64_t ownBytes() const { return blockSize_ + itemsWritten_ * kItemSize; }
+    // Trailer flags beside kTrailerScattered (kTrailerDup: some object has a name twice)
+    void addFlags(uint32_t flags) { flags_ |= flags; }
 
 private:
     friend class TreeBuilder;
@@ -65,6 +70,8 @@ private:
     std::unique_ptr<ChunkSink> block_, items_;
     uint64_t blockSize_ = 0, itemsWritten_ = 0;
     uint32_t deepest_ = 0;
+    uint16_t format_ = kFormatJson;
+    uint32_t flags_ = kTrailerScattered;
 };
 
 class TreeBuilder {
@@ -74,8 +81,15 @@ public:
     TreeBuilder(const TreeBuilder&) = delete;
     TreeBuilder& operator=(const TreeBuilder&) = delete;
 
-    // The root: an object whose range is [offset, offset + length) of the input
-    void beginRoot(uint64_t offset, uint64_t length);
+    // The root: an object (or an array) whose range is [offset, offset + length) of the input
+    void beginRoot(uint64_t offset, uint64_t length, bool array = false);
+    // The root is a scalar: the next one written, its bytes in the block
+    void scalarRoot();
+    // The next value's style and flags (a P-list's date, kDupShadowed), once
+    void mark(uint16_t style, uint8_t flags = 0) {
+        style_ = style;
+        flags_ = flags;
+    }
     // A detached member: an object's member named `name`, built here and attached later
     void beginDetached(std::string_view name, bool array);
 
@@ -125,10 +139,16 @@ private:
     void begin(std::string_view name, bool array, bool ranged, uint64_t offset, uint64_t length);
     void open(Pending p);
 
+    // The mark's style and flags on `it`, then cleared
+    void applyMark(Item& it);
+
     TreeRecord& r_;
     std::vector<Pending> open_;
     bool done_ = false;
     bool detached_ = false;
+    bool scalarRoot_ = false;
+    uint16_t style_ = 0;
+    uint8_t flags_ = 0;
     Item item_;
     bool inString_ = false;
     Item stringItem_;

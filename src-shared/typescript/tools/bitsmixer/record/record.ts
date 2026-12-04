@@ -32,8 +32,14 @@ export const LAYOUT_VERSION = 1;
 export const LAYOUT_VERSION_2 = 2;
 /** A record with comments: a comment table, or comment strings */
 export const LAYOUT_VERSION_3 = 3;
+/** A P-list's data, Base64: a string's date kind (bits 6..8) in a P-list record */
+export const DATA_KIND = 5;
 /** The trailer's format */
-export const FORMAT = { json: 1, yaml: 2, toml: 3, xml: 4, html: 5, csv: 6 } as const;
+export const FORMAT = { json: 1, yaml: 2, toml: 3, xml: 4, html: 5, csv: 6, plist: 7 } as const;
+/** A record whose items' bytes are JSON text: JSON's, and a P-list's (built as JSON text) */
+export function jsonItems(format: number): boolean {
+  return format === FORMAT.json || format === FORMAT.plist;
+}
 /** XML's kinds, read by XML's rules or HTML's */
 export function isMarkup(format: number): boolean {
   return format === FORMAT.xml || format === FORMAT.html;
@@ -317,7 +323,7 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
   if (b.byteLength < TRAILER_SIZE) return null;
   if (b[0] !== 0x42 || b[1] !== 0x4d || b[2] !== 0x52 || b[3] !== 0x31) return null;
   const format = b[6] | (b[7] << 8);
-  if (format < FORMAT.json || format > FORMAT.csv) return null;
+  if (format < FORMAT.json || format > FORMAT.plist) return null;
   const dialect = format === FORMAT.json ? b[40] : DIALECT.json;
   if (dialect > DIALECT.json5) return null;
   // Each format's layout: JSON and JSONC 1, JSON5, YAML, TOML and XML 2; 3 with comments (XML
@@ -380,6 +386,9 @@ export function decodeItem(
     }
     if (trailerFlags & TRAILER_COMMENTS) keep |= commentBits;
     style &= keep;
+  } else if (format === FORMAT.plist) {
+    // A date's or data's kind on a string, a number that isn't finite: nothing else
+    style &= kind === 'string' ? 7 << STYLE.dateShift : kind === 'number' ? STYLE.nonFinite : 0;
   } else if (!(trailerFlags & TRAILER_COMMENTS)) {
     style &= ~commentBits;
   }
@@ -496,7 +505,10 @@ export function isComplexKey(it: RecordItem): boolean {
   return (it.style & STYLE.complexKey) !== 0;
 }
 
-/** A TOML date-time's kind: 1 offset date-time, 2 local date-time, 3 local date, 4 local time */
+/**
+ * A TOML date-time's kind: 1 offset date-time, 2 local date-time, 3 local date, 4 local time; in a
+ * P-list, 1 a date and 5 data (DATA_KIND)
+ */
 export function dateKind(it: RecordItem): number {
   return it.kind === 'string' ? (it.style >> STYLE.dateShift) & 7 : 0;
 }
@@ -650,6 +662,9 @@ export function numberJsonOf(it: RecordItem, raw: Uint8Array): string | null {
       return yamlJsonNumber(textOf(it, raw));
     case FORMAT.toml:
       return tomlJsonNumber(utf8.decode(raw));
+    case FORMAT.plist:
+      // NaN and the infinities (`.nan`, `.inf`, `-.inf`)
+      return it.style & STYLE.nonFinite ? null : utf8.decode(raw);
     default:
       // JSON5's hex, sign, dots, Infinity and NaN
       return it.dialect === DIALECT.json5 ? json5JsonNumber(utf8.decode(raw)) : utf8.decode(raw);

@@ -24,6 +24,7 @@ import {
   isComplexKey,
   isContainer,
   isMarkup,
+  jsonItems,
   keyRange,
   keyTextOf,
   normalizedPath,
@@ -515,9 +516,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     if (text === null) return;
     await writeClipboard(text);
     const done =
-      what === 'json' && record.trailer && record.trailer.format !== FORMAT.json
-        ? 'asWritten'
-        : what;
+      what === 'json' && record.trailer && !jsonItems(record.trailer.format) ? 'asWritten' : what;
     note(t(`tools.bitsmixer.nodes.tree.copy.done.${done}`));
   };
 
@@ -1005,7 +1004,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         <CopyMenu
           at={menu?.at ?? null}
           hasKey={!!menu && menu.item.keyLength > 0}
-          asWritten={!!trailer && trailer.format !== FORMAT.json}
+          asWritten={!!trailer && !jsonItems(trailer.format)}
           xml={xml}
           html={html}
           showSpace={showSpace}
@@ -1040,7 +1039,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         hasInput={isListValue ? !!listInfo && empty === null : !!trailer && empty === null}
         item={isListValue ? listItem : undefined}
         anchors={anchorRefs}
-        asWritten={!!trailer && trailer.format !== FORMAT.json}
+        asWritten={!!trailer && !jsonItems(trailer.format)}
       />
     </BmNodeFrame>
   );

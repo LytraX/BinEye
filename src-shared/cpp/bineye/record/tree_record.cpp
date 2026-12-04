@@ -60,12 +60,13 @@ bool validUtf8(const uint8_t* p, size_t n) {
 
 // ---- the record ---------------------------------------------------------------------------------
 
-TreeRecord::TreeRecord(Store& store, const Rope& source, uint64_t budget)
+TreeRecord::TreeRecord(Store& store, const Rope& source, uint64_t budget, uint16_t format)
     : store_(store),
       source_(source),
       budget_(budget),
       block_(std::make_unique<ChunkSink>(store, budget)),
-      items_(std::make_unique<ChunkSink>(store, budget)) {}
+      items_(std::make_unique<ChunkSink>(store, budget)),
+      format_(format) {}
 
 TreeRecord::~TreeRecord() = default;
 
@@ -82,12 +83,12 @@ void TreeRecord::finish(ChunkSink& out, const Item& root) {
     encodeItem(root, enc);
     out.write(enc, kItemSize);
     Trailer t;
-    t.format = kFormatJson;
+    t.format = format_;
     t.itemCount = itemsWritten_ + 1;
     t.root = itemsWritten_;
     t.itemsOffset = source_.size() + blockSize_;
     t.maxDepth = deepest_;
-    t.flags = kTrailerScattered;
+    t.flags = flags_;
     uint8_t tr[kTrailerSize];
     encodeTrailer(t, tr);
     out.write(tr, sizeof tr);
@@ -116,6 +117,13 @@ uint64_t TreeBuilder::lead(std::string_view name, Item& it, bool named) {
     return r_.blockEnd() + buf_.size();
 }
 
+void TreeBuilder::applyMark(Item& it) {
+    it.style = style_;
+    it.flags = static_cast<uint8_t>(it.flags | flags_);
+    style_ = 0;
+    flags_ = 0;
+}
+
 void TreeBuilder::put(const Item& it) {
     if (open_.empty()) misuse("a value outside a container");
     Pending& p = open_.back();
@@ -132,15 +140,23 @@ void TreeBuilder::put(const Item& it) {
 
 void TreeBuilder::scalar(std::string_view name, Kind kind, const std::string& text, uint8_t flags) {
     if (inString_) misuse("a value inside a string");
-    if (open_.empty()) misuse("a value outside a container");
+    bool root = open_.empty() && scalarRoot_;
+    if (open_.empty() && !root) misuse("a value outside a container");
     Item it;
     it.kind = kind;
     it.flags = flags;
-    it.offset = lead(name, it, !inArray());
+    applyMark(it);
+    it.offset = lead(name, it, !root && !inArray());
     it.length = text.size();
     buf_ += text;
     buf_ += ',';
     r_.writeBlock(buf_);
+    if (root) {
+        scalarRoot_ = false;
+        item_ = it;
+        done_ = true;
+        return;
+    }
     put(it);
 }
 
@@ -174,6 +190,7 @@ void TreeBuilder::beginString(std::string_view name) {
     if (open_.empty()) misuse("a string outside a container");
     stringItem_ = Item{};
     stringItem_.kind = Kind::String;
+    applyMark(stringItem_);
     stringItem_.offset = lead(name, stringItem_, !inArray());
     buf_ += '"';
     r_.writeBlock(buf_);
@@ -214,6 +231,7 @@ void TreeBuilder::begin(std::string_view name, bool array, bool ranged, uint64_t
     Pending p;
     p.array = array;
     p.item.kind = array ? Kind::Array : Kind::Object;
+    applyMark(p.item);
     if (ranged) {
         if (!inArray()) misuse("a ranged container in an object");
         p.item.offset = offset;
@@ -228,13 +246,19 @@ void TreeBuilder::begin(std::string_view name, bool array, bool ranged, uint64_t
     open(std::move(p));
 }
 
-void TreeBuilder::beginRoot(uint64_t offset, uint64_t length) {
-    if (!open_.empty() || done_) misuse("a second root");
+void TreeBuilder::beginRoot(uint64_t offset, uint64_t length, bool array) {
+    if (!open_.empty() || done_ || scalarRoot_) misuse("a second root");
     Pending p;
-    p.item.kind = Kind::Object;
+    p.array = array;
+    p.item.kind = array ? Kind::Array : Kind::Object;
     p.item.offset = offset;
     p.item.length = length;
     open(std::move(p));
+}
+
+void TreeBuilder::scalarRoot() {
+    if (!open_.empty() || done_) misuse("a second root");
+    scalarRoot_ = true;
 }
 
 void TreeBuilder::beginDetached(std::string_view name, bool array) {
