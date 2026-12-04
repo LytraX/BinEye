@@ -27,7 +27,20 @@ runs:
         commit=$VCPKG_COMMIT
         root="$RUNNER_TEMP/vcpkg"
         git init --quiet "$root"
-        git -C "$root" fetch --quiet --depth 1 https://github.com/microsoft/vcpkg "$commit"
+        # git has no timeout of its own: a stalled transfer (under 1 KB/s for 60 s) fails, and the
+        # fetch is tried three times
+        for attempt in 1 2 3; do
+          if git -C "$root" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 \
+            fetch --quiet --depth 1 https://github.com/microsoft/vcpkg "$commit"; then
+            break
+          fi
+          if [ "$attempt" = 3 ]; then
+            echo "::error::Fetching vcpkg $commit failed three times"
+            exit 1
+          fi
+          echo "Fetching vcpkg failed or stalled (attempt $attempt of 3); trying again in 10 s"
+          sleep 10
+        done
         git -C "$root" checkout --quiet FETCH_HEAD
         if [ "$RUNNER_OS" = Windows ]; then
           "$root/bootstrap-vcpkg.bat" -disableMetrics
