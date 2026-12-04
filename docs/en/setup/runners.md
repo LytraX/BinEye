@@ -384,6 +384,12 @@ restore the cache paths and, in WSL, the `PATH` line in `.env`.
 
 ## Enable the compiler cache
 
+`scripts/ci/enable-ccache.ps1` does all of it in one run (PowerShell 7, as the account the
+runners run as, nothing queued): ccache in `BinEyeLinux` under the jobs' apt lock, winget's
+package on Windows (into `%LOCALAPPDATA%\Microsoft\WinGet\Links`, added to the end of the
+runner's `.env` `PATH`), Homebrew's on the Mac over ssh, each instance's `BINEYE_CCACHE_DIR`, and
+a restart of every runner it changed. The table below is what it sets.
+
 Install ccache as the machine's administrator while the runners are idle. Add the absolute
 `BINEYE_CCACHE_DIR` value to each runner's `.env` and restart the runner so its jobs inherit it.
 Use a persistent folder next to each runner instance's vcpkg cache.
