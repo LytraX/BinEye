@@ -1,14 +1,15 @@
 // The engine's test runner (bitsmixer-nodes.md 3.6), native and WebAssembly alike:
 //
 //   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--container]
-//                   [--concurrency [n]] [--html] [--convert] [--lift]
+//                   [--concurrency [n]] [--html] [--convert] [--lift] [--session [n]]
 //                   [--op <id>] [--report <file>] [--spill-root <dir>] [--chain-plan <file>]
 //                   [--plan-only]
 //
 // With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
 // (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
 // runs Parse HTML's suites alone, --convert the conversions' rules and round trips alone, --lift
-// the lists' rule and its edges alone (in the graphs' run otherwise).
+// the lists' rule and its edges alone (in the graphs' run otherwise), --session the hosts' session
+// alone, n times over (1 by default), for the thread sanitizer's repeated runs.
 // - graphs: the graph scenarios of src-shared/ops/graphs and every op's examples (examples.json),
 //   both in graph_tests.cpp, and the trimmed OpenSSL's algorithms;
 // - concurrency: the store and the evaluator from several threads (concurrency_tests.cpp).
@@ -546,6 +547,7 @@ int main(int argc, char** argv) {
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
          convertOnly = false, liftOnly = false, textOnly = false;
     int concurrency = 0;
+    int sessionRuns = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
@@ -609,6 +611,8 @@ int main(int argc, char** argv) {
             convertOnly = true;
         else if (a == "--lift")
             liftOnly = true;
+        else if (a == "--session")
+            sessionRuns = i + 1 < argc && argv[i + 1][0] != '-' ? std::atoi(argv[++i]) : 1;
         else if (a == "--concurrency")
             concurrency = i + 1 < argc && argv[i + 1][0] != '-' ? std::atoi(argv[++i]) : 1;
         else {
@@ -621,6 +625,14 @@ int main(int argc, char** argv) {
         runFormatCorpus(tally, formatCorpus, timeFormats);
         std::printf("%d passed, %d failed\n", tally.passed, tally.failed);
         return tally.failed ? 1 : 0;
+    }
+    if (sessionRuns > 0) {
+        // The hosts' session alone, each run on a fresh session
+        Tally st;
+        if (spillRoot.empty()) spillRoot = plat::tempDir();
+        for (int r = 0; r < sessionRuns; ++r) runSessionTests(st, spillRoot);
+        std::printf("%d runs: %d passed, %d failed\n", sessionRuns, st.passed, st.failed);
+        return st.failed ? 1 : 0;
     }
     if (convertOnly) {
         // The conversions' rules and round trips alone

@@ -6572,7 +6572,13 @@ run is cut where a value is shared or named. Finished values are stored under bo
   that drops each ticket once it has answered (the desktop's engine process, HOST.md) otherwise
   made every later window compute the prefix again from its start (task 108: 4.7 ms per 64 KiB
   window at the start of a 2 GiB run of ops, 280 ms per 4 windows inside its first 64 MiB, and now
-  0.5 ms and 1.1 ms).
+  0.5 ms and 1.1 ms). So is a run about to pause: its slice publishes the prefix (which answers
+  the ticket) under the lock, and the job is taken in as paused only after the slice returns, under
+  the lock again. A ticket dropped between the two (the session drops it from another thread as it
+  completes) found a job still running and cancelled it, and the next window ran the prefix again
+  (task 191 fix 1, seen under ThreadSanitizer's timing). A fused job whose open runs have all
+  published what they were asked for, and none held, is kept as a paused one is. The graph unit
+  tests force that order with the evaluator's hooks.
 - **Work given up is planned again.** A run its job gave up (cancelled, or before a fused run's
   failure) is left unfinished, and nothing will finish it. A request never joins a run whose job is
   already cancelled: a new job makes the value. A job that reads a run given up plans it again (in

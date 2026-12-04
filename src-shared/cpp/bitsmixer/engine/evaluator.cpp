@@ -2435,6 +2435,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             // desktop's engine process) lost the prefix, and every later window of the
             // value computed it again from its start.
             if (j->phase == Job::Phase::Suspended && j->kind != Job::Kind::Seek) continue;
+            // So does one about to pause: its slice published the prefix (which answered the
+            // ticket) and returns, but the phase is set only after it, under the lock again. A
+            // ticket dropped between the two would cancel the prefix it has just made.
+            if (j->kind == Job::Kind::Fused && prefixPublished(*j)) continue;
             bool wanted = false;
             if (j->kind == Job::Kind::Seek) {
                 wanted = tickets.count(j->ticket) != 0;
@@ -2774,6 +2778,22 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     static bool settled(const Job& j) {
         if (j.kind != Job::Kind::Fused || j.stages.empty() || !j.stages[0]->begun) return true;
         return j.flushed && j.flushAt == SIZE_MAX && j.endAt == SIZE_MAX && !lastQueued(j);
+    }
+
+    // Under mu, from any thread: every unfinished output of a fused job has published what's
+    // wanted of it (the runs' produced pieces, which only publishing changes, under mu; not the
+    // sinks a running slice writes)
+    bool prefixPublished(const Job& j) const {
+        bool any = false;
+        for (auto& st : j.stages) {
+            for (auto& out : st->outs) {
+                const Run& r = *out;
+                if (r.complete || r.failed) continue;
+                if (r.held || r.want == kAll || r.produced.size() < r.want) return false;
+                any = true;
+            }
+        }
+        return any;
     }
 
     bool wantsMet(const Job& j) const {

@@ -1107,7 +1107,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
     }
 
 #ifndef __EMSCRIPTEN__
-    // Two orders between threads that lost a request, forced with the hooks.
+    // Orders between threads that lost a request or a prefix, forced with the hooks.
     // 1. A request while a cancelled run is still in its slice: it gets a run of its own, not the
     //    cancelled one, which ends without a value.
     {
@@ -1194,6 +1194,71 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
                                                 std::to_string(published) + " bytes in");
             t.check(came && tk->outcome() == Ticket::Outcome::Value && tk->window().size() == 64,
                     "a waiter published to during its slice is woken when its input ends");
+            if (!came) std::printf("%s", ev.describe().c_str());
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    }
+
+    // 3. A prefix's ticket dropped after the slice that answered it published, before that slice
+    //    ends and the job is taken in as paused (a host drops each ticket once it has answered):
+    //    the prefix stays, and a later window of the value goes on from it, with no second run.
+    {
+        Store store(unitStore(64u << 20, 64u << 10, spillRoot));
+        ThreadPoolExecutor exec(1, 1);
+        Gate answered;
+        std::atomic<bool> once{false};
+        // The ticket the hooks look at: b64's slices wait for it, and the one that answered it
+        // (published its window) is held as it ends
+        std::atomic<Ticket*> asked{nullptr};
+        std::atomic<bool> ready{false};
+        const uint64_t window = 64 * 1024;
+        {
+            Evaluator ev(store, exec);
+            EvaluatorHooks h;
+            h.sliceStart = [&](const std::vector<NodeId>& nodes) {
+                if (nodes.front() != "b64") return;
+                while (!ready.load()) std::this_thread::yield();
+            };
+            h.sliceEnd = [&](const std::vector<NodeId>& nodes) {
+                Ticket* tk = asked.load();
+                if (nodes.front() == "b64" && tk && tk->done() && !once.exchange(true))
+                    answered.arrive();
+            };
+            ev.setHooks(h);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "base64", 4u << 20, 14));
+            addOp(g, "b64", "encode.base64.decode");
+            g.connect({{"in", "out"}, {"b64", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "b64";
+            rq.length = window;
+            TicketPtr first = ev.request(rq);
+            asked.store(first.get());
+            ready.store(true);
+            bool held = answered.waitReached(10000);
+            bool value = first->done() && first->outcome() == Ticket::Outcome::Value;
+            asked.store(nullptr); // the hooks look at it no more
+            first.reset();        // dropped while the slice that answered it hasn't ended
+            answered.release();
+            // The slice ends and its job is taken in: paused, or (were it cancelled) not running
+            auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+            while (ev.status("b64").state == NodeState::Running &&
+                   std::chrono::steady_clock::now() < until) {
+                std::this_thread::yield();
+            }
+            NodeState after = ev.status("b64").state;
+            rq.offset = 512 * 1024;
+            TicketPtr second = ev.request(rq);
+            bool came = second->wait(10000);
+            uint64_t runs = ev.counters("b64").runs;
+            t.check(held && value, "the hook holds b64's slice once it has answered the ticket");
+            t.check(after == NodeState::Partial,
+                    "the prefix whose ticket went during its last slice is paused (partial)");
+            t.check(
+                came && second->outcome() == Ticket::Outcome::Value &&
+                    second->window().size() == window && runs == 1,
+                "a later window of it goes on from the prefix (runs " + std::to_string(runs) + ")");
             if (!came) std::printf("%s", ev.describe().c_str());
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
