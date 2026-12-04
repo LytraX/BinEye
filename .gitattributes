@@ -4,6 +4,8 @@ src-app/features/tools/words/features/calculator/export/__fixtures__/** text eol
 # Op vectors' input files are bytes: never converted (some hold CRLF on purpose)
 src-shared/ops/**/vectors/*.txt -text
 src-shared/ops/**/vectors/*.bin -text
+src-shared/ops/**/vectors/*.plist -text
+src-shared/ops/**/vectors/*.mobileprovision -text
 # The archive ops' ZIPs and tars (task 141)
 src-shared/ops/**/vectors/*.zip -text
 src-shared/ops/**/vectors/*.tar -text
