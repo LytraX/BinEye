@@ -465,7 +465,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
           })
         : c.state === 'error'
           ? t('tools.bitsmixer.nodes.tree.query.error')
-          : 'Ξ²β‚¬Β¦';
+          : '…';
     return {
       label: t(`tools.bitsmixer.nodes.tree.query.${q.kind}`, q.values),
       detail: (
@@ -835,7 +835,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
           )}
           {record.stale && (
             <span className={styles.monitorAt} title={t('tools.bitsmixer.nodes.tree.stale')}>
-              Ξ²β‚¬Β¦
+              …
             </span>
           )}
           {/* Writing a query is easy to find: a new Query node on this record */}
@@ -1013,9 +1013,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
             >
               {t('tools.bitsmixer.nodes.tree.pins.byKey')}
               <code>
-                {ask.loading
-                  ? 'Ξ²β‚¬Β¦'
-                  : (ask.byKey ?? t('tools.bitsmixer.nodes.tree.pins.noKey'))}
+                {ask.loading ? '…' : (ask.byKey ?? t('tools.bitsmixer.nodes.tree.pins.noKey'))}
               </code>
             </button>
           </div>

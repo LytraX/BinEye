@@ -114,7 +114,7 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
             data-bm-html-errors-list
           >
             <div className={styles.noteTitle}>{t('tools.bitsmixer.record.parseErrorsTitle')}</div>
-            {list === null && <div className={styles.noteQuiet}>β€¦</div>}
+            {list === null && <div className={styles.noteQuiet}>…</div>}
             {list?.map((e, k) => (
               <button
                 key={k}

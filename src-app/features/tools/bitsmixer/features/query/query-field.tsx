@@ -6,7 +6,7 @@
  *   is): a syntax error is underlined where it is, with the message under the field. A valid text
  *   becomes the parameter a moment after the last key, which makes the engine drop the older run;
  *   while the text is refused the last valid expression keeps running.
- * - **The count** beside the label: "12 matches" from the `count` port, "Ξ²β‚¬Β¦" while it runs, "0
+ * - **The count** beside the label: "12 matches" from the `count` port, "…" while it runs, "0
  *   matches" plainly. While the text is refused, it's the last valid expression's, and says so.
  * - **The focus** marks the matches in the Tree monitors on the same offsets (`useQueryMatches`).
  * - **Examples:** the "?" button (`QueryExamples`). **Completion** after `.`, `['` and `[`
@@ -61,7 +61,7 @@ export function countText(t: (k: string, o?: Record<string, unknown>) => string,
         n: c.count.toLocaleString('en-US'),
       });
     case 'running':
-      return 'Ξ²β‚¬Β¦';
+      return '…';
     default:
       return '';
   }
@@ -199,13 +199,13 @@ export function QueryField({
   const value = queryShown(param, knownFormat);
 
   // The value changed from outside (another sheet, a query made from the tree, the format known):
-  // the field follows unless it has an active edit (*QueryΞ²β‚¬Β¦* focuses the field before
+  // the field follows unless it has an active edit (*Query…* focuses the field before
   // the record's format is known, and the root it shows then follows the format)
   useEffect(() => {
     if (focused && edited) return;
     setText(value);
     const el = inputRef.current;
-    // A field focused with its text selected (*QueryΞ²β‚¬Β¦*) keeps it selected
+    // A field focused with its text selected (*Query…*) keeps it selected
     if (el && focused && el.selectionStart === 0 && el.selectionEnd === el.value.length) {
       requestAnimationFrame(() => el.select());
     }
@@ -356,7 +356,7 @@ export function QueryField({
               n: count.last.toLocaleString('en-US'),
             })
           : countText(t as never, count)}
-        {count.state === 'running' && count.last !== null && ' Ξ²β‚¬Β¦'}
+        {count.state === 'running' && count.last !== null && ' …'}
         {invalid && (
           <span className={styles.countStale}>
             {' '}

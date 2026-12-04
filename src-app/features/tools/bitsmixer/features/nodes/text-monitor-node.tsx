@@ -364,7 +364,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     [layoutOf, lastBlock]
   );
 
-  // Go to line: the edit popper, from its icon button; `0xΞΒ²Ξ²β€Β¬Ξ’Β¦` is a byte offset
+  // Go to line: the edit popper, from its icon button; `0x…` is a byte offset
   const openGoTo = () => {
     if (!goToRef.current) return;
     openEditPopper({
@@ -462,7 +462,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   } else if (active && index.counting) {
     linesText = t('tools.bitsmixer.nodes.text.counting', {
       done: formatSize(Math.min(extent, index.counted * BLOCK)),
-      size: size !== null ? formatSize(size) : 'ΞΒ²Ξ²β€Β¬Ξ’Β¦',
+      size: size !== null ? formatSize(size) : '…',
     });
   }
   // Not counted yet: the bar keeps what it showed (the last item's lines, stepping a list) and
@@ -525,7 +525,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           )}
           {offsetsShown && (
             <span className={styles.monitorAt} title={t('tools.bitsmixer.nodes.text.offsetsShown')}>
-              0xΞΒ²Ξ²β€Β¬Ξ’Β¦
+              0x…
             </span>
           )}
           {isListValue && <ListStepper view={listView} />}

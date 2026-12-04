@@ -7,10 +7,12 @@
 // clang-format: on PATH, CLANG_FORMAT, or the one Visual Studio ships (VC\Tools\Llvm).
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { checkMojibake } from './lib/check-mojibake.mjs';
 import { REPO } from './lib/ops.mjs';
 import { clangFormat, log, parseArgs, run } from './lib/toolchain.mjs';
 
 const a = parseArgs();
+if (a.mojibake) process.exit(checkMojibake() ? 0 : 1);
 const files = spawnSync(
   'git',
   [
@@ -31,7 +33,7 @@ const cpp = files
   .filter(f => /\.(cpp|h|mm)$/.test(f) && !f.startsWith('src-shared/cpp/libarchive/upstream/'))
   .map(f => path.join(REPO, f));
 
-let failed = 0;
+let failed = checkMojibake() ? 0 : 1;
 const cf = clangFormat();
 if (!cf) {
   console.log('clang-format not found: put it on PATH or set CLANG_FORMAT');
