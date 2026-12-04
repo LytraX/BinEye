@@ -57,7 +57,7 @@
       "s0": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a",
           "create": false
@@ -81,7 +81,7 @@
       "s1": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b.d",
           "create": false
@@ -105,7 +105,7 @@
       "s2": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b.c[1]",
           "create": false
@@ -129,7 +129,7 @@
       "s3": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b.c[-1]",
           "create": false
@@ -153,7 +153,7 @@
       "s4": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.e[*].f",
           "create": false
@@ -177,7 +177,7 @@
       "s5": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$..f",
           "create": false
@@ -201,7 +201,7 @@
       "s6": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$",
           "create": false
@@ -231,7 +231,7 @@
       "s7": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b",
           "create": false
@@ -261,7 +261,7 @@
       "s8": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a",
           "create": false
@@ -294,7 +294,7 @@
       "s9": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a",
           "create": false
@@ -317,7 +317,7 @@
       "s10": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.nope",
           "create": false
@@ -341,7 +341,7 @@
       "s11": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b.new",
           "create": true
@@ -365,7 +365,7 @@
       "s12": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b.d",
           "create": true
@@ -389,7 +389,7 @@
       "s13": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.e[*].g",
           "create": true
@@ -413,7 +413,7 @@
       "s14": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a.x",
           "create": true
@@ -437,7 +437,7 @@
       "s15": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a",
           "create": false
@@ -461,7 +461,7 @@
       "s16": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.o.k.z",
           "create": false
@@ -485,7 +485,7 @@
       "s17": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.n",
           "create": false
@@ -509,7 +509,7 @@
       "s18": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$[*]",
           "create": false
@@ -533,7 +533,7 @@
       "x0": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a"
         }
@@ -549,7 +549,7 @@
       "x1": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b.c"
         }
@@ -565,7 +565,7 @@
       "x2": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b.c[0]"
         }
@@ -581,7 +581,7 @@
       "x3": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$[*]"
         }
@@ -597,7 +597,7 @@
       "x4": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$[-1]"
         }
@@ -613,7 +613,7 @@
       "x5": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$..f"
         }
@@ -629,7 +629,7 @@
       "x6": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.nope"
         }
@@ -645,7 +645,7 @@
       "x7": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a"
         }
@@ -661,7 +661,7 @@
       "x8": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.o.k"
         }
@@ -677,7 +677,7 @@
       "x9": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.e"
         }
@@ -693,7 +693,7 @@
       "x10": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$"
         }
@@ -727,7 +727,7 @@
       "m0": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -770,7 +770,7 @@
       "m1": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "concat",
           "clash": "bWins"
@@ -813,7 +813,7 @@
       "m2": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -856,7 +856,7 @@
       "m3": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "replace",
           "clash": "refuse"
@@ -891,7 +891,7 @@
       "m4": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "replace",
           "clash": "refuse"
@@ -934,7 +934,7 @@
       "m5": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -977,7 +977,7 @@
       "m6": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -1020,7 +1020,7 @@
       "m7": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "concat",
           "clash": "bWins"
@@ -1063,7 +1063,7 @@
       "m8": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -1106,7 +1106,7 @@
       "m9": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -1136,7 +1136,7 @@
       "f0": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b[0]"
         }
@@ -1172,7 +1172,7 @@
       "f1": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.t.y"
         }
@@ -1210,7 +1210,7 @@
       "f2": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a"
         }
@@ -1239,7 +1239,7 @@
       "f3": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.nope"
         }
@@ -1276,7 +1276,7 @@
       "f4": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$[0].f"
         }
@@ -1312,7 +1312,7 @@
       "f5": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.k",
           "bytes": "hex"
@@ -1348,7 +1348,7 @@
       "f6": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.k",
           "bytes": "text"
@@ -1384,7 +1384,7 @@
       "f7": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.k",
           "bytes": "text"
@@ -1412,7 +1412,7 @@
       "f8": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.k"
         }
@@ -1454,7 +1454,7 @@
       "f9": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$[0]"
         }
@@ -1490,7 +1490,7 @@
       "f10": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.o['new key']",
           "create": true
@@ -1527,7 +1527,7 @@
       "f11": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": ""
         }
@@ -1555,7 +1555,7 @@
       "f12": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": ""
         }
@@ -1576,7 +1576,7 @@
       "f13": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$"
         }
@@ -1620,7 +1620,7 @@
       "f14": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a"
         }
@@ -1658,7 +1658,7 @@
       "f15": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a"
         }
@@ -1689,7 +1689,7 @@
       "f16": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b"
         }
@@ -1727,7 +1727,7 @@
       "f17": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a[0]"
         }
@@ -1756,7 +1756,7 @@
       "f18": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a"
         }
@@ -1784,7 +1784,7 @@
       "f19": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a"
         }
@@ -1805,7 +1805,7 @@
       "f20": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "a.b"
         }
@@ -1833,7 +1833,7 @@
       "f21": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b"
         }
@@ -1848,7 +1848,7 @@
       "g0": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {}
       },
       "g0at": {
@@ -1888,7 +1888,7 @@
       "g1": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {}
       },
       "g1at": {
@@ -1920,7 +1920,7 @@
       "y0": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b"
         }
@@ -1956,7 +1956,7 @@
       "y1": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a"
         }
@@ -1992,7 +1992,7 @@
       "y2": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a"
         }
@@ -2021,7 +2021,7 @@
       "y3": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.seq[1]"
         }
@@ -2050,7 +2050,7 @@
       "y4": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b.k"
         }
@@ -2086,7 +2086,7 @@
       "y5": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b.k2",
           "create": true
@@ -2123,7 +2123,7 @@
       "y6": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.a.k"
         }
@@ -2152,7 +2152,7 @@
       "y7": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.b[0]"
         }
@@ -2181,7 +2181,7 @@
       "y8": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.all[0].inner.x.y"
         }
@@ -2217,7 +2217,7 @@
       "y9": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$..y"
         }
@@ -2253,7 +2253,7 @@
       "y10": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 2,
+        "opVersion": 4,
         "params": {
           "path": "$.mid.inner.x"
         }
@@ -2282,7 +2282,7 @@
       "ym": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 1,
+        "opVersion": 3,
         "params": {}
       },
       "ymat": {
