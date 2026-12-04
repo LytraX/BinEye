@@ -108,8 +108,9 @@ export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): stri
       if (!bytes) return null;
       const whole = item.length <= VALUE_READ;
       const text = oneLine(textOf(item, bytes, whole));
-      // A TOML date-time is drawn as one: its text, no quotes (a P-list's date and data too)
-      if (dateKind(item)) return text;
+      // A TOML date-time is drawn as one: its text, no quotes (a P-list's date and data too);
+      // cut short, it ends with an ellipsis as a cut string does
+      if (dateKind(item)) return whole ? text : text + '…';
       return `"${text}${whole ? '"' : '…'}`;
     }
     default:
