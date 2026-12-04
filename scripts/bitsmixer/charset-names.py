@@ -11,18 +11,22 @@ Character Sets registry (src-shared/iana/character-sets-1.csv, its README the so
 - Microsoft: code page names neither list has, for code pages the engine has;
 - the engine's own id for an encoding no list names.
 
-A name is taken from the first of these that has it. Without --write the table in
-charset_names.cpp must be what this script makes; --write writes it.
+A name is taken from the first of these that has it. The CSV must be the one the README names
+(its SHA-256), with --check or --write alike. --check (the default) checks that the table in
+charset_names.cpp is what this script makes; --write writes it.
 
-  python -I -B scripts/bitsmixer/charset-names.py [--write]
+  python -I -B scripts/bitsmixer/charset-names.py [--check | --write]
 """
 import csv
+import hashlib
 import os
+import re
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CSV = os.path.join(REPO, "src-shared", "iana", "character-sets-1.csv")
 CPP = os.path.join(REPO, "src-shared", "cpp", "bineye", "text", "charset_names.cpp")
+README = os.path.join(REPO, "src-shared", "iana", "README.md")
 
 # The Encoding Standard's "Names and labels", for the encodings the engine has: id -> labels
 WHATWG = {
@@ -140,14 +144,34 @@ def table():
     return "\n".join(lines) + "\n", len(names), counts
 
 
+def csv_is_the_readmes():
+    """The CSV's SHA-256 against the one the README gives: a CSV fetched again, or changed by a
+    checkout's line endings, isn't the registry the table was made from"""
+    m = re.search(r"SHA-256: `([0-9a-f]{64})`", open(README, encoding="utf-8").read())
+    if not m:
+        print("charset-names: no SHA-256 in", os.path.relpath(README, REPO))
+        sys.exit(1)
+    got = hashlib.sha256(open(CSV, "rb").read()).hexdigest()
+    if got != m.group(1):
+        print("DIFFERENT:", os.path.relpath(CSV, REPO), "has SHA-256", got, "and",
+              os.path.relpath(README, REPO), "gives", m.group(1))
+        sys.exit(1)
+    print("charset-names:", os.path.relpath(CSV, REPO), "is the README's (SHA-256", got + ")")
+
+
 def main():
+    args = sys.argv[1:]
+    if any(a not in ("--check", "--write") for a in args) or len(args) > 1:
+        print("usage: charset-names.py [--check | --write]")
+        sys.exit(2)
+    csv_is_the_readmes()
     made, count, counts = table()
     text = open(CPP, encoding="utf-8", newline="").read()
     open_ = "constexpr Name kNames[] = {\n"
     start = text.index(open_) + len(open_)
     end = text.index("};\n", start)
     print("charset-names: %d names, %s" % (count, ", ".join("%s %d" % kv for kv in counts.items())))
-    if "--write" in sys.argv[1:]:
+    if args == ["--write"]:
         open(CPP, "w", encoding="utf-8", newline="").write(text[:start] + made + text[end:])
         print("wrote", os.path.relpath(CPP, REPO))
     elif text[start:end] != made:

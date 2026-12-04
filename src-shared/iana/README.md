@@ -9,8 +9,9 @@
 
 `scripts/bitsmixer/charset-names.py` makes the charset name table in
 `src-shared/cpp/bineye/text/charset_names.cpp` from it: the names, preferred MIME names and aliases
-of the charsets the engine has, beside the WHATWG Encoding Standard's labels. Without `--write` it
-checks that the table is what it makes.
+of the charsets the engine has, beside the WHATWG Encoding Standard's labels. It first checks the
+CSV's SHA-256 against the one above; then `--check` (the default) checks that the table is what it
+makes, and `--write` writes it.
 
 ## Licence
 
