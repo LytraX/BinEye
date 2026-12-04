@@ -5,6 +5,8 @@
 //
 //   node scripts/bitsmixer/test-engine.mjs --build <dir> [--report <file.jsonl>] [--op <id>]
 //        [--chain <id>] [--timeout <min>] [--suites core,vectors,graphs,container,concurrency]
+//        [--jobs <n>] [--item-timeout <min>] [--timings <file.json>] [--serial]
+//        [--max-jobs <n>] [--worker-memory-mib <n>]
 //        [--scale <n>] [--format-corpus <file.tsv> [--time-formats]]
 //
 // What runs:
@@ -29,8 +31,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { runEngineQueue } from './lib/engine-queue.mjs';
 import { OPS_DIR, REPO } from './lib/ops.mjs';
-import { log, parseArgs, run } from './lib/toolchain.mjs';
+import { availableMemory, parseArgs, run } from './lib/toolchain.mjs';
 
 const CHAIN_FIXTURES = path.join(REPO, 'src-shared', 'ops-fixtures', 'chains');
 
@@ -52,17 +56,32 @@ const exe = path.join(
 // empty, so a file found beside another (a corpus sample beside its list) reads as missing. Its
 // file system is Node's (NODERAWFS), which takes "C:/…". The native runner takes either.
 const runnerPath = p => path.resolve(p).split(path.sep).join('/');
-const spill = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-tests-'));
+
 // The test fixture's chains (src-shared/ops-fixtures/chains, never shipped) run beside the ops
 // folders' own, so the chain vectors' path is tested while no chain ships
 const suites = (a.suites ?? '').split(',').filter(Boolean);
 const withPlan =
   !a['format-corpus'] && (Boolean(a.chain) || !suites.length || suites.includes('vectors'));
-const planDir = withPlan ? fs.mkdtempSync(path.join(os.tmpdir(), 'bm-chain-plan-')) : null;
-const plan = planDir && path.join(planDir, 'chain-plan.json');
 const args = ['--ops', runnerPath(OPS_DIR)];
-if (plan) args.push('--chain-plan', runnerPath(plan));
-if (a.report) args.push('--report', runnerPath(a.report));
+const timeout = Number(a.timeout ?? 20);
+const itemTimeout = Number(a['item-timeout'] ?? 15);
+const cores = os.availableParallelism();
+const automaticJobs = Math.max(1, Math.floor(cores / 2));
+const maxJobs = Number(a['max-jobs'] ?? 8);
+const workerMemory = Number(a['worker-memory-mib'] ?? 0) * 1024 ** 2;
+// Leave half the available memory for other jobs, tools and the OS when applying a CI budget.
+const memoryJobs = workerMemory ? Math.floor(availableMemory() / 2 / workerMemory) : Infinity;
+const jobs = Number(a.jobs ?? Math.max(1, Math.min(automaticJobs, maxJobs, memoryJobs)));
+if (
+  ![timeout, itemTimeout].every(n => Number.isFinite(n) && n > 0 && n * 60_000 < 2 ** 31) ||
+  ![jobs, maxJobs].every(n => Number.isSafeInteger(n) && n > 0) ||
+  !Number.isSafeInteger(workerMemory) ||
+  workerMemory < 0 ||
+  ['jobs', 'max-jobs', 'worker-memory-mib', 'timeout', 'item-timeout', 'timings'].some(
+    key => a[key] === true
+  )
+)
+  throw new Error('test deadlines, worker limits and timing paths need explicit valid values');
 if (a.op) args.push('--op', a.op);
 else if (a.chain) args.push('--plan-only');
 if (a['format-corpus']) args.push('--format-corpus', runnerPath(a['format-corpus']));
@@ -73,6 +92,9 @@ for (const s of suites) {
   args.push(`--${s}`);
   if (s === 'concurrency') args.push(String(a.scale ?? 1));
 }
+const stopAt = performance.now() + timeout * 60_000;
+const scratch = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'bm-tests-'));
+const plan = withPlan && path.join(scratch, 'chain-plan.json');
 try {
   if (plan) {
     const { chainPlan } = await import('./lib/chain-plan.mjs');
@@ -83,38 +105,47 @@ try {
     });
     if (made.error) {
       console.log(`FAIL: --chain: ${made.error}`);
-      fs.rmSync(spill, { recursive: true, force: true });
-      fs.rmSync(planDir, { recursive: true, force: true });
-      process.exit(2);
+      process.exitCode = 2;
+    } else {
+      fs.writeFileSync(plan, JSON.stringify(made));
+      args.push('--chain-plan', runnerPath(plan));
     }
-    fs.writeFileSync(plan, JSON.stringify(made));
   }
-  let status;
-  if (fs.existsSync(js)) {
-    log('WebAssembly runner, under Node');
-    status = run(process.execPath, [js, ...args, '--spill-root', runnerPath(spill)], {
-      timeoutMin: Number(a.timeout ?? 20),
-      env: process.env,
-    });
-  } else {
-    // A sanitizer build (build-engine.mjs --sanitize) runs with address randomisation off on
-    // Linux: ThreadSanitizer and AddressSanitizer before LLVM 18 can die as they start when the
-    // kernel randomises with 32 bits (fuzz.mjs says more)
+  if (!process.exitCode) {
+    // Sanitizer builds before LLVM 18 can fail at startup on Linux with 32-bit ASLR.
     const cache = path.join(build, 'CMakeCache.txt');
     const sanitized =
       fs.existsSync(cache) && /^BM_SANITIZE:STRING=\w+/m.test(fs.readFileSync(cache, 'utf8'));
-    const [cmd, pre] =
-      sanitized && process.platform === 'linux'
+    const [cmd, pre] = fs.existsSync(js)
+      ? [process.execPath, [js]]
+      : sanitized && process.platform === 'linux'
         ? ['setarch', [os.machine(), '-R', exe]]
         : [exe, []];
-    status = run(cmd, [...pre, ...args, '--spill-root', spill], {
-      timeoutMin: Number(a.timeout ?? 20),
-      env: process.env,
-    });
+    const commandArgs = [...pre, ...args];
+    if (a.serial || a.op || a.chain || a['format-corpus'] || process.env.BM_RECORD_DUMP) {
+      // The record oracle shares one labels file across its cases.
+      if (a.report) commandArgs.push('--report', runnerPath(a.report));
+      const remaining = (stopAt - performance.now()) / 60_000;
+      if (remaining <= 0) throw new Error('engine test deadline reached while preparing the run');
+      process.exitCode =
+        run(cmd, [...commandArgs, '--spill-root', runnerPath(scratch), '--peak-rss'], {
+          timeoutMin: remaining,
+          env: process.env,
+        }) ?? 1;
+    } else {
+      process.exitCode = await runEngineQueue({
+        cmd,
+        args: commandArgs,
+        scratch,
+        pathForRunner: runnerPath,
+        report: a.report && path.resolve(a.report),
+        timingsFile: path.resolve(a.timings ?? path.join(build, '.bm-engine-timings.json')),
+        jobs,
+        stopAt,
+        itemTimeout: itemTimeout * 60_000,
+      });
+    }
   }
-  // A runner killed by a signal (an abort, a sanitizer) has no status: a failure
-  process.exitCode = status ?? 1;
 } finally {
-  fs.rmSync(spill, { recursive: true, force: true });
-  if (planDir) fs.rmSync(planDir, { recursive: true, force: true });
+  fs.rmSync(scratch, { recursive: true, force: true });
 }

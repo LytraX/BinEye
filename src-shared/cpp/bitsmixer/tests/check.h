@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -24,8 +25,10 @@ struct Tally {
     }
 };
 
+using TestItem = std::function<void(const std::string&, const std::function<void()>&)>;
+
 // The core's own tests (core_tests.cpp)
-void runCoreTests(Tally& t, const std::string& spillRoot);
+void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item);
 void runFormatTests(Tally& t);
 // The trees' text slots, canonical template and edit runs (tree_tests.cpp)
 void runTreeTests(Tally& t, const std::string& spillRoot);
@@ -43,9 +46,10 @@ void runChainVectors(const std::string& planFile, const std::string& spillRoot,
                      std::ofstream* report, Tally& t);
 // The graph scenarios (graph_tests.cpp), and the trimmed OpenSSL's algorithms
 void runGraphScenarios(const std::string& opsDir, const std::string& only,
-                       const std::string& spillRoot, std::ofstream* report, Tally& t);
+                       const std::string& spillRoot, std::ofstream* report, Tally& t,
+                       const std::string& selected = "");
 void runOpenSslChecks(std::ofstream* report, Tally& t);
-void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot);
+void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestItem& item);
 // The document container (container_tests.cpp): its cases go to the report too
 void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* report);
 // The hosts' session (session_tests.cpp)

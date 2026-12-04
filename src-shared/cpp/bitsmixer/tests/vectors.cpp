@@ -391,11 +391,15 @@ static void expandSeries(json& doc) {
     }
 }
 
-std::vector<OpVectors> loadVectors(const std::string& opsDir) {
+std::vector<OpVectors> loadVectors(const std::string& opsDir, const std::string& folder) {
     std::vector<fs::path> dirs;
-    for (auto& e : fs::recursive_directory_iterator(opsDir)) {
-        if (e.is_regular_file() && e.path().filename() == "op.json")
-            dirs.push_back(e.path().parent_path());
+    if (!folder.empty()) {
+        dirs.push_back(fs::path(opsDir) / folder);
+    } else {
+        for (auto& e : fs::recursive_directory_iterator(opsDir)) {
+            if (e.is_regular_file() && e.path().filename() == "op.json")
+                dirs.push_back(e.path().parent_path());
+        }
     }
     std::sort(dirs.begin(), dirs.end());
     std::vector<OpVectors> all;
@@ -461,11 +465,15 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir) {
     return all;
 }
 
-std::vector<RoundTrip> loadRoundTrips(const std::string& opsDir) {
+std::vector<RoundTrip> loadRoundTrips(const std::string& opsDir, const std::string& selected) {
     std::vector<fs::path> files;
-    for (auto& e : fs::recursive_directory_iterator(opsDir)) {
-        if (e.is_regular_file() && e.path().filename() == "roundtrips.json")
-            files.push_back(e.path());
+    if (!selected.empty()) {
+        files.push_back(fs::path(opsDir) / selected);
+    } else {
+        for (auto& e : fs::recursive_directory_iterator(opsDir)) {
+            if (e.is_regular_file() && e.path().filename() == "roundtrips.json")
+                files.push_back(e.path());
+        }
     }
     std::sort(files.begin(), files.end());
     std::vector<RoundTrip> all;

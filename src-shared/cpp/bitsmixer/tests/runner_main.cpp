@@ -3,7 +3,7 @@
 //   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--container]
 //                   [--concurrency [n]] [--html] [--convert] [--lift] [--session [n]]
 //                   [--op <id>] [--report <file>] [--spill-root <dir>] [--chain-plan <file>]
-//                   [--plan-only]
+//                   [--plan-only] [--list-items | --item <id> ...] [--peak-rss]
 //
 // With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
 // (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
@@ -41,12 +41,18 @@
 #include <crtdbg.h>
 #include <stdlib.h>
 #include <windows.h>
+#include <psapi.h>
+#elif defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#else
+#include <sys/resource.h>
 #endif
 
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <set>
@@ -58,6 +64,28 @@ using namespace bineye::bitsmixer::test;
 using json = nlohmann::json;
 
 namespace {
+
+namespace fs = std::filesystem;
+
+// The high-water mark of this process, including the Node host for WebAssembly.
+uint64_t peakRssBytes() {
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS memory{};
+    return K32GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof memory)
+               ? memory.PeakWorkingSetSize
+               : 0;
+#elif defined(__EMSCRIPTEN__)
+    return static_cast<uint64_t>(EM_ASM_DOUBLE({ return process.resourceUsage().maxRSS; })) * 1024;
+#else
+    struct rusage usage{};
+    if (getrusage(RUSAGE_SELF, &usage) != 0) return 0;
+#ifdef __APPLE__
+    return static_cast<uint64_t>(usage.ru_maxrss);
+#else
+    return static_cast<uint64_t>(usage.ru_maxrss) * 1024;
+#endif
+#endif
+}
 
 struct Outcome {
     bool crashed = false; // anything but an OpError: a bug
@@ -412,10 +440,9 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
             {"checks", checks}};
 }
 
-void runVectors(const std::string& opsDir, const std::string& only, const std::string& spillRoot,
-                std::ofstream& report, Tally& t) {
-    std::vector<OpVectors> all = loadVectors(opsDir);
-
+// These checks cover files shared by the vector items and run once for the suite.
+void checkVectorMetadata(const std::string& opsDir, const std::vector<std::string>& folders,
+                         Tally& t) {
     // The texts of the engine's errors, both ways
     std::vector<std::string> texts = engineErrorTexts(opsDir);
     for (auto& name : engineErrorNames()) {
@@ -427,9 +454,18 @@ void runVectors(const std::string& opsDir, const std::string& only, const std::s
                 "engine.texts.en.json's " + name + " is an engine error");
     }
 
-    std::set<std::string> folders;
+    std::set<std::string> ids;
+    for (const auto& folder : folders) {
+        std::ifstream in(fs::path(opsDir) / folder / "op.json", std::ios::binary);
+        ids.insert(json::parse(in).at("id").get<std::string>());
+    }
+    for (const auto& s : opTable()) t.check(ids.count(s.id) != 0, s.id + " has an op folder");
+}
+
+void runVectors(const std::string& opsDir, const std::string& only, const std::string& spillRoot,
+                std::ofstream& report, Tally& t, const std::string& folder = "") {
+    auto all = loadVectors(opsDir, folder);
     for (auto& ov : all) {
-        folders.insert(ov.opId);
         if (!only.empty() && ov.opId != only) continue;
         const OpSpec* spec = findOp(ov.opId);
         if (!t.check(spec != nullptr, ov.opDir + ": " + ov.opId + " is in the generated table"))
@@ -453,14 +489,13 @@ void runVectors(const std::string& opsDir, const std::string& only, const std::s
                     t.failed == before ? "ok" : "FAILED", sec);
         std::fflush(stdout);
     }
-    for (auto& s : opTable()) t.check(folders.count(s.id) != 0, s.id + " has an op folder");
 }
 
 // The round trips (roundtrips.json): seeded random bytes of each size through `there` and `back`
 // must come out unchanged. The sizes go past 4 MiB, so values of several store chunks go both ways.
 void runRoundTrips(const std::string& opsDir, const std::string& only, const std::string& spillRoot,
-                   std::ofstream& report, Tally& t) {
-    std::vector<RoundTrip> all = loadRoundTrips(opsDir);
+                   std::ofstream& report, Tally& t, const std::string& file = "") {
+    auto all = loadRoundTrips(opsDir, file);
 #ifdef __EMSCRIPTEN__
     uint64_t budget = 512ull << 20;
 #else
@@ -522,6 +557,45 @@ void runRoundTrips(const std::string& opsDir, const std::string& only, const std
     }
 }
 
+// Return sorted source paths so discovery and an unfiltered run have a stable order.
+std::vector<std::string> testFiles(const std::string& opsDir, const std::string& name) {
+    std::vector<std::string> files;
+    for (const auto& entry : fs::recursive_directory_iterator(opsDir)) {
+        if (entry.is_regular_file() && entry.path().filename() == name)
+            files.push_back(entry.path().lexically_relative(opsDir).generic_string());
+    }
+    std::sort(files.begin(), files.end());
+    return files;
+}
+
+std::vector<std::string> vectorFolders(const std::string& opsDir) {
+    auto folders = testFiles(opsDir, "op.json");
+    for (auto& folder : folders) folder = fs::path(folder).parent_path().generic_string();
+    return folders;
+}
+
+std::vector<std::string> scenarioItems(const std::string& opsDir) {
+    std::vector<std::string> items;
+    const auto dir = fs::path(opsDir) / "graphs";
+    if (fs::exists(dir)) {
+        for (const auto& e : fs::directory_iterator(dir)) {
+            if (e.path().extension() == ".json")
+                items.push_back(e.path().lexically_relative(opsDir).generic_string());
+        }
+    }
+    std::sort(items.begin(), items.end());
+    for (const auto& file : testFiles(opsDir, "examples.json")) {
+        const auto folder = fs::path(file).parent_path();
+        if (!fs::exists(fs::path(opsDir) / folder / "op.json")) continue;
+        std::ifstream in(fs::path(opsDir) / file, std::ios::binary);
+        const auto doc = json::parse(in);
+        for (const auto& ex : doc.at("examples"))
+            items.push_back("example/" + folder.generic_string() + "/" +
+                            ex.at("id").get<std::string>());
+    }
+    return items;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -543,6 +617,8 @@ int main(int argc, char** argv) {
     std::string chainPlan; // --chain-plan: the built-in chains' graph forms and cases
     bool planOnly = false; // --plan-only: the plan's chain vectors and nothing else
     bool timeFormats = false;
+    bool listItems = false, peakRss = false;
+    std::set<std::string> selectedItems;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
          convertOnly = false, liftOnly = false, textOnly = false;
@@ -559,6 +635,12 @@ int main(int argc, char** argv) {
             chainPlan = next();
         else if (a == "--plan-only")
             planOnly = true;
+        else if (a == "--list-items")
+            listItems = true;
+        else if (a == "--item")
+            selectedItems.insert(next());
+        else if (a == "--peak-rss")
+            peakRss = true;
         else if (a == "--report")
             report = next();
         else if (a == "--spill-root")
@@ -620,6 +702,14 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
+    struct RssReport {
+        bool enabled;
+        ~RssReport() {
+            if (enabled)
+                std::printf("peak-rss-bytes: %llu\n",
+                            static_cast<unsigned long long>(peakRssBytes()));
+        }
+    } rssReport{peakRss};
     if (!formatCorpus.empty()) {
         Tally tally;
         runFormatCorpus(tally, formatCorpus, timeFormats);
@@ -743,85 +833,120 @@ int main(int argc, char** argv) {
         std::printf("%d passed, %d failed\n", t.passed, t.failed);
         return t.failed ? 1 : 0;
     }
-    if (!core && !vectors && !graphs && !concurrency && !container)
+    if (!core && !vectors && !graphs && !concurrency && !container) {
         core = vectors = graphs = container = true;
+        if (selectedItems.count("concurrency")) concurrency = 1;
+    }
     if ((vectors || graphs) && opsDir.empty()) {
         std::fprintf(stderr, "--ops <src-shared/ops> is needed for the vectors\n");
         return 2;
     }
     if (spillRoot.empty()) spillRoot = plat::tempDir();
     Tally t;
+    auto pending = selectedItems;
+    const TestItem item = [&](const std::string& name, const std::function<void()>& test) {
+        if (listItems)
+            std::puts(name.c_str());
+        else if (selectedItems.empty() || pending.erase(name))
+            test();
+    };
+    // A selected process only reads the fixtures it needs.
+    auto fileItems = [&](const std::string& prefix, auto&& discover, auto&& test) {
+        if (selectedItems.empty()) {
+            for (const auto& name : discover()) item(prefix + name, [&] { test(name); });
+        } else {
+            for (const auto& name : selectedItems) {
+                if (name.rfind(prefix, 0) == 0 && name.size() > prefix.size())
+                    item(name, [&] { test(name.substr(prefix.size())); });
+            }
+        }
+    };
     try {
         if (core) {
-            std::printf("core\n");
-            runCoreTests(t, spillRoot);
-            runFormatTests(t);
-            runTreeTests(t, spillRoot);
-            runTemplateTests(t, spillRoot);
-            runFormatCorpus(t, opsDir + "/analyse/format-detect/corpus.tsv", false);
+            runCoreTests(t, spillRoot, item);
+            item("core/formats", [&] { runFormatTests(t); });
+            item("core/trees", [&] { runTreeTests(t, spillRoot); });
+            item("core/templates", [&] { runTemplateTests(t, spillRoot); });
+            item("core/format-corpus",
+                 [&] { runFormatCorpus(t, opsDir + "/analyse/format-detect/corpus.tsv", false); });
         }
         std::ofstream out;
-        if (!report.empty()) out.open(report, std::ios::binary);
+        if (!report.empty() && !listItems) {
+            out.open(report, std::ios::binary);
+            if (!out) throw std::runtime_error("cannot open report " + report);
+        }
         if (vectors) {
-            std::printf("text codecs\n");
-            runTextTests(t, opsDir, &out);
-            runDetectTests(t, opsDir);
-            if (only.empty() || only.rfind("text.unicode.", 0) == 0) {
-                std::printf("normalization\n");
-                runNormalizationTests(t, opsDir, &out);
-            }
-            std::printf("regex\n");
-            runRegexTests(t, opsDir, &out);
-            std::printf("floats\n");
-            runFloatsTests(t, opsDir);
-            std::printf("jsonpath\n");
-            runJsonPathTests(t, opsDir, &out);
-            std::printf("xpath\n");
-            runXPathTests(t, opsDir, &out);
-            std::printf("html\n");
-            runHtmlTests(t, opsDir, &out);
-            std::printf("yaml, toml and xml suites\n");
-            runSuiteTests(t, opsDir, &out);
-            std::printf("conversions\n");
-            runConvertTests(t, opsDir, &out);
-            std::printf("vectors (%zu ops in the table)\n", opTable().size());
-            runVectors(opsDir, only, spillRoot, out, t);
-            std::printf("chains\n");
-            runChainVectors(chainPlan, spillRoot, &out, t);
-            std::printf("fast hashes\n");
-            runFastHashTests(t, only, &out);
-            std::printf("round trips\n");
-            runRoundTrips(opsDir, only, spillRoot, out, t);
-            // 7z and RAR on cut ropes, with the archive ops' vectors
+            item("vectors/text", [&] { runTextTests(t, opsDir, &out); });
+            item("vectors/detect", [&] { runDetectTests(t, opsDir); });
+            if (only.empty() || only.rfind("text.unicode.", 0) == 0)
+                item("vectors/normalization", [&] { runNormalizationTests(t, opsDir, &out); });
+            item("vectors/regex", [&] { runRegexTests(t, opsDir, &out); });
+            item("vectors/floats", [&] { runFloatsTests(t, opsDir); });
+            item("vectors/jsonpath", [&] { runJsonPathTests(t, opsDir, &out); });
+            item("vectors/xpath", [&] { runXPathTests(t, opsDir, &out); });
+            item("vectors/html", [&] { runHtmlTests(t, opsDir, &out); });
+            item("vectors/syntax-suites", [&] { runSuiteTests(t, opsDir, &out); });
+            item("vectors/conversions", [&] { runConvertTests(t, opsDir, &out); });
+            item("vectors/metadata",
+                 [&] { checkVectorMetadata(opsDir, vectorFolders(opsDir), t); });
+            if (!listItems && selectedItems.empty())
+                runVectors(opsDir, only, spillRoot, out, t);
+            else
+                fileItems(
+                    "op/", [&] { return vectorFolders(opsDir); },
+                    [&](const auto& folder) {
+                        runVectors(opsDir, only, spillRoot, out, t, folder);
+                    });
+            item("vectors/chains", [&] { runChainVectors(chainPlan, spillRoot, &out, t); });
+            item("vectors/fast-hashes", [&] { runFastHashTests(t, only, &out); });
+            if (!listItems && selectedItems.empty())
+                runRoundTrips(opsDir, only, spillRoot, out, t);
+            else
+                fileItems(
+                    "round-trip/", [&] { return testFiles(opsDir, "roundtrips.json"); },
+                    [&](const auto& file) {
+                        runRoundTrips(opsDir, only, spillRoot, out, t, file);
+                    });
             if (only.empty() || only.rfind("compress.archive", 0) == 0)
-                runArchiveCutTests(t, opsDir);
-            // Parse media's reads on 1 GiB files, with its vectors
-            if (only.empty() || only == "parse.media.parse") runMediaTests(t, opsDir);
+                item("vectors/archive-cut", [&] { runArchiveCutTests(t, opsDir); });
+            if (only.empty() || only == "parse.media.parse")
+                item("vectors/media", [&] { runMediaTests(t, opsDir); });
         }
-        if (container) {
-            std::printf("container\n");
-            runContainerTests(t, spillRoot, &out);
-        }
+        if (container) item("container", [&] { runContainerTests(t, spillRoot, &out); });
         if (graphs) {
-            std::printf("graphs\n");
-            runOpenSslChecks(&out, t);
-            runEvaluatorUnitTests(t, spillRoot);
-            runSessionTests(t, spillRoot);
-            runPatchTests(t, spillRoot, opsDir);
-            runGraphScenarios(opsDir, only, spillRoot, &out, t);
+            item("graphs/openssl", [&] { runOpenSslChecks(&out, t); });
+            runEvaluatorUnitTests(t, spillRoot, item);
+            item("graphs/session", [&] { runSessionTests(t, spillRoot); });
+            item("graphs/patch", [&] { runPatchTests(t, spillRoot, opsDir); });
+            if (!listItems && selectedItems.empty())
+                runGraphScenarios(opsDir, only, spillRoot, &out, t);
+            else {
+                item("graphs/metadata", [&] {
+                    const auto scenarios = scenarioItems(opsDir);
+                    for (const char* prefix : {"graphs/", "example/"})
+                        t.check(std::any_of(scenarios.begin(), scenarios.end(),
+                                            [&](const auto& n) { return n.rfind(prefix, 0) == 0; }),
+                                std::string("there are scenarios under ") + prefix);
+                });
+                fileItems(
+                    "scenario/", [&] { return scenarioItems(opsDir); },
+                    [&](const auto& name) {
+                        runGraphScenarios(opsDir, only, spillRoot, &out, t, name);
+                    });
+            }
             if (only.empty() || only.find("chain") != std::string::npos)
-                runChainTests(t, spillRoot, &out);
-            std::printf("lists\n");
-            runLiftTests(t, opsDir, spillRoot, &out);
+                item("graphs/chains", [&] { runChainTests(t, spillRoot, &out); });
+            item("graphs/lists", [&] { runLiftTests(t, opsDir, spillRoot, &out); });
         }
-        if (concurrency) {
-            std::printf("concurrency (scale %d)\n", concurrency);
-            runConcurrencyTests(t, spillRoot, concurrency);
-        }
+        if (concurrency)
+            item("concurrency", [&] { runConcurrencyTests(t, spillRoot, concurrency); });
     } catch (const std::exception& e) {
         std::printf("ERROR %s\n", e.what());
         return 1;
     }
+    if (listItems) return 0;
+    for (const auto& name : pending) std::fprintf(stderr, "unknown item %s\n", name.c_str());
+    if (!pending.empty()) return 2;
     std::printf("%d passed, %d failed\n", t.passed, t.failed);
     return t.failed ? 1 : 0;
 }

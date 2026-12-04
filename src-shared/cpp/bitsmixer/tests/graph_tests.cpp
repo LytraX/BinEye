@@ -457,12 +457,16 @@ public:
     void release() { kept_.clear(); }
 };
 
-std::vector<Scenario> loadScenarios(const std::string& dir) {
+std::vector<Scenario> loadScenarios(const std::string& dir, const std::string& filename = "") {
     std::vector<Scenario> out;
     if (!fs::exists(dir)) return out;
     std::vector<fs::path> files;
-    for (auto& e : fs::directory_iterator(dir)) {
-        if (e.path().extension() == ".json") files.push_back(e.path());
+    if (!filename.empty()) {
+        files.push_back(fs::path(dir) / filename);
+    } else {
+        for (auto& e : fs::directory_iterator(dir)) {
+            if (e.path().extension() == ".json") files.push_back(e.path());
+        }
     }
     std::sort(files.begin(), files.end());
     for (auto& f : files) {
@@ -478,13 +482,18 @@ std::vector<Scenario> loadScenarios(const std::string& dir) {
 
 // Every op's examples: each examples.json beside an op.json, its examples in their order, the
 // folders sorted by path
-std::vector<Scenario> loadExamples(const std::string& opsDir) {
+std::vector<Scenario> loadExamples(const std::string& opsDir, const std::string& folder = "",
+                                   const std::string& example = "") {
     std::vector<Scenario> out;
     std::vector<fs::path> dirs;
-    for (auto& e : fs::recursive_directory_iterator(opsDir)) {
-        if (e.is_regular_file() && e.path().filename() == "examples.json" &&
-            fs::exists(e.path().parent_path() / "op.json"))
-            dirs.push_back(e.path().parent_path());
+    if (!folder.empty()) {
+        dirs.push_back(fs::path(opsDir) / folder);
+    } else {
+        for (auto& e : fs::recursive_directory_iterator(opsDir)) {
+            if (e.is_regular_file() && e.path().filename() == "examples.json" &&
+                fs::exists(e.path().parent_path() / "op.json"))
+                dirs.push_back(e.path().parent_path());
+        }
     }
     std::sort(dirs.begin(), dirs.end());
     for (auto& d : dirs) {
@@ -493,9 +502,11 @@ std::vector<Scenario> loadExamples(const std::string& opsDir) {
         std::ifstream in(d / "examples.json", std::ios::binary);
         const json file = json::parse(in);
         for (const json& ex : file.at("examples")) {
+            const std::string id = ex.at("id").get<std::string>();
+            if (!example.empty() && id != example) continue;
             Scenario s;
             s.kind = "example";
-            s.file = opId + "/" + ex.at("id").get<std::string>();
+            s.file = opId + "/" + id;
             s.doc = ex;
             if (!s.doc.contains("source")) throw std::runtime_error(s.file + ": name its source");
             out.push_back(std::move(s));
@@ -507,13 +518,24 @@ std::vector<Scenario> loadExamples(const std::string& opsDir) {
 } // namespace
 
 void runGraphScenarios(const std::string& opsDir, const std::string& only,
-                       const std::string& spillRoot, std::ofstream* report, Tally& t) {
-    auto scenarios = loadScenarios(opsDir + "/graphs");
-    t.check(!scenarios.empty(), "there are graph scenarios");
-    auto examples = loadExamples(opsDir);
-    t.check(!examples.empty(), "there are op examples");
-    scenarios.insert(scenarios.end(), std::make_move_iterator(examples.begin()),
-                     std::make_move_iterator(examples.end()));
+                       const std::string& spillRoot, std::ofstream* report, Tally& t,
+                       const std::string& selected) {
+    std::vector<Scenario> scenarios;
+    if (selected.empty() || selected.rfind("graphs/", 0) == 0) {
+        scenarios = loadScenarios(opsDir + "/graphs", selected.empty() ? "" : selected.substr(7));
+        if (selected.empty()) t.check(!scenarios.empty(), "there are graph scenarios");
+    }
+    if (selected.empty() || selected.rfind("example/", 0) == 0) {
+        const auto sep = selected.rfind('/');
+        auto examples = selected.empty() ? loadExamples(opsDir)
+                                         : loadExamples(opsDir, selected.substr(8, sep - 8),
+                                                        selected.substr(sep + 1));
+        if (selected.empty()) t.check(!examples.empty(), "there are op examples");
+        scenarios.insert(scenarios.end(), std::make_move_iterator(examples.begin()),
+                         std::make_move_iterator(examples.end()));
+    }
+    if (!selected.empty() && scenarios.empty())
+        throw std::runtime_error("unknown scenario " + selected);
     for (auto& sc : scenarios) {
         if (!only.empty() && sc.file.find(only) == std::string::npos) continue;
         auto t0 = Clock::now();
@@ -745,9 +767,9 @@ StoreConfig unitStore(uint64_t budget, size_t chunk, const std::string& spillRoo
 
 } // namespace
 
-void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
+void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestItem& item) {
     // Waiting on another node, progress in bytes, and a pump that stops at its chunk budget
-    {
+    item("evaluator/dependencies", [&] {
         Store store(unitStore(64u << 20, 1u << 20, spillRoot));
         SlicedExecutor exec(4);
         {
@@ -781,11 +803,11 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
             t.check(exec.pump(100) == 0, "nothing is left to run after the cancel");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
     // A ticket dropped before anything ran: the work planned for it goes too, the upstream job of
     // a fan-out (b64, read by enc and by rev) included, though nothing has been asked of it yet
-    {
+    item("evaluator/cancel-fanout", [&] {
         Store store(unitStore(64u << 20, 1u << 20, spillRoot));
         SlicedExecutor exec(4);
         {
@@ -815,10 +837,10 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
                         std::to_string(ev.counters("b64").runs) + ")");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
     // Priorities: the request that comes second, with a higher priority, runs first
-    {
+    item("evaluator/priorities", [&] {
         Store store(unitStore(64u << 20, 1u << 20, spillRoot));
         SlicedExecutor exec(2);
         {
@@ -848,10 +870,10 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
                 "both end with their values");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
     // An edit before the work ran: the ticket is stale, its work cancelled by its token
-    {
+    item("evaluator/stale-edit", [&] {
         Store store(unitStore(64u << 20, 1u << 20, spillRoot));
         SlicedExecutor exec(4);
         {
@@ -875,11 +897,11 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
             t.check(exec.pump(100) == 0, "the stale work is cancelled");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
     // Repeat: an edit elsewhere leaves the passes going; an edit of the node's mode
     // makes the request stale and cancels its passes; the progress names the pass under way
-    {
+    item("evaluator/repeat-edit", [&] {
         Store store(unitStore(64u << 20, 1u << 20, spillRoot));
         SlicedExecutor exec(4);
         {
@@ -929,11 +951,11 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
                     "the passes stopped early: " + std::to_string(ev.totals().runs) + " runs");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
     // The time limit: a streaming op's prefix is kept, cut at "time". It isn't cached (it depends
     // on the machine): it's kept while its key is in the graph, so asking again gives it again
-    {
+    item("evaluator/time-limit", [&] {
         Store store(unitStore(512u << 20, 1u << 20, spillRoot));
         SlicedExecutor exec(4);
         {
@@ -984,7 +1006,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
                     "with no time limit, a preview is no cut");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
     // A repeat of PBKDF2 at its defaults, under a time limit (the `repeat` target's
     // timeout, timeout-faa1a5f61e2e526ac170ae74251aacae73820872, past 120 s under
@@ -993,7 +1015,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
     // the last: PBKDF2's design, with progress and a cancel. fuzz_repeat.cpp now gives the node
     // the engine's 1 s time limit, as fuzz_op.cpp does. Here, the same node under a 50 ms limit
     // ends soon after it, both times.
-    {
+    item("evaluator/repeat-limit", [&] {
         static const uint8_t kTimeout[] = {0x3b, 0x49, 0x49, 0x49, 0x49, 0x49, 0x49,
                                            0x49, 0x49, 0x12, 0x00, 0x6f, 0x6e, 0x77,
                                            0x77, 0x0b, 0x20, 0x0b, 0x20, 0xdf};
@@ -1054,12 +1076,12 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
             }
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
 #ifndef __EMSCRIPTEN__
     // A pinned window stays in memory while its ticket lives, through pressure that spills the rest
     // (natively: WebAssembly has no spill yet)
-    {
+    item("evaluator/pinned-window", [&] {
         Store store(unitStore(6u << 20, 256u << 10, spillRoot));
         SlicedExecutor exec(4);
         {
@@ -1095,13 +1117,13 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
             t.check(gone, "unpinned, it can spill like any chunk");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 #endif
 
     // An input a fused run gave up: its run failed at a later node, and the input's run, shared by
     // a reader added meanwhile, was left unfinished. The reader plans it again instead of waiting
     // on it for ever
-    {
+    item("evaluator/failed-fusion", [&] {
         Store store(unitStore(64u << 20, 64u << 10, spillRoot));
         SlicedExecutor exec(4);
         {
@@ -1138,13 +1160,13 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
             if (!came) std::printf("%s", ev.describe().c_str());
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
 #ifndef __EMSCRIPTEN__
     // Orders between threads that lost a request or a prefix, forced with the hooks.
     // 1. A request while a cancelled run is still in its slice: it gets a run of its own, not the
     //    cancelled one, which ends without a value.
-    {
+    item("evaluator/cancelled-slice", [&] {
         Store store(unitStore(64u << 20, 64u << 10, spillRoot));
         ThreadPoolExecutor exec(1, 1);
         // The hooks' state outlives the evaluator, whose shutdown may still call them
@@ -1180,11 +1202,11 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
             if (!came) std::printf("%s", ev.describe().c_str());
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
     // 2. A job that waits on all of an input stays its waiter while its slice ends: the input,
     //    published to meanwhile, wakes it when it ends.
-    {
+    item("evaluator/waiter-wakeup", [&] {
         Store store(unitStore(64u << 20, 64u << 10, spillRoot));
         ThreadPoolExecutor exec(2, 4);
         Gate revEnds, b64Ends;
@@ -1231,12 +1253,12 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
             if (!came) std::printf("%s", ev.describe().c_str());
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 
     // 3. A prefix's ticket dropped after the slice that answered it published, before that slice
     //    ends and the job is taken in as paused (a host drops each ticket once it has answered):
     //    the prefix stays, and a later window of the value goes on from it, with no second run.
-    {
+    item("evaluator/paused-prefix", [&] {
         Store store(unitStore(64u << 20, 64u << 10, spillRoot));
         ThreadPoolExecutor exec(1, 1);
         Gate answered;
@@ -1296,12 +1318,12 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
             if (!came) std::printf("%s", ev.describe().c_str());
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
-    }
+    });
 #endif
     // The failures the engine makes without an OpError cap their values as an OpError does: an
     // unknown op's id (the evaluator's own failure) and an unknown chain's name (a chain's
     // refusal), 300 characters each
-    {
+    item("evaluator/error-values", [&] {
         Store store(unitStore(64u << 20, 1u << 20, spillRoot));
         SlicedExecutor exec(1);
         const std::string op(300, 'o'), chain(300, 'c');
@@ -1327,7 +1349,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
                             " " + s.errorKey);
             }
         }
-    }
+    });
 }
 
 } // namespace bineye::bitsmixer::test

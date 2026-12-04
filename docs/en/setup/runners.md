@@ -1,24 +1,26 @@
 # Self-hosted runners
 
-For developers. `build.yml`, `checks.yml` and `checks-cpp.yml` can run on four self-hosted GitHub
+For developers. `build.yml`, `checks.yml` and `checks-cpp.yml` can run on self-hosted GitHub
 Actions runners on the developer's own machines instead of GitHub's images. `float-full.yml` runs
 only on them: with `github` chosen, its job is skipped. Self-hosted jobs don't
 use the account's Actions minutes, while GitHub's Windows minutes count x2 and macOS minutes x10.
 `deploy.yml`, `publish-extension.yml` and `publish-snap.yml` always run on GitHub.
 
 The runners are registered on `clytras/BinEyeApp` only (a private repository: a pull request from
-a fork can't reach them). Each one has a label equal to its name, and the workflows target that
-label.
+a fork can't reach them). The Linux instances share the `bineye-linux` label. The other runners
+use a label matching their name.
 
 | Runner (label) | Machine | Runner folder | Jobs |
 | --- | --- | --- | --- |
 | `bineye-windows` | the Windows PC | `D:\Runners\bineye-windows\` | `windows (x64)`, `windows (arm64)` |
 | `bineye-linux` | WSL distribution `BinEyeLinux` (Ubuntu 22.04) on that PC | `/home/runner/actions-runner/` | `version`, `web`, `vsix`, `linux`, `checks`, `linux-compile`, `float-full` |
+| `bineye-linux-2`, `bineye-linux-3` (`bineye-linux`) | The same `BinEyeLinux` distribution | `/home/runner/actions-runner-2/`, `/home/runner/actions-runner-3/` | The same Linux jobs, including BitsMixer engine CI |
 | `bineye-snap` | WSL distribution `BinEyeSnap` (Ubuntu 24.04) on that PC | `/home/runner/actions-runner/` | `snap` |
 | `bineye-macos` | the Mac mini (`ssh LtrxMM`) | `~/actions-runner/bineye-macos/` | `macos` |
 
-A runner takes one job at a time, so jobs that share a runner run one after the other: the two
-Windows architectures, and every Linux job but the snap.
+A runner takes one job at a time. The Windows architectures share one runner. The three
+`bineye-linux` instances can take separate jobs in the same WSL distribution. Snap jobs use
+`bineye-snap` in their own distribution.
 
 ## Choosing GitHub or the runners
 
@@ -53,7 +55,7 @@ A job for a runner that is offline waits in the queue (up to 24 hours, then GitH
 Nothing falls back to GitHub by itself. Either start the machine, or cancel the run
 (`gh run cancel <run id>`) and run it again with `-f runners=github`. For a tag push or the PR
 checks, set `RUNNERS=github` first. A Windows restart, a logoff, `wsl --shutdown` or a WSL update
-stops the three runners on the PC, along with any job running on them.
+stops the runners on the PC, along with any job running on them.
 
 ## The Windows PC
 
@@ -124,7 +126,7 @@ even with systemd services running inside. The runner therefore runs in the fore
 
 ### Starting and stopping
 
-Three Scheduled Tasks start the runners at the user's logon, each under
+The base setup uses three Scheduled Tasks to start the runners at the user's logon, each under
 `conhost.exe --headless` (no window). They have no time limit and restart after a failure:
 `BinEye runner (windows)` runs `D:\Runners\bineye-windows\run.cmd`; `BinEye runner (linux)` and
 `BinEye runner (snap)` run `D:\Runners\wsl\run-runner.ps1` for `BinEyeLinux` and `BinEyeSnap`.
@@ -136,10 +138,14 @@ in the foreground of `wsl.exe` and starts it again 30 s after it ends, however i
 
 ```powershell
 # D:\Runners\wsl\run-runner.ps1
-param([Parameter(Mandatory)][ValidateSet('BinEyeLinux', 'BinEyeSnap')][string]$Distro)
+param(
+  [Parameter(Mandatory)][ValidateSet('BinEyeLinux', 'BinEyeSnap')][string]$Distro,
+  [ValidateSet('actions-runner', 'actions-runner-2', 'actions-runner-3')]
+  [string]$RunnerFolder = 'actions-runner'
+)
 
 while ($true) {
-  & wsl.exe -d $Distro -u runner -- /home/runner/actions-runner/run.sh
+  & wsl.exe -d $Distro -u runner -- "/home/runner/$RunnerFolder/run.sh"
   Start-Sleep -Seconds 30
 }
 ```
@@ -166,12 +172,11 @@ foreach ($name in $tasks.Keys) {
 ```
 
 - Start now: `Start-ScheduledTask 'BinEye runner (windows)'` (and so on).
-- Stop: `Stop-ScheduledTask '<name>'`. For a WSL runner, follow it with
-  `wsl --terminate BinEyeLinux` (or `BinEyeSnap`) to end the `wsl.exe` the task leaves behind.
-  `wsl --terminate` alone no longer stops a WSL runner: the loop starts it again after 30 s.
-  Never `wsl --shutdown`: it stops every distribution on the PC.
+- Stop: `Stop-ScheduledTask '<name>'`. If another runner uses the same distribution, follow the
+  per-instance stop steps below. To stop the entire distribution, stop all its tasks first and
+  then use `wsl --terminate <distribution>`.
 - Check them at the start of a working session and before pushing anything to CI: the status
-  command below, and `Get-ScheduledTask 'BinEye runner*'` (all three `Running`).
+  command below, and `Get-ScheduledTask 'BinEye runner*'` (the enabled runners show `Running`).
   If `Runner.Listener.exe` from `D:\Runners\bineye-windows\bin\` still runs after the task stops,
   stop that process.
 - Status: `gh api repos/clytras/BinEyeApp/actions/runners --jq '.runners[] | [.name, .status, .busy] | @tsv'`.
@@ -179,6 +184,130 @@ foreach ($name in $tasks.Keys) {
   GitHub for a few minutes. The restarted runner logs "A session for this runner already
   exists" and retries every 30 s until it can connect, about 2–3 minutes. Jobs wait in the
   queue meanwhile. Wait for `online` before dispatching (2026-11-06: about 2.5 minutes).
+
+### Additional Linux instances
+
+Set up `bineye-linux-2` and `bineye-linux-3` in `BinEyeLinux` with the orchestrator. Each instance
+registers with the `bineye-linux` label so the existing jobs can land on any of the three. Keep
+the 64 GiB WSL ceiling. Activate the new instances after jobs from earlier workflow revisions
+finish so package installs on all active instances take the shared lock.
+
+| Resource | How jobs use it |
+| --- | --- |
+| Runner work, checkouts, `RUNNER_TEMP` and Node tool installs | Each runner has its own `_work`, including `_temp` and `_tool`. Each checkout, build, report, generated fixture, corpus and artifact staging path under it belongs to that runner's current job. |
+| vcpkg | The checkout (`VCPKG_ROOT`), registry cache, downloads, build trees, package staging and installed packages are job-local. The binary cache persists in a separate directory for each runner. The extra copies use more disk and each instance warms its own cache. |
+| Emscripten | The clone, activation config and compiler cache are under the job's `RUNNER_TEMP`. |
+| npm and pip | The new instances set distinct persistent npm cache paths. `setup-node` restores and saves the calling instance's npm cache. The spec job installs clang-format into a private venv with pip's download cache disabled. |
+| Fuzz corpus | LibFuzzer writes and prunes its own runner's corpus. The original instance keeps its existing directory. |
+| Linux packages | All instances share the installed tools, apt lists and dpkg database. Job installs take `/var/lock/bineye-apt.lock` over both apt commands. Schedule administrator package upgrades while jobs are idle. |
+| Temporary files and ports | Engine tests make unique spill and report directories for each process, the fuzz container uses its PID in its temporary filename, and other engine jobs use job-local paths. Engine jobs have no listening sockets. The AppImage job's output stays in its own workspace. The installed-snap smoke test uses a separate distribution and discovers the app's chosen port. |
+
+1. Update `D:\Runners\wsl\run-runner.ps1` from the listing above. The existing tasks can keep
+   using its default folder.
+2. In the repository's Actions runner settings, use **New self-hosted runner** to find the Linux
+   x64 archive and expected checksum. In `wsl -d BinEyeLinux -u runner`, unpack the verified
+   archive into each fresh folder.
+
+   ```bash
+   archive=/path/to/actions-runner-linux-x64.tar.gz
+   for instance in 2 3; do
+     dir="$HOME/actions-runner-$instance"
+     mkdir "$dir" && tar -xzf "$archive" -C "$dir" || break
+   done
+   ```
+
+3. In PowerShell 7 with authenticated `gh`, register each instance from its folder. Leave
+   `GH_DEBUG` unset and turn off PowerShell transcripts. The token goes through the pipe into
+   the runner's configuration command. If one registration fails, check its status before
+   trying it again.
+
+   ```powershell
+   $register = @'
+   set +x
+   cd "/home/runner/actions-runner-$1" || exit
+   IFS= read -r token || exit 1
+   token=${token%$'\r'}
+   [ -n "$token" ] || exit 1
+   ./config.sh --unattended --url https://github.com/clytras/BinEyeApp \
+     --token "$token" --name "bineye-linux-$1" --labels bineye-linux --work _work
+   '@
+   foreach ($instance in 2, 3) {
+     gh api -X POST repos/clytras/BinEyeApp/actions/runners/registration-token --jq .token |
+       wsl.exe -d BinEyeLinux -u runner -- bash -c ($register -replace "`r", '') bash $instance
+     if ($LASTEXITCODE -ne 0) { throw "Registration failed for bineye-linux-$instance" }
+   }
+   ```
+
+4. In `wsl -d BinEyeLinux -u runner`, append the job environment to the two newly configured
+   instances, once per instance. The build limits leave capacity for concurrent compiles and
+   tests on the same PC.
+
+   ```bash
+   for instance in 2 3; do
+     dir="$HOME/actions-runner-$instance"
+     cache="$HOME/cache/bineye-linux-$instance"
+     mkdir -p "$cache/vcpkg" "$cache/npm"
+     cat >> "$dir/.env" <<EOF
+   PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+   BINEYE_VCPKG_CACHE=$cache/vcpkg
+   npm_config_cache=$cache/npm
+   CMAKE_BUILD_PARALLEL_LEVEL=6
+   VCPKG_MAX_CONCURRENCY=6
+   EOF
+   done
+   ```
+
+   Set the same two build limits in the original instance's `.env` and restart it when idle.
+   The original instance can keep its existing npm and vcpkg paths.
+
+5. In PowerShell, add `'BinEye runner (linux-2)' = "$loop BinEyeLinux -RunnerFolder actions-runner-2"`
+   and `'BinEye runner (linux-3)' = "$loop BinEyeLinux -RunnerFolder actions-runner-3"` to the
+   Scheduled Task definitions above. Use the same logon, restart and headless settings, then
+   start each new task. Check the names, shared label and online status.
+
+   ```powershell
+   gh api repos/clytras/BinEyeApp/actions/runners --jq '.runners[] | [.name, .status, .busy, [.labels[].name]]'
+   ```
+
+#### Stop and remove one instance
+
+Wait for the instance to be idle. Run `Stop-ScheduledTask 'BinEye runner (linux-2)'` in PowerShell
+to stop its task first. If the WSL listener is still
+running, in `wsl -d BinEyeLinux -u runner` select its process by the full executable path
+and send it an interrupt. Set `instance=3` to select the third runner.
+
+```bash
+instance=2
+listener="$HOME/actions-runner-$instance/bin/Runner.Listener"
+for pid in $(pgrep -u "$(id -u)" -x 'Runner.Listener'); do
+  if [ "$(readlink "/proc/$pid/exe")" = "$listener" ]; then
+    kill -INT "$pid"
+  fi
+done
+```
+
+Check that the instance stays offline before unregistering it. Use the same PowerShell 7
+settings and pipe the removal token from the folder of the instance being removed.
+
+```powershell
+$instance = 2
+$remove = @'
+set +x
+cd "/home/runner/actions-runner-$1" || exit
+IFS= read -r token || exit 1
+token=${token%$'\r'}
+[ -n "$token" ] || exit 1
+./config.sh remove --token "$token"
+'@
+gh api -X POST repos/clytras/BinEyeApp/actions/runners/remove-token --jq .token |
+  wsl.exe -d BinEyeLinux -u runner -- bash -c ($remove -replace "`r", '') bash $instance
+if ($LASTEXITCODE -eq 0) {
+  Unregister-ScheduledTask "BinEye runner (linux-$instance)" -Confirm:$false
+}
+```
+
+After unregistering, remove that instance's folder and its cache if desired. The distribution
+and the other runner folders serve the other instances.
 
 ## The Mac mini
 
@@ -221,9 +350,9 @@ Then:
 
 - Windows: `Unregister-ScheduledTask 'BinEye runner (windows)' -Confirm:$false`, then delete
   `D:\Runners\bineye-windows\` (and `D:\Runners\cache\vcpkg\` when no runner uses it).
-- WSL: `Unregister-ScheduledTask 'BinEye runner (linux)'` (or `(snap)`), then
-  `wsl --unregister BinEyeLinux` (or `BinEyeSnap`). That deletes the distribution and everything
-  in it, including its folder under `D:\Runners\wsl\`.
+- WSL: unregister the runner's Scheduled Task and remove its installation folder. Use
+  `wsl --unregister <distribution>` only when retiring the entire distribution and every instance
+  in it. That deletes everything in the distribution, including its folder under `D:\Runners\wsl\`.
 - Mac: in `~/actions-runner/bineye-macos/`, `./svc.sh stop` and `./svc.sh uninstall` (removes the
   LaunchAgent), then delete `~/actions-runner/`.
 

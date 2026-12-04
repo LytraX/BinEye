@@ -114,7 +114,7 @@ bool sameOutput(Store& st, const Rope& got, const VectorValue& want, std::string
                 std::vector<uint8_t>* recordText = nullptr);
 
 // Every op folder's vectors under `opsDir`; throws std::runtime_error on a malformed file
-std::vector<OpVectors> loadVectors(const std::string& opsDir);
+std::vector<OpVectors> loadVectors(const std::string& opsDir, const std::string& folder = "");
 
 // A round trip (an op folder's roundtrips.json): random bytes of each size go through `there`
 // (the folder's op) and then `back`, and must come out as they went in
@@ -127,7 +127,7 @@ struct RoundTrip {
 };
 
 // Every op folder's roundtrips.json under `opsDir`; throws std::runtime_error on a malformed file
-std::vector<RoundTrip> loadRoundTrips(const std::string& opsDir);
+std::vector<RoundTrip> loadRoundTrips(const std::string& opsDir, const std::string& file = "");
 
 // The bytes of a generated input (scripts/bitsmixer/lib/generate.mjs makes the same)
 std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_t seed,

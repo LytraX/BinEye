@@ -43,10 +43,11 @@ runs:
           cache="$RUNNER_TEMP/vcpkg-binary-cache"
           echo "persistent=false" >> "$GITHUB_OUTPUT"
         fi
-        mkdir -p "$cache"
+        mkdir -p "$cache" "$RUNNER_TEMP/vcpkg-registries"
         echo "vcpkg binary cache: $cache"
         {
           echo "VCPKG_ROOT=$root"
+          echo "X_VCPKG_REGISTRIES_CACHE=$RUNNER_TEMP/vcpkg-registries"
           echo "VCPKG_BINARY_SOURCES=clear;files,$cache,readwrite"
           echo "VCPKG_DISABLE_METRICS=1"
         } >> "$GITHUB_ENV"

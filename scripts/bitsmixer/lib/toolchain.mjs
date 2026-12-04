@@ -2,9 +2,21 @@
 // MSVC environment on Windows, and finding tools.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export const isWindows = process.platform === 'win32';
+
+// MemAvailable includes reclaimable pages. A cgroup may expose a smaller usable budget.
+export function availableMemory() {
+  if (process.platform !== 'linux') return os.freemem();
+  const readSystemFile = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
+  const availableKiB = Number(/^MemAvailable:\s+(\d+)/m.exec(readSystemFile('/proc/meminfo'))?.[1]);
+  const limit = Number(readSystemFile('/sys/fs/cgroup/memory.max').trim());
+  const used = Number(readSystemFile('/sys/fs/cgroup/memory.current').trim());
+  const cgroup = limit > 0 && Number.isFinite(limit) ? Math.max(0, limit - used) : Infinity;
+  return Math.min(availableKiB * 1024 || os.freemem(), cgroup);
+}
 
 export function log(msg) {
   console.log(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);

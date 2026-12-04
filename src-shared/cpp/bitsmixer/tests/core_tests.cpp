@@ -448,24 +448,26 @@ void errorValues(Tally& t) {
             "an error caps its values where it is made");
 }
 
-void runCoreTests(Tally& t, const std::string& spillRoot) {
+void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item) {
     // Each group on its own: an unexpected exception fails that group, not the run
     auto group = [&](const char* name, auto&& f) {
-        try {
-            f();
-        } catch (const std::exception& e) {
-            t.check(false, std::string(name) + " threw: " + e.what());
-        }
+        item(std::string("core/") + name, [&] {
+            try {
+                f();
+            } catch (const std::exception& e) {
+                t.check(false, std::string(name) + " threw: " + e.what());
+            }
+        });
     };
     group("ropes", [&] { ropes(t, spillRoot); });
-    group("budget and spill", [&] { budgetAndSpill(t, spillRoot); });
-    group("disk cap", [&] { diskCap(t, spillRoot); });
+    group("budget-and-spill", [&] { budgetAndSpill(t, spillRoot); });
+    group("disk-cap", [&] { diskCap(t, spillRoot); });
     group("sink", [&] { sink(t, spillRoot); });
     group("params", [&] { params(t); });
     group("cancel", [&] { cancel(t, spillRoot); });
     group("inputs", [&] { inputs(t, spillRoot); });
     group("numbers", [&] { numbers(t); });
-    group("error values", [&] { errorValues(t); });
+    group("error-values", [&] { errorValues(t); });
 }
 
 } // namespace bineye::bitsmixer::test

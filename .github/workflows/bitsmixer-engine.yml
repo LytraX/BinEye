@@ -133,8 +133,7 @@ jobs:
       - name: Install packages
         run: |
           npm ci
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3-venv
+          bash scripts/ci/install-linux-packages.sh python3-venv
 
       # The clang-format the engine is formatted with locally (VS 18's, 20.1.8): versions format
       # differently, and Ubuntu 22.04's apt has 14, which can't read .clang-format. LLVM's build
@@ -142,7 +141,7 @@ jobs:
       - name: clang-format 20.1.8
         run: |
           python3 -m venv "$RUNNER_TEMP/clang-format"
-          "$RUNNER_TEMP/clang-format/bin/pip" install --quiet clang-format==20.1.8
+          "$RUNNER_TEMP/clang-format/bin/pip" install --no-cache-dir --quiet clang-format==20.1.8
           echo "CLANG_FORMAT=$RUNNER_TEMP/clang-format/bin/clang-format" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/clang-format/bin/clang-format" --version
 
@@ -228,8 +227,7 @@ jobs:
       - name: Install packages (Linux)
         if: matrix.os == 'linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build
+          bash scripts/ci/install-linux-packages.sh ninja-build
 
       - name: Setup vcpkg
         uses: ./.github/actions/setup-vcpkg
@@ -239,14 +237,24 @@ jobs:
       - name: Build
         run: node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/engine" --vcpkg "$VCPKG_ROOT"
 
+      - name: Keep item timings between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine-timings.json
+          key: bm-engine-timings-native-${{ matrix.os }}-${{ (inputs.runners || vars.RUNNERS || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bm-engine-timings-native-${{ matrix.os }}-${{ (inputs.runners || vars.RUNNERS || 'github') }}-
+
       # The core, the vectors (chunk boundaries, determinism), the graph scenarios and the
       # evaluator's own tests, and the trimmed OpenSSL's algorithms
       - name: The vectors and the graph scenarios
+        env:
+          MAX_JOBS: ${{ matrix.os == 'windows' && 8 || 4 }}
         run: |
           export BM_COMPRESS_OUT="$RUNNER_TEMP/compressed"
           mkdir -p "$BM_COMPRESS_OUT"
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
-            --report "$RUNNER_TEMP/report-${{ matrix.os }}.jsonl" --timeout 20
+            --report "$RUNNER_TEMP/report-${{ matrix.os }}.jsonl" --timeout 20 \
+            --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs "$MAX_JOBS" --worker-memory-mib 1280
 
       - name: The generated format detection corpus
         run: |
@@ -258,7 +266,8 @@ jobs:
       - name: The store and the evaluator from several threads
         run: |
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
-            --suites concurrency --scale 1 --timeout 10
+            --suites concurrency --scale 1 --timeout 10 \
+            --timings "$RUNNER_TEMP/engine-timings.json" --jobs 1
 
       - name: No side effects in pure ops
         run: node scripts/bitsmixer/check-op-imports.mjs --build "$RUNNER_TEMP/engine"
@@ -299,8 +308,7 @@ jobs:
       - name: Install packages
         run: |
           npm ci
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build
+          bash scripts/ci/install-linux-packages.sh ninja-build
 
       - name: Setup vcpkg
         uses: ./.github/actions/setup-vcpkg
@@ -312,17 +320,29 @@ jobs:
           git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
           "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
-          echo "EMSDK=$RUNNER_TEMP/emsdk" >> "$GITHUB_ENV"
+          {
+            echo "EMSDK=$RUNNER_TEMP/emsdk"
+            echo "EM_CONFIG=$RUNNER_TEMP/emsdk/.emscripten"
+            echo "EM_CACHE=$RUNNER_TEMP/emscripten-cache"
+          } >> "$GITHUB_ENV"
 
       - name: Build
         run: |
           node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/wasm" --wasm \
             --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm"
 
+      - name: Keep item timings between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine-timings.json
+          key: bm-engine-timings-wasm-${{ (inputs.runners || vars.RUNNERS || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bm-engine-timings-wasm-${{ (inputs.runners || vars.RUNNERS || 'github') }}-
+
       - name: The vectors in WebAssembly
         run: |
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/wasm" \
-            --report "$RUNNER_TEMP/report-wasm.jsonl" --timeout 20
+            --report "$RUNNER_TEMP/report-wasm.jsonl" --timeout 20 \
+            --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib 1280
 
       - name: The generated format detection corpus in WebAssembly
         run: |
@@ -400,11 +420,10 @@ jobs:
       - name: Install packages
         run: |
           npm ci
-          sudo apt-get update
           # The compiler's own major version, so a plain clang++ works as well as clang++-20
           llvm_version="$("$CXX" -dumpversion)"
           llvm_version="${llvm_version%%.*}"
-          sudo apt-get install -y --no-install-recommends ninja-build "llvm-$llvm_version"
+          bash scripts/ci/install-linux-packages.sh ninja-build "llvm-$llvm_version"
           "$CXX" --version
           symbolizer="$(command -v "llvm-symbolizer-$llvm_version" || command -v llvm-symbolizer)"
           "$symbolizer" --version
@@ -420,14 +439,23 @@ jobs:
           node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/engine" \
             --sanitize ${{ matrix.sanitize }} --config RelWithDebInfo --vcpkg "$VCPKG_ROOT"
 
+      - name: Keep item timings between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine-timings.json
+          key: bm-engine-timings-${{ matrix.sanitize }}-${{ (inputs.runners || vars.RUNNERS || 'github') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: bm-engine-timings-${{ matrix.sanitize }}-${{ (inputs.runners || vars.RUNNERS || 'github') }}-
+
       - name: Every suite
         env:
+          WORKER_MIB: ${{ matrix.sanitize == 'thread' && 2048 || 1536 }}
           TSAN_OPTIONS: halt_on_error=1 second_deadlock_stack=1
           ASAN_OPTIONS: detect_leaks=1 halt_on_error=1
         run: |
           export TSAN_OPTIONS="$TSAN_OPTIONS:external_symbolizer_path=$ASAN_SYMBOLIZER_PATH"
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
-            --suites core,vectors,graphs,concurrency --scale 1 --timeout 40
+            --suites core,vectors,graphs,container,concurrency --scale 1 --timeout 40 --item-timeout 25 \
+            --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib "$WORKER_MIB"
 
   # One libFuzzer + AddressSanitizer target per op (ENGINE.md, "The fuzz job"):
   # - a push or a PR fuzzes only what changed against the push's `before` or the PR's base (the
@@ -438,8 +466,8 @@ jobs:
   #   GitHub runs schedules, and offers workflow_dispatch, only from the default branch: both
   #   start once this file is on master. A manual run without `minutes` fuzzes what changed
   #   against its `base`;
-  # - up to 8 targets at once, or half the runner's cores if that's fewer (bineye-linux is the
-  #   user's workstation: 8 at most), each with -rss_limit_mb=2048;
+  # - up to 8 targets at once, bounded by the job's available CPU and memory. Each target
+  #   uses -rss_limit_mb=2048;
   # - each op's corpus is kept between runs: on the self-hosted runner beside its vcpkg cache
   #   (/home/runner/cache/bitsmixer-fuzz-corpus), on GitHub's runners in the Actions cache;
   # - a crash's input is uploaded as an artifact.
@@ -493,8 +521,7 @@ jobs:
       - name: Install packages
         if: steps.plan.outputs.mode != 'none'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build
+          bash scripts/ci/install-linux-packages.sh ninja-build
           "$CXX" --version
 
       - name: Setup vcpkg
@@ -511,6 +538,10 @@ jobs:
         run: |
           if [ -n "${BINEYE_VCPKG_CACHE:-}" ]; then
             dir="$(dirname "$BINEYE_VCPKG_CACHE")/bitsmixer-fuzz-corpus"
+            # Each instance trims its own corpus. Keep the existing instance's corpus in place.
+            if [ "$RUNNER_NAME" != bineye-linux ]; then
+              dir="$dir-$RUNNER_NAME"
+            fi
             echo "persistent=true" >> "$GITHUB_OUTPUT"
           else
             dir="$RUNNER_TEMP/bitsmixer-fuzz-corpus"
@@ -542,6 +573,7 @@ jobs:
           CORPUS: ${{ steps.corpus.outputs.dir }}
         run: |
           common=(--build "$RUNNER_TEMP/fuzz" --max-len 4096 --corpus "$CORPUS" --corpus-cap-mb 16
+                  --worker-memory-mib 2048
                   --artifacts "$RUNNER_TEMP/fuzz-artifacts" --json "$RUNNER_TEMP/fuzz.json")
           if [ -n "$LONG" ]; then
             node scripts/bitsmixer/fuzz.mjs --all --seconds $((MINUTES * 60)) --fork 2 "${common[@]}"
