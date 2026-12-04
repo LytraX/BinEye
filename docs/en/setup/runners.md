@@ -192,6 +192,12 @@ registers with the `bineye-linux` label so the existing jobs can land on any of 
 the 64 GiB WSL ceiling. Activate the new instances after jobs from earlier workflow revisions
 finish so package installs on all active instances take the shared lock.
 
+`scripts/ci/add-linux-runners.ps1` does steps 1 to 5 in one run (PowerShell 7, as the signed-in
+user, nothing queued): it downloads the latest runner release, checks its SHA-256 against the
+release notes and the asset's digest, unpacks, registers, writes each `.env`, updates
+`run-runner.ps1`, creates and starts the tasks, restarts the original instance and waits for all
+three to be online. The steps below are what it does.
+
 | Resource | How jobs use it |
 | --- | --- |
 | Runner work, checkouts, `RUNNER_TEMP` and Node tool installs | Each runner has its own `_work`, including `_temp` and `_tool`. Each checkout, build, report, generated fixture, corpus and artifact staging path under it belongs to that runner's current job. |
@@ -251,8 +257,8 @@ finish so package installs on all active instances take the shared lock.
    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
    BINEYE_VCPKG_CACHE=$cache/vcpkg
    npm_config_cache=$cache/npm
-   CMAKE_BUILD_PARALLEL_LEVEL=6
-   VCPKG_MAX_CONCURRENCY=6
+   CMAKE_BUILD_PARALLEL_LEVEL=16
+   VCPKG_MAX_CONCURRENCY=16
    EOF
    done
    ```
