@@ -10,6 +10,7 @@
 // - Windows: run from a VS x64 developer prompt, or this script takes vcvars64.bat's environment.
 // - WebAssembly: Emscripten from EMSDK (or --emsdk), e.g. C:\Dev\emsdk with 7.0.0 active.
 // - The op table's generator runs with the Node that runs this script.
+// - BINEYE_CCACHE: path to ccache, for a fresh build directory or --reconfigure.
 // - --fuzz: libFuzzer + AddressSanitizer (MSVC, or clang: CC=clang CXX=clang++).
 // - --sanitize: the engine and its test runner under ThreadSanitizer or AddressSanitizer (clang or
 //   gcc; the vcpkg packages aren't instrumented).
@@ -73,6 +74,20 @@ if (a.fuzz) defines.push('-DBM_ENGINE_FUZZ=ON');
 if (a.sanitize) defines.push(`-DBM_SANITIZE=${a.sanitize}`);
 if (a.exclude) defines.push(`-DBM_OPS_EXCLUDE=${a.exclude.split(',').join(';')}`);
 
+const ccache = env.BINEYE_CCACHE;
+if (ccache) {
+  if (a.wasm) {
+    // Let emcc handle its sysroot and driver options, and cache the underlying Clang compile.
+    env.EM_COMPILER_WRAPPER = ccache;
+  } else {
+    defines.push(
+      `-DCMAKE_C_COMPILER_LAUNCHER=${ccache}`,
+      `-DCMAKE_CXX_COMPILER_LAUNCHER=${ccache}`
+    );
+  }
+  defines.push('-DBM_CACHE_DEBUG_PATHS=ON');
+}
+
 const ninja = findTool('ninja', [
   env.DevEnvDir &&
     path.join(env.DevEnvDir, 'CommonExtensions', 'Microsoft', 'CMake', 'Ninja', 'ninja.exe'),
@@ -106,4 +121,9 @@ if (status === 0 && sources) {
   }
 }
 log(`build ${status ? 'FAILED' : 'done'} in ${Math.round((Date.now() - t0) / 1000)} s`);
+if (ccache && env.CCACHE_STATSLOG && fs.existsSync(env.CCACHE_STATSLOG)) {
+  log('ccache statistics for this job');
+  spawnSync(ccache, ['--show-log-stats'], { env, stdio: 'inherit' });
+  spawnSync(ccache, ['--show-stats'], { env, stdio: 'inherit' });
+}
 process.exit(status ?? 1);

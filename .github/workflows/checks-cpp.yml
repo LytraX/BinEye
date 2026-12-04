@@ -25,6 +25,7 @@ on:
       - 'src-shared/ops/**'
       - 'src-shared/typescript/tools/bitsmixer/**'
       - 'scripts/bitsmixer/**'
+      - 'scripts/ci/setup-ccache.sh'
       - '.github/workflows/checks-cpp.yml'
       - '.github/actions/setup-vcpkg/**'
   workflow_dispatch:
@@ -105,11 +106,24 @@ jobs:
           mkdir -p dist
           printf '<!doctype html><title>compile check</title>\n' > dist/index.html
 
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        run: bash scripts/ci/setup-ccache.sh
+
       - name: Configure and build (compile-only)
         run: |
+          launcher=()
+          if [ -n "${BINEYE_CCACHE:-}" ]; then
+            launcher+=("-DCMAKE_C_COMPILER_LAUNCHER=$BINEYE_CCACHE"
+                       "-DCMAKE_CXX_COMPILER_LAUNCHER=$BINEYE_CCACHE")
+          fi
           cmake --version
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
             -DVCPKG_TARGET_TRIPLET=x64-linux \
-            -DWEBVIEW_SOURCE_DIR="$GITHUB_WORKSPACE/webview"
+            -DWEBVIEW_SOURCE_DIR="$GITHUB_WORKSPACE/webview" "${launcher[@]}"
           cmake --build build
+          if [ -n "${BINEYE_CCACHE:-}" ] && [ -s "${CCACHE_STATSLOG:-}" ]; then
+            "$BINEYE_CCACHE" --show-log-stats
+            "$BINEYE_CCACHE" --show-stats
+          fi

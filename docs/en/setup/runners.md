@@ -202,8 +202,9 @@ three to be online. The steps below are what it does.
 | --- | --- |
 | Runner work, checkouts, `RUNNER_TEMP` and Node tool installs | Each runner has its own `_work`, including `_temp` and `_tool`. Each checkout, build, report, generated fixture, corpus and artifact staging path under it belongs to that runner's current job. |
 | vcpkg | The checkout (`VCPKG_ROOT`), registry cache, downloads, build trees, package staging and installed packages are job-local. The binary cache persists in a separate directory for each runner. The extra copies use more disk and each instance warms its own cache. |
-| Emscripten | The clone, activation config and compiler cache are under the job's `RUNNER_TEMP`. |
-| npm and pip | The new instances set distinct persistent npm cache paths. `setup-node` restores and saves the calling instance's npm cache. The spec job installs clang-format into a private venv with pip's download cache disabled. |
+| Emscripten | The clone, activation config and Emscripten sysroot cache are under the job's `RUNNER_TEMP`. |
+| Compiler objects | ccache keeps objects in each instance's persistent `BINEYE_CCACHE_DIR` when configured. |
+| npm and pip | The new instances set distinct persistent npm cache paths. On self-hosted runners, npm uses the calling instance's local cache directly. The spec job installs clang-format into a private venv with pip's download cache disabled. |
 | Fuzz corpus | LibFuzzer writes and prunes its own runner's corpus. The original instance keeps its existing directory. |
 | Linux packages | All instances share the installed tools, apt lists and dpkg database. Job installs take `/var/lock/bineye-apt.lock` over both apt commands. Schedule administrator package upgrades while jobs are idle. |
 | Temporary files and ports | Engine tests make unique spill and report directories for each process, the fuzz container uses its PID in its temporary filename, and other engine jobs use job-local paths. Engine jobs have no listening sockets. The AppImage tool extracts into the job's `RUNNER_TEMP` and writes the package in the job's workspace. The installed-snap smoke test uses a separate distribution and discovers the app's chosen port. |
@@ -379,7 +380,44 @@ gh api -X POST repos/clytras/BinEyeApp/actions/runners/registration-token --jq .
 
 On Linux and the Mac, `config.sh` writes `.path` from the `PATH` it runs with (only the Mac's
 service reads it) and `.env` from a few variables (`LANG`). Run it with the `PATH` above, then
-add `BINEYE_VCPKG_CACHE` (and in WSL, the `PATH` line) to `.env` again.
+restore the cache paths and, in WSL, the `PATH` line in `.env`.
+
+## Enable the compiler cache
+
+Install ccache as the machine's administrator while the runners are idle. Add the absolute
+`BINEYE_CCACHE_DIR` value to each runner's `.env` and restart the runner so its jobs inherit it.
+Use a persistent folder next to each runner instance's vcpkg cache.
+
+| Runner | Install command | Line in the runner's `.env` |
+| --- | --- | --- |
+| Original Linux instance | `sudo apt-get install ccache` in `BinEyeLinux` | `BINEYE_CCACHE_DIR=/home/runner/cache/ccache` |
+| Linux instances 2 and 3 | Use the same distribution install | `BINEYE_CCACHE_DIR=/home/runner/cache/bineye-linux-2/ccache` or `BINEYE_CCACHE_DIR=/home/runner/cache/bineye-linux-3/ccache`, respectively |
+| macOS | `brew install ccache` | `BINEYE_CCACHE_DIR=/Users/<user>/actions-runner/cache/ccache`, with the runner account's actual home |
+| Windows | `winget install --id Ccache.Ccache --exact` | `BINEYE_CCACHE_DIR=D:/Runners/cache/ccache` |
+
+On Windows, put the directory containing `ccache.exe` on the runner's `.env` `PATH` without
+changing the position of Git's `bin`. On macOS, ensure the service's `.path` includes the
+Homebrew bin directory. The account running each instance needs write access to its cache
+folder. The setup step reports when ccache or its directory setting is missing.
+
+The engine builds and `Checks (C++)` use a 2 GiB cap per instance. Watch the build step's
+ccache statistics for the job's hits and misses and the cache's total size. The instances warm
+independently, so compare builds on the same runner. The snap runner does not use this cache.
+
+### Diagnose a slow Windows npm install
+
+The native engine job logs the npm cache path and installs the production dependencies. If it
+is still slow, use Microsoft Defender's performance recording from an elevated PowerShell
+while an existing install runs. Review the report for paths under the runner's work folder.
+
+```powershell
+New-MpPerformanceRecording -RecordTo "$env:TEMP\bineye-npm-defender.etl" -Seconds 180
+Get-MpPerformanceReport -Path "$env:TEMP\bineye-npm-defender.etl" -TopFiles 20 -TopProcesses 10
+```
+
+If the recording identifies Defender scanning the runner's generated `node_modules` as a
+bottleneck and the machine's security policy permits it, an administrator can add a folder
+exclusion for that specific `node_modules` directory in Windows Security.
 
 ## What the jobs do for a reused runner
 
@@ -397,3 +435,5 @@ The workflows handle that in both modes:
 - `setup-vcpkg` uses `BINEYE_VCPKG_CACHE` as the binary cache when the runner sets it, and then
   skips the Actions cache step (nothing is restored from or saved to GitHub's cache storage).
   Without it, the step works as before. The cache folders only grow. Empty one when it gets large.
+- The self-hosted Node jobs use npm's persistent local cache. The workflows that use
+  `setup-node`'s npm cache on GitHub-hosted runners still restore and save it there.

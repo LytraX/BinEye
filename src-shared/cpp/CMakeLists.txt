@@ -14,6 +14,12 @@ cmake_minimum_required(VERSION 3.21)
 
 get_filename_component(BM_REPO "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 
+option(BM_CACHE_DEBUG_PATHS "Use compiler debug information that can be cached" OFF)
+if(BM_CACHE_DEBUG_PATHS AND POLICY CMP0141)
+  cmake_policy(SET CMP0141 NEW)
+  set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+endif()
+
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   # On its own: the repo's manifest, with the engine's feature only
   if(NOT DEFINED VCPKG_MANIFEST_DIR)
@@ -36,6 +42,10 @@ option(BM_ENGINE_FUZZ "Build the libFuzzer + AddressSanitizer targets (clang or 
 # The test runner and both libraries under a sanitizer (clang or gcc): thread or address
 set(BM_SANITIZE "" CACHE STRING "Build the engine and its tests with -fsanitize=<this>")
 set(BM_OPS_EXCLUDE "" CACHE STRING "Op ids left out of the table (the size report)")
+if(BM_CACHE_DEBUG_PATHS AND NOT MSVC)
+  # ccache can share debug objects when the compiler records a relative working directory.
+  add_compile_options("-ffile-prefix-map=${CMAKE_BINARY_DIR}=.")
+endif()
 
 # Apple clang searches /usr/local/include before -isystem folders, so a Homebrew header there (an
 # Intel Homebrew's xxhash.h on the M4 Mac) would shadow vcpkg's: plain -I for imported
@@ -85,7 +95,11 @@ if(BM_ENGINE_FUZZ)
     # vcpkg's rapidyaml isn't built with AddressSanitizer, and MSVC's linker refuses objects whose
     # std::string and std::vector carry ASan's annotations beside ones that don't: the
     # annotations (container overflow reports) go; the heap's checks stay
-    list(APPEND BM_COMPILE_OPTIONS /fsanitize=address /fsanitize=fuzzer /Zi
+    set(BM_MSVC_FUZZ_DEBUG /Zi)
+    if(BM_CACHE_DEBUG_PATHS)
+      set(BM_MSVC_FUZZ_DEBUG /Z7)
+    endif()
+    list(APPEND BM_COMPILE_OPTIONS /fsanitize=address /fsanitize=fuzzer ${BM_MSVC_FUZZ_DEBUG}
       /D_DISABLE_STRING_ANNOTATION /D_DISABLE_VECTOR_ANNOTATION)
     # /DEBUG: a PDB, so a finding's stack has its functions and lines
     list(APPEND BM_LINK_OPTIONS /INCREMENTAL:NO /DEBUG)

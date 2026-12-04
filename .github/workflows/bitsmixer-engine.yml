@@ -38,6 +38,7 @@ on:
       - 'src-shared/typescript/format/words/**'
       - 'src-shared/typescript/format/__frozen__/document-v1.ts'
       - 'scripts/bitsmixer/**'
+      - 'scripts/ci/setup-ccache.sh'
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
       - '.github/workflows/bitsmixer-engine.yml'
@@ -69,6 +70,7 @@ on:
       - 'src-shared/typescript/format/words/**'
       - 'src-shared/typescript/format/__frozen__/document-v1.ts'
       - 'scripts/bitsmixer/**'
+      - 'scripts/ci/setup-ccache.sh'
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
       - '.github/workflows/bitsmixer-engine.yml'
@@ -128,7 +130,8 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
+          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
 
       - name: Install packages
         run: |
@@ -218,11 +221,19 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          package-manager-cache: false
 
       # The chain vectors' graph forms come from the page's projection (test-engine.mjs), which
       # needs the npm packages (zod)
       - name: Install Node packages
-        run: npm ci
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ] && [ "$RUNNER_OS" = Windows ]; then
+            # The native vectors need the production schema dependencies.
+            npm config get cache
+            npm ci --omit=dev --prefer-offline --no-audit
+          else
+            npm ci
+          fi
 
       - name: Install packages (Linux)
         if: matrix.os == 'linux'
@@ -233,6 +244,11 @@ jobs:
         uses: ./.github/actions/setup-vcpkg
         with:
           cache-key: bitsmixer-${{ matrix.os }}
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: bash scripts/ci/setup-ccache.sh
 
       - name: Build
         run: node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/engine" --vcpkg "$VCPKG_ROOT"
@@ -302,7 +318,8 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
+          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
 
       # The size step reads what changed as code, comments aside: TypeScript's parser for TS files
       - name: Install packages
@@ -325,6 +342,11 @@ jobs:
             echo "EM_CONFIG=$RUNNER_TEMP/emsdk/.emscripten"
             echo "EM_CACHE=$RUNNER_TEMP/emscripten-cache"
           } >> "$GITHUB_ENV"
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: bash scripts/ci/setup-ccache.sh
 
       - name: Build
         run: |
@@ -416,6 +438,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          package-manager-cache: false
 
       - name: Install packages
         run: |
@@ -433,6 +456,11 @@ jobs:
         uses: ./.github/actions/setup-vcpkg
         with:
           cache-key: bitsmixer-sanitizers
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: bash scripts/ci/setup-ccache.sh
 
       - name: Build
         run: |
@@ -493,7 +521,8 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
+          cache: ${{ (inputs.runners || vars.RUNNERS || 'github') != 'self' && 'npm' || '' }}
 
       # The plan reads what changed as code, comments aside: TypeScript's parser for TS files
       - name: Install Node packages
@@ -558,6 +587,10 @@ jobs:
           path: ${{ steps.corpus.outputs.dir }}
           key: bitsmixer-fuzz-corpus-${{ github.run_id }}
           restore-keys: bitsmixer-fuzz-corpus-
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        run: bash scripts/ci/setup-ccache.sh
 
       - name: Build the fuzz targets
         if: steps.plan.outputs.mode != 'none'
