@@ -754,6 +754,10 @@ int main(int argc, char** argv) {
             std::printf("text codecs\n");
             runTextTests(t, opsDir, &out);
             runDetectTests(t, opsDir);
+            if (only.empty() || only.rfind("text.unicode.", 0) == 0) {
+                std::printf("normalization\n");
+                runNormalizationTests(t, opsDir, &out);
+            }
             std::printf("regex\n");
             runRegexTests(t, opsDir, &out);
             std::printf("floats\n");

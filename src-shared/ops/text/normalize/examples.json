@@ -1,0 +1,56 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "e-acute-two-ways",
+      "source": "written by hand from UAX #15; the expected bytes from scripts/bitsmixer/normalize-oracle.py",
+      "graph": {
+        "nodes": {
+          "composed": { "type": "input", "value": { "text": "é", "valueType": "text" } },
+          "decomposed": { "type": "input", "value": { "hex": "65cc81" } },
+          "fromComposed": { "type": "op", "op": "text.unicode.normalize", "opVersion": 1 },
+          "fromDecomposed": { "type": "op", "op": "text.unicode.normalize", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "composed.out", "to": "fromComposed.in" },
+          { "from": "decomposed.out", "to": "fromDecomposed.in" }
+        ]
+      },
+      "steps": [
+        {
+          "name": "é as one character, under NFC",
+          "request": { "node": "fromComposed" },
+          "expect": { "outcome": "value", "out": { "hex": "c3a9" } }
+        },
+        {
+          "name": "e and a combining acute accent, under NFC",
+          "request": { "node": "fromDecomposed" },
+          "expect": { "outcome": "value", "out": { "hex": "c3a9" } }
+        }
+      ]
+    },
+    {
+      "id": "fi-ligature-nfkc",
+      "source": "written by hand from UAX #15; the expected text from scripts/bitsmixer/normalize-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": { "type": "input", "value": { "text": "ﬁne print", "valueType": "text" } },
+          "normalised": {
+            "type": "op",
+            "op": "text.unicode.normalize",
+            "opVersion": 1,
+            "params": { "form": "nfkc" }
+          }
+        },
+        "wires": [{ "from": "text.out", "to": "normalised.in" }]
+      },
+      "steps": [
+        {
+          "name": "ﬁ as f and i",
+          "request": { "node": "normalised" },
+          "expect": { "outcome": "value", "out": { "text": "fine print" } }
+        }
+      ]
+    }
+  ]
+}

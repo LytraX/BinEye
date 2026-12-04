@@ -349,6 +349,21 @@ export const FUZZ_ESCAPES = {
     'src-shared/ops/encode/unicode-unescape/',
   ],
 };
+/**
+ * Normalise Unicode and Remove Diacritics: their agreements (idempotent, NFC(NFD(x)) = NFC(x),
+ * the same whatever the pieces) on any bytes (tests/fuzz_normalize.cpp)
+ */
+export const NORMALIZE_TARGET = 'normalize';
+/** Files only the normalize target depends on (the core's changes run it with every op) */
+export const FUZZ_NORMALIZE = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_normalize.cpp',
+  'src-shared/cpp/bineye/text/unicode.cpp',
+  'src-shared/cpp/bineye/text/unicode.h',
+  'src-shared/cpp/bineye/text/unicode_tables.inc',
+  'src-shared/cpp/bineye/text/utf8_reader.h',
+  'src-shared/ops/text/normalize/',
+  'src-shared/ops/text/remove-diacritics/',
+];
 /** The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp) */
 export const HASH_TARGET = 'hash';
 /** Files only the hash target depends on (the core's changes run it with every op) */
@@ -529,6 +544,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         CHARCODE_TARGET,
         STRING_ESCAPE_TARGET,
         UNICODE_ESCAPE_TARGET,
+        NORMALIZE_TARGET,
         HASH_TARGET,
         CIPHER_TARGET,
         COMPRESS_TARGET,
@@ -582,6 +598,11 @@ export function fuzzPlan(base, ops, repo = REPO) {
       picked.push(target);
       reasons.push(...esc);
     }
+  }
+  const nrm = files.filter(f => within(f, FUZZ_NORMALIZE));
+  if (nrm.length) {
+    picked.push(NORMALIZE_TARGET);
+    reasons.push(...nrm);
   }
   const hsh = files.filter(f => FUZZ_HASH.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c)));
   if (hsh.length) {

@@ -38,6 +38,60 @@ int map(uint32_t cp, Case to, uint32_t out[3]);
 // Simple case folding (CaseFolding.txt's C and S): one code point to one
 uint32_t fold(uint32_t cp);
 
+// ---- Normalisation (UAX #15, Unicode Normalization Forms, of the tables' version) ----
+
+enum class Form : uint8_t { NFC, NFD, NFKC, NFKD };
+
+// The canonical combining class (UnicodeData's field 3; 0 for a starter or an unassigned code
+// point)
+uint8_t combiningClass(uint32_t cp);
+// General category Mn, a nonspacing mark (the accents; not Mc's spacing marks or Me's enclosing
+// ones)
+bool nonspacingMark(uint32_t cp);
+// Whether a text can be cut before the code point in this form: normalising the text on each side
+// apart gives the text normalised whole. True of a code point of class 0 that composes with
+// nothing before it and whose decomposition starts with such a code point
+bool boundaryBefore(uint32_t cp, Form form);
+
+// Normalises a text given as code points, in steps of any size: push the code points as they
+// come, then take what is final. A step ends only at a boundary (boundaryBefore), so what take
+// gives never depends on where the steps were cut. Remove Diacritics is NFC with dropMarks: the
+// canonical decomposition, every nonspacing mark (Mn) dropped, then the canonical composition.
+//
+// The code points from the last boundary on wait for the next step; a run with no boundary in it
+// (a base and its combining marks) waits whole, however long. Its canonical ordering is a stable
+// sort, so a long run costs n log n, never n squared.
+class Normalizer {
+public:
+    explicit Normalizer(Form form, bool dropMarks = false);
+
+    void push(uint32_t cp) {
+        if (!in_.empty() && cutBefore(cp)) cut_ = in_.size();
+        in_.push_back(cp);
+    }
+    // Appends to `out` the normalised code points before the last boundary pushed (every one
+    // at the end of the text, `end`), and keeps the rest
+    void take(std::vector<uint32_t>& out, bool end);
+    // The code points waiting for a boundary
+    size_t pending() const { return in_.size(); }
+
+private:
+    // A boundary, and with dropMarks one whose decomposition doesn't start with a nonspacing
+    // mark: a dropped mark between two code points that compose would let them join
+    bool cutBefore(uint32_t cp) const;
+    void decompose(uint32_t cp);
+    void normalizeInto(const uint32_t* cps, size_t n, std::vector<uint32_t>& out);
+
+    Form form_;
+    bool compat_, compose_, drop_;
+    std::vector<uint32_t> in_, work_;
+    size_t cut_ = 0;
+};
+
+// A whole text's normal form
+std::vector<uint32_t> normalize(const std::vector<uint32_t>& cps, Form form,
+                                bool dropMarks = false);
+
 // One UTF-8 sequence at p (n bytes there, n >= 1): its code point and length, or valid = false and
 // len 1 for a byte that doesn't start a well-formed sequence (an overlong form, a surrogate, past
 // U+10FFFF, a lone continuation byte, a sequence cut short)

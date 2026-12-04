@@ -22,7 +22,7 @@
 // `xml` and `xpath` (tests/fuzz_xml.cpp), `html` and `css` (tests/fuzz_html.cpp), `convert`
 // (tests/fuzz_convert.cpp), `tree` (tests/fuzz_tree.cpp), `csv` (tests/fuzz_csv.cpp) and `template`
 // (tests/fuzz_template.cpp), and `charcode`, `string-escape` and `unicode-escape`
-// (tests/fuzz_escapes.cpp, a build each).
+// (tests/fuzz_escapes.cpp, a build each), and `normalize` (tests/fuzz_normalize.cpp).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -50,6 +50,7 @@ import {
   CHARCODE_TARGET,
   STRING_ESCAPE_TARGET,
   UNICODE_ESCAPE_TARGET,
+  NORMALIZE_TARGET,
   HASH_TARGET,
   CIPHER_TARGET,
   COMPRESS_TARGET,
@@ -127,6 +128,7 @@ function plan() {
     id === CHARCODE_TARGET ||
     id === STRING_ESCAPE_TARGET ||
     id === UNICODE_ESCAPE_TARGET ||
+    id === NORMALIZE_TARGET ||
     id === HASH_TARGET ||
     id === CIPHER_TARGET ||
     id === COMPRESS_TARGET ||
@@ -169,6 +171,7 @@ function plan() {
       CHARCODE_TARGET,
       STRING_ESCAPE_TARGET,
       UNICODE_ESCAPE_TARGET,
+      NORMALIZE_TARGET,
       HASH_TARGET,
       CIPHER_TARGET,
       COMPRESS_TARGET,
@@ -559,6 +562,34 @@ async function fuzzOne(id) {
     let k = 0;
     for (const t of [...texts, ...escaped]) {
       for (const mode of [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 15, 18]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([mode, k & 7]), Buffer.from(t)])
+        );
+      }
+    }
+    seeds = k;
+  } else if (id === NORMALIZE_TARGET) {
+    // A mode byte (the form, and Remove Diacritics too), a cuts byte, then the input
+    // (tests/fuzz_normalize.cpp): text in several scripts, composed and decomposed, with marks
+    // typed out of the canonical order, compatibility characters, Hangul, and bytes that aren't
+    // UTF-8
+    fs.mkdirSync(fresh, { recursive: true });
+    const texts = [
+      'Hello, World!',
+      'café café naïve résumé Ångström Ångström',
+      'Ελληνικά Ἀρχὴ ῴ',
+      'Tiếng Việt ậ ệ́ ợ',
+      '한국어 각 각 ㄱㅏ',
+      'ﬁ ① ＡＢ ½ ﷺ Ω क़ ̈́ ཱི',
+      '𝅗𝅥 𑂚 😀️ 1️⃣ कि',
+      // A dropped mark of class 0 between two code points that compose
+      'ᄀुᅡ கெुா नु़',
+      Buffer.from([0x65, 0xcc, 0x81, 0xff, 0xc3, 0x28, 0xed, 0xa0, 0x80, 0xcc]),
+    ];
+    let k = 0;
+    for (const t of texts) {
+      for (const mode of [0, 1, 2, 3, 4, 5, 6, 7]) {
         fs.writeFileSync(
           path.join(fresh, `seed-${k++}`),
           Buffer.concat([Buffer.from([mode, k & 7]), Buffer.from(t)])

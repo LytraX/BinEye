@@ -28,6 +28,13 @@ describe("a parser's error byte", () => {
     expect(errorByteOf('encode.url.decode', 'u', e)).toBeNull();
   });
 
+  it('the normalising ops: the offset of bytes that are not UTF-8', () => {
+    const e = { key: 'ops.text.unicode.normalize.errors.badUtf8', values: { offset: '2' } };
+    expect(errorByteOf('text.unicode.normalize', 'n', e)).toBe(2);
+    expect(errorByteOf('text.unicode.remove-diacritics', 'n', e)).toBe(2);
+    expect(errorByteOf('text.case.change', 'n', e)).toBeNull();
+  });
+
   it('no mark for an op that is not a parser, or with no error', () => {
     expect(errorByteOf('format.json.format', 'p', syntax({ offset: '4' }))).toBeNull();
     expect(errorByteOf('record.path.query', 'p', syntax({ offset: '4' }))).toBeNull();

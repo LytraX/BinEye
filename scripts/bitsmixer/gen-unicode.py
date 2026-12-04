@@ -17,10 +17,22 @@ version is Python's). The tables:
 - **Simple case folding:** CaseFolding.txt's C and S rows (Replace's Ignore case).
 - **Title's words:** a word is a run of letters (L*), marks (M*), decimal digits (Nd) and the two
   apostrophes (code, not a table), from UnicodeData.txt's general categories.
+- **Normalisation** (Normalise Unicode and Remove Diacritics, ENGINE.md "Normalisation", UAX #15):
+  UnicodeData.txt's canonical combining classes (field 3) and decomposition mappings (field 5, one
+  level: the code applies them again until nothing changes), the primary composites (the canonical
+  mappings of two code points, less DerivedNormalizationProps.txt's Full_Composition_Exclusion),
+  the code points that can compose with the one before them (NFC_QC=Maybe, checked against the
+  composites), and, for each of the two decompositions, the code points before which a text can't
+  be cut. Hangul syllables are code (the standard's arithmetic), never in the tables.
+- **Nonspacing marks:** general category Mn (what Remove Diacritics drops).
 
 Every table is sorted. A mapping table is runs: code points first, first + stride, ... (count of
 them) each map to itself plus delta, so A..Z is one run and the alternating Latin pairs (Ā ā) are
-one run of stride 2. --check fails when the file differs from what this would write.
+one run of stride 2. The normalisation's own facts are checked here against the UCD's derived
+properties before they are written: no composite is NFC_QC=No; the code points that can compose
+with the one before them, with the chained composites, are NFC_QC=Maybe and NFKC_QC=Maybe; and a
+code point of combining class 0 whose quick check is Yes is never one a text can't be cut before.
+--check fails when the file differs from what this would write.
 """
 import os
 import sys
@@ -52,6 +64,130 @@ def cp_range(s):
         a, b = s.split("..")
         return int(a, 16), int(b, 16)
     return int(s, 16), int(s, 16)
+
+
+def normalization_data():
+    """code point -> (ccc, decomposition, compat) for every code point with a nonzero combining
+    class or a decomposition mapping; the mapping is one level, as UnicodeData.txt gives it"""
+    out = {}
+    for f in lines("UnicodeData.txt"):
+        cp = int(f[0], 16)
+        ccc = int(f[3])
+        dec, compat = [], False
+        if f[5]:
+            parts = f[5].split()
+            if parts[0].startswith("<"):
+                compat = True
+                parts = parts[1:]
+            dec = [int(x, 16) for x in parts]
+        if ccc or dec:
+            out[cp] = (ccc, dec, compat)
+    return out
+
+
+S_BASE, L_BASE, V_BASE, T_BASE = 0xAC00, 0x1100, 0x1161, 0x11A7
+L_COUNT, V_COUNT, T_COUNT = 19, 21, 28
+S_COUNT = L_COUNT * V_COUNT * T_COUNT
+
+
+def full_decomposition(norm, cp, compat):
+    """The full canonical (or compatibility) decomposition of one code point, Hangul included"""
+    if S_BASE <= cp < S_BASE + S_COUNT:
+        s = cp - S_BASE
+        out = [L_BASE + s // (V_COUNT * T_COUNT), V_BASE + (s % (V_COUNT * T_COUNT)) // T_COUNT]
+        if s % T_COUNT:
+            out.append(T_BASE + s % T_COUNT)
+        return out
+    d = norm.get(cp)
+    if not d or not d[1] or (d[2] and not compat):
+        return [cp]
+    out = []
+    for c in d[1]:
+        out += full_decomposition(norm, c, compat)
+    return out
+
+
+def derived(prop, value=None):
+    """A DerivedNormalizationProps.txt property: binary (no value) or the code points with that
+    value"""
+    got = set()
+    for f in lines("DerivedNormalizationProps.txt"):
+        if f[1] == prop and (value is None or (len(f) > 2 and f[2] == value)):
+            a, b = cp_range(f[0])
+            got.update(range(a, b + 1))
+    return got
+
+
+def normalization():
+    """The normalisation's tables, each checked against the UCD's derived properties"""
+    norm = normalization_data()
+    ccc = {cp: d[0] for cp, d in norm.items() if d[0]}
+    exclusions = derived("Full_Composition_Exclusion")
+    composites = {}
+    for cp, (_, dec, compat) in norm.items():
+        if dec and not compat and len(dec) == 2 and cp not in exclusions:
+            composites[(dec[0], dec[1])] = cp
+    # The derived exclusions cover the singletons and the decompositions that start with a mark
+    for cp, (_, dec, compat) in norm.items():
+        if dec and not compat and (len(dec) == 1 or ccc.get(dec[0], 0)):
+            assert cp in exclusions, "U+%04X: a singleton or non-starter decomposition" % cp
+    # Hangul's composites are the arithmetic's: a leading consonant and a vowel, a syllable and a
+    # trailing consonant
+    second = {b for (_, b) in composites} | set(range(V_BASE, V_BASE + V_COUNT))
+    second |= set(range(T_BASE + 1, T_BASE + T_COUNT))
+    nfc_no, nfc_maybe = derived("NFC_QC", "N"), derived("NFC_QC", "M")
+    nfkc_no, nfkc_maybe = derived("NFKC_QC", "N"), derived("NFKC_QC", "M")
+    # Maybe also holds the composites whose decomposition starts with such a code point (a
+    # chained composite: U+113C2 U+113C5 composes to U+113C5 U+113C2)
+    chained = {c for c in composites.values() if full_decomposition(norm, c, False)[0] in second}
+    assert second | chained == nfc_maybe == nfkc_maybe, "the code points that compose back"
+    assert not set(composites.values()) & nfc_no, "a composite is NFC_QC=No"
+    no_cut = {}
+    for compat, quick in ((False, nfc_no | nfc_maybe), (True, nfkc_no | nfkc_maybe)):
+        cut = set()
+        for cp in set(norm) | second | set(range(S_BASE, S_BASE + S_COUNT)):
+            first = full_decomposition(norm, cp, compat)[0]
+            if ccc.get(cp, 0) or cp in second or ccc.get(first, 0) or first in second:
+                cut.add(cp)
+        # UAX #15: a code point of class 0 whose quick check is Yes always starts a segment
+        for cp in cut:
+            assert ccc.get(cp, 0) or cp in quick, "U+%04X: no boundary, yet ccc 0 and Yes" % cp
+        no_cut[compat] = cut
+    mappings = sorted((cp, d[1], d[2]) for cp, d in norm.items() if d[1])
+    return ccc, mappings, composites, second, no_cut
+
+
+def class_table(ccc):
+    """Runs (first, last, class) of code points next to each other with one class"""
+    rs = []
+    for cp in sorted(ccc):
+        if rs and rs[-1][1] == cp - 1 and rs[-1][2] == ccc[cp]:
+            rs[-1][1] = cp
+        else:
+            rs.append([cp, cp, ccc[cp]])
+    rows = []
+    for k in range(0, len(rs), 4):
+        rows.append("    " + " ".join("{0x%X, 0x%X, %d}," % tuple(r) for r in rs[k:k + 4]))
+    return "constexpr ClassRange kCombiningClass[] = {\n%s\n};\n" % "\n".join(rows)
+
+
+def decomposition_tables(mappings):
+    rows, cps = [], []
+    for cp, dec, compat in mappings:
+        assert len(dec) < 32 and len(cps) < 0x10000
+        rows.append("{0x%X, %d, %d, %d}," % (cp, len(cps), len(dec), 1 if compat else 0))
+        cps += dec
+    text = "constexpr Decomposition kDecomposition[] = {\n%s\n};\n" % "\n".join(
+        "    " + " ".join(rows[k:k + 4]) for k in range(0, len(rows), 4))
+    text += "\nconstexpr uint32_t kDecompositionCps[] = {\n%s\n};\n" % "\n".join(
+        "    " + " ".join("0x%X," % c for c in cps[k:k + 10]) for k in range(0, len(cps), 10))
+    return text
+
+
+def composition_table(composites):
+    rows = ["{0x%X, 0x%X, 0x%X}," % (a, b, c) for (a, b), c in sorted(composites.items())]
+    return "constexpr Composition kComposition[] = {\n%s\n};\n" % "\n".join(
+        "    " + " ".join(rows[k:k + 4]) for k in range(0, len(rows), 4))
 
 
 def unicode_data():
@@ -184,6 +320,8 @@ def build():
     word = {cp for cp, d in data.items() if d[0][0] in "LM" or d[0] == "Nd"}
     letter = {cp for cp, d in data.items() if d[0][0] == "L"}
     fold = folding()
+    ccc, mappings, composites, second, no_cut = normalization()
+    nonspacing = {cp for cp, d in data.items() if d[0] == "Mn"}
 
     v = version()
     text = (
@@ -194,6 +332,13 @@ def build():
         "// kLower, kTitle, kUpper: the full mappings of one code point\n"
         "// as runs (first, count, stride, delta); kCaseSpecial: the ones of two or three code\n"
         "// points (SpecialCasing's unconditional rows). kFold: simple case folding (C and S).\n"
+        "// kCombiningClass: the nonzero canonical combining classes, as runs (first, last, class).\n"
+        "// kDecomposition: each decomposition mapping, one level (code point, its first in\n"
+        "// kDecompositionCps, their count, compatibility or not). kComposition: the primary\n"
+        "// composites (first, second, composite), sorted by the pair. kComposesBack: the code\n"
+        "// points that compose with the one before (NFC_QC=Maybe). kNoBoundaryCanonical,\n"
+        "// kNoBoundaryCompat: the code points a text can't be cut before, for NFC and NFD, and\n"
+        "// NFKC and NFKD. kNonspacingMark: Mn. Hangul syllables are code, not tables.\n"
         "// Sorted; ranges inclusive.\n\n" % v
     )
     text += 'constexpr const char kUnicodeVersion[] = "%s";\n\n' % v
@@ -211,6 +356,13 @@ def build():
         o = out + [0] * (3 - len(out))
         rows.append("    {0x%X, %d, %d, {0x%X, 0x%X, 0x%X}}," % (cp, which, len(out), *o))
     text += "constexpr CaseSpecial kCaseSpecial[] = {\n%s\n};\n" % "\n".join(rows)
+    text += "\n" + class_table(ccc)
+    text += "\n" + decomposition_tables(mappings)
+    text += "\n" + composition_table(composites)
+    text += "\n" + range_table("kComposesBack", ranges(second))
+    text += "\n" + range_table("kNoBoundaryCanonical", ranges(no_cut[False]))
+    text += "\n" + range_table("kNoBoundaryCompat", ranges(no_cut[True]))
+    text += "\n" + range_table("kNonspacingMark", ranges(nonspacing))
     return text
 
 

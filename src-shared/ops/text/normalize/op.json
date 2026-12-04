@@ -1,0 +1,42 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.unicode.normalize",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "normalize",
+    "normalise",
+    "normalization",
+    "normalisation",
+    "unicode normalization",
+    "NFC",
+    "NFD",
+    "NFKC",
+    "NFKD",
+    "compose",
+    "decompose",
+    "canonical",
+    "compatibility"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "form",
+      "type": "enum",
+      "values": ["nfc", "nfd", "nfkc", "nfkd"],
+      "default": "nfc",
+      "control": "segmented"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [11, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 11 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

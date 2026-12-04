@@ -56,6 +56,9 @@ void runPatchTests(Tally& t, const std::string& spillRoot, const std::string& op
 // The text codecs (text_tests.cpp): src-shared/encodings/vectors.json, found from the ops folder;
 // its cases go to the report too
 void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// Unicode normalisation against the UCD's NormalizationTest.txt, found from the ops folder, and
+// Normalise Unicode on its parts (normalize_tests.cpp); each part and form goes to the report
+void runNormalizationTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // Detect encoding: its checks, and the corpus's table (--detect-report)
 void runDetectTests(Tally& t, const std::string& opsDir);
 void runDetectReport(const std::string& opsDir, const std::string& path);

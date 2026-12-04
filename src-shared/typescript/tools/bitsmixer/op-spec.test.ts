@@ -409,6 +409,9 @@ describe('BitsMixer ops', () => {
       'encode.string.unescape',
       'encode.unicode.escape',
       'encode.unicode.unescape',
+      // Text that isn't UTF-8
+      'text.unicode.normalize',
+      'text.unicode.remove-diacritics',
       'record.path.record',
       // A float where integers are taken, the highest bit of 0
       'math.bits.one',

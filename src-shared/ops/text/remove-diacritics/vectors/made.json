@@ -1,0 +1,517 @@
+{
+  "source": "Made: NFD, every code point of general category Mn dropped, NFC (UAX #15 on the UCD 18.0.0 files kept in the repo), by scripts/bitsmixer/normalize-oracle.py's own implementation; also by Python's unicodedata for every case whose characters are unchanged between its Unicode version and 18.0.0",
+  "made": true,
+  "cases": [
+    {
+      "name": "café",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "café"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "cafe"
+        }
+      }
+    },
+    {
+      "name": "Ελληνικά",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Ελληνικά"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ελληνικα"
+        }
+      }
+    },
+    {
+      "name": "Ångström",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Ångström"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Angstrom"
+        }
+      }
+    },
+    {
+      "name": "naïve résumé",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "naïve résumé"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "naive resume"
+        }
+      }
+    },
+    {
+      "name": "Ångström with the Angstrom sign",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Ångström"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Angstrom"
+        }
+      }
+    },
+    {
+      "name": "decomposed input",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "café naïve"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "cafe naive"
+        }
+      }
+    },
+    {
+      "name": "the kept letters",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ø ł đ ß æ œ ı Ø Ł Đ Æ Œ ħ ŧ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ø ł đ ß æ œ ı Ø Ł Đ Æ Œ ħ ŧ"
+        }
+      }
+    },
+    {
+      "name": "Latin",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Dvořák, Łódź, São Paulo, Zürich, Kraków, Ærøskøbing, façade, Øresund"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Dvorak, Łodz, Sao Paulo, Zurich, Krakow, Ærøskøbing, facade, Øresund"
+        }
+      }
+    },
+    {
+      "name": "Vietnamese",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Tiếng Việt: người, phở, Hà Nội, Đà Nẵng, khuyến khích"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tieng Viet: nguoi, pho, Ha Noi, Đa Nang, khuyen khich"
+        }
+      }
+    },
+    {
+      "name": "Vietnamese, typed",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Tié̂ng Việt: mặt trời, rực rỡ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tieng Viet: mat troi, ruc ro"
+        }
+      }
+    },
+    {
+      "name": "Greek, polytonic",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Ἀρχὴ ἥμισυ παντός· ᾠδή"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Αρχη ημισυ παντος· ωδη"
+        }
+      }
+    },
+    {
+      "name": "Hebrew with points",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "שָׁלוֹם עֲלֵיכֶם"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "שלום עליכם"
+        }
+      }
+    },
+    {
+      "name": "Arabic with vowel marks",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "مَرْحَبًا بِكُمْ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "مرحبا بكم"
+        }
+      }
+    },
+    {
+      "name": "spacing marks (Mc) kept: Hindi",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "किताब पानी"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "किताब पानी"
+        }
+      }
+    },
+    {
+      "name": "spacing marks (Mc) kept: Bengali",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "কেমন আছেন"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "কেমন আছেন"
+        }
+      }
+    },
+    {
+      "name": "enclosing marks (Me) kept: a keycap",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1⃣ #⃣"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1⃣ #⃣"
+        }
+      }
+    },
+    {
+      "name": "an emoji keycap: its variation selector is Mn",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1️⃣"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1⃣"
+        }
+      }
+    },
+    {
+      "name": "compatibility characters stay",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ﬁ ① ＡＢＣ ½"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ﬁ ① ＡＢＣ ½"
+        }
+      }
+    },
+    {
+      "name": "Hangul stays",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "한국어 문장"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "한국어 문장"
+        }
+      }
+    },
+    {
+      "name": "astral",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "𝅗𝅥 😀 𑂚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𝅗𝅥 😀 𑂙"
+        }
+      }
+    },
+    {
+      "name": "ASCII",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Hello, World!"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World!"
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "refused, Latin-1 ï",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "6e61ef7665"
+        }
+      },
+      "error": {
+        "key": "text.unicode.remove-diacritics.errors.badUtf8",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "refused, cut short at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "636166c3"
+        }
+      },
+      "error": {
+        "key": "text.unicode.remove-diacritics.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "refused, after a combining mark",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "65cc81ff"
+        }
+      },
+      "error": {
+        "key": "text.unicode.remove-diacritics.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "refused, inside a combining run, cut short",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "61cc81cc"
+        }
+      },
+      "error": {
+        "key": "text.unicode.remove-diacritics.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "refused, overlong",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "c0af"
+        }
+      },
+      "error": {
+        "key": "text.unicode.remove-diacritics.errors.badUtf8",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "refused, a surrogate",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "6f6b20eda080"
+        }
+      },
+      "error": {
+        "key": "text.unicode.remove-diacritics.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "refused, past U+10FFFF",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "78f4908080"
+        }
+      },
+      "error": {
+        "key": "text.unicode.remove-diacritics.errors.badUtf8",
+        "values": {
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "refused, a lone continuation byte",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "4861204e6f692080"
+        }
+      },
+      "error": {
+        "key": "text.unicode.remove-diacritics.errors.badUtf8",
+        "values": {
+          "offset": "7"
+        }
+      }
+    },
+    {
+      "name": "Vietnamese as typed, 100 KB",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "vietnamese-typed.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "f69ffa0f0ed75a421851f492f91b918e35ea5b3488ca9f2b676bf52c2597587e"
+        }
+      }
+    },
+    {
+      "name": "Vietnamese as typed, 1.3 MB",
+      "params": {},
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "0d63dcee7c38d02ffccf25fdd487607510ddfff9c2de4d16124551de4aadacf8"
+        }
+      }
+    }
+  ]
+}

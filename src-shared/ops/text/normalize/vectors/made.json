@@ -1,0 +1,2212 @@
+{
+  "source": "Made: UAX #15 (Unicode Normalization Forms) on the UCD 18.0.0 files kept in the repo, by scripts/bitsmixer/normalize-oracle.py's own implementation, checked first on every line of NormalizationTest.txt; also by Python's unicodedata.normalize for every case whose characters are unchanged between its Unicode version and 18.0.0",
+  "made": true,
+  "cases": [
+    {
+      "name": "nfc: ASCII",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World! 0123456789 ~"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! 0123456789 ~"
+        }
+      }
+    },
+    {
+      "name": "nfd: ASCII",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World! 0123456789 ~"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! 0123456789 ~"
+        }
+      }
+    },
+    {
+      "name": "nfkc: ASCII",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World! 0123456789 ~"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! 0123456789 ~"
+        }
+      }
+    },
+    {
+      "name": "nfkd: ASCII",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "Hello, World! 0123456789 ~"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, World! 0123456789 ~"
+        }
+      }
+    },
+    {
+      "name": "nfc: Latin, composed",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "café crème brûlée, naïve façade, Ærøskøbing, Ångström, Dvořák, Łódź"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème brûlée, naïve façade, Ærøskøbing, Ångström, Dvořák, Łódź"
+        }
+      }
+    },
+    {
+      "name": "nfd: Latin, composed",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "café crème brûlée, naïve façade, Ærøskøbing, Ångström, Dvořák, Łódź"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème brûlée, naïve façade, Ærøskøbing, Ångström, Dvořák, Łódź"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Latin, composed",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "café crème brûlée, naïve façade, Ærøskøbing, Ångström, Dvořák, Łódź"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème brûlée, naïve façade, Ærøskøbing, Ångström, Dvořák, Łódź"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Latin, composed",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "café crème brûlée, naïve façade, Ærøskøbing, Ångström, Dvořák, Łódź"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème brûlée, naïve façade, Ærøskøbing, Ångström, Dvořák, Łódź"
+        }
+      }
+    },
+    {
+      "name": "nfc: Latin, decomposed",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "café crème brûlée, naïve façade, Ångström, Dvořák"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème brûlée, naïve façade, Ångström, Dvořák"
+        }
+      }
+    },
+    {
+      "name": "nfd: Latin, decomposed",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "café crème brûlée, naïve façade, Ångström, Dvořák"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème brûlée, naïve façade, Ångström, Dvořák"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Latin, decomposed",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "café crème brûlée, naïve façade, Ångström, Dvořák"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème brûlée, naïve façade, Ångström, Dvořák"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Latin, decomposed",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "café crème brûlée, naïve façade, Ångström, Dvořák"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème brûlée, naïve façade, Ångström, Dvořák"
+        }
+      }
+    },
+    {
+      "name": "nfc: Greek, monotonic",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "Ελληνικά: η γλώσσα, ο άνθρωπος, ϊ ΐ ΰ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ελληνικά: η γλώσσα, ο άνθρωπος, ϊ ΐ ΰ"
+        }
+      }
+    },
+    {
+      "name": "nfd: Greek, monotonic",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "Ελληνικά: η γλώσσα, ο άνθρωπος, ϊ ΐ ΰ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ελληνικά: η γλώσσα, ο άνθρωπος, ϊ ΐ ΰ"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Greek, monotonic",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "Ελληνικά: η γλώσσα, ο άνθρωπος, ϊ ΐ ΰ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ελληνικά: η γλώσσα, ο άνθρωπος, ϊ ΐ ΰ"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Greek, monotonic",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "Ελληνικά: η γλώσσα, ο άνθρωπος, ϊ ΐ ΰ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ελληνικά: η γλώσσα, ο άνθρωπος, ϊ ΐ ΰ"
+        }
+      }
+    },
+    {
+      "name": "nfc: Greek, polytonic",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "Ἀρχὴ ἥμισυ παντός· ὦ Ὀδυσσεῦ, ᾠδή ᾅδης"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ἀρχὴ ἥμισυ παντός· ὦ Ὀδυσσεῦ, ᾠδή ᾅδης"
+        }
+      }
+    },
+    {
+      "name": "nfd: Greek, polytonic",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "Ἀρχὴ ἥμισυ παντός· ὦ Ὀδυσσεῦ, ᾠδή ᾅδης"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ἀρχὴ ἥμισυ παντός· ὦ Ὀδυσσεῦ, ᾠδή ᾅδης"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Greek, polytonic",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "Ἀρχὴ ἥμισυ παντός· ὦ Ὀδυσσεῦ, ᾠδή ᾅδης"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ἀρχὴ ἥμισυ παντός· ὦ Ὀδυσσεῦ, ᾠδή ᾅδης"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Greek, polytonic",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "Ἀρχὴ ἥμισυ παντός· ὦ Ὀδυσσεῦ, ᾠδή ᾅδης"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ἀρχὴ ἥμισυ παντός· ὦ Ὀδυσσεῦ, ᾠδή ᾅδης"
+        }
+      }
+    },
+    {
+      "name": "nfc: Greek, iota subscript typed before the accent",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "ῴ ᾀ ῇ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ῴ ᾀ ῇ"
+        }
+      }
+    },
+    {
+      "name": "nfd: Greek, iota subscript typed before the accent",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "ῴ ᾀ ῇ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ῴ ᾀ ῇ"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Greek, iota subscript typed before the accent",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "ῴ ᾀ ῇ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ῴ ᾀ ῇ"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Greek, iota subscript typed before the accent",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "ῴ ᾀ ῇ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ῴ ᾀ ῇ"
+        }
+      }
+    },
+    {
+      "name": "nfc: Vietnamese, composed",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "Tiếng Việt: người, phở, Hà Nội, Đà Nẵng, khuyến khích, rực rỡ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tiếng Việt: người, phở, Hà Nội, Đà Nẵng, khuyến khích, rực rỡ"
+        }
+      }
+    },
+    {
+      "name": "nfd: Vietnamese, composed",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "Tiếng Việt: người, phở, Hà Nội, Đà Nẵng, khuyến khích, rực rỡ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tiếng Việt: người, phở, Hà Nội, Đà Nẵng, khuyến khích, rực rỡ"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Vietnamese, composed",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "Tiếng Việt: người, phở, Hà Nội, Đà Nẵng, khuyến khích, rực rỡ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tiếng Việt: người, phở, Hà Nội, Đà Nẵng, khuyến khích, rực rỡ"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Vietnamese, composed",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "Tiếng Việt: người, phở, Hà Nội, Đà Nẵng, khuyến khích, rực rỡ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tiếng Việt: người, phở, Hà Nội, Đà Nẵng, khuyến khích, rực rỡ"
+        }
+      }
+    },
+    {
+      "name": "nfc: Vietnamese, typed with the dot below last",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "Tié̂ng Việt: Hà Nội, Đà Nã̆ng, mặt trời, ậ ệ ộ ợ ự"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tié̂ng Việt: Hà Nội, Đà Nã̆ng, mặt trời, ậ ệ ộ ợ ự"
+        }
+      }
+    },
+    {
+      "name": "nfd: Vietnamese, typed with the dot below last",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "Tié̂ng Việt: Hà Nội, Đà Nã̆ng, mặt trời, ậ ệ ộ ợ ự"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tié̂ng Việt: Hà Nội, Đà Nã̆ng, mặt trời, ậ ệ ộ ợ ự"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Vietnamese, typed with the dot below last",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "Tié̂ng Việt: Hà Nội, Đà Nã̆ng, mặt trời, ậ ệ ộ ợ ự"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tié̂ng Việt: Hà Nội, Đà Nã̆ng, mặt trời, ậ ệ ộ ợ ự"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Vietnamese, typed with the dot below last",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "Tié̂ng Việt: Hà Nội, Đà Nã̆ng, mặt trời, ậ ệ ộ ợ ự"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Tié̂ng Việt: Hà Nội, Đà Nã̆ng, mặt trời, ậ ệ ộ ợ ự"
+        }
+      }
+    },
+    {
+      "name": "nfc: Hangul, syllables",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "한국어 문장: 안녕하세요, 각 갂 힣"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "한국어 문장: 안녕하세요, 각 갂 힣"
+        }
+      }
+    },
+    {
+      "name": "nfd: Hangul, syllables",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "한국어 문장: 안녕하세요, 각 갂 힣"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "한국어 문장: 안녕하세요, 각 갂 힣"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Hangul, syllables",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "한국어 문장: 안녕하세요, 각 갂 힣"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "한국어 문장: 안녕하세요, 각 갂 힣"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Hangul, syllables",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "한국어 문장: 안녕하세요, 각 갂 힣"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "한국어 문장: 안녕하세요, 각 갂 힣"
+        }
+      }
+    },
+    {
+      "name": "nfc: Hangul, conjoining jamo",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "한국어 각"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "한국어 각"
+        }
+      }
+    },
+    {
+      "name": "nfd: Hangul, conjoining jamo",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "한국어 각"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "한국어 각"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Hangul, conjoining jamo",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "한국어 각"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "한국어 각"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Hangul, conjoining jamo",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "한국어 각"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "한국어 각"
+        }
+      }
+    },
+    {
+      "name": "nfc: Hangul, a syllable and a trailing consonant",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "각 한"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "각 한"
+        }
+      }
+    },
+    {
+      "name": "nfd: Hangul, a syllable and a trailing consonant",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "각 한"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "각 한"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Hangul, a syllable and a trailing consonant",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "각 한"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "각 한"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Hangul, a syllable and a trailing consonant",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "각 한"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "각 한"
+        }
+      }
+    },
+    {
+      "name": "nfc: Hangul, compatibility jamo",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "ㄱㅏ ㅎㅏㄴ ㄲ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ㄱㅏ ㅎㅏㄴ ㄲ"
+        }
+      }
+    },
+    {
+      "name": "nfd: Hangul, compatibility jamo",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "ㄱㅏ ㅎㅏㄴ ㄲ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ㄱㅏ ㅎㅏㄴ ㄲ"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Hangul, compatibility jamo",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "ㄱㅏ ㅎㅏㄴ ㄲ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "가 하ᄂ ᄁ"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Hangul, compatibility jamo",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "ㄱㅏ ㅎㅏㄴ ㄲ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "가 하ᄂ ᄁ"
+        }
+      }
+    },
+    {
+      "name": "nfc: compatibility: ligatures",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "ﬁnancial ﬂow, ﬀ ﬃ ﬄ ﬆ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ﬁnancial ﬂow, ﬀ ﬃ ﬄ ﬆ"
+        }
+      }
+    },
+    {
+      "name": "nfd: compatibility: ligatures",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "ﬁnancial ﬂow, ﬀ ﬃ ﬄ ﬆ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ﬁnancial ﬂow, ﬀ ﬃ ﬄ ﬆ"
+        }
+      }
+    },
+    {
+      "name": "nfkc: compatibility: ligatures",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "ﬁnancial ﬂow, ﬀ ﬃ ﬄ ﬆ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "financial flow, ff ffi ffl st"
+        }
+      }
+    },
+    {
+      "name": "nfkd: compatibility: ligatures",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "ﬁnancial ﬂow, ﬀ ﬃ ﬄ ﬆ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "financial flow, ff ffi ffl st"
+        }
+      }
+    },
+    {
+      "name": "nfc: compatibility: circled and parenthesised",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "① ② ③ ⑩ ⑴ ㉑"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "① ② ③ ⑩ ⑴ ㉑"
+        }
+      }
+    },
+    {
+      "name": "nfd: compatibility: circled and parenthesised",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "① ② ③ ⑩ ⑴ ㉑"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "① ② ③ ⑩ ⑴ ㉑"
+        }
+      }
+    },
+    {
+      "name": "nfkc: compatibility: circled and parenthesised",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "① ② ③ ⑩ ⑴ ㉑"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1 2 3 10 (1) 21"
+        }
+      }
+    },
+    {
+      "name": "nfkd: compatibility: circled and parenthesised",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "① ② ③ ⑩ ⑴ ㉑"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1 2 3 10 (1) 21"
+        }
+      }
+    },
+    {
+      "name": "nfc: compatibility: full-width and half-width",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "ＡＢＣ　１２３　ｈｅｌｌｏ！ ｶﾀｶﾅ ﾟ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ＡＢＣ　１２３　ｈｅｌｌｏ！ ｶﾀｶﾅ ﾟ"
+        }
+      }
+    },
+    {
+      "name": "nfd: compatibility: full-width and half-width",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "ＡＢＣ　１２３　ｈｅｌｌｏ！ ｶﾀｶﾅ ﾟ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ＡＢＣ　１２３　ｈｅｌｌｏ！ ｶﾀｶﾅ ﾟ"
+        }
+      }
+    },
+    {
+      "name": "nfkc: compatibility: full-width and half-width",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "ＡＢＣ　１２３　ｈｅｌｌｏ！ ｶﾀｶﾅ ﾟ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ABC 123 hello! カタカナ ゚"
+        }
+      }
+    },
+    {
+      "name": "nfkd: compatibility: full-width and half-width",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "ＡＢＣ　１２３　ｈｅｌｌｏ！ ｶﾀｶﾅ ﾟ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ABC 123 hello! カタカナ ゚"
+        }
+      }
+    },
+    {
+      "name": "nfc: compatibility: signs",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "Å Ω K x² ½ ㎏ ™ № ℃"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Å Ω K x² ½ ㎏ ™ № ℃"
+        }
+      }
+    },
+    {
+      "name": "nfd: compatibility: signs",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "Å Ω K x² ½ ㎏ ™ № ℃"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Å Ω K x² ½ ㎏ ™ № ℃"
+        }
+      }
+    },
+    {
+      "name": "nfkc: compatibility: signs",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "Å Ω K x² ½ ㎏ ™ № ℃"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Å Ω K x2 1⁄2 kg TM No °C"
+        }
+      }
+    },
+    {
+      "name": "nfkd: compatibility: signs",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "Å Ω K x² ½ ㎏ ™ № ℃"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Å Ω K x2 1⁄2 kg TM No °C"
+        }
+      }
+    },
+    {
+      "name": "nfc: compatibility: an Arabic ligature",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "محمد ﷺ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "محمد ﷺ"
+        }
+      }
+    },
+    {
+      "name": "nfd: compatibility: an Arabic ligature",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "محمد ﷺ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "محمد ﷺ"
+        }
+      }
+    },
+    {
+      "name": "nfkc: compatibility: an Arabic ligature",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "محمد ﷺ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "محمد صلى الله عليه وسلم"
+        }
+      }
+    },
+    {
+      "name": "nfkd: compatibility: an Arabic ligature",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "محمد ﷺ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "محمد صلى الله عليه وسلم"
+        }
+      }
+    },
+    {
+      "name": "nfc: singletons",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "Å Ω K ʹ ; · `"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Å Ω K ʹ ; · `"
+        }
+      }
+    },
+    {
+      "name": "nfd: singletons",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "Å Ω K ʹ ; · `"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Å Ω K ʹ ; · `"
+        }
+      }
+    },
+    {
+      "name": "nfkc: singletons",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "Å Ω K ʹ ; · `"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Å Ω K ʹ ; · `"
+        }
+      }
+    },
+    {
+      "name": "nfkd: singletons",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "Å Ω K ʹ ; · `"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Å Ω K ʹ ; · `"
+        }
+      }
+    },
+    {
+      "name": "nfc: composition exclusions",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "क़ख़ग़ ড় གྷ יִ ⫝̸"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "क़ख़ग़ ড় གྷ יִ ⫝̸"
+        }
+      }
+    },
+    {
+      "name": "nfd: composition exclusions",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "क़ख़ग़ ড় གྷ יִ ⫝̸"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "क़ख़ग़ ড় གྷ יִ ⫝̸"
+        }
+      }
+    },
+    {
+      "name": "nfkc: composition exclusions",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "क़ख़ग़ ড় གྷ יִ ⫝̸"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "क़ख़ग़ ড় གྷ יִ ⫝̸"
+        }
+      }
+    },
+    {
+      "name": "nfkd: composition exclusions",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "क़ख़ग़ ড় གྷ יִ ⫝̸"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "क़ख़ग़ ড় གྷ יִ ⫝̸"
+        }
+      }
+    },
+    {
+      "name": "nfc: non-starter decompositions",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "ΐ ཱཱི ཱུ ཱྀ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ΐ ཱཱི ཱུ ཱྀ"
+        }
+      }
+    },
+    {
+      "name": "nfd: non-starter decompositions",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "ΐ ཱཱི ཱུ ཱྀ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ΐ ཱཱི ཱུ ཱྀ"
+        }
+      }
+    },
+    {
+      "name": "nfkc: non-starter decompositions",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "ΐ ཱཱི ཱུ ཱྀ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ΐ ཱཱི ཱུ ཱྀ"
+        }
+      }
+    },
+    {
+      "name": "nfkd: non-starter decompositions",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "ΐ ཱཱི ཱུ ཱྀ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ΐ ཱཱི ཱུ ཱྀ"
+        }
+      }
+    },
+    {
+      "name": "nfc: astral: musical symbols",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "𝅗𝅥 𝅘𝅥𝅮 𝅗𝅥"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𝅗𝅥 𝅘𝅥𝅮 𝅗𝅥"
+        }
+      }
+    },
+    {
+      "name": "nfd: astral: musical symbols",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "𝅗𝅥 𝅘𝅥𝅮 𝅗𝅥"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𝅗𝅥 𝅘𝅥𝅮 𝅗𝅥"
+        }
+      }
+    },
+    {
+      "name": "nfkc: astral: musical symbols",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "𝅗𝅥 𝅘𝅥𝅮 𝅗𝅥"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𝅗𝅥 𝅘𝅥𝅮 𝅗𝅥"
+        }
+      }
+    },
+    {
+      "name": "nfkd: astral: musical symbols",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "𝅗𝅥 𝅘𝅥𝅮 𝅗𝅥"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𝅗𝅥 𝅘𝅥𝅮 𝅗𝅥"
+        }
+      }
+    },
+    {
+      "name": "nfc: astral: mathematical letters",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "𝐀𝐁𝐂 𝟏𝟐"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𝐀𝐁𝐂 𝟏𝟐"
+        }
+      }
+    },
+    {
+      "name": "nfd: astral: mathematical letters",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "𝐀𝐁𝐂 𝟏𝟐"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𝐀𝐁𝐂 𝟏𝟐"
+        }
+      }
+    },
+    {
+      "name": "nfkc: astral: mathematical letters",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "𝐀𝐁𝐂 𝟏𝟐"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ABC 12"
+        }
+      }
+    },
+    {
+      "name": "nfkd: astral: mathematical letters",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "𝐀𝐁𝐂 𝟏𝟐"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ABC 12"
+        }
+      }
+    },
+    {
+      "name": "nfc: astral: emoji",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 👩‍💻 ❤️"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 👩‍💻 ❤️"
+        }
+      }
+    },
+    {
+      "name": "nfd: astral: emoji",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 👩‍💻 ❤️"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 👩‍💻 ❤️"
+        }
+      }
+    },
+    {
+      "name": "nfkc: astral: emoji",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 👩‍💻 ❤️"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 👩‍💻 ❤️"
+        }
+      }
+    },
+    {
+      "name": "nfkd: astral: emoji",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "😀 👍🏽 👩‍💻 ❤️"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "😀 👍🏽 👩‍💻 ❤️"
+        }
+      }
+    },
+    {
+      "name": "nfc: astral: a CJK compatibility ideograph",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "丽 𪘀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "丽 𪘀"
+        }
+      }
+    },
+    {
+      "name": "nfd: astral: a CJK compatibility ideograph",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "丽 𪘀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "丽 𪘀"
+        }
+      }
+    },
+    {
+      "name": "nfkc: astral: a CJK compatibility ideograph",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "丽 𪘀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "丽 𪘀"
+        }
+      }
+    },
+    {
+      "name": "nfkd: astral: a CJK compatibility ideograph",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "丽 𪘀"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "丽 𪘀"
+        }
+      }
+    },
+    {
+      "name": "nfc: astral: a Kaithi composite",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "𑂚 𑂚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𑂚 𑂚"
+        }
+      }
+    },
+    {
+      "name": "nfd: astral: a Kaithi composite",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "𑂚 𑂚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𑂚 𑂚"
+        }
+      }
+    },
+    {
+      "name": "nfkc: astral: a Kaithi composite",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "𑂚 𑂚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𑂚 𑂚"
+        }
+      }
+    },
+    {
+      "name": "nfkd: astral: a Kaithi composite",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "𑂚 𑂚"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𑂚 𑂚"
+        }
+      }
+    },
+    {
+      "name": "nfc: astral: Kirat Rai vowel signs typed in two parts",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": "𖵄𖵩 𖵄𖵨"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𖵄𖵩 𖵄𖵨"
+        }
+      }
+    },
+    {
+      "name": "nfd: astral: Kirat Rai vowel signs typed in two parts",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": "𖵄𖵩 𖵄𖵨"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𖵄𖵩 𖵄𖵨"
+        }
+      }
+    },
+    {
+      "name": "nfkc: astral: Kirat Rai vowel signs typed in two parts",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": "𖵄𖵩 𖵄𖵨"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𖵄𖵩 𖵄𖵨"
+        }
+      }
+    },
+    {
+      "name": "nfkd: astral: Kirat Rai vowel signs typed in two parts",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": "𖵄𖵩 𖵄𖵨"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "𖵄𖵩 𖵄𖵨"
+        }
+      }
+    },
+    {
+      "name": "nfc: empty",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "nfd: empty",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "nfkc: empty",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "nfkd: empty",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "nfc: refused, Latin-1 ï",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "hex": "6e61ef7665"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "nfkd: refused, Latin-1 ï",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "hex": "6e61ef7665"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "nfc: refused, cut short at the end",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "hex": "636166c3"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "nfkd: refused, cut short at the end",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "hex": "636166c3"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "nfc: refused, after a combining mark",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "hex": "65cc81ff"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "nfkd: refused, after a combining mark",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "hex": "65cc81ff"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "nfc: refused, inside a combining run, cut short",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "hex": "61cc81cc"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "nfkd: refused, inside a combining run, cut short",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "hex": "61cc81cc"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "nfc: refused, overlong",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "hex": "c0af"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "nfkd: refused, overlong",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "hex": "c0af"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "nfc: refused, a surrogate",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6b20eda080"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "nfkd: refused, a surrogate",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "hex": "6f6b20eda080"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "nfc: refused, past U+10FFFF",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "hex": "78f4908080"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "nfkd: refused, past U+10FFFF",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "hex": "78f4908080"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "nfc: refused, a lone continuation byte",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "hex": "4861204e6f692080"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "7"
+        }
+      }
+    },
+    {
+      "name": "nfkd: refused, a lone continuation byte",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "hex": "4861204e6f692080"
+        }
+      },
+      "error": {
+        "key": "text.unicode.normalize.errors.badUtf8",
+        "values": {
+          "offset": "7"
+        }
+      }
+    },
+    {
+      "name": "nfc: Vietnamese as typed, 100 KB",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "file": "vietnamese-typed.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "26f77fa9bf194caf28a8b4d3c56204dff87b124d92412b93759442314205a00b"
+        }
+      }
+    },
+    {
+      "name": "nfd: Vietnamese as typed, 100 KB",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "file": "vietnamese-typed.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "de87e0f3c39e4a39e8930463e3ba78bc52d7658722ebd16fa83a525868a08c63"
+        }
+      }
+    },
+    {
+      "name": "nfkc: Vietnamese as typed, 100 KB",
+      "params": {
+        "form": "nfkc"
+      },
+      "in": {
+        "in": {
+          "file": "vietnamese-typed.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "26f77fa9bf194caf28a8b4d3c56204dff87b124d92412b93759442314205a00b"
+        }
+      }
+    },
+    {
+      "name": "nfkd: Vietnamese as typed, 100 KB",
+      "params": {
+        "form": "nfkd"
+      },
+      "in": {
+        "in": {
+          "file": "vietnamese-typed.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "de87e0f3c39e4a39e8930463e3ba78bc52d7658722ebd16fa83a525868a08c63"
+        }
+      }
+    },
+    {
+      "name": "nfc: Vietnamese as typed, 1.3 MB",
+      "params": {
+        "form": "nfc"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a67610a75644bc8981d3d32e9f57d10c6a024c01c1914ffe2c20b5563b5b8e53"
+        }
+      }
+    },
+    {
+      "name": "nfd: Vietnamese as typed, 1.3 MB",
+      "params": {
+        "form": "nfd"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            },
+            {
+              "file": "vietnamese-typed.txt"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "5c3fdf7f2078b9005c8448347965a0e1aa468bc3994c5b16bd0815b07815c6ec"
+        }
+      }
+    }
+  ]
+}

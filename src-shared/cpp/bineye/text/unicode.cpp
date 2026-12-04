@@ -22,6 +22,18 @@ struct CaseSpecial {
     uint8_t which, n;
     uint32_t out[3];
 };
+struct ClassRange {
+    uint32_t first, last;
+    uint8_t ccc;
+};
+struct Decomposition {
+    uint32_t cp;
+    uint16_t at;
+    uint8_t n, compat;
+};
+struct Composition {
+    uint32_t first, second, composite;
+};
 
 #include "text/unicode_tables.inc"
 
@@ -110,7 +122,212 @@ const Bmp& bmp() {
     return b;
 }
 
+// Hangul syllables, by the standard's arithmetic (The Unicode Standard, section 3.12)
+constexpr uint32_t kSBase = 0xAC00, kLBase = 0x1100, kVBase = 0x1161, kTBase = 0x11A7;
+constexpr uint32_t kLCount = 19, kVCount = 21, kTCount = 28;
+constexpr uint32_t kNCount = kVCount * kTCount, kSCount = kLCount * kNCount;
+
+// The normalisation's facts of the Basic Multilingual Plane in flat tables, made on first use
+// (128 KiB), apart from the case tables so that one family of ops doesn't build the other's
+enum : uint8_t {
+    kNCanonical = 1,    // a canonical decomposition mapping
+    kNCompat = 2,       // a compatibility decomposition mapping
+    kNBack = 4,         // composes with the code point before it
+    kNNoCutCanon = 8,   // no boundary before it in NFC and NFD
+    kNNoCutCompat = 16, // no boundary before it in NFKC and NFKD
+    kNMn = 32
+};
+struct NormBmp {
+    std::vector<uint8_t> ccc, flags;
+    NormBmp() : ccc(0x10000, 0), flags(0x10000, 0) {
+        for (const ClassRange& r : kCombiningClass)
+            for (uint32_t c = r.first; c <= r.last && c < 0x10000; ++c) ccc[c] = r.ccc;
+        for (const Decomposition& d : kDecomposition)
+            if (d.cp < 0x10000) flags[d.cp] |= d.compat ? kNCompat : kNCanonical;
+        auto mark = [&](const CpRange* b, const CpRange* e, uint8_t f) {
+            for (; b != e; ++b)
+                for (uint32_t c = b->first; c <= b->last && c < 0x10000; ++c) flags[c] |= f;
+        };
+        mark(std::begin(kComposesBack), std::end(kComposesBack), kNBack);
+        mark(std::begin(kNoBoundaryCanonical), std::end(kNoBoundaryCanonical), kNNoCutCanon);
+        mark(std::begin(kNoBoundaryCompat), std::end(kNoBoundaryCompat), kNNoCutCompat);
+        mark(std::begin(kNonspacingMark), std::end(kNonspacingMark), kNMn);
+    }
+};
+const NormBmp& normBmp() {
+    static const NormBmp b;
+    return b;
+}
+
+const Decomposition* findDecomposition(uint32_t cp) {
+    auto it = std::lower_bound(std::begin(kDecomposition), std::end(kDecomposition), cp,
+                               [](const Decomposition& d, uint32_t c) { return d.cp < c; });
+    return it != std::end(kDecomposition) && it->cp == cp ? &*it : nullptr;
+}
+
+// The mapping of one code point the form applies (a compatibility one only in NFKC and NFKD)
+const Decomposition* mappingOf(uint32_t cp, bool compat) {
+    if (cp < 0x10000) {
+        uint8_t f = normBmp().flags[cp];
+        if (!(f & kNCanonical) && !(compat && (f & kNCompat))) return nullptr;
+    }
+    const Decomposition* d = findDecomposition(cp);
+    return d && (compat || !d->compat) ? d : nullptr;
+}
+
+bool composesBack(uint32_t cp) {
+    if (cp < 0x10000) return (normBmp().flags[cp] & kNBack) != 0;
+    return inRanges(kComposesBack, cp);
+}
+
+// The primary composite of a pair, Hangul's by arithmetic
+bool composePair(uint32_t a, uint32_t b, uint32_t& out) {
+    if (a - kLBase < kLCount && b - kVBase < kVCount) {
+        out = kSBase + ((a - kLBase) * kVCount + (b - kVBase)) * kTCount;
+        return true;
+    }
+    if (a - kSBase < kSCount && (a - kSBase) % kTCount == 0 && b - kTBase - 1 < kTCount - 1) {
+        out = a + (b - kTBase);
+        return true;
+    }
+    auto it = std::lower_bound(std::begin(kComposition), std::end(kComposition), a,
+                               [&](const Composition& c, uint32_t x) {
+                                   return c.first < x || (c.first == x && c.second < b);
+                               });
+    if (it == std::end(kComposition) || it->first != a || it->second != b) return false;
+    out = it->composite;
+    return true;
+}
+
 } // namespace
+
+uint8_t combiningClass(uint32_t cp) {
+    if (cp < 0x300) return 0;
+    if (cp < 0x10000) return normBmp().ccc[cp];
+    auto it = std::upper_bound(std::begin(kCombiningClass), std::end(kCombiningClass), cp,
+                               [](uint32_t c, const ClassRange& r) { return c < r.first; });
+    if (it == std::begin(kCombiningClass)) return 0;
+    --it;
+    return cp <= it->last ? it->ccc : 0;
+}
+
+bool nonspacingMark(uint32_t cp) {
+    if (cp < 0x300) return false;
+    if (cp < 0x10000) return (normBmp().flags[cp] & kNMn) != 0;
+    return inRanges(kNonspacingMark, cp);
+}
+
+bool boundaryBefore(uint32_t cp, Form form) {
+    if (cp < 0x300) return true;
+    bool compat = form == Form::NFKC || form == Form::NFKD;
+    if (cp < 0x10000) return !(normBmp().flags[cp] & (compat ? kNNoCutCompat : kNNoCutCanon));
+    return !(compat ? inRanges(kNoBoundaryCompat, cp) : inRanges(kNoBoundaryCanonical, cp));
+}
+
+Normalizer::Normalizer(Form form, bool dropMarks)
+    : form_(form),
+      compat_(form == Form::NFKC || form == Form::NFKD),
+      compose_(form == Form::NFC || form == Form::NFKC),
+      drop_(dropMarks) {}
+
+bool Normalizer::cutBefore(uint32_t cp) const {
+    if (!boundaryBefore(cp, form_)) return false;
+    if (!drop_) return true;
+    // The first code point of its canonical decomposition stays after the marks go
+    uint32_t first = cp;
+    while (first - kSBase >= kSCount) {
+        const Decomposition* d = mappingOf(first, false);
+        if (!d) break;
+        first = kDecompositionCps[d->at];
+    }
+    return !nonspacingMark(first);
+}
+
+void Normalizer::decompose(uint32_t cp) {
+    if (cp < 0xA0) {
+        work_.push_back(cp);
+        return;
+    }
+    if (cp - kSBase < kSCount) {
+        uint32_t s = cp - kSBase;
+        work_.push_back(kLBase + s / kNCount);
+        work_.push_back(kVBase + (s % kNCount) / kTCount);
+        if (s % kTCount) work_.push_back(kTBase + s % kTCount);
+        return;
+    }
+    const Decomposition* d = mappingOf(cp, compat_);
+    if (!d) {
+        work_.push_back(cp);
+        return;
+    }
+    // One level; each code point of the mapping is decomposed again (at most a few levels deep)
+    for (int i = 0; i < d->n; ++i) decompose(kDecompositionCps[d->at + i]);
+}
+
+void Normalizer::normalizeInto(const uint32_t* cps, size_t n, std::vector<uint32_t>& out) {
+    work_.clear();
+    for (size_t i = 0; i < n; ++i) decompose(cps[i]);
+    std::vector<uint32_t>& w = work_;
+    // The canonical ordering: each run of non-starters sorted by class, stably
+    for (size_t i = 0; i < w.size();) {
+        if (combiningClass(w[i]) == 0) {
+            ++i;
+            continue;
+        }
+        size_t j = i + 1;
+        while (j < w.size() && combiningClass(w[j]) != 0) ++j;
+        if (j - i > 1) {
+            std::stable_sort(
+                w.begin() + static_cast<std::ptrdiff_t>(i),
+                w.begin() + static_cast<std::ptrdiff_t>(j),
+                [](uint32_t a, uint32_t b) { return combiningClass(a) < combiningClass(b); });
+        }
+        i = j;
+    }
+    if (drop_) {
+        w.erase(std::remove_if(w.begin(), w.end(), [](uint32_t c) { return nonspacingMark(c); }),
+                w.end());
+    }
+    if (compose_) {
+        // The canonical composition: each code point joins the last starter when nothing
+        // between them blocks it (a starter, or a mark of its class or higher)
+        constexpr size_t kNone = static_cast<size_t>(-1);
+        size_t starter = kNone, o = 0;
+        uint8_t last = 0;
+        for (size_t i = 0; i < w.size(); ++i) {
+            uint32_t c = w[i];
+            uint8_t cc = combiningClass(c);
+            if (starter != kNone && (o == starter + 1 || last < cc) && composesBack(c)) {
+                uint32_t joined;
+                if (composePair(w[starter], c, joined)) {
+                    w[starter] = joined;
+                    continue;
+                }
+            }
+            if (cc == 0) starter = o;
+            last = cc;
+            w[o++] = c;
+        }
+        w.resize(o);
+    }
+    out.insert(out.end(), w.begin(), w.end());
+}
+
+void Normalizer::take(std::vector<uint32_t>& out, bool end) {
+    size_t n = end ? in_.size() : cut_;
+    if (n == 0) return;
+    normalizeInto(in_.data(), n, out);
+    in_.erase(in_.begin(), in_.begin() + static_cast<std::ptrdiff_t>(n));
+    cut_ = 0;
+}
+
+std::vector<uint32_t> normalize(const std::vector<uint32_t>& cps, Form form, bool dropMarks) {
+    Normalizer nz(form, dropMarks);
+    std::vector<uint32_t> out;
+    for (uint32_t c : cps) nz.push(c);
+    nz.take(out, true);
+    return out;
+}
 
 const char* version() {
     return kUnicodeVersion;

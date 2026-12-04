@@ -14,6 +14,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Normalise Unicode (NFC, NFD, NFKC or NFKD, Unicode 18) and Remove Diacritics (café
+  to cafe, with letters such as ø, ł and ß kept as they are), in Text.
 - BitsMixer: To Charcode and From Charcode (code points as numbers in base 10, 16, 2 or 8), Escape
   string and Unescape string (a string literal's escapes in JSON, JavaScript, C or Python), and
   Escape Unicode and Unescape Unicode (`\u00E9`, `U+00E9`, `%u00E9` or `&#xE9;`), in Encode. Each

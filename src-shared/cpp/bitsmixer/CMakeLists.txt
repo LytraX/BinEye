@@ -25,6 +25,7 @@
 #                     bm-fuzz-csv: Parse CSV and Format CSV's round trip;
 #                     bm-fuzz-charcode, -string_escape, -unicode_escape: the charcode and
 #                     escape ops, read and written back;
+#                     bm-fuzz-normalize: Normalise Unicode and Remove Diacritics;
 #                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops;
 #                     bm-fuzz-number: the number reader and the number bridges;
 #                     bm-fuzz-check: Equal, Contains bytes, Is valid UTF-8;
@@ -147,7 +148,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/fast_hash_tests.cpp tests/floats_tests.cpp tests/chain_tests.cpp tests/chain_vectors.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/template_tests.cpp tests/text_tests.cpp tests/tree_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/normalize_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/template_tests.cpp tests/text_tests.cpp tests/tree_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bineye_cpp_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -314,6 +315,14 @@ if(BM_ENGINE_FUZZ)
       target_link_options(bm-fuzz-${family} PRIVATE -fsanitize=fuzzer)
     endif()
   endforeach()
+  # Normalise Unicode and Remove Diacritics (tests/fuzz_normalize.cpp): the forms' agreements
+  # on any bytes, whatever the pieces
+  add_executable(bm-fuzz-normalize tests/fuzz_normalize.cpp)
+  bineye_cpp_settings(bm-fuzz-normalize)
+  target_link_libraries(bm-fuzz-normalize PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-normalize PRIVATE -fsanitize=fuzzer)
+  endif()
   # Lists and the run per item (tests/fuzz_list.cpp): Split, Join, an op per item, Text
   # to number with Skip, the lifting rule checked against separate runs
   add_executable(bm-fuzz-list tests/fuzz_list.cpp)
