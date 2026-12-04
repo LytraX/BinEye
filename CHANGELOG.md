@@ -16,7 +16,7 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - BitsMixer: Parse P-list reads Apple property lists, binary or XML, as a Tree, in Parse: dates
   and data show as such, integers keep all their digits, and a damaged file is refused where it is.
-  A P-list inside a signed profile (`.mobileprovision`) is pointed at, to Slice from there.
+  A P-list inside a signed profile (`.mobileprovision`) is pointed at, with the range to Slice.
 - BitsMixer: Filter bytes (remove white space, null bytes, controls, non-ASCII or bytes you list,
   or keep only them), in Bytes; Remove ANSI (terminal colours and escape sequences out of captured
   output) and Change IP format (IPv4 addresses as dotted, decimal, hex or octal), in Text; and MIME

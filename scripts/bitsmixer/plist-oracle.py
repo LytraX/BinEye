@@ -369,16 +369,16 @@ class Binary:
         return "".join(out)
 
     def too_many_copies(self, at):
-        raise Refused("tooManyCopies", offset=at, values=16 * self.count + 4096, bytes=16 * len(self.d) + 65536)
+        raise Refused("tooManyCopies", offset=at, values=16 * len(self.d) + 4096, bytes=16 * len(self.d) + 65536)
 
     def copy(self, index, at):
-        """Whether the object was written before; a copy counts against 16 values for each object
-        of the file and 4096 more"""
+        """Whether the object was written before; a copy counts against 16 values for each byte of
+        the file and 4096 more"""
         if index not in self.written:
             self.written.add(index)
             return False
         self.copies += 1
-        if self.copies > 16 * self.count + 4096:
+        if self.copies > 16 * len(self.d) + 4096:
             self.too_many_copies(at)
         return True
 
@@ -807,42 +807,58 @@ def read_own(data, params):
         head = head[3:]
     if head.lstrip(b" \t\r\n")[:1] == b"<":
         return Xml(data, md, mi, utf16).read()
-    at = start_within(data)
-    if at is not None:
-        raise Refused("plistAt", offset=at)
+    within = xml_within(data)
+    if within is not None:
+        raise Refused("plistAt", offset=within[0], end=within[1])
     raise Refused("notPlist", head=" ".join(f"{b:02X}" for b in data[:16]))
 
 
-def start_within(data):
-    """Where a P-list starts further in, among the first 64 KiB: bplist00, or an XML declaration whose
-    document, after white space and comments, starts with the plist DOCTYPE or a plist element"""
+def xml_within(data):
+    """An XML P-list's range further in, among the first 64 KiB, as (start, end): an XML declaration
+    whose document, after white space and comments, starts with the plist DOCTYPE or a plist
+    element, to just past its </plist> and the line break after it. A binary one inside other bytes
+    gives none (its offsets are its own; bplist00 turns up by chance in images and archives)."""
     head = data[:64 * 1024]
-    found = []
-    b = head.find(b"bplist00", 1)
-    if b >= 0:
-        found.append(b)
     at = head.find(b"<?xml", 1)
     while at >= 0:
-        end = head.find(b"?>", at + 5)
-        if end < 0:
+        decl = head.find(b"?>", at + 5)
+        if decl < 0:
             break
-        rest = head[end + 2:].lstrip(b" \t\r\n")
+        i = decl + 2
+        rest = head[i:].lstrip(b" \t\r\n")
+        i = len(head) - len(rest)
         while rest.startswith(b"<!--"):
             close = rest.find(b"-->", 4)
             if close < 0:
                 break
             rest = rest[close + 3:].lstrip(b" \t\r\n")
+            i = len(head) - len(rest)
         if rest.startswith((b"<!DOCTYPE plist", b"<plist>", b"<plist ")):
-            found.append(at)
-            break
+            close = head.find(b"</plist>", i)
+            if close < 0:
+                return None
+            past = close + 8
+            if head[past:past + 2] == b"\r\n":
+                past += 2
+            elif head[past:past + 1] in (b"\n", b"\r"):
+                past += 1
+            return at, past
         at = head.find(b"<?xml", at + 1)
-    return min(found) if found else None
+    return None
 
 
 CASES = []
 
 
-def case(name, data, params=None, plistlib_note=None, ext=None, value=None, expect=None, plistlib_input=None):
+def tree_sha256(tree):
+    """The tree's SHA-256, minified as the runner writes it (its "treeSha256" form): a long
+    array stays one line in the vectors"""
+    text = json.dumps(tree, separators=(",", ":"), ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def case(name, data, params=None, plistlib_note=None, ext=None, value=None, expect=None, plistlib_input=None,
+         by_hash=False):
     """A case: the input, and the record or the refusal this script's reader works out; an accepted
     case is read by plistlib too (`plistlib_input` in its place when plistlib needs the bytes laid out
     otherwise), unless `plistlib_note` says why it reads otherwise"""
@@ -854,7 +870,7 @@ def case(name, data, params=None, plistlib_note=None, ext=None, value=None, expe
         if plistlib_note is None:
             theirs = tree_of_plistlib(plistlib.loads(data if plistlib_input is None else plistlib_input))
             assert theirs == tree, f"{name}: plistlib reads\n{json.dumps(theirs)}\nthe script\n{json.dumps(tree)}"
-        out = {"out": {"out": {"tree": tree}}}
+        out = {"out": {"out": {"treeSha256": tree_sha256(tree)} if by_hash else {"tree": tree}}}
     except Refused as r:
         assert expect in (None, r.key), f"{name}: expected {expect}, refused {r.key} {r.values}"
         assert plistlib_note is None or plistlib_note.startswith("refused"), name
@@ -945,6 +961,17 @@ def real_files():
     case("a dict referenced twice (plistlib's writer shares it): it appears in both places",
          plistlib.dumps({"first": shared, "second": shared, "list": [shared, "x"]}, fmt=plistlib.FMT_BINARY,
                         sort_keys=False), ext="plist")
+    # Repeated values, as CoreFoundation's writer and plistlib's store them: each equal scalar
+    # once, every place a reference to it. Each is read, far below the copies' bound.
+    flags = [i % 3 == 0 for i in range(20000)]
+    case("20,000 booleans (plistlib's writer: true and false stored once each)",
+         plistlib.dumps(flags, fmt=plistlib.FMT_BINARY), ext="plist", by_hash=True)
+    grid = [[(x * 7 + y * 3) % 5 // 4 for x in range(100)] for y in range(100)]
+    case("a 100 by 100 grid of 0 and 1 (plistlib's writer: 0 and 1 stored once each)",
+         plistlib.dumps(grid, fmt=plistlib.FMT_BINARY), ext="plist", by_hash=True)
+    levels = [(i * 37 + i // 256) % 256 for i in range(65536)]
+    case("65,536 values of 0 to 255 (plistlib's writer: each value stored once)",
+         plistlib.dumps(levels, fmt=plistlib.FMT_BINARY), ext="plist", by_hash=True)
 
 
 def binary_types():
@@ -1215,7 +1242,21 @@ def other_refusals():
     data = signed_profile()
     case("not a P-list: a signed provisioning profile, its XML P-list inside CMS", data,
          ext="mobileprovision", expect="plistAt")
-    assert CASES[-1]["error"]["values"]["offset"] == str(data.index(b"<?xml"))
+    # The P-list's range: its declaration to just past </plist> and its line break, before the
+    # SignedData's last two bytes (an empty signer set)
+    assert CASES[-1]["error"]["values"] == {"offset": str(data.index(b"<?xml")),
+                                            "end": str(data.index(b"</plist>") + 9)}
+    assert data.index(b"</plist>") + 9 == len(data) - 2
+    # An iPhone photo's shape: Exif in APP1, its maker note (Apple's) a binary P-list; Detect
+    # format's words, since a binary P-list's offsets are its own
+    maker = b"Apple iOS\x00\x00\x01MM" + plistlib.dumps({"HDRGain": 0.5, "Orientation": 1},
+                                                          fmt=plistlib.FMT_BINARY)
+    exif = b"Exif\x00\x00MM\x00\x2a\x00\x00\x00\x08" + maker
+    jpeg = (b"\xff\xd8" + b"\xff\xe1" + (len(exif) + 2).to_bytes(2, "big") + exif +
+            b"\xff\xdb\x00\x43\x00" + bytes(range(1, 65)) + b"\xff\xd9")
+    case("not a P-list: a JPEG whose Exif holds a binary P-list, named by Detect format", jpeg,
+         expect="notPlist")
+    CASES[-1]["error"] = {"key": f"{OP}.errors.notPlistIs", "values": {"format": "JPEG image"}}
     png = bytes.fromhex("89504E470D0A1A0A0000000D49484452000000010000000108060000001F15C489")
     case("not a P-list: a PNG, named by Detect format", png, expect="notPlist")
     CASES[-1]["error"] = {"key": f"{OP}.errors.notPlistIs", "values": {"format": "PNG image"}}

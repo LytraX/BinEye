@@ -39,6 +39,9 @@ struct VectorValue {
     // kind {"date": text} (an offset date-time's), {"data": text} (a P-list's data) or
     // {"kind": k, "string": text}; arrays, other strings, true, false and null as JSON's
     bool tree = false;
+    // { "treeSha256": hex }: that tree, minified, by its SHA-256 (a large one, kept out of the
+    // vectors file)
+    std::string treeSha256;
 };
 
 // An op and its parameters (a round trip's step, a case's way back)

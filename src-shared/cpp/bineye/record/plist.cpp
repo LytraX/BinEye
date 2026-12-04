@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <optional>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -499,7 +500,7 @@ private:
     // of shared references can't write far more than it holds.
     bool copy(uint64_t index, uint64_t at) {
         if (written_.insert(index).second) return false;
-        if (++copies_ > 16 * count_ + 4096) tooManyCopies(at);
+        if (++copies_ > 16 * n_ + 4096) tooManyCopies(at);
         return true;
     }
     void copiedText(uint64_t bytes, uint64_t at) {
@@ -508,7 +509,7 @@ private:
     }
     [[noreturn]] void tooManyCopies(uint64_t at) const {
         fail("tooManyCopies", {{"offset", num(at)},
-                               {"values", num(16 * count_ + 4096)},
+                               {"values", num(16 * n_ + 4096)},
                                {"bytes", num(16 * n_ + 65536)}});
     }
     void string(const Place& p, const std::string& utf8, bool copied, uint64_t at,
@@ -1056,10 +1057,17 @@ bool xmlStart(const Rope& in) {
     return false;
 }
 
-// Where a P-list starts further in, among the first 64 KiB, or -1: `bplist00`, or an XML
-// declaration whose document (after white space and comments) starts with the plist DOCTYPE or a
-// <plist> element. Signed profiles and other wrappers hold one so; a refusal points at it.
-int64_t startWithin(const Rope& in) {
+// An XML P-list's range further in, among the first 64 KiB: an XML declaration whose document
+// (after white space and comments) starts with the plist DOCTYPE or a <plist> element, to just past
+// its </plist> and the line break after it. Signed profiles and other wrappers hold one so; a
+// refusal names the range. A binary one inside other bytes gives none: its offsets are its own, and
+// `bplist00` turns up by chance in images and archives.
+struct Range {
+    uint64_t start = 0;
+    uint64_t end = 0;
+};
+
+std::optional<Range> xmlWithin(const Rope& in) {
     std::string head(static_cast<size_t>(std::min<uint64_t>(64 * 1024, in.size())), '\0');
     head.resize(in.read(0, head.size(), reinterpret_cast<uint8_t*>(head.data())));
     const std::string_view s = head;
@@ -1068,23 +1076,30 @@ int64_t startWithin(const Rope& in) {
             ++at;
         return at;
     };
-    size_t binary = s.find("bplist00", 1);
-    for (size_t at = s.find("<?xml", 1); at != std::string_view::npos && at < binary;
+    for (size_t at = s.find("<?xml", 1); at != std::string_view::npos;
          at = s.find("<?xml", at + 1)) {
-        size_t end = s.find("?>", at + 5);
-        if (end == std::string_view::npos) break;
-        size_t i = space(end + 2);
+        size_t decl = s.find("?>", at + 5);
+        if (decl == std::string_view::npos) break;
+        size_t i = space(decl + 2);
         while (s.substr(i).starts_with("<!--")) {
             size_t close = s.find("-->", i + 4);
             if (close == std::string_view::npos) break;
             i = space(close + 3);
         }
         const std::string_view rest = s.substr(i);
-        if (rest.starts_with("<!DOCTYPE plist") || rest.starts_with("<plist>") ||
-            rest.starts_with("<plist "))
-            return static_cast<int64_t>(at);
+        if (!rest.starts_with("<!DOCTYPE plist") && !rest.starts_with("<plist>") &&
+            !rest.starts_with("<plist "))
+            continue;
+        size_t close = s.find("</plist>", i);
+        if (close == std::string_view::npos) return std::nullopt;
+        size_t past = close + 8;
+        if (s.substr(past).starts_with("\r\n"))
+            past += 2;
+        else if (past < s.size() && (s[past] == '\n' || s[past] == '\r'))
+            ++past;
+        return Range{at, past};
     }
-    return binary == std::string_view::npos ? -1 : static_cast<int64_t>(binary);
+    return std::nullopt;
 }
 
 } // namespace
@@ -1114,8 +1129,8 @@ void parse(const Rope& in, Store& store, uint64_t budget, ChunkSink& out, const 
         Binary(bytes, w).run();
     } else if (xmlStart(in)) {
         Xml(in, store, budget, w, opt).run();
-    } else if (int64_t at = startWithin(in); at > 0) {
-        fail("plistAt", {{"offset", num(static_cast<uint64_t>(at))}});
+    } else if (std::optional<Range> r = xmlWithin(in)) {
+        fail("plistAt", {{"offset", num(r->start)}, {"end", num(r->end)}});
     } else {
         fail("notPlist", {{"head", headHex(in)}});
     }

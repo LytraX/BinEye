@@ -280,6 +280,12 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         out.json = v["tree"].dump();
         return out;
     }
+    if (v.contains("treeSha256")) {
+        out.record = true;
+        out.tree = true;
+        out.treeSha256 = v["treeSha256"].get<std::string>();
+        return out;
+    }
     if (v.contains("jsonSubset")) {
         out.record = true;
         out.subset = true;
@@ -609,7 +615,10 @@ bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string
         if (want.tree) {
             json a = treeOf(r, r.root(), 0);
             std::string s = a.dump();
-            bool same = a == json::parse(want.json);
+            bool same = want.treeSha256.empty()
+                            ? a == json::parse(want.json)
+                            : sha256Hex(reinterpret_cast<const uint8_t*>(s.data()), s.size()) ==
+                                  want.treeSha256;
             if (!same) detail = "the tree " + (s.size() > 600 ? s.substr(0, 600) + "..." : s);
             if (text) text->assign(s.begin(), s.end());
             return same;

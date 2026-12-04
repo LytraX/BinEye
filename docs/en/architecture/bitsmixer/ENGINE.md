@@ -6420,11 +6420,14 @@ its pins and Query (JSONPath). The reader is `bineye/record/plist.h`, the op
   (`listOfRecords`).
 - **Which format** is read from the first bytes, with no parameter: `bplist` starts the binary
   one; an XML start (a UTF-8 or UTF-16 byte order mark, white space, then `<` within the first 512
-  bytes) the XML one. Anything else is refused as not a P-list. When a P-list starts further in,
-  among the first 64 KiB (`bplist00`, or an XML declaration whose document, after white space and
-  comments, starts with the plist DOCTYPE or `<plist`), the refusal is `plistAt` at that byte,
-  pointing at Slice: a signed `.mobileprovision` or `.mobileconfig` holds its XML P-list inside
-  CMS (DER), from about byte 60. Otherwise it's `notPlist` (its first 16 bytes in hex), or, when
+  bytes) the XML one. Anything else is refused as not a P-list. When an XML P-list lies further
+  in, among the first 64 KiB (an XML declaration whose document, after white space and comments,
+  starts with the plist DOCTYPE or `<plist`, to its `</plist>` within that scan), the refusal is
+  `plistAt` with its range, from the declaration to just past `</plist>` and the line break after
+  it, pointing at Slice: a signed `.mobileprovision` or `.mobileconfig` holds its XML P-list inside
+  CMS (DER), from about byte 60. A binary one inside other bytes gives no range (its offsets are
+  its own, and `bplist00` turns up by chance in images and archives: an iPhone photo's maker
+  note). Otherwise it's `notPlist` (its first 16 bytes in hex), or, when
   Detect format's catalog knows the bytes, that format's name (`notPlistIs`: "a PNG image").
   Old-style text P-lists (`{ key = value; }`) aren't read.
 - **Detect format** knows both: `bplist` ("Binary property list", `bplist00` at 0) and `xml-plist`
@@ -6467,13 +6470,14 @@ object's index and the table's offset, 8 bytes each, big-endian).
   path, as CF does. The walk is iterative: no nesting the limits allow can exhaust a stack.
 - **Copies are bounded by the file.** Writing an object again (a second reference's copy, and
   everything inside it) is a copy: it counts once, and its text (a string's, a date's, data's
-  Base64, and a key object's name used again) counts its bytes. Past 16 copies for each object of
-  the file and 4,096 more, or past 16 bytes of copied text for each byte of the file and 64 KiB
+  Base64, and a key object's name used again) counts its bytes. Past 16 copies for each byte of
+  the file and 4,096 more (a reference costs at least a byte), or past 16 bytes of copied text for each byte of the file and 64 KiB
   more, the read stops with `tooManyCopies` at the reference that passed it. Without the bound a
   file of 146 bytes (25 arrays, each `[next, next]`) writes about 0.5 GiB before Most items stops
   it, and a dict whose keys are all one long string grows the text with few items. Real files are
-  far below it: the vectors' and examples' files reach 1.8 copies per object and 0.27 copied bytes
-  per byte of the file.
+  far below it: a file of repeated values (20,000 booleans, a 100 by 100 grid of 0 and 1, 65,536
+  values of 0 to 255, each equal value stored once) reaches one copy per byte, its references'
+  own size, and the vectors' files at most 0.27 copied bytes of text per byte.
 
 ### The XML format
 
@@ -6518,10 +6522,11 @@ Hex view of the input; named members' ranges are the block's, as Parse media's.
 ### The vectors
 
 `scripts/bitsmixer/plist-oracle.py` (standard library only, `python -I -B`, `--check` by
-default, `--write` writes them) makes `vectors/made.json`, its six files and the examples:
+default, `--write` writes them) makes `vectors/made.json`, its nine files and the examples:
 
 - **Real-shaped files** written by `plistlib`: an app's Info.plist in XML and in binary, a
-  preferences file, an NSKeyedArchiver archive with UIDs, a dict `plistlib` shares between places.
+  preferences file, an NSKeyedArchiver archive with UIDs, a dict `plistlib` shares between places, and three files of repeated values (20,000 booleans,
+  a 100 by 100 grid, 65,536 values of 0 to 255), checked by their tree's SHA-256 (`treeSha256`).
 - **Every type and width** by its own bplist writer (it can write what `plistlib` never does:
   each integer width, 16-byte integers, 4-byte reals, long counts, a name twice, damage), XML as
   text: every element, CF's integer and real grammars, UTF-16, a byte order mark, 512 nested
@@ -6529,7 +6534,8 @@ default, `--write` writes them) makes `vectors/made.json`, its six files and the
   comment).
 - **Each refusal at its place,** binary and XML, and the limits: among them the doubling file and
   the shared long strings (`tooManyCopies`), and a provisioning profile's shape, CMS SignedData
-  around an XML P-list (`plistAt`).
+  around an XML P-list (`plistAt` with its range), and a JPEG whose Exif holds a binary P-list
+  (`notPlistIs`).
 - **The records** are worked out by the script's own readers (binary from the bytes, XML over
   expat), never the engine; every accepted case is read by `plistlib` too and must give the same
   record, but where it differs by design (a case's `plistlib` note): a name twice (it keeps the
@@ -7414,7 +7420,8 @@ The structured-data categories are:
    member by member; or `tree` (task 192): the record walked as a JSON value that keeps what JSON
    text loses, an object as `{"object": [[name, value], ...]}` (a shadowed name's pair ends in
    `"shadowed"`), a number as `{"number": text}`, a date-kind string as `{"date": s}` (kind 1),
-   `{"data": s}` (5) or `{"kind": k, "string": s}`. A case can set its own memory `budget`. Every
+   `{"data": s}` (5) or `{"kind": k, "string": s}`; or `treeSha256`: that tree, minified, by its
+   SHA-256, for a large one. A case can set its own memory `budget`. Every
    vector needs:
    - the standard's own vectors, cited by section, where there is a standard;
    - cases several units long (a group, a block, a key's length, a word), with a length that isn't

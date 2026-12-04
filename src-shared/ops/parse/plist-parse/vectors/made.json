@@ -465,6 +465,45 @@
       }
     },
     {
+      "name": "20,000 booleans (plistlib's writer: true and false stored once each)",
+      "in": {
+        "in": {
+          "file": "20-000-booleans-plistlib-s-writer-true-and-false-730ee8b0.plist"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "836f25820cadb4b86f380fc7a6d86ee7a63ec65b00d5d51c5dc426065de3d1ef"
+        }
+      }
+    },
+    {
+      "name": "a 100 by 100 grid of 0 and 1 (plistlib's writer: 0 and 1 stored once each)",
+      "in": {
+        "in": {
+          "file": "a-100-by-100-grid-of-0-and-1-plistlib-s-writer-0-a1be7dcf.plist"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "e8a5c714a0767b46c4d14781ddce3c74508b2d282d12658385e2839812e81c5f"
+        }
+      }
+    },
+    {
+      "name": "65,536 values of 0 to 255 (plistlib's writer: each value stored once)",
+      "in": {
+        "in": {
+          "file": "65-536-values-of-0-to-255-plistlib-s-writer-each-d78cda8b.plist"
+        }
+      },
+      "out": {
+        "out": {
+          "treeSha256": "3d9d001eacfec8bfbabdc5ff83bc0c09159c328980e374aad277f082057160ab"
+        }
+      }
+    },
+    {
       "name": "integers of each width: 1, 2, 4 unsigned, 8 signed, 16 unsigned",
       "in": {
         "in": {
@@ -2516,7 +2555,7 @@
         "key": "parse.plist.parse.errors.tooManyCopies",
         "values": {
           "offset": "76",
-          "values": "4512",
+          "values": "6432",
           "bytes": "67872"
         }
       }
@@ -2532,7 +2571,7 @@
         "key": "parse.plist.parse.errors.tooManyCopies",
         "values": {
           "offset": "46",
-          "values": "4128",
+          "values": "76864",
           "bytes": "138304"
         }
       }
@@ -2548,7 +2587,7 @@
         "key": "parse.plist.parse.errors.tooManyCopies",
         "values": {
           "offset": "66",
-          "values": "4144",
+          "values": "47360",
           "bytes": "108800"
         }
       },
@@ -3805,7 +3844,22 @@
       "error": {
         "key": "parse.plist.parse.errors.plistAt",
         "values": {
-          "offset": "66"
+          "offset": "66",
+          "end": "787"
+        }
+      }
+    },
+    {
+      "name": "not a P-list: a JPEG whose Exif holds a binary P-list, named by Detect format",
+      "in": {
+        "in": {
+          "hex": "ffd8ffe1006f4578696600004d4d002a000000084170706c6520694f530000014d4d62706c6973743030d201020304574844524761696e5b4f7269656e746174696f6e233fe00000000000001001080d15212a000000000000010100000000000000050000000000000000000000000000002cffdb0043000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40ffd9"
+        }
+      },
+      "error": {
+        "key": "parse.plist.parse.errors.notPlistIs",
+        "values": {
+          "format": "JPEG image"
         }
       }
     },
