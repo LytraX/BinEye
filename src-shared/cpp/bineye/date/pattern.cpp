@@ -188,7 +188,8 @@ void addPosix(Pattern& pattern, char code) {
 int64_t checkedNumber(std::string_view text) {
     if (text.starts_with("+") || text.starts_with(" ")) text.remove_prefix(1);
     int64_t value{};
-    auto result = std::from_chars(text.data(), text.data() + text.size(), value);
+    auto result =
+        std::from_chars(text.data(), text.data() + text.size(), value); // an integer (floats.h)
     if (result.ec == std::errc::result_out_of_range) throw Error("range");
     if (result.ec != std::errc{} || result.ptr != text.data() + text.size())
         throw Error("patternMatch");

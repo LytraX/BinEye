@@ -55,14 +55,8 @@
                   "number": "120000000"
                 }
               ],
-              [
-                "fraction",
-                "1200"
-              ],
-              [
-                "offset",
-                "+02:00"
-              ],
+              ["fraction", "1200"],
+              ["offset", "+02:00"],
               [
                 "offsetSeconds",
                 {
@@ -75,10 +69,7 @@
                   "number": "5"
                 }
               ],
-              [
-                "weekdayName",
-                "Friday"
-              ],
+              ["weekdayName", "Friday"],
               [
                 "isoWeek",
                 {
@@ -97,10 +88,7 @@
                   "number": "338"
                 }
               ],
-              [
-                "leapYear",
-                false
-              ],
+              ["leapYear", false],
               [
                 "unixSeconds",
                 {
@@ -165,28 +153,16 @@
                   "number": "0"
                 }
               ],
-              [
-                "fraction",
-                ""
-              ],
-              [
-                "offset",
-                null
-              ],
-              [
-                "offsetSeconds",
-                null
-              ],
+              ["fraction", ""],
+              ["offset", null],
+              ["offsetSeconds", null],
               [
                 "weekday",
                 {
                   "number": "1"
                 }
               ],
-              [
-                "weekdayName",
-                "Monday"
-              ],
+              ["weekdayName", "Monday"],
               [
                 "isoWeek",
                 {
@@ -205,14 +181,8 @@
                   "number": "365"
                 }
               ],
-              [
-                "leapYear",
-                false
-              ],
-              [
-                "unixSeconds",
-                null
-              ]
+              ["leapYear", false],
+              ["unixSeconds", null]
             ]
           }
         }
@@ -271,14 +241,8 @@
                   "number": "123456789"
                 }
               ],
-              [
-                "fraction",
-                "123456789"
-              ],
-              [
-                "offset",
-                "+02:00"
-              ],
+              ["fraction", "123456789"],
+              ["offset", "+02:00"],
               [
                 "offsetSeconds",
                 {
@@ -291,10 +255,7 @@
                   "number": "5"
                 }
               ],
-              [
-                "weekdayName",
-                "Friday"
-              ],
+              ["weekdayName", "Friday"],
               [
                 "isoWeek",
                 {
@@ -313,10 +274,7 @@
                   "number": "338"
                 }
               ],
-              [
-                "leapYear",
-                false
-              ],
+              ["leapYear", false],
               [
                 "unixSeconds",
                 {

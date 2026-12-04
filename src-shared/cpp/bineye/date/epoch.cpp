@@ -48,7 +48,7 @@ int64_t asI64(const Int& value) {
     if (!wide::fits(value, 64, true)) throw Error("range");
     const auto text = wide::toDecimal(value);
     int64_t out{};
-    std::from_chars(text.data(), text.data() + text.size(), out);
+    std::from_chars(text.data(), text.data() + text.size(), out); // an integer (floats.h)
     return out;
 }
 
@@ -68,7 +68,7 @@ Int inputNanos(const number::Value& input, const Epoch& epoch) {
     if (e != rest.npos) {
         auto exp = rest.substr(e + 1);
         if (exp.front() == '+') exp.remove_prefix(1);
-        std::from_chars(exp.data(), exp.data() + exp.size(), exponent);
+        std::from_chars(exp.data(), exp.data() + exp.size(), exponent); // an integer (floats.h)
         rest = rest.substr(0, e);
     }
     const auto point = rest.find('.');
@@ -222,7 +222,8 @@ Duration readDuration(std::string_view text) {
         const auto split = text.find_first_not_of("0123456789");
         if (split == 0 || split == text.npos) throw Error("duration");
         uint64_t value{};
-        const auto parsed = std::from_chars(text.data(), text.data() + split, value);
+        const auto parsed =
+            std::from_chars(text.data(), text.data() + split, value); // an integer (floats.h)
         if (parsed.ec != std::errc{} || value > 600000000000000000ULL) throw Error("range");
         text.remove_prefix(split);
         int64_t fraction = 0;
