@@ -8,6 +8,8 @@
 // - Normalise Unicode itself on each part: each column's lines joined by line breaks (a boundary in
 //   every form), run whole, in 7-byte pieces and in random pieces, against the expected column
 //   joined the same way.
+// - Remove Diacritics, with Keep the Greek dialytika off and on, in steps of one code point and of
+//   random sizes against the text removed whole.
 // Each part and form is a report line (op "normalization-test"), compared between native and
 // WebAssembly.
 #include "check.h"
@@ -19,12 +21,15 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace bineye::bitsmixer::test {
@@ -237,33 +242,74 @@ void runNormalizationTests(Tally& t, const std::string& opsDir, std::ofstream* r
                        .dump()
                 << "\n";
     }
-    // Remove Diacritics in steps: a dropped mark of class 0 between two code points that compose
-    // (a Hangul leading consonant and a vowel, Tamil's two halves of a vowel sign) must not cut
-    // the text, or the pair would compose in one run and not in the other
+    // Remove Diacritics in steps, with Keep the Greek dialytika off and on: steps of one code
+    // point and of random sizes give the text removed whole. The texts: each part's columns joined
+    // by line breaks, the vectors' long text, and a dropped mark of class 0 between two code
+    // points that compose (a Hangul leading consonant and a vowel, Tamil's two halves of a vowel
+    // sign), which must not cut the text, or the pair would compose in one run and not the other
     {
-        const Cps texts[] = {{0x1100, 0x0941, 0x1161},
-                             {0x0B95, 0x0BC6, 0x0941, 0x0BBE},
-                             {0x0061, 0x0F76, 0x0308, 0x0062},
-                             {0x0065, 0x0301, 0x0941, 0x0941, 0x0300}};
-        int bad = 0;
-        for (const Cps& text : texts) {
-            Cps whole = unicode::normalize(text, unicode::Form::NFC, true);
-            unicode::Normalizer nz(unicode::Form::NFC, true);
-            Cps steps;
-            for (uint32_t c : text) {
-                nz.push(c);
-                nz.take(steps, false);
+        std::vector<std::pair<std::string, Cps>> texts = {
+            {"L U+0941 V", {0x1100, 0x0941, 0x1161}},
+            {"Tamil", {0x0B95, 0x0BC6, 0x0941, 0x0BBE}},
+            {"Tibetan", {0x0061, 0x0F76, 0x0308, 0x0062}},
+            {"marks", {0x0065, 0x0301, 0x0941, 0x0941, 0x0300}},
+            {"Greek", {0x03B9, 0x0344, 0x0020, 0x1FD2, 0x03CA, 0x0301, 0x0020, 0x0399, 0x0308}}};
+        for (const Part& part : parts) {
+            for (int col = 0; col < 5; ++col) {
+                Cps joined;
+                for (const Line& l : part.lines) {
+                    joined.insert(joined.end(), l.c[col].begin(), l.c[col].end());
+                    joined.push_back(0x0A);
+                }
+                texts.push_back({part.name + " c" + std::to_string(col + 1), std::move(joined)});
             }
-            nz.take(steps, true);
-            if (steps != whole) {
-                ++bad;
-                std::printf("  Remove Diacritics of %s: %s in steps, %s whole\n",
-                            hexOf(text).c_str(), hexOf(steps).c_str(), hexOf(whole).c_str());
+        }
+        {
+            const std::string longPath =
+                opsDir + "/text/remove-diacritics/vectors/vietnamese-typed.txt";
+            std::ifstream lf(longPath, std::ios::binary);
+            std::string bytes((std::istreambuf_iterator<char>(lf)),
+                              std::istreambuf_iterator<char>());
+            Cps cps = unicode::codePoints(bytes);
+            t.check(cps.size() > 65536,
+                    "normalization: the vectors' long text is there (" + longPath + ")");
+            texts.push_back({"the long text", std::move(cps)});
+        }
+        uint64_t rng = 0x9E3779B97F4A7C15ull;
+        auto next = [&rng](uint32_t n) {
+            rng = rng * 6364136223846793005ull + 1442695040888963407ull;
+            return static_cast<uint32_t>(rng >> 33) % n;
+        };
+        int bad = 0;
+        size_t runs = 0;
+        for (bool keep : {false, true}) {
+            for (const auto& [name, text] : texts) {
+                Cps whole = unicode::normalize(text, unicode::Form::NFC, true, keep);
+                for (int random = 0; random < 2; ++random) {
+                    unicode::Normalizer nz(unicode::Form::NFC, true, keep);
+                    Cps steps;
+                    for (size_t i = 0; i < text.size();) {
+                        size_t n = random ? 1 + next(64) : 1;
+                        for (size_t e = std::min(text.size(), i + n); i < e; ++i) nz.push(text[i]);
+                        nz.take(steps, false);
+                    }
+                    nz.take(steps, true);
+                    ++runs;
+                    if (steps != whole && ++bad <= 5) {
+                        std::printf(
+                            "  Remove Diacritics (dialytika %s) of %s, %s steps: differs "
+                            "from whole\n",
+                            keep ? "kept" : "dropped", name.c_str(),
+                            random ? "random" : "one-code-point");
+                    }
+                }
             }
         }
         t.check(bad == 0,
-                "normalization: Remove Diacritics in steps of one code point is the "
-                "same as whole, around a dropped mark of class 0");
+                "normalization: Remove Diacritics in steps of one code point and of "
+                "random sizes is the same as whole, with the dialytika kept and "
+                "dropped, " +
+                    std::to_string(bad) + " of " + std::to_string(runs) + " runs differ");
     }
     std::printf("normalization: %zu lines in %zu parts, %zu code points not in Part 1\n", lines,
                 parts.size(), single);

@@ -224,11 +224,12 @@ bool boundaryBefore(uint32_t cp, Form form) {
     return !(compat ? inRanges(kNoBoundaryCompat, cp) : inRanges(kNoBoundaryCanonical, cp));
 }
 
-Normalizer::Normalizer(Form form, bool dropMarks)
+Normalizer::Normalizer(Form form, bool dropMarks, bool keepDialytika)
     : form_(form),
       compat_(form == Form::NFKC || form == Form::NFKD),
       compose_(form == Form::NFC || form == Form::NFKC),
-      drop_(dropMarks) {}
+      drop_(dropMarks),
+      keepDialytika_(dropMarks && keepDialytika) {}
 
 bool Normalizer::cutBefore(uint32_t cp) const {
     if (!boundaryBefore(cp, form_)) return false;
@@ -285,8 +286,18 @@ void Normalizer::normalizeInto(const uint32_t* cps, size_t n, std::vector<uint32
         i = j;
     }
     if (drop_) {
-        w.erase(std::remove_if(w.begin(), w.end(), [](uint32_t c) { return nonspacingMark(c); }),
-                w.end());
+        // A step starts at a starter, so every mark's starter is in the same step: what is kept
+        // doesn't depend on where the steps were cut
+        uint32_t starter = 0;
+        size_t o = 0;
+        for (uint32_t c : w) {
+            if (combiningClass(c) == 0) starter = c;
+            if (nonspacingMark(c) &&
+                !(keepDialytika_ && c == 0x0308 && starter >= 0x0370 && starter <= 0x03FF))
+                continue;
+            w[o++] = c;
+        }
+        w.resize(o);
     }
     if (compose_) {
         // The canonical composition: each code point joins the last starter when nothing
@@ -321,8 +332,9 @@ void Normalizer::take(std::vector<uint32_t>& out, bool end) {
     cut_ = 0;
 }
 
-std::vector<uint32_t> normalize(const std::vector<uint32_t>& cps, Form form, bool dropMarks) {
-    Normalizer nz(form, dropMarks);
+std::vector<uint32_t> normalize(const std::vector<uint32_t>& cps, Form form, bool dropMarks,
+                                bool keepDialytika) {
+    Normalizer nz(form, dropMarks, keepDialytika);
     std::vector<uint32_t> out;
     for (uint32_t c : cps) nz.push(c);
     nz.take(out, true);

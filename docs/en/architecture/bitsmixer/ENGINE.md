@@ -2521,9 +2521,15 @@ parser's error), never turned into U+FFFD. Both are streaming and not seekable.
   `naïve résumé` gives `naive resume`, `Ελληνικά` gives `Ελληνικα`, `Å` (U+212B) gives `A`.
   Letters that don't decompose stay (ø, ł, đ, ß, æ, œ, ı): nothing is transliterated. Spacing
   marks (Mc) and enclosing marks (Me) stay, since dropping them changes the word; Mn marks of other
-  scripts go (Hebrew points, Arabic vowel marks, Devanagari's virama and its vowel signs above or
-  below), and so do variation selectors (an emoji's U+FE0F). The words say so. `outputSize` is
-  `[3, 1]`, NFC's bound.
+  scripts go (Hebrew points, Arabic vowel marks, Thai vowel and tone marks, the kana voicing marks,
+  Devanagari's virama and its vowel signs above or below), and so do variation selectors (an
+  emoji's U+FE0F). The words say so. `outputSize` is `[3, 1]`, NFC's bound. *Keep the Greek
+  dialytika* (`keepDialytika`, off by default) keeps a U+0308 whose starter in the decomposition
+  (the last code point of class 0 before it) is in U+0370 to U+03FF: `Ευρωπαϊκή` gives
+  `Ευρωπαϊκη`, and polytonic letters decompose to such starters, so `ῒ` gives `ϊ`; U+0344 is
+  U+0308 U+0301, so its dialytika stays and the tonos goes. A Latin U+0308 is dropped either way
+  (`naïve` gives `naive`). It changes no step: a step starts at a starter, so every mark's starter
+  is in its step.
 
 **The algorithm** (`unicode::Normalizer`, `text/unicode.h`): each code point's mapping applied
 again until none is left (the compatibility ones only in NFKC and NFKD), Hangul syllables by the
@@ -2582,7 +2588,10 @@ the composites (11.5 KB) and the ranges. The ops' own code is 0.5 KB and 0.4 KB 
   one code point a step; every code point Part 1 doesn't list (all but the surrogates) its own
   normal form in all four; and Normalise Unicode itself on each part's columns joined by line
   breaks, whole, in 7-byte pieces and in random pieces. Each part and form is a report line,
-  compared between native and WebAssembly.
+  compared between native and WebAssembly. Remove Diacritics, with the dialytika kept and
+  dropped, on each part's columns joined by line breaks, the vectors' long text and texts with a
+  dropped mark of class 0: in steps of one code point and of random sizes, against the text
+  removed whole.
 - **The oracle** (`scripts/bitsmixer/normalize-oracle.py`, the standard library only): its own
   UAX #15 on the repo's UCD files, written from the standard's definitions apart from the
   engine's code (the canonical ordering as the exchange of adjacent marks, blocking checked over
@@ -2594,10 +2603,13 @@ the composites (11.5 KB) and the ranges. The ops' own code is 0.5 KB and 0.4 KB 
   Hangul both ways, compatibility characters (ﬁ, ①, full width, U+212B), singletons, exclusions,
   non-starter decompositions, astral characters (musical symbols, Kaithi, Kirat Rai), each
   refusal at its offset, and a 100 KB Vietnamese text (and 1.3 MB of it) where a combining run
-  crosses byte 4096 and code point 65,536.
+  crosses byte 4096 and code point 65,536; for Remove Diacritics, Thai, kana, and the dialytika
+  kept and dropped (`Ευρωπαϊκή`, `πρωτεΐνη`, `ΠΡΩΤΕΪΝΗ`, `ρολόι`, polytonic `Ἀχαΐα` and `ῒ`,
+  U+0344, `naïve`).
 - **Fuzz:** `normalize` (`tests/fuzz_normalize.cpp`): bytes that aren't UTF-8 refused in words;
   on UTF-8, the output the same whole, one byte a step and in random pieces, the library's,
-  idempotent, NFC(NFD(x)) = NFC(x) and NFKC(NFKD(x)) = NFKC(x); Remove Diacritics idempotent.
+  idempotent, NFC(NFD(x)) = NFC(x) and NFKC(NFKD(x)) = NFKC(x); Remove Diacritics, with the
+  dialytika kept or dropped as the mode byte says, the library's and idempotent.
 
 ### Replace
 

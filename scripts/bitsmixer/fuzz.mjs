@@ -570,7 +570,8 @@ async function fuzzOne(id) {
     }
     seeds = k;
   } else if (id === NORMALIZE_TARGET) {
-    // A mode byte (the form, and Remove Diacritics too), a cuts byte, then the input
+    // A mode byte (the form, Remove Diacritics too, and its Keep the Greek dialytika), a cuts
+    // byte, then the input
     // (tests/fuzz_normalize.cpp): text in several scripts, composed and decomposed, with marks
     // typed out of the canonical order, compatibility characters, Hangul, and bytes that aren't
     // UTF-8
@@ -579,6 +580,7 @@ async function fuzzOne(id) {
       'Hello, World!',
       'café café naïve résumé Ångström Ångström',
       'Ελληνικά Ἀρχὴ ῴ',
+      'Ευρωπαϊκή πρωτεΐνη ΠΡΩΤΕΪΝΗ ῒ naïve',
       'Tiếng Việt ậ ệ́ ợ',
       '한국어 각 각 ㄱㅏ',
       'ﬁ ① ＡＢ ½ ﷺ Ω क़ ̈́ ཱི',
@@ -589,7 +591,7 @@ async function fuzzOne(id) {
     ];
     let k = 0;
     for (const t of texts) {
-      for (const mode of [0, 1, 2, 3, 4, 5, 6, 7]) {
+      for (const mode of [0, 1, 2, 3, 4, 5, 6, 7, 12, 15]) {
         fs.writeFileSync(
           path.join(fresh, `seed-${k++}`),
           Buffer.concat([Buffer.from([mode, k & 7]), Buffer.from(t)])

@@ -57,13 +57,15 @@ bool boundaryBefore(uint32_t cp, Form form);
 // come, then take what is final. A step ends only at a boundary (boundaryBefore), so what take
 // gives never depends on where the steps were cut. Remove Diacritics is NFC with dropMarks: the
 // canonical decomposition, every nonspacing mark (Mn) dropped, then the canonical composition.
+// With keepDialytika it keeps a U+0308 whose starter in the decomposition is a Greek letter
+// (U+0370 to U+03FF): ϊ and ϋ read differently from ι and υ, so the mark is part of the word.
 //
 // The code points from the last boundary on wait for the next step; a run with no boundary in it
 // (a base and its combining marks) waits whole, however long. Its canonical ordering is a stable
 // sort, so a long run costs n log n, never n squared.
 class Normalizer {
 public:
-    explicit Normalizer(Form form, bool dropMarks = false);
+    explicit Normalizer(Form form, bool dropMarks = false, bool keepDialytika = false);
 
     void push(uint32_t cp) {
         if (!in_.empty() && cutBefore(cp)) cut_ = in_.size();
@@ -83,14 +85,14 @@ private:
     void normalizeInto(const uint32_t* cps, size_t n, std::vector<uint32_t>& out);
 
     Form form_;
-    bool compat_, compose_, drop_;
+    bool compat_, compose_, drop_, keepDialytika_;
     std::vector<uint32_t> in_, work_;
     size_t cut_ = 0;
 };
 
 // A whole text's normal form
-std::vector<uint32_t> normalize(const std::vector<uint32_t>& cps, Form form,
-                                bool dropMarks = false);
+std::vector<uint32_t> normalize(const std::vector<uint32_t>& cps, Form form, bool dropMarks = false,
+                                bool keepDialytika = false);
 
 // One UTF-8 sequence at p (n bytes there, n >= 1): its code point and length, or valid = false and
 // len 1 for a byte that doesn't start a well-formed sequence (an overlong form, a surrogate, past

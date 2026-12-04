@@ -311,6 +311,336 @@
       }
     },
     {
+      "name": "keepDialytika off: Greek: Ευρωπαϊκή",
+      "params": {
+        "keepDialytika": false
+      },
+      "in": {
+        "in": {
+          "text": "Ευρωπαϊκή"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ευρωπαικη"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Greek: Ευρωπαϊκή",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "text": "Ευρωπαϊκή"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ευρωπαϊκη"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika off: Greek: πρωτεΐνη",
+      "params": {
+        "keepDialytika": false
+      },
+      "in": {
+        "in": {
+          "text": "πρωτεΐνη"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "πρωτεινη"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Greek: πρωτεΐνη",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "text": "πρωτεΐνη"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "πρωτεϊνη"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika off: Greek capitals: ΠΡΩΤΕΪΝΗ",
+      "params": {
+        "keepDialytika": false
+      },
+      "in": {
+        "in": {
+          "text": "ΠΡΩΤΕΪΝΗ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ΠΡΩΤΕΙΝΗ"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Greek capitals: ΠΡΩΤΕΪΝΗ",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "text": "ΠΡΩΤΕΪΝΗ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ΠΡΩΤΕΪΝΗ"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika off: Greek without a dialytika: ρολόι",
+      "params": {
+        "keepDialytika": false
+      },
+      "in": {
+        "in": {
+          "text": "ρολόι"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ρολοι"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Greek without a dialytika: ρολόι",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "text": "ρολόι"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ρολοι"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika off: Greek, polytonic: Ἀχαΐα (U+1FD3)",
+      "params": {
+        "keepDialytika": false
+      },
+      "in": {
+        "in": {
+          "text": "Ἀχαΐα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Αχαια"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Greek, polytonic: Ἀχαΐα (U+1FD3)",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "text": "Ἀχαΐα"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Αχαϊα"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika off: Greek, polytonic: ῒ (U+1FD2)",
+      "params": {
+        "keepDialytika": false
+      },
+      "in": {
+        "in": {
+          "text": "ῒ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ι"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Greek, polytonic: ῒ (U+1FD2)",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "text": "ῒ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ϊ"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika off: Greek: U+0344 is a dialytika and a tonos",
+      "params": {
+        "keepDialytika": false
+      },
+      "in": {
+        "in": {
+          "text": "ΐ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ι"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Greek: U+0344 is a dialytika and a tonos",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "text": "ΐ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ϊ"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika off: Latin: naïve",
+      "params": {
+        "keepDialytika": false
+      },
+      "in": {
+        "in": {
+          "text": "naïve"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "naive"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Latin: naïve",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "text": "naïve"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "naive"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika off: Greek and Latin: Ευρωπαϊκή naïve",
+      "params": {
+        "keepDialytika": false
+      },
+      "in": {
+        "in": {
+          "text": "Ευρωπαϊκή naïve"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ευρωπαικη naive"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Greek and Latin: Ευρωπαϊκή naïve",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "text": "Ευρωπαϊκή naïve"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ευρωπαϊκη naive"
+        }
+      }
+    },
+    {
+      "name": "Thai vowel and tone marks",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "สวัสดี"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "สวสด"
+        }
+      }
+    },
+    {
+      "name": "Thai, a tone mark",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ขอบคุณครับ ไม่"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ขอบคณครบ ไม"
+        }
+      }
+    },
+    {
+      "name": "the kana voicing marks",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "が ぱ ガ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "か は カ"
+        }
+      }
+    },
+    {
       "name": "refused, Latin-1 ï",
       "params": {},
       "in": {
@@ -431,6 +761,23 @@
       }
     },
     {
+      "name": "keepDialytika on: refused, Latin-1 ï",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "hex": "6e61ef7665"
+        }
+      },
+      "error": {
+        "key": "text.unicode.remove-diacritics.errors.badUtf8",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
       "name": "Vietnamese as typed, 100 KB",
       "params": {},
       "in": {
@@ -510,6 +857,22 @@
       "out": {
         "out": {
           "sha256": "0d63dcee7c38d02ffccf25fdd487607510ddfff9c2de4d16124551de4aadacf8"
+        }
+      }
+    },
+    {
+      "name": "keepDialytika on: Vietnamese as typed, 100 KB",
+      "params": {
+        "keepDialytika": true
+      },
+      "in": {
+        "in": {
+          "file": "vietnamese-typed.txt"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "f69ffa0f0ed75a421851f492f91b918e35ea5b3488ca9f2b676bf52c2597587e"
         }
       }
     }

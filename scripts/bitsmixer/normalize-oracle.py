@@ -193,8 +193,19 @@ def nf(form, cps):
     return compose(out) if form in ("nfc", "nfkc") else out
 
 
-def without_marks(cps):
-    out = [c for c in reorder(decompose(cps, False)) if U.category.get(c) != "Mn"]
+def greek_dialytika(starter, c):
+    """A U+0308 on a Greek letter: its starter in the decomposition in U+0370..U+03FF"""
+    return c == 0x0308 and starter is not None and 0x0370 <= starter <= 0x03FF
+
+
+def without_marks(cps, keep_dialytika=False):
+    out, starter = [], None
+    for c in reorder(decompose(cps, False)):
+        if ccc(c) == 0:
+            starter = c
+        if U.category.get(c) == "Mn" and not (keep_dialytika and greek_dialytika(starter, c)):
+            continue
+        out.append(c)
     return compose(out)
 
 
@@ -228,13 +239,18 @@ def unchanged(s):
     return True
 
 
-def cross(kind, s, got):
+def cross(kind, s, got, keep_dialytika=False):
     if not unchanged(s):
         PY_CHECKED["newer"] += 1
         return
     if kind == "remove":
-        d = unicodedata.normalize("NFD", s)
-        want = unicodedata.normalize("NFC", "".join(c for c in d if unicodedata.category(c) != "Mn"))
+        kept, starter = [], None
+        for c in unicodedata.normalize("NFD", s):
+            if unicodedata.combining(c) == 0:
+                starter = ord(c)
+            if unicodedata.category(c) != "Mn" or (keep_dialytika and greek_dialytika(starter, ord(c))):
+                kept.append(c)
+        want = unicodedata.normalize("NFC", "".join(kept))
     else:
         want = unicodedata.normalize(kind.upper(), s)
     check(want == got, "unicodedata disagrees on %s of %r: %r, not %r" % (kind, s, want, got))
@@ -268,11 +284,11 @@ def run_normalize(params, data):
 
 
 def run_remove(params, data):
-    del params
+    keep = params.get("keepDialytika", False)
     s = utf8_or_refuse(data)
-    got = to_str(without_marks(to_cps(s)))
+    got = to_str(without_marks(to_cps(s), keep))
     if len(s) < 5000:
-        cross("remove", s, got)
+        cross("remove", s, got, keep)
     return got.encode("utf-8")
 
 
@@ -427,6 +443,26 @@ REMOVE_MORE = [
     ("empty", ""),
 ]
 
+# Keep the Greek dialytika: (name, text, without it, with it)
+DIALYTIKA = [
+    ("Greek: Ευρωπαϊκή", "Ευρωπαϊκή", "Ευρωπαικη", "Ευρωπαϊκη"),
+    ("Greek: πρωτεΐνη", "πρωτεΐνη", "πρωτεινη", "πρωτεϊνη"),
+    ("Greek capitals: ΠΡΩΤΕΪΝΗ", "ΠΡΩΤΕΪΝΗ", "ΠΡΩΤΕΙΝΗ", "ΠΡΩΤΕΪΝΗ"),
+    ("Greek without a dialytika: ρολόι", "ρολόι", "ρολοι", "ρολοι"),
+    ("Greek, polytonic: Ἀχαΐα (U+1FD3)", "\u1f08\u03c7\u03b1\u1fd3\u03b1", "Αχαια", "Αχαϊα"),
+    ("Greek, polytonic: ῒ (U+1FD2)", "\u1fd2", "ι", "ϊ"),
+    ("Greek: U+0344 is a dialytika and a tonos", "\u03b9\u0344", "ι", "ϊ"),
+    ("Latin: naïve", "naïve", "naive", "naive"),
+    ("Greek and Latin: Ευρωπαϊκή naïve", "Ευρωπαϊκή naïve", "Ευρωπαικη naive", "Ευρωπαϊκη naive"),
+]
+
+# Other scripts' nonspacing marks named in the op's words: (name, text, want)
+REMOVE_SCRIPTS = [
+    ("Thai vowel and tone marks", "สวัสดี", "สวสด"),
+    ("Thai, a tone mark", "ขอบคุณครับ ไม่", "ขอบคณครบ ไม"),
+    ("the kana voicing marks", "が ぱ ガ", "か は カ"),
+]
+
 REFUSALS = [
     ("Latin-1 ï", b"na\xefve", 2),
     ("cut short at the end", b"caf\xc3", 3),
@@ -478,10 +514,18 @@ def all_cases():
                  "enclosing marks (Me) kept: a keycap"):
         c = next(x for x in rem.cases if x["name"] == name)
         check(c["out"]["out"] == c["in"]["in"], f"{name}: changed")
+    for name, text, off, on in DIALYTIKA:
+        rem.expect(f"keepDialytika off: {name}", {"keepDialytika": False}, text, off)
+        rem.expect(f"keepDialytika on: {name}", {"keepDialytika": True}, text, on)
+    for name, text, want in REMOVE_SCRIPTS:
+        rem.expect(name, {}, text, want)
     for name, data, at in REFUSALS:
         rem.refuse(f"refused, {name}", {}, data, at)
+    rem.refuse("keepDialytika on: refused, Latin-1 ï", {"keepDialytika": True}, b"na\xefve", 2)
     rem.add("Vietnamese as typed, 100 KB", {}, long_, file=LONG_FILE)
     rem.add("Vietnamese as typed, 1.3 MB", {}, long_ * 18, file=LONG_FILE, concat=18)
+    rem.add("keepDialytika on: Vietnamese as typed, 100 KB", {"keepDialytika": True}, long_,
+            file=LONG_FILE)
     return long_, [norm, rem]
 
 

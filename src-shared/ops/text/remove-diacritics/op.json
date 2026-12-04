@@ -18,7 +18,14 @@
   "since": "4.3.0",
   "inputs": [{ "id": "in", "type": "bytes" }],
   "outputs": [{ "id": "out", "type": "bytes" }],
-  "params": [],
+  "params": [
+    {
+      "id": "keepDialytika",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    }
+  ],
   "shape": "streaming",
   "seekable": false,
   "outputSize": { "ratio": [3, 1], "exact": false },

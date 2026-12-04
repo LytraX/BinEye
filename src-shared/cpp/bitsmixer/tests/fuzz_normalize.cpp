@@ -5,7 +5,8 @@
 // - Bytes that aren't UTF-8: both ops refuse them in words (an OpError), never anything else.
 // - UTF-8 text, for the form the mode byte picks: the output doesn't depend on the pieces; it is
 //   unicode::normalize's of the text's code points; the form is idempotent (F(F(x)) = F(x));
-//   NFC(NFD(x)) = NFC(x) and NFKC(NFKD(x)) = NFKC(x); Remove Diacritics is idempotent too.
+//   NFC(NFD(x)) = NFC(x) and NFKC(NFKD(x)) = NFKC(x); Remove Diacritics, with Keep the Greek
+//   dialytika as the mode byte picks, is unicode::normalize's and idempotent too.
 // The rules: no crash, no leak, no hang, and the agreements above.
 #include "core/rope.h"
 #include "core/store.h"
@@ -132,7 +133,8 @@ void one(uint8_t mode, uint8_t seed, const Bytes& in) {
         RawParams p;
         p["form"] = RawParam::ofString(kForms[f]);
         if (run("text.unicode.normalize", p, in, seed)) fail("Normalise Unicode took bad UTF-8");
-        if (run("text.unicode.remove-diacritics", {}, in, seed))
+        RawParams r{{"keepDialytika", RawParam::ofBool((mode & 8) != 0)}};
+        if (run("text.unicode.remove-diacritics", r, in, seed))
             fail("Remove Diacritics took bad UTF-8");
         return;
     }
@@ -146,11 +148,13 @@ void one(uint8_t mode, uint8_t seed, const Bytes& in) {
     if (form(composed, form(decomposed, in, seed), seed + 5u) != c)
         fail("NFC(NFD(x)) isn't NFC(x), or NFKC(NFKD(x)) isn't NFKC(x)");
     if (mode & 4) {
-        auto r = run("text.unicode.remove-diacritics", {}, in, seed);
+        bool keep = (mode & 8) != 0;
+        RawParams p{{"keepDialytika", RawParam::ofBool(keep)}};
+        auto r = run("text.unicode.remove-diacritics", p, in, seed);
         if (!r) fail("Remove Diacritics refused UTF-8 text");
-        if (*r != utf8(unicode::normalize(*cps, unicode::Form::NFC, true)))
+        if (*r != utf8(unicode::normalize(*cps, unicode::Form::NFC, true, keep)))
             fail("Remove Diacritics isn't unicode::normalize's");
-        auto again = run("text.unicode.remove-diacritics", {}, *r, seed + 9u);
+        auto again = run("text.unicode.remove-diacritics", p, *r, seed + 9u);
         if (!again || *again != *r) fail("Remove Diacritics isn't idempotent");
     }
 }
