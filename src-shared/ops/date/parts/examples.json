@@ -1,0 +1,57 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "week-year",
+      "source": "scripts/bitsmixer/date-oracle.py",
+      "graph": {
+        "nodes": {
+          "dateOp": {
+            "type": "op",
+            "op": "date.calendar.parts",
+            "opVersion": 1
+          },
+          "input": {
+            "type": "input",
+            "value": {
+              "text": "2018-12-31T00:00:00Z",
+              "valueType": "text"
+            }
+          },
+          "reader": {
+            "type": "op",
+            "op": "record.path.number",
+            "opVersion": 7,
+            "params": {
+              "path": "$.isoWeekYear"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "input.out",
+            "to": "dateOp.in"
+          },
+          {
+            "from": "dateOp.out",
+            "to": "reader.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Read the week-year",
+          "request": {
+            "node": "reader"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00001000e307"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

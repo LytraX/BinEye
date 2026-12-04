@@ -1,0 +1,48 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "date.calendar.parts",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "date",
+  "aliases": [
+    "date parts",
+    "date components",
+    "datetime fields",
+    "iso week number",
+    "day of year",
+    "weekday",
+    "extract date"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 65536,
+    "outputBudget": {
+      "absolute": 65536
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

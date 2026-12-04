@@ -35,9 +35,9 @@ snap/parts/
 snap/stage/
 snap/prime/
 snap/*.snap
-parts/
-stage/
-prime/
+/parts/
+/stage/
+/prime/
 *.snap
 .snapcraft/
 
