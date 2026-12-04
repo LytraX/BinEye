@@ -441,5 +441,10 @@ The workflows handle that in both modes:
 - `setup-vcpkg` uses `BINEYE_VCPKG_CACHE` as the binary cache when the runner sets it, and then
   skips the Actions cache step (nothing is restored from or saved to GitHub's cache storage).
   Without it, the step works as before. The cache folders only grow. Empty one when it gets large.
+  Beside that folder it keeps `vcpkg-git` (a git copy of vcpkg, fetched from GitHub only when the
+  pinned commit changes) and `vcpkg-tool` (the bootstrapped executable, per version of vcpkg's
+  tool metadata). Every GitHub fetch is stopped after 3 minutes and tried three times, and the
+  bootstrap after 10 minutes, so a connection that never starts can't hold a job to its timeout.
+  Deleting either folder is safe: the next job fills it again.
 - The self-hosted Node jobs use npm's persistent local cache. The workflows that use
   `setup-node`'s npm cache on GitHub-hosted runners still restore and save it there.
