@@ -23,7 +23,8 @@
 // (tests/fuzz_convert.cpp), `tree` (tests/fuzz_tree.cpp), `csv` (tests/fuzz_csv.cpp) and `template`
 // (tests/fuzz_template.cpp), and `charcode`, `string-escape` and `unicode-escape`
 // (tests/fuzz_escapes.cpp, a build each), `normalize` (tests/fuzz_normalize.cpp), and
-// `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each).
+// `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each), and `plist`
+// (tests/fuzz_plist.cpp).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -61,6 +62,7 @@ import {
   COMPRESS_TARGET,
   ARCHIVE_TARGET,
   MEDIA_TARGET,
+  PLIST_TARGET,
   FORMAT_TARGET,
   CSS_TARGET,
   HTML_TARGET,
@@ -143,6 +145,7 @@ function plan() {
     id === COMPRESS_TARGET ||
     id === ARCHIVE_TARGET ||
     id === MEDIA_TARGET ||
+    id === PLIST_TARGET ||
     id === FORMAT_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
@@ -190,6 +193,7 @@ function plan() {
       COMPRESS_TARGET,
       ARCHIVE_TARGET,
       MEDIA_TARGET,
+      PLIST_TARGET,
       FORMAT_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
@@ -810,6 +814,19 @@ async function fuzzOne(id) {
       const big = kind[1] === 4 && raw[0] === 0x4d;
       const head = Buffer.from([kind[1] | (big ? 8 : 0) | 0x60]);
       fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, rest]));
+    }
+    seeds = k;
+  } else if (id === PLIST_TARGET) {
+    // A mode byte (tests/fuzz_plist.cpp: 0 puts nothing in front of the rest, 0x0C a Deepest
+    // nesting of 4,096 and 0x30 the default Most items), then the vectors' own P-lists, up to
+    // --max-len
+    fs.mkdirSync(fresh, { recursive: true });
+    const dir = path.join(REPO, 'src-shared', 'ops', 'parse', 'plist-parse', 'vectors');
+    let k = 0;
+    for (const f of fs.readdirSync(dir).sort()) {
+      if (!f.endsWith('.plist')) continue;
+      const raw = fs.readFileSync(path.join(dir, f)).subarray(0, maxLen);
+      fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([Buffer.from([0x3c]), raw]));
     }
     seeds = k;
   } else if (id === LIST_TARGET) {

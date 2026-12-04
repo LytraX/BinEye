@@ -451,6 +451,13 @@ export const FUZZ_MEDIA = [
   'src-shared/cpp/bineye/record/tree_record.h',
   'src-shared/ops/parse/media-parse/',
 ];
+/** Parse P-list: hostile binary and XML property lists (tests/fuzz_plist.cpp) */
+export const PLIST_TARGET = 'plist';
+/** Files only the plist target depends on (the record's changes run it with the other parsers) */
+export const FUZZ_PLIST = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_plist.cpp',
+  'src-shared/ops/parse/plist-parse/',
+];
 export const FORMAT_TARGET = 'format';
 const FUZZ_FORMAT = [
   'src-shared/cpp/bitsmixer/tests/fuzz_format.cpp',
@@ -535,6 +542,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_COMPRESS,
     ...FUZZ_ARCHIVE,
     ...FUZZ_MEDIA,
+    ...FUZZ_PLIST,
     ...FUZZ_FORMAT,
     ...FUZZ_RECORD,
     ...FUZZ_TEMPLATE,
@@ -585,6 +593,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         COMPRESS_TARGET,
         ARCHIVE_TARGET,
         MEDIA_TARGET,
+        PLIST_TARGET,
         FORMAT_TARGET,
       ],
       reasons: core,
@@ -679,6 +688,13 @@ export function fuzzPlan(base, ops, repo = REPO) {
     picked.push(MEDIA_TARGET);
     reasons.push(...med);
   }
+  const plist = files.filter(f =>
+    FUZZ_PLIST.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (plist.length) {
+    picked.push(PLIST_TARGET);
+    reasons.push(...plist);
+  }
   const formats = files.filter(f =>
     FUZZ_FORMAT.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
   );
@@ -702,7 +718,8 @@ export function fuzzPlan(base, ops, repo = REPO) {
       CONVERT_TARGET,
       TREE_TARGET,
       CSV_TARGET,
-      TEMPLATE_TARGET
+      TEMPLATE_TARGET,
+      PLIST_TARGET
     );
     reasons.push(...rec);
   } else {

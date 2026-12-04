@@ -33,7 +33,8 @@
 #                     bm-fuzz-check: Equal, Contains bytes, Is valid UTF-8;
 #                     bm-fuzz-compress: the compression ops;
 #                     bm-fuzz-archive: List archive and Extract file;
-#                     bm-fuzz-media: Parse media)
+#                     bm-fuzz-media: Parse media;
+#                     bm-fuzz-plist: Parse P-list)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -422,6 +423,13 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-media PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-media PRIVATE -fsanitize=fuzzer)
+  endif()
+  # Parse P-list: hostile binary and XML property lists (tests/fuzz_plist.cpp)
+  add_executable(bm-fuzz-plist tests/fuzz_plist.cpp)
+  bineye_cpp_settings(bm-fuzz-plist)
+  target_link_libraries(bm-fuzz-plist PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-plist PRIVATE -fsanitize=fuzzer)
   endif()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)
