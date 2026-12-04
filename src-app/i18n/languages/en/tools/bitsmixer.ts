@@ -712,6 +712,7 @@ export default {
           css: 'CSS selector copied',
         },
         tooLarge: 'Too large to copy: more than {{max}}',
+        nonFinite: 'Not copied as JSON: it holds NaN or an infinity, which JSON has no number for',
         nothing: 'Nothing to copy: the pin has no value',
       },
       // A row's menu: queries made from the row, into a Query node

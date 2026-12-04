@@ -2104,7 +2104,12 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   its JSON), **Copy as JSON** (the item's exact source bytes), **Copy key** (a member's name,
   unescaped; off for an array's item) and **Copy path** (the footer's). The bytes are read from
   the engine when asked, the item's alone, at most 16 MiB (the text monitor's limit): past it the
-  note says so and the clipboard keeps what it had. On Windows the clipboard gives a copied line
+  note says so and the clipboard keeps what it had. In a built record (Parse P-list's, Parse
+  media's, a match record's), a container's range is input bytes (a binary P-list's, an image's)
+  or two bytes of the block, never its JSON: Copy as JSON, and Copy value of a container, write
+  JSON from its items as Format JSON does by default (pretty, two spaces; `builtJson`), reading
+  each container's items and then its names and scalars at once; NaN or an infinity is refused in
+  the note, as Format JSON refuses it. On Windows the clipboard gives a copied line
   break back as CR LF, as it does any text's.
 - **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
   the rows' items are read, or 1 s (as the hex monitor's, 116 fix 2: no blank frame). What was open

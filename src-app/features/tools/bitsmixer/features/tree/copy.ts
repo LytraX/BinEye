@@ -5,7 +5,8 @@
  *
  * - **Copy value:** a string unescaped, as the text pin gives it (a lone surrogate as U+FFFD); a
  *   number as written; true, false, null; an object or an array as its JSON.
- * - **Copy as JSON:** the item's exact source bytes.
+ * - **Copy as JSON:** the item's exact source bytes; in a built record (Parse media's, Parse
+ *   P-list's), whose ranges are input bytes, JSON written from its items (`builtJson`).
  * - **Copy key:** the member's name, unescaped.
  * - **Copy path:** the footer's normalized path, or the pin's own.
  *
@@ -14,12 +15,16 @@
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import {
+  decodeItem,
   FORMAT,
   isMarkup,
+  ITEM_SIZE,
+  numberJsonOf,
   sourceText,
   textOf,
   unescapeJson,
   type RecordItem,
+  type RecordTrailer,
 } from '@shared/tools/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { copyNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
@@ -58,6 +63,109 @@ export function itemValueText(item: RecordItem, bytes: Uint8Array): string {
 /** The source bytes as text (Copy as JSON) */
 export function jsonText(json: Uint8Array): string {
   return utf8.decode(json);
+}
+
+/** Reads `n` bytes of a record at `offset`: its source, its block or its items */
+export type ReadRecord = (offset: number, n: number) => Promise<Uint8Array>;
+
+/** Read once for a container's names and scalars, when they lie this close in the block */
+const SPAN_READ = 4 * 1024 * 1024;
+
+/**
+ * Copy as JSON of a built record's item (Parse media's, Parse P-list's, a match record's): JSON
+ * written from its items, as Format JSON writes it by default (pretty, two spaces), since a
+ * container's range there is input bytes (a binary P-list's, an image's), not its JSON. Its names
+ * and scalars are JSON text in the record's block. `tooLarge` past `max` characters; `nonFinite`
+ * for NaN or an infinity (a P-list's real), which JSON has no text for.
+ */
+export async function builtJson(
+  read: ReadRecord,
+  trailer: RecordTrailer,
+  item: RecordItem,
+  max = COPY_MAX
+): Promise<string | 'tooLarge' | 'nonFinite'> {
+  let size = 0;
+  const parts: string[] = [];
+  class Stop extends Error {
+    constructor(readonly why: 'tooLarge' | 'nonFinite') {
+      super(why);
+    }
+  }
+  const put = (s: string) => {
+    size += s.length;
+    if (size > max) throw new Stop('tooLarge');
+    parts.push(s);
+  };
+  // A scalar's JSON from its bytes in the block
+  const scalar = (it: RecordItem, bytes: Uint8Array) => {
+    if (it.kind === 'number') {
+      const n = numberJsonOf(it, bytes);
+      if (n === null) throw new Stop('nonFinite');
+      return n;
+    }
+    return utf8.decode(bytes);
+  };
+  const walk = async (it: RecordItem, indent: string): Promise<void> => {
+    if (it.kind !== 'array' && it.kind !== 'object') {
+      if (it.length > max) throw new Stop('tooLarge');
+      put(scalar(it, await read(it.offset, it.length)));
+      return;
+    }
+    const open = it.kind === 'array' ? '[' : '{';
+    const close = it.kind === 'array' ? ']' : '}';
+    if (it.count === 0) {
+      put(open + close);
+      return;
+    }
+    const raw = await read(trailer.itemsOffset + it.first * ITEM_SIZE, it.count * ITEM_SIZE);
+    const children: RecordItem[] = [];
+    for (let k = 0; k < it.count; k++) {
+      children.push(decodeItem(raw, k * ITEM_SIZE, trailer.format, trailer.flags));
+    }
+    // The names and the scalars, in one read where they lie close together
+    const ranges: { offset: number; length: number }[] = [];
+    for (const c of children) {
+      if (it.kind === 'object' && c.keyLength > 0) {
+        ranges.push({ offset: c.keyOffset, length: c.keyLength });
+      }
+      if (c.kind !== 'array' && c.kind !== 'object') ranges.push(c);
+    }
+    let from = Infinity;
+    let to = 0;
+    for (const r of ranges) {
+      from = Math.min(from, r.offset);
+      to = Math.max(to, r.offset + r.length);
+    }
+    const span = ranges.length && to - from <= SPAN_READ ? await read(from, to - from) : null;
+    const bytesOf = (r: { offset: number; length: number }) =>
+      span
+        ? Promise.resolve(span.subarray(r.offset - from, r.offset - from + r.length))
+        : read(r.offset, r.length);
+    const inner = indent + '  ';
+    put(open + '\n');
+    for (let k = 0; k < children.length; k++) {
+      const c = children[k];
+      put(inner);
+      if (it.kind === 'object') {
+        put(utf8.decode(await bytesOf({ offset: c.keyOffset, length: c.keyLength })) + ': ');
+      }
+      if (c.kind === 'array' || c.kind === 'object') {
+        await walk(c, inner);
+      } else {
+        if (c.length > max) throw new Stop('tooLarge');
+        put(scalar(c, await bytesOf(c)));
+      }
+      put(k + 1 < children.length ? ',\n' : '\n');
+    }
+    put(indent + close);
+  };
+  try {
+    await walk(item, '');
+  } catch (e) {
+    if (e instanceof Stop) return e.why;
+    throw e;
+  }
+  return parts.join('');
 }
 
 /**

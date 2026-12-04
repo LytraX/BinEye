@@ -63,6 +63,7 @@ import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
 import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
 import {
+  builtJson,
   COPY_MAX,
   itemValueText,
   jsonText,
@@ -500,6 +501,24 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         return;
       }
       text = keyTextOf(item, await record.read(k.offset, k.length), true);
+    } else if (
+      record.trailer &&
+      isBuiltRecord(record.trailer) &&
+      (what === 'json' || item.kind === 'array' || item.kind === 'object')
+    ) {
+      // A built record's container covers input bytes (or none): its JSON is written from its
+      // items, and a scalar's is its text in the record's block
+      const got = await builtJson((o, n) => record.read(o, n), record.trailer, item);
+      if (got === 'tooLarge' || got === 'nonFinite') {
+        note(
+          got === 'tooLarge'
+            ? t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) })
+            : t('tools.bitsmixer.nodes.tree.copy.nonFinite')
+        );
+        return;
+      }
+      // Copy value of a container is its JSON too
+      text = got;
     } else {
       if (item.length > COPY_MAX) {
         note(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }));
