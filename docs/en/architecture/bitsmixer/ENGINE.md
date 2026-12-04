@@ -2047,6 +2047,12 @@ Category Records, since 4.3.0, each passing its first tree through when bypassed
   in B, with its last value (what a JSON reader sees of B).
 - **An empty path** is refused in words (`pathEmpty`), as the path ops refuse it: every output is a
   JSON record, and `$` names the root.
+- **A value that only looks like a tree** (a record's trailer, items no parser wrote): the new
+  text is copied from where the input's items place its values, so it's JSON for every parser's
+  record; when it isn't, the input wasn't a tree and the op refuses it as one (`notRecord`; the
+  Tree node's build at the row the wired tree went into). libFuzzer found it: a trailer over an
+  empty text, deleted at `$` (`tree-oracle.py`'s forged record, a vector of Set and Delete).
+  Set at path, Delete at path and Merge 4, 4 and 3, Tree build 9.
 - **How each reads its input:** all in steps. Set and Delete: the path's evaluation
   (`jsonpath::Evaluation`, about the slice's bytes / 16 steps), the value, then the edit
   (`record::EditRun`): one pass up the items marks every container that holds a match (children

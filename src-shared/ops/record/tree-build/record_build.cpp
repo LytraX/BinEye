@@ -457,6 +457,10 @@ public:
                 throw LimitError(
                     spec::errors::tooManyValues,
                     rowValues(tpl_->root, {{"limit", std::to_string(uint64_t{1} << 31)}}));
+            // A wired tree's text goes in as its items place it: the result is JSON unless those
+            // items don't describe that text, which no parser writes (a value with a record's
+            // trailer and anything before it)
+            if (recordRow_) throw InputError(spec::errors::notRecord, rowValues(*recordRow_));
             throw std::logic_error("the tree's text isn't JSON: " + e.name);
         }
     }
@@ -620,6 +624,7 @@ private:
             emit(it->second);
             return;
         }
+        if (a.type == ValueType::Record && !recordRow_) recordRow_ = &r;
         render_ = std::make_unique<tree::ValueJson>(a.value, a.type, r.bytes, true);
         renderSink_ = std::make_unique<ChunkSink>(*store_, UINT64_MAX);
         renderKey_ = key;
@@ -784,6 +789,8 @@ private:
     std::unique_ptr<ChunkSink> renderSink_;
     std::pair<int, int> renderKey_;
     const Row* renderRow_ = nullptr;
+    // The first row a wired tree went into
+    const Row* recordRow_ = nullptr;
     std::map<std::pair<int, int>, Rope> rendered_;
 };
 

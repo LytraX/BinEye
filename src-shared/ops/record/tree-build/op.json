@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "record.tree.build",
-  "version": 8,
+  "version": 9,
   "paramsVersion": 1,
   "category": "record",
   "internal": true,

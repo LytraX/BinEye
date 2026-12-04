@@ -14,7 +14,6 @@
 #include "record/parse_error.h"
 
 #include <memory>
-#include <stdexcept>
 #include <string>
 
 namespace bineye::bitsmixer {
@@ -65,7 +64,10 @@ public:
             if (e.name == "limitItems")
                 throw LimitError(spec::errors::tooManyValues,
                                  {{"limit", std::to_string(uint64_t{1} << 31)}});
-            throw std::logic_error("the merged tree's text isn't JSON: " + e.name);
+            // The new text is copied from the input's values as its items place them: it is JSON
+            // unless those items don't describe the input's text, which no parser writes (a value
+            // with a record's trailer and anything before it)
+            throw InputError(spec::errors::notRecord);
         }
     }
 

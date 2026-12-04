@@ -1540,6 +1540,40 @@ def json_oracle():
     return m
 
 
+# A value that carries a record's trailer but that no parser wrote: libFuzzer's bytes for Delete at
+# path, a trailer that says JSON with eight items, the items placed past a text that is empty
+FORGED = bytes.fromhex(
+    "000000000000312c202262223a20322c202261223a20332c20226f223a207b226b223a20312c2022207b6b3a2222"
+    "7a223a20307d7d7d0308320000000000010000000000000000000000000000000500000003000000030924000000"
+    "000001000000000000000000000000000000050000000300000006002c0000000000080000000000000001000000"
+    "00000000050000000300000003090600000000000100000000000000000000000000000005000000030000000308"
+    "0e000000000001000012000000000000000000000000050000000300000003081600000003000000060000000000"
+    "0000320000000000000004000000030000000000000000000000424d523101000100080000000000000007000000"
+    "0000000000000000000000000000f9fffaff0000000000000000000000000000000000000000000000000000")
+
+
+def parser_record(jo, data):
+    """True when `data` is the record a parser writes of its own text: the text before its items,
+    read again by json-oracle.py's reader, gives the same bytes"""
+    _, items_off, _ = jo.record_parts(data)
+    try:
+        return jo.record(data[:items_off])[0] == data
+    except jo.Refused:
+        return False
+
+
+def forged_cases(jo, op):
+    """Delete at path and Set at path on FORGED: not a tree (notRecord). They write the changed tree
+    from the input's own text, where its items place the values, and this value's text is empty:
+    what they write is no JSON text, so the input wasn't a tree. (Merge isn't here: B's values make a
+    JSON text whatever A's items say, so a forged A can come out as a tree.)"""
+    assert not parser_record(jo, FORGED), "the forged record reads as a parser's"
+    name = "a value with a record's trailer that no parser wrote (its items past an empty text)"
+    key = "record.%s.errors.notRecord" % op.replace("-", ".")
+    value = {"value": {"hex": "fa"}} if op == "path-set" else {}
+    return [{"name": name, "params": {"path": "$"}, "in": {"in": {"hex": FORGED.hex()}, **value}, "error": key}]
+
+
 def vectors():
     jo = json_oracle()
 
@@ -1583,6 +1617,7 @@ def vectors():
         cases.append({"name": name + " (a bytes value, as Base64)", "params": {"path": path, "create": create},
                       "in": {"in": rec(EDIT_DOCS[doc]), "value": {"hex": "000102" if value[0] == "bytes" else "fa"}},
                       "out": {"out": {"json": json.loads(write(root))}, "count": {"hex": number_value(cnt).hex()}}})
+    cases += forged_cases(jo, "path-set")
     out["path-set"] = {"source": "made (task 180): JSON records from json-oracle.py's reader, each edit and its count by scripts/bitsmixer/tree-oracle.py on its raw-preserving tree; the other value types are graph scenarios (graphs/tree-edit.json)", "made": True, "cases": cases}
     cases = []
     for name, doc, path in deletes:
@@ -1596,6 +1631,7 @@ def vectors():
             continue
         cases.append({"name": name, "params": {"path": path}, "in": {"in": rec(EDIT_DOCS[doc])},
                       "out": {"out": {"json": json.loads(write(root))}, "count": {"hex": number_value(cnt).hex()}}})
+    cases += forged_cases(jo, "path-delete")
     out["path-delete"] = {"source": "made (task 180): JSON records from json-oracle.py's reader, each edit and its count by scripts/bitsmixer/tree-oracle.py on its raw-preserving tree", "made": True, "cases": cases}
     cases = []
     for name, a, b, arrays, clash in merges:
