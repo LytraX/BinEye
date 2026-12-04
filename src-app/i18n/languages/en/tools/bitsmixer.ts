@@ -5,6 +5,12 @@ export default {
   paramActions: {
     now: 'Set to now',
   },
+  dateOffset: {
+    presets: 'Presets',
+    none: 'None',
+    given: 'As given',
+    UTC: 'UTC',
+  },
   datePattern: {
     placeholder: 'Type a date pattern',
     presets: 'Presets',
@@ -34,6 +40,8 @@ export default {
     },
     warnings: {
       weekYear: 'YYYY is the week-based year. Use yyyy for the calendar year.',
+      calendarWeek: 'yyyy with w: weeks belong to the week-based year. Use YYYY.',
+      strftimeCalendarWeek: '%Y with %V: weeks belong to the week-based year. Use %G.',
       ordinal: 'DD is the day of the year. Use dd for the day of the month.',
     },
   },

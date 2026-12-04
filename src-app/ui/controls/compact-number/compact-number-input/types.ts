@@ -18,6 +18,9 @@ export interface CompactNumberInputProps {
    * Number node's stored sign). Typing still adapts the sign, as `displayBits` does the width.
    */
   displaySigned?: boolean;
+  /** Read an adaptive integer over the full signed and unsigned ranges and preserve its
+   * stored reading when the displayed text is confirmed unchanged. */
+  fullIntegerEntry?: boolean;
   locked?: boolean;
   showAnalysis?: boolean;
   showColor?: boolean;

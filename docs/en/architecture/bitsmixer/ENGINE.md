@@ -6445,7 +6445,8 @@ HFS+ reads UTC counts, such as the volume's modification date.
 Auto refuses ambiguous numeric text and asks for a pattern. Relative text points to Now and
 Shift date. English month and weekday names follow the C locale. UTC names are Z, UTC, GMT and
 UT. The eight RFC 5322 US abbreviations are fixed offsets. Obsolete email military letters
-other than J and Z, and the email marker `-0000`, leave the offset absent. The RFC 850 two-digit HTTP
+other than J and Z, and the email marker `-0000`, leave the offset absent. RFC 5322 permits an
+omitted weekday or a weekday comma immediately followed by the date. The RFC 850 two-digit HTTP
 year has a fixed 1950–2049 interpretation so it has no dependency on the current time. Custom
 two-digit years use the same window. Other zone names require a numeric offset.
 
@@ -6455,9 +6456,13 @@ Patterns use Unicode date fields `y yy yyyy`, `u`, `M MM MMM MMMM`, `d dd`, `D D
 era, `u` is the signed extended calendar year, `Y` is the ISO week-year, and `D` is the
 ordinal day. Quote literal letters with single quotes and double a single quote to write it.
 Patterns containing `%` instead use strftime: `%Y %y %m %d %e %j %H %I %M %S %p %a %A %b %B
-%z %Z %F %T %G %V %u %% %f %N`. Fraction fields emit the requested leading digits. The field's
+%z %:z %Z %F %T %G %V %u %% %f %N`. Parse accepts both numeric offset layouts and Z for `%z`.
+Format writes `%z` without a colon and `%:z` with one. Fraction fields emit the requested leading digits. The field's
 legend names the tokens as the user types and warns about `YYYY` without `w` and `DD` beside
-`MM`. Both nodes use the same edge-pill preset picker.
+`MM`. It also warns when a calendar year accompanies an ISO week. Parse refuses the
+combination when the date it describes falls in a different calendar year. Both nodes use the
+same edge-pill preset picker. Offset parameters offer their named settings in the same kind of
+picker and accept a typed fixed offset.
 
 An op can declare a page-side action on a text parameter. The action supplies a value through
 the same setter as a manual edit, with the usual graph updates and history. The engine sees

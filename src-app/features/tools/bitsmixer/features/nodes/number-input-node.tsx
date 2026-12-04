@@ -12,7 +12,6 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import { Segmented } from '@ui/controls/segmented/segmented';
-import type { BitIntResolution } from '@shared/domain/blocks';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   floatPattern,
@@ -117,9 +116,14 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
                 onTyping={historyTyping}
                 type="integer"
                 base={base}
-                intValue={integerPattern(node)}
-                bits={node.bits as BitIntResolution}
-                signed={node.signed}
+                intValue={
+                  node.signed
+                    ? BigInt.asIntN(node.bits, integerPattern(node))
+                    : integerPattern(node)
+                }
+                displayBits={node.bits}
+                displaySigned={node.signed}
+                fullIntegerEntry
                 showBase
                 fixedWidth={FIELD_WIDTH}
                 noWrap

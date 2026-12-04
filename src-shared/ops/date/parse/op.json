@@ -40,7 +40,8 @@
       "type": "text",
       "control": "text",
       "lines": false,
-      "default": "none"
+      "default": "none",
+      "offsetPresets": ["none", "UTC"]
     }
   ],
   "shape": "whole",

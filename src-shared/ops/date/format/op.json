@@ -39,7 +39,8 @@
       "type": "text",
       "control": "text",
       "lines": false,
-      "default": "given"
+      "default": "given",
+      "offsetPresets": ["given", "UTC"]
     }
   ],
   "shape": "whole",

@@ -146,10 +146,10 @@ Token unicodeToken(std::string_view raw) {
 }
 
 void addPosix(Pattern& pattern, char code) {
-    constexpr std::string_view codes = "YymdjHIMSpaAbBzZGVu";
-    constexpr std::array<std::string_view, 19> equivalents{
-        "uuuu", "yy",   "MM",  "dd",   "DDD", "HH", "hh",   "mm", "ss", "a",
-        "EEE",  "EEEE", "MMM", "MMMM", "Z",   "z",  "YYYY", "ww", "e",
+    constexpr std::string_view codes = "YymdjHIMSpaAbBZGVu";
+    constexpr std::array<std::string_view, 18> equivalents{
+        "uuuu", "yy",  "MM",   "dd",  "DDD",  "HH", "hh",   "mm", "ss",
+        "a",    "EEE", "EEEE", "MMM", "MMMM", "z",  "YYYY", "ww", "e",
     };
     if (auto index = codes.find(code); index != codes.npos) {
         pattern.push_back(unicodeToken(equivalents[index]));
@@ -163,6 +163,9 @@ void addPosix(Pattern& pattern, char code) {
             break;
         case 'N':
             pattern.push_back({Field::Fraction, "%N", digits(1, 9), 9});
+            break;
+        case 'z':
+            pattern.push_back({Field::Offset, "%z", "[Zz]|[+-][0-9]{2}:?[0-9]{2}", 2});
             break;
         case '%':
             pattern.push_back(literal("%"));
@@ -301,7 +304,7 @@ Date fromFields(const Fields& f) {
         (f.has(Field::Day) && f.get(Field::Day) != c.day) ||
         (f.has(Field::WeekYear) && f.get(Field::WeekYear) != week(*day).year) ||
         (f.has(Field::Ordinal) && f.get(Field::Ordinal) != *day - civilDay(c.year, 1, 1) + 1) ||
-        (f.has(Field::Year) && f.has(Field::WeekYear) && year != c.year) ||
+        (f.has(Field::Year) && year != c.year) ||
         (f.has(Field::Weekday) && dayOfWeek != weekday(*day)))
         throw Error("conflict");
 
@@ -415,7 +418,12 @@ Pattern readPattern(std::string_view text) {
         const char c = text[i++];
         if (posix && c == '%') {
             if (i == text.size()) throw Error("patternToken", "%");
-            addPosix(result, text[i++]);
+            if (text.substr(i).starts_with(":z")) {
+                result.push_back({Field::Offset, "%:z", "[+-][0-9]{2}:[0-9]{2}", 3});
+                i += 2;
+            } else {
+                addPosix(result, text[i++]);
+            }
         } else if (!posix && c == '\'') {
             std::string value;
             bool closed = false;

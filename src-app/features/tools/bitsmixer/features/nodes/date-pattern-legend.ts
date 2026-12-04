@@ -51,6 +51,7 @@ const posix: Record<string, string> = {
   '%b': 'month',
   '%B': 'month',
   '%z': 'offset',
+  '%:z': 'offset',
   '%Z': 'zone',
   '%F': 'date',
   '%T': 'time',
@@ -68,7 +69,7 @@ export function legend(text: string) {
   const pattern = presetPatterns.get(text) ?? text;
   if (pattern === 'Auto') return { fields: [], warnings: [] };
   const strftime = pattern.includes('%');
-  const fields = Array.from(pattern.matchAll(strftime ? /%.?/g : unicodeFields), ([token]) => {
+  const fields = Array.from(pattern.matchAll(strftime ? /%:z|%.?/g : unicodeFields), ([token]) => {
     const meaning = strftime ? posix[token] : token.startsWith("'") ? 'literal' : unicode[token[0]];
     return { token, meaning: meaning ?? 'unsupported' };
   });
@@ -79,5 +80,10 @@ export function legend(text: string) {
     if (fields.some(f => f.token === 'DD') && fields.some(f => f.token === 'MM'))
       warnings.push('ordinal');
   }
+  if (
+    fields.some(f => f.meaning === 'week') &&
+    fields.some(f => f.meaning === 'year' || f.meaning === 'extendedYear')
+  )
+    warnings.push(strftime ? 'strftimeCalendarWeek' : 'calendarWeek');
   return { fields, warnings };
 }

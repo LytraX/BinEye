@@ -30,6 +30,7 @@ export function useCompactNumberInputHandler({
   intValue,
   signed: propSigned,
   displaySigned: propDisplaySigned,
+  fullIntegerEntry = false,
   locked = false,
   showAnalysis = true,
   showColor = false,
@@ -122,7 +123,12 @@ export function useCompactNumberInputHandler({
    */
   const readInteger = useCallback(
     (text: string, options: Parameters<typeof validateMultibaseNumber>[1]) => {
-      const v = validateMultibaseNumber(withoutDigitSeparators(text), options);
+      const clean = withoutDigitSeparators(text);
+      const signed =
+        fullIntegerEntry && propSigned == null && !clean.trimStart().startsWith('-')
+          ? 'unsigned'
+          : options.signed;
+      const v = validateMultibaseNumber(clean, { ...options, signed });
       const read = (
         isValid: boolean,
         value: bigint | undefined,
@@ -148,7 +154,7 @@ export function useCompactNumberInputHandler({
       const fits = size.value >= v.min && size.value <= v.max;
       return read(fits, fits ? size.value : undefined);
     },
-    [sizeUnits]
+    [fullIntegerEntry, propSigned, sizeUnits]
   );
   const capturedViewHeightRef = useRef<number | null>(null);
 
@@ -383,6 +389,15 @@ export function useCompactNumberInputHandler({
   const handleCommit = useCallback(
     (typed = value, keepEditing = false) => {
       if (type === 'integer') {
+        if (fullIntegerEntry && typed === lastValidValue) {
+          setTextProblem(null);
+          setTypedValue(null);
+          setEditingBits(null);
+          setEditingSigned(null);
+          setIsValid(true);
+          if (!keepEditing) setIsEditing(false);
+          return;
+        }
         // In auto-adapt mode, validate with max resolution to allow any valid number
         const validationBits = propBits == null ? 1024 : bits;
         // When auto-adapting sign, use signed for validation (more permissive)
@@ -520,6 +535,8 @@ export function useCompactNumberInputHandler({
     },
     [
       type,
+      fullIntegerEntry,
+      lastValidValue,
       propBits,
       propSigned,
       base,

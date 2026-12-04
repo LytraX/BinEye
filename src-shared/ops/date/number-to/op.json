@@ -53,6 +53,7 @@
       "control": "text",
       "lines": false,
       "default": "none",
+      "offsetPresets": ["none", "UTC"],
       "visibleWhen": {
         "param": "epoch",
         "equals": "dos"
@@ -63,7 +64,8 @@
       "type": "text",
       "control": "text",
       "lines": false,
-      "default": "UTC"
+      "default": "UTC",
+      "offsetPresets": ["UTC"]
     }
   ],
   "shape": "whole",

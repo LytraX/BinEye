@@ -17,6 +17,8 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { numberInputHex } from '@shared/tools/bitsmixer/projection/number-input';
+import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { OpNode } from './op-node';
 import { OpaqueFrame } from './opaque-node';
 import { FileNode } from './file-node';
@@ -185,6 +187,35 @@ function ports() {
     };
   };
 }
+
+it.each([
+  ['1700000000', 1700000000n, 32, false],
+  ['-1', -1n, 8, true],
+  ['0xFFFFFFFFFFFFFFFF', 0xffffffffffffffffn, 64, false],
+  [(2n ** 100n).toString(), 2n ** 100n, 128, false],
+  [(2n ** 1024n - 1n).toString(), 2n ** 1024n - 1n, 1024, false],
+] as const)('adapts the Number node’s reading and output for %s', (typed, value, bits, signed) => {
+  const id = add({ kind: 'input.number' });
+  const { container } = render(<RenderNodes />);
+  const field = container.querySelector('[data-bm-number-input-field]');
+  assert(field);
+  const view = field.firstElementChild?.firstElementChild;
+  assert(view);
+  fireEvent.click(view);
+  const editor = field.querySelector('textarea');
+  assert(editor);
+  fireEvent.change(editor, { target: { value: typed } });
+  fireEvent.keyDown(editor, { key: 'Enter' });
+  const node = useSheetStore.getState().nodes.find(n => n.id === id);
+  assert(node?.kind === 'input.number');
+  expect(node).toMatchObject({ text: value.toString(), bits, signed });
+  expect(readNumber(Buffer.from(numberInputHex(node), 'hex'))).toMatchObject({
+    kind: 'integer',
+    value,
+    width: bits,
+    signed,
+  });
+});
 
 it('gathers a wired descendant on the visible Tree row with the same port identity', () => {
   const tree = add({ kind: 'tree' });

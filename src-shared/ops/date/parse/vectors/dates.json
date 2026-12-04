@@ -250,6 +250,58 @@
       }
     },
     {
+      "name": "Email without a weekday",
+      "in": {
+        "in": {
+          "text": "21 Nov 1997 09:55:06 -0600"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1997-11-21T09:55:06-06:00"
+        }
+      }
+    },
+    {
+      "name": "Email without a weekday in GMT",
+      "in": {
+        "in": {
+          "text": "1 Jan 2020 00:00:00 GMT"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2020-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "Email without a weekday and with an obsolete year",
+      "in": {
+        "in": {
+          "text": "21 Nov 97 09:55:06 GMT"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1997-11-21T09:55:06Z"
+        }
+      }
+    },
+    {
+      "name": "Email without a space after the comma",
+      "in": {
+        "in": {
+          "text": "Fri,21 Nov 1997 09:55:06 -0600"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1997-11-21T09:55:06-06:00"
+        }
+      }
+    },
+    {
       "name": "Obsolete fixed US zone, lowercase",
       "in": {
         "in": {
@@ -584,6 +636,144 @@
       },
       "error": {
         "key": "date.text.parse.errors.conflict"
+      }
+    },
+    {
+      "name": "Week crosses the calendar year in yyyy ww e",
+      "in": {
+        "in": {
+          "text": "2019 01 1"
+        }
+      },
+      "params": {
+        "pattern": "yyyy ww e"
+      },
+      "error": {
+        "key": "date.text.parse.errors.conflict"
+      }
+    },
+    {
+      "name": "Week stays in the calendar year in yyyy ww e",
+      "in": {
+        "in": {
+          "text": "2019 01 2"
+        }
+      },
+      "params": {
+        "pattern": "yyyy ww e"
+      },
+      "out": {
+        "out": {
+          "text": "2019-01-01T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Week crosses the calendar year in %Y %V %u",
+      "in": {
+        "in": {
+          "text": "2019 01 1"
+        }
+      },
+      "params": {
+        "pattern": "%Y %V %u"
+      },
+      "error": {
+        "key": "date.text.parse.errors.conflict"
+      }
+    },
+    {
+      "name": "Week stays in the calendar year in %Y %V %u",
+      "in": {
+        "in": {
+          "text": "2019 01 2"
+        }
+      },
+      "params": {
+        "pattern": "%Y %V %u"
+      },
+      "out": {
+        "out": {
+          "text": "2019-01-01T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "%z reads +0230",
+      "in": {
+        "in": {
+          "text": "2026-12-04 21:29:07 +0230"
+        }
+      },
+      "params": {
+        "pattern": "%F %T %z"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07+02:30"
+        }
+      }
+    },
+    {
+      "name": "%z reads +02:30",
+      "in": {
+        "in": {
+          "text": "2026-12-04 21:29:07 +02:30"
+        }
+      },
+      "params": {
+        "pattern": "%F %T %z"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07+02:30"
+        }
+      }
+    },
+    {
+      "name": "%z reads Z",
+      "in": {
+        "in": {
+          "text": "2026-12-04 21:29:07 Z"
+        }
+      },
+      "params": {
+        "pattern": "%F %T %z"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07Z"
+        }
+      }
+    },
+    {
+      "name": "%:z reads -03:30",
+      "in": {
+        "in": {
+          "text": "2026-12-04 21:29:07 -03:30"
+        }
+      },
+      "params": {
+        "pattern": "%F %T %:z"
+      },
+      "out": {
+        "out": {
+          "text": "2026-12-04T21:29:07-03:30"
+        }
+      }
+    },
+    {
+      "name": "Colon directive requires a colon",
+      "in": {
+        "in": {
+          "text": "2026-12-04 21:29:07 +0230"
+        }
+      },
+      "params": {
+        "pattern": "%F %T %:z"
+      },
+      "error": {
+        "key": "date.text.parse.errors.patternMatch"
       }
     },
     {

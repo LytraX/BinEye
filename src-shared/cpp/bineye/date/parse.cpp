@@ -93,7 +93,7 @@ Reader emailReader() {
     auto p = readPattern("EEE d MMM u HH:mm:ss z");
     Pattern fields{p[0], p[2], p[4], numeric(Year, "[0-9]{2,}"), p[8], p[10], p[12], p[14]};
     const auto group = [&](size_t i) { return "(" + fields[i].expression + ")"; };
-    auto regex = "(?:" + group(0) + " ?, )?" + group(1) + " " + group(2) + " " + group(3) + " " +
+    auto regex = "(?:" + group(0) + " ?, ?)?" + group(1) + " " + group(2) + " " + group(3) + " " +
                  group(4) + " ?: ?" + group(5) + "(?: ?: ?" + group(6) + ")? " + group(7);
     return {std::move(fields), std::move(regex), true};
 }
@@ -203,10 +203,9 @@ Date autoDate(std::string_view text) {
     if (auto date = readHttp(text)) return *date;
     for (const auto* reader : {&phpDay, &phpShortDay, &phpMonth, &phpLongMonth})
         if (auto date = reader->read(text)) return *date;
-    if (RE2::FullMatch(text, relative)) throw Error("relative");
-
     if (auto date = readLog(text)) return *date;
     if (auto date = readEmail(text)) return *date;
+    if (RE2::FullMatch(text, relative)) throw Error("relative");
     throw Error("autoMatch");
 }
 

@@ -208,6 +208,11 @@ export const paramSchema = z.strictObject({
   control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
   /** A page action that fills this parameter with a value, saved like an edit */
   action: z.enum(['now']).optional(),
+  /** Named fixed-offset presets offered beside an editable offset */
+  offsetPresets: z
+    .array(z.enum(['none', 'given', 'UTC']))
+    .min(1)
+    .optional(),
   /** An enum's values; an encoding's choices besides the table's ids (auto, detect) */
   values: z.array(z.string().regex(ID)).min(1).optional(),
   min: z.union([z.number(), z.string()]).optional(),
@@ -648,6 +653,8 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     if (p.canonical && p.type !== 'text') say(`param "${p.id}": canonical JSON is a text param`);
     if (p.lines === false && p.type !== 'text') say(`param "${p.id}": lines is a text param's`);
     if (p.action && p.control !== 'text') say(`param "${p.id}": an action needs a text control`);
+    if (p.offsetPresets && (p.control !== 'text' || p.lines !== false))
+      say(`param "${p.id}": offset presets need a single-line text control`);
     if (p.internal && p.port) say(`param "${p.id}": an internal parameter has no port`);
     if (p.unit && p.type !== 'int') say(`param "${p.id}": a unit is an int param's`);
     if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {

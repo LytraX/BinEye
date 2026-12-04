@@ -44,7 +44,7 @@ export interface TextFieldProps {
   /** Fit into a row beside other fields, keeping the value on one line at rest. */
   compact?: boolean;
   /** An action in the field's edge pill */
-  edgeAction?: (fill: (value: string) => void) => React.ReactNode;
+  edgeAction?: (fill: (value: string) => void, text: string) => React.ReactNode;
 }
 
 /** The most characters the field draws at rest; a longer value ends in an ellipsis */
@@ -136,7 +136,7 @@ export const TextField: React.FC<TextFieldProps> = ({
         const length = Array.from(trim ? state.text.trim() : state.text).length;
         return (
           <>
-            {edgeAction?.(next => field.current?.set(next))}
+            {edgeAction?.(next => field.current?.set(next), state.text)}
             {lines && (
               <EdgeChip
                 active={state.multiline}

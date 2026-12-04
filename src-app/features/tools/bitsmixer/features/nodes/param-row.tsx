@@ -19,6 +19,7 @@ import { TextField } from '@ui/controls/text-field/text-field';
 import { RegexField } from './regex-field';
 import { DatePatternField } from './date-pattern-field';
 import { ParamAction } from './param-action';
+import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { alphabetProblem } from '@shared/tools/bitsmixer/alphabet';
 import { bytesToHex } from '@ui/controls/bytes-field/bytes-value';
 import { Segmented } from '@ui/controls/segmented/segmented';
@@ -434,8 +435,24 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           disabled={off}
           // An alphabet is one line, and needs its size; a name, a number or a path is one line
           lines={!rule && param.lines !== false}
-          edgeAction={fill =>
-            param.action && <ParamAction action={param.action} disabled={off} onFill={fill} />
+          edgeAction={(fill, text) =>
+            param.offsetPresets ? (
+              <ChoiceChip
+                inPill
+                verbatim
+                label={t('tools.bitsmixer.dateOffset.presets')}
+                choices={param.offsetPresets.map(value => ({
+                  value,
+                  label: t(`tools.bitsmixer.dateOffset.${value}`),
+                }))}
+                current={text}
+                onPick={fill}
+                disabled={off}
+                data="date-offset-presets"
+              />
+            ) : (
+              param.action && <ParamAction action={param.action} disabled={off} onFill={fill} />
+            )
           }
           need={rule?.size}
           placeholder={rule ? t('controls.textField.characters', { count: rule.size }) : undefined}

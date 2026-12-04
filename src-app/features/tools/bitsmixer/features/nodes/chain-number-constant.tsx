@@ -4,7 +4,6 @@
  */
 import { useState } from 'react';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
-import type { BitIntResolution } from '@shared/domain/blocks';
 import type { ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import {
   integerConstantText,
@@ -79,11 +78,7 @@ export function NumberConstant({
   const integer = read.integer ? read.value : 0n;
   const refused = useOpenChain(s => s.flash);
   const [base, setBase] = useState<number>(read.integer ? read.base : 10);
-  const [chosen, setChosen] = useState(() => {
-    const signed = integer < 0n;
-    return { bits: bitsFor(integer, signed), signed };
-  });
-  const { bits, signed } = integerShown(integer, reading ?? chosen);
+  const { bits, signed } = integerShown(integer, reading ?? { bits: 8, signed: integer < 0n });
   if (!read.integer) {
     return (
       <CompactNumberInput
@@ -109,13 +104,12 @@ export function NumberConstant({
     );
   }
   const commit = (next: bigint, nextReading: { bits: InputBits; signed: boolean }) => {
-    const changedReading =
-      reading && (reading.bits !== nextReading.bits || reading.signed !== nextReading.signed);
+    const changedReading = bits !== nextReading.bits || signed !== nextReading.signed;
     if (next === integer && !changedReading) return;
     onCommit({
       form: 'number',
       value: integerConstantText(next, base),
-      ...(reading && { numberReading: nextReading }),
+      numberReading: nextReading,
     });
   };
   const pattern = BigInt.asUintN(bits, integer);
@@ -124,15 +118,15 @@ export function NumberConstant({
       key={refused}
       type="integer"
       base={base}
-      intValue={pattern}
-      bits={bits as BitIntResolution}
-      signed={signed}
+      intValue={integer}
+      displayBits={bits}
+      displaySigned={signed}
+      fullIntegerEntry
       showBase
       fixedWidth={width}
       noWrap
       onBaseChange={setBase}
       onSignChange={next => {
-        setChosen({ bits, signed: next });
         // The same bits read the other way, as the Number input's sign chip does
         commit(next ? BigInt.asIntN(bits, pattern) : pattern, { bits, signed: next });
       }}
@@ -141,7 +135,6 @@ export function NumberConstant({
           meta && INPUT_BITS.includes(meta.bits as InputBits) ? meta.bits : bits
         ) as InputBits;
         const sign = meta?.signed ?? signed;
-        setChosen({ bits: width, signed: sign });
         commit(sign ? BigInt.asIntN(width, edited) : BigInt.asUintN(width, edited), {
           bits: width,
           signed: sign,

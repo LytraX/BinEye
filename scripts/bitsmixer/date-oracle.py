@@ -118,7 +118,8 @@ def check_arithmetic():
 def gps_rows():
     body = (IERS / "leap-seconds.list").read_bytes()
     readme = (IERS / "README.md").read_text(encoding="utf-8")
-    assert hashlib.sha256(body).hexdigest() in readme
+    expected = re.search(r"^`([0-9a-f]{64})`\.$", readme, re.M)
+    assert expected and hashlib.sha256(body).hexdigest() == expected[1]
     parts = re.findall(rb"^(?:#[\$@]\s+)?(\d{10})(?:[ \t]+(\d{2}))?", body, re.M)
     digest = hashlib.sha1(b"".join(a+b for a, b in parts)).hexdigest()
     assert digest == re.search(rb"#h\s+([a-f0-9 ]+)", body)[1].replace(b" ", b"").decode()
@@ -270,6 +271,10 @@ def pattern_vectors(add):
     for name, raw in [
         ("RFC 5322 example Date", SMTP),
         ("RFC 5322 second example Date", "Tue, 1 Jul 2003 10:52:37 +0200"),
+        ("Email without a weekday", "21 Nov 1997 09:55:06 -0600"),
+        ("Email without a weekday in GMT", "1 Jan 2020 00:00:00 GMT"),
+        ("Email without a weekday and with an obsolete year", "21 Nov 97 09:55:06 GMT"),
+        ("Email without a space after the comma", "Fri,21 Nov 1997 09:55:06 -0600"),
         ("Obsolete fixed US zone, lowercase", "Fri, 21 nov 1997 09:55:06 cst"),
         ("Email unknown source offset", "Fri, 21 Nov 1997 09:55:06 -0000"),
         ("Obsolete military zone treated as unknown", "Fri, 21 Nov 1997 09:55:06 A"),
@@ -304,6 +309,19 @@ def pattern_vectors(add):
     add("parse", "Exact custom spaces", "4  December 2026", params={"pattern": "d MMMM yyyy"}, fail="patternMatch")
     add("parse", "Weekday conflicts with civil date", "Monday 4 December 2026",
         params={"pattern": "EEEE d MMMM yyyy"}, fail="conflict")
+    for pattern in ("yyyy ww e", "%Y %V %u"):
+        add("parse", f"Week crosses the calendar year in {pattern}", "2019 01 1",
+            params={"pattern": pattern}, fail="conflict")
+        add("parse", f"Week stays in the calendar year in {pattern}", "2019 01 2",
+            "2019-01-01T00:00:00", {"pattern": pattern})
+    for directive, offset, expected in [
+        ("%z", "+0230", "+02:30"), ("%z", "+02:30", "+02:30"), ("%z", "Z", "Z"),
+        ("%:z", "-03:30", "-03:30"),
+    ]:
+        add("parse", f"{directive} reads {offset}", "2026-12-04 21:29:07 " + offset,
+            "2026-12-04T21:29:07" + expected, {"pattern": "%F %T " + directive})
+    add("parse", "Colon directive requires a colon", "2026-12-04 21:29:07 +0230",
+        params={"pattern": "%F %T %:z"}, fail="patternMatch")
     add("parse", "Case-insensitive UTC abbreviation in email", "Fri, 21 Nov 1997 09:55:06 z",
         "1997-11-21T09:55:06Z", {"pattern": "RFC 5322"})
     add("parse", "Email obsolete comments in time fields", "Fri, 21 Nov 1997 09(comment): 55 : 06 -0600",
@@ -321,6 +339,7 @@ def pattern_vectors(add):
         ("dd/MM/yyyy", "04/12/2026"), ("MM/dd/yyyy", "12/04/2026"),
         ("EEEE d MMMM yyyy", "Friday 4 December 2026"), ("ISO week date", "2026-W49-5"),
         ("%F %T.%N %z %%", "2026-12-04 21:29:07.123456789 +0200 %"),
+        ("%F %T %:z", "2026-12-04 21:29:07 +02:00"),
         ("YYYY-MM-DD", "2026-12-338"),
         ("h hh a X XX XXX x xx xxx Z z", "9 09 PM +02 +0200 +02:00 +02 +0200 +02:00 +0200 +02:00"),
         ("'it''s' E '' yy u", "it's Fri ' 26 2026"),

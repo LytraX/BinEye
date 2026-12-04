@@ -6,6 +6,8 @@
 import '@i18n';
 import { act, fireEvent, render } from '@testing-library/react';
 import type { ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
+import { inputDefault } from '@shared/tools/bitsmixer/projection';
+import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { NumberConstant } from './chain-number-constant';
 
 type Constant = NonNullable<ChainInputNodeDoc['default']>;
@@ -79,8 +81,38 @@ describe('a number constant’s field', () => {
       <NumberConstant value={{ form: 'number', value: '0x1F' }} width={248} onCommit={onCommit} />
     );
     typeIn(container, '20');
-    expect(onCommit).toHaveBeenCalledWith({ form: 'number', value: '0x20' });
+    expect(onCommit).toHaveBeenCalledWith({
+      form: 'number',
+      value: '0x20',
+      numberReading: { bits: 8, signed: false },
+    });
   });
+
+  it.each([
+    ['1700000000', 1700000000n, 32, false],
+    ['-1', -1n, 8, true],
+    ['0xFFFFFFFFFFFFFFFF', 0xffffffffffffffffn, 64, false],
+    [(2n ** 100n).toString(), 2n ** 100n, 128, false],
+    [(2n ** 1024n - 1n).toString(), 2n ** 1024n - 1n, 1024, false],
+  ] as const)(
+    'adapts and projects %s from a narrow stored default',
+    (typed, value, bits, signed) => {
+      const onCommit = jest.fn((_constant: Constant) => undefined);
+      const { container } = render(
+        <NumberConstant value={{ form: 'number', value: '0' }} width={248} onCommit={onCommit} />
+      );
+      typeIn(container, typed);
+      const constant = onCommit.mock.calls[0]?.[0];
+      expect(constant?.numberReading).toEqual({ bits, signed });
+      const input = inputDefault({ valueType: 'number', default: constant } as ChainInputNodeDoc);
+      expect(input && 'hex' in input && readNumber(Buffer.from(input.hex, 'hex'))).toMatchObject({
+        kind: 'integer',
+        value,
+        width: bits,
+        signed,
+      });
+    }
+  );
 
   it('follows a value that turns negative elsewhere, never wrapping it', () => {
     const onCommit = jest.fn();

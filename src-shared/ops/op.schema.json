@@ -540,6 +540,11 @@
                 ]
               },
               "action": { "type": "string", "enum": ["now"] },
+              "offsetPresets": {
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string", "enum": ["none", "given", "UTC"] }
+              },
               "values": {
                 "minItems": 1,
                 "type": "array",
