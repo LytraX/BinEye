@@ -26,6 +26,8 @@
 #                     bm-fuzz-charcode, -string_escape, -unicode_escape: the charcode and
 #                     escape ops, read and written back;
 #                     bm-fuzz-normalize: Normalise Unicode and Remove Diacritics;
+#                     bm-fuzz-filter_bytes, -ansi, -ip, -mime: Filter bytes, Remove ANSI,
+#                     Change IP format and MIME header decode;
 #                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops;
 #                     bm-fuzz-number: the number reader and the number bridges;
 #                     bm-fuzz-check: Equal, Contains bytes, Is valid UTF-8;
@@ -313,6 +315,25 @@ if(BM_ENGINE_FUZZ)
     endif()
     if(NOT MSVC)
       target_link_options(bm-fuzz-${family} PRIVATE -fsanitize=fuzzer)
+    endif()
+  endforeach()
+  # Filter bytes, Remove ANSI, Change IP format and MIME header decode (tests/fuzz_filters.cpp):
+  # each op's agreements on any bytes, whatever the pieces; one source, built for each op
+  foreach(target filter_bytes ansi ip mime)
+    add_executable(bm-fuzz-${target} tests/fuzz_filters.cpp)
+    bineye_cpp_settings(bm-fuzz-${target})
+    target_link_libraries(bm-fuzz-${target} PRIVATE bm_engine)
+    if(target STREQUAL "filter_bytes")
+      target_compile_definitions(bm-fuzz-${target} PRIVATE BM_FUZZ_FILTER=1)
+    elseif(target STREQUAL "ansi")
+      target_compile_definitions(bm-fuzz-${target} PRIVATE BM_FUZZ_ANSI=1)
+    elseif(target STREQUAL "ip")
+      target_compile_definitions(bm-fuzz-${target} PRIVATE BM_FUZZ_IP=1)
+    else()
+      target_compile_definitions(bm-fuzz-${target} PRIVATE BM_FUZZ_MIME=1)
+    endif()
+    if(NOT MSVC)
+      target_link_options(bm-fuzz-${target} PRIVATE -fsanitize=fuzzer)
     endif()
   endforeach()
   # Normalise Unicode and Remove Diacritics (tests/fuzz_normalize.cpp): the forms' agreements

@@ -1,0 +1,88 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "decimal-and-back",
+      "source": "written by hand; the expected text from scripts/bitsmixer/filter-ansi-ip-mime-oracle.py (Python's ipaddress)",
+      "graph": {
+        "nodes": {
+          "number": { "type": "input", "value": { "text": "3232235777", "valueType": "text" } },
+          "dotted": { "type": "op", "op": "text.ip.convert", "opVersion": 1 },
+          "back": {
+            "type": "op",
+            "op": "text.ip.convert",
+            "opVersion": 1,
+            "params": { "to": "decimal" }
+          }
+        },
+        "wires": [
+          { "from": "number.out", "to": "dotted.in" },
+          { "from": "dotted.out", "to": "back.in" }
+        ]
+      },
+      "steps": [
+        {
+          "name": "3232235777 as dotted",
+          "request": { "node": "dotted" },
+          "expect": { "outcome": "value", "out": { "text": "192.168.1.1" } }
+        },
+        {
+          "name": "and back to decimal",
+          "request": { "node": "back" },
+          "expect": { "outcome": "value", "out": { "text": "3232235777" } }
+        }
+      ]
+    },
+    {
+      "id": "detect-each-line",
+      "source": "written by hand; the expected text from scripts/bitsmixer/filter-ansi-ip-mime-oracle.py (Python's int)",
+      "graph": {
+        "nodes": {
+          "lines": {
+            "type": "input",
+            "value": { "text": "0x7f000001\n10.0.0.1\n030052000401", "valueType": "text" }
+          },
+          "dotted": { "type": "op", "op": "text.ip.convert", "opVersion": 1 }
+        },
+        "wires": [{ "from": "lines.out", "to": "dotted.in" }]
+      },
+      "steps": [
+        {
+          "name": "hex, dotted and octal, each line read by its own form",
+          "request": { "node": "dotted" },
+          "expect": { "outcome": "value", "out": { "text": "127.0.0.1\n10.0.0.1\n192.168.1.1" } }
+        }
+      ]
+    },
+    {
+      "id": "leading-zero-refused",
+      "source": "written by hand; the refusal from scripts/bitsmixer/filter-ansi-ip-mime-oracle.py",
+      "graph": {
+        "nodes": {
+          "lines": {
+            "type": "input",
+            "value": { "text": "10.0.0.1\n10.0.0.010", "valueType": "text" }
+          },
+          "decimal": {
+            "type": "op",
+            "op": "text.ip.convert",
+            "opVersion": 1,
+            "params": { "to": "decimal" }
+          }
+        },
+        "wires": [{ "from": "lines.out", "to": "decimal.in" }]
+      },
+      "steps": [
+        {
+          "name": "010 refused at its zero",
+          "request": { "node": "decimal" },
+          "expect": {
+            "outcome": "error",
+            "error": "text.ip.convert.errors.leadingZero",
+            "errorValues": { "offset": "16" }
+          }
+        }
+      ]
+    }
+  ]
+}

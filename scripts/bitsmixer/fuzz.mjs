@@ -22,7 +22,8 @@
 // `xml` and `xpath` (tests/fuzz_xml.cpp), `html` and `css` (tests/fuzz_html.cpp), `convert`
 // (tests/fuzz_convert.cpp), `tree` (tests/fuzz_tree.cpp), `csv` (tests/fuzz_csv.cpp) and `template`
 // (tests/fuzz_template.cpp), and `charcode`, `string-escape` and `unicode-escape`
-// (tests/fuzz_escapes.cpp, a build each), and `normalize` (tests/fuzz_normalize.cpp).
+// (tests/fuzz_escapes.cpp, a build each), `normalize` (tests/fuzz_normalize.cpp), and
+// `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -51,6 +52,10 @@ import {
   STRING_ESCAPE_TARGET,
   UNICODE_ESCAPE_TARGET,
   NORMALIZE_TARGET,
+  FILTER_BYTES_TARGET,
+  ANSI_TARGET,
+  IP_TARGET,
+  MIME_TARGET,
   HASH_TARGET,
   CIPHER_TARGET,
   COMPRESS_TARGET,
@@ -129,6 +134,10 @@ function plan() {
     id === STRING_ESCAPE_TARGET ||
     id === UNICODE_ESCAPE_TARGET ||
     id === NORMALIZE_TARGET ||
+    id === FILTER_BYTES_TARGET ||
+    id === ANSI_TARGET ||
+    id === IP_TARGET ||
+    id === MIME_TARGET ||
     id === HASH_TARGET ||
     id === CIPHER_TARGET ||
     id === COMPRESS_TARGET ||
@@ -172,6 +181,10 @@ function plan() {
       STRING_ESCAPE_TARGET,
       UNICODE_ESCAPE_TARGET,
       NORMALIZE_TARGET,
+      FILTER_BYTES_TARGET,
+      ANSI_TARGET,
+      IP_TARGET,
+      MIME_TARGET,
       HASH_TARGET,
       CIPHER_TARGET,
       COMPRESS_TARGET,
@@ -592,6 +605,48 @@ async function fuzzOne(id) {
     let k = 0;
     for (const t of texts) {
       for (const mode of [0, 1, 2, 3, 4, 5, 6, 7, 12, 15]) {
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([Buffer.from([mode, k & 7]), Buffer.from(t)])
+        );
+      }
+    }
+    seeds = k;
+  } else if (
+    id === FILTER_BYTES_TARGET ||
+    id === ANSI_TARGET ||
+    id === IP_TARGET ||
+    id === MIME_TARGET
+  ) {
+    // A parameters byte, a cuts byte, then the input (tests/fuzz_filters.cpp): each op's real
+    // input, and bytes of every kind
+    fs.mkdirSync(fresh, { recursive: true });
+    const texts = {
+      [FILTER_BYTES_TARGET]: [
+        '48 65 6c 6c 6f\n2c 20 57 6f\r\n\t\v\f',
+        Buffer.from('H\0e\0l\0l\0o\0\x7f\x1b'),
+        'caf\u00e9 \u00a0 \u3000 \u65e5',
+      ],
+      [ANSI_TARGET]: [
+        '\x1b[01;34mdocs\x1b[0m  \x1b[01;32mbuild.sh\x1b[0m\n',
+        '\x1b]8;;https://example.com\x1b\\link\x1b]8;;\x1b\\ \x1b]0;title\x07',
+        'Downloading 50%\r\x1b[K\x1b[?25l\x1b(B\x1bP1$r\x1b\\\x1b7\x1b',
+        Buffer.from([0x1b, 0x5b, 0x33, 0x0a, 0x6d, 0x9b, 0x33, 0x31, 0x6d, 0x1b, 0x1b, 0x5d]),
+      ],
+      [IP_TARGET]: [
+        '192.168.1.1\n10.0.0.1\r\n\n  127.0.0.1\t\n',
+        '3232235777\n0xc0a80101\n030052000401\n0\n',
+        'c0a80101\n010.1.1.1\n1.2.3\n4294967296\n0x\n',
+      ],
+      [MIME_TARGET]: [
+        'Subject: =?UTF-8?B?zprOsc67z47PgiDOv8+Bzq/Pg86xz4TOtQ==?=',
+        '=?UTF-8?Q?caf=C3?=\r\n =?utf-8?q?=A9_menu?= =?ISO-8859-1?Q?caf=E9?=',
+        '=?ISO-2022-JP?B?GyRCRnxLXDhsGyhC?= =?Shift_JIS?B?g2WDWINn?= =?x?Q?a b?= =?UTF-8?B?w6k?=',
+      ],
+    }[id];
+    let k = 0;
+    for (const t of texts) {
+      for (const mode of [0, 1, 2, 3, 4, 5, 6, 7, 9, 12, 19, 44]) {
         fs.writeFileSync(
           path.join(fresh, `seed-${k++}`),
           Buffer.concat([Buffer.from([mode, k & 7]), Buffer.from(t)])

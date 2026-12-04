@@ -1,0 +1,843 @@
+{
+  "source": "Made: headers in the forms mail programs write them (B and Q words, folded lines, split characters); the expected text by the oracle's reading of RFC 2047 and Python's codecs, and by Python's email.header where it reads the rules alike",
+  "made": true,
+  "cases": [
+    {
+      "name": "a Subject with a UTF-8 B word",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?UTF-8?B?zprOsc67z47PgiDOv8+Bzq/Pg86xz4TOtSDPg8+Ezr8gz4PPhc69zq3OtM+BzrnOvw==?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: Καλώς ορίσατε στο συνέδριο"
+        }
+      }
+    },
+    {
+      "name": "a UTF-8 Q word",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?UTF-8?Q?Caf=C3=A9_cr=C3=A8me?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: Café crème"
+        }
+      }
+    },
+    {
+      "name": "Q's hex digits in lower case",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?utf-8?q?Caf=c3=a9?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Café"
+        }
+      }
+    },
+    {
+      "name": "an ISO-8859-1 Q word",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "From: =?ISO-8859-1?Q?Andr=E9_Pirard?= <pirard@example.com>"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "From: André Pirard <pirard@example.com>"
+        }
+      }
+    },
+    {
+      "name": "windows-1252's euro sign",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?windows-1252?Q?Price:_100_=80?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Price: 100 €"
+        }
+      }
+    },
+    {
+      "name": "ISO-8859-1 is Latin-1: 0x80 is a C1 control, not the euro",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?iso-8859-1?Q?=80?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "a Greek subject in ISO-8859-7",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?ISO-8859-7?B?w+Xp3CDz7/Ug6vzz7OU=?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: Γειά σου κόσμε"
+        }
+      }
+    },
+    {
+      "name": "a Japanese subject in ISO-2022-JP",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?ISO-2022-JP?B?GyRCRnxLXDhsJE4lYSE8JWsbKEI=?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: 日本語のメール"
+        }
+      }
+    },
+    {
+      "name": "a word next to plain text",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Re: =?UTF-8?Q?r=C3=A9sum=C3=A9?= attached"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Re: résumé attached"
+        }
+      }
+    },
+    {
+      "name": "two words with a space between: the space is dropped",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?Hello,?= =?UTF-8?Q?_world?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello, world"
+        }
+      }
+    },
+    {
+      "name": "a folded header: two B words on two lines",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?UTF-8?B?zqPPhc69zqzOvc+EzrfPg863IM+EzrfO?=\r\n =?UTF-8?B?vSDOoM6tzrzPgM+Ezrcgz4PPhM65z4IgzrTOrc66zrE=?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: Συνάντηση την Πέμπτη στις δέκα"
+        }
+      }
+    },
+    {
+      "name": "a word split mid-character: the bytes joined before decoding",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?B?VG90YWw6IDMwIOI=?= =?utf-8?B?gqwgcGFpZA==?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Total: 30 € paid"
+        }
+      }
+    },
+    {
+      "name": "a split character across a folded line, in Q",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?caf=C3?=\r\n\t=?UTF-8?Q?=A9?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café"
+        }
+      }
+    },
+    {
+      "name": "words in two charsets: the white space between them dropped too",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?ISO-8859-1?Q?caf=E9?= =?UTF-8?Q?_cr=C3=A8me?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "café crème"
+        }
+      }
+    },
+    {
+      "name": "text between two words stays",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?a?= - =?UTF-8?Q?b?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a - b"
+        }
+      }
+    },
+    {
+      "name": "a blank line between two words isn't white space between them",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?a?=\r\n\r\n =?UTF-8?Q?b?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a\r\n\r\n b"
+        }
+      }
+    },
+    {
+      "name": "a line break not followed by a space ends the header",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?UTF-8?Q?a?=\r\nFrom: =?UTF-8?Q?b?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: a\r\nFrom: b"
+        }
+      }
+    },
+    {
+      "name": "RFC 2231's language after the charset is ignored",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8*en?Q?Hello?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Hello"
+        }
+      }
+    },
+    {
+      "name": "B and Q in lower case",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?utf-8?b?w6k=?= =?utf-8?q?=C3=A9?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "éé"
+        }
+      }
+    },
+    {
+      "name": "a UTF-8 BOM in a word is U+FEFF",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?B?77u/aGk=?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "﻿hi"
+        }
+      }
+    },
+    {
+      "name": "Shift_JIS (as windows-31j)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?Shift_JIS?B?g2WDWINn?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "テスト"
+        }
+      }
+    },
+    {
+      "name": "GB2312 (as GBK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?GB2312?B?xOO6ww==?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "你好"
+        }
+      }
+    },
+    {
+      "name": "KS_C_5601-1987 (as windows-949)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?ks_c_5601-1987?B?vsiz58fPvLy/5A==?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "안녕하세요"
+        }
+      }
+    },
+    {
+      "name": "Big5",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?Big5?B?wWPF6Q==?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "繁體"
+        }
+      }
+    },
+    {
+      "name": "KOI8-R",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?koi8-r?B?8NLJ18XU?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Привет"
+        }
+      }
+    },
+    {
+      "name": "UTF-16BE with its byte order in the name",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-16BE?B?A6kAbQBlAGcAYQ==?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Ωmega"
+        }
+      }
+    },
+    {
+      "name": "US-ASCII",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?US-ASCII?Q?plain_text?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "plain text"
+        }
+      }
+    },
+    {
+      "name": "Q writes = as =3D and ? as =3F",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?a=3Db=3F?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a=b?"
+        }
+      }
+    },
+    {
+      "name": "Q's other printable characters are themselves",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?(a+b)*c!?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "(a+b)*c!"
+        }
+      }
+    },
+    {
+      "name": "white space at the end stays",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?a?= \r\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a \r\n"
+        }
+      }
+    },
+    {
+      "name": "no words",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: Hello, world"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: Hello, world"
+        }
+      }
+    },
+    {
+      "name": "an empty input",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "not a word, kept as written: a space inside the encoded text",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?a b?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "=?UTF-8?Q?a b?="
+        }
+      }
+    },
+    {
+      "name": "not a word, kept as written: an encoding that isn't B or Q",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?X?abc?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "=?UTF-8?X?abc?="
+        }
+      }
+    },
+    {
+      "name": "not a word, kept as written: an empty charset",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=??Q?abc?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "=??Q?abc?="
+        }
+      }
+    },
+    {
+      "name": "not a word, kept as written: an empty encoded text",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q??="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "=?UTF-8?Q??="
+        }
+      }
+    },
+    {
+      "name": "not a word, kept as written: a dot in the charset (an especial)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?utf.8?Q?a?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "=?utf.8?Q?a?="
+        }
+      }
+    },
+    {
+      "name": "not a word, kept as written: a word the input ends inside",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?UTF-8?Q?abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: =?UTF-8?Q?abc"
+        }
+      }
+    },
+    {
+      "name": "not a word, kept as written: a ? not followed by =",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?a?b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "=?UTF-8?Q?a?b"
+        }
+      }
+    },
+    {
+      "name": "not a word, kept as written: an equals sign and a question mark in text",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "2+2=? and =?"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2+2=? and =?"
+        }
+      }
+    },
+    {
+      "name": "not a word, kept as written: raw UTF-8 outside words",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: café =?"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Subject: café =?"
+        }
+      }
+    },
+    {
+      "name": "a broken word, then a word",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?a b?= =?UTF-8?Q?=C3=A9?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "=?UTF-8?Q?a b?= é"
+        }
+      }
+    },
+    {
+      "name": "a word starting inside a broken one",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?x=?UTF-8?Q?=C3=A9?="
+        }
+      },
+      "out": {
+        "out": {
+          "text": "=?xé"
+        }
+      }
+    },
+    {
+      "name": "an unknown charset",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?x-unknown?Q?a?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.unknownCharset",
+        "values": {
+          "offset": "11",
+          "charset": "x-unknown"
+        }
+      }
+    },
+    {
+      "name": "UTF-16 without its byte order",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-16?B?AEEAQg==?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.unknownCharset",
+        "values": {
+          "offset": "2",
+          "charset": "UTF-16"
+        }
+      }
+    },
+    {
+      "name": "a character outside Base64's alphabet",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?B?w6k*?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBase64",
+        "values": {
+          "offset": "13"
+        }
+      }
+    },
+    {
+      "name": "Base64 missing its padding",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?B?w6k?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBase64",
+        "values": {
+          "offset": "13"
+        }
+      }
+    },
+    {
+      "name": "Base64 with data after its padding",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?B?w6=k?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBase64",
+        "values": {
+          "offset": "12"
+        }
+      }
+    },
+    {
+      "name": "Base64 with three padding characters",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?B?w===?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBase64",
+        "values": {
+          "offset": "11"
+        }
+      }
+    },
+    {
+      "name": "Q with = and one hex digit",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?caf=E?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badQ",
+        "values": {
+          "offset": "13"
+        }
+      }
+    },
+    {
+      "name": "Q with = and no hex digits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?=ZZ?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badQ",
+        "values": {
+          "offset": "10"
+        }
+      }
+    },
+    {
+      "name": "bytes that aren't UTF-8",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Subject: =?UTF-8?Q?caf=E9?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBytes",
+        "values": {
+          "offset": "22",
+          "charset": "UTF-8"
+        }
+      }
+    },
+    {
+      "name": "a UTF-8 character cut short at the word's end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?caf=C3?= x"
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBytes",
+        "values": {
+          "offset": "13",
+          "charset": "UTF-8"
+        }
+      }
+    },
+    {
+      "name": "a UTF-8 character cut short, the next word in another charset",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?caf=C3?= =?ISO-8859-1?Q?=A9?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBytes",
+        "values": {
+          "offset": "13",
+          "charset": "UTF-8"
+        }
+      }
+    },
+    {
+      "name": "a byte past 7F in US-ASCII",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?us-ascii?Q?caf=E9?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBytes",
+        "values": {
+          "offset": "16",
+          "charset": "us-ascii"
+        }
+      }
+    },
+    {
+      "name": "a byte ISO-8859-3 doesn't define",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?ISO-8859-3?Q?=A5?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBytes",
+        "values": {
+          "offset": "15",
+          "charset": "ISO-8859-3"
+        }
+      }
+    },
+    {
+      "name": "bad Base64 in the second word of a run",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "=?UTF-8?Q?a?= =?UTF-8?B?!!!!?="
+        }
+      },
+      "error": {
+        "key": "encode.mime.decode.errors.badBase64",
+        "values": {
+          "offset": "24"
+        }
+      }
+    },
+    {
+      "name": "1.1 MB of folded headers, cut inside a word at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "text": "Subject: =?UTF-8?B?zprOsc67z47PgiDOv8+Bzq/Pg86xz4TOtSDPg8+Ezr8gz4PPhc69zq3OtM+BzrnOvw==?=\r\n =?UTF-8?Q?=E2=82=AC_10?=\r\n",
+            "size": 1100017
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "686c68f19ffe2b3deb0cbe0c064e2e2a8c66b8c566f0f43eea50aa9f2839313e"
+        }
+      }
+    }
+  ]
+}

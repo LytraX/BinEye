@@ -1,0 +1,44 @@
+{
+  "title": "Filter bytes",
+  "description": "Removes a class of bytes from the input, or keeps only that class: ASCII white space, null bytes, control bytes, bytes past ASCII, or the bytes you list. Byte by byte, with no encoding: white space here is the six ASCII bytes, so Unicode's other spaces (the no-break space U+00A0, the wide space U+3000) aren't white space; to remove those from a text, use Replace by regex on the decoded text. Every other byte is kept as it is, in its order.",
+  "ports": {
+    "in": {
+      "label": "Data",
+      "tooltip": "Any bytes, or a text (its UTF-8 bytes)"
+    },
+    "out": {
+      "label": "Filtered",
+      "tooltip": "The bytes that are left, in their order"
+    }
+  },
+  "params": {
+    "mode": {
+      "label": "Mode",
+      "tooltip": "Remove: the class's bytes go, every other byte stays. Keep only: the class's bytes stay, every other byte goes",
+      "values": {
+        "remove": "Remove",
+        "keep": "Keep only"
+      }
+    },
+    "what": {
+      "label": "What",
+      "tooltip": "White space: space, tab, LF, CR, VT and FF (20, 09, 0A, 0D, 0B, 0C), C's isspace. Null bytes: 00. Controls: 00 to 1F and 7F, ASCII's control bytes, white space but the space among them. Non-ASCII: 80 to FF, every byte of a UTF-8 character past ASCII. These bytes: the ones you list",
+      "values": {
+        "whiteSpace": "White space",
+        "nul": "Null bytes",
+        "controls": "Controls",
+        "nonAscii": "Non-ASCII",
+        "these": "These bytes"
+      }
+    },
+    "bytes": {
+      "label": "Bytes",
+      "tooltip": "The bytes to remove or keep, as hex (0D 0A) or as text (its UTF-8 bytes), in any order; at most 256. Empty: Remove removes nothing, Keep only keeps nothing"
+    }
+  },
+  "errors": {},
+  "examples": {
+    "hex-dump-white-space": "White space removed from a hex dump, leaving its digits in one run",
+    "utf16-null-bytes": "The null bytes of ASCII text in UTF-16LE removed, leaving the text"
+  }
+}

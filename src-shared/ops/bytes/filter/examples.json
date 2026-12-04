@@ -1,0 +1,49 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "hex-dump-white-space",
+      "source": "written by hand; the expected text from scripts/bitsmixer/filter-ansi-ip-mime-oracle.py",
+      "graph": {
+        "nodes": {
+          "dump": {
+            "type": "input",
+            "value": { "text": "48 65 6c 6c 6f\n2c 20 57 6f\n72 6c 64 21\n", "valueType": "text" }
+          },
+          "filtered": { "type": "op", "op": "bytes.filter.filter", "opVersion": 1 }
+        },
+        "wires": [{ "from": "dump.out", "to": "filtered.in" }]
+      },
+      "steps": [
+        {
+          "name": "the spaces and line breaks removed",
+          "request": { "node": "filtered" },
+          "expect": { "outcome": "value", "out": { "text": "48656c6c6f2c20576f726c6421" } }
+        }
+      ]
+    },
+    {
+      "id": "utf16-null-bytes",
+      "source": "written by hand; the expected text from scripts/bitsmixer/filter-ansi-ip-mime-oracle.py",
+      "graph": {
+        "nodes": {
+          "utf16": { "type": "input", "value": { "hex": "480065006c006c006f00" } },
+          "filtered": {
+            "type": "op",
+            "op": "bytes.filter.filter",
+            "opVersion": 1,
+            "params": { "what": "nul" }
+          }
+        },
+        "wires": [{ "from": "utf16.out", "to": "filtered.in" }]
+      },
+      "steps": [
+        {
+          "name": "the null bytes removed",
+          "request": { "node": "filtered" },
+          "expect": { "outcome": "value", "out": { "text": "Hello" } }
+        }
+      ]
+    }
+  ]
+}

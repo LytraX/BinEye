@@ -28,12 +28,15 @@ export const PARSER_OPS = new Set([
   // Their refusals (bytes that aren't UTF-8) too
   'text.unicode.normalize',
   'text.unicode.remove-diacritics',
+  // An address line's refusal, and a MIME encoded word's
+  'text.ip.convert',
+  'encode.mime.decode',
 ]);
 
 /**
- * The byte an error is at: its `offset` value, when `op` is a parser, a charcode or escape op, or
- * a normalising op, and the error is the node's own (not one upstream that stopped it); null
- * otherwise
+ * The byte an error is at: its `offset` value, when `op` is a parser, a charcode or escape op, a
+ * normalising op, Change IP format or MIME header decode, and the error is the node's own (not one
+ * upstream that stopped it); null otherwise
  */
 export function errorByteOf(
   op: string,

@@ -412,6 +412,9 @@ describe('BitsMixer ops', () => {
       // Text that isn't UTF-8
       'text.unicode.normalize',
       'text.unicode.remove-diacritics',
+      // A line that isn't an IPv4 address, a bad MIME encoded word
+      'text.ip.convert',
+      'encode.mime.decode',
       'record.path.record',
       // A float where integers are taken, the highest bit of 0
       'math.bits.one',

@@ -1,0 +1,55 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bytes.filter.filter",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bytes",
+  "aliases": [
+    "filter bytes",
+    "remove whitespace",
+    "strip whitespace",
+    "remove spaces",
+    "remove null bytes",
+    "strip nulls",
+    "remove controls",
+    "remove non-ascii",
+    "keep only",
+    "delete bytes",
+    "tr -d"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "mode",
+      "type": "enum",
+      "values": ["remove", "keep"],
+      "default": "remove",
+      "control": "segmented"
+    },
+    {
+      "id": "what",
+      "type": "enum",
+      "values": ["whiteSpace", "nul", "controls", "nonAscii", "these"],
+      "default": "whiteSpace",
+      "control": "segmented"
+    },
+    {
+      "id": "bytes",
+      "type": "bytes",
+      "default": { "hex": "" },
+      "control": "bytes",
+      "constraint": { "len": { "min": 0, "max": 256 } },
+      "visibleWhen": { "param": "what", "equals": "these" }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "ratio": [1, 1], "exact": false },
+  "limits": { "maxInput": null, "outputBudget": { "ratio": 1 } },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

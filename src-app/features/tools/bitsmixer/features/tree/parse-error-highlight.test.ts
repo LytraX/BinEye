@@ -35,6 +35,19 @@ describe("a parser's error byte", () => {
     expect(errorByteOf('text.case.change', 'n', e)).toBeNull();
   });
 
+  it('Change IP format and MIME header decode: the offset of a refused address or word', () => {
+    const ip = { key: 'ops.text.ip.convert.errors.leadingZero', values: { offset: '16' } };
+    expect(errorByteOf('text.ip.convert', 'i', ip)).toBe(16);
+    const mime = {
+      key: 'ops.encode.mime.decode.errors.badBytes',
+      values: { offset: '22', charset: 'UTF-8' },
+    };
+    expect(errorByteOf('encode.mime.decode', 'm', mime)).toBe(22);
+    // Filter bytes and Remove ANSI never refuse
+    expect(errorByteOf('bytes.filter.filter', 'f', ip)).toBeNull();
+    expect(errorByteOf('text.ansi.remove', 'a', ip)).toBeNull();
+  });
+
   it('no mark for an op that is not a parser, or with no error', () => {
     expect(errorByteOf('format.json.format', 'p', syntax({ offset: '4' }))).toBeNull();
     expect(errorByteOf('record.path.query', 'p', syntax({ offset: '4' }))).toBeNull();

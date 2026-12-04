@@ -2611,6 +2611,90 @@ the composites (11.5 KB) and the ranges. The ops' own code is 0.5 KB and 0.4 KB 
   idempotent, NFC(NFD(x)) = NFC(x) and NFKC(NFKD(x)) = NFKC(x); Remove Diacritics, with the
   dialytika kept or dropped as the mode byte says, the library's and idempotent.
 
+### Filter bytes, Remove ANSI, Change IP format, MIME header decode (task 191)
+
+Four ops that take **bytes** and give **bytes**, all streaming and not seekable. The two that
+refuse name the byte offset (`offset`), and the page marks it in the input's views
+(`parse-error-highlight.ts`'s `PARSER_OPS`), as it does a parser's.
+
+- **Filter bytes** (`bytes.filter.filter`, in **bytes**; C's `isspace` in the "C" locale for white
+  space): *Mode* Remove (the default) or Keep only, *What* White space (20, 09–0D), Null bytes (00),
+  Controls (00–1F and 7F), Non-ASCII (80–FF) or These bytes (*Bytes*, the `bytes` control, shown
+  only then; an empty set removes nothing or keeps nothing). Bytes, not characters: U+00A0 and
+  U+3000 aren't white space here, and the words point at Replace by regex for text. A 256-entry
+  table, runs of kept bytes written as one span; no state between pieces. Never refuses.
+- **Remove ANSI** (`text.ansi.remove`, in **text**; ECMA-48 5th edition 5.3–5.6, ECMA-35 6th
+  edition clause 13): control sequences (ESC `[`, parameter bytes 30–3F, intermediate bytes
+  20–2F, a final byte 40–7E), control strings (OSC, DCS, SOS, PM, APC up to ST; BEL also ends an
+  OSC, as xterm takes it, so an OSC 8 link keeps its text and loses its address) and every other
+  escape sequence (ESC, intermediates, a final byte 30–7E) are removed. A byte the grammar has no
+  room for ends the sequence before it and is read again as if no sequence had begun: kept, or an
+  ESC that starts the next one (in a control sequence, anything out of its order, CR and LF
+  included: ECMA-48 allows no control there; inside a control string, an ESC not followed by `\`).
+  A sequence the input ends inside is removed. The 8-bit C1 forms (9B and the rest) aren't read:
+  in UTF-8 those bytes are continuation bytes. Nothing in a sequence is ever kept, so nothing is
+  held: the state alone crosses pieces. Never refuses.
+- **Change IP format** (`text.ip.convert`, in **text**; IPv4, the C convention of `inet_aton`'s
+  one-number forms): *From* Detect (the default), Dotted, Decimal, Hex, Octal; *To* Dotted (the
+  default), Decimal, Hex (`0x` and eight lower-case digits), Octal (a leading 0; `0` for
+  0.0.0.0). One address a line; LF and CR LF and blank lines kept, spaces and tabs around an
+  address dropped. Detect: a dot means dotted, `0x` hex, a leading 0 octal, anything else
+  decimal; hex without `0x` needs From Hex. Refused: a dotted part with a leading zero
+  (`leadingZero`, at the zero), a part past 255 (`partPast255`) or a value past 2^32 − 1
+  (`pastMax`), at the digit that takes it past; three parts or fewer (`tooFewParts`, at the
+  address's end) and five (`tooManyParts`, at the fourth dot); a byte not of the form
+  (`notDigit`), missing digits (`noDigits`), anything after the address (`moreOnLine`). No buffer:
+  under Detect the dotted reading and the one-number reading run side by side until a dot or the
+  address's end decides, each keeping its first refusal.
+- **MIME header decode** (`encode.mime.decode`, in **encode**; RFC 2047, with RFC 2045 6.8's
+  Base64 and RFC 2231's `*language`): the encoded words `=?charset?B?…?=` and `=?charset?Q?…?=`
+  in header text, each written as its text in UTF-8; everything else stays as written. A word is
+  read only when it's whole and well formed (section 2: the charset a token, B or Q, encoded text
+  of printable ASCII but `?` and space, `?=`). White space between two words, a folded line's
+  break included, is dropped (section 6.2); words in a row with the same encoding have their
+  bytes joined in one decoder, since mailers split a character across words. The charset goes
+  through `text/charset_names.h` (WHATWG's labels and IANA's names for the engine's encodings;
+  ISO-8859-1, -9 and -11 are themselves, not WHATWG's Windows pages; US-ASCII is ASCII alone;
+  UTF-16 and UTF-32 only with their byte order) to the engine's codecs (`text/codec.h`, Decode
+  text's). Refused: an unknown charset (`unknownCharset`), bad Base64 (`badBase64`: a character
+  outside the alphabet, a length not a multiple of 4, padding in the wrong place), a bad `=XX` in
+  Q (`badQ`), bytes the charset can't decode (`badBytes`, at the encoded character the bad bytes
+  start in). A word waits until it's whole or broken, and the white space after a word until the
+  next word or text decides; a broken word's `=` is text and the bytes after it are read again.
+  Only decoding.
+- **Vectors** (`vectors/made.json`, 30, 93, 72 and 58 cases), written and checked by
+  `scripts/bitsmixer/filter-ansi-ip-mime-oracle.py` (`--check` also checks the examples):
+  - Filter bytes by a comprehension over the bytes: every byte value under each class both ways,
+    a hex dump, UTF-16 text, Unicode spaces kept, the empty set both ways, 1.1 MB of words and of
+    random bytes;
+  - Remove ANSI by the oracle's own scanner of the standards' grammar, cross-checked by a second
+    reading (one regular expression per kind of sequence, written from the same sections): real
+    output of `ls --color`, `git log --color` (with `--graph`) and `grep --color`, a progress bar
+    with CR and `ESC [K`, a title set with OSC 0 and BEL, an OSC 8 link, every kind of string and
+    escape, each way a sequence breaks, 8-bit C1 bytes kept, a cut at every byte of six sequences,
+    and 1.1 MB of coloured lines that ends inside a sequence;
+  - Change IP format by Python's `ipaddress` (dotted) and `int` (the others), the refusals by the
+    oracle's own reading (every dotted address it refuses, `ipaddress` refuses too): every form to
+    every form, given and detected, CR LF and blank lines, each refusal, and 1.1 MB of addresses;
+  - MIME header decode by the oracle's reading of RFC 2047 and Python's incremental decoders, and,
+    for the 26 cases Python reads under the same rules, by `email.header.decode_header` and
+    `make_header` too (the oracle's docstring lists where Python is more lenient: spaces in a word,
+    missing Base64 padding, a bad `=XX` kept, `*language`, a word against text). The engine's 245
+    charset names are checked against Python's codec lookup: 162 the same codec, 68 unknown to
+    Python, 15 that WHATWG reads wider (GB2312 as GBK, Big5 as Big5-HKSCS, Shift_JIS as
+    windows-31j, EUC-KR and KS_C_5601-1987 as windows-949, TIS-620 as ISO-8859-11). Real header
+    forms: UTF-8 B and Q, ISO-8859-1 Q, Greek (UTF-8 and ISO-8859-7), Japanese (ISO-2022-JP and
+    Shift_JIS), a word split mid-character (B, and Q across a folded line), a word next to text, a
+    folded header, words that aren't (kept as written), each refusal, and 1.1 MB of folded headers
+    that ends inside a word.
+- **Fuzz:** `filter-bytes`, `ansi`, `ip` and `mime` (`tests/fuzz_filters.cpp`, a build each), as
+  well as each op's own target: every op on the input whole and cut gives the same bytes, or the
+  same refusal at the same offset; Filter bytes equals a filter written in the harness, Remove and
+  Keep only splitting the input; Remove ANSI's output holds no ESC, is a subsequence of the
+  input, and is the input when it holds no ESC; Change IP format's output read back (from its form
+  and under Detect) gives the input's dotted lines; MIME header decode leaves an input with no
+  `=?` as it is.
+
 ### Replace
 
 **Replace** (`text.replace.literal`): *Find* as written, *Replace with*, *Which* all (left to right,
@@ -7347,6 +7431,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); the fixture chains' `node scripts/bitsmixer/chain-fixture-oracle.mjs`; Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib); the lists' `python -I scripts/bitsmixer/list-oracle.py`, `number-oracle.py` and `values-oracle.py` (`--write` writes their vectors and `graphs/values.json`; the check compares them as JSON values) |
 | The charcode and escape ops' vectors and examples (task 189) | `python -I -B scripts/bitsmixer/escapes-oracle.py --check` (`--write` writes the vectors and their input file) |
 | Normalise Unicode's and Remove Diacritics' vectors and examples, and the oracle on NormalizationTest.txt (task 190) | `python -I -B scripts/bitsmixer/normalize-oracle.py --check` (`--write` writes the vectors and their input file) |
+| Filter bytes', Remove ANSI's, Change IP format's and MIME header decode's vectors and examples, and the charset names against Python's codecs (task 191) | `python -I -B scripts/bitsmixer/filter-ansi-ip-mime-oracle.py --check` (`--write` writes the vectors) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
 | The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |

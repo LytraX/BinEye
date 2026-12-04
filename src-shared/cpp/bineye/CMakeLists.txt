@@ -28,7 +28,7 @@ set(BINEYE_SHARED_SOURCES
   record/match_record.cpp record/query.cpp record/tree_record.cpp record/record.cpp record/scalar_pieces.cpp record/scalar_text.cpp
   record/select.cpp record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp
   record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp
-  text/cjk.cpp text/detect.cpp text/encodings.cpp text/mojibake.cpp text/regex.cpp text/stats.cpp
+  text/charset_names.cpp text/cjk.cpp text/detect.cpp text/encodings.cpp text/mojibake.cpp text/regex.cpp text/stats.cpp
   text/unicode.cpp)
 
 # xxh3 inline per x86 instruction set (core/hash_isa.cpp says why)

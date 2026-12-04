@@ -364,6 +364,36 @@ export const FUZZ_NORMALIZE = [
   'src-shared/ops/text/normalize/',
   'src-shared/ops/text/remove-diacritics/',
 ];
+/**
+ * Filter bytes, Remove ANSI, Change IP format and MIME header decode: each op's agreements on any
+ * bytes, whole and cut (tests/fuzz_filters.cpp, built once an op)
+ */
+export const FILTER_BYTES_TARGET = 'filter-bytes';
+export const ANSI_TARGET = 'ansi';
+export const IP_TARGET = 'ip';
+export const MIME_TARGET = 'mime';
+/** Files only each of these targets depends on (the core's changes run them with every op) */
+export const FUZZ_FILTERS = {
+  [FILTER_BYTES_TARGET]: [
+    'src-shared/cpp/bitsmixer/tests/fuzz_filters.cpp',
+    'src-shared/ops/bytes/filter/',
+  ],
+  [ANSI_TARGET]: [
+    'src-shared/cpp/bitsmixer/tests/fuzz_filters.cpp',
+    'src-shared/ops/text/ansi-remove/',
+  ],
+  [IP_TARGET]: [
+    'src-shared/cpp/bitsmixer/tests/fuzz_filters.cpp',
+    'src-shared/ops/text/ip-convert/',
+  ],
+  [MIME_TARGET]: [
+    'src-shared/cpp/bitsmixer/tests/fuzz_filters.cpp',
+    'src-shared/cpp/bineye/text/charset_names.cpp',
+    'src-shared/cpp/bineye/text/charset_names.h',
+    'src-shared/cpp/bineye/text/codec.h',
+    'src-shared/ops/encode/mime-decode/',
+  ],
+};
 /** The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp) */
 export const HASH_TARGET = 'hash';
 /** Files only the hash target depends on (the core's changes run it with every op) */
@@ -499,6 +529,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_NUMBER,
     ...FUZZ_CHECK,
     ...Object.values(FUZZ_ESCAPES).flat(),
+    ...Object.values(FUZZ_FILTERS).flat(),
     ...FUZZ_HASH,
     ...FUZZ_CIPHER,
     ...FUZZ_COMPRESS,
@@ -545,6 +576,10 @@ export function fuzzPlan(base, ops, repo = REPO) {
         STRING_ESCAPE_TARGET,
         UNICODE_ESCAPE_TARGET,
         NORMALIZE_TARGET,
+        FILTER_BYTES_TARGET,
+        ANSI_TARGET,
+        IP_TARGET,
+        MIME_TARGET,
         HASH_TARGET,
         CIPHER_TARGET,
         COMPRESS_TARGET,
@@ -603,6 +638,13 @@ export function fuzzPlan(base, ops, repo = REPO) {
   if (nrm.length) {
     picked.push(NORMALIZE_TARGET);
     reasons.push(...nrm);
+  }
+  for (const [target, list] of Object.entries(FUZZ_FILTERS)) {
+    const own = files.filter(f => within(f, list));
+    if (own.length) {
+      picked.push(target);
+      reasons.push(...own);
+    }
   }
   const hsh = files.filter(f => FUZZ_HASH.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c)));
   if (hsh.length) {

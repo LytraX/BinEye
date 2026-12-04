@@ -1,0 +1,58 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "git-log-color",
+      "source": "git log --color --graph --oneline --decorate's output in a new repository; the expected text from scripts/bitsmixer/filter-ansi-ip-mime-oracle.py",
+      "graph": {
+        "nodes": {
+          "log": {
+            "type": "input",
+            "value": {
+              "text": "* \u001b[33m1781929\u001b[m\u001b[33m (\u001b[m\u001b[1;36mHEAD\u001b[m\u001b[33m -> \u001b[m\u001b[1;32mmain\u001b[m\u001b[33m)\u001b[m Add c.txt\n* \u001b[33m96dabc1\u001b[m\u001b[33m (\u001b[m\u001b[1;33mtag: \u001b[m\u001b[1;33mv1.0\u001b[m\u001b[33m)\u001b[m Add a.txt\n",
+              "valueType": "text"
+            }
+          },
+          "plain": { "type": "op", "op": "text.ansi.remove", "opVersion": 1 }
+        },
+        "wires": [{ "from": "log.out", "to": "plain.in" }]
+      },
+      "steps": [
+        {
+          "name": "the colours removed",
+          "request": { "node": "plain" },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "* 1781929 (HEAD -> main) Add c.txt\n* 96dabc1 (tag: v1.0) Add a.txt\n"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "osc8-link",
+      "source": "written by hand in OSC 8's form; the expected text from scripts/bitsmixer/filter-ansi-ip-mime-oracle.py",
+      "graph": {
+        "nodes": {
+          "line": {
+            "type": "input",
+            "value": {
+              "text": "See \u001b]8;;https://example.com/docs\u001b\\the docs\u001b]8;;\u001b\\ for more.",
+              "valueType": "text"
+            }
+          },
+          "plain": { "type": "op", "op": "text.ansi.remove", "opVersion": 1 }
+        },
+        "wires": [{ "from": "line.out", "to": "plain.in" }]
+      },
+      "steps": [
+        {
+          "name": "the link's text kept, its address removed",
+          "request": { "node": "plain" },
+          "expect": { "outcome": "value", "out": { "text": "See the docs for more." } }
+        }
+      ]
+    }
+  ]
+}

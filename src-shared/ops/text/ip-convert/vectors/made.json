@@ -1,0 +1,1178 @@
+{
+  "source": "Made: the values by Python's ipaddress (dotted) and int (the others), the refusals by the oracle's reading of the forms",
+  "made": true,
+  "cases": [
+    {
+      "name": "dotted to dotted",
+      "params": {
+        "from": "dotted",
+        "to": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      }
+    },
+    {
+      "name": "dotted to dotted, detected",
+      "params": {
+        "from": "detect",
+        "to": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      }
+    },
+    {
+      "name": "dotted to decimal",
+      "params": {
+        "from": "dotted",
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      }
+    },
+    {
+      "name": "dotted to decimal, detected",
+      "params": {
+        "from": "detect",
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      }
+    },
+    {
+      "name": "dotted to hex",
+      "params": {
+        "from": "dotted",
+        "to": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      }
+    },
+    {
+      "name": "dotted to hex, detected",
+      "params": {
+        "from": "detect",
+        "to": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      }
+    },
+    {
+      "name": "dotted to octal",
+      "params": {
+        "from": "dotted",
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      }
+    },
+    {
+      "name": "dotted to octal, detected",
+      "params": {
+        "from": "detect",
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      }
+    },
+    {
+      "name": "decimal to dotted",
+      "params": {
+        "from": "decimal",
+        "to": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      }
+    },
+    {
+      "name": "decimal to dotted, detected",
+      "params": {
+        "from": "detect",
+        "to": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      }
+    },
+    {
+      "name": "decimal to decimal",
+      "params": {
+        "from": "decimal",
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      }
+    },
+    {
+      "name": "decimal to decimal, detected",
+      "params": {
+        "from": "detect",
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      }
+    },
+    {
+      "name": "decimal to hex",
+      "params": {
+        "from": "decimal",
+        "to": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      }
+    },
+    {
+      "name": "decimal to hex, detected",
+      "params": {
+        "from": "detect",
+        "to": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      }
+    },
+    {
+      "name": "decimal to octal",
+      "params": {
+        "from": "decimal",
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      }
+    },
+    {
+      "name": "decimal to octal, detected",
+      "params": {
+        "from": "detect",
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      }
+    },
+    {
+      "name": "hex to dotted",
+      "params": {
+        "from": "hex",
+        "to": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      }
+    },
+    {
+      "name": "hex to dotted, detected",
+      "params": {
+        "from": "detect",
+        "to": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      }
+    },
+    {
+      "name": "hex to decimal",
+      "params": {
+        "from": "hex",
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      }
+    },
+    {
+      "name": "hex to decimal, detected",
+      "params": {
+        "from": "detect",
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      }
+    },
+    {
+      "name": "hex to hex",
+      "params": {
+        "from": "hex",
+        "to": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      }
+    },
+    {
+      "name": "hex to hex, detected",
+      "params": {
+        "from": "detect",
+        "to": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      }
+    },
+    {
+      "name": "hex to octal",
+      "params": {
+        "from": "hex",
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      }
+    },
+    {
+      "name": "hex to octal, detected",
+      "params": {
+        "from": "detect",
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      }
+    },
+    {
+      "name": "octal to dotted",
+      "params": {
+        "from": "octal",
+        "to": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      }
+    },
+    {
+      "name": "octal to dotted, detected",
+      "params": {
+        "from": "detect",
+        "to": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1\n0.0.0.0\n255.255.255.255\n10.0.0.1\n127.0.0.1\n8.8.8.8\n172.16.254.3\n"
+        }
+      }
+    },
+    {
+      "name": "octal to decimal",
+      "params": {
+        "from": "octal",
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      }
+    },
+    {
+      "name": "octal to decimal, detected",
+      "params": {
+        "from": "detect",
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777\n0\n4294967295\n167772161\n2130706433\n134744072\n2886794755\n"
+        }
+      }
+    },
+    {
+      "name": "octal to hex",
+      "params": {
+        "from": "octal",
+        "to": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      }
+    },
+    {
+      "name": "octal to hex, detected",
+      "params": {
+        "from": "detect",
+        "to": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0xc0a80101\n0x00000000\n0xffffffff\n0x0a000001\n0x7f000001\n0x08080808\n0xac10fe03\n"
+        }
+      }
+    },
+    {
+      "name": "octal to octal",
+      "params": {
+        "from": "octal",
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      }
+    },
+    {
+      "name": "octal to octal, detected",
+      "params": {
+        "from": "detect",
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "030052000401\n0\n037777777777\n01200000001\n017700000001\n01002004010\n025404177003\n"
+        }
+      }
+    },
+    {
+      "name": "3232235777 to 192.168.1.1",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "3232235777"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1"
+        }
+      }
+    },
+    {
+      "name": "192.168.1.1 to 3232235777",
+      "params": {
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777"
+        }
+      }
+    },
+    {
+      "name": "forms mixed, line by line, detected",
+      "params": {
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.1.1\n0xc0a80101\n030052000401\n3232235777\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "3232235777\n3232235777\n3232235777\n3232235777\n"
+        }
+      }
+    },
+    {
+      "name": "CR LF line breaks kept",
+      "params": {
+        "to": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "10.0.0.1\r\n10.0.0.2\r\n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0x0a000001\r\n0x0a000002\r\n"
+        }
+      }
+    },
+    {
+      "name": "blank lines kept, spaces and tabs around an address dropped",
+      "params": {
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "\n  1.0.0.1 \t\n\t \n1.0.0.2"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\n16777217\n\n16777218"
+        }
+      }
+    },
+    {
+      "name": "the last line without a line break",
+      "params": {
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "127.0.0.1"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "017700000001"
+        }
+      }
+    },
+    {
+      "name": "0.0.0.0 in octal is 0",
+      "params": {
+        "to": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "0.0.0.0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "name": "0 alone is 0, read as octal",
+      "params": {
+        "to": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "0\n00\n0x0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0.0.0\n0.0.0.0\n0.0.0.0"
+        }
+      }
+    },
+    {
+      "name": "hex without 0x, From Hex, either case",
+      "params": {
+        "from": "hex"
+      },
+      "in": {
+        "in": {
+          "text": "C0A80101\nc0a80101\n0XC0A80101"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1\n192.168.1.1\n192.168.1.1"
+        }
+      }
+    },
+    {
+      "name": "octal without its leading 0, From Octal",
+      "params": {
+        "from": "octal"
+      },
+      "in": {
+        "in": {
+          "text": "30052000401"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1"
+        }
+      }
+    },
+    {
+      "name": "decimal with leading zeros, From Decimal",
+      "params": {
+        "from": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "0003232235777"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "192.168.1.1"
+        }
+      }
+    },
+    {
+      "name": "hex with leading zeros past eight digits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0x0000000001"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0.0.1"
+        }
+      }
+    },
+    {
+      "name": "an empty input",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "blank lines only",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "\n\r\n \n"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\n\r\n\n"
+        }
+      }
+    },
+    {
+      "name": "a dotted part with a leading zero",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "010.1.1.1"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.leadingZero",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "a leading zero in the last part, on the second line",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.1.1.1\n1.1.1.01"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.leadingZero",
+        "values": {
+          "offset": "14"
+        }
+      }
+    },
+    {
+      "name": "a leading zero, From Dotted",
+      "params": {
+        "from": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "192.168.001.1"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.leadingZero",
+        "values": {
+          "offset": "8"
+        }
+      }
+    },
+    {
+      "name": "a part past 255",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.2.3.256"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.partPast255",
+        "values": {
+          "offset": "8"
+        }
+      }
+    },
+    {
+      "name": "a part far past 255",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.99999999999.3.4"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.partPast255",
+        "values": {
+          "offset": "4"
+        }
+      }
+    },
+    {
+      "name": "three parts",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.2.3\n"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.tooFewParts",
+        "values": {
+          "offset": "5",
+          "parts": "3"
+        }
+      }
+    },
+    {
+      "name": "one part, From Dotted",
+      "params": {
+        "from": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "12"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.tooFewParts",
+        "values": {
+          "offset": "2",
+          "parts": "1"
+        }
+      }
+    },
+    {
+      "name": "a decimal value under From Dotted: its first part past 255",
+      "params": {
+        "from": "dotted"
+      },
+      "in": {
+        "in": {
+          "text": "3232235777"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.partPast255",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "five parts",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.2.3.4.5"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.tooManyParts",
+        "values": {
+          "offset": "7"
+        }
+      }
+    },
+    {
+      "name": "a dot at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.2.3."
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.noDigits",
+        "values": {
+          "offset": "6"
+        }
+      }
+    },
+    {
+      "name": "two dots",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1..2.3"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.noDigits",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "a decimal value past 2^32 - 1",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "4294967296"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.pastMax",
+        "values": {
+          "offset": "9"
+        }
+      }
+    },
+    {
+      "name": "a hex value past 2^32 - 1",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0x1ffffffff"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.pastMax",
+        "values": {
+          "offset": "10"
+        }
+      }
+    },
+    {
+      "name": "an octal value past 2^32 - 1",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "040000000000"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.pastMax",
+        "values": {
+          "offset": "11"
+        }
+      }
+    },
+    {
+      "name": "hex without 0x is read as decimal: its letter is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "c0a80101"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.notDigit",
+        "values": {
+          "offset": "0",
+          "form": "decimal"
+        }
+      }
+    },
+    {
+      "name": "an octal digit 8",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0800"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.notDigit",
+        "values": {
+          "offset": "1",
+          "form": "octal"
+        }
+      }
+    },
+    {
+      "name": "0x alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0x"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.noDigits",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "0x alone, then a line break",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "0x\r\n"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.noDigits",
+        "values": {
+          "offset": "2"
+        }
+      }
+    },
+    {
+      "name": "a letter in a dotted part",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.2.3.a"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.notDigit",
+        "values": {
+          "offset": "6",
+          "form": "dotted"
+        }
+      }
+    },
+    {
+      "name": "a minus sign",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.2.3.-4"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.notDigit",
+        "values": {
+          "offset": "6",
+          "form": "dotted"
+        }
+      }
+    },
+    {
+      "name": "a dotted address under From Decimal",
+      "params": {
+        "from": "decimal"
+      },
+      "in": {
+        "in": {
+          "text": "1.2.3.4"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.notDigit",
+        "values": {
+          "offset": "1",
+          "form": "decimal"
+        }
+      }
+    },
+    {
+      "name": "two addresses on a line",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.2.3.4 1.2.3.5"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.moreOnLine",
+        "values": {
+          "offset": "8"
+        }
+      }
+    },
+    {
+      "name": "a comment after the address",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "10.0.0.1   # gateway"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.moreOnLine",
+        "values": {
+          "offset": "11"
+        }
+      }
+    },
+    {
+      "name": "a CR not before an LF",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1.2.3.4\rx"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.notDigit",
+        "values": {
+          "offset": "7",
+          "form": "dotted"
+        }
+      }
+    },
+    {
+      "name": "IPv6 isn't read",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "::1"
+        }
+      },
+      "error": {
+        "key": "text.ip.convert.errors.notDigit",
+        "values": {
+          "offset": "0",
+          "form": "decimal"
+        }
+      }
+    },
+    {
+      "name": "1.1 MB of addresses, CR LF lines, to decimal",
+      "params": {
+        "to": "decimal"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "text": "192.168.1.1\r\n",
+            "size": 1100021
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "4eaf0285e67b58dfce6fbde07e5becc22815ca6f4d7749def10955d445f94f18"
+        }
+      }
+    }
+  ]
+}

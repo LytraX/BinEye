@@ -14,6 +14,12 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Filter bytes (remove white space, null bytes, controls, non-ASCII or bytes you list,
+  or keep only them), in Bytes; Remove ANSI (terminal colours and escape sequences out of captured
+  output) and Change IP format (IPv4 addresses as dotted, decimal, hex or octal), in Text; and MIME
+  header decode (`=?UTF-8?B?…?=` encoded words in mail headers), in Encode. A line that isn't an
+  address, or a bad encoded word, is refused where it is, and the Hex and Text views mark that
+  byte.
 - BitsMixer: Normalise Unicode (NFC, NFD, NFKC or NFKD, Unicode 18) and Remove Diacritics (café
   to cafe, with letters such as ø, ł and ß kept as they are), in Text.
 - BitsMixer: To Charcode and From Charcode (code points as numbers in base 10, 16, 2 or 8), Escape
