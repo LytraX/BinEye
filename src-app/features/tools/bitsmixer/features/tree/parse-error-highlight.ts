@@ -18,6 +18,7 @@ export const PARSER_OPS = new Set([
   'parse.toml.parse',
   'parse.xml.parse',
   'parse.html.parse',
+  'parse.plist.parse',
   // Their errors' offsets are bytes of their input too
   'encode.charcode.encode',
   'encode.charcode.decode',

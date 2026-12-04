@@ -33,6 +33,12 @@ struct VectorValue {
     // members listed are there and hold their values so (others may be there too), an array has
     // as many items, each holding its value so, a scalar is equal
     bool subset = false;
+    // { "tree": <a JSON value> }: the record walked item by item, what JSON can't show made
+    // visible: an object is {"object": [[name, value], ...]} in its order (a member a later one
+    // shadows is [name, value, "shadowed"]), a number {"number": its text}, a string with a date
+    // kind {"date": text} (an offset date-time's), {"data": text} (a P-list's data) or
+    // {"kind": k, "string": text}; arrays, other strings, true, false and null as JSON's
+    bool tree = false;
 };
 
 // An op and its parameters (a round trip's step, a case's way back)

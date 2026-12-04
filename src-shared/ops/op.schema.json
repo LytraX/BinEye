@@ -122,7 +122,9 @@
               "woff",
               "woff2",
               "pem",
-              "dmg"
+              "dmg",
+              "bplist",
+              "xml-plist"
             ]
           },
           {
@@ -211,7 +213,9 @@
                   "woff",
                   "woff2",
                   "pem",
-                  "dmg"
+                  "dmg",
+                  "bplist",
+                  "xml-plist"
                 ]
               },
               "params": {

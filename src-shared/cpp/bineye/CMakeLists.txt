@@ -25,7 +25,7 @@ set(BINEYE_SHARED_SOURCES
   record/edit.cpp record/json_value.cpp record/text_slots.cpp
   record/css_select.cpp record/format.cpp record/xml_write.cpp record/html_index.cpp record/html_text.cpp
   record/csv_index.cpp record/csv_write.cpp record/html_tokenizer.cpp record/item_text.cpp record/json_index.cpp record/jsonpath.cpp
-  record/match_record.cpp record/query.cpp record/tree_record.cpp record/record.cpp record/scalar_pieces.cpp record/scalar_text.cpp
+  record/match_record.cpp record/plist.cpp record/query.cpp record/tree_record.cpp record/record.cpp record/scalar_pieces.cpp record/scalar_text.cpp
   record/select.cpp record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp
   record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp
   text/charset_names.cpp text/cjk.cpp text/detect.cpp text/encodings.cpp text/mojibake.cpp text/regex.cpp text/stats.cpp
@@ -82,6 +82,9 @@ if(EMSCRIPTEN)
     media/ogg.cpp media/png.cpp media/riff.cpp media/tiff.cpp media/wav.cpp media/webp.cpp
     media/xmp.cpp
     record/tree_record.cpp
+    TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
+  # Parse P-list's reader, for the same reason: a property list is a few megabytes at most
+  set_source_files_properties(record/plist.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
 endif()
 bineye_cpp_settings(bineye_shared)

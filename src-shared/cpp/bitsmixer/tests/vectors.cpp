@@ -274,6 +274,12 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         out.json = v["json"].dump();
         return out;
     }
+    if (v.contains("tree")) {
+        out.record = true;
+        out.tree = true;
+        out.json = v["tree"].dump();
+        return out;
+    }
     if (v.contains("jsonSubset")) {
         out.record = true;
         out.subset = true;
@@ -550,6 +556,48 @@ bool sameList(const Rope& got, const VectorValue& want, std::string& detail) {
     }
 }
 
+// A record's item as a "tree" value (vectors.h)
+static json treeOf(const record::Reader& r, const record::Item& it, int depth) {
+    if (depth > 512) throw std::runtime_error("nested too deep for a tree value");
+    switch (it.kind) {
+    case record::Kind::Null:
+        return nullptr;
+    case record::Kind::True:
+        return true;
+    case record::Kind::False:
+        return false;
+    case record::Kind::Number: {
+        std::string t = r.numberText(it);
+        return {{"number", t.empty() ? r.raw(it) : t}};
+    }
+    case record::Kind::String: {
+        std::string s = r.text(it);
+        uint16_t k = record::style::date(it.style);
+        if (k == record::style::kOffsetDateTime) return {{"date", s}};
+        if (k == record::style::kData) return {{"data", s}};
+        if (k) return {{"kind", k}, {"string", s}};
+        return s;
+    }
+    case record::Kind::Array: {
+        json a = json::array();
+        for (uint32_t k = 0; k < it.count; ++k) a.push_back(treeOf(r, r.child(it, k), depth + 1));
+        return a;
+    }
+    case record::Kind::Object: {
+        json members = json::array();
+        for (uint32_t k = 0; k < it.count; ++k) {
+            record::Item c = r.child(it, k);
+            json m = json::array({r.key(c), treeOf(r, c, depth + 1)});
+            if (c.flags & record::kDupShadowed) m.push_back("shadowed");
+            members.push_back(std::move(m));
+        }
+        return {{"object", std::move(members)}};
+    }
+    default:
+        throw std::runtime_error(std::string("a tree value has no ") + record::kindName(it.kind));
+    }
+}
+
 bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string& detail,
                 std::vector<uint8_t>* text) {
     try {
@@ -557,6 +605,14 @@ bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string
         if (!r.valid()) {
             detail = "not a record";
             return false;
+        }
+        if (want.tree) {
+            json a = treeOf(r, r.root(), 0);
+            std::string s = a.dump();
+            bool same = a == json::parse(want.json);
+            if (!same) detail = "the tree " + (s.size() > 600 ? s.substr(0, 600) + "..." : s);
+            if (text) text->assign(s.begin(), s.end());
+            return same;
         }
         ChunkSink sink(st, UINT64_MAX);
         record::FormatOptions o;

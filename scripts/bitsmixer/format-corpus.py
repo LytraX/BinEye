@@ -7,6 +7,7 @@ import io
 import json
 import lzma
 from pathlib import Path
+import plistlib
 import sqlite3
 import struct
 import tarfile
@@ -265,9 +266,15 @@ def fixtures(out, compressed):
     add("sample.woff", "woff", b"wOFF" + bytes(40))
     add("sample.woff2", "woff2", b"wOF2" + bytes(44))
     add("sample.pem", "pem", b"-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n")
+    plist = {"CFBundleIdentifier": "com.example.sample", "Count": 3}
+    add("sample.plist", "bplist", plistlib.dumps(plist, fmt=plistlib.FMT_BINARY))
+    add("sample-xml.plist", "xml-plist", plistlib.dumps(plist, fmt=plistlib.FMT_XML))
+    add("no-doctype.plist", "xml-plist", b'<plist version="1.0"><true/></plist>')
+    add("bplist-other-version", "", b"bplist15" + bytes(40))
     add("sample.dmg", "dmg", bytes(1024) + b"koly" + struct.pack(">II", 4, 512) + bytes(500))
     for name, content in (("abc", b"abc"), ("data.json", b'{"x": 1}'),
-                          ("rows.csv", b"a,b\nx,y\n"), ("data.yaml", b"---\nx: 1\n")):
+                          ("rows.csv", b"a,b\nx,y\n"), ("data.yaml", b"---\nx: 1\n"),
+                          ("data.xml", b'<?xml version="1.0"?>\n<data plist="1.0"/>\n')):
         add(name, "", content)
     if compressed:
         compressed_vectors(add, compressed)

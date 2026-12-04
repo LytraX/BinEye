@@ -510,7 +510,7 @@ out; otherwise they're ops like any other (vectors from Python, chunk checks, fu
 `record/` (task 120). A `record` is a parsed tree whose leaves are byte ranges of its input, never
 copies (`bitsmixer-nodes.md` 1.5). JSON was its first format; YAML and TOML (task 124) write the
 same layout, XML (task 125) the same layout with kinds of its own, HTML (task 129) XML's kinds by
-HTML's rules, and so will the binary format views (section 5). Everything that reads records (the
+HTML's rules, P-lists (task 192) JSON text built over the input, and so will the binary format views (section 5). Everything that reads records (the
 Tree view, the pins, Query, Format JSON; Format YAML, Format TOML and XML to JSON, task 130) reads
 them all; Query and the pins speak XPath on XML,
 CSS selectors or XPath on HTML (the pins XPath), JSONPath on the others.
@@ -540,7 +540,7 @@ CSS selectors or XPath on HTML (the pins XPath), JSONPath on the others.
   and every walk is bounded at 4096 levels (`kMaxWalkDepth`; Parse JSON's *Deepest nesting* can't
   be set past it).
 - **The trailer** at the value's end: `BMR1`, the layout's version, the format (1 JSON, 2 YAML, 3
-  TOML, 4 XML, 5 HTML, 6 CSV), the item count, the root's index, the items' offset (the source's
+  TOML, 4 XML, 5 HTML, 6 CSV, 7 P-list), the item count, the root's index, the items' offset (the source's
   length), the deepest nesting, flags (a name twice; an alias somewhere), and YAML's document
   count; XML's (task 125): bytes 44..63 name the encoding its declaration gave when the bytes were
   read as UTF-8 all the same (byte 44 the name's length, 45..63 its first 19 bytes), for Parse
@@ -704,6 +704,29 @@ records are byte for byte as before. What differs from XML (`record.h`, the styl
   of their bytes. A query's or a pin's record has none (`Trailer::htmlErrors` 0).
 - **Comments are nodes,** as XML's: no comment table; the Comments output lists them (Comment
   nodes, their markers in their style).
+
+### P-lists in the layout (task 192)
+
+A P-list is format 7, layout version 2, built over its input as Parse media's record is
+(`record/tree_record.h`: scalars and names are JSON text in a block after the input, the trailer
+`kTrailerScattered`). A reader from before it refuses the format before it reads an item, and every
+other format's record is byte for byte as before. Its items are JSON text, so its names, strings
+and numbers read as JSON's; what JSON can't say is in the style (`record.h`), and a reader keeps
+only these bits on a P-list's items:
+
+- **A date:** a string whose date kind (bits 6..8, TOML's) is 1, `kOffsetDateTime`: its text is
+  ISO 8601 in UTC, `2026-12-04T09:30:00Z`. The Tree view shows it as TOML's offset date-time,
+  titled as a P-list's date.
+- **Data:** a string whose date kind is 5, `style::kData`: its text is the bytes in Base64
+  (RFC 4648's alphabet, padded). The Tree view shows it as such.
+- **NaN and the infinities:** a number with `kNonFinite`, written `.nan`, `.inf` and `-.inf` as
+  YAML's are. `Reader::numberText` gives no JSON number for them, so Format JSON refuses one
+  (`nonFinite`), as it does YAML's.
+
+Pins, Query and Format JSON read a date and data as the strings they are. A dict's name twice is
+kept, the earlier flagged shadowed and the trailer `kTrailerDup`, as JSON's. The page's reader
+(`record.ts`: `FORMAT.plist`, `DATA_KIND`, `jsonItems`) masks the same bits, and its tests
+(`record-plist.test.ts`) check them.
 
 ### How the page reads it: windows
 
@@ -6380,6 +6403,128 @@ xxHash's share is 9.6 KB (the library's XXH32, XXH64 and XXH3 streaming code, wh
 store's one-shot XXH3-128 didn't pull in), MurmurHash3's 2.3 KB, FNV's 1.0 KB; gzip's shares don't
 add up to the whole exactly.
 
+## Parse P-list (task 192)
+
+**Parse P-list** (`parse.plist.parse`, category Parse) reads an Apple property list, binary
+(`bplist00`) or XML, into a record (format 7, "P-lists in the layout" above), for a Tree monitor,
+its pins and Query (JSONPath). The reader is `bineye/record/plist.h`, the op
+`ops/parse/plist-parse/`.
+
+- **Input:** `in`, bytes. **Output:** `out`, the record.
+- **Parameters** (advanced): *Deepest nesting* (`maxDepth`, 512, 1 to 4,096) and *Most items*
+  (`maxItems`, 16,777,216). Every value counts against Most items, and a UID counts twice (its
+  object and its number); dicts and arrays against Deepest nesting.
+- **Run:** a whole op; a long read can be cancelled (it checks every 4,096 values, and between the
+  XML reader's steps). It isn't run per item: the lifting rule refuses a record per item
+  (`listOfRecords`).
+- **Which format** is read from the first bytes, with no parameter: `bplist` starts the binary
+  one; an XML start (a UTF-8 or UTF-16 byte order mark, white space, then `<` within the first 512
+  bytes) the XML one. Anything else is refused as not a P-list (`notPlist`, its first 16 bytes in
+  hex), or, when Detect format's catalog knows the bytes, by that format's name (`notPlistIs`: "a
+  PNG image"). Old-style text P-lists (`{ key = value; }`) aren't read.
+- **Detect format** knows both: `bplist` ("Binary property list", `bplist00` at 0) and `xml-plist`
+  ("XML property list": the plist DTD's public identifier, or `<plist version="1.0"`, in the first
+  1,024 bytes). Detect format's version is 4.
+
+### The binary format
+
+As CoreFoundation's `CFBinaryPList.c` (CF-1153.18, apple-oss-distributions on GitHub) lays it out
+and reads it: `bplist00`, the objects, the offset table, and a 32-byte trailer (5 unused bytes,
+the sort version, the offsets' size, the references' size, then the object count, the top
+object's index and the table's offset, 8 bytes each, big-endian).
+
+- **The trailer is checked first,** as CF's `__CFBinaryPlistGetTopLevelInfo` does: offsets and
+  references of 1 to 8 bytes (`trailerSizes`), at least one object and the top one among them
+  (`trailerCount`), the table after the header and ending where the trailer starts
+  (`trailerTable`), and each offset in the objects, 8 to the table's start (`offsetPast`). A file
+  under 41 bytes is `binaryShort`; another version than `00` is `binaryVersion` (CF reads `bplist0?`;
+  its writer writes `00`).
+- **Every object is checked against the table** before it's read: a reference past the objects
+  (`refPast`), an object or a count running past the table (`objectPast`), a count that isn't an
+  integer of 1 to 8 bytes (`badCount`).
+- **Markers:** `08` false, `09` true; `1n` an integer of 2^n bytes, n 0 to 4; `22` and `23` a real
+  of 4 or 8 bytes; `33` a date; `4n` data; `5n` ASCII; `6n` UTF-16BE; `8n` a UID of n + 1 bytes;
+  `An` an array; `Dn` a dict (n 15: an integer object follows with the count). A set or an
+  ordered set (`Bn`, `Cn`) is `binarySet`; null, fill, a URL, a UUID, UTF-8 strings (the
+  `bplist1x` markers) and the unused ones are `unknownMarker`, each at its place.
+- **Integers aren't cut:** 1, 2 and 4 bytes are unsigned and 8 signed, as CF reads them; 16 bytes
+  are 128 bits unsigned (CF keeps their low 64; `plistlib` reads them signed). A 4-byte real is
+  widened to binary64; a number's text is the shortest that reads back the same (`floats::shortest`).
+- **Strings:** ASCII past 0x7F is `notAscii`; UTF-16 with a lone surrogate `loneSurrogate`, at its
+  byte. A dict's keys are read before its values and must be strings (`keyNotString`).
+- **Dates** are seconds from 2001-01-01 UTC, a binary64: written in ISO 8601, floored to whole
+  seconds as Apple's XML writes them; one that isn't a number, or outside the years 0001 to 9999,
+  is `binaryDate`. A UID past 32 bits is `uidRange` (CF's limit).
+- **Objects referenced twice** appear in each place, and count against both limits each time; an
+  object that contains itself through its references is `cycle`, found by the offsets on the
+  path, as CF does. The walk is iterative: no nesting the limits allow can exhaust a stack.
+
+### The XML format
+
+Apple's `PropertyList-1.0.dtd`, read by Parse XML's reader (`record/xml_index.h`), then its
+elements as CoreFoundation's `CFPropertyList.c` reads them. XML that isn't well-formed is
+`badXml` at the reader's place (Parse XML on the same input says what's wrong); a root element
+other than `<plist>` is `notPlistXml`, pointing at Parse XML.
+
+- `<plist>` holds one value (`emptyPlist`, `plistTwo`); `<dict>` holds `<key>` and value pairs
+  (`keyMissing`, `valueMissing`); a `<key>` elsewhere is `keyOutside`; text between elements
+  `strayText`; an element inside a string, a key, a number, a date or data `textOnly`; any other
+  element `unknownElement`. Comments and processing instructions are skipped.
+- `<string>` and `<key>`: their text, entities, character references and CDATA as Parse XML reads
+  them.
+- `<integer>`: CF's grammar, white space, a sign, white space, then decimal digits or `0x` and hex
+  digits (white space after is allowed too), from -2^63 to 2^64 - 1 (`badInteger`,
+  `integerRange`).
+- `<real>`: a decimal number binary64 holds (`badReal`; one past its range is refused, never
+  infinity), or CF's words in any case: `nan`, `inf`, `+inf`, `-inf`, `infinity`, `+infinity`,
+  `-infinity`.
+- `<true/>`, `<false/>`: empty (`notEmpty`).
+- `<date>`: `YYYY-MM-DDTHH:MM:SSZ`, a real date and time of the years 0001 to 9999 (`badDate`).
+- `<data>`: Base64 with white space anywhere, in groups of four, `=` padding the last
+  (`badBase64`).
+- A UID is a `{"CF$UID": n}` dict, as Apple's XML writes it; it reads as one.
+
+Every XML refusal has its line, its column (in characters, from 1; LF, CR LF and CR end a line)
+and its byte, which the page marks in the input's Hex view (`PARSER_OPS`). A long text quoted in a
+refusal is cut to its first 60 bytes (whole characters) and an ellipsis. Deepest nesting and Most
+items are met while the values are walked; the XML reader's own limits sit past them (4,098
+levels of elements), so a document nesting elements deeper still is refused as `limitDepth` where
+the reader stops.
+
+### The record
+
+dict → object (its keys in the file's order), array → array, string → string, integer and real →
+number, true and false, date → a string flagged as a date, data → a Base64 string flagged as data,
+a UID → `{"CF$UID": n}`. A root that isn't a container is the record's root. An array's dicts and
+arrays have their bytes in a binary P-list (`objectAt`, `arrayAt`), so a click marks them in a
+Hex view of the input; named members' ranges are the block's, as Parse media's.
+
+### The vectors
+
+`scripts/bitsmixer/plist-oracle.py` (standard library only, `python -I -B`, `--check` by
+default, `--write` writes them) makes `vectors/made.json`, its five files and the examples:
+
+- **Real-shaped files** written by `plistlib`: an app's Info.plist in XML and in binary, a
+  preferences file, an NSKeyedArchiver archive with UIDs, a dict `plistlib` shares between places.
+- **Every type and width** by its own bplist writer (it can write what `plistlib` never does:
+  each integer width, 16-byte integers, 4-byte reals, long counts, a name twice, damage), XML as
+  text: every element, CF's integer and real grammars, UTF-16, a byte order mark, 512 nested
+  arrays, and past 1 MiB (`concat` around `generate`: a megabyte no reference reaches, a megabyte
+  comment).
+- **Each refusal at its place,** binary and XML, and the limits.
+- **The records** are worked out by the script's own readers (binary from the bytes, XML over
+  expat), never the engine; every accepted case is read by `plistlib` too and must give the same
+  record, but where it differs by design (a case's `plistlib` note): a name twice (it keeps the
+  last value), a 16-byte integer with its top bit set (it reads it signed), an XML integer with
+  white space after its sign (its `int()` refuses it). The expected records use the runner's
+  `tree` form (below).
+
+**Fuzz:** `tests/fuzz_plist.cpp` (`plist`). A mode byte puts nothing, `bplist00`, `<plist
+version="1.0">` or `bplist00` with a trailer after the rest in front of the fuzzer's bytes, and
+picks the two limits. The rules: no crash, leak or hang; the same outcome whole and on a rope cut
+at places; only the op's own errors; the record is one a Reader takes, and Format JSON writes it
+or refuses a non-finite number. Seeds are the vectors' files.
+
 ## Format detection
 
 The shared C++ catalog under `bineye/detect/` gives each format an ID, title, family, strength,
@@ -7248,7 +7393,10 @@ The structured-data categories are:
    `op-spec.test.ts`), so 37,449 digests of one buffer are committed as the digests alone. A large
    expected output is a `sha256`, computed outside the engine. An expected record can be `json` (task 141): the
    output is written as minified JSON by `record/format.h` and compared with that JSON value,
-   member by member. A case can set its own memory `budget`. Every
+   member by member; or `tree` (task 192): the record walked as a JSON value that keeps what JSON
+   text loses, an object as `{"object": [[name, value], ...]}` (a shadowed name's pair ends in
+   `"shadowed"`), a number as `{"number": text}`, a date-kind string as `{"date": s}` (kind 1),
+   `{"data": s}` (5) or `{"kind": k, "string": s}`. A case can set its own memory `budget`. Every
    vector needs:
    - the standard's own vectors, cited by section, where there is a standard;
    - cases several units long (a group, a block, a key's length, a word), with a length that isn't
@@ -7463,6 +7611,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The charcode and escape ops' vectors and examples (task 189) | `python -I -B scripts/bitsmixer/escapes-oracle.py --check` (`--write` writes the vectors and their input file) |
 | Normalise Unicode's and Remove Diacritics' vectors and examples, and the oracle on NormalizationTest.txt (task 190) | `python -I -B scripts/bitsmixer/normalize-oracle.py --check` (`--write` writes the vectors and their input file) |
 | Filter bytes', Remove ANSI's, Change IP format's and MIME header decode's vectors and examples, and the charset names against Python's codecs (task 191) | `python -I -B scripts/bitsmixer/filter-ansi-ip-mime-oracle.py --check` (`--write` writes the vectors) |
+| Parse P-list's vectors, their files and examples, with plistlib reading every accepted case (task 192) | `python -I -B scripts/bitsmixer/plist-oracle.py --check` (`--write` writes them) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
 | The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |

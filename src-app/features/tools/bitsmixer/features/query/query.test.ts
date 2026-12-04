@@ -91,6 +91,8 @@ describe('the Query node', () => {
       'parse.json.parse',
       // Parse media: its objects' ranges are the entries, boxes and pictures it read
       'parse.media.parse',
+      // Parse P-list: an array's dicts and arrays have their bytes
+      'parse.plist.parse',
       'parse.toml.parse',
       'parse.xml.parse',
       'parse.yaml.parse',
