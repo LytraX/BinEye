@@ -3649,6 +3649,23 @@ is unavailable when the input has no value, fails or is cancelled.
   the notice, its "Ready to save" offer (dropped when the source changes, closed by its control),
   and its start putting an earlier failure away.
 
+### Save to file
+
+The monitor group contains **Save to file**, with one byte input and no engine operation. A text
+wire supplies UTF-8. Chain definitions cannot contain this node, and collapsing a selection that
+contains one is refused. The node's title, or the upstream title, suggests the file name using
+the monitor save's extension rule.
+
+**Choose a file…** opens the host's Save dialog. The selected file's name is on the node and its
+available path is in the file popover. **Write** replaces the whole file each time it is pressed.
+The menu offers **Choose another file…** and **Forget the file**. An unavailable value and a write
+in progress each give a disabled reason. A successful write says “Written <size> at <time>”.
+Progress and cancellation use the monitor save notice. Failures use the same wording on the
+node. A copied sheet can say “Another copy of this sheet writes to <name>. Use it here?”
+It offers **Use it here** and **Choose a file…**. Neither choosing nor adopting writes the input.
+Where writable handles are unavailable, each press of **Write** downloads the value under the
+suggested name.
+
 ## Encodings 2c (task 135)
 
 - **The encoding picker's groups:** Japanese (Shift_JIS, EUC-JP, ISO-2022-JP), Chinese (GBK,

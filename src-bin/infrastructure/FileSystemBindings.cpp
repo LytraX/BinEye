@@ -800,6 +800,26 @@ void registerBindings(webview::webview& w) {
         return result;
     });
 
+#ifdef BINEYE_HAS_ENGINE
+    BindingGuard::bindGuarded(w, "bmChooseSaveDestination", [](const std::string& args) {
+        std::array<std::string, 4> fields;
+        json_object* values = json_tokener_parse(args.c_str());
+        bool valid = values && json_object_get_type(values) == json_type_array &&
+                     json_object_array_length(values) == fields.size();
+        for (size_t i = 0; valid && i < fields.size(); ++i) {
+            auto* value = json_object_array_get_idx(values, i);
+            valid = value && json_object_get_type(value) == json_type_string;
+            if (valid) fields[i] = json_object_get_string(value);
+        }
+        if (values) json_object_put(values);
+        if (!valid) return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
+        const auto result = showSaveDialog(fields[3], "All Files", "*.*", "", "");
+        if (!BitsMixerBindings::rememberSaveDestination(fields[0], fields[1], fields[2], result))
+            return createJsonResponse(false, "", "The file could not be bound to this node.");
+        return result;
+    });
+#endif
+
     // Read file
     BindingGuard::bindGuarded(w, "readFile", [](const std::string& args) -> std::string {
         // Parse JSON args to get path

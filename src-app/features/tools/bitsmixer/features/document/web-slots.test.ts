@@ -15,6 +15,14 @@ import { hostStorage } from '@utils/store/host-storage';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import {
+  adoptWebSaveDestination,
+  chooseWebSaveDestination,
+  forgetWebSaveDestination,
+  saveDestinationOwner,
+  saveWebDestinations,
+  webSaveDestination,
+} from './web-storage';
 
 void i18n;
 
@@ -101,10 +109,71 @@ const store = {
   delete: (k: IDBValidKey) => request(() => void idb.delete(k)),
   getAllKeys: () => request(() => [...idb.keys()]),
 };
-const db = { transaction: () => ({ objectStore: () => store }), close: () => undefined };
+const db = {
+  transaction: () => {
+    let active = 0;
+    const transaction = {
+      oncomplete: (): void => undefined,
+      objectStore: () =>
+        Object.fromEntries(
+          Object.entries(store).map(([name, op]) => [
+            name,
+            (...args: unknown[]) => {
+              active++;
+              const r = (op as (...args: unknown[]) => IDBRequest)(...args);
+              queueMicrotask(() => {
+                if (--active === 0) transaction.oncomplete();
+              });
+              return r;
+            },
+          ])
+        ),
+    };
+    return transaction;
+  },
+  close: () => undefined,
+};
 (globalThis as unknown as { indexedDB: unknown }).indexedDB = {
   open: () => request(() => db),
 };
+
+it('stores genuine picker handles by entry, offers copies and prunes the saved owner', async () => {
+  const doc = 'doc-handle-bindings';
+  const first = new FileEntry('a.bineye') as unknown as FileSystemFileHandle;
+  const copied = new FileEntry('b.bineye') as unknown as FileSystemFileHandle;
+  const saveAs = new FileEntry('c.bineye') as unknown as FileSystemFileHandle;
+  const target = new FileEntry('out.txt') as unknown as FileSystemFileHandle;
+  const pick = jest
+    .fn()
+    .mockRejectedValueOnce(new DOMException('cancelled', 'AbortError'))
+    .mockResolvedValue(target);
+  const originalPicker = Object.getOwnPropertyDescriptor(window, 'showSaveFilePicker');
+  Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: pick });
+  try {
+    const a = await saveDestinationOwner(doc, doc, first);
+    const b = await saveDestinationOwner(doc, doc, copied);
+    const c = await saveDestinationOwner(doc, doc, saveAs);
+    expect(await saveDestinationOwner(doc, 'other-slot', first)).toBe(a);
+    expect(new Set([a, b, c]).size).toBe(3);
+    await chooseWebSaveDestination(doc, a, 'save', 'out.txt');
+    expect(await webSaveDestination(doc, a, 'save')).toEqual({ file: null, offer: null });
+    await chooseWebSaveDestination(doc, a, 'save', 'out.txt');
+    expect(pick).toHaveBeenLastCalledWith({ suggestedName: 'out.txt' });
+    expect(await webSaveDestination(doc, b, 'save')).toEqual({ file: null, offer: target });
+    await saveWebDestinations(doc, a, c, ['save']);
+    expect((await webSaveDestination(doc, c, 'save')).file).toBe(target);
+    await adoptWebSaveDestination(doc, b, 'save');
+    expect((await webSaveDestination(doc, b, 'save')).file).toBe(target);
+    await forgetWebSaveDestination(doc, b, 'save');
+    await saveWebDestinations(doc, c, c, []);
+    expect((await webSaveDestination(doc, b, 'save')).file).toBeNull();
+    expect((await webSaveDestination(doc, c, 'save')).file).toBeNull();
+    expect((await webSaveDestination(doc, a, 'save')).file).toBe(target);
+  } finally {
+    if (originalPicker) Object.defineProperty(window, 'showSaveFilePicker', originalPicker);
+    else Reflect.deleteProperty(window, 'showSaveFilePicker');
+  }
+});
 
 // ---- the engine's client --------------------------------------------------------------------------
 

@@ -103,6 +103,22 @@ void approveHandedFile(const std::string& path) {
     if (!path.empty()) bineye::bitsmixer::host::EngineHost::instance().approvePath(path);
 }
 
+bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
+                             const std::string& node, const std::string& dialogResultJson) {
+    std::string path;
+    json_object* o = json_tokener_parse(dialogResultJson.c_str());
+    if (o) {
+        json_object *ok = nullptr, *value = nullptr;
+        if (json_object_object_get_ex(o, "success", &ok) && json_object_get_boolean(ok) &&
+            json_object_object_get_ex(o, "path", &value) &&
+            json_object_get_type(value) == json_type_string)
+            path = json_object_get_string(value);
+        json_object_put(o);
+    }
+    return path.empty() || bineye::bitsmixer::host::EngineHost::instance().rememberSaveDestination(
+                               doc, docPath, node, path);
+}
+
 void prepareScheme(const Options& options) {
     BitsMixerRoutes::prepareScheme(options);
 }

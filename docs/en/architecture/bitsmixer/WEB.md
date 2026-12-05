@@ -271,6 +271,14 @@ tab; a file of a newer version listed with its words and not written over. Fix 1
 with the new chain's token, and the new chain stayed. Fix 2: the same cases again, and the other tab
 was told 10 ms after a write.
 
+## Save to file
+
+Chromium stores the Save picker's `FileSystemFileHandle` in `bineye-bitsmixer` IndexedDB under
+the document id, its local entry and the node id. On reload the **Write** click requests write
+permission directly on the handle. Each Write stages the value in private storage and streams it
+to the chosen file. Save As copies bindings to the saved file's entry. Open keeps the entries
+separate. Firefox and Safari download a new file each time **Write** is pressed.
+
 ## VS Code
 
 The webview can't load a worker from its resource origin (`vscode-resource` is another origin than

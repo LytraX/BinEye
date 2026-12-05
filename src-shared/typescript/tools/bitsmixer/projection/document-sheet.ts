@@ -320,6 +320,9 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
           ...(extra ? { extra } : {}),
         };
       }
+      if (m.monitorType === 'save') {
+        return { id: m.id, x: m.x, y: m.y, kind: 'monitor.save', title: m.title };
+      }
       if (m.monitorType === 'image') {
         // The Image view: a zoom out of range is Fit
         const extra = extraOf(raw, KNOWN.monitorImage);

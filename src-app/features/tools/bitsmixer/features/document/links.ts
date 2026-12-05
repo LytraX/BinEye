@@ -841,11 +841,12 @@ async function copyInto(file: File, out: FileSystemFileHandle, watch?: SaveWatch
       copied += value.byteLength;
       watch?.copying?.(copied, file.size);
     }
+    watch?.signal?.throwIfAborted();
+    await w.close();
   } catch (error) {
     await w.abort().catch(() => undefined);
     throw error;
   }
-  await w.close();
 }
 
 /**
@@ -875,18 +876,7 @@ export async function saveBytesAs(
       create: true,
       target: 'save',
     });
-    const file = String(opened.file);
-    try {
-      await fill(client, file);
-    } catch (error) {
-      throw new SaveFailed(
-        error,
-        await removal(
-          async () => (await docFile(globalThis, { op: 'removeSaved', file })).removed === true
-        )
-      );
-    }
-    await docFile(globalThis, { op: 'close', file });
+    await fillDesktopSave(client, String(opened.file), fill);
     return r.path;
   }
   if (d.host === 'vscode') return (await saveVscode(name, fill))?.path ?? null;
@@ -913,11 +903,25 @@ export async function saveBytesAs(
   return out ? saveWeb(d.docId, name, fill, out, watch) : null;
 }
 
+export async function fillDesktopSave(client: BmClient, file: string, fill: FillFile) {
+  try {
+    await fill(client, file);
+  } catch (error) {
+    throw new SaveFailed(
+      error,
+      await removal(
+        async () => (await docFile(globalThis, { op: 'removeSaved', file })).removed === true
+      )
+    );
+  }
+  await docFile(globalThis, { op: 'close', file });
+}
+
 /**
  * The web's save once the file is chosen (or, with no pickers, for a download): into a scratch
  * file in the origin's private file system, then copied into the chosen file or downloaded
  */
-async function saveWeb(
+export async function saveWeb(
   docId: string,
   name: string,
   fill: FillFile,
@@ -999,21 +1003,51 @@ async function saveVscode(
 ): Promise<{ path: string; size: number; mtime: string } | null> {
   const pick = await vs.request({ op: 'pickSave', suggestedName: name });
   if (pick.cancelled) return null;
+  return fillVscodeSave(fill, (src, size) =>
+    vs.request({ op: 'writeFile', token: String(pick.token), src, size })
+  );
+}
+
+export async function fillVscodeSave(
+  fill: FillFile,
+  write: (src: string, size: number) => Promise<Record<string, unknown>>,
+  watch?: SaveWatch
+): Promise<{ path: string; size: number; mtime: string }> {
   const client = await runtime.ensureClient();
   const src = `export-${saveKey()}`;
   const h = (await web.editorHandle(`${src}.bin`, true)) as FileSystemFileHandle;
   const f = await client.openFile(h, { saveTarget: true });
   try {
     await fill(client, f.file);
+    await client.closeFile(f.file);
+    const size = (await h.getFile()).size;
+    vs.serve(
+      src,
+      async () => {
+        watch?.signal?.throwIfAborted();
+        return h.getFile();
+      },
+      (offset, length) => {
+        watch?.signal?.throwIfAborted();
+        watch?.copying?.(offset + length, size);
+      }
+    );
+    const r = await write(src, size);
+    return {
+      path: typeof r.path === 'string' ? r.path : '',
+      size: Number(r.size),
+      mtime: typeof r.mtime === 'string' ? r.mtime : '',
+    };
   } catch (error) {
     await client.closeFile(f.file).catch(() => undefined);
-    throw new SaveFailed(error, await removal(() => web.removeEditorEntry(`${src}.bin`)));
+    throw new SaveFailed(
+      watch?.signal?.aborted ? watch.signal.reason : error,
+      await removal(() => web.removeEditorEntry(`${src}.bin`))
+    );
+  } finally {
+    vs.unserve(src);
+    await web.removeEditorEntry(`${src}.bin`).catch(() => undefined);
   }
-  await client.closeFile(f.file);
-  const size = (await h.getFile()).size;
-  vs.serve(src, () => h.getFile());
-  const r = await vs.request({ op: 'writeFile', token: String(pick.token), src, size });
-  return { path: String(r.path), size: Number(r.size), mtime: String(r.mtime) };
 }
 
 /** Link to a file instead: the data saved as a file, then linked to it (the desktop, VS Code) */

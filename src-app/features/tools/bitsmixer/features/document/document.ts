@@ -133,6 +133,12 @@ export function parseManifest(input: unknown) {
   return readManifest(input, { isEffectOp: op => specOf(op)?.purity === 'effect' });
 }
 
+function saveNodeIds(manifest: ManifestDoc): string[] {
+  return manifest.sheets.flatMap(sheet =>
+    sheet.nodes.filter(n => n.type === 'monitor' && n.monitorType === 'save').map(n => n.id)
+  );
+}
+
 /** Changes are written to the working copy this long after the last one */
 const PERSIST_DELAY_MS = 300;
 /** VS Code: a closed editor's folder is swept this long after it closed (its worker's locks go) */
@@ -737,6 +743,15 @@ export class Documents {
   /** The web: the open document's slot (its id's own until a file gave it another) */
   private webSlot(): string {
     return this.slot || this.docId;
+  }
+
+  saveNodeScope() {
+    return {
+      doc: this.docId,
+      path: this.docPathNow(),
+      slot: this.webSlot(),
+      file: this.fileHandle,
+    };
   }
 
   /** The desktop: the open document's file ("" when it has none yet) */
@@ -1871,6 +1886,7 @@ export class Documents {
         drop: this.unreferenced([...inBase], manifest),
       });
       this.manifest = manifest;
+      await this.pruneDesktopDestinations(this.docPathNow(), manifest);
       // Every entry the file has is read from it from now on (the working copy goes below)
       for (const e of (await client.docInfo(base.doc)).entries) this.homes.set(e.name, base.doc);
       this.applyWritten(add, r.entries);
@@ -1926,6 +1942,7 @@ export class Documents {
         docPath: fromPath,
         to: r.path,
       }).catch(error => console.warn('bitsmixer: the approvals did not follow the file', error));
+      await this.pruneDesktopDestinations(r.path, this.manifest);
       // The working copy this session wrote goes (the old file's name, or the id's for a document
       // with no file yet); the note follows the new file (noteWork). The old file's
       // note stays, as it is that file's; a document with no file had only this session's
@@ -1935,6 +1952,15 @@ export class Documents {
     } finally {
       useDocStore.getState().set({ busy: null });
     }
+  }
+
+  private async pruneDesktopDestinations(path: string, manifest: ManifestDoc) {
+    await docFile(globalThis, {
+      op: 'savePrune',
+      doc: this.docId,
+      docPath: path,
+      nodes: saveNodeIds(manifest),
+    }).catch(error => console.warn('bitsmixer: the save destinations could not be pruned', error));
   }
 
   private async compactDesktop(path: string): Promise<void> {
@@ -2005,6 +2031,7 @@ export class Documents {
     file: File;
     scratch: string;
     checkpoint: HistorySnapshot;
+    manifest: ManifestDoc;
   }> {
     const client = await this.client();
     if (!this.work) await this.persist();
@@ -2030,11 +2057,11 @@ export class Documents {
     });
     await client.docClose(out);
     await client.closeFile(f.file);
-    return { file: await h.getFile(), scratch, checkpoint };
+    return { file: await h.getFile(), scratch, checkpoint, manifest };
   }
 
   /** Chromium: written into the user's file through its handle, with progress */
-  private async saveWeb(handle: FileSystemFileHandle): Promise<void> {
+  private async saveWeb(handle: FileSystemFileHandle, saveAs = false): Promise<void> {
     useDocStore.getState().set({ busy: 'saving', message: null });
     const t0 = performance.now();
     try {
@@ -2048,7 +2075,7 @@ export class Documents {
       ) {
         if ((await perm.requestPermission?.({ mode: 'readwrite' })) !== 'granted') return;
       }
-      const { file, scratch, checkpoint } = await this.compactedFile();
+      const { file, scratch, checkpoint, manifest } = await this.compactedFile();
       try {
         const total = file.size;
         const long = total > LONG_SAVE_BYTES;
@@ -2063,6 +2090,23 @@ export class Documents {
         });
         const writable = await handle.createWritable();
         await file.stream().pipeThrough(count).pipeTo(writable);
+        try {
+          if (await web.hasWebSaveDestinations(this.docId)) {
+            const from = await web.saveDestinationOwner(
+              this.docId,
+              this.webSlot(),
+              this.fileHandle
+            );
+            const to = await web.saveDestinationOwner(this.docId, this.webSlot(), handle);
+            await web.saveWebDestinations(this.docId, from, to, saveNodeIds(manifest));
+          }
+        } catch (error) {
+          console.warn('bitsmixer: the save destinations could not be updated', error);
+        }
+        if (saveAs) {
+          this.fileHandle = handle;
+          await web.putHandle(this.webSlot(), web.DOC_HANDLE, handle);
+        }
         useDocStore.getState().set({
           dirty: this.recordSave(checkpoint),
           hasFile: true,
@@ -2096,10 +2140,7 @@ export class Documents {
       } catch {
         return; // cancelled
       }
-      this.fileHandle = handle;
-      // The slot follows the file it's saved to: its next Open finds it
-      await web.putHandle(this.webSlot(), web.DOC_HANDLE, handle);
-      return this.saveWeb(handle);
+      return this.saveWeb(handle, true);
     }
     // Firefox and Safari: a download of the compacted copy, streamed from OPFS
     useDocStore.getState().set({ busy: 'saving', message: null });
@@ -2401,6 +2442,7 @@ export class Documents {
           src: prepared.src,
           size: prepared.size,
           docId: this.docId,
+          saveNodes: saveNodeIds(prepared.manifest),
           saveAs,
           standing: prepared.cover.standing,
           next: prepared.cover.next,

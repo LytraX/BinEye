@@ -6,6 +6,15 @@
  * - the file handles (Chromium) in IndexedDB: the document's own file per slot (`<slot>\n$doc`),
  *   and each linked file keyed by (document id, source id). Never in the document's file.
  */
+import {
+  bindingOffer,
+  bindDestination,
+  copyDestinations,
+  pruneDestinations,
+  unbindDestination,
+  type SaveBindings,
+} from '@shared/tools/bitsmixer/links/save-bindings';
+
 const DB = 'bineye-bitsmixer';
 const STORE = 'handles';
 export const DOC_HANDLE = '$doc';
@@ -243,6 +252,123 @@ async function tx<T>(
 }
 
 const key = (docId: string, sourceId: string) => `${docId}\n${sourceId}`;
+
+const destinationsKey = (doc: string) => `save-destinations\n${doc}`;
+
+async function readDestinations(doc: string): Promise<SaveBindings<FileSystemFileHandle>> {
+  return (
+    (await tx(
+      'readonly',
+      s => s.get(destinationsKey(doc)) as IDBRequest<SaveBindings<FileSystemFileHandle> | undefined>
+    )) ?? new Map()
+  );
+}
+
+/** Read, edit and commit together so another tab cannot lose a different node's binding. */
+async function changeDestinations(
+  doc: string,
+  change: (map: SaveBindings<FileSystemFileHandle>) => void
+) {
+  const d = await db();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const t = d.transaction(STORE, 'readwrite');
+      const store = t.objectStore(STORE);
+      const k = destinationsKey(doc);
+      const get = store.get(k);
+      t.oncomplete = () => resolve();
+      t.onabort = () => reject(t.error ?? new Error('The save destination could not be stored.'));
+      get.onsuccess = () => {
+        try {
+          const map = (get.result as SaveBindings<FileSystemFileHandle> | undefined) ?? new Map();
+          change(map);
+          if (map.size) store.put(map, k);
+          else store.delete(k);
+        } catch (e) {
+          reject(e instanceof Error ? e : new Error('The save destination could not be stored.'));
+          t.abort();
+        }
+      };
+    });
+  } finally {
+    d.close();
+  }
+}
+
+/** The picked document's identity survives a Save As and a later Open of the original file. */
+export async function saveDestinationOwner(
+  doc: string,
+  slot: string,
+  handle: FileSystemFileHandle | null
+): Promise<string> {
+  if (!handle) return `${doc} slot-${slot}`;
+  const find = async () => {
+    const k = `save-owners\n${doc}`;
+    const entries =
+      (await tx(
+        'readonly',
+        s => s.get(k) as IDBRequest<[string, FileSystemFileHandle][] | undefined>
+      )) ?? [];
+    for (const [owner, file] of entries) {
+      if (await file.isSameEntry(handle).catch(() => false)) return owner;
+    }
+    const owner = `${doc} file-${crypto.randomUUID()}`;
+    await tx('readwrite', s => s.put([...entries, [owner, handle]], k));
+    return owner;
+  };
+  return navigator.locks ? navigator.locks.request(`bineye-save-owner-${doc}`, find) : find();
+}
+
+export async function webSaveDestination(doc: string, owner: string, node: string) {
+  const map = await readDestinations(doc);
+  const file = map.get(owner)?.get(node) ?? null;
+  return { file, offer: file ? null : bindingOffer(map, owner, node) };
+}
+
+/** Only this picker result enters the map. The binding is independent of permission to write. */
+export async function chooseWebSaveDestination(
+  doc: string,
+  owner: string,
+  node: string,
+  suggestedName: string
+) {
+  let handle: FileSystemFileHandle;
+  try {
+    handle = await window.showSaveFilePicker({ suggestedName });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    throw error;
+  }
+  await changeDestinations(doc, map => bindDestination(map, owner, node, handle));
+}
+
+export function adoptWebSaveDestination(doc: string, owner: string, node: string) {
+  return changeDestinations(doc, map => {
+    if (map.get(owner)?.has(node)) return;
+    const offered = bindingOffer(map, owner, node);
+    if (offered) bindDestination(map, owner, node, offered);
+  });
+}
+
+export function forgetWebSaveDestination(doc: string, owner: string, node: string) {
+  return changeDestinations(doc, map => unbindDestination(map, owner, node));
+}
+
+export function saveWebDestinations(
+  doc: string,
+  from: string,
+  to: string,
+  live: readonly string[]
+) {
+  return changeDestinations(doc, map => {
+    copyDestinations(map, from, to);
+    pruneDestinations(map, to, live);
+  });
+}
+
+export async function hasWebSaveDestinations(doc: string): Promise<boolean> {
+  return (await readDestinations(doc)).size > 0;
+}
 
 /** A handle kept for (document, source); null when there's none, or IndexedDB can't hold it */
 export async function getHandle(

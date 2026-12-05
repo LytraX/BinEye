@@ -37,7 +37,13 @@ let askHandler: ((a: BmAsk) => Promise<Reply>) | null = null;
 const eventHandlers = new Set<(e: BmEventMessage) => void>();
 /** Files the extension may pull, by name: each read gets the file afresh (an OPFS `File` taken
  * before the worker appends to it can't be read after) */
-const served = new Map<string, () => Promise<File>>();
+const served = new Map<
+  string,
+  {
+    file: () => Promise<File>;
+    onPull?: (offset: number, length: number) => void;
+  }
+>();
 let listening = false;
 
 function post(message: unknown): void {
@@ -90,14 +96,15 @@ function listen(): void {
 
 async function answer(a: BmAsk): Promise<Reply> {
   if (a.op === 'pull') {
-    const get = served.get(a.src);
-    if (!get) throw new VscodeHostError('not-served', `${a.src} isn't served`);
+    const source = served.get(a.src);
+    if (!source) throw new VscodeHostError('not-served', `${a.src} isn't served`);
     // A piece below the size the page gave is written once and never changes; a File taken
     // before an append can't be read after it, so a failed read takes the file again
     for (let attempt = 0; ; attempt++) {
       try {
-        const f = await get();
+        const f = await source.file();
         const bytes = new Uint8Array(await f.slice(a.offset, a.offset + a.length).arrayBuffer());
+        source.onPull?.(a.offset, bytes.length);
         return { bytes };
       } catch (e) {
         if (attempt >= 3 || (e as Error).name !== 'NotReadableError') throw e;
@@ -138,8 +145,12 @@ export function onEvent(fn: (e: BmEventMessage) => void): () => void {
   return () => eventHandlers.delete(fn);
 }
 
-export function serve(src: string, file: () => Promise<File>): void {
-  served.set(src, file);
+export function serve(
+  src: string,
+  file: () => Promise<File>,
+  onPull?: (offset: number, length: number) => void
+): void {
+  served.set(src, { file, onPull });
 }
 
 export function unserve(src: string): void {

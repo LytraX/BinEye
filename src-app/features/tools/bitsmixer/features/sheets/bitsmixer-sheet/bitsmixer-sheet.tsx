@@ -37,6 +37,7 @@ import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
 import { InputNode } from '@/bitsmixer/features/nodes/input-node';
 import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
 import { ChainPortNode } from '@/bitsmixer/features/nodes/chain-port-node';
+import { SaveNode } from '@/bitsmixer/features/save/save-node';
 import {
   isOpen,
   openInstance,
@@ -355,7 +356,12 @@ function useSelectionKeys() {
       } else if (e.key === 'F2' && !popupOpen() && !inField(e.target)) {
         // A selected Chain input's or output's name, or an instance's chain's, renamed in place
         const node = onlySelected(store);
-        if (node?.kind === 'chainInput' || node?.kind === 'chainOutput' || node?.kind === 'chain') {
+        if (
+          node?.kind === 'chainInput' ||
+          node?.kind === 'chainOutput' ||
+          node?.kind === 'chain' ||
+          node?.kind === 'monitor.save'
+        ) {
           e.preventDefault();
           requestRename(node.id);
         }
@@ -715,6 +721,8 @@ export function BitsMixerSheet() {
         return <EntropyMonitorNode key={key} {...common} node={node} />;
       case 'monitor.image':
         return <ImageMonitorNode key={key} {...common} node={node} />;
+      case 'monitor.save':
+        return <SaveNode key={key} {...common} node={node} />;
     }
   };
 

@@ -1083,6 +1083,13 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
 
 ## Security (7.1, layer 1; 7.2)
 
+- **Save to file destinations** are stored on the device under the approvals owner and node id.
+  The manifest contains the node and its title. The destination path, handle and any write token
+  stay out of the manifest. The host records a destination only from its own Save dialog. The
+  user's Save As copies bindings to the new owner and a successful Save prunes deleted nodes. Open
+  never copies bindings. Another owner of the same document id can offer a binding by name and
+  **Use it here** adopts that one binding. **Forget the file** removes the current binding.
+
 - **Approvals are the app's own**, never the sheet's: `<app data>/BinEye/bitsmixer/approvals.json`,
   `{ "<owner>": [<link's path>, …] }`, paths compared case-insensitively on Windows.
   - **The owner is the document's id and the real path of its file** (`"<doc id> <path>"`; task 112

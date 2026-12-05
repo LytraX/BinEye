@@ -349,6 +349,16 @@ export const ImageMonitorNodeSchema = looseObject({
   zoom: optional(number()),
 });
 
+export const SaveMonitorNodeSchema = looseObject({
+  id: Id,
+  type: literal('monitor'),
+  monitorType: literal('save'),
+  kindVersion: literal(1),
+  x: number(),
+  y: number(),
+  title: optional(string()),
+});
+
 /** A Tree monitor's pin: a path into its record, given out on a port of its own */
 export const TreePinSchema = looseObject({
   /** The pin's port id, never its path: editing the path keeps its wires */
@@ -588,6 +598,7 @@ export type KnownNodeDoc =
   | CheckMonitorNodeDoc
   | EntropyMonitorNodeDoc
   | ImageMonitorNodeDoc
+  | zInfer<typeof SaveMonitorNodeSchema>
   | RerouteNodeDoc;
 export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
 
@@ -630,6 +641,7 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       // The Image view: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'image')
         return node.kindVersion === 1 ? ImageMonitorNodeSchema : null;
+      if (node.monitorType === 'save') return node.kindVersion === 1 ? SaveMonitorNodeSchema : null;
       return null;
     default:
       return null;

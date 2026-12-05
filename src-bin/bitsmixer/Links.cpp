@@ -11,12 +11,16 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <stdexcept>
 
 #ifdef _WIN32
 #include <windows.h>
 #else
 #include <climits>
 #include <cstdlib>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
 #endif
 
 namespace bineye::bitsmixer::links {
@@ -326,6 +330,177 @@ void Approvals::copy(const std::string& fromOwner, const std::string& toOwner) {
     std::set<std::string> keys = it->second; // byDoc_[toOwner] may rehash the map
     byDoc_[toOwner].insert(keys.begin(), keys.end());
     if (!file_.empty()) save();
+}
+
+namespace {
+
+// The map is replaced atomically. Hold the lock across reading and replacing it so a second
+// app process can't write back a snapshot taken before this one changed it.
+class DestinationLock {
+public:
+    explicit DestinationLock(const fs::path& file) {
+        fs::create_directories(file.parent_path());
+        fs::path lock = file;
+        lock += ".lock";
+#ifdef _WIN32
+        handle_ = CreateFileW(lock.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (handle_ == INVALID_HANDLE_VALUE)
+            throw std::runtime_error("The save destinations are busy.");
+#else
+        fd_ = ::open(lock.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (fd_ == -1 || flock(fd_, LOCK_EX | LOCK_NB) != 0) {
+            if (fd_ != -1) ::close(fd_);
+            throw std::runtime_error("The save destinations are busy.");
+        }
+#endif
+    }
+    ~DestinationLock() {
+#ifdef _WIN32
+        CloseHandle(handle_);
+#else
+        ::close(fd_);
+#endif
+    }
+    DestinationLock(const DestinationLock&) = delete;
+    DestinationLock& operator=(const DestinationLock&) = delete;
+
+private:
+#ifdef _WIN32
+    HANDLE handle_;
+#else
+    int fd_;
+#endif
+};
+
+} // namespace
+
+void SaveDestinations::setFile(const std::string& f) {
+    std::lock_guard<std::mutex> l(mu_);
+    file_ = f;
+}
+
+void SaveDestinations::load() {
+    entries_.clear();
+    std::ifstream in(u8(file_), std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    json_object* root = json_tokener_parse(text.c_str());
+    if (!root) return;
+    if (json_object_get_type(root) == json_type_object) {
+        json_object_object_foreach(root, owner, nodes) {
+            if (!isOwnerKey(owner) || json_object_get_type(nodes) != json_type_object) continue;
+            json_object_object_foreach(nodes, node, path) {
+                if (json_object_get_type(path) != json_type_string) continue;
+                const std::string value = json_object_get_string(path);
+                if (classify(value).kind != PathKind::Refused) entries_[owner][node] = value;
+            }
+        }
+    }
+    json_object_put(root);
+}
+
+void SaveDestinations::save() {
+    auto* root = json_object_new_object();
+    for (const auto& [owner, nodes] : entries_) {
+        if (nodes.empty()) continue;
+        auto* list = json_object_new_object();
+        for (const auto& [node, path] : nodes)
+            json_object_object_add(list, node.c_str(), json_object_new_string(path.c_str()));
+        json_object_object_add(root, owner.c_str(), list);
+    }
+    const std::string text = json_object_to_json_string_ext(root, JSON_C_TO_STRING_PRETTY);
+    json_object_put(root);
+    std::error_code ec;
+    fs::create_directories(u8(file_).parent_path(), ec);
+    std::string error;
+    if (!AtomicFile::write(u8(file_), text, &error))
+        throw std::runtime_error("Could not store the save destination: " + error);
+}
+
+bool SaveDestinations::choose(const std::string& owner, const std::string& node,
+                              const std::string& dialogPath) {
+    if (!isOwnerKey(owner) || node.empty() || classify(dialogPath).kind == PathKind::Refused)
+        return false;
+    std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
+    load();
+    entries_[owner][node] = dialogPath;
+    save();
+    return true;
+}
+
+std::string SaveDestinations::get(const std::string& owner, const std::string& node) {
+    std::lock_guard<std::mutex> l(mu_);
+    load();
+    const auto doc = entries_.find(owner);
+    if (doc == entries_.end()) return {};
+    const auto file = doc->second.find(node);
+    return file == doc->second.end() ? std::string{} : file->second;
+}
+
+std::string SaveDestinations::other(const std::string& owner, const std::string& node) const {
+    if (!isOwnerKey(owner)) return {};
+    const auto prefix = owner.substr(0, owner.find(' ') + 1);
+    for (auto it = entries_.lower_bound(prefix);
+         it != entries_.end() && it->first.compare(0, prefix.size(), prefix) == 0; ++it) {
+        if (it->first == owner) continue;
+        const auto file = it->second.find(node);
+        if (file != it->second.end()) return file->second;
+    }
+    return {};
+}
+
+std::string SaveDestinations::offer(const std::string& owner, const std::string& node) {
+    std::lock_guard<std::mutex> l(mu_);
+    load();
+    return other(owner, node);
+}
+
+std::string SaveDestinations::adopt(const std::string& owner, const std::string& node) {
+    std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
+    load();
+    auto& nodes = entries_[owner];
+    if (auto existing = nodes.find(node); existing != nodes.end()) return existing->second;
+    const auto path = other(owner, node);
+    if (!path.empty()) {
+        nodes[node] = path;
+        save();
+    }
+    return path;
+}
+
+void SaveDestinations::forget(const std::string& owner, const std::string& node) {
+    std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
+    load();
+    if (entries_[owner].erase(node)) save();
+}
+
+void SaveDestinations::copy(const std::string& from, const std::string& to) {
+    if (from == to || !isOwnerKey(to)) return;
+    std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
+    load();
+    const auto doc = entries_.find(from);
+    if (doc == entries_.end()) return;
+    for (const auto& [node, path] : doc->second) entries_[to][node] = path;
+    save();
+}
+
+void SaveDestinations::prune(const std::string& owner, const std::set<std::string>& live) {
+    std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
+    load();
+    auto& nodes = entries_[owner];
+    const auto size = nodes.size();
+    for (auto it = nodes.begin(); it != nodes.end();) {
+        if (live.count(it->first))
+            ++it;
+        else
+            it = nodes.erase(it);
+    }
+    if (nodes.size() != size) save();
 }
 
 } // namespace bineye::bitsmixer::links

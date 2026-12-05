@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <condition_variable>
 #include <cstdlib>
+#include <cstring>
 #include <deque>
 #include <map>
 #include <mutex>
@@ -188,6 +189,7 @@ struct EngineHost::Impl {
     std::atomic<bool> shutDown{false};
     bool workAdopted = false; // the old-named working copies moved to their files' (WorkCopies.h)
     bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
+    bineye::bitsmixer::links::SaveDestinations destinations;
     std::set<std::string> networkAllowed; // network links allowed this session (never kept)
     std::map<std::string, FileRec> files; // by path
     int nextFile = 1;
@@ -779,6 +781,8 @@ void EngineHost::setWorkDir(const std::string& utf8Dir) {
     // The approvals beside the working copies: <app data>/bitsmixer/approvals.json
     impl_->approvals.setFile(
         (std::filesystem::u8path(utf8Dir).parent_path() / "approvals.json").u8string());
+    impl_->destinations.setFile(
+        (std::filesystem::u8path(utf8Dir).parent_path() / "save-destinations.json").u8string());
 }
 
 void EngineHost::setLibraryDir(const std::string& utf8Dir) {
@@ -808,6 +812,27 @@ bool docIdOk(const std::string& id) {
 const char* kOk = "{\"ok\":true}";
 
 } // namespace
+
+std::string EngineHost::documentOwner(const std::string& doc, const std::string& docPath) {
+    if (!docIdOk(doc)) return {};
+    {
+        std::lock_guard<std::mutex> l(impl_->mu);
+        if (docPath.empty()) {
+            if (impl_->workDir.empty()) return {};
+            return links::ownerKey(
+                doc, u8string(u8path(impl_->workDir) / u8path(doc + ".bitsmixer.bineye")));
+        }
+        if (!impl_->approved.count(docPath) && !impl_->saveApproved.count(docPath)) return {};
+    }
+    std::string real;
+    return links::ownerKey(doc, links::realPath(docPath, real) ? real : docPath);
+}
+
+bool EngineHost::rememberSaveDestination(const std::string& doc, const std::string& docPath,
+                                         const std::string& node, const std::string& dialogPath) {
+    return docIdOk(node) &&
+           impl_->destinations.choose(documentOwner(doc, docPath), node, dialogPath);
+}
 
 void EngineHost::docFile(const std::string& json, ReplyFn done) {
     auto* d = impl_.get();
@@ -892,30 +917,36 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         r.set("path", path);
         return r.dump();
     };
-    // Whether a path is a file this host holds open for the engine to read (a picked file, a
-    // link's file, a document; a save target of another save isn't read): the same file by its
-    // identity, whatever its name (other letters, a symbolic or a hard link), else by real path
-    auto beingRead = [&](const std::string& path) {
+    // Saving into any open file could invalidate a reader or replace a writer's handle.
+    // Compare its identity first, then its real path for file systems without ids.
+    auto saveConflict = [&](const std::string& path) -> const char* {
         FileId want;
         const bool wantId = fileIdOfPath(path, want);
         std::string real;
         const bool wantReal = bineye::bitsmixer::links::realPath(path, real);
-        if (!wantId && !wantReal) return false; // not there: not open
+        if (!wantId && !wantReal) return nullptr;
         const std::string wantName = bineye::bitsmixer::links::normcase(real);
         std::lock_guard<std::mutex> l(d->mu);
         for (const auto& [p, rec] : d->files) {
-            if (rec.saveTarget) continue;
+            const char* code = rec.saveTarget ? "being-written" : "being-read";
             FileId held;
             if (wantId && fileIdOfHandle(rec.f.handle, held)) {
-                if (held == want) return true;
+                if (held == want) return code;
                 continue;
             }
             std::string r;
             if (wantReal && bineye::bitsmixer::links::realPath(p, r) &&
                 bineye::bitsmixer::links::normcase(r) == wantName)
-                return true;
+                return code;
         }
-        return false;
+        return nullptr;
+    };
+    auto openSave = [&](const std::string& path) {
+        if (const char* conflict = saveConflict(path))
+            return hostError(conflict, std::strcmp(conflict, "being-written") == 0
+                                           ? "this file is already being written"
+                                           : "this file is being read by the sheet");
+        return open(path, true, true);
     };
 
     if (op == "library") {
@@ -998,6 +1029,57 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         });
         return;
     }
+    if (op == "saveStatus" || op == "saveAdopt" || op == "saveForget" || op == "saveOpen" ||
+        op == "savePrune") {
+        const auto owner = documentOwner(in.str("doc"), in.str("docPath"));
+        const auto node = in.str("node");
+        if (owner.empty() || (op != "savePrune" && !docIdOk(node))) {
+            done(hostError("not-approved", "a save destination needs its document and node"));
+            return;
+        }
+        auto& store = d->destinations;
+        try {
+            if (op == "savePrune") {
+                auto* ids = in.get("nodes");
+                if (!ids || json_object_get_type(ids) != json_type_array) {
+                    done(hostError("bad-command", "expected the saved document's node ids"));
+                    return;
+                }
+                std::set<std::string> keep;
+                for (size_t i = 0; i < json_object_array_length(ids); ++i) {
+                    auto* id = json_object_array_get_idx(ids, i);
+                    if (json_object_get_type(id) == json_type_string)
+                        keep.insert(json_object_get_string(id));
+                }
+                store.prune(owner, keep);
+            } else if (op == "saveAdopt") {
+                store.adopt(owner, node);
+            } else if (op == "saveForget") {
+                store.forget(owner, node);
+            } else if (op == "saveOpen") {
+                const auto path = store.get(owner, node);
+                if (path.empty())
+                    done(hostError("not-approved", "choose a file to write first"));
+                else
+                    done(openSave(path));
+                return;
+            } else {
+                const auto path = store.get(owner, node);
+                const auto offer = path.empty() ? store.offer(owner, node) : std::string{};
+                Json r = Json::object();
+                r.setB("ok", true);
+                if (!path.empty())
+                    r.set("name", u8string(u8path(path).filename())).set("path", path);
+                if (!offer.empty()) r.set("offer", u8string(u8path(offer).filename()));
+                done(r.dump());
+                return;
+            }
+            done(kOk);
+        } catch (const std::exception& e) {
+            done(hostError("save-destination", e.what()));
+        }
+        return;
+    }
     if (op == "open") {
         std::string path = in.str("path");
         bool create = flag("create");
@@ -1018,11 +1100,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         // A save into a file the engine reads (a value's source, a document): its create would
         // empty it under the reads (POSIX locks nothing), and a failed save would delete it. The
         // same words on Windows, where the share mode would refuse it less clearly
-        if (saveTarget && beingRead(path)) {
-            done(hostError("being-read", "this file is being read by the sheet"));
-            return;
-        }
-        done(open(path, create, saveTarget));
+        done(saveTarget ? openSave(path) : open(path, create, false));
         return;
     }
     if (op == "removeSaved") {
@@ -1301,25 +1379,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         auto& approvals = d->approvals;
         auto key = [](const std::string& p) { return bineye::bitsmixer::links::normcase(p); };
-        // The approvals' owner: the document's id and its file's real path, a
-        // file the user chose (opened, saved, or the session's, which the note approved); a
-        // document with no file yet owns them through its working copy
-        auto ownerOf = [&](const std::string& docPath, std::string& owner) {
-            if (docPath.empty()) {
-                owner = bineye::bitsmixer::links::ownerKey(doc, u8string(workPath(doc)));
-                return true;
-            }
-            {
-                std::lock_guard<std::mutex> l(d->mu);
-                if (!d->approved.count(docPath) && !d->saveApproved.count(docPath)) return false;
-            }
-            std::string real;
-            owner = bineye::bitsmixer::links::ownerKey(
-                doc, bineye::bitsmixer::links::realPath(docPath, real) ? real : docPath);
-            return true;
-        };
-        std::string owner;
-        if (!ownerOf(in.str("docPath"), owner)) {
+        const auto owner = documentOwner(doc, in.str("docPath"));
+        if (owner.empty()) {
             done(hostError("not-approved", "a document's file is one the user chose"));
             return;
         }
@@ -1336,11 +1397,14 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     return;
                 }
             }
-            std::string real;
-            approvals.copy(owner,
-                           bineye::bitsmixer::links::ownerKey(
-                               doc, bineye::bitsmixer::links::realPath(to, real) ? real : to));
-            done(kOk);
+            const auto target = documentOwner(doc, to);
+            approvals.copy(owner, target);
+            try {
+                d->destinations.copy(owner, target);
+                done(kOk);
+            } catch (const std::exception& e) {
+                done(hostError("save-destination", e.what()));
+            }
             return;
         }
         if (op == "allow" || op == "linkCreated") {

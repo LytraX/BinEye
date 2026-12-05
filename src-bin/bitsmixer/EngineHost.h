@@ -84,6 +84,8 @@ public:
     //                                   thread of its own (a write may wait for another window's
     //                                   lock)
     void docFile(const std::string& json, ReplyFn done);
+    bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
+                                 const std::string& node, const std::string& dialogPath);
     // Opens an approved file for the engine: { ok, file, size } or an error
     std::string openFile(const std::string& utf8Path);
 
@@ -107,6 +109,7 @@ public:
     void abandon();
 
 private:
+    std::string documentOwner(const std::string& doc, const std::string& docPath);
     EngineHost();
     ~EngineHost();
     struct Impl;

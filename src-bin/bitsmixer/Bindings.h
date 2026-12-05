@@ -76,6 +76,8 @@ void setTestHandler(TestHandler handler);
 void approvePickedFile(const std::string& dialogResultJson);
 // A path the save dialog returned (a document may be written there)
 void approveSaveTarget(const std::string& dialogResultJson);
+bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
+                             const std::string& node, const std::string& dialogResultJson);
 // A file the user handed over another way (the command line, a double-click, the Finder)
 void approveHandedFile(const std::string& path);
 

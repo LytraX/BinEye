@@ -243,6 +243,14 @@ for the user's Insiders), one file per OPFS file.
   the same after the last editor closed; 70,439 bytes once a new sheet opened. The engine's spill
   folders (`bm-spill-*`) are swept by each worker's start (WEB.md).
 
+## Save to file
+
+The extension keeps `save-destinations.json` in global storage beside link approvals. Owner
+resolution uses the editor's URI or its document's real file path and the document id. The
+extension checks workspace trust before choosing, adopting or writing a destination. Its save
+dialog supplies the path and its atomic writer pulls the bytes from the editor's scratch file.
+Save As copies the bindings, and successful saves prune nodes absent from the saved snapshot.
+
 ## The chain library (task 171)
 
 **Export and import** (task 175) use the editor's existing file requests, each with `document:

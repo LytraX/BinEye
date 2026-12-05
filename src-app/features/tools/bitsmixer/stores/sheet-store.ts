@@ -152,6 +152,7 @@ export type NewNode =
   | { kind: 'monitor.entropy' }
   // The Image view
   | { kind: 'monitor.image' }
+  | { kind: 'monitor.save' }
   // A chain's port, inside a definition (open-chain.ts gives its port id)
   | { kind: 'chainInput' }
   | { kind: 'chainOutput' }
@@ -243,6 +244,7 @@ export interface SheetState extends BmSheet {
   setEntropyView(id: string, change: { blockSize?: number; mode?: EntropyMode }): void;
   /** The Image view's zoom: fit, or an integer scale from 1 to IMAGE_ZOOM_MAX */
   setImageZoom(id: string, zoom: ImageZoom): void;
+  setSaveTitle(id: string, title: string): void;
   /**
    * A Tree monitor's pins: add one (its id made here, `p1`, `p2`, ... never reused in
    * the node), change one (its path, name, type, first: its port id and wires stay), remove one
@@ -366,7 +368,8 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   addNode(node, at) {
     if (!editable('addNode')) return '';
-    const id = `n${get().nextId}`;
+    // Save destinations follow the node id across a document, including its other sheets.
+    const id = node.kind === 'monitor.save' ? `save-${crypto.randomUUID()}` : `n${get().nextId}`;
     // An Input's or a List input's bytes: an inline data source, empty (an Input's typed as hex)
     let source: string | null = null;
     if (node.kind === 'input' || node.kind === 'input.list') {
@@ -829,6 +832,15 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     }));
   },
 
+  setSaveTitle(id, title) {
+    if (!editable('setSaveTitle', id)) return;
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n =>
+        n.kind === 'monitor.save' ? { ...n, title: title.trim() } : n
+      ),
+    }));
+  },
+
   setBoundary(id, patch) {
     get().setBoundaries({ [id]: patch });
   },
@@ -1261,6 +1273,7 @@ export type SheetAction =
   | 'setConverterParam'
   | 'setEntropyView'
   | 'setImageZoom'
+  | 'setSaveTitle'
   | 'setHideSpeedNotes'
   | 'setInputFields'
   | 'setMonitorEncoding'
@@ -1424,6 +1437,8 @@ export function newNodeOf(
       blockSize: ENTROPY_BLOCK_DEFAULT,
       mode: 'entropy',
     };
+  } else if (node.kind === 'monitor.save') {
+    created = { id, x: at.x, y: at.y, kind: 'monitor.save' };
   } else if (node.kind === 'monitor.image') {
     created = {
       id,

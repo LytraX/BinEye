@@ -78,4 +78,24 @@ private:
     std::map<std::string, std::set<std::string>> byDoc_;
 };
 
+class SaveDestinations {
+public:
+    void setFile(const std::string& utf8File);
+    bool choose(const std::string& owner, const std::string& node, const std::string& dialogPath);
+    std::string get(const std::string& owner, const std::string& node);
+    std::string offer(const std::string& owner, const std::string& node);
+    std::string adopt(const std::string& owner, const std::string& node);
+    void forget(const std::string& owner, const std::string& node);
+    void copy(const std::string& from, const std::string& to);
+    void prune(const std::string& owner, const std::set<std::string>& live);
+
+private:
+    void load();
+    void save();
+    std::string other(const std::string& owner, const std::string& node) const;
+    std::mutex mu_;
+    std::string file_;
+    std::map<std::string, std::map<std::string, std::string>> entries_;
+};
+
 } // namespace bineye::bitsmixer::links

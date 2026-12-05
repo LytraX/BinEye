@@ -354,6 +354,22 @@ export function useEntries(): Entry[] {
           )
       );
     const shown = inDefinition ? sources.filter(e => e.node.kind !== 'file') : sources;
+    const monitors = inDefinition
+      ? picks
+      : [
+          ...picks,
+          {
+            key: 'monitor.save',
+            title: t('tools.bitsmixer.nodes.save.title'),
+            description: t('tools.bitsmixer.nodes.save.description'),
+            aliases: ['save', 'write', 'file', 'export'],
+            node: { kind: 'monitor.save' },
+            group: 'monitors',
+            color: categoryColor('monitor'),
+            inputs: [kindSignature('in', 'bytes')],
+            outputs: [],
+          } satisfies Entry,
+        ];
     // A chain open here, or one holding it, can't go inside it: not offered while it's open
     const open = new Set(openIds.split(' ').filter(Boolean));
     const listed = chains.filter(
@@ -361,7 +377,7 @@ export function useEntries(): Entry[] {
     );
     const builtIn = listed.filter(e => e.group !== 'chains');
     const own = chainsGroup(listed.filter(e => e.group === 'chains'));
-    return [...shown, ...ports, ...own, ...withBuiltInChains(ops, builtIn), ...picks];
+    return [...shown, ...ports, ...own, ...withBuiltInChains(ops, builtIn), ...monitors];
   }, [t, inDefinition, chains, openIds]);
 }
 

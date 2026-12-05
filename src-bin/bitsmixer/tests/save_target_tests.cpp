@@ -157,6 +157,33 @@ int main(int argc, char** argv) {
     }
     r = saveOpen(u8s(oldPath));
     check(ok(r), "a save over a file the engine doesn't read opens: " + r);
+    check(saveOpen(u8s(oldPath)).find("being-written") != std::string::npos,
+          "a second save cannot replace a writer's handle");
+
+    const fs::path bound = dir / "bound.bin";
+    const fs::path copied = dir / "B.bitsmixer.bineye";
+    std::ofstream(copied, std::ios::binary) << "A's bytes";
+    const auto request = [&](const std::string& action, const std::string& owner,
+                             const std::string& extra = "") {
+        return docFile("{\"op\":\"" + action +
+                       "\",\"doc\":\"sheet\",\"node\":\"save\",\"docPath\":\"" + esc(owner) + "\"" +
+                       extra + "}");
+    };
+    check(!ok(request("saveOpen", doc, ",\"path\":\"" + esc(u8s(bound)) + "\"")),
+          "a page cannot supply a path for a destination");
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(bound)) && !fs::exists(bound),
+          "the dialog binds a destination without writing it");
+    host.approvePath(u8s(copied));
+    r = request("saveStatus", u8s(copied));
+    check(ok(r) && r.find("\"offer\"") != std::string::npos &&
+              r.find("\"path\"") == std::string::npos,
+          "a copy sees only the offered name");
+    check(!ok(request("saveOpen", u8s(copied))) && !fs::exists(bound),
+          "an offered destination cannot open for writing");
+    check(ok(request("saveAdopt", u8s(copied))) && !fs::exists(bound),
+          "adopting a destination grants it without writing");
+    check(ok(request("saveOpen", u8s(copied))) && fs::exists(bound),
+          "the adopted destination opens as a save target");
 
     host.shutdown();
     std::error_code ec;

@@ -3,7 +3,9 @@ import { create } from 'zustand';
 
 type Picture = Extract<ImageData, { state: 'ready' }>;
 
-type ClipboardPolicy = { allowsFeature(feature: string): boolean };
+interface ClipboardPolicy {
+  allowsFeature(feature: string): boolean;
+}
 
 export const useImageClipboardRefusal = create<{ refused: boolean }>()(() => ({ refused: false }));
 

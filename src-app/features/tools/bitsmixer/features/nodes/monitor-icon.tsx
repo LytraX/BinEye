@@ -12,6 +12,7 @@ import {
   LuImage,
   LuListChecks,
   LuListTree,
+  LuSave,
 } from 'react-icons/lu';
 
 export type MonitorKind =
@@ -20,7 +21,8 @@ export type MonitorKind =
   | 'monitor.tree'
   | 'monitor.check'
   | 'monitor.entropy'
-  | 'monitor.image';
+  | 'monitor.image'
+  | 'monitor.save';
 
 const ICONS: Record<MonitorKind, IconType> = {
   'monitor.hex': LuGrid3X3,
@@ -32,6 +34,7 @@ const ICONS: Record<MonitorKind, IconType> = {
   'monitor.entropy': LuChartColumn,
   // The Image view: a picture
   'monitor.image': LuImage,
+  'monitor.save': LuSave,
 };
 
 export function isMonitorKind(kind: string): kind is MonitorKind {

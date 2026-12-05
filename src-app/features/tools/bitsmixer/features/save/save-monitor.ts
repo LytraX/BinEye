@@ -14,7 +14,13 @@ import { errorText } from '@/bitsmixer/engine/ops';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { docErrorText } from '@/bitsmixer/features/document/document';
-import { saveBytesAs, SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
+import {
+  saveBytesAs,
+  SaveFailed,
+  SaveNeedsClick,
+  type FillFile,
+  type SaveWatch,
+} from '@/bitsmixer/features/document/links';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -306,7 +312,12 @@ function startRun(total: number | null, stop: AbortController) {
       notice.put(current);
     },
     copied: (written: number, total: number) => {
-      current = { ...current, stage: 'copy', written, total };
+      current = {
+        ...current,
+        stage: 'copy',
+        written: current.stage === 'copy' ? Math.max(current.written, written) : written,
+        total,
+      };
       notice.put(current);
     },
     end: () => {
@@ -325,7 +336,7 @@ function startRun(total: number | null, stop: AbortController) {
  * generation unchanged and synced); otherwise the save waits for the sync, compares the keys and
  * reads the window again.
  */
-export async function saveMonitorData(monitor: string): Promise<string | null> {
+async function prepareMonitorSave(monitor: string, title?: string, signal?: AbortSignal) {
   const v = valueOf(monitor);
   if (!v || monitorSaveBlocked(monitor)) return null;
   const client = await runtime.ensureClient();
@@ -342,7 +353,7 @@ export async function saveMonitorData(monitor: string): Promise<string | null> {
   };
   // The first window names the file's type; it's written first, not read again. Its key is the
   // value's: one taken with no edit in flight, read again if an edit came meanwhile
-  await settled(client);
+  await settled(client, signal);
   let key = keyNow();
   let head: Awaited<ReturnType<typeof readWindow>> | null = null;
   for (let n = 0; ; n++) {
@@ -354,7 +365,7 @@ export async function saveMonitorData(monitor: string): Promise<string | null> {
     }
     if (n >= RETRIES) throw new SaveValueChanged();
     await pause();
-    await settled(client);
+    await settled(client, signal);
     key = keyNow();
   }
   const same = () => {
@@ -362,21 +373,42 @@ export async function saveMonitorData(monitor: string): Promise<string | null> {
   };
   const size = head.size;
   const whole = head.bytes.length < SAVE_CHUNK || (size !== null && size <= SAVE_CHUNK);
-  const name = suggestedName(null, v.upstream, extensionOf(head.bytes, whole));
+  const name = suggestedName(title, v.upstream, extensionOf(head.bytes, whole));
+  return { client, settledWindow, same, size, bytes: head.bytes, name };
+}
+
+export async function monitorSaveName(monitor: string, title?: string): Promise<string> {
+  const prepared = await prepareMonitorSave(monitor, title);
+  return prepared?.name ?? suggestedName(title, valueOf(monitor)?.upstream, '.bin');
+}
+
+export async function saveMonitorData(monitor: string): Promise<string | null> {
+  return (await writeMonitorValue(monitor))?.path ?? null;
+}
+
+export async function writeMonitorValue(
+  monitor: string,
+  title?: string,
+  target: (name: string, fill: FillFile, watch?: SaveWatch) => Promise<string | null> = saveBytesAs
+): Promise<{ path: string | null; size: number } | null> {
   const stop = new AbortController();
+  const prepared = await prepareMonitorSave(monitor, title, stop.signal);
+  if (!prepared) return null;
+  const { client, settledWindow, same, size, bytes, name } = prepared;
   let run: ReturnType<typeof startRun> | null = null;
+  let written: number | null = null;
   const finish = (saving: Promise<string | null>) =>
     saving.finally(() => {
       run?.end();
       run = null;
     });
-  const saving = saveBytesAs(
+  const saving = target(
     name,
     async (c, file) => {
       // The progress counts from here: after the host's dialog
       run = startRun(size, stop);
       const counted = run;
-      await copyInChunks(
+      written = await copyInChunks(
         async (offset, length) => {
           try {
             for (;;) {
@@ -396,7 +428,7 @@ export async function saveMonitorData(monitor: string): Promise<string | null> {
           counted.wrote(at + bytes.length);
         },
         size,
-        head.bytes,
+        bytes,
         SAVE_CHUNK,
         () => stop.signal.aborted
       );
@@ -404,7 +436,8 @@ export async function saveMonitorData(monitor: string): Promise<string | null> {
     { signal: stop.signal, copying: (copied, total) => run?.copied(copied, total) }
   );
   try {
-    return await finish(saving);
+    const path = await finish(saving);
+    return written === null ? null : { path, size: written };
   } catch (e) {
     // The picker's new click goes on with this save: its run ends with it
     if (e instanceof SaveNeedsClick) throw new SaveNeedsClick(e.fileName, () => finish(e.resume()));

@@ -90,6 +90,9 @@ export type BmRequest =
   | { op: 'pickSave'; suggestedName: string; document?: string }
   /** Writes a file the page serves (`src`, `size` bytes) to a save dialog's token */
   | { op: 'writeFile'; token: string; src: string; size: number }
+  | { op: 'saveNodeStatus' | 'saveNodeAdopt' | 'saveNodeForget'; doc: string; node: string }
+  | { op: 'saveNodeChoose'; doc: string; node: string; suggestedName: string }
+  | { op: 'saveNodeWrite'; doc: string; node: string; src: string; size: number }
   /**
    * A link (bitsmixer-sources.md 2.2, 7): its state, and a token when it's ready. `doc` is the
    * document's id; the approvals' owner is it and the editor's own file, never a path the page
@@ -258,6 +261,19 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         );
       case 'writeFile':
         return isBmToken(v.token) && isBmToken(v.src) && isBmOffset(v.size);
+      case 'saveNodeStatus':
+      case 'saveNodeAdopt':
+      case 'saveNodeForget':
+        return isBmDocId(v.doc) && isBmDocId(v.node);
+      case 'saveNodeChoose':
+        return (
+          isBmDocId(v.doc) &&
+          isBmDocId(v.node) &&
+          typeof v.suggestedName === 'string' &&
+          v.suggestedName.length <= 260
+        );
+      case 'saveNodeWrite':
+        return isBmDocId(v.doc) && isBmDocId(v.node) && isBmToken(v.src) && isBmOffset(v.size);
       case 'resolve':
         return (
           isBmDocId(v.doc) &&

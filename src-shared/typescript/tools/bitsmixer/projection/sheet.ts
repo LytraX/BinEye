@@ -377,7 +377,16 @@ export type BmUiNode =
   | CheckMonitorNode
   | EntropyMonitorNode
   | ImageMonitorNode
+  | SaveMonitorNode
   | OpaqueNode;
+export interface SaveMonitorNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'monitor.save';
+  title?: string;
+}
+
 export type BmNodeKind = BmUiNode['kind'];
 
 /** A wire's converter (`converters.ts`): Decode text or Encode text */

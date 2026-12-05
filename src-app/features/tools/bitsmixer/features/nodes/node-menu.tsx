@@ -81,6 +81,13 @@ export interface ImageCopyActions {
   copyText?: () => void;
 }
 
+export interface SaveDestinationActions {
+  choice: 'new' | 'another' | null;
+  reason?: string;
+  choose: () => void;
+  forget?: () => void;
+}
+
 /** `useTranslation`'s typed `t`: a key that isn't in the texts fails the typecheck */
 type T = ReturnType<typeof useTranslation>['t'];
 
@@ -113,6 +120,7 @@ export function NodeMenu({
   onClose,
   onRepeat,
   imageCopy,
+  saveDestination,
 }: {
   nodeId: string;
   at: NodeMenuAt | null;
@@ -120,6 +128,7 @@ export function NodeMenu({
   /** *Repeat…* for these nodes (and that many skipped): open its popover by this node */
   onRepeat?: (ids: string[], skipped: number) => void;
   imageCopy?: ImageCopyActions;
+  saveDestination?: SaveDestinationActions;
 }) {
   const { t } = useTranslation();
   const node = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
@@ -137,6 +146,47 @@ export function NodeMenu({
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
         <ContextMenu.Item
           label={t('tools.bitsmixer.chainEdit.port.rename')}
+          keys={['F2']}
+          onAction={() => {
+            onClose();
+            requestRename(nodeId);
+          }}
+        />
+      </ContextMenu>
+    );
+  }
+  if (node.kind === 'monitor.save' && saveDestination) {
+    const { choice, reason, choose, forget } = saveDestination;
+    return (
+      <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        {choice && (
+          <ContextMenu.Item
+            label={t(
+              choice === 'another'
+                ? 'tools.bitsmixer.nodes.save.chooseAnother'
+                : 'tools.bitsmixer.nodes.save.choose'
+            )}
+            disabled={!!reason}
+            hint={reason}
+            onAction={() => {
+              onClose();
+              choose();
+            }}
+          />
+        )}
+        {forget && (
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.nodes.save.forget')}
+            disabled={!!reason}
+            hint={reason}
+            onAction={() => {
+              onClose();
+              forget();
+            }}
+          />
+        )}
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.nodes.save.rename')}
           keys={['F2']}
           onAction={() => {
             onClose();

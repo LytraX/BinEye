@@ -250,6 +250,7 @@ export function collapseSelection(
   const chosen = selection
     .map(id => byId.get(id))
     .filter((n): n is BmUiNode => !!n && !STAYS.has(n.kind));
+  if (chosen.some(n => n.kind === 'monitor.save')) return { refusal: refusal('saveNode') };
   if (!chosen.some(n => COMPUTES.has(n.kind))) return { refusal: refusal('nothing') };
   const inside = new Set(chosen.map(n => n.id));
   for (const n of chosen) {

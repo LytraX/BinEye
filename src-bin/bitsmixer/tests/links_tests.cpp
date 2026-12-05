@@ -83,6 +83,36 @@ int main() {
         check(!ap.has(id, linkKey) && !ap.has(a, linkKey), "an id-only entry approves nothing");
     }
     fs::remove(file, ec);
+    const auto destinations = file.parent_path() / "bm-links-tests-save-destinations.json";
+    fs::remove(destinations, ec);
+    {
+        bineye::bitsmixer::links::SaveDestinations saves;
+        saves.setFile(destinations.u8string());
+        check(!saves.choose(a, "node", ""), "an empty dialog result grants no destination");
+        check(!saves.choose(id, "node", link), "a bare id grants no destination");
+        check(saves.choose(a, "node", link), "a dialog result binds its owner and node");
+        check(saves.get(a, "node") == link && saves.get(a, "other").empty(),
+              "a binding opens only for its own node");
+        check(saves.get(b, "node").empty() && saves.offer(b, "node") == link,
+              "opening a copy offers a name without granting a write");
+        saves.copy(a, c);
+        check(saves.get(c, "node") == link && saves.get(a, "node") == link,
+              "Save As binds both owners");
+        check(saves.adopt(b, "node") == link && saves.get(b, "node") == link,
+              "adoption grants the offered destination");
+        saves.forget(b, "node");
+        check(saves.get(b, "node").empty(), "forget revokes the exact binding");
+        saves.prune(c, {});
+        check(saves.get(c, "node").empty(), "save drops destinations of deleted nodes");
+    }
+    {
+        bineye::bitsmixer::links::SaveDestinations saves;
+        saves.setFile(destinations.u8string());
+        check(saves.get(a, "node") == link && saves.get(b, "node").empty(),
+              "reloading preserves only the remaining binding");
+    }
+    fs::remove(destinations, ec);
+    fs::remove(destinations.u8string() + ".lock", ec);
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

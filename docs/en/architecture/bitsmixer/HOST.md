@@ -154,6 +154,13 @@ Every link op (`resolve`, `allow`, `linkCreated`, `stat`, `approvalsCopy`) names
 and its file (`docPath`, empty for a document with no file): approvals belong to both (DOCUMENT.md,
 "Security"). A `docPath` the user didn't choose is refused.
 
+Save to file uses the same owner check. The desktop stores the file bindings in
+`save-destinations.json` beside `approvals.json` and replaces that file atomically. The Save
+dialog passes its result directly to the host's binding store. The page asks for status, adoption,
+forgetting or opening a save target by document owner and node id. Opening requires an exact owner
+match and uses the save path's check for a file the engine is reading. `approvalsCopy` copies the
+bindings on Save As. A successful document save drops bindings for nodes absent from its manifest.
+
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
 keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".
 

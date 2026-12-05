@@ -88,6 +88,8 @@ export function estimatedSize(
             width: ENTROPY_MONITOR_DEFAULT_SIZE.width,
             height: ENTROPY_MONITOR_DEFAULT_SIZE.height + 24,
           };
+    case 'monitor.save':
+      return { width: 300, height: 100 };
     case 'monitor.image':
       return 'width' in node
         ? { width: node.width, height: node.height + 24 }

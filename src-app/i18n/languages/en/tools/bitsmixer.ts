@@ -547,6 +547,31 @@ export default {
       copyFailed: 'The image could not be copied to the clipboard.',
       resize: 'Drag to resize',
     },
+    save: {
+      title: 'Save to file',
+      description: 'Write the input to a file you choose on this device',
+      input: 'The bytes to write',
+      choose: 'Choose a file…',
+      chooseAnother: 'Choose another file…',
+      forget: 'Forget the file',
+      adopt: 'Use it here',
+      offer: 'Another copy of this sheet writes to {{name}}. Use it here?',
+      write: 'Write',
+      ready: 'Ready to write',
+      written: 'Written {{size}} at {{time}}',
+      writing: 'Writing…',
+      choosing: 'Choosing…',
+      loading: 'Looking up the file…',
+      download: 'Each write downloads a file.',
+      restricted: 'Choosing and writing files are disabled in VS Code Restricted Mode.',
+      permission: 'The browser did not grant permission to write to the file.',
+      destinationChanged: 'The save destination changed. Check the file and press Write again.',
+      pickerClick: 'Press Choose a file again to open the browser’s save dialog.',
+      readingFile: 'This file is being read by the sheet.',
+      fileDetails: 'Show the file location',
+      browserPath: 'The browser provides the file’s name only.',
+      rename: 'Rename…',
+    },
     // The text monitor
     text: {
       title: 'Text view',
@@ -1707,6 +1732,7 @@ export default {
       setBytesForm: 'Change input format',
       setEntropyView: 'Edit entropy view',
       setImageZoom: 'Zoom image view',
+      setSaveTitle: 'Rename Save to file node',
       setHideSpeedNotes: 'Toggle speed notes',
       setInputFields: 'Edit input',
       setMonitorEncoding: 'Change encoding',
@@ -2055,6 +2081,7 @@ export default {
     refused: {
       nothing:
         'Select an op, an input or a chain to collapse: File nodes, monitors and reroutes alone make no chain',
+      saveNode: 'Save to file can only be used on a sheet. Leave it out of the chain selection.',
       comesBack:
         'A wire leaves the selection at {{left}} and comes back through {{back}}: select {{back}} too, or leave {{left}} out',
       promoted:
