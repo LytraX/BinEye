@@ -74,9 +74,9 @@ import {
 } from '@/bitsmixer/features/text/use-auto-encoding';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { categoryColor, headerTextColor, nodeTitle } from './node-look';
+import { nodeTitle } from './node-look';
 import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
-import { MonitorIcon } from './monitor-icon';
+import { monitorHeader } from './monitor-header';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
@@ -490,14 +490,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   return (
     <BmNodeFrame
       {...props}
-      title={t('tools.bitsmixer.nodes.text.title')}
-      accent={categoryColor('monitor')}
-      textColor={headerTextColor(node)}
-      icon={
-        <span className={styles.viewGlyph} title={t('tools.bitsmixer.nodes.text.viewOnly')}>
-          <MonitorIcon kind="monitor.text" />
-        </span>
-      }
+      {...monitorHeader(node, t('tools.bitsmixer.nodes.text.viewOnly'))}
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}

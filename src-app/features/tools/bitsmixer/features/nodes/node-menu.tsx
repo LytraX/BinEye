@@ -197,7 +197,7 @@ export function NodeMenu({
     );
   }
   // A monitor: its value saved as a file, greyed with the reason when there's none
-  if (isMonitorNode(node)) {
+  if (isMonitorNode(node) && node.kind !== 'monitor.save') {
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
         <ContextMenu.Item

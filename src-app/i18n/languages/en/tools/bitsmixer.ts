@@ -5,6 +5,7 @@ export default {
   paramActions: {
     now: 'Set to now',
     generate: 'Generate',
+    setOnChain: 'This setting is set on the chain node.',
   },
   dateOffset: {
     presets: 'Presets',
@@ -558,7 +559,13 @@ export default {
       adopt: 'Use it here',
       offer: 'Another copy of this sheet writes to {{name}}. Use it here?',
       write: 'Write',
-      ready: 'Ready to write',
+      state: {
+        empty: 'No file chosen',
+        offer: 'File available',
+        download: 'Download',
+        restricted: 'Restricted',
+        loading: 'Looking up file…',
+      },
       written: 'Written {{size}} at {{time}}',
       writing: 'Writing…',
       choosing: 'Choosing…',

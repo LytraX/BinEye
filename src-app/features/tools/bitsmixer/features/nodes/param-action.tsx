@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
+import { NodeActionButton } from './node-action-button';
 import { bytesToHex } from '@ui/controls/bytes-field/bytes-value';
 import { focusForReplacement } from '@ui/controls/field-replacement';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
@@ -24,12 +24,12 @@ function seed(param: OpParam): BmParam {
 export function ParamAction({
   param,
   id,
-  disabled,
+  disabledReason,
   onFill,
 }: {
   param: OpParam;
   id: string;
-  disabled: boolean;
+  disabledReason?: string;
   onFill: (values: Record<string, BmParam>) => void;
 }) {
   const { t } = useTranslation();
@@ -54,9 +54,8 @@ export function ParamAction({
   }
 
   return (
-    <EdgeChip
-      verbatim
-      disabled={disabled}
+    <NodeActionButton
+      disabledReason={disabledReason}
       onMouseDown={e => {
         if (e.button === 0 && actionReplacesField(e.currentTarget, document.activeElement))
           e.preventDefault();
@@ -66,6 +65,6 @@ export function ParamAction({
       data-bm-action-fields={[id, ...fills].join(' ')}
     >
       {t(`tools.bitsmixer.paramActions.${action}`)}
-    </EdgeChip>
+    </NodeActionButton>
   );
 }

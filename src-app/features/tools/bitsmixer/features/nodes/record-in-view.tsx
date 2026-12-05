@@ -1,3 +1,4 @@
+import { HoverHint } from '@ui/controls/hint-tooltip';
 /**
  * A `record` wired into a Hex or Text view (UI.md, "A record in a Hex or Text
  * view"). A record isn't text: its bytes are the text it was parsed from, then its index, and a
@@ -14,7 +15,6 @@
 import cc from 'classcat';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { findFreeNear } from '@features/node-canvas/placement/placement';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -25,6 +25,7 @@ import { formatSize } from '@/bitsmixer/utils/format';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { formatName, type RecordFacts } from './record-facts';
 import styles from './bm-node.module.scss';
+import { NodeActionButton } from './node-action-button';
 
 export const FORMAT_JSON_OP = 'format.json.format';
 /** The room between the view and the new node */
@@ -163,16 +164,9 @@ export function RecordInView({ facts, height, loading, onTree, onFormat }: Recor
     );
   }
   const action = (label: string, hint: string, onClick: () => void, name: string) => (
-    <button
-      type="button"
-      className={styles.monitorRecordAction}
-      data-bm-record-action={name}
-      onMouseDown={e => e.stopPropagation()}
-      onClick={onClick}
-    >
+    <NodeActionButton data-bm-record-action={name} hint={hint} onClick={onClick}>
       {label}
-      <HoverHint hint={() => hint} />
-    </button>
+    </NodeActionButton>
   );
   return (
     <div

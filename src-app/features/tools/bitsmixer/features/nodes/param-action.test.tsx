@@ -165,7 +165,8 @@ function setup({ op, edit, action, original, draft, promoted }: (typeof cases)[n
   expect(document.activeElement).toBe(editor);
   fireEvent.input(editor, { target: { value: draft } });
   const pressAction = () => {
-    const button = within(row(actionId)).getByText(/^(Generate|Set to now)$/);
+    const button = within(row(actionId)).getByRole('button', { name: /^(Generate|Set to now)$/ });
+    expect(button).toHaveAttribute('data-bm-node-action');
     fireEvent.pointerDown(button);
     fireEvent.mouseDown(button, { button: 0 });
     fireEvent.click(button);

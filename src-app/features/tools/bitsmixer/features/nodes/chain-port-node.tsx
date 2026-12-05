@@ -18,7 +18,6 @@ import cc from 'classcat';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { useEditPopper } from '@ui/edit-popper';
-import Button from '@mui/joy/Button';
 import IconButton from '@mui/joy/IconButton';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { badListLine } from '@shared/format/bitsmixer/chain-constants';
@@ -50,6 +49,7 @@ import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { hoverType } from './port-hover';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
+import { NodeActionButton } from './node-action-button';
 import { chainColor } from './node-look';
 import { portGlyph } from './node-ports';
 import { ChainMark } from './chain-node';
@@ -272,16 +272,12 @@ function ConstantRow({
         <span className={styles.paramLabel}>{label}</span>
         <span className={styles.control}>
           {value === null ? (
-            <Button
-              size="sm"
-              variant="plain"
-              color="neutral"
-              className={styles.portSet}
+            <NodeActionButton
               data-bm-chain-constant-set={field}
               onClick={() => commit(emptyConstant(type))}
             >
               {t('tools.bitsmixer.chainEdit.port.set')}
-            </Button>
+            </NodeActionButton>
           ) : (
             <IconButton
               size="sm"

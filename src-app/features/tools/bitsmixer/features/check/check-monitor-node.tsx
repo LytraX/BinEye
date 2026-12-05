@@ -90,8 +90,9 @@ import { listSources } from '@/bitsmixer/features/lists/list-sources';
 import { QueryField } from '@/bitsmixer/features/query/query-field';
 import { RegexField } from '@/bitsmixer/features/nodes/regex-field';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
-import { categoryColor, headerTextColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
+import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { portGlyph } from '../nodes/node-ports';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
@@ -458,14 +459,7 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
   return (
     <BmNodeFrame
       {...props}
-      title={t(`${K}.title`)}
-      accent={categoryColor('monitor')}
-      textColor={headerTextColor(node)}
-      icon={
-        <span className={nodeStyles.viewGlyph} title={t(`${K}.viewOnly`)}>
-          <MonitorIcon kind="monitor.check" />
-        </span>
-      }
+      {...monitorHeader(node, t(`${K}.viewOnly`))}
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchors}
@@ -536,19 +530,15 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
               data-bm-check-drop={drag.state.target}
             />
           )}
-          <button
-            type="button"
+          <NodeActionButton
             className={styles.add}
             data-bm-check-add={node.id}
-            disabled={full}
-            onMouseDown={e => e.stopPropagation()}
+            disabledReason={full ? t(`${K}.full`, { max: MAX_ROWS }) : undefined}
+            hint={t(`${K}.addHint`)}
             onClick={addRow}
           >
             <LuPlus aria-hidden /> {t(`${K}.add`)}
-            <HoverHint
-              hint={() => (full ? t(`${K}.full`, { max: MAX_ROWS }) : t(`${K}.addHint`))}
-            />
-          </button>
+          </NodeActionButton>
         </div>
         <OutputsSection check={node.id} anchors={anchors} />
         <span

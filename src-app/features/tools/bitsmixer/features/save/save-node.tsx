@@ -15,8 +15,9 @@ import { useEditPopper } from '@ui/edit-popper';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import { MONITOR_IN, type SaveMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
-import { categoryColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
+import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
+import { CHECK_MONITOR_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
+import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { documents } from '@/bitsmixer/features/document/document';
 import { onEvent } from '@/bitsmixer/features/document/vscode-host';
@@ -45,35 +46,6 @@ const INPUT: ConnectionPointDefinition[] = [
 ];
 
 const K = 'tools.bitsmixer.nodes.save';
-
-function Action({
-  label,
-  reason,
-  run,
-  marker,
-}: {
-  label: string;
-  reason?: string | null;
-  run: () => void;
-  marker: string;
-}) {
-  return (
-    <button
-      type="button"
-      className={nodeStyles.monitorBarAction}
-      data-bm-save-node-action={marker}
-      aria-disabled={!!reason || undefined}
-      aria-description={reason ?? undefined}
-      onMouseDown={e => e.stopPropagation()}
-      onClick={() => {
-        if (!reason) run();
-      }}
-    >
-      {label}
-      {reason && <HoverHint hint={() => reason} />}
-    </button>
-  );
-}
 
 function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
   const { node } = props;
@@ -135,8 +107,9 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
   }, [node.id, node.title, openEditPopper, closeEditPopper]);
   useRenameAsked(node.id, rename);
 
+  const barLabel = ready ? null : (busyReason ?? t(`${K}.state.${state.kind}`));
   const status =
-    busyReason ??
+    (ready ? busyReason : undefined) ??
     state.failure ??
     restricted ??
     (state.corrupt && !ready ? t(`${K}.corrupt`) : undefined) ??
@@ -147,22 +120,15 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
         })
       : offer
         ? t(`${K}.offer`, { name: offer })
-        : ready
-          ? t(`${K}.ready`)
-          : download
-            ? t(`${K}.download`)
-            : state.kind === 'loading'
-              ? t(`${K}.loading`)
-              : null);
+        : download
+          ? t(`${K}.download`)
+          : null);
 
   return (
     <BmNodeFrame
       {...props}
-      title={nodeTitle(node)}
-      accent={categoryColor('monitor')}
-      textColor="var(--joy-palette-neutral-200)"
-      icon={<MonitorIcon kind="monitor.save" />}
-      width={300}
+      {...monitorHeader(node, t(`${K}.description`))}
+      width={CHECK_MONITOR_MIN_SIZE.width}
       connectionDefinitions={INPUT}
       anchorRefs={anchorRefs}
       onHeaderDoubleClick={e => {
@@ -178,9 +144,13 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
         forget: ready ? () => void model.forget() : undefined,
       }}
     >
-      <div className={styles.body} data-bm-save-node={node.id}>
-        <div ref={row} data-node-canvas-port-row className={styles.row}>
-          {destination && (
+      <div data-bm-save-node={node.id}>
+        <div
+          ref={row}
+          data-node-canvas-port-row
+          className={`${nodeStyles.monitorBar} ${styles.bar}`}
+        >
+          {destination ? (
             <button
               type="button"
               className={styles.file}
@@ -191,39 +161,42 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
               {destination.name}
               <HoverHint hint={() => t(`${K}.fileDetails`)} />
             </button>
+          ) : (
+            <span className={nodeStyles.monitorAt}>{barLabel}</span>
           )}
-          {status && (
-            <span role="status" className={styles.status}>
-              {status}
-            </span>
-          )}
-          {(ready || download || restricted) && (
-            <Action
-              label={t(`${K}.write`)}
-              reason={busyReason ?? restricted ?? noValue}
-              run={write}
-              marker="write"
-            />
-          )}
-        </div>
-        {!ready && !download && state.kind !== 'loading' && (
-          <div className={styles.actions}>
+          <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
             {offer && (
-              <Action
-                label={t(`${K}.adopt`)}
-                reason={busyReason}
-                run={() => void model.adopt()}
-                marker="adopt"
-              />
+              <NodeActionButton
+                disabledReason={busyReason}
+                onClick={() => void model.adopt()}
+                data-bm-save-node-action="adopt"
+              >
+                {t(`${K}.adopt`)}
+              </NodeActionButton>
             )}
-            <Action
-              label={t(`${K}.choose`)}
-              reason={busyReason ?? restricted}
-              run={choose}
-              marker="choose"
-            />
-          </div>
-        )}
+            {!ready && !download && state.kind !== 'loading' && (
+              <NodeActionButton
+                disabledReason={busyReason ?? restricted}
+                onClick={choose}
+                data-bm-save-node-action="choose"
+              >
+                {t(`${K}.choose`)}
+              </NodeActionButton>
+            )}
+            {(ready || download || restricted) && (
+              <NodeActionButton
+                disabledReason={busyReason ?? restricted ?? noValue}
+                onClick={write}
+                data-bm-save-node-action="write"
+              >
+                {t(`${K}.write`)}
+              </NodeActionButton>
+            )}
+          </span>
+        </div>
+        <div role="status" className={status ? styles.status : styles.announcement}>
+          {status ?? busyReason}
+        </div>
       </div>
       {destination && detailAt && (
         <Popover

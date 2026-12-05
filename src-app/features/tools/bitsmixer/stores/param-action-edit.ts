@@ -6,7 +6,8 @@ export function actionReplacesField(
   if (!(action instanceof Element) || !(field instanceof Element)) return false;
   const button = action.closest<HTMLButtonElement>('[data-bm-action-fields]');
   const row = field.closest<HTMLElement>('[data-bm-param]');
-  if (!button || button.disabled || !row) return false;
+  if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true' || !row)
+    return false;
   const node = button.closest('[data-node-canvas-node]');
   return (
     node !== null &&

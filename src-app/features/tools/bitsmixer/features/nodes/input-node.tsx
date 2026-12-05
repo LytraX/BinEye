@@ -9,7 +9,6 @@
  * The node resizes from its corner: its width, and the field's greatest height.
  */
 import React, { memo, useMemo, useRef, useState } from 'react';
-import Button from '@mui/joy/Button';
 import { useTranslation } from 'react-i18next';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -32,6 +31,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '../../stores/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
+import { NodeActionButton } from './node-action-button';
 import { categoryColor } from './node-look';
 import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
@@ -161,15 +161,9 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
             maxHeight={shownHeight}
           />
           <div className={styles.fileRow}>
-            <Button
-              size="sm"
-              variant="plain"
-              color="neutral"
-              className={styles.fileButton}
-              onClick={() => void chooseFile()}
-            >
+            <NodeActionButton onClick={() => void chooseFile()}>
               {t('tools.bitsmixer.nodes.input.load')}
-            </Button>
+            </NodeActionButton>
             {loaded && name && (
               // A quiet mark that opens the source's popover: where the file was, Copy path,
               // Show in folder
@@ -184,15 +178,9 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
               </span>
             )}
             {loaded && (
-              <Button
-                size="sm"
-                variant="plain"
-                color="neutral"
-                className={styles.fileButton}
-                onClick={clear}
-              >
+              <NodeActionButton onClick={clear}>
                 {t('tools.bitsmixer.nodes.input.clear')}
-              </Button>
+              </NodeActionButton>
             )}
             <input
               ref={fileRef}

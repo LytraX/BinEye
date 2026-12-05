@@ -4,6 +4,7 @@
  * outline icons, the app's icon style, react-icons/lu), in the picker in place of the monitor's
  * colour bar and in the monitor's title bar in place of the eye.
  */
+import type { BmNodeKind } from '@shared/tools/bitsmixer/projection/sheet';
 import type { IconType } from 'react-icons';
 import {
   LuAlignLeft,
@@ -15,14 +16,7 @@ import {
   LuSave,
 } from 'react-icons/lu';
 
-export type MonitorKind =
-  | 'monitor.hex'
-  | 'monitor.text'
-  | 'monitor.tree'
-  | 'monitor.check'
-  | 'monitor.entropy'
-  | 'monitor.image'
-  | 'monitor.save';
+export type MonitorKind = Extract<BmNodeKind, `monitor.${string}`>;
 
 const ICONS: Record<MonitorKind, IconType> = {
   'monitor.hex': LuGrid3X3,

@@ -4,6 +4,7 @@ import { themeColor } from '@shared/theme/theme';
 import { opText, opTitle, specOf, type OpCategory } from '@/bitsmixer/engine/ops';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainPortLabel, chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { isMonitorKind, type MonitorKind } from './monitor-icon';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
 /** An output's label, as a named input made from it is named. */
@@ -39,18 +40,8 @@ export function headerTextColor(node: BmUiNode): string {
     : themeColor('tools.bitsmixer.nodes.text');
 }
 
-/** The monitors: the Hex, Text and Tree views, the Check monitor, the Entropy and Image views */
-export function isMonitorNode(
-  node: BmUiNode
-): node is Extract<BmUiNode, { kind: `monitor.${string}` }> {
-  return (
-    node.kind === 'monitor.hex' ||
-    node.kind === 'monitor.text' ||
-    node.kind === 'monitor.tree' ||
-    node.kind === 'monitor.check' ||
-    node.kind === 'monitor.entropy' ||
-    node.kind === 'monitor.image'
-  );
+export function isMonitorNode(node: BmUiNode): node is Extract<BmUiNode, { kind: MonitorKind }> {
+  return isMonitorKind(node.kind);
 }
 
 export function chainColor(card: { category?: OpCategory | null; colour?: string | null }): string {

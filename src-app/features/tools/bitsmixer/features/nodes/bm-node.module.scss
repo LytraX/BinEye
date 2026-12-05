@@ -391,23 +391,6 @@
   min-width: 0;
 }
 
-.stripAction {
-  appearance: none;
-  border: 1px solid var(--joy-palette-divider);
-  border-radius: var(--joy-radius-sm);
-  background: transparent;
-  color: var(--joy-palette-text-primary);
-  font: inherit;
-  font-size: 0.75rem;
-  padding: 0 8px;
-  height: 20px;
-  cursor: pointer;
-
-  &:hover {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-  }
-}
-
 // The input node: its field, then its file row (the rows inside take the body's padding)
 // The Input node: the body and the strip, the corner handle over them (resizable)
 .inputWrap {
@@ -421,13 +404,6 @@
   .fileRow {
     padding: 2px 0;
     gap: 4px;
-
-    // Load file… and Clear keep their width and one line: a long name's "from"
-    // mark is what's cut, at the node's least width too
-    .fileButton {
-      flex: none;
-      white-space: nowrap;
-    }
 
     .fileName {
       min-width: 0;
@@ -512,11 +488,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 320px;
-}
-
-.fileButton {
-  --Button-minHeight: 24px;
-  font-size: 0.8125rem;
 }
 
 // The Input's "from <name>" mark: quiet beside Load file…; it opens the source's
@@ -795,32 +766,16 @@
   font-style: normal;
 }
 
-.monitorRecordAction {
+.nodeAction {
   position: relative;
   appearance: none;
-  border: 1px solid var(--joy-palette-neutral-700);
-  border-radius: var(--joy-radius-sm);
-  background: transparent;
-  color: var(--joy-palette-neutral-300);
-  font: inherit;
-  font-size: 0.75rem;
-  padding: 0 10px;
-  height: 22px;
-  cursor: pointer;
-
-  &:hover {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-    color: var(--joy-palette-text-primary);
-  }
-}
-
-// An action in a monitor's bar (the Tree view's Query…): a record action, smaller, at
-// the bar's end
-.monitorBarAction {
-  position: relative;
-  appearance: none;
+  display: inline-flex;
   flex: none;
-  margin-inline-start: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 20px;
+  padding: 0 8px;
   border: 1px solid var(--joy-palette-neutral-700);
   border-radius: var(--joy-radius-sm);
   background: transparent;
@@ -828,14 +783,29 @@
   font: inherit;
   font-size: 0.7rem;
   line-height: 1;
-  padding: 0 8px;
-  height: 20px;
-  cursor: pointer;
   white-space: nowrap;
+  text-transform: none;
+  cursor: pointer;
 
-  &:hover {
+  &:hover:not([aria-disabled='true']) {
     background-color: var(--joy-palette-neutral-plainHoverBg);
     color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-primary-400);
+    outline-offset: 2px;
+  }
+
+  &:active:not([aria-disabled='true']),
+  &[aria-pressed='true']:not([aria-disabled='true']) {
+    background-color: var(--joy-palette-neutral-plainActiveBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: default;
   }
 }
 
@@ -1001,8 +971,7 @@
   min-width: 0;
 }
 
-// Set and the clear cross: quiet text buttons in the row's control place
-.portSet,
+// The clear cross in the row’s control place
 .portClear {
   display: inline-flex;
   align-items: center;

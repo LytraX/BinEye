@@ -99,8 +99,9 @@ import {
 import { TREE_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { categoryColor, headerTextColor, nodeTitle } from './node-look';
-import { MonitorIcon } from './monitor-icon';
+import { NodeActionButton } from './node-action-button';
+import { nodeTitle } from './node-look';
+import { monitorHeader } from './monitor-header';
 import { formatName } from './record-facts';
 import { useCornerResize, useSettled } from './use-corner-resize';
 import styles from './bm-node.module.scss';
@@ -772,14 +773,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   return (
     <BmNodeFrame
       {...props}
-      title={t('tools.bitsmixer.nodes.tree.title')}
-      accent={categoryColor('monitor')}
-      textColor={headerTextColor(node)}
-      icon={
-        <span className={styles.viewGlyph} title={t('tools.bitsmixer.nodes.tree.viewOnly')}>
-          <MonitorIcon kind="monitor.tree" />
-        </span>
-      }
+      {...monitorHeader(node, t('tools.bitsmixer.nodes.tree.viewOnly'))}
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
@@ -843,16 +837,13 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
           <span className={styles.monitorTools} data-bm-monitor-tools>
             {/* Writing a query is easy to find: a new Query node on this record */}
             {trailer && empty === null && !isListValue && (
-              <button
-                type="button"
-                className={styles.monitorBarAction}
+              <NodeActionButton
                 data-bm-tree-query
-                onMouseDown={e => e.stopPropagation()}
+                hint={t('tools.bitsmixer.nodes.tree.queryActionHint')}
                 onClick={() => addQuery(canvas, node.id, '', { fresh: true })}
               >
                 {t('tools.bitsmixer.nodes.tree.queryAction')}
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.queryActionHint')} />
-              </button>
+              </NodeActionButton>
             )}
             <MonitorSaveButton node={node.id} />
           </span>

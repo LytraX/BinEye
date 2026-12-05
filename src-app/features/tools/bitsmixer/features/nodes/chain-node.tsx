@@ -1,4 +1,4 @@
-import { NodeActionButton } from '@features/node-canvas/nodes/node-header';
+import { NodeActionButton } from './node-action-button';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuComponent, LuSquareArrowOutUpRight } from 'react-icons/lu';
@@ -224,7 +224,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
       {!inputs.length && !outputs.length && (
         <div className={styles.emptyChain}>
           <div>{t('tools.bitsmixer.chainEdit.noPorts')}</div>
-          <NodeActionButton inline action={{ ...openAction, text: openAction.hint }} />
+          <NodeActionButton onClick={openAction.onClick}>{openAction.hint}</NodeActionButton>
         </div>
       )}
       {outputs.map(p => (

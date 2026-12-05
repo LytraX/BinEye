@@ -330,32 +330,8 @@
 
 .add {
   grid-column: 2 / -1;
-  position: relative;
   justify-self: start;
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   margin: 4px 0 2px;
-  padding: 0 8px;
-  height: 22px;
-  border: 1px dashed var(--joy-palette-neutral-700);
-  border-radius: var(--joy-radius-sm);
-  background: transparent;
-  color: var(--joy-palette-neutral-300);
-  font: inherit;
-  font-size: 0.7rem;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-    color: var(--joy-palette-text-primary);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
 }
 
 // ---- the chips: the pin type chip's look, in the row's tones ----

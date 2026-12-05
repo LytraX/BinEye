@@ -1847,11 +1847,10 @@ bar with the value's size and three icon buttons, _Go to offset_ (it opens the e
 `0x` or a-f, or decimal), _Start_ and _End_; the view under it; a corner handle to resize the node
 (the corner resize, above: the rows follow the drag, the windows are asked once it settles).
 
-**It looks like a view, never a field** (fix 1, after the user took a monitor for an input): its
-header is dark slate with light text and its icon before the title ("Hex view"; an eye until task
-120 fix 2 gave each monitor its own), its bar has no text
-field (Go to is a popper), its keyboard focus is a quiet frame rather than an input's amber, and
-the bytes sit on the view's own darker ground (`tools.bitsmixer.hex.view`).
+**It looks like a view, never a field.** Every monitor, including Save to file, uses
+`features/nodes/monitor-header.tsx` for its title, dark monitor accent, light theme text, and
+hinted icon in the shared glyph wrapper. The Hex bar opens Go to in a popper, keyboard focus uses
+a quiet frame, and the bytes sit on the view’s own darker ground (`tools.bitsmixer.hex.view`).
 
 **The view** (`features/hex/hex-view.tsx`) is one canvas, its rows drawn by
 `features/hex/hex-render.ts` (shared with the Input node's hex editor since task 114, which draws
@@ -3663,8 +3662,12 @@ wire supplies UTF-8. Chain definitions cannot contain this node, and collapsing 
 contains one is refused. The node's title, or the upstream title, suggests the file name using
 the monitor save's extension rule.
 
-**Choose a file…** opens the host's Save dialog. The selected file's name is on the node and its
-available path is in the file popover. **Write** replaces the whole file each time it is pressed.
+The bar shows the selected filename or a short state on the left. The side input is anchored to the
+bar and its twin is on the top edge. Actions sit on the right, with longer status messages in
+quiet text under the bar. **Choose a file…** opens the host's Save dialog and the filename opens
+the file popover with the available path. **Write** replaces the whole file each time it is pressed.
+Text actions in nodes and their bars use the shared outlined `NodeActionButton`, including its
+hover, keyboard focus, pressed state, and unavailable reasons.
 The menu offers **Choose another file…** and **Forget the file**. An unavailable value and a write
 in progress each give a disabled reason. A successful write says “Written <size> at <time>”.
 Progress and cancellation use the monitor save notice. Failures use the same wording on the

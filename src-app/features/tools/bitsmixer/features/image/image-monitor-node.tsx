@@ -28,8 +28,8 @@ import {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
-import { categoryColor, headerTextColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ImageCanvas } from './image-canvas';
@@ -230,14 +230,7 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   return (
     <BmNodeFrame
       {...props}
-      title={t('tools.bitsmixer.nodes.image.title')}
-      accent={categoryColor('monitor')}
-      textColor={headerTextColor(node)}
-      icon={
-        <span className={styles.viewGlyph} title={t('tools.bitsmixer.nodes.image.viewOnly')}>
-          <MonitorIcon kind="monitor.image" />
-        </span>
-      }
+      {...monitorHeader(node, t('tools.bitsmixer.nodes.image.viewOnly'))}
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}

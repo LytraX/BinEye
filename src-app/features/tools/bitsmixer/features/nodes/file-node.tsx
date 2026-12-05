@@ -6,7 +6,6 @@
  * in the sheet or linked; its source's state is the status icon's (UI.md, "Sources").
  */
 import React, { memo, useMemo, useRef, useState } from 'react';
-import Button from '@mui/joy/Button';
 import { useTranslation } from 'react-i18next';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -20,6 +19,7 @@ import { SourceStatus, useSourceReason } from './status/source-status';
 import { FILE_OUT, type FileNode as FileNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
+import { NodeActionButton } from './node-action-button';
 import { categoryColor } from './node-look';
 import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
@@ -162,18 +162,11 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
           )}
         </div>
         <div className={styles.fileRow}>
-          <Button
-            size="sm"
-            variant="outlined"
-            color="neutral"
-            className={styles.fileButton}
-            onMouseDown={e => e.stopPropagation()}
-            onClick={() => void choose()}
-          >
+          <NodeActionButton onClick={() => void choose()}>
             {node.source
               ? t('tools.bitsmixer.nodes.file.replace')
               : t('tools.bitsmixer.nodes.file.choose')}
-          </Button>
+          </NodeActionButton>
           <input
             ref={inputRef}
             type="file"

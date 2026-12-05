@@ -36,6 +36,7 @@ import { HtmlErrorsNote } from './html-errors-note';
 import { OutputFormatBadge } from './output-format-badge';
 import { engineScope, nodeOfEnginePath } from '@/bitsmixer/stores/open-chain';
 import styles from './bm-node.module.scss';
+import { NodeActionButton } from './node-action-button';
 
 interface ResultStripProps {
   nodeId: string;
@@ -256,14 +257,9 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     content = (
       <>
         <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.cancelled')}</span>
-        <button
-          type="button"
-          className={styles.stripAction}
-          onMouseDown={e => e.stopPropagation()}
-          onClick={() => runtime.run(nodeId)}
-        >
+        <NodeActionButton onClick={() => runtime.run(nodeId)}>
           {t('tools.bitsmixer.strip.run')}
-        </button>
+        </NodeActionButton>
       </>
     );
   } else if (error && errorKind(error.key) === 'noInput') {

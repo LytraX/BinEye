@@ -50,8 +50,8 @@ import {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize, hexOffset, offsetDigits } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { categoryColor, headerTextColor, nodeTitle } from './node-look';
-import { MonitorIcon } from './monitor-icon';
+import { nodeTitle } from './node-look';
+import { monitorHeader } from './monitor-header';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
@@ -275,14 +275,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   return (
     <BmNodeFrame
       {...props}
-      title={t('tools.bitsmixer.nodes.hex.title')}
-      accent={categoryColor('monitor')}
-      textColor={headerTextColor(node)}
-      icon={
-        <span className={styles.viewGlyph} title={t('tools.bitsmixer.nodes.hex.viewOnly')}>
-          <MonitorIcon kind="monitor.hex" />
-        </span>
-      }
+      {...monitorHeader(node, t('tools.bitsmixer.nodes.hex.viewOnly'))}
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}

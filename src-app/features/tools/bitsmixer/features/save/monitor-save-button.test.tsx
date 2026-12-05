@@ -7,12 +7,39 @@ import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node'
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
+import { FileNode } from '@/bitsmixer/features/nodes/file-node';
+import { InputNode } from '@/bitsmixer/features/nodes/input-node';
+import type { MonitorKind } from '@/bitsmixer/features/nodes/monitor-icon';
+import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
+import { themeColor } from '@shared/theme/theme';
+import { SaveNode } from './save-node';
+import { saveNodeHost } from './save-node-host';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { saveMonitorDataFromMenu } from './save-monitor';
 
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
-  BmNodeFrame: ({ children }: { children: ReactNode }) => <>{children}</>,
+  BmNodeFrame: ({
+    accent,
+    children,
+    icon,
+    textColor,
+    title,
+  }: {
+    accent: string;
+    children: ReactNode;
+    icon: ReactNode;
+    textColor: string;
+    title: string;
+  }) => (
+    <>
+      <header data-accent={accent} data-color={textColor}>
+        {icon}
+        {title}
+      </header>
+      {children}
+    </>
+  ),
 }));
 jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
@@ -22,16 +49,41 @@ jest.mock('@/bitsmixer/features/document/links', () => ({}));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: new Proxy({}, { get: () => () => new Promise(() => undefined) }),
 }));
+jest.mock('@/bitsmixer/features/nodes/bm-node.module.scss', () => ({
+  __esModule: true,
+  default: { viewGlyph: 'viewGlyph', nodeAction: 'nodeAction' },
+}));
+jest.mock('@ui/edit-popper', () => ({
+  useEditPopper: () => ({ openEditPopper: jest.fn(), closeEditPopper: jest.fn() }),
+}));
+jest.mock('@/bitsmixer/features/document/document', () => ({
+  onInputFlush: () => () => undefined,
+  documents: { saveNodeScope: () => ({ doc: 'sheet', path: '', slot: null, file: null }) },
+}));
+jest.mock('./save-node-host', () => ({ saveNodeHost: jest.fn() }));
 jest.mock('./save-monitor', () => ({
   ...jest.requireActual<object>('./save-monitor'),
   saveMonitorDataFromMenu: jest.fn(),
 }));
 
 beforeEach(() => {
+  window.matchMedia ??= ((query: string) => ({
+    media: query,
+    matches: true,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+  })) as unknown as typeof window.matchMedia;
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
   jest.clearAllMocks();
+  jest.mocked(saveNodeHost).mockReturnValue({
+    status: () => Promise.resolve({ kind: 'empty' }),
+    choose: jest.fn(),
+    adopt: jest.fn(),
+    forget: jest.fn(),
+    write: jest.fn(),
+  });
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -44,6 +96,82 @@ const cases = [
   ['monitor.check', CheckMonitorNode],
   ['monitor.image', ImageMonitorNode],
 ] as const;
+
+const monitorViews = {
+  'monitor.hex': HexMonitorNode,
+  'monitor.text': TextMonitorNode,
+  'monitor.tree': TreeMonitorNode,
+  'monitor.entropy': EntropyMonitorNode,
+  'monitor.check': CheckMonitorNode,
+  'monitor.image': ImageMonitorNode,
+  'monitor.save': SaveNode,
+} satisfies Record<MonitorKind, ComponentType<never>>;
+
+function renderNode(kind: MonitorKind | 'input' | 'file', View: ComponentType<never>) {
+  const id = useSheetStore.getState().addNode({ kind }, { x: 0, y: 0 });
+  const node = useSheetStore.getState().nodes.find(n => n.id === id);
+  const Node = View as unknown as ComponentType<{ node: typeof node }>;
+  return render(<Node node={node} />);
+}
+
+it.each(Object.entries(monitorViews) as [MonitorKind, ComponentType<never>][])(
+  '%s renders the monitor accent, theme text and hinted glyph',
+  async (kind, View) => {
+    const { container } = renderNode(kind, View);
+    if (kind === 'monitor.save') await screen.findByRole('button', { name: 'Choose a file…' });
+    const header = container.querySelector('header');
+    expect(header).toHaveAttribute('data-accent', themeColor('tools.bitsmixer.categories.monitor'));
+    expect(header).toHaveAttribute('data-color', themeColor('tools.bitsmixer.nodes.monitorText'));
+    const icon = header?.querySelector(`[data-bm-monitor-icon="${kind}"]`);
+    expect(icon?.parentElement).toHaveClass(styles.viewGlyph);
+    expect(icon?.parentElement?.title).toBeTruthy();
+    expect(header?.textContent?.trim()).toBeTruthy();
+  }
+);
+
+it.each([
+  ['input', InputNode, 'Load file…'],
+  ['file', FileNode, 'Choose a file…'],
+  ['monitor.check', CheckMonitorNode, 'Add a check'],
+] as const)('%s uses the outlined text action', (kind, View, name) => {
+  renderNode(kind, View);
+  expect(screen.getByRole('button', { name })).toHaveAttribute('data-bm-node-action');
+});
+
+it('offers the shared text actions on the destination bar and explains an unavailable write', async () => {
+  const status = jest
+    .fn()
+    .mockResolvedValueOnce({ kind: 'offer', file: { name: 'sample.bin' } })
+    .mockResolvedValue({ kind: 'ready', file: { name: 'sample.bin' } });
+  const write = jest.fn();
+  jest.mocked(saveNodeHost).mockReturnValue({
+    status,
+    choose: jest.fn(),
+    adopt: jest.fn(),
+    forget: jest.fn(),
+    write,
+  });
+  const { container } = renderNode('monitor.save', SaveNode);
+  const adopt = await screen.findByRole('button', { name: 'Use it here' });
+  const choose = screen.getByRole('button', { name: 'Choose a file…' });
+  const bar = container.querySelector('[data-node-canvas-port-row]');
+  expect(bar).toContainElement(adopt);
+  expect(bar).toContainElement(choose);
+  expect(adopt).toHaveAttribute('data-bm-node-action');
+  expect(choose).toHaveAttribute('data-bm-node-action');
+  fireEvent.click(adopt);
+
+  const button = await screen.findByRole('button', { name: 'Write' });
+  expect(bar).toContainElement(button);
+  expect(button).toHaveAttribute('data-bm-node-action');
+  expect(button).toHaveAttribute('aria-disabled', 'true');
+  expect(button).toHaveAttribute(
+    'aria-description',
+    'Wire a value into the view to save it as a file.'
+  );
+  fireEvent.click(button);
+  expect(write).not.toHaveBeenCalled();
+});
 
 it.each(cases)('%s offers the shared Save action and its unavailable reasons', (kind, View) => {
   const sheet = useSheetStore.getState();
