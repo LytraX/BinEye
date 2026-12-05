@@ -31,7 +31,7 @@ import {
   rowForOffset,
 } from '@/bitsmixer/features/hex/hex-windows';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   firstOutputPort,
@@ -58,15 +58,23 @@ import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import { ScalarCopy, ScalarInView } from './scalar-value';
 import { useCornerResize, useSettled } from './use-corner-resize';
+import { CornerHandle, useReadingAnchor, type MonitorViewProps } from './monitor-view';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
 const BAR_HEIGHT = 30;
 
-function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
-  const { node } = props;
+/** The hex monitor's bar and view: its node's, and the sidebar's (monitor-view.tsx) */
+export function HexMonitorView({
+  node,
+  size: corner,
+  barRef: nodeBar,
+  corner: cornerHandle,
+  viewKey,
+}: MonitorViewProps<HexMonitorModel>) {
   const { t } = useTranslation();
-  const barRef = useRef<HTMLDivElement>(null);
+  const ownBar = useRef<HTMLDivElement>(null);
+  const barRef = nodeBar ?? ownBar;
   const bodyRef = useRef<HTMLDivElement>(null);
   const source = useSheetStore(
     s => s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)?.from.node ?? null
@@ -132,18 +140,13 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   );
   const canvas = useNodeCanvasEngine();
 
-  // The corner handle: the view lays out at the drag's size, its reads wait for it
-  const corner = useCornerResize(
-    node.id,
-    { width: node.width, height: node.height },
-    HEX_MONITOR_MIN_SIZE
-  );
   const viewHeight = corner.height - BAR_HEIGHT;
   const rows = rowsFor(viewHeight);
   const readRows = useSettled(rows, corner.resizing);
   // The view's place: the first byte shown, so a change of the row width (16 or
   // 8) keeps that byte in the first row
-  const [top, setTop] = useState(0);
+  const valueKey = useValueKey(engineSource, sourcePort);
+  const [top, setTop] = useReadingAnchor(viewKey, valueKey, 0);
   const goToRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const [hovered, setHovered] = useState<number | null>(null);
@@ -175,29 +178,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const rowBytes = fitHexLayout(corner.width - 2 - SCROLLBAR_WIDTH, digits).rowBytes;
   const totalRows = rowCount(bytes, rowBytes);
   const shownFirst = clampFirstRow(Math.floor(top / rowBytes), rows, totalRows);
-  const setFirstRow = useCallback((row: number) => setTop(row * rowBytes), [rowBytes]);
-
-  const anchorRefs = useMemo(
-    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
-    []
-  );
-  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
-    () => [
-      {
-        id: MONITOR_IN,
-        type: 'receiver',
-        x: 0,
-        y: 0.05,
-        dataType: 'any',
-        glyph: 'square',
-        description: { key: 'tools.bitsmixer.nodes.hex.input' as TranslationKey },
-        positionMode: 'anchor',
-        anchorId: MONITOR_IN,
-        anchorVerticalAlign: 'center',
-      },
-    ],
-    []
-  );
+  const setFirstRow = useCallback((row: number) => setTop(row * rowBytes), [rowBytes, setTop]);
 
   const jump = useCallback(
     (offset: number) =>
@@ -274,6 +255,147 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
 
   return (
+    <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>
+      <div
+        ref={barRef}
+        data-node-canvas-port-row
+        className={styles.monitorBar}
+        style={{ height: BAR_HEIGHT }}
+      >
+        {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
+          <RecordChip facts={facts} className={styles.monitorSize} />
+        ) : (
+          <MonitorSizeChip>{sizeText}</MonitorSizeChip>
+        )}
+        {hovered !== null && (
+          <span className={styles.monitorAt}>
+            {t('tools.bitsmixer.nodes.hex.at', { offset: `0x${hexOffset(hovered, digits)}` })}
+          </span>
+        )}
+        {/* A record shows no bytes, so the tools for bytes are hidden */}
+        {isListValue && <ListStepper view={listView} />}
+        <span className={styles.monitorTools} data-bm-monitor-tools>
+          {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
+          <span className={styles.monitorToolItems} hidden={isRecord || scalar !== null}>
+            <button
+              ref={goToRef}
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!source}
+              aria-label={t('tools.bitsmixer.nodes.hex.goTo')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={openGoTo}
+            >
+              <LuLocateFixed />
+              <HoverHint
+                hint={() =>
+                  `${t('tools.bitsmixer.nodes.hex.goTo')} ${t('tools.bitsmixer.nodes.hex.goToHint')}`
+                }
+              />
+            </button>
+            <button
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!source}
+              aria-label={t('tools.bitsmixer.nodes.hex.start')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => setFirstRow(0)}
+            >
+              <LuArrowUpToLine />
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.hex.start')} />
+            </button>
+            <button
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!source || windows.findingEnd}
+              aria-label={t('tools.bitsmixer.nodes.hex.end')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => void toEnd()}
+            >
+              <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
+              <HoverHint
+                hint={() =>
+                  windows.findingEnd
+                    ? t('tools.bitsmixer.nodes.hex.loading')
+                    : t('tools.bitsmixer.nodes.hex.end')
+                }
+              />
+            </button>
+          </span>
+          <MonitorSaveButton node={node.id} />
+        </span>
+      </div>
+      {empty !== null ? (
+        <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
+          {empty}
+        </div>
+      ) : scalar ? (
+        <ScalarInView
+          type={scalar}
+          bytes={windows.shownWindow(0)}
+          width={corner.width - 2}
+          height={viewHeight}
+          loading={t('tools.bitsmixer.nodes.hex.loading')}
+        />
+      ) : isRecord ? (
+        <RecordInView
+          facts={facts}
+          height={viewHeight}
+          loading={t('tools.bitsmixer.nodes.hex.loading')}
+          onTree={() => addFromRecord(canvas, node.id, 'tree')}
+          onFormat={() => addFromRecord(canvas, node.id, 'format')}
+        />
+      ) : (
+        <HexView
+          width={corner.width - 2}
+          height={viewHeight}
+          firstRow={shownFirst}
+          bytes={bytes}
+          rowBytes={rowBytes}
+          windows={windows}
+          onFirstRow={setFirstRow}
+          onHover={setHovered}
+          highlight={highlight}
+          onPick={onPick}
+        />
+      )}
+      {cornerHandle}
+    </div>
+  );
+}
+
+function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
+  const { node } = props;
+  const { t } = useTranslation();
+  const barRef = useRef<HTMLDivElement>(null);
+  // The corner handle: the view lays out at the drag's size, its reads wait for it
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    HEX_MONITOR_MIN_SIZE
+  );
+  const anchorRefs = useMemo(
+    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
+    []
+  );
+  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
+    () => [
+      {
+        id: MONITOR_IN,
+        type: 'receiver',
+        x: 0,
+        y: 0.05,
+        dataType: 'any',
+        glyph: 'square',
+        description: { key: 'tools.bitsmixer.nodes.hex.input' as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: MONITOR_IN,
+        anchorVerticalAlign: 'center',
+      },
+    ],
+    []
+  );
+  return (
     <BmNodeFrame
       {...props}
       {...monitorHeader(node, t('tools.bitsmixer.nodes.hex.viewOnly'))}
@@ -282,116 +404,18 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
       anchorRefs={anchorRefs}
       menu
     >
-      <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>
-        <div
-          ref={barRef}
-          data-node-canvas-port-row
-          className={styles.monitorBar}
-          style={{ height: BAR_HEIGHT }}
-        >
-          {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
-            <RecordChip facts={facts} className={styles.monitorSize} />
-          ) : (
-            <MonitorSizeChip>{sizeText}</MonitorSizeChip>
-          )}
-          {hovered !== null && (
-            <span className={styles.monitorAt}>
-              {t('tools.bitsmixer.nodes.hex.at', { offset: `0x${hexOffset(hovered, digits)}` })}
-            </span>
-          )}
-          {/* A record shows no bytes, so the tools for bytes are hidden */}
-          {isListValue && <ListStepper view={listView} />}
-          <span className={styles.monitorTools} data-bm-monitor-tools>
-            {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
-            <span className={styles.monitorToolItems} hidden={isRecord || scalar !== null}>
-              <button
-                ref={goToRef}
-                type="button"
-                className={styles.monitorIcon}
-                disabled={!source}
-                aria-label={t('tools.bitsmixer.nodes.hex.goTo')}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={openGoTo}
-              >
-                <LuLocateFixed />
-                <HoverHint
-                  hint={() =>
-                    `${t('tools.bitsmixer.nodes.hex.goTo')} ${t('tools.bitsmixer.nodes.hex.goToHint')}`
-                  }
-                />
-              </button>
-              <button
-                type="button"
-                className={styles.monitorIcon}
-                disabled={!source}
-                aria-label={t('tools.bitsmixer.nodes.hex.start')}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={() => setFirstRow(0)}
-              >
-                <LuArrowUpToLine />
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.hex.start')} />
-              </button>
-              <button
-                type="button"
-                className={styles.monitorIcon}
-                disabled={!source || windows.findingEnd}
-                aria-label={t('tools.bitsmixer.nodes.hex.end')}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={() => void toEnd()}
-              >
-                <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
-                <HoverHint
-                  hint={() =>
-                    windows.findingEnd
-                      ? t('tools.bitsmixer.nodes.hex.loading')
-                      : t('tools.bitsmixer.nodes.hex.end')
-                  }
-                />
-              </button>
-            </span>
-            <MonitorSaveButton node={node.id} />
-          </span>
-        </div>
-        {empty !== null ? (
-          <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
-            {empty}
-          </div>
-        ) : scalar ? (
-          <ScalarInView
-            type={scalar}
-            bytes={windows.shownWindow(0)}
-            width={corner.width - 2}
-            height={viewHeight}
-            loading={t('tools.bitsmixer.nodes.hex.loading')}
+      <HexMonitorView
+        node={node}
+        place="node"
+        size={corner}
+        barRef={barRef}
+        corner={
+          <CornerHandle
+            title={t('tools.bitsmixer.nodes.hex.resize')}
+            onMouseDown={corner.onResizeDown}
           />
-        ) : isRecord ? (
-          <RecordInView
-            facts={facts}
-            height={viewHeight}
-            loading={t('tools.bitsmixer.nodes.hex.loading')}
-            onTree={() => addFromRecord(canvas, node.id, 'tree')}
-            onFormat={() => addFromRecord(canvas, node.id, 'format')}
-          />
-        ) : (
-          <HexView
-            width={corner.width - 2}
-            height={viewHeight}
-            firstRow={shownFirst}
-            bytes={bytes}
-            rowBytes={rowBytes}
-            windows={windows}
-            onFirstRow={setFirstRow}
-            onHover={setHovered}
-            highlight={highlight}
-            onPick={onPick}
-          />
-        )}
-        <span
-          className={styles.resize}
-          title={t('tools.bitsmixer.nodes.hex.resize')}
-          onMouseDown={corner.onResizeDown}
-        />
-      </div>
+        }
+      />
     </BmNodeFrame>
   );
 }

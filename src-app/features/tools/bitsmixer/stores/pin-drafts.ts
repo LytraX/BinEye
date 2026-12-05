@@ -7,7 +7,9 @@
  * it's asked, the hidden op `<tree>~copy` (`record.path.bytes`) that finds the pin's item.
  *
  * A row menu's queries: while it's open, a hidden Query op per entry,
- * `<tree>~query~<k>`, for the count it shows.
+ * `<tree>~query~<k>`, for the count it shows. Each view of the monitor (its node, its sidebar tab)
+ * owns its menu's list: the engine gets them merged, an expression once, so one view's menu closing
+ * never takes the other's counts.
  *
  * A Text view's item and encoding, a copy's probe and a row menu's queries are keyed by the node's
  * id on a tab, and by `~<hash>/<id>` inside a chain's definition (`versionViewKey`): the engine
@@ -24,11 +26,16 @@ interface PinDraftsState {
   setDraft(tree: string, draft: PinDraft | null): void;
   probes: Record<string, CopyProbe>;
   setProbe(tree: string, probe: CopyProbe | null): void;
-  /** The queries a Tree monitor's row menu shows, per monitor, while it's open */
+  /** The queries the Tree monitors' row menus show, merged per monitor, while one is open */
   queries: Record<string, readonly string[]>;
-  setQueries(tree: string, expressions: readonly string[] | null): void;
-  /** A Tree monitor gone: its queries go, on a tab and in the version shown (`~<hash>/<id>`) */
-  dropQueries(tree: string): void;
+  /** Each view's own list, by monitor and by the view (`owner`) */
+  queryOwners: Record<string, Record<string, readonly string[]>>;
+  setQueries(tree: string, expressions: readonly string[] | null, owner?: string): void;
+  /**
+   * A Tree monitor's view gone: its queries go, on a tab and in the version shown
+   * (`~<hash>/<id>`)
+   */
+  dropQueries(tree: string, owner?: string): void;
   /** A Query field's completion: the prefix's query, per Query node, while it completes */
   completes: Record<string, string>;
   setComplete(node: string, expression: string | null): void;
@@ -91,27 +98,49 @@ export const usePinDrafts = create<PinDraftsState>(set => ({
     });
   },
   queries: {},
-  dropQueries(tree) {
+  queryOwners: {},
+  dropQueries(tree, owner = NODE_VIEW) {
     set(s => {
-      const gone = Object.keys(s.queries).filter(
-        k => k === tree || (isVersionViewKey(k) && k.endsWith('/' + tree))
+      const gone = Object.keys(s.queryOwners).filter(
+        k =>
+          (k === tree || (isVersionViewKey(k) && k.endsWith('/' + tree))) && s.queryOwners[k][owner]
       );
       if (!gone.length) return {};
-      const queries = { ...s.queries };
-      for (const k of gone) delete queries[k];
-      return { queries };
+      let next = s;
+      for (const k of gone) next = { ...next, ...withOwnQueries(next, k, owner, null) };
+      return { queries: next.queries, queryOwners: next.queryOwners };
     });
   },
-  setQueries(tree, expressions) {
+  setQueries(tree, expressions, owner = NODE_VIEW) {
     set(s => {
-      if (!expressions && !s.queries[tree]) return {};
-      const queries = { ...s.queries };
-      if (expressions) queries[tree] = expressions;
-      else delete queries[tree];
-      return { queries };
+      if (!expressions && !s.queryOwners[tree]?.[owner]) return {};
+      return withOwnQueries(s, tree, owner, expressions);
     });
   },
 }));
+
+/** The owner of a Tree monitor's queries on its node; a sidebar view has its own */
+export const NODE_VIEW = 'node';
+
+/** One view's queries set (or gone), and the monitor's merged list after it */
+function withOwnQueries(
+  s: Pick<PinDraftsState, 'queries' | 'queryOwners'>,
+  tree: string,
+  owner: string,
+  expressions: readonly string[] | null
+): Pick<PinDraftsState, 'queries' | 'queryOwners'> {
+  const own = { ...(s.queryOwners[tree] ?? {}) };
+  if (expressions) own[owner] = expressions;
+  else delete own[owner];
+  const queryOwners = { ...s.queryOwners };
+  const queries = { ...s.queries };
+  const merged = [...new Set(Object.values(own).flat())];
+  if (Object.keys(own).length) queryOwners[tree] = own;
+  else delete queryOwners[tree];
+  if (merged.length) queries[tree] = merged;
+  else delete queries[tree];
+  return { queries, queryOwners };
+}
 
 /** A node's page state inside a version's definition: the version's, whatever level shows it */
 export function versionViewKey(hash: string, node: string): string {
@@ -185,6 +214,7 @@ export function moveVersionViews(
       detected: move(s.detected),
       probes: move(s.probes),
       queries: move(s.queries),
+      queryOwners: move(s.queryOwners),
     };
   });
 }

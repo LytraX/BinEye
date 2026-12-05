@@ -410,6 +410,8 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
       ref={ref}
       className={cc([styles.strip, tone])}
       data-node-canvas-port-row
+      data-bm-result-node={nodeId}
+      data-bm-result-port={shownPort}
       onMouseOver={e => setOverOwnHint(ownHintAt(e.currentTarget, e.target))}
       onMouseLeave={() => setOverOwnHint(false)}
     >

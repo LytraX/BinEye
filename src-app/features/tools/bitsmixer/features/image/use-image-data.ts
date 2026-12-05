@@ -114,126 +114,188 @@ function retryable(e: unknown): boolean {
   return e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale');
 }
 
+/** One read of a value's picture, shared by the views that show it */
+interface SharedRead {
+  data: ImageData;
+  views: Set<(data: ImageData) => void>;
+  stop: () => void;
+}
+
+/** The reads under way or done, by the decoder (tests give their own) and the value */
+const shared = new WeakMap<Decoder, Map<string, SharedRead>>();
+
+type Decoder = (type: ImageType, blob: Blob, size: Dimensions | null) => Promise<Decoded>;
+
+/**
+ * Reads a value's picture: its windows in order, then its decode. Every state goes to `set`;
+ * the returned function stops the reads and lets the decoded picture go
+ */
+function readImage(
+  node: string,
+  port: string | undefined,
+  decode: Decoder,
+  set: (data: ImageData) => void
+): () => void {
+  let alive = true;
+  let pending: BmRequest | null = null;
+  let decoded: Decoded | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const run = async () => {
+    set({ state: 'reading', read: 0 });
+    const client = await runtime.ensureClient();
+    const parts: Uint8Array[] = [];
+    let read = 0;
+    let size: number | null = null;
+    let type: ImageType | null = null;
+    let header: Dimensions | null = null;
+    try {
+      for (;;) {
+        pending = client.request(node, port, read, IMAGE_CHUNK, { priority: PRIORITY });
+        const w = await pending.result;
+        pending = null;
+        if (!alive) return;
+        size = w.size ?? size;
+        if (read === 0) {
+          if (w.bytes.byteLength === 0) {
+            set({ state: 'empty' });
+            return;
+          }
+          type = detectImageType(w.bytes);
+          if (!type) {
+            set({ state: 'notImage', head: w.bytes.slice(0, SHOWN_HEAD), size });
+            return;
+          }
+          header = headerDimensions(type, w.bytes);
+          const limit = overLimit(size, header);
+          if (limit) {
+            set({ state: 'over', limit, type });
+            return;
+          }
+        }
+        parts.push(w.bytes);
+        read += w.bytes.byteLength;
+        if (read > MAX_IMAGE_BYTES) {
+          set({ state: 'over', limit: { kind: 'bytes', size: size ?? read }, type });
+          return;
+        }
+        if (w.bytes.byteLength < IMAGE_CHUNK || (size !== null && read >= size)) break;
+        set({ state: 'reading', read });
+      }
+    } catch (e) {
+      pending = null;
+      if (!alive) return;
+      if (retryable(e)) {
+        timer = setTimeout(() => {
+          timer = null;
+          if (alive) start();
+        }, 50);
+        return;
+      }
+      // Every failure ends here, in words: the engine's, else its message
+      const error = errorOf(e);
+      set(error ? { state: 'error', error } : { state: 'failed', message: decodeMessage(e) });
+      return;
+    }
+    if (!type) return;
+    const blob = new Blob(parts as BlobPart[], { type: IMAGE_MIME[type] });
+    try {
+      decoded = await decode(type, blob, type === 'svg' ? header : null);
+    } catch (e) {
+      if (alive) set({ state: 'decodeFailed', type, message: decodeMessage(e) });
+      return;
+    }
+    if (!alive) {
+      decoded.release();
+      decoded = null;
+      return;
+    }
+    const limit = overLimit(null, decoded.dims);
+    if (limit) {
+      decoded.release();
+      decoded = null;
+      set({ state: 'over', limit, type });
+      return;
+    }
+    const drawn = drawnSize(decoded.dims);
+    set({
+      state: 'ready',
+      type,
+      size: read,
+      dims: drawn,
+      ...(drawn !== decoded.dims ? { own: decoded.dims } : {}),
+      picture: decoded.picture,
+      original: type === 'png' ? blob : undefined,
+      svgParts: type === 'svg' ? parts : undefined,
+    });
+  };
+  const start = () => {
+    run().catch((e: unknown) => {
+      // The engine's start failed, or anything else the steps above didn't catch: never
+      // "Reading…" for good
+      if (alive) set({ state: 'failed', message: decodeMessage(e) });
+    });
+  };
+  start();
+
+  return () => {
+    alive = false;
+    if (timer) clearTimeout(timer);
+    pending?.cancel();
+    decoded?.release();
+  };
+}
+
 /**
  * @param node the engine node whose value is shown, or null
  * @param port its output port, when not its first
  * @param valueKey the value's key: a new one reads again
  * @param decode the page's decoder (a stub in tests)
+ *
+ * The views of one value (a node and its sidebar tab) share its read and its decoded picture:
+ * the first starts them, the last to go stops them and lets the picture go.
  */
 export function useImageData(
   node: string | null,
   port: string | undefined,
   valueKey: string | undefined,
-  decode: (type: ImageType, blob: Blob, size: Dimensions | null) => Promise<Decoded> = decodeImage
+  decode: Decoder = decodeImage
 ): ImageData {
   const [data, setData] = useState<ImageData>({ state: 'idle' });
-  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!node || valueKey === undefined) {
       setData({ state: 'idle' });
       return;
     }
-    let alive = true;
-    let pending: BmRequest | null = null;
-    let decoded: Decoded | null = null;
-    setData({ state: 'reading', read: 0 });
-
-    (async () => {
-      const client = await runtime.ensureClient();
-      const parts: Uint8Array[] = [];
-      let read = 0;
-      let size: number | null = null;
-      let type: ImageType | null = null;
-      let header: Dimensions | null = null;
-      try {
-        for (;;) {
-          pending = client.request(node, port, read, IMAGE_CHUNK, { priority: PRIORITY });
-          const w = await pending.result;
-          pending = null;
-          if (!alive) return;
-          size = w.size ?? size;
-          if (read === 0) {
-            if (w.bytes.byteLength === 0) {
-              setData({ state: 'empty' });
-              return;
-            }
-            type = detectImageType(w.bytes);
-            if (!type) {
-              setData({ state: 'notImage', head: w.bytes.slice(0, SHOWN_HEAD), size });
-              return;
-            }
-            header = headerDimensions(type, w.bytes);
-            const limit = overLimit(size, header);
-            if (limit) {
-              setData({ state: 'over', limit, type });
-              return;
-            }
-          }
-          parts.push(w.bytes);
-          read += w.bytes.byteLength;
-          if (read > MAX_IMAGE_BYTES) {
-            setData({ state: 'over', limit: { kind: 'bytes', size: size ?? read }, type });
-            return;
-          }
-          if (w.bytes.byteLength < IMAGE_CHUNK || (size !== null && read >= size)) break;
-          setData({ state: 'reading', read });
-        }
-      } catch (e) {
-        pending = null;
-        if (!alive) return;
-        if (retryable(e)) {
-          setTimeout(() => alive && setRetry(n => n + 1), 50);
-          return;
-        }
-        // Every failure ends here, in words: the engine's, else its message
-        const error = errorOf(e);
-        setData(error ? { state: 'error', error } : { state: 'failed', message: decodeMessage(e) });
-        return;
-      }
-      if (!type) return;
-      const blob = new Blob(parts as BlobPart[], { type: IMAGE_MIME[type] });
-      try {
-        decoded = await decode(type, blob, type === 'svg' ? header : null);
-      } catch (e) {
-        if (alive) setData({ state: 'decodeFailed', type, message: decodeMessage(e) });
-        return;
-      }
-      if (!alive) {
-        decoded.release();
-        decoded = null;
-        return;
-      }
-      const limit = overLimit(null, decoded.dims);
-      if (limit) {
-        decoded.release();
-        decoded = null;
-        setData({ state: 'over', limit, type });
-        return;
-      }
-      const drawn = drawnSize(decoded.dims);
-      setData({
-        state: 'ready',
-        type,
-        size: read,
-        dims: drawn,
-        ...(drawn !== decoded.dims ? { own: decoded.dims } : {}),
-        picture: decoded.picture,
-        original: type === 'png' ? blob : undefined,
-        svgParts: type === 'svg' ? parts : undefined,
+    let reads = shared.get(decode);
+    if (!reads) shared.set(decode, (reads = new Map()));
+    const key = JSON.stringify([node, port ?? '', valueKey]);
+    let read = reads.get(key);
+    if (!read) {
+      const created: SharedRead = {
+        data: { state: 'reading', read: 0 },
+        views: new Set(),
+        stop: () => undefined,
+      };
+      created.stop = readImage(node, port, decode, d => {
+        created.data = d;
+        for (const view of created.views) view(d);
       });
-    })().catch((e: unknown) => {
-      // The engine's start failed, or anything else the steps above didn't catch: never
-      // "Reading…" for good
-      if (alive) setData({ state: 'failed', message: decodeMessage(e) });
-    });
-
+      reads.set(key, created);
+      read = created;
+    }
+    const mine = read;
+    mine.views.add(setData);
+    setData(mine.data);
     return () => {
-      alive = false;
-      pending?.cancel();
-      decoded?.release();
+      mine.views.delete(setData);
+      if (mine.views.size === 0) {
+        mine.stop();
+        if (reads.get(key) === mine) reads.delete(key);
+      }
     };
-  }, [node, port, valueKey, retry, decode]);
+  }, [node, port, valueKey, decode]);
 
   return data;
 }

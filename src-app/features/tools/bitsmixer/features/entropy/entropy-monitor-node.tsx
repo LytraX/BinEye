@@ -37,6 +37,7 @@ import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-nod
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
+import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { EntropyChart, PLOT } from './entropy-chart';
 import {
@@ -52,16 +53,16 @@ import { useByteCounts, useEntropyBlocks } from './use-entropy-data';
 /** The bar over the graph, in CSS px */
 const BAR_HEIGHT = 30;
 
-function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
-  const { node } = props;
+/** The Entropy view's bar and chart: its node's, and the sidebar's (monitor-view.tsx) */
+export function EntropyMonitorView({
+  node,
+  size: corner,
+  barRef: nodeBar,
+  corner: cornerHandle,
+}: MonitorViewProps<EntropyMonitorModel>) {
   const { t, i18n } = useTranslation();
-  // The corner handle: the chart is drawn again at the drag's size, once a frame
-  const corner = useCornerResize(
-    node.id,
-    { width: node.width, height: node.height },
-    ENTROPY_MONITOR_MIN_SIZE
-  );
-  const barRef = useRef<HTMLDivElement>(null);
+  const ownBar = useRef<HTMLDivElement>(null);
+  const barRef = nodeBar ?? ownBar;
   const bodyRef = useRef<HTMLDivElement>(null);
   const blockRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
@@ -99,28 +100,6 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   const [selected, setSelected] = useState<number | null>(null);
   // A new value or another block size: nothing selected
   useEffect(() => setSelected(null), [epoch, node.blockSize]);
-
-  const anchorRefs = useMemo(
-    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
-    []
-  );
-  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
-    () => [
-      {
-        id: MONITOR_IN,
-        type: 'receiver',
-        x: 0,
-        y: 0.05,
-        dataType: 'bytes',
-        glyph: 'square',
-        description: { key: 'tools.bitsmixer.nodes.entropy.input' as TranslationKey },
-        positionMode: 'anchor',
-        anchorId: MONITOR_IN,
-        anchorVerticalAlign: 'center',
-      },
-    ],
-    []
-  );
 
   const number = useCallback((n: number) => n.toLocaleString(i18n.language), [i18n.language]);
   const digits = useMemo(() => {
@@ -253,6 +232,120 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   const axisEnd = offsetText(size ?? total * node.blockSize);
 
   return (
+    <div
+      ref={bodyRef}
+      className={styles.monitorBody}
+      style={{ height: corner.height }}
+      data-bm-entropy-view={node.id}
+    >
+      <div
+        ref={barRef}
+        data-node-canvas-port-row
+        className={styles.monitorBar}
+        style={{ height: BAR_HEIGHT }}
+      >
+        {fact && (
+          <span
+            className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
+            data-bm-entropy-fact
+          >
+            {fact}
+            <HoverHint hint={() => fact} />
+          </span>
+        )}
+        {hoverText !== null && (
+          <span className={styles.monitorAt} data-bm-entropy-hover>
+            {hoverText}
+          </span>
+        )}
+        <span className={styles.monitorTools} data-bm-monitor-tools>
+          <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
+            <Segmented<EntropyMode>
+              options={(['entropy', 'frequency'] as const).map(m => ({
+                value: m,
+                label: t(`tools.bitsmixer.nodes.entropy.modes.${m}`),
+                hint: t('tools.bitsmixer.nodes.entropy.modeHint'),
+              }))}
+              value={node.mode}
+              label={t('tools.bitsmixer.nodes.entropy.title')}
+              onChange={mode => useSheetStore.getState().setEntropyView(node.id, { mode })}
+            />
+          </span>
+          {entropyMode && (
+            <button
+              ref={blockRef}
+              type="button"
+              className={styles.entropyBlock}
+              data-bm-entropy-block
+              onMouseDown={e => e.stopPropagation()}
+              onClick={openBlockSize}
+            >
+              {t('tools.bitsmixer.nodes.entropy.blockSize')} {formatSize(node.blockSize)}
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
+            </button>
+          )}
+          <MonitorSaveButton node={node.id} />
+        </span>
+      </div>
+      {empty !== null ? (
+        <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
+          {empty}
+        </div>
+      ) : (
+        <div title={entropyMode ? t('tools.bitsmixer.nodes.entropy.clickHint') : undefined}>
+          <EntropyChart
+            width={corner.width - 2}
+            height={viewHeight}
+            mode={node.mode}
+            values={blocks.values}
+            count={blocks.count}
+            total={total}
+            counts={freq.counts}
+            selected={selected}
+            version={blocks.version}
+            onHover={setHover}
+            onPick={onPick}
+            axisEnd={axisEnd}
+          />
+        </div>
+      )}
+      {cornerHandle}
+    </div>
+  );
+}
+
+function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
+  const { node } = props;
+  const { t } = useTranslation();
+  // The corner handle: the chart is drawn again at the drag's size, once a frame
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    ENTROPY_MONITOR_MIN_SIZE
+  );
+  const barRef = useRef<HTMLDivElement>(null);
+  const anchorRefs = useMemo(
+    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
+    []
+  );
+  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
+    () => [
+      {
+        id: MONITOR_IN,
+        type: 'receiver',
+        x: 0,
+        y: 0.05,
+        dataType: 'bytes',
+        glyph: 'square',
+        description: { key: 'tools.bitsmixer.nodes.entropy.input' as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: MONITOR_IN,
+        anchorVerticalAlign: 'center',
+      },
+    ],
+    []
+  );
+  return (
     <BmNodeFrame
       {...props}
       {...monitorHeader(node, t('tools.bitsmixer.nodes.entropy.viewOnly'))}
@@ -261,89 +354,18 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
       anchorRefs={anchorRefs}
       menu
     >
-      <div
-        ref={bodyRef}
-        className={styles.monitorBody}
-        style={{ height: corner.height }}
-        data-bm-entropy-view={node.id}
-      >
-        <div
-          ref={barRef}
-          data-node-canvas-port-row
-          className={styles.monitorBar}
-          style={{ height: BAR_HEIGHT }}
-        >
-          {fact && (
-            <span
-              className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
-              data-bm-entropy-fact
-            >
-              {fact}
-              <HoverHint hint={() => fact} />
-            </span>
-          )}
-          {hoverText !== null && (
-            <span className={styles.monitorAt} data-bm-entropy-hover>
-              {hoverText}
-            </span>
-          )}
-          <span className={styles.monitorTools} data-bm-monitor-tools>
-            <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
-              <Segmented<EntropyMode>
-                options={(['entropy', 'frequency'] as const).map(m => ({
-                  value: m,
-                  label: t(`tools.bitsmixer.nodes.entropy.modes.${m}`),
-                  hint: t('tools.bitsmixer.nodes.entropy.modeHint'),
-                }))}
-                value={node.mode}
-                label={t('tools.bitsmixer.nodes.entropy.title')}
-                onChange={mode => useSheetStore.getState().setEntropyView(node.id, { mode })}
-              />
-            </span>
-            {entropyMode && (
-              <button
-                ref={blockRef}
-                type="button"
-                className={styles.entropyBlock}
-                data-bm-entropy-block
-                onMouseDown={e => e.stopPropagation()}
-                onClick={openBlockSize}
-              >
-                {t('tools.bitsmixer.nodes.entropy.blockSize')} {formatSize(node.blockSize)}
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
-              </button>
-            )}
-            <MonitorSaveButton node={node.id} />
-          </span>
-        </div>
-        {empty !== null ? (
-          <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
-            {empty}
-          </div>
-        ) : (
-          <div title={entropyMode ? t('tools.bitsmixer.nodes.entropy.clickHint') : undefined}>
-            <EntropyChart
-              width={corner.width - 2}
-              height={viewHeight}
-              mode={node.mode}
-              values={blocks.values}
-              count={blocks.count}
-              total={total}
-              counts={freq.counts}
-              selected={selected}
-              version={blocks.version}
-              onHover={setHover}
-              onPick={onPick}
-              axisEnd={axisEnd}
-            />
-          </div>
-        )}
-        <span
-          className={styles.resize}
-          title={t('tools.bitsmixer.nodes.entropy.resize')}
-          onMouseDown={corner.onResizeDown}
-        />
-      </div>
+      <EntropyMonitorView
+        node={node}
+        place="node"
+        size={corner}
+        barRef={barRef}
+        corner={
+          <CornerHandle
+            title={t('tools.bitsmixer.nodes.entropy.resize')}
+            onMouseDown={corner.onResizeDown}
+          />
+        }
+      />
     </BmNodeFrame>
   );
 }

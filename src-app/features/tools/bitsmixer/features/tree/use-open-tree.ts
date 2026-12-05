@@ -28,6 +28,7 @@ import {
 /** An open XML node with more children than this shows its white space (not read for it) */
 const SPACE_SCAN_MAX = 65536;
 import type { RecordView } from './use-record';
+import { publishFolds, sharedFolds, subscribeFolds } from './tree-folds';
 
 export interface OpenTree {
   root: OpenNode | null;
@@ -89,19 +90,42 @@ export function notesOf(
   return notes;
 }
 
+/** The row a selection shows as: itself, or the nearest of its parents a closed fold hides it in */
+export function visibleSelection(root: OpenNode, selected: number[] | null): number[] | null {
+  if (!selected) return selected;
+  for (let i = 1; i < selected.length; i++) {
+    if (!nodeAt(root, selected.slice(0, i))) return selected.slice(0, i);
+  }
+  return selected;
+}
+
 /**
  * `hideSpace`: an XML element's white-space-only texts take no row. Worked out per open
  * node once its children's items are here (up to SPACE_SCAN_MAX children). `showComments`: the
- * record's comments as rows, in each open node that has up to SPACE_SCAN_MAX children
+ * record's comments as rows, in each open node that has up to SPACE_SCAN_MAX children.
+ * `shared`: the monitor's key when its folds are shared by its views (tree-folds.ts): what this
+ * view's user opens or closes is published, and what another view's user did is opened and closed
+ * here, a selection a fold hides moved to the row that hides it
  */
-export function useOpenTree(record: RecordView, hideSpace = false, showComments = false): OpenTree {
+export function useOpenTree(
+  record: RecordView,
+  hideSpace = false,
+  showComments = false,
+  shared?: string
+): OpenTree {
   const [root, setRoot] = useState<OpenNode | null>(null);
   const [top, setTop] = useState(0);
   const [selected, setSelected] = useState<number[] | null>(null);
   /** The open paths to open again in the value being read */
   const reopen = useRef<number[][]>([]);
   const builtFor = useRef(-1);
-  const openPaths = useRef<number[][]>([]);
+  // A view shown after another one's user opened folds starts with them
+  const openPaths = useRef<number[][]>(shared ? (sharedFolds(shared)?.map(p => [...p]) ?? []) : []);
+  const me = useRef(Symbol('view')).current;
+  /** This view's user changed the folds: they're published once they're in `root` */
+  const userChanged = useRef(false);
+  /** Bumped when another view's folds are to be opened here */
+  const [followTick, setFollowTick] = useState(0);
 
   // A new value (and its stale layer gone): the root again, then what was open
   useEffect(() => {
@@ -150,7 +174,42 @@ export function useOpenTree(record: RecordView, hideSpace = false, showComments 
     reopen.current = left;
     if (next !== root) setRoot(next);
     if (waiting.length) record.want(waiting, []);
-  }, [record, record.version, record.epoch, record.stale, root]);
+  }, [record, record.version, record.epoch, record.stale, root, followTick]);
+
+  // Another view's user opened or closed folds: the same here, the selection kept visible
+  useEffect(() => {
+    if (!shared) return;
+    return subscribeFolds(shared, (paths, by) => {
+      if (by === me) return;
+      const want = new Set(paths.map(p => p.join('/')));
+      setRoot(r => {
+        if (!r) {
+          openPaths.current = paths.map(p => [...p]);
+          return r;
+        }
+        const own: number[][] = [];
+        collect(r, [], own);
+        let next = r;
+        // The deepest first, so each path closed is still open
+        for (const p of own.sort((a, b) => b.length - a.length)) {
+          if (!want.has(p.join('/')) && nodeAt(next, p)) next = toggle(next, p, false);
+        }
+        const open: number[][] = [];
+        collect(next, [], open);
+        const have = new Set(open.map(p => p.join('/')));
+        reopen.current = paths
+          .filter(p => !have.has(p.join('/')))
+          .map(p => [...p])
+          .sort((a, b) => a.length - b.length);
+        setSelected(sel => {
+          const shown = visibleSelection(next, sel);
+          return shown === sel ? sel : shown;
+        });
+        return next;
+      });
+      setFollowTick(n => n + 1);
+    });
+  }, [shared, me]);
 
   // XML's white space between elements: hidden (or shown again) in each open node; HTML's too
   const xml = record.trailer?.format === FORMAT.xml || record.trailer?.format === FORMAT.html;
@@ -222,15 +281,20 @@ export function useOpenTree(record: RecordView, hideSpace = false, showComments 
     if (next !== root) setRoot(next);
   }, [root, record, record.version, commented]);
 
-  // The open paths, kept for the next value
+  // The open paths, kept for the next value; the user's own changes published to the other views
   useEffect(() => {
     if (!root) return;
     const out: number[][] = [];
     collect(root, [], out);
     openPaths.current = out;
-  }, [root]);
+    if (shared && userChanged.current) {
+      userChanged.current = false;
+      publishFolds(shared, out, me);
+    }
+  }, [root, shared, me]);
 
   const toggleRow = useCallback((row: TreeRow, item: RecordItem, open: boolean) => {
+    userChanged.current = true;
     setRoot(r =>
       r
         ? toggle(
@@ -273,7 +337,10 @@ export function useOpenTree(record: RecordView, hideSpace = false, showComments 
       r = toggle(r, sub, true, { item: idx, count: it.count, first: it.first });
     }
     revealing.current = null;
-    if (r !== root) setRoot(r);
+    if (r !== root) {
+      userChanged.current = true;
+      setRoot(r);
+    }
     if (blocked) return;
     setSelected(path);
     const row = rowOf(r, path);

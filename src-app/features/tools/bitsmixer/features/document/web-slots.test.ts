@@ -22,6 +22,8 @@ import {
   saveDestinationOwner,
   copyWebSaveDestinations,
   pruneWebSaveDestinations,
+  setWebPins,
+  webPins,
   webSaveDestination,
 } from './web-storage';
 
@@ -170,6 +172,39 @@ it('stores genuine picker handles by entry, offers copies and prunes the saved o
     expect((await webSaveDestination(doc, b, 'save')).file).toBeNull();
     expect((await webSaveDestination(doc, c, 'save')).file).toBeNull();
     expect((await webSaveDestination(doc, a, 'save')).file).toBe(target);
+  } finally {
+    if (originalPicker) Object.defineProperty(window, 'showSaveFilePicker', originalPicker);
+    else Reflect.deleteProperty(window, 'showSaveFilePicker');
+  }
+});
+
+it('keeps sidebar pins beside the handles, copied on Save As and pruned on open', async () => {
+  const doc = 'doc-pins';
+  const first = new FileEntry('pins-a.bineye') as unknown as FileSystemFileHandle;
+  const saveAs = new FileEntry('pins-b.bineye') as unknown as FileSystemFileHandle;
+  const target = new FileEntry('pins-out.txt') as unknown as FileSystemFileHandle;
+  const originalPicker = Object.getOwnPropertyDescriptor(window, 'showSaveFilePicker');
+  Object.defineProperty(window, 'showSaveFilePicker', {
+    configurable: true,
+    value: jest.fn().mockResolvedValue(target),
+  });
+  try {
+    const a = await saveDestinationOwner(doc, doc, first);
+    const b = await saveDestinationOwner(doc, doc, saveAs);
+    await chooseWebSaveDestination(doc, a, 'save', 'pins-out.txt');
+    await setWebPins(doc, a, 's1', ['n1', 'n4']);
+    await setWebPins(doc, a, 's2', ['n8']);
+    expect(await webPins(doc, a, 's1')).toEqual(['n1', 'n4']);
+    expect((await webSaveDestination(doc, a, 'save')).file).toBe(target);
+    // A pins entry is never a node's file
+    expect(await webSaveDestination(doc, b, 'pins:s1')).toEqual({ file: null, offer: null });
+    await copyWebSaveDestinations(doc, a, b);
+    expect(await webPins(doc, b, 's2')).toEqual(['n8']);
+    await pruneWebSaveDestinations(doc, b, ['save'], { s1: ['n4'] });
+    expect(await webPins(doc, b, 's1')).toEqual(['n4']);
+    expect(await webPins(doc, b, 's2')).toEqual([]);
+    expect((await webSaveDestination(doc, b, 'save')).file).toBe(target);
+    expect(await webPins(doc, a, 's1')).toEqual(['n1', 'n4']);
   } finally {
     if (originalPicker) Object.defineProperty(window, 'showSaveFilePicker', originalPicker);
     else Reflect.deleteProperty(window, 'showSaveFilePicker');

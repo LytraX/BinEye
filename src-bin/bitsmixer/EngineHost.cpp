@@ -1084,6 +1084,45 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         });
         return;
     }
+    // A sheet's sidebar pins: the second kind of entry in the save destinations' map
+    if (op == "savePins" || op == "saveSetPins") {
+        const auto owner = documentOwner(in.str("doc"), in.str("docPath"));
+        const auto sheet = in.str("sheet");
+        if (owner.empty() || !docIdOk(sheet)) {
+            done(hostError("not-approved", "pins need their document and sheet"));
+            return;
+        }
+        try {
+            if (op == "savePins") {
+                auto* list = json_object_new_array();
+                for (const auto& id : d->destinations.pins(owner, sheet))
+                    json_object_array_add(list, json_object_new_string(id.c_str()));
+                Json r = Json::object();
+                r.setB("ok", true).set("pins", list);
+                done(r.dump());
+                return;
+            }
+            auto* ids = in.get("pins");
+            if (!ids || json_object_get_type(ids) != json_type_array) {
+                done(hostError("bad-command", "expected the pinned monitors' ids"));
+                return;
+            }
+            std::vector<std::string> pins;
+            for (size_t i = 0; i < json_object_array_length(ids); ++i) {
+                auto* id = json_object_array_get_idx(ids, i);
+                if (json_object_get_type(id) == json_type_string &&
+                    docIdOk(json_object_get_string(id)))
+                    pins.push_back(json_object_get_string(id));
+            }
+            d->destinations.setPins(owner, sheet, pins);
+            done(kOk);
+        } catch (const links::SaveDestinationsReadError& e) {
+            done(hostError("save-destinations-unreadable", e.what()));
+        } catch (const std::exception& e) {
+            done(hostError("save-destination", e.what()));
+        }
+        return;
+    }
     if (op == "saveStatus" || op == "saveAdopt" || op == "saveForget" || op == "saveOpen" ||
         op == "savePrune") {
         const auto owner = documentOwner(in.str("doc"), in.str("docPath"));
@@ -1106,7 +1145,22 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     if (json_object_get_type(id) == json_type_string)
                         keep.insert(json_object_get_string(id));
                 }
-                store.prune(owner, keep);
+                // Each sheet's monitors, for the sidebar pins; absent, the pins stay
+                std::map<std::string, std::set<std::string>> sheets;
+                auto* pins = in.get("pins");
+                const bool hasPins = pins && json_object_get_type(pins) == json_type_object;
+                if (hasPins) {
+                    json_object_object_foreach(pins, sheet, list) {
+                        auto& monitors = sheets[sheet];
+                        if (json_object_get_type(list) != json_type_array) continue;
+                        for (size_t i = 0; i < json_object_array_length(list); ++i) {
+                            auto* id = json_object_array_get_idx(list, i);
+                            if (json_object_get_type(id) == json_type_string)
+                                monitors.insert(json_object_get_string(id));
+                        }
+                    }
+                }
+                store.prune(owner, keep, hasPins ? &sheets : nullptr);
             } else if (op == "saveAdopt") {
                 store.adopt(owner, node);
             } else if (op == "saveForget") {

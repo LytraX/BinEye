@@ -1,0 +1,193 @@
+/**
+ * A strip of tabs, as an editor's: a controlled component that knows only ids, titles and icons.
+ * Its owner gives the tabs, the active one, and gets every request (activate, close, pin, menu).
+ * - **Look:** the active tab is underlined; a temporary tab's title is in italics (and its name
+ *   says it is temporary); every tab has its close button, shown on the active and the hovered
+ *   tab. Keyboard focus has its own ring, apart from the active underline.
+ * - **Pointer:** a click activates, a double-click on the temporary tab pins it, a middle click
+ *   or the close button closes, a right-click opens the tab's menu (its owner draws it).
+ * - **Keys** (a roving focus: one tab in the page's Tab order): Left and Right move between tabs,
+ *   Home and End to the first and last, Enter or Space activate, Delete closes, Shift+F10 or the
+ *   context menu key open the tab's menu.
+ * - The active tab is scrolled into view when it changes.
+ */
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import cc from 'classcat';
+import { LuX } from 'react-icons/lu';
+import styles from './tab-strip.module.scss';
+
+export interface TabStripItem {
+  id: string;
+  title: string;
+  icon?: ReactNode;
+  /** The one tab a new choice replaces: in italics */
+  temporary?: boolean;
+  /** A quiet word after the title (a state such as "not connected") */
+  note?: string;
+}
+
+export interface TabStripProps {
+  tabs: readonly TabStripItem[];
+  activeId: string | null;
+  onActivate: (id: string) => void;
+  onClose: (id: string) => void;
+  /** A double-click on the temporary tab */
+  onPin?: (id: string) => void;
+  /** The tab's menu: at the tab (keys) or at the pointer (right-click) */
+  onMenu?: (id: string, at: HTMLElement | { x: number; y: number }) => void;
+  /** The strip's name for screen readers */
+  label: string;
+  /** Added to a temporary tab's name for screen readers */
+  temporaryLabel: string;
+  closeLabel: string;
+  /** The panel the tabs control (`aria-controls`) */
+  controls?: string;
+  className?: string;
+}
+
+export function TabStrip({
+  tabs,
+  activeId,
+  onActivate,
+  onClose,
+  onPin,
+  onMenu,
+  label,
+  temporaryLabel,
+  closeLabel,
+  controls,
+  className,
+}: TabStripProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  // The tab in the page's Tab order: the focused one, else the active one, else the first
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const tabbable =
+    (focusId && tabs.some(t => t.id === focusId) ? focusId : null) ??
+    (activeId && tabs.some(t => t.id === activeId) ? activeId : null) ??
+    tabs[0]?.id ??
+    null;
+
+  const tabEl = (id: string) =>
+    listRef.current?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(id)}"]`) ?? null;
+
+  useEffect(() => {
+    if (!activeId) return;
+    tabEl(activeId)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [activeId, tabs.length]);
+
+  // A closed tab that had focus: focus goes to the tab now active, so the keys keep working
+  const hadFocus = useRef(false);
+  useEffect(() => {
+    if (!hadFocus.current) return;
+    if (listRef.current?.contains(document.activeElement)) return;
+    hadFocus.current = false;
+    if (activeId) tabEl(activeId)?.focus();
+  }, [tabs, activeId]);
+
+  const focusTab = (id: string) => {
+    setFocusId(id);
+    tabEl(id)?.focus();
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent, id: string) => {
+    const i = tabs.findIndex(t => t.id === id);
+    if (i < 0) return;
+    let handled = true;
+    if (e.key === 'ArrowLeft') {
+      if (i > 0) focusTab(tabs[i - 1].id);
+    } else if (e.key === 'ArrowRight') {
+      if (i < tabs.length - 1) focusTab(tabs[i + 1].id);
+    } else if (e.key === 'Home') {
+      focusTab(tabs[0].id);
+    } else if (e.key === 'End') {
+      focusTab(tabs[tabs.length - 1].id);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      onActivate(id);
+    } else if (e.key === 'Delete') {
+      hadFocus.current = true;
+      onClose(id);
+    } else if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+      onMenu?.(id, e.currentTarget as HTMLElement);
+    } else {
+      handled = false;
+    }
+    if (handled) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  return (
+    <div
+      ref={listRef}
+      role="tablist"
+      aria-label={label}
+      aria-orientation="horizontal"
+      className={cc([styles.strip, className])}
+      data-tab-strip
+    >
+      {tabs.map(tab => {
+        const active = tab.id === activeId;
+        return (
+          <div
+            key={tab.id}
+            role="tab"
+            tabIndex={tab.id === tabbable ? 0 : -1}
+            aria-selected={active}
+            aria-controls={controls}
+            aria-label={tab.temporary ? `${tab.title}, ${temporaryLabel}` : tab.title}
+            className={cc([styles.tab, active && styles.active, tab.temporary && styles.temporary])}
+            data-tab-id={tab.id}
+            data-tab-temporary={tab.temporary ? '' : undefined}
+            data-side-panel-focus={active ? '' : undefined}
+            title={tab.note ? `${tab.title} · ${tab.note}` : tab.title}
+            onFocus={() => setFocusId(tab.id)}
+            onMouseDown={e => {
+              // The middle button closes; its press mustn't start the browser's autoscroll
+              if (e.button === 1) e.preventDefault();
+            }}
+            onMouseUp={e => {
+              if (e.button === 1) onClose(tab.id);
+            }}
+            onClick={e => {
+              if (e.button === 0) onActivate(tab.id);
+            }}
+            onDoubleClick={() => {
+              if (tab.temporary) onPin?.(tab.id);
+            }}
+            onContextMenu={e => {
+              if (!onMenu) return;
+              e.preventDefault();
+              onMenu(tab.id, { x: e.clientX, y: e.clientY });
+            }}
+            onKeyDown={e => onKeyDown(e, tab.id)}
+          >
+            {tab.icon && (
+              <span className={styles.icon} aria-hidden>
+                {tab.icon}
+              </span>
+            )}
+            <span className={styles.title}>{tab.title}</span>
+            {tab.note && <span className={styles.note}>{tab.note}</span>}
+            <span
+              role="button"
+              tabIndex={-1}
+              aria-label={closeLabel}
+              title={closeLabel}
+              className={styles.close}
+              data-tab-close
+              onMouseDown={e => e.stopPropagation()}
+              onClick={e => {
+                e.stopPropagation();
+                hadFocus.current = listRef.current?.contains(document.activeElement) ?? false;
+                onClose(tab.id);
+              }}
+            >
+              <LuX />
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

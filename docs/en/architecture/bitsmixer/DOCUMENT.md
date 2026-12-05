@@ -1090,6 +1090,22 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   absent from that document. Deleting a node and then undoing within the session keeps its binding,
   even across a Save. Another owner of the same document id can offer a binding by name and
   **Use it here** adopts that one binding. **Forget the file** removes the current binding.
+- **The per-device map** (task 202) holds two kinds of entry under the same owner: a Save to file
+  node's destination, keyed by the node's id, and a sheet's **monitor sidebar pins**, keyed
+  `pins:<sheet id>`, its value the pinned monitors' ids in pin order separated by single spaces
+  (ids of letters, digits, `.`, `_` and `-`; no node id has a colon, so the keys never meet).
+  Each host keeps it where it kept the destinations: the desktop in
+  `<app data>/BinEye/bitsmixer/save-destinations.json`, VS Code in the extension's global storage,
+  the web in IndexedDB beside its file handles
+  (`src-shared/typescript/tools/bitsmixer/links/save-bindings.ts`, the hosts' `Links.cpp`,
+  `save-destinations.ts`, `web-storage.ts`).
+  - **Save As** copies every entry, pins included, to the new owner.
+  - **Opening** prunes destinations of nodes the document lacks and, given each sheet's monitors,
+    pins of sheets it lacks and pinned ids that aren't a sidebar monitor on their sheet (Save to
+    file never is). An emptied entry goes.
+  - A pins entry is never offered or adopted as a destination. Only a document with a file has
+    pins on the device; an Untitled document's are the session's until its first save writes them.
+  - The manifest holds none of it: pins are a reader's state on one device, not the document's.
 
 - **Approvals are the app's own**, never the sheet's: `<app data>/BinEye/bitsmixer/approvals.json`,
   `{ "<owner>": [<link's path>, …] }`, paths compared case-insensitively on Windows.

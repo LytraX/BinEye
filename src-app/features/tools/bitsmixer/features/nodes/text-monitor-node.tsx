@@ -51,7 +51,7 @@ import {
 } from '@/bitsmixer/features/text/text-view';
 import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   firstOutputPort,
@@ -85,6 +85,7 @@ import { useRecordJson } from './record-json';
 import { ScalarCopy, ScalarInView } from './scalar-value';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { useCornerResize } from './use-corner-resize';
+import { CornerHandle, useReadingAnchor, type MonitorViewProps } from './monitor-view';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -111,10 +112,17 @@ interface Cached {
   keys: unknown[];
 }
 
-function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
-  const { node } = props;
+/** The text monitor's bar and view: its node's, and the sidebar's (monitor-view.tsx) */
+export function TextMonitorView({
+  node,
+  size: corner,
+  barRef: nodeBar,
+  corner: cornerHandle,
+  viewKey,
+}: MonitorViewProps<TextMonitorModel>) {
   const { t } = useTranslation();
-  const barRef = useRef<HTMLDivElement>(null);
+  const ownBar = useRef<HTMLDivElement>(null);
+  const barRef = nodeBar ?? ownBar;
   const bodyRef = useRef<HTMLDivElement>(null);
   const edge = useSheetStore(s =>
     s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)
@@ -186,14 +194,10 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   // Auto has its answer
   const encReady = useEncodingReady(enc) && !(autoOn && auto.state === 'pending');
 
-  // The corner handle: the rows are laid out again at the drag's width
-  const corner = useCornerResize(
-    node.id,
-    { width: node.width, height: node.height },
-    TEXT_MONITOR_MIN_SIZE
-  );
   const viewHeight = corner.height - BAR_HEIGHT;
-  const [anchor, setAnchor] = useState<Anchor>({ block: 0, row: 0 });
+  // The first row shown: a sidebar tab's is kept while it stays open on the same value
+  const valueKey = useValueKey(engineSource, sourcePort);
+  const [anchor, setAnchor] = useReadingAnchor<Anchor>(viewKey, valueKey, { block: 0, row: 0 });
   const [pending, setPending] = useState<Pending>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [copied, setCopied] = useState(false);
@@ -250,12 +254,15 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const size = windows.shownSize;
   const lastBlock = Math.max(0, Math.ceil(extent / BLOCK) - 1);
 
-  // Another source: from the start, nothing selected
+  // Another source: from the start, nothing selected (the first one's place is the anchor's)
+  const shownSourceOnce = useRef(source);
   useEffect(() => {
+    if (shownSourceOnce.current === source) return;
+    shownSourceOnce.current = source;
     setAnchor({ block: 0, row: 0 });
     setPending(null);
     setSelection(null);
-  }, [source]);
+  }, [source, setAnchor]);
 
   // Every block is counted, in the background, a chunk at a time: a value of unknown size (a
   // stream) until its counts end
@@ -342,7 +349,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     const row = l.rows.findIndex(r => r.lineStart && before + r.newlinesBefore === want);
     setAnchor({ block, row: Math.max(0, row) });
     setPending(null);
-  }, [pending, layoutOf, lastBlock, index, anchor.block]);
+  }, [pending, layoutOf, lastBlock, index, anchor.block, setAnchor]);
 
   const jumpToOffset = useCallback(
     (offset: number) => {
@@ -358,12 +365,12 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
       setAnchor({ block: Math.floor(o / BLOCK), row: 0 });
       setPending({ offset: o });
     },
-    [windows, extent, lastBlock]
+    [windows, extent, lastBlock, setAnchor]
   );
 
   const onScroll = useCallback(
     (by: number) => setAnchor(a => moveAnchor(a, by, layoutOf, lastBlock)),
-    [layoutOf, lastBlock]
+    [layoutOf, lastBlock, setAnchor]
   );
 
   // Go to line: the edit popper, from its icon button; `0x…` is a byte offset
@@ -426,29 +433,6 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range]);
 
-  const anchorRefs = useMemo(
-    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
-    []
-  );
-  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
-    () => [
-      {
-        id: MONITOR_IN,
-        type: 'receiver',
-        x: 0,
-        y: 0.05,
-        dataType: 'any',
-        // A text port, as the picker draws it: it shows text (bytes it decodes with its selector)
-        glyph: 'hollowSquare',
-        description: { key: 'tools.bitsmixer.nodes.text.input' as TranslationKey },
-        positionMode: 'anchor',
-        anchorId: MONITOR_IN,
-        anchorVerticalAlign: 'center',
-      },
-    ],
-    []
-  );
-
   // The bar's size and lines
   let sizeText = '';
   if (recordMode || scalar) sizeText = '';
@@ -489,6 +473,192 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const copyTooLarge = copyLength > COPY_MAX;
 
   return (
+    <div
+      ref={bodyRef}
+      className={styles.monitorBody}
+      style={{ height: corner.height }}
+      data-bm-text-monitor={node.id}
+    >
+      <div
+        ref={barRef}
+        data-node-canvas-port-row
+        className={styles.monitorBar}
+        style={{ height: BAR_HEIGHT }}
+      >
+        {recordMode && facts && source && !sourceCancelled && !sourceResult?.error ? (
+          <RecordChip facts={facts} className={styles.monitorSize} />
+        ) : (
+          <MonitorSizeChip>{sizeText}</MonitorSizeChip>
+        )}
+        {linesShown && (
+          <span className={styles.monitorAt} data-bm-text-lines>
+            {linesShown}
+          </span>
+        )}
+        {offsetsShown && (
+          <span className={styles.monitorAt} title={t('tools.bitsmixer.nodes.text.offsetsShown')}>
+            0x…
+          </span>
+        )}
+        {isListValue && <ListStepper view={listView} />}
+        {/* A record shows no text, so the tools for bytes are hidden */}
+        <span className={styles.monitorTools} data-bm-monitor-tools>
+          {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
+          <span className={styles.monitorToolItems} hidden={recordMode || scalar !== null}>
+            <span
+              className={styles.monitorEncoding}
+              title={utf8Only ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined}
+              data-bm-text-auto={autoOn ? auto.state : undefined}
+            >
+              <EncodingPicker
+                variant="field"
+                value={!utf8Only && node.encoding === TEXT_AUTO ? TEXT_AUTO : enc.id}
+                label={t('tools.bitsmixer.nodes.text.encoding')}
+                disabled={utf8Only}
+                extras={utf8Only ? undefined : autoExtras(t, autoOn ? auto : null)}
+                onPick={id => useSheetStore.getState().setMonitorEncoding(node.id, id)}
+              />
+            </span>
+            <button
+              ref={goToRef}
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!active}
+              aria-label={t('tools.bitsmixer.nodes.text.goTo')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={openGoTo}
+            >
+              <LuLocateFixed />
+              <HoverHint
+                hint={() =>
+                  `${t('tools.bitsmixer.nodes.text.goTo')} ${t('tools.bitsmixer.nodes.text.goToHint')}`
+                }
+              />
+            </button>
+            <button
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!active}
+              aria-label={t('tools.bitsmixer.nodes.text.start')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => jumpToOffset(0)}
+            >
+              <LuArrowUpToLine />
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.text.start')} />
+            </button>
+            <button
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!active || windows.findingEnd}
+              aria-label={t('tools.bitsmixer.nodes.text.end')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => jumpToOffset(Number.POSITIVE_INFINITY)}
+            >
+              <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.text.end')} />
+            </button>
+            <button
+              type="button"
+              className={styles.monitorIcon}
+              disabled={!active || copyTooLarge || extent === 0}
+              aria-label={t('tools.bitsmixer.nodes.text.copy')}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => void copy()}
+            >
+              {copied ? <LuCheck /> : <LuCopy />}
+              <HoverHint
+                hint={() =>
+                  copyTooLarge
+                    ? t('tools.bitsmixer.nodes.text.copyTooLarge', { max: formatSize(COPY_MAX) })
+                    : selected
+                      ? t('tools.bitsmixer.nodes.text.copySelection')
+                      : t('tools.bitsmixer.nodes.text.copyAll')
+                }
+              />
+            </button>
+          </span>
+          <MonitorSaveButton node={node.id} />
+        </span>
+      </div>
+      {empty !== null ? (
+        <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
+          {empty}
+        </div>
+      ) : scalar ? (
+        <ScalarInView
+          type={scalar}
+          bytes={windows.shownWindow(0)}
+          width={corner.width - 2}
+          height={viewHeight}
+          loading={t('tools.bitsmixer.nodes.text.loading')}
+        />
+      ) : recordMode ? (
+        <RecordInView
+          facts={facts}
+          height={viewHeight}
+          loading={t('tools.bitsmixer.nodes.text.loading')}
+          onTree={() => addFromRecord(canvas, node.id, 'tree')}
+          onFormat={() => addFromRecord(canvas, node.id, 'format')}
+        />
+      ) : (
+        <TextView
+          width={corner.width - 2}
+          height={viewHeight}
+          charWidth={cw}
+          gutter={gutter}
+          anchor={anchor}
+          layoutOf={layoutOf}
+          lastBlock={lastBlock}
+          extent={extent}
+          index={index}
+          selection={selection}
+          version={windows.version}
+          onAnchor={setAnchor}
+          onScroll={onScroll}
+          onOffset={jumpToOffset}
+          onSelection={setSelection}
+          onCopy={() => void copy()}
+          onSelectAll={selectAll}
+        />
+      )}
+      {cornerHandle}
+    </div>
+  );
+}
+
+function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
+  const { node } = props;
+  const { t } = useTranslation();
+  const barRef = useRef<HTMLDivElement>(null);
+  // The corner handle: the rows are laid out again at the drag's width
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    TEXT_MONITOR_MIN_SIZE
+  );
+  const anchorRefs = useMemo(
+    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
+    []
+  );
+  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
+    () => [
+      {
+        id: MONITOR_IN,
+        type: 'receiver',
+        x: 0,
+        y: 0.05,
+        dataType: 'any',
+        // A text port, as the picker draws it: it shows text (bytes it decodes with its selector)
+        glyph: 'hollowSquare',
+        description: { key: 'tools.bitsmixer.nodes.text.input' as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: MONITOR_IN,
+        anchorVerticalAlign: 'center',
+      },
+    ],
+    []
+  );
+  return (
     <BmNodeFrame
       {...props}
       {...monitorHeader(node, t('tools.bitsmixer.nodes.text.viewOnly'))}
@@ -497,160 +667,18 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
       anchorRefs={anchorRefs}
       menu
     >
-      <div
-        ref={bodyRef}
-        className={styles.monitorBody}
-        style={{ height: corner.height }}
-        data-bm-text-monitor={node.id}
-      >
-        <div
-          ref={barRef}
-          data-node-canvas-port-row
-          className={styles.monitorBar}
-          style={{ height: BAR_HEIGHT }}
-        >
-          {recordMode && facts && source && !sourceCancelled && !sourceResult?.error ? (
-            <RecordChip facts={facts} className={styles.monitorSize} />
-          ) : (
-            <MonitorSizeChip>{sizeText}</MonitorSizeChip>
-          )}
-          {linesShown && (
-            <span className={styles.monitorAt} data-bm-text-lines>
-              {linesShown}
-            </span>
-          )}
-          {offsetsShown && (
-            <span className={styles.monitorAt} title={t('tools.bitsmixer.nodes.text.offsetsShown')}>
-              0x…
-            </span>
-          )}
-          {isListValue && <ListStepper view={listView} />}
-          {/* A record shows no text, so the tools for bytes are hidden */}
-          <span className={styles.monitorTools} data-bm-monitor-tools>
-            {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
-            <span className={styles.monitorToolItems} hidden={recordMode || scalar !== null}>
-              <span
-                className={styles.monitorEncoding}
-                title={utf8Only ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined}
-                data-bm-text-auto={autoOn ? auto.state : undefined}
-              >
-                <EncodingPicker
-                  variant="field"
-                  value={!utf8Only && node.encoding === TEXT_AUTO ? TEXT_AUTO : enc.id}
-                  label={t('tools.bitsmixer.nodes.text.encoding')}
-                  disabled={utf8Only}
-                  extras={utf8Only ? undefined : autoExtras(t, autoOn ? auto : null)}
-                  onPick={id => useSheetStore.getState().setMonitorEncoding(node.id, id)}
-                />
-              </span>
-              <button
-                ref={goToRef}
-                type="button"
-                className={styles.monitorIcon}
-                disabled={!active}
-                aria-label={t('tools.bitsmixer.nodes.text.goTo')}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={openGoTo}
-              >
-                <LuLocateFixed />
-                <HoverHint
-                  hint={() =>
-                    `${t('tools.bitsmixer.nodes.text.goTo')} ${t('tools.bitsmixer.nodes.text.goToHint')}`
-                  }
-                />
-              </button>
-              <button
-                type="button"
-                className={styles.monitorIcon}
-                disabled={!active}
-                aria-label={t('tools.bitsmixer.nodes.text.start')}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={() => jumpToOffset(0)}
-              >
-                <LuArrowUpToLine />
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.text.start')} />
-              </button>
-              <button
-                type="button"
-                className={styles.monitorIcon}
-                disabled={!active || windows.findingEnd}
-                aria-label={t('tools.bitsmixer.nodes.text.end')}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={() => jumpToOffset(Number.POSITIVE_INFINITY)}
-              >
-                <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.text.end')} />
-              </button>
-              <button
-                type="button"
-                className={styles.monitorIcon}
-                disabled={!active || copyTooLarge || extent === 0}
-                aria-label={t('tools.bitsmixer.nodes.text.copy')}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={() => void copy()}
-              >
-                {copied ? <LuCheck /> : <LuCopy />}
-                <HoverHint
-                  hint={() =>
-                    copyTooLarge
-                      ? t('tools.bitsmixer.nodes.text.copyTooLarge', { max: formatSize(COPY_MAX) })
-                      : selected
-                        ? t('tools.bitsmixer.nodes.text.copySelection')
-                        : t('tools.bitsmixer.nodes.text.copyAll')
-                  }
-                />
-              </button>
-            </span>
-            <MonitorSaveButton node={node.id} />
-          </span>
-        </div>
-        {empty !== null ? (
-          <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
-            {empty}
-          </div>
-        ) : scalar ? (
-          <ScalarInView
-            type={scalar}
-            bytes={windows.shownWindow(0)}
-            width={corner.width - 2}
-            height={viewHeight}
-            loading={t('tools.bitsmixer.nodes.text.loading')}
+      <TextMonitorView
+        node={node}
+        place="node"
+        size={corner}
+        barRef={barRef}
+        corner={
+          <CornerHandle
+            title={t('tools.bitsmixer.nodes.text.resize')}
+            onMouseDown={corner.onResizeDown}
           />
-        ) : recordMode ? (
-          <RecordInView
-            facts={facts}
-            height={viewHeight}
-            loading={t('tools.bitsmixer.nodes.text.loading')}
-            onTree={() => addFromRecord(canvas, node.id, 'tree')}
-            onFormat={() => addFromRecord(canvas, node.id, 'format')}
-          />
-        ) : (
-          <TextView
-            width={corner.width - 2}
-            height={viewHeight}
-            charWidth={cw}
-            gutter={gutter}
-            anchor={anchor}
-            layoutOf={layoutOf}
-            lastBlock={lastBlock}
-            extent={extent}
-            index={index}
-            selection={selection}
-            version={windows.version}
-            onAnchor={setAnchor}
-            onScroll={onScroll}
-            onOffset={jumpToOffset}
-            onSelection={setSelection}
-            onCopy={() => void copy()}
-            onSelectAll={selectAll}
-          />
-        )}
-        <span
-          className={styles.resize}
-          title={t('tools.bitsmixer.nodes.text.resize')}
-          onMouseDown={corner.onResizeDown}
-        />
-      </div>
+        }
+      />
     </BmNodeFrame>
   );
 }

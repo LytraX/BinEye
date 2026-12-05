@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { isNamedChainOutput } from '@/bitsmixer/stores/ports';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
@@ -205,14 +206,15 @@ export function useHexWindows(
         // An item: the window of its range
         if (slice && i * WINDOW_BYTES >= slice.length) continue;
         const r = slice
-          ? client.request(
+          ? sharedRequest(
+              client,
               sourceNode,
               slice.port,
               slice.offset + i * WINDOW_BYTES,
               Math.min(WINDOW_BYTES, slice.length - i * WINDOW_BYTES),
               { priority: visible ? VISIBLE_PRIORITY : AROUND_PRIORITY, pin: visible }
             )
-          : client.request(sourceNode, port, i * WINDOW_BYTES, WINDOW_BYTES, {
+          : sharedRequest(client, sourceNode, port, i * WINDOW_BYTES, WINDOW_BYTES, {
               priority: visible ? VISIBLE_PRIORITY : AROUND_PRIORITY,
               pin: visible,
             });

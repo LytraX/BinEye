@@ -5,7 +5,11 @@ import {
   bindingOffer,
   bindDestination,
   copyDestinations,
+  isPinsKey,
+  isPinsValue,
+  pinsOf,
   pruneDestinations,
+  setPins,
   unbindDestination,
   type SaveBindings,
 } from '@shared/tools/bitsmixer/links/save-bindings';
@@ -51,7 +55,8 @@ export class SaveDestinations {
                 Array.isArray(item) &&
                 typeof item[0] === 'string' &&
                 typeof item[1] === 'string' &&
-                path.isAbsolute(item[1])
+                // A destination's file, or a sheet's sidebar pins
+                (isPinsKey(item[0]) ? isPinsValue(item[1]) : path.isAbsolute(item[1]))
             )
         )
       )
@@ -96,6 +101,8 @@ export class SaveDestinations {
   }
 
   async choose(owner: string, node: string, dialog: () => Promise<string | null>) {
+    // A sheet's pins share the map: never a node's destination
+    if (isPinsKey(node)) return null;
     const file = await dialog();
     if (file) await this.change(map => bindDestination(map, owner, node, file));
     return file;
@@ -113,7 +120,7 @@ export class SaveDestinations {
     return this.lock(async () => {
       const map = await this.load();
       return {
-        target: map.get(owner)?.get(node) ?? null,
+        target: isPinsKey(node) ? null : (map.get(owner)?.get(node) ?? null),
         offer: bindingOffer(map, owner, node),
         corrupt: this.corrupt,
       };
@@ -122,6 +129,7 @@ export class SaveDestinations {
 
   adopt(owner: string, node: string) {
     return this.change(map => {
+      if (isPinsKey(node)) return null;
       const existing = map.get(owner)?.get(node);
       if (existing) return existing;
       const file = bindingOffer(map, owner, node);
@@ -131,14 +139,25 @@ export class SaveDestinations {
   }
 
   forget(owner: string, node: string) {
-    return this.change(map => unbindDestination(map, owner, node));
+    return this.change(map => {
+      if (!isPinsKey(node)) unbindDestination(map, owner, node);
+    });
   }
 
   copy(from: string, to: string) {
     return this.change(map => copyDestinations(map, from, to));
   }
 
-  prune(owner: string, live: readonly string[]) {
-    return this.change(map => pruneDestinations(map, owner, live));
+  prune(owner: string, live: readonly string[], pins?: Readonly<Record<string, string[]>>) {
+    return this.change(map => pruneDestinations(map, owner, live, pins));
+  }
+
+  /** A sheet's sidebar pins (the second kind of entry in the map) */
+  pins(owner: string, sheet: string) {
+    return this.lock(async () => pinsOf(await this.load(), owner, sheet));
+  }
+
+  setPins(owner: string, sheet: string, pins: readonly string[]) {
+    return this.change(map => setPins(map, owner, sheet, pins));
   }
 }

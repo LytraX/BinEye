@@ -63,6 +63,12 @@ function again(e: BmError): boolean {
   );
 }
 
+/**
+ * How many views of a monitor (on the canvas, in the sidebar) read its detection, by page state
+ * key: the encoding found is cleared when the last one goes
+ */
+const viewsOf = new Map<string, number>();
+
 /** `on`: the view is on Auto and shows bytes */
 export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
   const id = textDetectId(monitor);
@@ -106,15 +112,24 @@ export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
   // while detecting again (the same bytes detect the same)
   const stateKey = pageStateKey(monitor);
   const versions = isVersionViewKey(stateKey);
+  // Counted before the write below runs, so a view opening second sees the first
   useEffect(() => {
+    viewsOf.set(stateKey, (viewsOf.get(stateKey) ?? 0) + 1);
+    return () => {
+      const left = (viewsOf.get(stateKey) ?? 1) - 1;
+      if (left > 0) {
+        viewsOf.set(stateKey, left);
+        return;
+      }
+      viewsOf.delete(stateKey);
+      if (!versions) usePinDrafts.getState().setDetected(stateKey, null);
+    };
+  }, [stateKey, versions]);
+  useEffect(() => {
+    // A second view of the monitor still asking leaves the first one's answer in place
+    if (on && auto.state === 'pending' && (viewsOf.get(stateKey) ?? 0) > 1) return;
     writeDetected(monitor, on, auto);
   }, [monitor, stateKey, on, auto]);
-  useEffect(
-    () => () => {
-      if (!versions) usePinDrafts.getState().setDetected(stateKey, null);
-    },
-    [stateKey, versions]
-  );
 
   return auto;
 }

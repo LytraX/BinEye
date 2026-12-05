@@ -279,6 +279,12 @@ permission directly on the handle. Each Write stages the value in private storag
 to the chosen file. Save As copies bindings to the saved file's entry. Open keeps the entries
 separate. Firefox and Safari download a new file each time **Write** is pressed.
 
+The same IndexedDB map holds the monitor sidebar's pins (task 202; DOCUMENT.md, "The per-device
+map") under the same entry: a string of monitor ids beside the handles, read and written by
+`webPins` and `setWebPins`, copied on Save As and pruned on open with the destinations. A document
+opened without a handle (a dropped file, Firefox and Safari) has no entry: its pins are the
+session's.
+
 ## VS Code
 
 The webview can't load a worker from its resource origin (`vscode-resource` is another origin than

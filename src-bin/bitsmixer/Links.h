@@ -95,7 +95,13 @@ public:
     void forget(const std::string& owner, const std::string& node);
     void copy(const std::string& from, const std::string& to,
               const std::function<void()>& copyApprovals = {});
-    void prune(const std::string& owner, const std::set<std::string>& live);
+    // `pins`: each sheet's monitors; without it the pins entries stay as they are
+    void prune(const std::string& owner, const std::set<std::string>& live,
+               const std::map<std::string, std::set<std::string>>* pins = nullptr);
+    // A sheet's sidebar pins: the entry `pins:<sheet>`, the monitors' ids separated by spaces
+    std::vector<std::string> pins(const std::string& owner, const std::string& sheet);
+    void setPins(const std::string& owner, const std::string& sheet,
+                 const std::vector<std::string>& ids);
     bool recoveredCorruptMap();
 
 private:

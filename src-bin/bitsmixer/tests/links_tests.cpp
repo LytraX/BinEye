@@ -116,6 +116,37 @@ int main() {
               "opening drops destinations of nodes absent from the opened sheet");
     }
     {
+        // The second kind of entry: a sheet's sidebar pins, beside the destinations
+        fs::remove(destinations, ec);
+        bineye::bitsmixer::links::SaveDestinations saves;
+        saves.setFile(destinations.u8string());
+        check(saves.choose(a, "save-1", link), "a destination is bound beside pins");
+        saves.setPins(a, "s1", {"n2", "n5", "n2"});
+        saves.setPins(a, "s2", {"n7"});
+        check(saves.pins(a, "s1") == std::vector<std::string>{"n2", "n5"},
+              "pins are kept in pin order, once each");
+        check(saves.offer(b, "pins:s1").empty(), "a pins entry is never offered to a node");
+        saves.copy(a, c);
+        check(
+            saves.pins(c, "s2") == std::vector<std::string>{"n7"} && saves.get(c, "save-1") == link,
+            "Save As copies both kinds");
+        saves.prune(a, {"save-1"});
+        check(saves.pins(a, "s2") == std::vector<std::string>{"n7"},
+              "a prune without the sheets keeps the pins");
+        const std::map<std::string, std::set<std::string>> sheets{{"s1", {"n5"}}};
+        saves.prune(c, {"save-1"}, &sheets);
+        check(saves.pins(c, "s1") == std::vector<std::string>{"n5"} &&
+                  saves.pins(c, "s2").empty() && saves.get(c, "save-1") == link,
+              "an open drops pins of missing sheets and monitors, keeps the destination");
+        saves.setPins(a, "s1", {});
+        bineye::bitsmixer::links::SaveDestinations reopened;
+        reopened.setFile(destinations.u8string());
+        check(reopened.pins(a, "s1").empty() &&
+                  reopened.pins(a, "s2") == std::vector<std::string>{"n7"} &&
+                  reopened.pins(c, "s1") == std::vector<std::string>{"n5"},
+              "pins are read back from the file");
+    }
+    {
         const std::string broken = "{invalid JSON";
         std::ofstream(destinations, std::ios::binary | std::ios::trunc) << broken;
         bineye::bitsmixer::links::SaveDestinations saves;

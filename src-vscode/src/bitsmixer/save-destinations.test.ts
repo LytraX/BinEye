@@ -127,3 +127,39 @@ it('refuses open documents and sources held by the page until their last reader 
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+it('keeps sidebar pins beside destinations: copied on Save As, pruned on open, kept on disk', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bineye-save-pins-'));
+  try {
+    const store = new SaveDestinations(dir, steady);
+    const a = 'doc-id /sheets/a';
+    const b = 'doc-id /sheets/b';
+    const target = path.join(dir, 'value.bin');
+    await store.choose(a, 'save-1', () => Promise.resolve(target));
+    await store.setPins(a, 's1', ['n2', 'n5']);
+    await store.setPins(a, 's2', ['n7']);
+    expect(await store.pins(a, 's1')).toEqual(['n2', 'n5']);
+    expect(await store.get(a, 'save-1')).toBe(target);
+    // A pins entry is no destination: never offered to a node
+    expect(await store.offer(b, 'pins:s1')).toBeNull();
+    await store.copy(a, b);
+    expect(await store.pins(b, 's1')).toEqual(['n2', 'n5']);
+    expect(await store.get(b, 'save-1')).toBe(target);
+    // An open names the document's sheets and monitors: the rest goes, the destination stays
+    await store.prune(b, ['save-1'], { s1: ['n5'] });
+    expect(await store.pins(b, 's1')).toEqual(['n5']);
+    expect(await store.pins(b, 's2')).toEqual([]);
+    expect(await store.get(b, 'save-1')).toBe(target);
+    // A prune without the sheets leaves the pins as they are
+    await store.prune(a, ['save-1']);
+    expect(await store.pins(a, 's2')).toEqual(['n7']);
+    await store.setPins(a, 's1', []);
+    const reopened = new SaveDestinations(dir, steady);
+    expect(await reopened.pins(a, 's1')).toEqual([]);
+    expect(await reopened.pins(a, 's2')).toEqual(['n7']);
+    expect(await reopened.pins(b, 's1')).toEqual(['n5']);
+    expect(await reopened.get(a, 'save-1')).toBe(target);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

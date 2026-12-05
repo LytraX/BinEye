@@ -41,6 +41,8 @@ src-app/features/tools/bitsmixer/
     highlight.ts         the Tree monitor's selected range and a byte picked in a hex view (task 120)
   features/
     surface/             the document's toolbar, the sheet tabs (sheet-strip.tsx), the picker and the sheet
+    sidebar/             the monitor sidebar: its tabs (tab-model.ts, sidebar-store.ts), the pins on the
+                         device (pins-host.ts), Show in sidebar and the output's menu
     document/
       document.ts        the document: the working copy, Open, Save, Save As, New, the session
       manifest-glue.ts   the sheet and the sources as the manifest, and back
@@ -1365,6 +1367,87 @@ document to one direction.
 Jest: `stores/twin-sockets.test.ts` (sockets through a move, a reroute made and dissolved, the
 document field), `stores/wired-ports.test.ts` (each socket its own wires), and the canvas's
 `geometry/twin-curve.test.ts`, `graph/edge-sockets.test.ts`.
+
+## The monitor sidebar (task 202)
+
+A collapsible panel after the canvas, in the picker's row, that shows one monitor at reading size
+beside the sheet. The page has it on every host (the desktop app, the web app and the PWA, VS
+Code's custom editor).
+
+- **The panel.** `ui/side-panel/` (`SidePanel`): a rail of 28 px when closed (its open button,
+  the ops panel's look mirrored), the panel when open, with a splitter on its left edge (drag,
+  Left and Right by 16 px, Home and End, a double-click back to 480 px). It starts closed. Its
+  preferred width (280 to 1,200 px, 480 by default) and whether it's open are this device's
+  (`bm-settings.ts`, `sidebar`). It is never drawn wider than the row leaves after the picker
+  and 240 px of canvas; the preferred width comes back when the room does. A keyboard open moves
+  focus into the panel (the active tab), a close moves it back to the rail's button.
+- **The canvas beside it.** A change of the canvas's width (the panel opened, closed or
+  resized, the window resized) keeps the zoom and the world point at the canvas's centre. Center
+  & Fit and the minimap use the canvas that's left.
+- **Tabs.** `ui/tab-strip/` (`TabStrip`), the tabs of the sheet shown, kept by
+  `features/sidebar/sidebar-store.ts` over the pure `tab-model.ts`:
+  - selecting exactly one monitor activates its tab, or replaces the one **temporary** tab (its
+    title in italics, always the last) with it. No selection, several, or a node that isn't a
+    monitor leaves the tabs as they are; so does selecting Save to file, which the sidebar never
+    shows. With the panel closed a selection still chooses the tab, but doesn't open the panel;
+  - **pinning** (a double-click on the temporary tab, the strip's pin button, the tab's menu)
+    keeps the tab; pinned tabs stay in pin order. **Unpin** makes a pinned tab the temporary one;
+  - **closing** (its ×, a middle click, Delete, its menu) activates the tab to its right, else the
+    one to its left; with none the panel says "Select a monitor to show it here.";
+  - a deleted monitor's tab closes (an undo brings the monitor back, not its tab). A monitor
+    whose input is unwired keeps its tab, which says "Connect an input.";
+  - the tab's menu: Pin or Unpin, Close tab, **Reveal monitor on canvas** (pans only as far as
+    needed to bring the monitor in with a margin, selects it and focuses its header). Switching
+    tabs never moves the canvas;
+  - each tab shows the monitor's header icon and title;
+  - keys: Left and Right, Home and End move focus; Enter or Space activates; Delete closes;
+    Shift+F10 or the menu key opens the tab's menu; Tab moves into the body; Escape closes the
+    innermost menu.
+- **What's kept.** The pinned tabs of each sheet are this device's, in the per-device map
+  ([DOCUMENT.md](DOCUMENT.md), "The per-device map"): restored when the document opens again, the
+  first active, no temporary tab. Each sheet has its own. Save As copies them to the new file. The
+  active and temporary tabs are the session's; so are an Untitled document's pins until its first
+  save writes them, and the tabs on a chain definition's level.
+
+### Show in sidebar
+
+An output's menu (a right-click or Shift+F10 on its port's side socket, its twin socket or its
+result strip): **Show in sidebar** shows the value in its view (Text for text and scalars, Tree for
+records and lists, Hex for bytes); **Show in sidebar as…** lists the other views whose input takes
+it (Image and Entropy for bytes). Save to file and the Check monitor are never offered.
+
+- It uses the exact output: a secondary output (Query's Values, QR's Text) is its own.
+- It reuses the first monitor of that view already wired to that output (either socket), in the
+  sheet's wire order, with no chooser. Otherwise it adds one beside the source, its input on a point
+  80 px past the output (under the node for a twin socket), placed by drop-to-add's rule
+  (`place-new.ts`), wired from the same socket. The add and the wire are one undoable edit; a wire
+  the sheet refuses leaves no node. A built-in chain's definition refuses it as any add.
+- It works before the value is ready: the view shows its waiting state. It opens the panel.
+
+### One monitor in two places
+
+A monitor in a tab is the same node as on the canvas, drawn twice. Each kind's body and bar are one
+component (`HexMonitorView`, `TextMonitorView`, `TreeMonitorView`, `ImageMonitorView`,
+`EntropyMonitorView`, `CheckMonitorView`, with `place: 'node' | 'sidebar'`); the node keeps its
+frame, ports, twin sockets, corner resize and drop target, the tab gets the panel's size.
+
+| What | Where it lives |
+| --- | --- |
+| Settings (encoding, view options, the stepper's item, pins) | The node: both places edit it through the same graph edits, undoable |
+| A Tree's folds, white space and comments shown | Shared live by the monitor's views (`tree/tree-folds.ts`), the session's only. A selection a fold in the other view hides moves to the row that hides it |
+| Scroll, Hex jump offset, selection, hover, menus, focus | Each view. A tab's reading position comes back while the tab stays open and the value is the same |
+| A menu's hidden requests (a pin's query, a path check) | Owned per view (`pin-drafts.ts`, `queryOwners`): one view closing its menu doesn't drop the other's |
+| The Text view's Auto encoding | One detection per monitor, kept while either view shows it |
+
+**Large values.** Only the active tab mounts a view. Both places read through
+`engine/shared-reads.ts`: a window already asked for the same value is joined (one engine request,
+cancelled when every view has cancelled), and the last 64 windows of finished values (at most 8 MiB)
+are kept for the other view; an Image's decode is one per monitor. A wider panel shows more within
+each view's existing limits.
+
+Jest: `sidebar/sidebar-store.model.test.ts` (the tabs against a model, invariants after every
+event), `sidebar/show-in-sidebar.test.ts`, `tree/tree-folds.test.ts`, `engine/shared-reads.test.ts`,
+`ui/side-panel/side-panel.test.tsx` (both components, and that neither imports a tool).
 
 ## The node kinds
 

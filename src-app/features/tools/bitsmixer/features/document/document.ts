@@ -139,6 +139,16 @@ function saveNodeIds(manifest: ManifestDoc): string[] {
   );
 }
 
+/** Each sheet's monitors the sidebar can show (Save to file isn't one): what its pins may name */
+export function pinnableMonitors(manifest: ManifestDoc): Record<string, string[]> {
+  return Object.fromEntries(
+    manifest.sheets.map(sheet => [
+      sheet.id,
+      sheet.nodes.filter(n => n.type === 'monitor' && n.monitorType !== 'save').map(n => n.id),
+    ])
+  );
+}
+
 /** Changes are written to the working copy this long after the last one */
 const PERSIST_DELAY_MS = 300;
 /** VS Code: a closed editor's folder is swept this long after it closed (its worker's locks go) */
@@ -702,15 +712,22 @@ export class Documents {
 
   private async pruneSaveDestinations(manifest: ManifestDoc) {
     const nodes = saveNodeIds(manifest);
+    const pins = pinnableMonitors(manifest);
     const doc = manifest.id;
     try {
       if (this.host === 'desktop') {
-        await docFile(globalThis, { op: 'savePrune', doc, docPath: this.docPathNow(), nodes });
+        await docFile(globalThis, {
+          op: 'savePrune',
+          doc,
+          docPath: this.docPathNow(),
+          nodes,
+          pins,
+        });
       } else if (this.host === 'vscode') {
-        await vs.request({ op: 'saveNodePrune', doc, nodes });
+        await vs.request({ op: 'saveNodePrune', doc, nodes, pins });
       } else if (this.fileHandle && (await web.hasWebSaveDestinations(doc))) {
         const owner = await web.saveDestinationOwner(doc, this.webSlot(), this.fileHandle);
-        await web.pruneWebSaveDestinations(doc, owner, nodes);
+        await web.pruneWebSaveDestinations(doc, owner, nodes, pins);
       }
     } catch (error) {
       console.warn('bitsmixer: the save destinations could not be pruned', error);

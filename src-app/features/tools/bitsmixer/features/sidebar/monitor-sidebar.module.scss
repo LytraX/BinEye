@@ -1,0 +1,70 @@
+// The monitor sidebar's body: the active tab's view filling it in the nodes' colours, or a quiet
+// line when there's nothing to show
+.body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  background-color: var(--node-background-color);
+  color: var(--node-text-color);
+}
+
+.monitor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 0 24px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.8125rem;
+  font-style: italic;
+  text-align: center;
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--joy-palette-focusVisible);
+  }
+}
+
+.pinButton {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}

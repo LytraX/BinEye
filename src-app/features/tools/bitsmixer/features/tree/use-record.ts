@@ -30,6 +30,7 @@ import {
   type RecordTrailer,
 } from '@shared/tools/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 
 export const PAGE_ITEMS = 256;
@@ -192,7 +193,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
     };
     void runtime.ensureClient().then(client => {
       if (gone) return;
-      const first = client.request(end.node, end.port, 0, 1, { priority: PRIORITY });
+      const first = sharedRequest(client, end.node, end.port, 0, 1, { priority: PRIORITY });
       pending.current.set('size', first);
       first.result.then(w => {
         pending.current.delete('size');
@@ -205,7 +206,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
           return;
         }
         reads.size = size;
-        const tr = client.request(end.node, end.port, size - TRAILER_SIZE, TRAILER_SIZE, {
+        const tr = sharedRequest(client, end.node, end.port, size - TRAILER_SIZE, TRAILER_SIZE, {
           priority: PRIORITY,
         });
         pending.current.set('trailer', tr);
@@ -240,7 +241,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
       const reads = fresh.current;
       void runtime.ensureClient().then(client => {
         if (fresh.current !== reads || pending.current.has(key)) return;
-        const r = client.request(end.node, end.port, offset, length, { priority: PRIORITY });
+        const r = sharedRequest(client, end.node, end.port, offset, length, { priority: PRIORITY });
         pending.current.set(key, r);
         r.result.then(
           w => {

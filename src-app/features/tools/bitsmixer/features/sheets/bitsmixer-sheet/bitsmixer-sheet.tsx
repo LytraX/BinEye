@@ -27,7 +27,7 @@ import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-min
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import { PortLegend } from './port-legend';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
-import { onBeforeLoad, useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
+import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { OpNode } from '@/bitsmixer/features/nodes/op-node';
@@ -69,7 +69,9 @@ import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
 import { useEntries, Glyph } from '@/bitsmixer/features/picker/picker';
 import { dropCandidates, everyCandidate, type DropCandidate, type DropDrag } from './drop-add';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
-import { finishHistoryPlacement, onHistoryRestore } from '@/bitsmixer/stores/history';
+import { onHistoryRestore } from '@/bitsmixer/stores/history';
+import { keepStoreInStepWithEngine, roughAt } from './place-new';
+import { OutputMenu, outputAt, type OutputMenuAt } from '@/bitsmixer/features/sidebar/output-menu';
 import { inField, isTyping, onControl } from './sheet-keys';
 import { dropOnTree } from '@/bitsmixer/features/tree-builder/tree-wire-drop';
 import { DropHint } from './drop-hint';
@@ -161,45 +163,6 @@ function dropConnection(
   } else if (pickedUp) {
     store.disconnect(pickedUp);
   }
-}
-
-/** Where a new node from the popover goes before its landing port is put on the point (the
- * node's top-left a little up and left of it, as the picker's drag holds it) */
-function roughAt(node: NewNode, at: { x: number; y: number }): { x: number; y: number } {
-  const size = estimatedSize(node);
-  return {
-    x: Math.round(at.x - Math.min(40, size.width / 2)),
-    y: Math.round(at.y - Math.min(12, size.height / 2)),
-  };
-}
-
-/**
- * `placeNodeWithPortAt` moves the node the instant its landing port is known — for a new node,
- * at its first measurement. The store's copy must follow at the same step, or the document would
- * keep the rough position. This listens for that one node until the place has happened.
- */
-function keepStoreInStepWithEngine(engine: NodeCanvasEngine, id: string) {
-  const { loads } = useSheetStore.getState();
-  const sync = () => {
-    const st = useSheetStore.getState();
-    if (st.loads !== loads) return;
-    const n = st.nodes.find(x => x.id === id);
-    if (!n) return;
-    const p = engine.getNodePosition(id);
-    if (!p) return;
-    if (Math.round(p.x) !== n.x || Math.round(p.y) !== n.y) {
-      finishHistoryPlacement(id, () => st.moveNode(id, Math.round(p.x), Math.round(p.y)));
-    }
-  };
-  if (!engine.alignPending(id)) {
-    sync();
-    return;
-  }
-  const off = engine.subscribeLayout(() => {
-    if (engine.alignPending(id)) return;
-    sync();
-    off();
-  });
 }
 
 /**
@@ -453,6 +416,23 @@ export function BitsMixerSheet() {
     return () => window.clearTimeout(timeout);
   }, [cellRefusal]);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  // The canvas's centre stays on the same world point, at the same zoom, when its width changes
+  // (the monitor sidebar opened, closed or resized, the window made wider or narrower)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      const w = el.clientWidth;
+      if (width > 0 && w > 0 && w !== width) {
+        const v = engine.getViewport();
+        engine.setViewport({ x: v.x + (w - width) / 2, y: v.y, zoom: v.zoom });
+      }
+      width = w;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [engine]);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
   const zStack = useSheetStore(s => s.zStack);
@@ -615,8 +595,18 @@ export function BitsMixerSheet() {
     () => (quickAdd ? everyCandidate(pickerEntries) : []),
     [quickAdd, pickerEntries]
   );
+  // --- An output's menu, from a right-click on its port, its twin socket or its result strip ---
+  const [outputMenu, setOutputMenu] = useState<OutputMenuAt | null>(null);
+  const closeOutputMenu = useCallback(() => setOutputMenu(null), []);
   const handleContextMenu = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
+      const output = outputAt(e.target);
+      if (output) {
+        e.preventDefault();
+        setQuickAdd(null);
+        setOutputMenu({ ...output, at: { x: e.clientX, y: e.clientY } });
+        return;
+      }
       if (!onEmptyCanvas(e.target)) return;
       e.preventDefault();
       // A built-in chain's definition: an add is refused, the bar's line flashing
@@ -827,6 +817,7 @@ export function BitsMixerSheet() {
         )}
         {dropping && <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>}
       </NodeCanvas>
+      {outputMenu && <OutputMenu menu={outputMenu} engine={engine} onClose={closeOutputMenu} />}
       {quickAdd && (
         <DropAddPopover
           entries={quickChoices.map(c => c.entry)}

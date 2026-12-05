@@ -81,14 +81,14 @@ import { matchKey, recordSources, useHighlight } from '@/bitsmixer/stores/highli
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
 import { pinNodeId, queryProbeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
-import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { NODE_VIEW, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import cc from 'classcat';
 import { portGlyph } from './node-ports';
 import { keyOf, TreeView } from '@/bitsmixer/features/tree/tree-view';
 import { useOpenTree } from '@/bitsmixer/features/tree/use-open-tree';
 import { useRecord, type RecordEnd, type RecordView } from '@/bitsmixer/features/tree/use-record';
 import treeStyles from '@/bitsmixer/features/tree/tree-view.module.scss';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import {
@@ -104,6 +104,8 @@ import { nodeTitle } from './node-look';
 import { monitorHeader } from './monitor-header';
 import { formatName } from './record-facts';
 import { useCornerResize, useSettled } from './use-corner-resize';
+import { CornerHandle, useReadingAnchor, type MonitorViewProps } from './monitor-view';
+import { useTreeShown } from '@/bitsmixer/features/tree/tree-folds';
 import styles from './bm-node.module.scss';
 
 const BAR_HEIGHT = 30;
@@ -217,11 +219,26 @@ function BuiltBar({ facts }: { facts: ReturnType<typeof useBuiltFacts> }) {
   );
 }
 
-function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
-  const { node } = props;
+/** The Tree monitor's bar, rows and pins: its node's, and the sidebar's (monitor-view.tsx) */
+export function TreeMonitorView({
+  node,
+  place,
+  size: corner,
+  barRef: nodeBar,
+  corner: cornerHandle,
+  viewKey,
+  pinAnchors,
+}: MonitorViewProps<TreeMonitorModel> & {
+  /** The node's pins' ports are anchored to their rows in the Pins section */
+  pinAnchors?: Map<string, React.RefObject<HTMLElement | null>>;
+}) {
   const { t } = useTranslation();
-  const barRef = useRef<HTMLDivElement>(null);
+  const ownBar = useRef<HTMLDivElement>(null);
+  const barRef = nodeBar ?? ownBar;
   const bodyRef = useRef<HTMLDivElement>(null);
+  const noAnchors = useMemo(() => new Map<string, React.RefObject<HTMLElement | null>>(), []);
+  // Shared by the monitor's views: the folds, and the white space and comments shown
+  const foldsKey = pageStateKey(node.id);
   const edge = useSheetStore(s =>
     s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)
   );
@@ -265,10 +282,25 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     built
   );
   // XML's white space between elements: hidden by default, the row menu shows it
-  const [showSpace, setShowSpace] = useState(false);
+  const showSpace = useTreeShown(s => s.space[foldsKey] === true);
   // The file's comments as rows: off by default, from the row menu; not saved
-  const [showComments, setShowComments] = useState(false);
-  const tree = useOpenTree(record, !showSpace, showComments);
+  const showComments = useTreeShown(s => s.comments[foldsKey] === true);
+  const tree = useOpenTree(record, !showSpace, showComments, foldsKey);
+  // A sidebar tab's first row, kept while it stays open on the same value
+  const valueKey = useValueKey(endNode, endPort);
+  const [keptTop, setKeptTop] = useReadingAnchor<number | null>(viewKey, valueKey, null);
+  const restoredTop = useRef(keptTop === null);
+  useEffect(() => {
+    if (!tree.root) return;
+    if (!restoredTop.current) {
+      restoredTop.current = true;
+      if (keptTop !== null) tree.setTop(keptTop);
+      return;
+    }
+    setKeptTop(tree.top);
+    // The kept row goes back once the rows are here; after that the view's own is kept
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!tree.root, tree.top]);
   // XML's rows and XPath; HTML's too, with CSS selectors beside
   const xml = isMarkup(record.trailer?.format ?? 0);
   const html = record.trailer?.format === FORMAT.html;
@@ -280,12 +312,6 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   };
   const [copied, setCopied] = useState(false);
 
-  // The corner handle: the rows follow the drag
-  const corner = useCornerResize(
-    node.id,
-    { width: node.width, height: node.height },
-    TREE_MONITOR_MIN_SIZE
-  );
   const viewHeight = corner.height - BAR_HEIGHT - FOOTER_HEIGHT;
   // The rows read: the settled size's, so a drag doesn't ask per frame
   const readHeight = useSettled(viewHeight, corner.resizing);
@@ -415,6 +441,8 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const [menu, setMenu] = useState<{ at: CopyMenuAt; path: number[]; item: RecordItem } | null>(
     null
   );
+  // The menu's hidden queries are this view's own: the other view's menu closing keeps them
+  const queryOwner = place === 'node' ? NODE_VIEW : 'sidebar';
   // ---- queries from the row (): the menu's Query group, each with its count ----
   const canvas = useNodeCanvasEngine();
   const menuQueries = useMemo(() => {
@@ -442,12 +470,19 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   // read when they're written, so an edit just made has them on its new version
   useEffect(() => {
     const list = JSON.parse(queryKey) as string[];
-    usePinDrafts.getState().setQueries(pageStateKey(node.id), list.length ? list : null);
-  }, [queryKey, node.id]);
-  useEffect(() => () => usePinDrafts.getState().dropQueries(node.id), [node.id]);
+    usePinDrafts
+      .getState()
+      .setQueries(pageStateKey(node.id), list.length ? list : null, queryOwner);
+  }, [queryKey, node.id, queryOwner]);
+  useEffect(
+    () => () => usePinDrafts.getState().dropQueries(node.id, queryOwner),
+    [node.id, queryOwner]
+  );
+  // Each entry's hidden op: its place in the monitor's merged list (the views' menus together)
+  const mergedQueries = usePinDrafts(s => s.queries[pageStateKey(node.id)]);
   const probeIds = useMemo(
-    () => menuQueries.map((_, k) => queryProbeId(node.id, k)),
-    [menuQueries, node.id]
+    () => menuQueries.map(q => queryProbeId(node.id, mergedQueries?.indexOf(q.expression) ?? -1)),
+    [menuQueries, node.id, mergedQueries]
   );
   const probeCounts = useQueryCounts(probeIds, menuQueries.length > 0);
   const target = useSheetStore(s => (menu ? queryTarget(s, node.id) : null));
@@ -540,56 +575,6 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
       what === 'json' && record.trailer && !jsonItems(record.trailer.format) ? 'asWritten' : what;
     note(t(`tools.bitsmixer.nodes.tree.copy.done.${done}`));
   };
-
-  // Each pin's port is anchored to its row in the Pins section (refs kept per pin id)
-  const pinRefs = useRef(new Map<string, React.RefObject<HTMLElement | null>>());
-  const pinKey = node.pins.map(p => `${p.id}:${p.type}`).join(',');
-  const anchorRefs = useMemo(() => {
-    const m = new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]);
-    for (const p of node.pins) {
-      let ref = pinRefs.current.get(p.id);
-      if (!ref) {
-        ref = React.createRef<HTMLElement>();
-        pinRefs.current.set(p.id, ref);
-      }
-      m.set(p.id, ref);
-    }
-    return m;
-    // pinKey: the pins' ids and types
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinKey]);
-  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
-    () => [
-      ...node.pins.map(p => ({
-        id: p.id,
-        type: 'transmitter' as const,
-        x: 1,
-        y: 0.9,
-        dataType: p.type,
-        // A list pin's glyph is stacked
-        ...portGlyph(p.type),
-        description: { key: 'tools.bitsmixer.nodes.tree.pins.port' as TranslationKey },
-        positionMode: 'anchor' as const,
-        anchorId: p.id,
-        anchorVerticalAlign: 'center' as const,
-      })),
-      {
-        id: MONITOR_IN,
-        type: 'receiver',
-        x: 0,
-        y: 0.05,
-        dataType: 'record',
-        glyph: 'framedSquare',
-        description: { key: 'tools.bitsmixer.nodes.tree.input' as TranslationKey },
-        positionMode: 'anchor',
-        anchorId: MONITOR_IN,
-        anchorVerticalAlign: 'center',
-      },
-    ],
-    // pinKey: the pins' ids and types
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pinKey]
-  );
 
   // ---- pins ----
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -771,14 +756,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const listInfo = isListValue && listFacts.state === 'value' ? listFacts.facts.info : null;
 
   return (
-    <BmNodeFrame
-      {...props}
-      {...monitorHeader(node, t('tools.bitsmixer.nodes.tree.viewOnly'))}
-      width={corner.width}
-      connectionDefinitions={connectionDefinitions}
-      anchorRefs={anchorRefs}
-      menu
-    >
+    <>
       <div
         ref={bodyRef}
         className={styles.monitorBody}
@@ -1022,13 +1000,13 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
           html={html}
           showSpace={showSpace}
           onShowSpace={() => {
-            setShowSpace(v => !v);
+            useTreeShown.getState().toggle('space', foldsKey);
             setMenu(null);
           }}
           comments={xml ? 0 : (trailer?.comments ?? 0)}
           showComments={showComments}
           onShowComments={() => {
-            setShowComments(v => !v);
+            useTreeShown.getState().toggle('comments', foldsKey);
             setMenu(null);
           }}
           onClose={() => setMenu(null)}
@@ -1039,11 +1017,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
           queries={queryEntries}
           queryTitle={queryTitle}
         />
-        <span
-          className={styles.resize}
-          title={t('tools.bitsmixer.nodes.tree.resize')}
-          onMouseDown={corner.onResizeDown}
-        />
+        {cornerHandle}
       </div>
       <PinsSection
         tree={node.id}
@@ -1051,9 +1025,94 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         xml={xml}
         hasInput={isListValue ? !!listInfo && empty === null : !!trailer && empty === null}
         item={isListValue ? listItem : undefined}
-        anchors={anchorRefs}
+        anchors={pinAnchors ?? noAnchors}
         asWritten={!!trailer && !jsonItems(trailer.format)}
         built={built}
+      />
+    </>
+  );
+}
+
+function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
+  const { node } = props;
+  const { t } = useTranslation();
+  const barRef = useRef<HTMLDivElement>(null);
+  // The corner handle: the rows follow the drag
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    TREE_MONITOR_MIN_SIZE
+  );
+  // Each pin's port is anchored to its row in the Pins section (refs kept per pin id)
+  const pinRefs = useRef(new Map<string, React.RefObject<HTMLElement | null>>());
+  const pinKey = node.pins.map(p => `${p.id}:${p.type}`).join(',');
+  const anchorRefs = useMemo(() => {
+    const m = new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]);
+    for (const p of node.pins) {
+      let ref = pinRefs.current.get(p.id);
+      if (!ref) {
+        ref = React.createRef<HTMLElement>();
+        pinRefs.current.set(p.id, ref);
+      }
+      m.set(p.id, ref);
+    }
+    return m;
+    // pinKey: the pins' ids and types
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinKey]);
+  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
+    () => [
+      ...node.pins.map(p => ({
+        id: p.id,
+        type: 'transmitter' as const,
+        x: 1,
+        y: 0.9,
+        dataType: p.type,
+        // A list pin's glyph is stacked
+        ...portGlyph(p.type),
+        description: { key: 'tools.bitsmixer.nodes.tree.pins.port' as TranslationKey },
+        positionMode: 'anchor' as const,
+        anchorId: p.id,
+        anchorVerticalAlign: 'center' as const,
+      })),
+      {
+        id: MONITOR_IN,
+        type: 'receiver',
+        x: 0,
+        y: 0.05,
+        dataType: 'record',
+        glyph: 'framedSquare',
+        description: { key: 'tools.bitsmixer.nodes.tree.input' as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: MONITOR_IN,
+        anchorVerticalAlign: 'center',
+      },
+    ],
+    // pinKey: the pins' ids and types
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pinKey]
+  );
+  return (
+    <BmNodeFrame
+      {...props}
+      {...monitorHeader(node, t('tools.bitsmixer.nodes.tree.viewOnly'))}
+      width={corner.width}
+      connectionDefinitions={connectionDefinitions}
+      anchorRefs={anchorRefs}
+      menu
+    >
+      <TreeMonitorView
+        node={node}
+        place="node"
+        size={corner}
+        barRef={barRef}
+        pinAnchors={anchorRefs}
+        corner={
+          <CornerHandle
+            title={t('tools.bitsmixer.nodes.tree.resize')}
+            onMouseDown={corner.onResizeDown}
+          />
+        }
       />
     </BmNodeFrame>
   );

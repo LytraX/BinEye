@@ -1014,11 +1014,12 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     const { selected } = get();
     if (!add) {
       if (selected.length !== 1 || selected[0] !== id) set({ selected: [id] });
-      return;
+    } else {
+      set({
+        selected: selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id],
+      });
     }
-    set({
-      selected: selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id],
-    });
+    for (const fn of selectListeners) fn(get().selected);
   },
 
   clearSelection() {
@@ -1121,6 +1122,19 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     set({ ...EMPTY });
   },
 });
+
+/**
+ * The user's own selections (a click on a node, a node chosen from elsewhere), each one even when
+ * it selects what was selected: a selection restored by Undo, a load or an edit isn't one
+ */
+const selectListeners = new Set<(selected: readonly string[]) => void>();
+
+export function onNodeSelect(fn: (selected: readonly string[]) => void): () => void {
+  selectListeners.add(fn);
+  return () => {
+    selectListeners.delete(fn);
+  };
+}
 
 export const useSheetStore = create<SheetState>()(withTreeWires(createSheet));
 

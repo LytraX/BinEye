@@ -10,10 +10,16 @@ import {
   bindingOffer,
   bindDestination,
   copyDestinations,
+  isPinsKey,
+  pinsOf,
   pruneDestinations,
+  setPins,
   unbindDestination,
   type SaveBindings,
 } from '@shared/tools/bitsmixer/links/save-bindings';
+
+/** The per-device map's values on the web: a destination's file handle, or a sheet's pins */
+type WebBindings = SaveBindings<FileSystemFileHandle | string>;
 
 const DB = 'bineye-bitsmixer';
 const STORE = 'handles';
@@ -255,20 +261,22 @@ const key = (docId: string, sourceId: string) => `${docId}\n${sourceId}`;
 
 const destinationsKey = (doc: string) => `save-destinations\n${doc}`;
 
-async function readDestinations(doc: string): Promise<SaveBindings<FileSystemFileHandle>> {
+async function readDestinations(doc: string): Promise<WebBindings> {
   return (
     (await tx(
       'readonly',
-      s => s.get(destinationsKey(doc)) as IDBRequest<SaveBindings<FileSystemFileHandle> | undefined>
+      s => s.get(destinationsKey(doc)) as IDBRequest<WebBindings | undefined>
     )) ?? new Map()
   );
 }
 
+/** A destination's handle: a pins entry's value is never one */
+function handleOf(value: FileSystemFileHandle | string | null | undefined) {
+  return value && typeof value !== 'string' ? value : null;
+}
+
 /** Read, edit and commit together so another tab cannot lose a different node's binding. */
-async function changeDestinations(
-  doc: string,
-  change: (map: SaveBindings<FileSystemFileHandle>) => void
-) {
+async function changeDestinations(doc: string, change: (map: WebBindings) => void) {
   const d = await db();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -280,7 +288,7 @@ async function changeDestinations(
       t.onabort = () => reject(t.error ?? new Error('The save destination could not be stored.'));
       get.onsuccess = () => {
         try {
-          const map = (get.result as SaveBindings<FileSystemFileHandle> | undefined) ?? new Map();
+          const map = (get.result as WebBindings | undefined) ?? new Map();
           change(map);
           if (map.size) store.put(map, k);
           else store.delete(k);
@@ -321,8 +329,8 @@ export async function saveDestinationOwner(
 
 export async function webSaveDestination(doc: string, owner: string, node: string) {
   const map = await readDestinations(doc);
-  const file = map.get(owner)?.get(node) ?? null;
-  return { file, offer: file ? null : bindingOffer(map, owner, node) };
+  const file = handleOf(map.get(owner)?.get(node));
+  return { file, offer: file ? null : handleOf(bindingOffer(map, owner, node)) };
 }
 
 /** Only this picker result enters the map. The binding is independent of permission to write. */
@@ -332,6 +340,8 @@ export async function chooseWebSaveDestination(
   node: string,
   suggestedName: string
 ) {
+  // A sheet's pins share the map: never a node's destination
+  if (isPinsKey(node)) return;
   let handle: FileSystemFileHandle;
   try {
     handle = await window.showSaveFilePicker({ suggestedName });
@@ -345,21 +355,37 @@ export async function chooseWebSaveDestination(
 export function adoptWebSaveDestination(doc: string, owner: string, node: string) {
   return changeDestinations(doc, map => {
     if (map.get(owner)?.has(node)) return;
-    const offered = bindingOffer(map, owner, node);
+    const offered = handleOf(bindingOffer(map, owner, node));
     if (offered) bindDestination(map, owner, node, offered);
   });
 }
 
 export function forgetWebSaveDestination(doc: string, owner: string, node: string) {
-  return changeDestinations(doc, map => unbindDestination(map, owner, node));
+  return changeDestinations(doc, map => {
+    if (!isPinsKey(node)) unbindDestination(map, owner, node);
+  });
 }
 
 export function copyWebSaveDestinations(doc: string, from: string, to: string) {
   return changeDestinations(doc, map => copyDestinations(map, from, to));
 }
 
-export function pruneWebSaveDestinations(doc: string, owner: string, live: readonly string[]) {
-  return changeDestinations(doc, map => pruneDestinations(map, owner, live));
+export function pruneWebSaveDestinations(
+  doc: string,
+  owner: string,
+  live: readonly string[],
+  pins?: Readonly<Record<string, readonly string[]>>
+) {
+  return changeDestinations(doc, map => pruneDestinations(map, owner, live, pins));
+}
+
+/** A sheet's sidebar pins kept for an owner (the same map as the destinations) */
+export async function webPins(doc: string, owner: string, sheet: string): Promise<string[]> {
+  return pinsOf(await readDestinations(doc), owner, sheet);
+}
+
+export function setWebPins(doc: string, owner: string, sheet: string, pins: readonly string[]) {
+  return changeDestinations(doc, map => setPins(map, owner, sheet, pins));
 }
 
 export async function hasWebSaveDestinations(doc: string): Promise<boolean> {

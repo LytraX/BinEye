@@ -66,6 +66,7 @@ describe('BitsMixer settings', () => {
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       sheet: { dragLock: false, insertConverters: true },
       picker: { width: 232, open: true, folded: [], pinned: [] },
+      sidebar: { width: 480, open: false },
     });
   });
 
@@ -147,7 +148,26 @@ describe('the picker in the BitsMixer settings', () => {
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       sheet: { dragLock: true, insertConverters: true },
       picker: { width: 360, open: true, folded: ['bits'], pinned: [] },
+      sidebar: { width: 480, open: false },
     });
+  });
+});
+
+describe('the monitor sidebar in the BitsMixer settings', () => {
+  it('closed at 480 px by default; a stored width clamped, a wrong type its default', async () => {
+    expect((await load()).useBmSettings.getState().sidebar).toEqual({ width: 480, open: false });
+    localStorage.setItem(KEY, JSON.stringify({ sidebar: { width: 9000, open: true } }));
+    expect((await load()).useBmSettings.getState().sidebar).toEqual({ width: 1200, open: true });
+    localStorage.setItem(KEY, JSON.stringify({ sidebar: { width: 100, open: 'yes' } }));
+    expect((await load()).useBmSettings.getState().sidebar).toEqual({ width: 280, open: false });
+    localStorage.setItem(KEY, JSON.stringify({ sidebar: { width: '600' } }));
+    expect((await load()).useBmSettings.getState().sidebar.width).toBe(480);
+  });
+
+  it('a sidebar that is not an object: kept under the unreadable key, the defaults are used', async () => {
+    localStorage.setItem(KEY, '{"sidebar":3}');
+    expect((await load()).useBmSettings.getState().sidebar).toEqual({ width: 480, open: false });
+    expect(unreadableKeys()).toHaveLength(1);
   });
 });
 

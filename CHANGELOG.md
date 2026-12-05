@@ -14,6 +14,15 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: a monitor sidebar beside the canvas shows a monitor at reading size while its node
+  stays where it is. It opens from the rail on the right and resizes from its edge. Selecting a
+  monitor shows it in a temporary tab (in italics) that the next one replaces; pin a tab (a
+  double-click, the pin button or its menu) to keep it. Pinned tabs come back when the document
+  opens again on this device, each sheet its own, and a Save As copy keeps them. A tab's menu can
+  reveal the monitor on the canvas. Show in sidebar, on an output's port and on its result strip,
+  opens the value in a Text, Tree or Hex view (or another view from Show in sidebar as…), reusing a
+  monitor already on that output or adding one beside it. Both places share the monitor's settings
+  and a Tree's folds, and read a large value once.
 - BitsMixer: Generate QR encodes data as a QR code, a PNG or SVG image and the same code drawn in
   text, in Generate: error correction L to H, the version and mask automatic or fixed, UTF-8 ECI,
   the quiet zone and module size. Data too long for the level or version is refused with how much

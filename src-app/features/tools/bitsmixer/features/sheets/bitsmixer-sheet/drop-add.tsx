@@ -41,7 +41,7 @@ export interface DropCandidate {
  * (`newNodeOf`, `portsOf`), so every kind the picker lists is offered by the same rules, with no
  * table of its own. None when the node can't be made here
  */
-function entryPorts(node: NewNode, direction: 'in' | 'out'): BmPort[] {
+export function entryPorts(node: NewNode, direction: 'in' | 'out'): BmPort[] {
   const made = newNodeOf(node, {
     id: ENTRY_ID,
     at: { x: 0, y: 0 },
@@ -59,7 +59,7 @@ export function firstOutput(node: NewNode): string | null {
 }
 
 /** How an input takes `carried`: as it is, per item, or only with a converter chip; null: not */
-function takeTier(port: BmPort, carried: string): 0 | 1 | 2 | null {
+export function takeTier(port: BmPort, carried: string): 0 | 1 | 2 | null {
   // From a Reroute with nothing on its input: anything may be offered, as any wire may enter it
   if (carried === 'any') return 2;
   // A new Chain output: its first wire gives it its type, so it takes the wire as it is

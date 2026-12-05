@@ -390,6 +390,49 @@ private:
 #endif
 };
 
+// A sheet's sidebar pins share the map with the destinations: the key `pins:<sheet>` (a node's id
+// has no colon), the value the monitors' ids separated by single spaces
+const std::string kPinsPrefix = "pins:";
+
+bool isPinsKey(const std::string& key) {
+    return key.compare(0, kPinsPrefix.size(), kPinsPrefix) == 0;
+}
+
+bool isPinId(const std::string& id) {
+    if (id.empty() || id.size() > 64) return false;
+    return std::all_of(id.begin(), id.end(), [](unsigned char c) {
+        return std::isalnum(c) || c == '.' || c == '_' || c == '-';
+    });
+}
+
+std::vector<std::string> pinIds(const std::string& value) {
+    std::vector<std::string> ids;
+    size_t at = 0;
+    while (at <= value.size()) {
+        auto end = value.find(' ', at);
+        if (end == std::string::npos) end = value.size();
+        ids.push_back(value.substr(at, end - at));
+        at = end + 1;
+    }
+    return ids;
+}
+
+bool isPinsValue(const std::string& value) {
+    const auto ids = pinIds(value);
+    return !ids.empty() && std::all_of(ids.begin(), ids.end(), isPinId);
+}
+
+std::string pinsValue(const std::vector<std::string>& ids) {
+    std::string value;
+    std::set<std::string> seen;
+    for (const auto& id : ids) {
+        if (!isPinId(id) || !seen.insert(id).second) continue;
+        if (!value.empty()) value += ' ';
+        value += id;
+    }
+    return value;
+}
+
 } // namespace
 
 void SaveDestinations::setFile(const std::string& f) {
@@ -445,7 +488,9 @@ void SaveDestinations::load() {
                     break;
                 }
                 const std::string value = json_object_get_string(path);
-                if (classify(value).kind != PathKind::Refused) entries_[owner][node] = value;
+                if (isPinsKey(node) ? isPinsValue(value)
+                                    : classify(value).kind != PathKind::Refused)
+                    entries_[owner][node] = value;
             }
         }
     }
@@ -488,7 +533,8 @@ void SaveDestinations::save() {
 
 bool SaveDestinations::choose(const std::string& owner, const std::string& node,
                               const std::string& dialogPath) {
-    if (!isOwnerKey(owner) || node.empty() || classify(dialogPath).kind == PathKind::Refused)
+    if (!isOwnerKey(owner) || node.empty() || isPinsKey(node) ||
+        classify(dialogPath).kind == PathKind::Refused)
         return false;
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
@@ -499,6 +545,8 @@ bool SaveDestinations::choose(const std::string& owner, const std::string& node,
 }
 
 std::string SaveDestinations::get(const std::string& owner, const std::string& node) {
+    // A sheet's pins share the map: never a node's destination
+    if (isPinsKey(node)) return {};
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
@@ -509,7 +557,7 @@ std::string SaveDestinations::get(const std::string& owner, const std::string& n
 }
 
 std::string SaveDestinations::other(const std::string& owner, const std::string& node) const {
-    if (!isOwnerKey(owner)) return {};
+    if (!isOwnerKey(owner) || isPinsKey(node)) return {};
     const auto prefix = owner.substr(0, owner.find(' ') + 1);
     for (auto it = entries_.lower_bound(prefix);
          it != entries_.end() && it->first.compare(0, prefix.size(), prefix) == 0; ++it) {
@@ -528,6 +576,7 @@ std::string SaveDestinations::offer(const std::string& owner, const std::string&
 }
 
 std::string SaveDestinations::adopt(const std::string& owner, const std::string& node) {
+    if (isPinsKey(node)) return {};
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
@@ -542,6 +591,7 @@ std::string SaveDestinations::adopt(const std::string& owner, const std::string&
 }
 
 void SaveDestinations::forget(const std::string& owner, const std::string& node) {
+    if (isPinsKey(node)) return;
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
@@ -571,19 +621,84 @@ void SaveDestinations::copy(const std::string& from, const std::string& to,
     }
 }
 
-void SaveDestinations::prune(const std::string& owner, const std::set<std::string>& live) {
+void SaveDestinations::prune(const std::string& owner, const std::set<std::string>& live,
+                             const std::map<std::string, std::set<std::string>>* pins) {
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
     auto& nodes = entries_[owner];
-    const auto size = nodes.size();
+    bool changed = false;
     for (auto it = nodes.begin(); it != nodes.end();) {
-        if (live.count(it->first))
+        if (!isPinsKey(it->first)) {
+            if (live.count(it->first)) {
+                ++it;
+            } else {
+                it = nodes.erase(it);
+                changed = true;
+            }
+            continue;
+        }
+        if (!pins) {
             ++it;
-        else
+            continue;
+        }
+        // A sheet's pins keep the monitors still on it; a sheet gone takes its entry
+        const auto sheet = pins->find(it->first.substr(kPinsPrefix.size()));
+        std::vector<std::string> kept;
+        if (sheet != pins->end()) {
+            for (const auto& id : pinIds(it->second))
+                if (sheet->second.count(id)) kept.push_back(id);
+        }
+        const auto value = pinsValue(kept);
+        if (value.empty()) {
             it = nodes.erase(it);
+            changed = true;
+        } else {
+            if (value != it->second) {
+                it->second = value;
+                changed = true;
+            }
+            ++it;
+        }
     }
-    if (nodes.size() != size) save();
+    if (nodes.empty()) entries_.erase(owner);
+    if (changed) save();
+}
+
+std::vector<std::string> SaveDestinations::pins(const std::string& owner,
+                                                const std::string& sheet) {
+    std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
+    load();
+    const auto doc = entries_.find(owner);
+    if (doc == entries_.end()) return {};
+    const auto entry = doc->second.find(kPinsPrefix + sheet);
+    if (entry == doc->second.end()) return {};
+    return pinIds(entry->second);
+}
+
+void SaveDestinations::setPins(const std::string& owner, const std::string& sheet,
+                               const std::vector<std::string>& ids) {
+    if (!isOwnerKey(owner) || !isPinId(sheet)) return;
+    std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
+    load();
+    const auto key = kPinsPrefix + sheet;
+    const auto value = pinsValue(ids);
+    auto& nodes = entries_[owner];
+    const auto it = nodes.find(key);
+    if (value.empty()) {
+        if (it == nodes.end()) {
+            if (nodes.empty()) entries_.erase(owner);
+            return;
+        }
+        nodes.erase(it);
+        if (nodes.empty()) entries_.erase(owner);
+    } else {
+        if (it != nodes.end() && it->second == value) return;
+        nodes[key] = value;
+    }
+    save();
 }
 
 } // namespace bineye::bitsmixer::links

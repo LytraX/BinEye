@@ -95,6 +95,7 @@ import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { portGlyph } from '../nodes/node-ports';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
+import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ChoiceChip, type Choice } from './choice-chip';
 import {
@@ -243,8 +244,23 @@ export function letterPorts(letters: readonly string[]): ConnectionPointDefiniti
   }));
 }
 
-function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
-  const { node } = props;
+/** The letters a Check monitor shows: its inputs, and the next one a wire can add */
+function useLetters(inputs: readonly string[]): string[] {
+  const next = nextLetter(inputs);
+  return useMemo(() => [...inputs, ...(next ? [next] : [])], [inputs, next]);
+}
+
+/** The Check monitor's inputs, bar, rows and outputs: its node's, and the sidebar's */
+export function CheckMonitorView({
+  node,
+  place,
+  size: corner,
+  corner: cornerHandle,
+  anchors: nodeAnchors,
+}: MonitorViewProps<CheckMonitorModel> & {
+  /** The node's ports are anchored to its Inputs and Outputs rows */
+  anchors?: Map<string, React.RefObject<HTMLElement | null>>;
+}) {
   const { t: tr } = useTranslation();
   const t = asTr(tr);
   const nodes = useSheetStore(s => s.nodes);
@@ -307,8 +323,189 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
     },
     (row, to) => useSheetStore.getState().moveCheckRow(node.id, row, to)
   );
-  const next = nextLetter(node.inputs);
-  const letters = useMemo(() => [...node.inputs, ...(next ? [next] : [])], [node.inputs, next]);
+  const letters = useLetters(node.inputs);
+  const noAnchors = useMemo(() => new Map<string, React.RefObject<HTMLElement | null>>(), []);
+  const anchors = nodeAnchors ?? noAnchors;
+
+  // ---- results, for the header and the status icon: each row's state as one letter (passed,
+  // failed, not checked, running, off), so the node renders only when one of them changes
+  const states = useEngineStore(s =>
+    node.rows
+      .map(r => {
+        if (r.disabled) return 'o';
+        const info = infos.get(r.id);
+        if (!info || info.why) return 'n';
+        const ends = info.ends;
+        const res = ends ? s.results[ends.final] : undefined;
+        if (!ends || !res || s.status[ends.final]?.state === 'running') return 'r';
+        if (res.error && !ofRow(node.id, r.id, res.error.node)) return 'n';
+        return !res.error && res.head[0] === 1 ? 'p' : 'f';
+      })
+      .join('')
+  );
+  const counts = useMemo(() => {
+    const n = (c: string) => [...states].filter(x => x === c).length;
+    return {
+      passed: n('p'),
+      total: states.length - n('o'),
+      notChecked: n('n'),
+      off: n('o'),
+      running: n('r'),
+    };
+  }, [states]);
+
+  // The rows that didn't pass, for the status icon's popover
+  useEffect(() => {
+    const failing: FailingRow[] = [];
+    node.rows.forEach((r, i) => {
+      const c = states[i];
+      if (c !== 'f' && c !== 'n') return;
+      const words = rowLine(t, r, typing);
+      failing.push({
+        id: r.id,
+        label: r.name || words,
+        ...(r.name ? { expression: words } : {}),
+        notChecked: c === 'n',
+      });
+    });
+    // The node's view says it for the status icon: the sidebar's would clear it when it goes
+    if (place === 'node') useCheckResults.getState().setFailing(node.id, failing);
+  }, [node.rows, node.id, states, t, typing, place]);
+  useEffect(
+    () => () => {
+      if (place === 'node') useCheckResults.getState().setFailing(node.id, []);
+    },
+    [node.id, place]
+  );
+
+  // A row asked from the status popover: selected, on screen
+  useRequestedRow(node.id, listRef, 'data-bm-check-row', setSelected);
+
+  // ---- editing
+  const store = useSheetStore.getState;
+  const addRow = () => {
+    const id = store().addCheckRow(node.id, newRow(node.inputs, typing));
+    if (id) {
+      setSelected(id);
+      setOpenRow({ row: id, chip: 'is', seq: Date.now() });
+      requestAnimationFrame(() => {
+        const el = listRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
+      });
+    }
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.target as HTMLElement).closest('input, textarea, [role="listbox"]')) return;
+    const at = node.rows.findIndex(r => r.id === selected);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!node.rows.length) return;
+      const i =
+        at < 0
+          ? 0
+          : Math.max(0, Math.min(node.rows.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)));
+      setSelected(node.rows[i].id);
+      listRef.current
+        ?.querySelector(`[data-bm-check-row="${node.rows[i].id}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && selected) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpenRow({ row: selected, chip: 'is', seq: Date.now() });
+    }
+  };
+
+  const enabled = counts.total;
+  const full = node.rows.length >= MAX_ROWS;
+  return (
+    <div
+      ref={bodyRef}
+      className={cc([nodeStyles.monitorBody, styles.body])}
+      style={{ height: corner.height, ...THEME } as React.CSSProperties}
+      data-bm-check-monitor={node.id}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+    >
+      <InputsSection check={node.id} letters={letters} anchors={anchors} kept={node.inputs} />
+      <div className={cc([nodeStyles.monitorBar, styles.bar])} style={{ height: BAR_HEIGHT }}>
+        <span className={styles.summary} data-bm-check-summary>
+          {enabled === 0
+            ? t(`${K}.summary.none`)
+            : t(`${K}.summary.counted`, { passed: counts.passed, total: enabled })}
+          {counts.notChecked > 0 && (
+            <span className={styles.summaryQuiet}>
+              {' · '}
+              {t(`${K}.summary.notChecked`, { count: counts.notChecked })}
+            </span>
+          )}
+          {counts.off > 0 && (
+            <span className={styles.summaryQuiet}>
+              {' · '}
+              {t(`${K}.summary.off`, { count: counts.off })}
+            </span>
+          )}
+          {counts.running > 0 && (
+            <span className={styles.summaryQuiet}> · {t(`${K}.summary.running`)}</span>
+          )}
+        </span>
+        <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
+          <MonitorSaveButton node={node.id} />
+        </span>
+      </div>
+      <div
+        ref={listRef}
+        className={cc([styles.rows, drag.state && styles.rowsDragging])}
+        data-bm-check-rows={node.id}
+        tabIndex={-1}
+      >
+        {node.rows.map((r, i) => (
+          <CheckRowView
+            key={r.id}
+            check={node.id}
+            row={r}
+            index={i}
+            count={node.rows.length}
+            info={infos.get(r.id) ?? NO_INFO}
+            typing={typing}
+            letters={node.inputs}
+            selected={selected === r.id}
+            onSelect={setSelected}
+            open={openRow?.row === r.id ? openRow : null}
+            dragging={drag.state?.row === r.id}
+            dragActive={!!drag.state}
+            onGrip={drag.start}
+          />
+        ))}
+        {drag.state && drag.state.lineY !== null && (
+          <div
+            className={styles.dropLine}
+            style={{ top: drag.state.lineY }}
+            data-bm-check-drop={drag.state.target}
+          />
+        )}
+        <NodeActionButton
+          className={styles.add}
+          data-bm-check-add={node.id}
+          disabledReason={full ? t(`${K}.full`, { max: MAX_ROWS }) : undefined}
+          hint={t(`${K}.addHint`)}
+          onClick={addRow}
+        >
+          <LuPlus aria-hidden /> {t(`${K}.add`)}
+        </NodeActionButton>
+      </div>
+      <OutputsSection check={node.id} anchors={anchors} />
+      {cornerHandle}
+    </div>
+  );
+}
+
+function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
+  const { node } = props;
+  const { t: tr } = useTranslation();
+  const t = asTr(tr);
+  const letters = useLetters(node.inputs);
 
   // ---- ports: the letters on the left, anchored to the Inputs rows; the outputs on the right
   const anchorRefs = useRef(new Map<string, React.RefObject<HTMLElement | null>>());
@@ -363,99 +560,12 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
     [letterKey]
   );
 
-  // ---- results, for the header and the status icon: each row's state as one letter (passed,
-  // failed, not checked, running, off), so the node renders only when one of them changes
-  const states = useEngineStore(s =>
-    node.rows
-      .map(r => {
-        if (r.disabled) return 'o';
-        const info = infos.get(r.id);
-        if (!info || info.why) return 'n';
-        const ends = info.ends;
-        const res = ends ? s.results[ends.final] : undefined;
-        if (!ends || !res || s.status[ends.final]?.state === 'running') return 'r';
-        if (res.error && !ofRow(node.id, r.id, res.error.node)) return 'n';
-        return !res.error && res.head[0] === 1 ? 'p' : 'f';
-      })
-      .join('')
-  );
-  const counts = useMemo(() => {
-    const n = (c: string) => [...states].filter(x => x === c).length;
-    return {
-      passed: n('p'),
-      total: states.length - n('o'),
-      notChecked: n('n'),
-      off: n('o'),
-      running: n('r'),
-    };
-  }, [states]);
-
-  // The rows that didn't pass, for the status icon's popover
-  useEffect(() => {
-    const failing: FailingRow[] = [];
-    node.rows.forEach((r, i) => {
-      const c = states[i];
-      if (c !== 'f' && c !== 'n') return;
-      const words = rowLine(t, r, typing);
-      failing.push({
-        id: r.id,
-        label: r.name || words,
-        ...(r.name ? { expression: words } : {}),
-        notChecked: c === 'n',
-      });
-    });
-    useCheckResults.getState().setFailing(node.id, failing);
-  }, [node.rows, node.id, states, t, typing]);
-  useEffect(() => () => useCheckResults.getState().setFailing(node.id, []), [node.id]);
-
-  // A row asked from the status popover: selected, on screen
-  useRequestedRow(node.id, listRef, 'data-bm-check-row', setSelected);
-
-  // ---- editing
-  const store = useSheetStore.getState;
-  const addRow = () => {
-    const id = store().addCheckRow(node.id, newRow(node.inputs, typing));
-    if (id) {
-      setSelected(id);
-      setOpenRow({ row: id, chip: 'is', seq: Date.now() });
-      requestAnimationFrame(() => {
-        const el = listRef.current;
-        if (el) el.scrollTop = el.scrollHeight;
-      });
-    }
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if ((e.target as HTMLElement).closest('input, textarea, [role="listbox"]')) return;
-    const at = node.rows.findIndex(r => r.id === selected);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!node.rows.length) return;
-      const i =
-        at < 0
-          ? 0
-          : Math.max(0, Math.min(node.rows.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)));
-      setSelected(node.rows[i].id);
-      listRef.current
-        ?.querySelector(`[data-bm-check-row="${node.rows[i].id}"]`)
-        ?.scrollIntoView({ block: 'nearest' });
-    } else if (e.key === 'Enter' && selected) {
-      e.preventDefault();
-      e.stopPropagation();
-      setOpenRow({ row: selected, chip: 'is', seq: Date.now() });
-    }
-  };
-
   // The corner handle: the rows are laid out at the drag's size
   const corner = useCornerResize(
     node.id,
     { width: node.width, height: node.height },
     CHECK_MONITOR_MIN_SIZE
   );
-
-  const enabled = counts.total;
-  const full = node.rows.length >= MAX_ROWS;
   return (
     <BmNodeFrame
       {...props}
@@ -465,88 +575,13 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
       anchorRefs={anchors}
       menu
     >
-      <div
-        ref={bodyRef}
-        className={cc([nodeStyles.monitorBody, styles.body])}
-        style={{ height: corner.height, ...THEME } as React.CSSProperties}
-        data-bm-check-monitor={node.id}
-        tabIndex={0}
-        onKeyDown={onKeyDown}
-      >
-        <InputsSection check={node.id} letters={letters} anchors={anchors} kept={node.inputs} />
-        <div className={cc([nodeStyles.monitorBar, styles.bar])} style={{ height: BAR_HEIGHT }}>
-          <span className={styles.summary} data-bm-check-summary>
-            {enabled === 0
-              ? t(`${K}.summary.none`)
-              : t(`${K}.summary.counted`, { passed: counts.passed, total: enabled })}
-            {counts.notChecked > 0 && (
-              <span className={styles.summaryQuiet}>
-                {' · '}
-                {t(`${K}.summary.notChecked`, { count: counts.notChecked })}
-              </span>
-            )}
-            {counts.off > 0 && (
-              <span className={styles.summaryQuiet}>
-                {' · '}
-                {t(`${K}.summary.off`, { count: counts.off })}
-              </span>
-            )}
-            {counts.running > 0 && (
-              <span className={styles.summaryQuiet}> · {t(`${K}.summary.running`)}</span>
-            )}
-          </span>
-          <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
-            <MonitorSaveButton node={node.id} />
-          </span>
-        </div>
-        <div
-          ref={listRef}
-          className={cc([styles.rows, drag.state && styles.rowsDragging])}
-          data-bm-check-rows={node.id}
-          tabIndex={-1}
-        >
-          {node.rows.map((r, i) => (
-            <CheckRowView
-              key={r.id}
-              check={node.id}
-              row={r}
-              index={i}
-              count={node.rows.length}
-              info={infos.get(r.id) ?? NO_INFO}
-              typing={typing}
-              letters={node.inputs}
-              selected={selected === r.id}
-              onSelect={setSelected}
-              open={openRow?.row === r.id ? openRow : null}
-              dragging={drag.state?.row === r.id}
-              dragActive={!!drag.state}
-              onGrip={drag.start}
-            />
-          ))}
-          {drag.state && drag.state.lineY !== null && (
-            <div
-              className={styles.dropLine}
-              style={{ top: drag.state.lineY }}
-              data-bm-check-drop={drag.state.target}
-            />
-          )}
-          <NodeActionButton
-            className={styles.add}
-            data-bm-check-add={node.id}
-            disabledReason={full ? t(`${K}.full`, { max: MAX_ROWS }) : undefined}
-            hint={t(`${K}.addHint`)}
-            onClick={addRow}
-          >
-            <LuPlus aria-hidden /> {t(`${K}.add`)}
-          </NodeActionButton>
-        </div>
-        <OutputsSection check={node.id} anchors={anchors} />
-        <span
-          className={nodeStyles.resize}
-          title={t(`${K}.resize`)}
-          onMouseDown={corner.onResizeDown}
-        />
-      </div>
+      <CheckMonitorView
+        node={node}
+        place="node"
+        size={corner}
+        anchors={anchors}
+        corner={<CornerHandle title={t(`${K}.resize`)} onMouseDown={corner.onResizeDown} />}
+      />
     </BmNodeFrame>
   );
 }

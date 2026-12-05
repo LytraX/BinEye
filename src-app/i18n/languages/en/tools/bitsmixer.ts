@@ -146,6 +146,38 @@ export default {
       math: 'Arithmetic, comparisons and bit tests on numbers',
     },
   },
+  // The monitor sidebar after the sheet (UI.md, "The monitor sidebar"): monitors at reading size,
+  // in tabs
+  sidebar: {
+    title: 'Monitors',
+    open: 'Open the monitor sidebar',
+    close: 'Close the monitor sidebar',
+    resize: 'Resize the monitor sidebar',
+    resizeHint: 'Drag to resize, double-click for the default width',
+    tabs: 'Monitors in the sidebar',
+    temporary: 'temporary',
+    closeTab: 'Close tab',
+    empty: 'Select a monitor to show it here.',
+    noInput: 'Connect an input.',
+    pin: 'Pin tab',
+    unpin: 'Unpin tab',
+    pinHint: 'Keep this tab: the next monitor chosen opens in a tab of its own',
+    unpinHint: 'Make this the tab the next monitor chosen replaces',
+    reveal: 'Reveal monitor on canvas',
+    // An output's menu (its port, its result strip)
+    show: 'Show in sidebar',
+    showHint: 'Show this output in the monitor sidebar, in its {{view}} view',
+    showAs: 'Show in sidebar as…',
+    views: {
+      'monitor.hex': 'Hex',
+      'monitor.text': 'Text',
+      'monitor.tree': 'Tree',
+      'monitor.image': 'Image',
+      'monitor.entropy': 'Entropy',
+      'monitor.check': 'Check',
+    },
+    refused: 'A monitor can’t be added here: {{why}}',
+  },
   // The encoding control (bitsmixer-nodes.md 4.2): the Input's encoding chip and an op's encoding
   // parameter
   encoding: {

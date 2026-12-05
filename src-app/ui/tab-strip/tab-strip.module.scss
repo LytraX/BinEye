@@ -1,0 +1,106 @@
+// An editor's tab strip: tabs side by side that scroll sideways when they don't fit, the active
+// one underlined, a temporary one in italics, keyboard focus a ring of its own
+.strip {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  max-width: 200px;
+  padding: 0 4px 0 9px;
+  box-sizing: border-box;
+  border-right: 1px solid var(--joy-palette-neutral-800);
+  color: var(--joy-palette-text-tertiary);
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-secondary);
+
+    .close {
+      visibility: visible;
+    }
+  }
+
+  // The active tab: its text and its underline
+  &.active {
+    color: var(--joy-palette-text-primary);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background-color: var(--joy-palette-primary-400);
+    }
+
+    .close {
+      visibility: visible;
+    }
+  }
+
+  // Keyboard focus: a ring inside the tab, never the underline
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--joy-palette-focusVisible);
+  }
+}
+
+.temporary .title {
+  font-style: italic;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  flex: none;
+  font-size: 13px;
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note {
+  flex: none;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 11px;
+}
+
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  font-size: 12px;
+  visibility: hidden;
+  color: var(--joy-palette-text-tertiary);
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainActiveBg);
+    color: var(--joy-palette-text-primary);
+  }
+}

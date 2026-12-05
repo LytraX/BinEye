@@ -257,6 +257,12 @@ timestamp and a `.corrupt` suffix, and the node reports that the device's file c
 be read. Read failures are retried briefly and leave the map in place. A successful read or write
 clears the recovery notice.
 
+The same map holds the monitor sidebar's pins (task 202; DOCUMENT.md, "The per-device map"),
+under the same owner: the page's requests `saveNodePins` (`{ doc, sheet }`, answered `{ pins }`)
+and `saveNodeSetPins` (`{ doc, sheet, pins }`), and `saveNodePrune`'s optional `pins` (each
+sheet's monitor ids). Pins are reading state, not a write: they aren't gated by workspace trust.
+No extension command changed.
+
 ## The chain library (task 171)
 
 **Export and import** (task 175) use the editor's existing file requests, each with `document:

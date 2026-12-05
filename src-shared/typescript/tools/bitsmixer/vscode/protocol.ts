@@ -92,7 +92,10 @@ export type BmRequest =
   | { op: 'writeFile'; token: string; src: string; size: number }
   | { op: 'saveNodeStatus' | 'saveNodeAdopt' | 'saveNodeForget'; doc: string; node: string }
   | { op: 'saveNodeChoose'; doc: string; node: string; suggestedName: string }
-  | { op: 'saveNodePrune'; doc: string; nodes: string[] }
+  | { op: 'saveNodePrune'; doc: string; nodes: string[]; pins?: Record<string, string[]> }
+  /** A sheet's sidebar pins in the per-device map (the destinations' map, the same owner) */
+  | { op: 'saveNodePins'; doc: string; sheet: string }
+  | { op: 'saveNodeSetPins'; doc: string; sheet: string; pins: string[] }
   | { op: 'saveNodeWrite'; doc: string; node: string; src: string; size: number }
   | { op: 'liveSources'; tokens: string[] }
   /**
@@ -216,6 +219,19 @@ export function isBmDocId(v: unknown): v is string {
   return typeof v === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(v);
 }
 
+/** The most monitors a sheet's pins name */
+const MAX_PINS = 4096;
+
+/** Each sheet's monitors, by sheet id: what a prune keeps of the pins */
+function isPinsBySheet(v: unknown): v is Record<string, string[]> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const entries = Object.entries(v);
+  return (
+    entries.length <= MAX_PINS &&
+    entries.every(([sheet, ids]) => isBmDocId(sheet) && Array.isArray(ids) && ids.every(isBmDocId))
+  );
+}
+
 function isPathString(v: unknown): v is string {
   return typeof v === 'string' && v.length <= 32767 && !v.includes('\0');
 }
@@ -268,7 +284,22 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'saveNodeForget':
         return isBmDocId(v.doc) && isBmDocId(v.node);
       case 'saveNodePrune':
-        return isBmDocId(v.doc) && Array.isArray(v.nodes) && v.nodes.every(isBmDocId);
+        return (
+          isBmDocId(v.doc) &&
+          Array.isArray(v.nodes) &&
+          v.nodes.every(isBmDocId) &&
+          (v.pins === undefined || isPinsBySheet(v.pins))
+        );
+      case 'saveNodePins':
+        return isBmDocId(v.doc) && isBmDocId(v.sheet);
+      case 'saveNodeSetPins':
+        return (
+          isBmDocId(v.doc) &&
+          isBmDocId(v.sheet) &&
+          Array.isArray(v.pins) &&
+          v.pins.length <= MAX_PINS &&
+          v.pins.every(isBmDocId)
+        );
       case 'liveSources':
         return Array.isArray(v.tokens) && v.tokens.every(isBmToken);
       case 'saveNodeChoose':

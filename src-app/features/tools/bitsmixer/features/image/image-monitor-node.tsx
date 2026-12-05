@@ -31,6 +31,8 @@ import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-nod
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
+import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
+import type { ImageCopyActions } from '@/bitsmixer/features/nodes/node-menu';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ImageCanvas } from './image-canvas';
 import {
@@ -56,15 +58,20 @@ import { useImageData, type ImageData } from './use-image-data';
 /** The bar over the picture, in CSS px */
 const BAR_HEIGHT = 30;
 
-function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
-  const { node } = props;
+/** The Image view's bar and picture: its node's, and the sidebar's (monitor-view.tsx) */
+export function ImageMonitorView({
+  node,
+  size: corner,
+  barRef: nodeBar,
+  corner: cornerHandle,
+  copyActions,
+}: MonitorViewProps<ImageMonitorModel> & {
+  /** The node's menu's Copy image: the view's actions, as it has them now */
+  copyActions?: React.MutableRefObject<ImageCopyActions | null>;
+}) {
   const { t, i18n } = useTranslation();
-  const corner = useCornerResize(
-    node.id,
-    { width: node.width, height: node.height },
-    IMAGE_MONITOR_MIN_SIZE
-  );
-  const barRef = useRef<HTMLDivElement>(null);
+  const ownBar = useRef<HTMLDivElement>(null);
+  const barRef = nodeBar ?? ownBar;
   const source = useSheetStore(
     s => s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)?.from.node ?? null
   );
@@ -99,28 +106,6 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const fit =
     data.state === 'ready' ? fitScale(data.dims, { width: viewWidth, height: viewHeight }) : 1;
   const scale = scaleOf(node.zoom, fit);
-
-  const anchorRefs = useMemo(
-    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
-    []
-  );
-  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
-    () => [
-      {
-        id: MONITOR_IN,
-        type: 'receiver',
-        x: 0,
-        y: 0.05,
-        dataType: 'bytes',
-        glyph: 'square',
-        description: { key: 'tools.bitsmixer.nodes.image.input' as TranslationKey },
-        positionMode: 'anchor',
-        anchorId: MONITOR_IN,
-        anchorVerticalAlign: 'center',
-      },
-    ],
-    []
-  );
 
   const empty = ((): string | null => {
     if (!source) return t('tools.bitsmixer.nodes.image.noInput');
@@ -227,6 +212,167 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const zoomText = node.zoom === 'fit' ? t('tools.bitsmixer.nodes.image.fit') : `${node.zoom}×`;
   const setZoom = (zoom: ImageModelZoom) => useSheetStore.getState().setImageZoom(node.id, zoom);
 
+  if (copyActions) copyActions.current = { reason: copyReason, copy, copyText };
+
+  return (
+    <div
+      className={styles.monitorBody}
+      style={{ height: corner.height }}
+      data-bm-image-view={node.id}
+    >
+      <div
+        ref={barRef}
+        data-node-canvas-port-row
+        className={styles.monitorBar}
+        style={{ height: BAR_HEIGHT }}
+      >
+        {header && (
+          <span
+            className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
+            data-bm-image-header
+          >
+            {header}
+            <HoverHint hint={() => header} />
+          </span>
+        )}
+        <span className={styles.monitorTools} data-bm-monitor-tools>
+          <span className={styles.imageZoom} data-bm-image-zoom>
+            {zoomText}
+          </span>
+          <button
+            type="button"
+            className={styles.monitorIcon}
+            disabled={!ready || node.zoom === 'fit'}
+            aria-label={t('tools.bitsmixer.nodes.image.fitHint')}
+            data-bm-image-fit
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => setZoom('fit')}
+          >
+            <LuMaximize />
+            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.fitHint')} />
+          </button>
+          <button
+            type="button"
+            className={`${styles.monitorIcon} ${styles.imageOneToOne}`}
+            disabled={!ready || node.zoom === 1}
+            aria-label={t('tools.bitsmixer.nodes.image.actualHint')}
+            data-bm-image-actual
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => setZoom(1)}
+          >
+            1:1
+            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.actualHint')} />
+          </button>
+          <button
+            type="button"
+            className={styles.monitorIcon}
+            disabled={!ready || node.zoom === 'fit'}
+            aria-label={t('tools.bitsmixer.nodes.image.zoomOut')}
+            data-bm-image-zoom-out
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => setZoom(zoomOut(node.zoom))}
+          >
+            <LuZoomOut />
+            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomOut')} />
+          </button>
+          <button
+            type="button"
+            className={styles.monitorIcon}
+            disabled={!ready || node.zoom === IMAGE_ZOOM_MAX}
+            aria-label={t('tools.bitsmixer.nodes.image.zoomIn')}
+            data-bm-image-zoom-in
+            onMouseDown={e => e.stopPropagation()}
+            onClick={() => setZoom(zoomIn(node.zoom, fit))}
+          >
+            <LuZoomIn />
+            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
+          </button>
+          <button
+            type="button"
+            className={styles.monitorIcon}
+            aria-label={copyLabel}
+            aria-disabled={copyReason ? true : undefined}
+            aria-description={copyReason ?? undefined}
+            data-bm-image-copy
+            onMouseDown={e => e.stopPropagation()}
+            onClick={copy}
+          >
+            {copyNote?.ok ? <LuCheck /> : <LuCopy />}
+            <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
+          </button>
+          <MonitorSaveButton node={node.id} />
+        </span>
+      </div>
+      {empty !== null || data.state !== 'ready' ? (
+        <div className={styles.monitorEmpty} style={{ height: viewHeight }} data-bm-image-empty>
+          {empty}
+        </div>
+      ) : (
+        <ImageCanvas
+          width={viewWidth}
+          height={viewHeight}
+          picture={data.picture}
+          dims={data.dims}
+          scale={scale}
+          resetKey={`${valueKey ?? ''}|${String(node.zoom)}`}
+        />
+      )}
+      <span
+        className={copyNote && !copyNote.ok ? styles.imageCopyNote : styles.imageCopyAnnouncement}
+        role="status"
+      >
+        {copyNote?.text}
+      </span>
+      {cornerHandle}
+    </div>
+  );
+}
+
+function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
+  const { node } = props;
+  const { t } = useTranslation();
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    IMAGE_MONITOR_MIN_SIZE
+  );
+  const barRef = useRef<HTMLDivElement>(null);
+  const copyActions = useRef<ImageCopyActions | null>(null);
+  // The menu reads the view's actions when it opens
+  const imageCopy = useMemo<ImageCopyActions>(
+    () => ({
+      get reason() {
+        return copyActions.current?.reason ?? null;
+      },
+      copy: () => copyActions.current?.copy(),
+      // An SVG's own text: offered only while the view has one
+      get copyText() {
+        return copyActions.current?.copyText ? () => copyActions.current?.copyText?.() : undefined;
+      },
+    }),
+    []
+  );
+  const anchorRefs = useMemo(
+    () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
+    []
+  );
+  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
+    () => [
+      {
+        id: MONITOR_IN,
+        type: 'receiver',
+        x: 0,
+        y: 0.05,
+        dataType: 'bytes',
+        glyph: 'square',
+        description: { key: 'tools.bitsmixer.nodes.image.input' as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: MONITOR_IN,
+        anchorVerticalAlign: 'center',
+      },
+    ],
+    []
+  );
   return (
     <BmNodeFrame
       {...props}
@@ -235,122 +381,21 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
       menu
-      imageCopy={{ reason: copyReason, copy, copyText }}
+      imageCopy={imageCopy}
     >
-      <div
-        className={styles.monitorBody}
-        style={{ height: corner.height }}
-        data-bm-image-view={node.id}
-      >
-        <div
-          ref={barRef}
-          data-node-canvas-port-row
-          className={styles.monitorBar}
-          style={{ height: BAR_HEIGHT }}
-        >
-          {header && (
-            <span
-              className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
-              data-bm-image-header
-            >
-              {header}
-              <HoverHint hint={() => header} />
-            </span>
-          )}
-          <span className={styles.monitorTools} data-bm-monitor-tools>
-            <span className={styles.imageZoom} data-bm-image-zoom>
-              {zoomText}
-            </span>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!ready || node.zoom === 'fit'}
-              aria-label={t('tools.bitsmixer.nodes.image.fitHint')}
-              data-bm-image-fit
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => setZoom('fit')}
-            >
-              <LuMaximize />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.image.fitHint')} />
-            </button>
-            <button
-              type="button"
-              className={`${styles.monitorIcon} ${styles.imageOneToOne}`}
-              disabled={!ready || node.zoom === 1}
-              aria-label={t('tools.bitsmixer.nodes.image.actualHint')}
-              data-bm-image-actual
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => setZoom(1)}
-            >
-              1:1
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.image.actualHint')} />
-            </button>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!ready || node.zoom === 'fit'}
-              aria-label={t('tools.bitsmixer.nodes.image.zoomOut')}
-              data-bm-image-zoom-out
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => setZoom(zoomOut(node.zoom))}
-            >
-              <LuZoomOut />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomOut')} />
-            </button>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!ready || node.zoom === IMAGE_ZOOM_MAX}
-              aria-label={t('tools.bitsmixer.nodes.image.zoomIn')}
-              data-bm-image-zoom-in
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => setZoom(zoomIn(node.zoom, fit))}
-            >
-              <LuZoomIn />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
-            </button>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              aria-label={copyLabel}
-              aria-disabled={copyReason ? true : undefined}
-              aria-description={copyReason ?? undefined}
-              data-bm-image-copy
-              onMouseDown={e => e.stopPropagation()}
-              onClick={copy}
-            >
-              {copyNote?.ok ? <LuCheck /> : <LuCopy />}
-              <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
-            </button>
-            <MonitorSaveButton node={node.id} />
-          </span>
-        </div>
-        {empty !== null || data.state !== 'ready' ? (
-          <div className={styles.monitorEmpty} style={{ height: viewHeight }} data-bm-image-empty>
-            {empty}
-          </div>
-        ) : (
-          <ImageCanvas
-            width={viewWidth}
-            height={viewHeight}
-            picture={data.picture}
-            dims={data.dims}
-            scale={scale}
-            resetKey={`${valueKey ?? ''}|${String(node.zoom)}`}
+      <ImageMonitorView
+        node={node}
+        place="node"
+        size={corner}
+        barRef={barRef}
+        copyActions={copyActions}
+        corner={
+          <CornerHandle
+            title={t('tools.bitsmixer.nodes.image.resize')}
+            onMouseDown={corner.onResizeDown}
           />
-        )}
-        <span
-          className={copyNote && !copyNote.ok ? styles.imageCopyNote : styles.imageCopyAnnouncement}
-          role="status"
-        >
-          {copyNote?.text}
-        </span>
-        <span
-          className={styles.resize}
-          title={t('tools.bitsmixer.nodes.image.resize')}
-          onMouseDown={corner.onResizeDown}
-        />
-      </div>
+        }
+      />
     </BmNodeFrame>
   );
 }

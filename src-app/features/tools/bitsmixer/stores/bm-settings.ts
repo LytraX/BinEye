@@ -2,9 +2,9 @@
  * BitsMixer's settings (formats/OTHER_PERSISTED_DATA.md): a small zustand store
  * kept under `tool-bitsmixer-settings` in the settings storage (the storage file on the desktop,
  * localStorage elsewhere, VS Code included), as Words' settings are (words-settings.ts):
- * - read once, when this module loads; the stored `sheet` and `picker` are read setting by setting
- *   over the defaults, so a setting added later has its default for users who already have a
- *   stored value;
+ * - read once, when this module loads; the stored `sheet`, `picker` and `sidebar` are read
+ *   setting by setting over the defaults, so a setting added later has its default for users who
+ *   already have a stored value;
  * - a value that can't be read is kept under `tool-bitsmixer-settings.unreadable.<ISO timestamp>`
  *   and the defaults are used;
  * - written 100 ms after a change, or when the storage is flushed; nothing before the first change.
@@ -23,6 +23,12 @@ const WRITE_DELAY = 100;
 
 /** The picker's width: its limits and its default, in CSS pixels */
 export const PICKER_WIDTH = { min: 200, max: 420, default: 232 } as const;
+
+/**
+ * The monitor sidebar's preferred width: its limits and its default, in CSS pixels. It's shown
+ * narrower, down to the minimum, while the canvas needs the room (side-panel.tsx)
+ */
+export const SIDEBAR_WIDTH = { min: 280, max: 1200, default: 480 } as const;
 
 export interface BmSettings {
   sheet: {
@@ -48,19 +54,30 @@ export interface BmSettings {
      */
     pinned: string[];
   };
+  /** The monitor sidebar after the sheet */
+  sidebar: {
+    /** Its preferred width, `SIDEBAR_WIDTH.min` to `.max` */
+    width: number;
+    /** Open, or closed to its rail (the default) */
+    open: boolean;
+  };
 }
 
 export function defaultBmSettings(): BmSettings {
   return {
     sheet: { dragLock: true, insertConverters: true },
     picker: { width: PICKER_WIDTH.default, open: true, folded: [], pinned: [] },
+    sidebar: { width: SIDEBAR_WIDTH.default, open: false },
   };
 }
 
 /** A stored width read: a number clamped to the limits, the default for anything else */
-function readWidth(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return PICKER_WIDTH.default;
-  return Math.min(PICKER_WIDTH.max, Math.max(PICKER_WIDTH.min, Math.round(value)));
+function readWidth(
+  value: unknown,
+  limits: { min: number; max: number; default: number } = PICKER_WIDTH
+): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return limits.default;
+  return Math.min(limits.max, Math.max(limits.min, Math.round(value)));
 }
 
 /** The stored folded groups: the strings of an array, once each; none for anything else */
@@ -87,13 +104,15 @@ export function readBmSettings(storage: KeyValueStorage = settingsStorage): BmSe
   if (
     !isObject(value) ||
     (value.sheet !== undefined && !isObject(value.sheet)) ||
-    (value.picker !== undefined && !isObject(value.picker))
+    (value.picker !== undefined && !isObject(value.picker)) ||
+    (value.sidebar !== undefined && !isObject(value.sidebar))
   ) {
     keepUnreadable(storage, BM_SETTINGS_KEY, raw);
     return defaults;
   }
   const sheet = value.sheet ?? {};
   const picker = value.picker ?? {};
+  const sidebar = value.sidebar ?? {};
   return {
     sheet: {
       dragLock: typeof sheet.dragLock === 'boolean' ? sheet.dragLock : defaults.sheet.dragLock,
@@ -108,6 +127,10 @@ export function readBmSettings(storage: KeyValueStorage = settingsStorage): BmSe
       folded: readFolded(picker.folded),
       pinned: readFolded(picker.pinned),
     },
+    sidebar: {
+      width: readWidth(sidebar.width, SIDEBAR_WIDTH),
+      open: typeof sidebar.open === 'boolean' ? sidebar.open : defaults.sidebar.open,
+    },
   };
 }
 
@@ -120,6 +143,10 @@ interface BmSettingsStore extends BmSettings {
     key: K,
     value: BmSettings['picker'][K]
   ) => void;
+  setSidebarSetting: <K extends keyof BmSettings['sidebar']>(
+    key: K,
+    value: BmSettings['sidebar'][K]
+  ) => void;
 }
 
 export const useBmSettings = create<BmSettingsStore>()(set => ({
@@ -130,11 +157,14 @@ export const useBmSettings = create<BmSettingsStore>()(set => ({
   setPickerSetting(key, value) {
     set(state => ({ picker: { ...state.picker, [key]: value } }));
   },
+  setSidebarSetting(key, value) {
+    set(state => ({ sidebar: { ...state.sidebar, [key]: value } }));
+  },
 }));
 
 const writeSettings = debounce(() => {
-  const { sheet, picker } = useBmSettings.getState();
-  settingsStorage.setItem(BM_SETTINGS_KEY, JSON.stringify({ sheet, picker }));
+  const { sheet, picker, sidebar } = useBmSettings.getState();
+  settingsStorage.setItem(BM_SETTINGS_KEY, JSON.stringify({ sheet, picker, sidebar }));
 }, WRITE_DELAY);
 
 useBmSettings.subscribe(() => writeSettings());
