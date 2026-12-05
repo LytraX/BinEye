@@ -63,8 +63,9 @@ export function blockElementRects(text: string): CellRect[] | null {
 
 /**
  * Fills a block element's rectangles in a cell at (x, y), `width` × `height` CSS px, each edge
- * rounded to a whole pixel so a cell's right edge is its neighbour's left. False when `text`
- * isn't one
+ * snapped to a device pixel (`scaleX` × `scaleY` device pixels to a CSS pixel), so a cell's right
+ * edge is its neighbour's left and no edge falls between pixels to blur at 125 % or 150 %. False
+ * when `text` isn't one
  */
 export function fillBlockElement(
   ctx: Pick<CanvasRenderingContext2D, 'fillRect'>,
@@ -72,15 +73,19 @@ export function fillBlockElement(
   x: number,
   y: number,
   width: number,
-  height: number
+  height: number,
+  scaleX = 1,
+  scaleY = scaleX
 ): boolean {
   const rects = blockElementRects(text);
   if (!rects) return false;
+  const snapX = (v: number) => Math.round(v * scaleX) / scaleX;
+  const snapY = (v: number) => Math.round(v * scaleY) / scaleY;
   for (const [a, b, c, d] of rects) {
-    const left = Math.round(x + a * width);
-    const top = Math.round(y + b * height);
-    const right = Math.round(x + c * width);
-    const bottom = Math.round(y + d * height);
+    const left = snapX(x + a * width);
+    const top = snapY(y + b * height);
+    const right = snapX(x + c * width);
+    const bottom = snapY(y + d * height);
     if (right > left && bottom > top) ctx.fillRect(left, top, right - left, bottom - top);
   }
   return true;

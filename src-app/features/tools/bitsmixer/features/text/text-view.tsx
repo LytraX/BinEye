@@ -140,6 +140,11 @@ function TextViewComponent({
     ctx.font = HEX_FONT;
     ctx.textBaseline = 'middle';
     const cw = charWidth;
+    // Device pixels to a CSS pixel, across and down: block elements' edges snap to them
+    const sx = canvas.width / canvasWidth;
+    const sy = canvas.height / height;
+    const snapX = (v: number) => Math.round(v * sx) / sx;
+    const snapY = (v: number) => Math.round(v * sy) / sy;
     // The gutter's rule
     ctx.fillStyle = COLORS.rule;
     ctx.fillRect(PAD_X + gutter * cw + PAD_X / 2, 0, 1, height);
@@ -173,9 +178,13 @@ function TextViewComponent({
       let text = '';
       for (const c of row.cells) {
         const x = textX + c.col * cw;
-        if (sel && c.start >= sel.from && c.end <= sel.to) {
+        const selected = !!sel && c.start >= sel.from && c.end <= sel.to;
+        if (selected) {
+          // On device pixels, so the cells' translucent bands meet without a seam or an overlap
+          const left = snapX(x);
+          const top = snapY(y);
           ctx.fillStyle = COLORS.selection;
-          ctx.fillRect(x, y, c.width * cw, ROW_HEIGHT);
+          ctx.fillRect(left, top, snapX(x + c.width * cw) - left, snapY(y + ROW_HEIGHT) - top);
         }
         if (c.bad) {
           ctx.fillStyle = COLORS.badGround;
@@ -184,9 +193,15 @@ function TextViewComponent({
         } else {
           ctx.fillStyle = c.control ? COLORS.control : COLORS.text;
         }
-        // A block element fills its cell (block-elements.ts), so text art's blocks meet
-        if (c.text && !fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT))
-          ctx.fillText(c.text, x, mid);
+        // A block element fills its cell (block-elements.ts), so text art's blocks meet; a
+        // selected one has the selection's highlight over its blocks too (the rest of its cell
+        // has it already), as it shows around other glyphs
+        if (c.text && fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT, sx, sy)) {
+          if (selected) {
+            ctx.fillStyle = COLORS.selection;
+            fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT, sx, sy);
+          }
+        } else if (c.text) ctx.fillText(c.text, x, mid);
         text += c.text || (c.width ? '\t' : '');
       }
       drawn.push({ line, lineStart: row.lineStart, start: row.start, end: row.end, text });

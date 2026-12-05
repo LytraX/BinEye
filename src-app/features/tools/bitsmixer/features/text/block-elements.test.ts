@@ -51,4 +51,22 @@ describe('block elements drawn as their cells', () => {
     ]);
     expect(fillBlockElement(ctx, 'x', 0, 0, cw, 17)).toBe(false);
   });
+
+  it('snaps each edge to a device pixel at 125 % and 150 %', () => {
+    const rects: number[][] = [];
+    const ctx = { fillRect: (...r: number[]) => rects.push(r) };
+    for (const scale of [1.25, 1.5]) {
+      rects.length = 0;
+      // Two halves side by side and the line below: every edge on a device pixel, none apart
+      fillBlockElement(ctx, '▀', 10.3, 3, 7.2, 17, scale);
+      fillBlockElement(ctx, '▀', 17.5, 3, 7.2, 17, scale);
+      fillBlockElement(ctx, '▄', 10.3, 20, 7.2, 17, scale);
+      for (const [x, y, w, h] of rects) {
+        for (const v of [x, y, x + w, y + h]) {
+          expect(Math.abs(v * scale - Math.round(v * scale))).toBeLessThan(1e-9);
+        }
+      }
+      expect(rects[0][0] + rects[0][2]).toBeCloseTo(rects[1][0], 9);
+    }
+  });
 });

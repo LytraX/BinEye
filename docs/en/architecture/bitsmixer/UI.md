@@ -1953,6 +1953,13 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
 - **Selection and copy:** a drag selects characters (Shift extends), Ctrl+A selects all, Ctrl+C or
   Copy copies the selection, or the whole value when nothing is selected: up to 16 MiB, read from
   the engine for the current value (never from a stale window) and decoded as shown.
+- **Block elements** (`▀ ▄ █`, the eighths and the quadrants; `block-elements.ts`) fill their
+  cells as rectangles, not glyphs, each edge snapped to a device pixel of the canvas's bitmap
+  (at 100 %, 125 % and 150 %), so text art such as Generate QR's has no seams. Where the sheet
+  places the canvas at a fraction of a device pixel (125 %, 150 %), the compositor blends every
+  edge alike by one pixel; no seams come of it. A selected one has the selection's
+  highlight drawn over its blocks too, so the selection shows through it as around other
+  characters; the selection's bands snap to device pixels as well, meeting without seams.
 - **The stale layer** is the hex monitor's: while the value changes, the view keeps drawing what it
   drew until the new windows are here (Chrome Beta: about 170 frames over 15 edits, none blank).
 - **The e2e checks** read the drawn rows from the canvas (`bmRows`: each row's line number, bytes and
