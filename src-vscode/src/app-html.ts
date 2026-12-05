@@ -67,7 +67,8 @@ export function newNonce(): string {
  *
  * BitsMixer's editor adds what its engine needs (WEB.md, "VS Code"), and only there: its tool's
  * chunk from the resource origin, `blob:` for the engine's worker and its glue (a webview's worker
- * can't come from the resource origin), and `'wasm-unsafe-eval'` to compile the `.wasm`.
+ * can't come from the resource origin), `'wasm-unsafe-eval'` to compile the `.wasm`, and `blob:`
+ * images for the Image view (an SVG is shown as an image from a `blob:` URL, never put in the page).
  */
 export function contentSecurityPolicy(
   nonce: string,
@@ -85,7 +86,7 @@ export function contentSecurityPolicy(
       ...(bm ? ['worker-src blob:'] : []),
       `style-src ${cspSource} 'unsafe-inline'`,
       `font-src ${cspSource}`,
-      'img-src data:',
+      bm ? 'img-src data: blob:' : 'img-src data:',
       `connect-src ${cspSource}`,
       "base-uri 'none'",
       "form-action 'none'",
@@ -102,7 +103,7 @@ export function contentSecurityPolicy(
     ...(bm ? ['worker-src blob:'] : []),
     `style-src ${origin} 'unsafe-inline'`,
     `font-src ${origin}`,
-    `img-src ${origin} data:`,
+    bm ? `img-src ${origin} data: blob:` : `img-src ${origin} data:`,
     `connect-src ${origin} ${socketOrigin}`,
     "base-uri 'none'",
     "form-action 'none'",

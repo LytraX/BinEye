@@ -264,6 +264,32 @@ export function useEntries(): Entry[] {
         outputs: [],
       },
       {
+        // The Image view
+        key: 'monitor.image',
+        title: t('tools.bitsmixer.nodes.image.title'),
+        aliases: [
+          'image',
+          'picture',
+          'png',
+          'jpeg',
+          'jpg',
+          'gif',
+          'webp',
+          'bmp',
+          'ico',
+          'icon',
+          'svg',
+          'qr',
+          'preview',
+        ],
+        description: t('tools.bitsmixer.nodes.image.description'),
+        node: { kind: 'monitor.image' },
+        group: 'monitors',
+        color: categoryColor('monitor'),
+        inputs: [kindSignature('in', 'bytes')],
+        outputs: [],
+      },
+      {
         // The Check monitor
         key: 'monitor.check',
         title: t('tools.bitsmixer.nodes.check.title'),

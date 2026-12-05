@@ -54,6 +54,7 @@ import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { TreeNode } from '@/bitsmixer/features/tree-builder/tree-node';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
+import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
 import {
   converterOf,
@@ -711,6 +712,8 @@ export function BitsMixerSheet() {
         return <TreeNode key={key} {...common} node={node} />;
       case 'monitor.entropy':
         return <EntropyMonitorNode key={key} {...common} node={node} />;
+      case 'monitor.image':
+        return <ImageMonitorNode key={key} {...common} node={node} />;
     }
   };
 

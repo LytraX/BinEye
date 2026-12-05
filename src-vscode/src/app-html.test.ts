@@ -66,13 +66,13 @@ describe("BitsMixer's editor (VSCODE.md)", () => {
     'bitsmixer'
   );
 
-  it('allows the tool chunk, the blob: worker and glue, and the .wasm; nothing else more', () => {
+  it('allows the tool chunk, the blob: worker and glue, the .wasm and blob: images; nothing else more', () => {
     const policy = policyOf(html);
     expect(policy.get('default-src')).toBe("'none'");
     expect(policy.get('script-src')).toBe(`'nonce-n0nce' ${CSP_SOURCE} blob: 'wasm-unsafe-eval'`);
     expect(policy.get('worker-src')).toBe('blob:');
     expect(policy.get('connect-src')).toBe(CSP_SOURCE);
-    expect(policy.get('img-src')).toBe('data:');
+    expect(policy.get('img-src')).toBe('data: blob:');
   });
 
   it('says which tool it is, and Words says nothing new', () => {
@@ -89,6 +89,7 @@ describe("BitsMixer's editor (VSCODE.md)", () => {
       "'nonce-n0nce' http://localhost:5173 blob: 'wasm-unsafe-eval'"
     );
     expect(policy.get('worker-src')).toBe('blob:');
+    expect(policy.get('img-src')).toBe('http://localhost:5173 data: blob:');
   });
 });
 

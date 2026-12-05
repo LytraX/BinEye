@@ -334,6 +334,21 @@ export const EntropyMonitorNodeSchema = looseObject({
   mode: optional(zEnum(['entropy', 'frequency'])),
 });
 
+/**
+ * The Image view: its zoom (absent: fit; else an integer scale, 1 for 1:1). `kindVersion` 1
+ */
+export const ImageMonitorNodeSchema = looseObject({
+  id: Id,
+  type: literal('monitor'),
+  monitorType: literal('image'),
+  kindVersion: literal(1),
+  x: number(),
+  y: number(),
+  width: number(),
+  height: number(),
+  zoom: optional(number()),
+});
+
 /** A Tree monitor's pin: a path into its record, given out on a port of its own */
 export const TreePinSchema = looseObject({
   /** The pin's port id, never its path: editing the path keeps its wires */
@@ -556,6 +571,7 @@ export type TreePinDoc = zInfer<typeof TreePinSchema>;
 export type CheckMonitorNodeDoc = zInfer<typeof CheckMonitorNodeSchema>;
 export type CheckRowDoc = zInfer<typeof CheckRowSchema>;
 export type EntropyMonitorNodeDoc = zInfer<typeof EntropyMonitorNodeSchema>;
+export type ImageMonitorNodeDoc = zInfer<typeof ImageMonitorNodeSchema>;
 export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never };
 export type RerouteNodeDoc = zInfer<typeof RerouteNodeSchema>;
 export type KnownNodeDoc =
@@ -571,6 +587,7 @@ export type KnownNodeDoc =
   | zInfer<typeof TreeNodeSchema>
   | CheckMonitorNodeDoc
   | EntropyMonitorNodeDoc
+  | ImageMonitorNodeDoc
   | RerouteNodeDoc;
 export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
 
@@ -610,6 +627,9 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       // The Entropy view: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'entropy')
         return node.kindVersion === 1 ? EntropyMonitorNodeSchema : null;
+      // The Image view: a newer kindVersion is opaque, kept as it is
+      if (node.monitorType === 'image')
+        return node.kindVersion === 1 ? ImageMonitorNodeSchema : null;
       return null;
     default:
       return null;

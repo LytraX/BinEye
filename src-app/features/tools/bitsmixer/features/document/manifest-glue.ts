@@ -216,6 +216,19 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         ...(n.mode !== 'entropy' ? { mode: n.mode } : {}),
         ...n.extra,
       };
+    case 'monitor.image':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'image',
+        kindVersion: 1,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.zoom !== 'fit' ? { zoom: n.zoom } : {}),
+        ...n.extra,
+      };
     case 'monitor.hex':
       return {
         id: n.id,

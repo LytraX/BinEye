@@ -294,6 +294,28 @@ export interface EntropyMonitorNode {
   extra?: Record<string, unknown>;
 }
 
+/**
+ * The Image view's zoom: `fit` (the whole image in the view; smaller images at 1:1), or an
+ * integer scale, 1 (1:1) to `IMAGE_ZOOM_MAX`, pixels drawn as squares
+ */
+export type ImageZoom = 'fit' | number;
+export const IMAGE_ZOOM_MAX = 16;
+
+/**
+ * The Image view ( UI.md, "The Image view"): the value wired into it shown as an image (PNG, JPEG,
+ * GIF, WebP, BMP, ICO or SVG), decoded by the page, never by the engine
+ */
+export interface ImageMonitorNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'monitor.image';
+  width: number;
+  height: number;
+  zoom: ImageZoom;
+  extra?: Record<string, unknown>;
+}
+
 /** A node of a kind this build doesn't know (DOCUMENT_V2's D7): moved and deleted, never changed */
 export interface OpaqueNode {
   id: string;
@@ -352,6 +374,7 @@ export type BmUiNode =
   | TreeNode
   | CheckMonitorNode
   | EntropyMonitorNode
+  | ImageMonitorNode
   | OpaqueNode;
 export type BmNodeKind = BmUiNode['kind'];
 

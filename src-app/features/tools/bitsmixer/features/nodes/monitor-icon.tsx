@@ -5,14 +5,22 @@
  * colour bar and in the monitor's title bar in place of the eye.
  */
 import type { IconType } from 'react-icons';
-import { LuAlignLeft, LuChartColumn, LuGrid3X3, LuListChecks, LuListTree } from 'react-icons/lu';
+import {
+  LuAlignLeft,
+  LuChartColumn,
+  LuGrid3X3,
+  LuImage,
+  LuListChecks,
+  LuListTree,
+} from 'react-icons/lu';
 
 export type MonitorKind =
   | 'monitor.hex'
   | 'monitor.text'
   | 'monitor.tree'
   | 'monitor.check'
-  | 'monitor.entropy';
+  | 'monitor.entropy'
+  | 'monitor.image';
 
 const ICONS: Record<MonitorKind, IconType> = {
   'monitor.hex': LuGrid3X3,
@@ -22,6 +30,8 @@ const ICONS: Record<MonitorKind, IconType> = {
   'monitor.check': LuListChecks,
   // The Entropy view: bars
   'monitor.entropy': LuChartColumn,
+  // The Image view: a picture
+  'monitor.image': LuImage,
 };
 
 export function isMonitorKind(kind: string): kind is MonitorKind {

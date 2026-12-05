@@ -128,8 +128,9 @@ export function portRules(specOf: OpLookup) {
       case 'monitor.hex':
       case 'monitor.text':
         return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
-      // The Entropy view: bytes in (a text as its UTF-8 bytes)
+      // The Entropy view and the Image view: bytes in (a text as its UTF-8 bytes)
       case 'monitor.entropy':
+      case 'monitor.image':
         return [{ id: MONITOR_IN, direction: 'in', type: 'bytes' }];
       case 'monitor.tree':
         // A record in; each pin a port out, by the pin's id
@@ -389,7 +390,8 @@ export function portRules(specOf: OpLookup) {
       node.kind === 'monitor.hex' ||
       node.kind === 'monitor.text' ||
       node.kind === 'monitor.tree' ||
-      node.kind === 'monitor.entropy'
+      node.kind === 'monitor.entropy' ||
+      node.kind === 'monitor.image'
         ? [MONITOR_IN]
         : pair
           ? [pair.from]

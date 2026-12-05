@@ -18,6 +18,9 @@ own; their changes are listed under the release they lead to. Versions follow
   text, in Generate: error correction L to H, the version and mask automatic or fixed, UTF-8 ECI,
   the quiet zone and module size. Data too long for the level or version is refused with how much
   fits.
+- BitsMixer: the Image view shows PNG, JPEG, GIF, WebP, BMP, ICO and SVG images wired into it, to
+  fit, at 1:1 or zoomed with square pixels, over a checkerboard where they're transparent. Other
+  bytes show their first bytes in hex.
 - BitsMixer: Generate UUID supports versions 1, 3, 4, 5, 6, 7 and 8, Nil and Max. Analyse UUID
   shows the decoded fields in a Tree. Generate UUID offers raw bytes in RFC or Microsoft order,
   and Analyse UUID reads both orders. Generate stores

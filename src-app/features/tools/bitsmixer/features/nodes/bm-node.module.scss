@@ -687,6 +687,24 @@
   }
 }
 
+// The Image view's zoom: Fit or "3×", quiet before its buttons
+.imageZoom {
+  min-width: 3em;
+  text-align: right;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--joy-palette-neutral-400);
+  white-space: nowrap;
+}
+
+// 1:1 is a word, not a glyph: as wide as it needs
+.imageOneToOne {
+  width: auto;
+  padding: 0 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
 // A list in a Hex or Text view: "‹ 7 / 12 ›", the item shown
 .listStepper {
   display: inline-flex;

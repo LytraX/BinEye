@@ -972,6 +972,7 @@ const VIEW_ACTIONS: ReadonlySet<SheetAction> = new Set<SheetAction>([
   'resizeNode',
   'setMonitorEncoding',
   'setEntropyView',
+  'setImageZoom',
   'setAdvanced',
 ]);
 

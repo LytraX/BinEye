@@ -22,6 +22,7 @@ import {
   ENTROPY_BLOCK_DEFAULT,
   ENTROPY_BLOCK_MIN,
   ENTROPY_BLOCK_MAX,
+  IMAGE_ZOOM_MAX,
   type BmUiNode,
   type BmEdge,
   type ParamForm,
@@ -76,6 +77,7 @@ const KNOWN: Record<string, string[]> = {
     'blockSize',
     'mode',
   ],
+  monitorImage: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'zoom'],
   monitorCheck: [
     'id',
     'type',
@@ -315,6 +317,21 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
               ? block
               : ENTROPY_BLOCK_DEFAULT,
           mode: m.mode === 'frequency' ? 'frequency' : 'entropy',
+          ...(extra ? { extra } : {}),
+        };
+      }
+      if (m.monitorType === 'image') {
+        // The Image view: a zoom out of range is Fit
+        const extra = extraOf(raw, KNOWN.monitorImage);
+        const zoom = typeof m.zoom === 'number' ? m.zoom : NaN;
+        return {
+          id: m.id,
+          x: m.x,
+          y: m.y,
+          kind: 'monitor.image',
+          width: m.width,
+          height: m.height,
+          zoom: Number.isInteger(zoom) && zoom >= 1 && zoom <= IMAGE_ZOOM_MAX ? zoom : 'fit',
           ...(extra ? { extra } : {}),
         };
       }

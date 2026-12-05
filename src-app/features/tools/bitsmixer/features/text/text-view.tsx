@@ -4,13 +4,15 @@
  * Only the rows shown are laid out and drawn, from the blocks the monitor holds (`text-layout.ts`);
  * the rows' positions come from an anchor (`text-rows.ts`). The wheel and the keys scroll rows;
  * the scrollbar's thumb stands for the first row's byte offset in the value (its rows aren't
- * counted, so a byte offset is what's known); a drag selects text, Ctrl+C copies it.
+ * counted, so a byte offset is what's known); a drag selects text, Ctrl+C copies it. Block
+ * elements (▀ ▄ █ and the like) fill their cells, so text art of them has no seams.
  */
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { HEX_COLORS, HEX_FONT, ROW_HEIGHT } from '@/bitsmixer/features/hex/hex-render';
 import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
+import { fillBlockElement } from './block-elements';
 import { offsetAtColumn } from './text-layout';
 import { rowsFrom, type Anchor, type LayoutOf, type ShownRow } from './text-rows';
 import type { LineIndex } from './use-line-index';
@@ -182,7 +184,9 @@ function TextViewComponent({
         } else {
           ctx.fillStyle = c.control ? COLORS.control : COLORS.text;
         }
-        if (c.text) ctx.fillText(c.text, x, mid);
+        // A block element fills its cell (block-elements.ts), so text art's blocks meet
+        if (c.text && !fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT))
+          ctx.fillText(c.text, x, mid);
         text += c.text || (c.width ? '\t' : '');
       }
       drawn.push({ line, lineStart: row.lineStart, start: row.start, end: row.end, text });

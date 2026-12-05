@@ -402,6 +402,18 @@ the op's (below).
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; a build
     before task 140 doesn't know `monitorType: "entropy"`, and keeps it the same way, its wires with
     it.
+- **The Image view**, `monitor` with `monitorType: "image"`: its size and its zoom, left out at
+  Fit:
+
+  ```jsonc
+  { "id": "n10", "type": "monitor", "monitorType": "image", "kindVersion": 1,
+    "x": 380, "y": 20, "width": 360, "height": 360, "zoom": 3 }
+  ```
+
+  - **`zoom`** is a whole number, 1 to 16 (screen pixels per image pixel); another value reads as
+    Fit. **The picture is never saved:** it's decoded again from the value wired in.
+  - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
+    build doesn't know `monitorType: "image"`, and keeps it the same way, its wires with it.
 - **The Reroute**, `reroute`, stores its position and its two outward socket angles.
 
   ```jsonc

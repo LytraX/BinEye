@@ -414,6 +414,20 @@
           "dark": "#60a5fa",
           "light": "#fff"
         }
+      },
+      "image": {
+        "checkerLight": {
+          "dark": "#3a3f47",
+          "light": "#fff"
+        },
+        "checkerDark": {
+          "dark": "#2c3037",
+          "light": "#fff"
+        },
+        "edge": {
+          "dark": "rgba(148, 163, 184, 0.35)",
+          "light": "#fff"
+        }
       }
     }
   }

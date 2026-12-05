@@ -19,6 +19,8 @@ export const TREE_MONITOR_DEFAULT_SIZE = { width: 460, height: 360 };
 export const TREE_MONITOR_MIN_SIZE = { width: 340, height: 200 };
 export const ENTROPY_MONITOR_DEFAULT_SIZE = { width: 560, height: 260 };
 export const ENTROPY_MONITOR_MIN_SIZE = { width: 360, height: 180 };
+export const IMAGE_MONITOR_DEFAULT_SIZE = { width: 360, height: 360 };
+export const IMAGE_MONITOR_MIN_SIZE = { width: 300, height: 160 };
 export const CHECK_MONITOR_DEFAULT_SIZE = { width: 560, height: 380 };
 // 200: the outputs are a strip (68 px); one input, the bar and a row still show
 export const CHECK_MONITOR_MIN_SIZE = { width: 400, height: 200 };
@@ -85,6 +87,13 @@ export function estimatedSize(
         : {
             width: ENTROPY_MONITOR_DEFAULT_SIZE.width,
             height: ENTROPY_MONITOR_DEFAULT_SIZE.height + 24,
+          };
+    case 'monitor.image':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : {
+            width: IMAGE_MONITOR_DEFAULT_SIZE.width,
+            height: IMAGE_MONITOR_DEFAULT_SIZE.height + 24,
           };
     case 'monitor.hex':
       return 'width' in node

@@ -68,6 +68,8 @@ import {
   ENTROPY_BLOCK_MAX,
   ENTROPY_BLOCK_MIN,
   type EntropyMode,
+  IMAGE_ZOOM_MAX,
+  type ImageZoom,
   TEXT_AUTO,
   type CheckMonitorNode,
   type ListInputNode,
@@ -79,6 +81,8 @@ import {
   HEX_MONITOR_DEFAULT_SIZE,
   ENTROPY_MONITOR_DEFAULT_SIZE,
   ENTROPY_MONITOR_MIN_SIZE,
+  IMAGE_MONITOR_DEFAULT_SIZE,
+  IMAGE_MONITOR_MIN_SIZE,
   HEX_MONITOR_MIN_SIZE,
   TEXT_MONITOR_DEFAULT_SIZE,
   TEXT_MONITOR_MIN_SIZE,
@@ -146,6 +150,8 @@ export type NewNode =
   | { kind: 'tree' }
   // The Entropy view
   | { kind: 'monitor.entropy' }
+  // The Image view
+  | { kind: 'monitor.image' }
   // A chain's port, inside a definition (open-chain.ts gives its port id)
   | { kind: 'chainInput' }
   | { kind: 'chainOutput' }
@@ -235,6 +241,8 @@ export interface SheetState extends BmSheet {
   setMonitorEncoding(id: string, encoding: string): void;
   /** The Entropy view's Block size (clamped to 16 to 16 MiB) or mode */
   setEntropyView(id: string, change: { blockSize?: number; mode?: EntropyMode }): void;
+  /** The Image view's zoom: fit, or an integer scale from 1 to IMAGE_ZOOM_MAX */
+  setImageZoom(id: string, zoom: ImageZoom): void;
   /**
    * A Tree monitor's pins: add one (its id made here, `p1`, `p2`, ... never reused in
    * the node), change one (its path, name, type, first: its port id and wires stay), remove one
@@ -454,19 +462,25 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
                       width: Math.max(ENTROPY_MONITOR_MIN_SIZE.width, Math.round(width)),
                       height: Math.max(ENTROPY_MONITOR_MIN_SIZE.height, Math.round(height)),
                     }
-                  : n.kind === 'input' || n.kind === 'input.list'
+                  : n.kind === 'monitor.image'
                     ? {
                         ...n,
-                        width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
-                        height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+                        width: Math.max(IMAGE_MONITOR_MIN_SIZE.width, Math.round(width)),
+                        height: Math.max(IMAGE_MONITOR_MIN_SIZE.height, Math.round(height)),
                       }
-                    : n.kind === 'op' && n.op === TEMPLATE_OP
+                    : n.kind === 'input' || n.kind === 'input.list'
                       ? {
                           ...n,
-                          width: Math.max(TEMPLATE_MIN_SIZE.width, Math.round(width)),
-                          height: Math.max(TEMPLATE_MIN_SIZE.height, Math.round(height)),
+                          width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
+                          height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
                         }
-                      : n
+                      : n.kind === 'op' && n.op === TEMPLATE_OP
+                        ? {
+                            ...n,
+                            width: Math.max(TEMPLATE_MIN_SIZE.width, Math.round(width)),
+                            height: Math.max(TEMPLATE_MIN_SIZE.height, Math.round(height)),
+                          }
+                        : n
       ),
     }));
   },
@@ -802,6 +816,16 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
               );
         return { ...n, blockSize, mode: change.mode ?? n.mode };
       }),
+    }));
+  },
+
+  setImageZoom(id, zoom) {
+    if (!editable('setImageZoom', id)) return;
+    const next = zoom === 'fit' ? 'fit' : Math.min(IMAGE_ZOOM_MAX, Math.max(1, Math.round(zoom)));
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n =>
+        n.kind === 'monitor.image' && n.zoom !== next ? { ...n, zoom: next } : n
+      ),
     }));
   },
 
@@ -1236,6 +1260,7 @@ export type SheetAction =
   | 'setBytesForm'
   | 'setConverterParam'
   | 'setEntropyView'
+  | 'setImageZoom'
   | 'setHideSpeedNotes'
   | 'setInputFields'
   | 'setMonitorEncoding'
@@ -1398,6 +1423,15 @@ export function newNodeOf(
       ...ENTROPY_MONITOR_DEFAULT_SIZE,
       blockSize: ENTROPY_BLOCK_DEFAULT,
       mode: 'entropy',
+    };
+  } else if (node.kind === 'monitor.image') {
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'monitor.image',
+      ...IMAGE_MONITOR_DEFAULT_SIZE,
+      zoom: 'fit',
     };
   } else if (node.kind === 'monitor.hex') {
     created = { id, x: at.x, y: at.y, kind: 'monitor.hex', ...HEX_MONITOR_DEFAULT_SIZE };

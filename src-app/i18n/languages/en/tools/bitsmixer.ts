@@ -491,6 +491,30 @@ export default {
       resize: 'Drag to resize',
       loading: 'Measuring…',
     },
+    // The Image view
+    image: {
+      title: 'Image view',
+      description:
+        'Shows the bytes wired into it as a picture: PNG, JPEG, GIF (its first frame), WebP, BMP, ICO or SVG',
+      input: 'The image’s bytes',
+      viewOnly:
+        'A view of the value wired into it: it shows the picture, it doesn’t change the bytes',
+      noInput: 'Wire an image’s bytes into it',
+      loading: 'Reading…',
+      emptyValue: 'The value is empty: no picture',
+      notImage: 'Not an image this view shows. Its first bytes: {{bytes}}',
+      tooManyBytes: 'The value is {{size}}: the Image view shows images of at most {{max}}',
+      tooManyPixels:
+        'The picture is {{width}} × {{height}}, {{megapixels}} megapixels: the Image view decodes at most {{max}} megapixels',
+      decodeFailed: 'The browser couldn’t decode this {{type}}',
+      decodeFailedWhy: 'The browser couldn’t decode this {{type}}: {{message}}',
+      fit: 'Fit',
+      fitHint: 'Fit: the whole picture in the view',
+      actualHint: '1:1: one screen pixel per image pixel',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out (from 1:1, back to Fit)',
+      resize: 'Drag to resize',
+    },
     // The text monitor
     text: {
       title: 'Text view',
@@ -1646,6 +1670,7 @@ export default {
       setBypass: 'Toggle bypass',
       setBytesForm: 'Change input format',
       setEntropyView: 'Edit entropy view',
+      setImageZoom: 'Zoom image view',
       setHideSpeedNotes: 'Toggle speed notes',
       setInputFields: 'Edit input',
       setMonitorEncoding: 'Change encoding',
