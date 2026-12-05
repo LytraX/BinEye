@@ -88,6 +88,18 @@
   }
 }
 
+// A notice's close control: the actions' size, quiet until hovered
+.noticeClose {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  color: var(--joy-palette-neutral-400);
+
+  &:hover {
+    color: var(--joy-palette-text-primary);
+  }
+}
+
 // The session's file didn't reopen: the sheet covered, one card in its middle
 .reopen {
   position: absolute;

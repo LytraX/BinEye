@@ -3,12 +3,14 @@
  * than about a second shows "Saving the data… 12 MiB of 300 MiB" with a Cancel; a save that
  * fails or is cancelled shows "The data wasn’t saved: …" with what became of its file, gone after
  * a few seconds; a save whose web picker wants a new click shows "Ready to save <name>" with a
- * Save… that opens it. Only the current save's state shows: a save starting puts the earlier one's
+ * Save… that opens it and a close control (the offer also goes when its value changes or another
+ * sheet or document is shown). Only the current save's state shows: a save starting puts the earlier one's
  * words away. The bypass notice's place and look (bypass-notice.tsx), taking clicks while it
  * has a Cancel: the two never show at once in practice, and the newer one is the one to read.
  */
 import { useEffect } from 'react';
 import cc from 'classcat';
+import { LuX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
 import { useSaveNotice, type SaveRun } from '@/bitsmixer/features/save/save-monitor';
 import { formatSize } from '@/bitsmixer/utils/format';
@@ -69,6 +71,16 @@ export function SaveNotice() {
         </span>
         <button type="button" className={styles.noticeAction} onClick={offer.save}>
           {t('tools.bitsmixer.nodes.menu.save.saveAgain')}
+        </button>
+        <button
+          type="button"
+          className={cc([styles.noticeAction, styles.noticeClose])}
+          aria-label={t('tools.bitsmixer.nodes.menu.save.closeOffer')}
+          title={t('tools.bitsmixer.nodes.menu.save.closeOffer')}
+          data-bm-save-offer-close
+          onClick={() => useSaveNotice.getState().closeOffer()}
+        >
+          <LuX aria-hidden />
         </button>
       </div>
     );

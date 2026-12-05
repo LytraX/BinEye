@@ -375,6 +375,7 @@ export default {
         cancel: 'Cancel',
         ready: 'Ready to save {{name}}',
         saveAgain: 'Save…',
+        closeOffer: 'Close',
       },
     },
     unknownOp: 'This version of BinEye doesn’t know {{op}}',

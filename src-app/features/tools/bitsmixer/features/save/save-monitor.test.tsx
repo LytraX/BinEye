@@ -1,9 +1,12 @@
 import '@i18n';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
@@ -13,8 +16,18 @@ import { SAVE_CHUNK } from './save-value';
 const mockRequest = jest.fn();
 const mockSave = jest.fn();
 const mockFileWrite = jest.fn();
+/** The engine's graph generation: an edit that reached it, synced or not */
+let mockGeneration = 0;
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  runtime: { ensureClient: () => Promise.resolve({ request: mockRequest }) },
+  runtime: {
+    ensureClient: () =>
+      Promise.resolve({
+        request: mockRequest,
+        get generation() {
+          return mockGeneration;
+        },
+      }),
+  },
 }));
 // The QR's text comes from a source the test has none of: its value counts as there
 jest.mock('@/bitsmixer/stores/ports', () => ({
@@ -86,6 +99,8 @@ beforeEach(() => {
   useSheetStore.setState(qrSheet());
   useSaveNotice.setState({ failed: null, runs: [], offer: null });
   useEngineStore.getState().setKeys({ qr: 'k1', v: 'k2' });
+  mockGeneration = 0;
+  useEngineStore.getState().setSynced(0);
   mockRequest.mockReset();
   mockSave.mockReset();
   mockFileWrite.mockReset();
@@ -227,6 +242,65 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     expect(mockFileWrite.mock.calls.map(c => c[2])).toEqual([old]);
   });
 
+  /**
+   * An edit that reaches the engine as a window is written: the next window is the new value's
+   * while the keys (taken at each sync) still say the old. `sync` ends the edit's sync with the
+   * keys it gives
+   */
+  function editDuringSave(edited: Uint8Array) {
+    const size = 3 * SAVE_CHUNK;
+    const old = new Uint8Array(SAVE_CHUNK).fill(1);
+    let value: Uint8Array = old;
+    mockRequest.mockImplementation(() => reply(value, size));
+    mockFileWrite.mockImplementationOnce(() => {
+      mockGeneration = 2;
+      value = edited;
+      return Promise.resolve({});
+    });
+    return {
+      old,
+      sync: (qrKey: string, now: Uint8Array) =>
+        act(() => {
+          value = now;
+          useEngineStore.getState().setKeys({ qr: qrKey, v: 'k2' });
+          useEngineStore.getState().setSynced(2);
+        }),
+    };
+  }
+
+  it('waits for an edit in flight to sync, and fails when it changed the value', async () => {
+    render(<SaveNotice />);
+    saving();
+    const edited = new Uint8Array(SAVE_CHUNK).fill(2);
+    const { old, sync } = editDuringSave(edited);
+    act(() => saveMonitorDataFromMenu('v'));
+    await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
+    // The second window came from the edited graph: it isn't written while the sync is pending
+    await new Promise(resolve => setTimeout(resolve, 30));
+    expect(mockFileWrite.mock.calls.map(c => c[2])).toEqual([old]);
+    sync('k1-edited', edited);
+    const notice = await screen.findByRole('status');
+    expect(notice.textContent).toBe(
+      'The data wasn’t saved: the value changed while it was being saved. The partial file was removed.'
+    );
+    expect(mockFileWrite.mock.calls.map(c => c[2])).toEqual([old]);
+  });
+
+  it('reads a window again when an edit in flight is undone before its sync', async () => {
+    saving();
+    const { old, sync } = editDuringSave(new Uint8Array(SAVE_CHUNK).fill(2));
+    saveMonitorDataFromMenu('v');
+    await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
+    // Edited and edited back: the keys at the sync are the old ones
+    sync('k1', old);
+    await waitFor(() => expect(mockSave.mock.results[0]?.value).resolves.toBe('C:/x/qr.png'));
+    // Every byte written is the old value's: the window read during the edit was read again
+    const written = mockFileWrite.mock.calls.map(c => c[2] as Uint8Array);
+    expect(written.reduce((n, b) => n + b.length, 0)).toBe(3 * SAVE_CHUNK);
+    expect(written.every(b => b.every(x => x === 1))).toBe(true);
+    expect(useSaveNotice.getState().failed).toBeNull();
+  });
+
   it('fails when a window after the first ends stale, never reading it from the new value', async () => {
     render(<SaveNotice />);
     saving();
@@ -291,6 +365,50 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save…' }));
     await waitFor(() => expect(resume).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+  });
+
+  /** A save whose picker wants a new click: its offer shown */
+  async function offered() {
+    render(<SaveNotice />);
+    mockSave.mockRejectedValueOnce(new SaveNeedsClick('Generate QR.png', jest.fn()));
+    act(() => saveMonitorDataFromMenu('v'));
+    const notice = await screen.findByRole('status');
+    expect(notice.getAttribute('data-bm-save-notice')).toBe('ready');
+  }
+
+  it('drops the offer when its value changes upstream', async () => {
+    await offered();
+    // Another node's key changing leaves it
+    act(() => useEngineStore.getState().setKeys({ qr: 'k1', v: 'k2-other' }));
+    expect(screen.queryByRole('status')).not.toBeNull();
+    act(() => useEngineStore.getState().setKeys({ qr: 'k1-edited', v: 'k2-other' }));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(useSaveNotice.getState().offer).toBeNull();
+  });
+
+  it('drops the offer when another sheet or document is shown', async () => {
+    await offered();
+    act(() => useSheetsStore.setState({ activeId: 'sheet-2' }));
+    expect(screen.queryByRole('status')).toBeNull();
+    useSheetsStore.setState({ activeId: 'sheet-1' });
+    cleanup();
+    await offered();
+    act(() => useDocStore.getState().set({ docId: 'doc-other' }));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('drops the offer when a definition is opened over the sheet', async () => {
+    await offered();
+    act(() => useOpenChain.setState({ levels: [{} as never] }));
+    expect(screen.queryByRole('status')).toBeNull();
+    useOpenChain.setState({ levels: [] });
+  });
+
+  it('closes the offer by its close control, its save not made', async () => {
+    await offered();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(mockSave).toHaveBeenCalledTimes(1);
   });
 
   it('shows only the current save: a save that starts puts an earlier failure away', async () => {

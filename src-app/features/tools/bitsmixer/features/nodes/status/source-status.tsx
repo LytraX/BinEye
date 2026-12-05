@@ -185,7 +185,11 @@ function Answer({
  */
 function act(id: string, a: SourceAction): void {
   if (a === 'saveDataAs') {
-    settleSave(links.saveDataAs(id));
+    // Its offer is the source's as it is: an edit or a new file drops it
+    settleSave(links.saveDataAs(id), () => {
+      const s = useSourceStore.getState().sources[id];
+      return [s?.ref, s?.value];
+    });
     return;
   }
   const run: Record<SourceAction, () => unknown> = {

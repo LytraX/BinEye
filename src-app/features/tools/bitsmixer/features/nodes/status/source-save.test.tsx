@@ -95,6 +95,16 @@ function clickSave() {
   act(() => save.click());
 }
 
+/** The popover opened again on the source already shown, and its save clicked */
+function clickSaveAgain() {
+  const trigger = screen.getByText('in the sheet').closest('[role="button"]');
+  if (!trigger) throw new Error('no trigger');
+  fireEvent.click(trigger);
+  const save = document.querySelector<HTMLElement>('[data-bm-source-action="saveDataAs"]');
+  if (!save) throw new Error('no save action');
+  act(() => save.click());
+}
+
 describe('a source’s failed save', () => {
   it('leaves the source ready and says why in the save notice', async () => {
     // The browser's refusal is logged as well as said
@@ -123,6 +133,23 @@ describe('a source’s failed save', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save…' }));
     await waitFor(() => expect(resume).toHaveBeenCalled());
     expect(useSourceStore.getState().sources['src-1']?.state).toBe('ready');
+  });
+
+  it('drops its offer when the source changes, and closes it by its control', async () => {
+    mockSaveDataAs.mockRejectedValue(new SaveNeedsClick('capture.bin', jest.fn()));
+    clickSave();
+    await screen.findByRole('status');
+    // A new value for the source (an edit, another file): the offer was the old one's
+    act(() =>
+      useSourceStore
+        .getState()
+        .put('src-1', { ...READY, value: { entry: { doc: 'd1', name: 'e2' } } as never })
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+    clickSaveAgain();
+    await screen.findByRole('status');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('puts an earlier save’s failure away when it starts', () => {

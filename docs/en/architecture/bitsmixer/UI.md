@@ -3564,7 +3564,9 @@ data as a file…**, the words of an embedded source's entry (`features/save/`).
   only from a recent click; when the click was too long ago (the value's first window, which names
   the file's type, took long), the picker's `SecurityError` makes the notice offer the save, "Ready
   to save Generate QR.png" with **Save…**, whose click opens the picker and goes on with the same
-  save. The file the engine writes is opened as a save target: `fileWrite` writes nothing else
+  save, and a close control. The offer is for the value as it was: it goes when the value's key
+  changes (an edit upstream; a source's offer when the source changes), when another sheet,
+  definition or document is shown (node ids repeat between sheets), or by its close control. The file the engine writes is opened as a save target: `fileWrite` writes nothing else
   (ENGINE.md, "Documents"). On the desktop the host refuses a save into a file the engine reads (a
   value's source, the document), by any name of it: "This file is being read by the sheet; choose
   another name" (HOST.md).
@@ -3576,7 +3578,11 @@ data as a file…**, the words of an embedded source's entry (`features/save/`).
   value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a
   parameter upstream), seen as a new key or a window ending `stale`, fails the save: "The data
   wasn't saved: the value changed while it was being saved. The partial file was removed." Only
-  the first window is read again after an edit, before anything is written.
+  the first window is read again after an edit, before anything is written. The keys change only
+  when a sync ends, while a window asked after an edit reached the engine is already the new
+  value's: a window counts only when no edit was in flight from its ask to its answer (the
+  client's generation unchanged and synced). Otherwise the save waits for the sync and compares
+  the keys: a new key fails it, the same (an edit undone) reads the window again.
 - **Progress:** a save running longer than about a second shows "Saving the data… 12 MiB of
   300 MiB" in the notice, with **Cancel**, which stops it after the window being written. On the
   web the copy into the chosen file is its own stage, "Writing the chosen file… 120 MiB of
@@ -3613,7 +3619,10 @@ data as a file…**, the words of an embedded source's entry (`features/save/`).
   names the file by the upstream node, through a Reroute too; a failure in the host's words and an
   engine error in its words, with the file removed; a window read and written again after the
   engine restarted; a value that changes mid-save (a new key, a window ending stale) failing in
-  words with none of the new value written; the first window read again after an edit; a long
+  words with none of the new value written; an edit landing between a write and the next read
+  waited for and failing at its sync, and an edit undone before its sync reading the window
+  again; the first window read again after an edit; the offer dropped by a new key, another
+  sheet, document or definition, and closed by its control; a long
   save's progress and its Cancel; the copy's own stage and its Cancel; the "Ready to save" offer
   and its Save…; an earlier failure put away by a new save; a cancelled dialog shows nothing.
   `save-bytes.test.ts`: the web's picker before the fill and the copy, only `AbortError` a cancel,
@@ -3621,7 +3630,8 @@ data as a file…**, the words of an embedded source's entry (`features/save/`).
   failure before the fill, a failed fill or copy (a chosen file that still holds data untouched),
   the copy's bytes and its stop, a browser that can't remove; the desktop's dialog, its save
   target, its removal. `source-save.test.tsx`: a source's failed save leaves it ready and shows
-  the notice, its "Ready to save" offer, and its start putting an earlier failure away.
+  the notice, its "Ready to save" offer (dropped when the source changes, closed by its control),
+  and its start putting an earlier failure away.
 
 ## Encodings 2c (task 135)
 

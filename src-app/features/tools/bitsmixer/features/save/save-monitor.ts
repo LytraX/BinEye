@@ -16,9 +16,14 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { docErrorText } from '@/bitsmixer/features/document/document';
 import { saveBytesAs, SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { missingInput, wiredPort } from '@/bitsmixer/stores/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import {
@@ -69,6 +74,8 @@ interface SaveNoticeState {
   show: (why: string) => void;
   hide: () => void;
   offerSave: (offer: SaveOffer) => void;
+  /** The offer closed: its save isn't made */
+  closeOffer: () => void;
   put: (run: SaveRun) => void;
   end: (id: number) => void;
 }
@@ -81,6 +88,7 @@ export const useSaveNotice = create<SaveNoticeState>()(set => ({
   show: why => set(s => ({ failed: why, offer: null, seq: s.seq + 1 })),
   hide: () => set({ failed: null }),
   offerSave: offer => set({ offer, failed: null }),
+  closeOffer: () => set({ offer: null }),
   // A save starting puts away what an earlier one said: the notice is the current save's
   put: run =>
     set(s =>
@@ -118,30 +126,75 @@ export function saveFailureText(error: unknown): string {
   return text;
 }
 
+/** What's shown: the document, its tab and the definitions open over it (node ids repeat) */
+function shownView(): unknown[] {
+  return [
+    useDocStore.getState().docId,
+    useSheetsStore.getState().activeId,
+    useOpenChain.getState().levels,
+  ];
+}
+
+const sameItems = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.length === b.length && a.every((x, k) => x === b[k]);
+
+/**
+ * Keeps an offer while what it was made for is still shown: the same document, tab and
+ * definition, and the same value (`value`'s items, compared as they were when it was offered).
+ * Anything else drops it: its save would write a value or a node the user no longer sees
+ */
+function watchOffer(offer: SaveOffer, value: () => readonly unknown[]): void {
+  const view = shownView();
+  const was = value();
+  const stores = [
+    useEngineStore,
+    useSheetsStore,
+    useDocStore,
+    useOpenChain,
+    useSourceStore,
+    useSaveNotice,
+  ];
+  const offs = stores.map(store => store.subscribe(check));
+  function check() {
+    if (useSaveNotice.getState().offer !== offer) {
+      for (const off of offs) off();
+      return;
+    }
+    if (!sameItems(shownView(), view) || !sameItems(value(), was))
+      useSaveNotice.setState({ offer: null });
+  }
+}
+
 /**
  * Ends a save's run in the notice: a failure said there; a picker that wants a new click offered
- * there as "Ready to save", whose Save… goes on with the same save. A save starting puts away what
- * an earlier one said, as a run does
+ * there as "Ready to save", whose Save… goes on with the same save, until what `value` gives
+ * changes or another sheet or document is shown. A save starting puts away what an earlier one
+ * said, as a run does
  */
-export function settleSave(saving: Promise<unknown>): void {
+export function settleSave(saving: Promise<unknown>, value: () => readonly unknown[] = () => []) {
   useSaveNotice.setState({ failed: null, offer: null });
   saving.catch((error: unknown) => {
     const notice = useSaveNotice.getState();
-    if (error instanceof SaveNeedsClick)
-      notice.offerSave({
+    if (error instanceof SaveNeedsClick) {
+      const offer: SaveOffer = {
         name: error.fileName,
         save: () => {
           useSaveNotice.setState({ offer: null });
-          settleSave(error.resume());
+          settleSave(error.resume(), value);
         },
-      });
-    else notice.show(saveFailureText(error));
+      };
+      notice.offerSave(offer);
+      watchOffer(offer, value);
+    } else notice.show(saveFailureText(error));
   });
 }
 
-/** The menu's entry: the save, its failure shown rather than lost */
+/** The menu's entry: the save, its failure shown rather than lost; its offer the value's */
 export function saveMonitorDataFromMenu(monitor: string): void {
-  settleSave(saveMonitorData(monitor));
+  settleSave(saveMonitorData(monitor), () => {
+    const v = valueOf(monitor);
+    return [v ? windowValueKey(useEngineStore.getState().keys, v.node, v.port) : null];
+  });
 }
 
 interface MonitorValue {
@@ -176,6 +229,32 @@ export function monitorSaveBlocked(monitor: string): SaveBlocked {
     missingInput: missingInput(s, monitor) !== null,
     cancelled: v ? engine.cancelled[v.node] === true : false,
     failed: v ? !!engine.results[v.node]?.error : false,
+  });
+}
+
+/**
+ * Resolves once no edit is in flight: the engine's graph is the one the last sync took the keys
+ * from (the store's `synced` is the client's generation). A stop rejects it with its reason
+ */
+function settled(client: BmClient, signal?: AbortSignal): Promise<void> {
+  const done = () => client.generation === useEngineStore.getState().synced;
+  if (done()) return Promise.resolve();
+  if (signal?.aborted) return Promise.reject(signal.reason as Error);
+  return new Promise((resolve, reject) => {
+    const stopped = () => {
+      off();
+      reject(signal?.reason as Error);
+    };
+    const unsubscribe = useEngineStore.subscribe(() => {
+      if (!done()) return;
+      off();
+      resolve();
+    });
+    function off() {
+      unsubscribe();
+      signal?.removeEventListener('abort', stopped);
+    }
+    signal?.addEventListener('abort', stopped, { once: true });
   });
 }
 
@@ -234,6 +313,10 @@ function startRun(total: number | null, stop: AbortController) {
  * Saves the monitor's value as a file the user chooses; the path where the host gives one. The
  * file holds one value: the key the value had at its first window. An edit that changes it (its
  * key, or a window ending stale) fails the save, and the file is removed as any failed save's.
+ * The keys change only when a sync ends, and a window asked after an edit reached the engine is
+ * the new value's, so a window counts only when no edit was in flight while it was read (the
+ * generation unchanged and synced); otherwise the save waits for the sync, compares the keys and
+ * reads the window again.
  */
 export async function saveMonitorData(monitor: string): Promise<string | null> {
   const v = valueOf(monitor);
@@ -242,19 +325,29 @@ export async function saveMonitorData(monitor: string): Promise<string | null> {
   const keyNow = () => windowValueKey(useEngineStore.getState().keys, v.node, v.port);
   const readWindow = (offset: number, length: number) =>
     retrying(() => client.request(v.node, v.port, offset, length, { priority: PRIORITY }).result);
+  /** A window read with no edit in flight from its ask to its answer, or null */
+  const settledWindow = async (offset: number, length: number) => {
+    const asked = client.generation;
+    const window = await readWindow(offset, length);
+    return client.generation === asked && asked === useEngineStore.getState().synced
+      ? window
+      : null;
+  };
   // The first window names the file's type; it's written first, not read again. Its key is the
-  // value's: one taken as the window was read, read again if an edit came meanwhile
+  // value's: one taken with no edit in flight, read again if an edit came meanwhile
+  await settled(client);
   let key = keyNow();
-  let head: Awaited<ReturnType<typeof readWindow>>;
+  let head: Awaited<ReturnType<typeof readWindow>> | null = null;
   for (let n = 0; ; n++) {
     try {
-      head = await readWindow(0, SAVE_CHUNK);
-      if (keyNow() === key) break;
+      head = await settledWindow(0, SAVE_CHUNK);
+      if (head && keyNow() === key) break;
     } catch (e) {
       if (!stale(e) || n >= RETRIES) throw e;
     }
     if (n >= RETRIES) throw new SaveValueChanged();
     await pause();
+    await settled(client);
     key = keyNow();
   }
   const same = () => {
@@ -279,9 +372,13 @@ export async function saveMonitorData(monitor: string): Promise<string | null> {
       await copyInChunks(
         async (offset, length) => {
           try {
-            const window = await readWindow(offset, length);
-            same();
-            return window.bytes;
+            for (;;) {
+              const window = await settledWindow(offset, length);
+              same();
+              if (window) return window.bytes;
+              await settled(client, stop.signal);
+              same();
+            }
           } catch (e) {
             throw stale(e) ? new SaveValueChanged() : e;
           }
