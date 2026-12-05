@@ -3,10 +3,11 @@
  * size, in tabs, each in its own view with its bar and tools (one monitor in two places,
  * monitor-view.tsx). The rail and the panel are `ui/side-panel`, the strip `ui/tab-strip`; what's
  * in the tabs is BitsMixer's (sidebar.ts).
- * - **The strip:** each tab the monitor header's icon and title; the temporary one in italics.
- *   Its menu (a right-click, Shift+F10): *Pin tab* or *Unpin tab*, *Close tab*, *Reveal monitor on
- *   canvas*. The pin button after the strip pins the active temporary tab, or unpins the active
- *   pinned one.
+ * - **The strip:** each tab the monitor header's icon and title, the header's status icon (live,
+ *   with its popover) after them; the temporary one in italics. Tabs of one title have a quiet
+ *   description: the source node's title, and its output's name when that is the same too. The
+ *   pin is on the tab (tab-strip.tsx). Its menu (a right-click, Shift+F10): *Pin tab* or *Unpin
+ *   tab*, *Close tab*, *Reveal monitor on canvas*.
  * - **The body:** only the active tab's view is drawn (it reads the value; the others keep their
  *   reading position); "Select a monitor to show it here." when there's no tab; "Connect an
  *   input." for a monitor nothing is wired into.
@@ -15,19 +16,18 @@
  */
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuPin, LuPinOff } from 'react-icons/lu';
 import { themeColor } from '@shared/theme/theme';
 import { SidePanel } from '@ui/side-panel';
 import { TabStrip } from '@ui/tab-strip';
 import { ContextMenu } from '@ui/menu';
-import { HoverHint } from '@ui/controls/hint-tooltip';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { SIDEBAR_WIDTH, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { MonitorIcon, type MonitorKind } from '@/bitsmixer/features/nodes/monitor-icon';
-import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
+import { NodeStatus } from '@/bitsmixer/features/nodes/status/node-status';
 import { keepReadingAnchors, type MonitorViewSize } from '@/bitsmixer/features/nodes/monitor-view';
 import { HexMonitorView } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorView } from '@/bitsmixer/features/nodes/text-monitor-node';
@@ -37,6 +37,8 @@ import { EntropyMonitorView } from '@/bitsmixer/features/entropy/entropy-monitor
 import { CheckMonitorView } from '@/bitsmixer/features/check/check-monitor-node';
 import { startSidebarSync, sidebarTabs, useSidebar } from './sidebar';
 import { tabOrder } from './tab-model';
+import { tabDescriptions } from './tab-descriptions';
+import { watchBar } from './bar-fit';
 import styles from './monitor-sidebar.module.scss';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
@@ -101,6 +103,7 @@ export function MonitorSidebar() {
   const shown = useSidebar(s => s.shown);
   const order = tabOrder(tabs);
   const nodes = useSheetStore(s => s.nodes);
+  const edges = useSheetStore(s => s.edges);
   const byId = new Map(nodes.map(n => [n.id, n]));
   const [menu, setMenu] = useState<{
     id: string;
@@ -116,57 +119,44 @@ export function MonitorSidebar() {
     keepReadingAnchors(key => !key.startsWith(`${shownKey}\n`) || keep.has(key));
   }, [openKeys, shownKey]);
 
-  const items = order.map(id => {
+  const titled = order.map(id => ({ id, title: nodeTitle(byId.get(id)) }));
+  const descriptions = tabDescriptions(titled, id => {
+    const wire = edges.find(e => e.to.node === id);
+    const source = wire ? byId.get(wire.from.node) : undefined;
+    return wire && source
+      ? { node: nodeTitle(source), output: outputLabel(source, wire.from.port) }
+      : null;
+  });
+  const items = titled.map(({ id, title }) => {
     const node = byId.get(id);
     return {
       id,
-      title: nodeTitle(node),
+      title,
+      description: descriptions.get(id),
       icon: node ? <MonitorIcon kind={node.kind as MonitorKind} /> : undefined,
+      status: node ? <NodeStatus nodeId={id} title={title} /> : undefined,
       temporary: id === tabs.temporary,
+      pinned: tabs.pinned.includes(id),
     };
   });
   const active = tabs.active !== null ? byId.get(tabs.active) : undefined;
-  const activePinned = active ? tabs.pinned.includes(active.id) : false;
 
   const header = (
-    <>
-      <TabStrip
-        tabs={items}
-        activeId={tabs.active}
-        onActivate={id => sidebarTabs.activate(id)}
-        onClose={id => sidebarTabs.close(id)}
-        onPin={id => sidebarTabs.pin(id)}
-        onMenu={(id, at) => setMenu({ id, at })}
-        label={t('tools.bitsmixer.sidebar.tabs')}
-        temporaryLabel={t('tools.bitsmixer.sidebar.temporary')}
-        closeLabel={t('tools.bitsmixer.sidebar.closeTab')}
-        controls={bodyId}
-      />
-      <button
-        type="button"
-        className={styles.pinButton}
-        disabled={!active}
-        aria-label={t(
-          activePinned ? 'tools.bitsmixer.sidebar.unpin' : 'tools.bitsmixer.sidebar.pin'
-        )}
-        aria-pressed={activePinned}
-        data-bm-sidebar-pin
-        onClick={() => {
-          if (!active) return;
-          if (activePinned) sidebarTabs.unpin(active.id);
-          else sidebarTabs.pin(active.id);
-        }}
-      >
-        {activePinned ? <LuPinOff /> : <LuPin />}
-        <HoverHint
-          hint={() =>
-            activePinned
-              ? `${t('tools.bitsmixer.sidebar.unpin')}: ${t('tools.bitsmixer.sidebar.unpinHint')}`
-              : `${t('tools.bitsmixer.sidebar.pin')}: ${t('tools.bitsmixer.sidebar.pinHint')}`
-          }
-        />
-      </button>
-    </>
+    <TabStrip
+      tabs={items}
+      activeId={tabs.active}
+      onActivate={id => sidebarTabs.activate(id)}
+      onClose={id => sidebarTabs.close(id)}
+      onPin={id => sidebarTabs.pin(id)}
+      onUnpin={id => sidebarTabs.unpin(id)}
+      onMenu={(id, at) => setMenu({ id, at })}
+      label={t('tools.bitsmixer.sidebar.tabs')}
+      temporaryLabel={t('tools.bitsmixer.sidebar.temporary')}
+      closeLabel={t('tools.bitsmixer.sidebar.closeTab')}
+      pinLabel={`${t('tools.bitsmixer.sidebar.pin')}: ${t('tools.bitsmixer.sidebar.pinHint')}`}
+      unpinLabel={`${t('tools.bitsmixer.sidebar.unpin')}: ${t('tools.bitsmixer.sidebar.unpinHint')}`}
+      controls={bodyId}
+    />
   );
 
   const menuPinned = menu ? tabs.pinned.includes(menu.id) : false;
@@ -322,6 +312,12 @@ function SidebarMonitor({ node, viewKey }: { node: BmUiNode; viewKey: string }) 
   const boxRef = useRef<HTMLDivElement>(null);
   const box = useBox(boxRef);
   const wired = useSheetStore(s => s.edges.some(e => e.to.node === node.id));
+  const drawn = !!box && box.width > 0 && box.height > 0;
+  // The bar keeps its actions at any width of the panel: its information gives way (bar-fit.ts)
+  useLayoutEffect(() => {
+    const bar = boxRef.current?.querySelector('[data-bm-monitor-tools]')?.parentElement;
+    return bar ? watchBar(bar) : undefined;
+  }, [drawn, wired]);
   let view: React.ReactNode = null;
   if (box && box.width > 0 && box.height > 0) {
     // The node's width counts its border: the view's own is the box's

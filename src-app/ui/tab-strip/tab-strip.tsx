@@ -2,8 +2,13 @@
  * A strip of tabs, as an editor's: a controlled component that knows only ids, titles and icons.
  * Its owner gives the tabs, the active one, and gets every request (activate, close, pin, menu).
  * - **Look:** the active tab is underlined; a temporary tab's title is in italics (and its name
- *   says it is temporary); every tab has its close button, shown on the active and the hovered
- *   tab. Keyboard focus has its own ring, apart from the active underline.
+ *   says it is temporary). A tab can have a quiet description after its title (what tells two
+ *   tabs of one title apart) and a status of its owner's after them. Its hover text (after the
+ *   hover delay, and on keyboard focus) is its title, description and note, bounded. Keyboard
+ *   focus has its own ring, apart from the active underline.
+ * - **Buttons:** a tab that isn't pinned has its pin and close buttons, shown on hover and on the
+ *   active tab; a pinned tab has a pin in place of its close button, always shown, that unpins it
+ *   (it closes from its menu, a middle click or Delete).
  * - **Pointer:** a click activates, a double-click on the temporary tab pins it, a middle click
  *   or the close button closes, a right-click opens the tab's menu (its owner draws it).
  * - **Keys** (a roving focus: one tab in the page's Tab order): Left and Right move between tabs,
@@ -13,7 +18,8 @@
  */
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
-import { LuX } from 'react-icons/lu';
+import { LuPin, LuX } from 'react-icons/lu';
+import { boundedHint, HintOverlay, HoverHint, useHoverOpen } from '@ui/controls/hint-tooltip';
 import styles from './tab-strip.module.scss';
 
 export interface TabStripItem {
@@ -24,6 +30,12 @@ export interface TabStripItem {
   temporary?: boolean;
   /** A quiet word after the title (a state such as "not connected") */
   note?: string;
+  /** Quiet words after the title that tell it from another tab of the same title */
+  description?: string;
+  /** Drawn after the title and description: the owner's status of what the tab shows */
+  status?: ReactNode;
+  /** Kept: a pin in place of the close button, that unpins */
+  pinned?: boolean;
 }
 
 export interface TabStripProps {
@@ -31,8 +43,10 @@ export interface TabStripProps {
   activeId: string | null;
   onActivate: (id: string) => void;
   onClose: (id: string) => void;
-  /** A double-click on the temporary tab */
+  /** A double-click on the temporary tab, or a tab's pin button */
   onPin?: (id: string) => void;
+  /** A pinned tab's pin button */
+  onUnpin?: (id: string) => void;
   /** The tab's menu: at the tab (keys) or at the pointer (right-click) */
   onMenu?: (id: string, at: HTMLElement | { x: number; y: number }) => void;
   /** The strip's name for screen readers */
@@ -40,6 +54,8 @@ export interface TabStripProps {
   /** Added to a temporary tab's name for screen readers */
   temporaryLabel: string;
   closeLabel: string;
+  pinLabel?: string;
+  unpinLabel?: string;
   /** The panel the tabs control (`aria-controls`) */
   controls?: string;
   className?: string;
@@ -51,10 +67,13 @@ export function TabStrip({
   onActivate,
   onClose,
   onPin,
+  onUnpin,
   onMenu,
   label,
   temporaryLabel,
   closeLabel,
+  pinLabel,
+  unpinLabel,
   controls,
   className,
 }: TabStripProps) {
@@ -135,12 +154,19 @@ export function TabStrip({
             tabIndex={tab.id === tabbable ? 0 : -1}
             aria-selected={active}
             aria-controls={controls}
-            aria-label={tab.temporary ? `${tab.title}, ${temporaryLabel}` : tab.title}
-            className={cc([styles.tab, active && styles.active, tab.temporary && styles.temporary])}
+            aria-label={[tab.title, tab.description, tab.temporary ? temporaryLabel : undefined]
+              .filter(Boolean)
+              .join(', ')}
+            className={cc([
+              styles.tab,
+              active && styles.active,
+              tab.temporary && styles.temporary,
+              tab.pinned && styles.pinned,
+            ])}
             data-tab-id={tab.id}
             data-tab-temporary={tab.temporary ? '' : undefined}
             data-side-panel-focus={active ? '' : undefined}
-            title={tab.note ? `${tab.title} · ${tab.note}` : tab.title}
+            data-tab-pinned={tab.pinned ? '' : undefined}
             onFocus={() => setFocusId(tab.id)}
             onMouseDown={e => {
               // The middle button closes; its press mustn't start the browser's autoscroll
@@ -168,26 +194,92 @@ export function TabStrip({
               </span>
             )}
             <span className={styles.title}>{tab.title}</span>
+            {tab.description && (
+              <span className={styles.description} data-tab-description>
+                {tab.description}
+              </span>
+            )}
             {tab.note && <span className={styles.note}>{tab.note}</span>}
-            <span
-              role="button"
-              tabIndex={-1}
-              aria-label={closeLabel}
-              title={closeLabel}
-              className={styles.close}
-              data-tab-close
-              onMouseDown={e => e.stopPropagation()}
-              onClick={e => {
-                e.stopPropagation();
-                hadFocus.current = listRef.current?.contains(document.activeElement) ?? false;
-                onClose(tab.id);
-              }}
-            >
-              <LuX />
-            </span>
+            {tab.status && (
+              <span className={styles.status} data-tab-status>
+                {tab.status}
+              </span>
+            )}
+            {tab.pinned
+              ? onUnpin && (
+                  <span
+                    role="button"
+                    tabIndex={-1}
+                    aria-label={unpinLabel}
+                    className={cc([styles.button, styles.pin, styles.shown])}
+                    data-tab-unpin
+                    onMouseDown={e => e.stopPropagation()}
+                    onDoubleClick={e => e.stopPropagation()}
+                    onClick={e => {
+                      e.stopPropagation();
+                      onUnpin(tab.id);
+                    }}
+                  >
+                    <LuPin />
+                    <HoverHint hint={() => unpinLabel ?? null} />
+                  </span>
+                )
+              : onPin && (
+                  <span
+                    role="button"
+                    tabIndex={-1}
+                    aria-label={pinLabel}
+                    className={cc([styles.button, styles.pin])}
+                    data-tab-pin
+                    onMouseDown={e => e.stopPropagation()}
+                    onDoubleClick={e => e.stopPropagation()}
+                    onClick={e => {
+                      e.stopPropagation();
+                      onPin(tab.id);
+                    }}
+                  >
+                    <LuPin />
+                    <HoverHint hint={() => pinLabel ?? null} />
+                  </span>
+                )}
+            {!tab.pinned && (
+              <span
+                role="button"
+                tabIndex={-1}
+                aria-label={closeLabel}
+                className={styles.button}
+                data-tab-close
+                onMouseDown={e => e.stopPropagation()}
+                onDoubleClick={e => e.stopPropagation()}
+                onClick={e => {
+                  e.stopPropagation();
+                  hadFocus.current = listRef.current?.contains(document.activeElement) ?? false;
+                  onClose(tab.id);
+                }}
+              >
+                <LuX />
+                <HoverHint hint={() => closeLabel} />
+              </span>
+            )}
+            <TabHint text={[tab.title, tab.description, tab.note].filter(Boolean).join(' · ')} />
           </div>
         );
       })}
     </div>
+  );
+}
+
+/**
+ * A tab's hover text: its title, description and note (a cut title read whole), after the hover
+ * delay and on the tab's keyboard focus, below the tab
+ */
+function TabHint({ text }: { text: string }) {
+  const marker = useRef<HTMLSpanElement | null>(null);
+  const open = useHoverOpen(marker, { focus: true, closeOnPress: true });
+  return (
+    <>
+      <span ref={marker} hidden />
+      {open && <HintOverlay text={boundedHint(text)} placement="bottom" />}
+    </>
   );
 }

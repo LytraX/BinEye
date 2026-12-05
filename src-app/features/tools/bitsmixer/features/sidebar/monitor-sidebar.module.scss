@@ -18,7 +18,22 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
-  overflow: auto;
+  // Each view fits the panel's width (its rows cut with "…"): never a horizontal scrollbar
+  overflow: hidden;
+
+  // The bar: one line that keeps its actions, its information hidden whole from the last
+  // (bar-fit.ts)
+  :has(> [data-bm-monitor-tools]) {
+    overflow: hidden;
+  }
+
+  [data-bm-monitor-tools] {
+    flex: none;
+  }
+
+  [data-bar-hidden] {
+    display: none !important;
+  }
 }
 
 .empty {
@@ -35,36 +50,5 @@
 
   &:focus-visible {
     box-shadow: inset 0 0 0 2px var(--joy-palette-focusVisible);
-  }
-}
-
-.pinButton {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--joy-palette-text-tertiary);
-  font-size: 14px;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-    color: var(--joy-palette-text-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--joy-palette-focusVisible);
-    outline-offset: -2px;
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.4;
   }
 }

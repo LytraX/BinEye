@@ -17,6 +17,11 @@
   padding: 4px 8px;
   background-color: var(--joy-palette-background-level1);
   border-bottom: 1px solid var(--joy-palette-divider);
+  // One line at any width: the view controls give what doesn't fit to their "⋯" menu
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 // The engine notice: a quiet line at the canvas's bottom-left, clear of the minimap

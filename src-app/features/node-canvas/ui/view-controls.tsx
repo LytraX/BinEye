@@ -4,11 +4,16 @@
  * tool's settings), and the zoom chip (the sheet's settled zoom, in %). Both act on the sheet's
  * canvas engine (`useNodeCanvasEngine`). Two pieces, so a toolbar can put its own controls between
  * them (Words' Export).
+ *
+ * `collapsible`: the labels never wrap; the controls that don't fit the row, from the last, go
+ * into a "⋯" menu at the group's end (the shared menu: the actions, and the toggles ticked).
  */
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Button, Chip, ToggleButtonGroup } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
+import { LuEllipsis } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { ContextMenu } from '@ui/menu';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 
 /** A tool's own setting beside Drag Lock (BitsMixer's *Insert converters on wires*) */
@@ -26,50 +31,200 @@ export interface ViewControlsProps {
   onDragLockChange: (on: boolean) => void;
   /** The tool's own toggles, after Drag Lock; the caller keeps them, in its tool's settings */
   toggles?: readonly ViewToggle[];
+  /**
+   * One line whatever the room: what doesn't fit goes into the "⋯" menu. The room is the parent's
+   * width less its other children's
+   */
+  collapsible?: boolean;
 }
 
-export function ViewControls({ dragLock, onDragLockChange, toggles = [] }: ViewControlsProps) {
+/** A control of the group: its button and its menu item */
+interface Control {
+  value: string;
+  label: string;
+  hint?: string;
+  /** A toggle's state; none for an action */
+  on?: boolean;
+}
+
+const NO_WRAP = { whiteSpace: 'nowrap', flex: 'none' } as const;
+
+export function ViewControls({
+  dragLock,
+  onDragLockChange,
+  toggles = [],
+  collapsible = false,
+}: ViewControlsProps) {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
+  const controls: Control[] = [
+    { value: 'action:reset-zoom', label: t('ui.viewControls.resetZoom') },
+    { value: 'action:center-fit', label: t('ui.viewControls.centerFit') },
+    { value: 'drag-lock', label: t('ui.viewControls.dragLock'), on: dragLock },
+    ...toggles.map(tg => ({ value: tg.value, label: tg.label, hint: tg.hint, on: tg.on })),
+  ];
+  const fit = useFit(collapsible, controls.length);
+  const shown = collapsible ? controls.slice(0, fit.count) : controls;
+  const hidden = collapsible ? controls.slice(fit.count) : [];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const moreRef = useRef<HTMLButtonElement | null>(null);
+
+  const act = (value: string, on: boolean) => {
+    if (value === 'action:center-fit') engine.fitToContent();
+    else if (value === 'action:reset-zoom') engine.resetViewport();
+    else if (value === 'drag-lock') onDragLockChange(on);
+    else toggles.find(tg => tg.value === value)?.onChange(on);
+  };
 
   const handle = (_event: React.MouseEvent<HTMLElement>, value: string[]) => {
-    if (value.includes('action:center-fit')) {
-      engine.fitToContent();
+    if (value.includes('action:more')) {
+      setMenuOpen(o => !o);
       return;
     }
-    if (value.includes('action:reset-zoom')) {
-      engine.resetViewport();
-      return;
-    }
-    if (value.includes('drag-lock') !== dragLock) {
-      onDragLockChange(value.includes('drag-lock'));
-      return;
-    }
-    for (const tg of toggles) {
-      if (value.includes(tg.value) !== tg.on) tg.onChange(value.includes(tg.value));
+    const was = new Set(controls.filter(c => c.on).map(c => c.value));
+    for (const c of shown) {
+      const now = value.includes(c.value);
+      if (c.on === undefined ? now : now !== was.has(c.value)) {
+        act(c.value, now);
+        return;
+      }
     }
   };
 
-  return (
+  const group = (
     <ToggleButtonGroup
       size="sm"
       variant="outlined"
       color="primary"
-      value={[...(dragLock ? ['drag-lock'] : []), ...toggles.filter(x => x.on).map(x => x.value)]}
+      value={controls.filter(c => c.on).map(c => c.value)}
       onChange={handle}
       data-view-controls
     >
-      <Button value="action:reset-zoom">{t('ui.viewControls.resetZoom')}</Button>
-      <Button value="action:center-fit">{t('ui.viewControls.centerFit')}</Button>
-      <Button value="drag-lock">{t('ui.viewControls.dragLock')}</Button>
-      {toggles.map(tg => (
-        <Button key={tg.value} value={tg.value} sx={{ position: 'relative' }}>
-          {tg.label}
-          {tg.hint && <HoverHint hint={() => tg.hint ?? ''} />}
+      {shown.map(c => (
+        <Button
+          key={c.value}
+          value={c.value}
+          sx={
+            c.hint
+              ? { position: 'relative', ...(collapsible ? NO_WRAP : {}) }
+              : collapsible
+                ? NO_WRAP
+                : undefined
+          }
+        >
+          {c.label}
+          {c.hint && <HoverHint hint={() => c.hint ?? ''} />}
         </Button>
       ))}
+      {hidden.length > 0 && (
+        <Button
+          ref={moreRef}
+          value="action:more"
+          aria-label={t('ui.viewControls.more')}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          sx={{ position: 'relative', flex: 'none' }}
+          data-view-controls-more
+        >
+          <LuEllipsis />
+          <HoverHint hint={() => t('ui.viewControls.more')} />
+        </Button>
+      )}
     </ToggleButtonGroup>
   );
+
+  if (!collapsible) return group;
+  return (
+    <div ref={fit.ref} style={{ display: 'flex', minWidth: 0, flex: '0 1 auto' }}>
+      {group}
+      {/* Every control at its own width, out of sight: what the row's room is measured against */}
+      <div ref={fit.measure} aria-hidden style={MEASURE}>
+        <ToggleButtonGroup size="sm" variant="outlined" color="primary" tabIndex={-1}>
+          {controls.map(c => (
+            <Button key={c.value} tabIndex={-1} sx={NO_WRAP}>
+              {c.label}
+            </Button>
+          ))}
+          <Button tabIndex={-1} sx={NO_WRAP}>
+            <LuEllipsis />
+          </Button>
+        </ToggleButtonGroup>
+      </div>
+      <ContextMenu
+        open={menuOpen && hidden.length > 0}
+        anchorEl={moreRef.current}
+        onClose={() => setMenuOpen(false)}
+        placement="bottom-end"
+      >
+        {hidden.map(c => (
+          <ContextMenu.Item
+            key={c.value}
+            label={c.label}
+            hint={c.hint}
+            checked={c.on}
+            onAction={() => act(c.value, !c.on)}
+          />
+        ))}
+      </ContextMenu>
+    </div>
+  );
+}
+
+const MEASURE: React.CSSProperties = {
+  position: 'absolute',
+  visibility: 'hidden',
+  pointerEvents: 'none',
+  left: 0,
+  top: 0,
+  whiteSpace: 'nowrap',
+};
+
+/**
+ * How many of the group's controls fit, from the first: the room is the parent's content width
+ * less its other children and the gaps between them; when not all fit, the "⋯" button takes its
+ * place too. Measured again on any change of the parent's or its children's sizes.
+ */
+function useFit(on: boolean, total: number) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const measure = useRef<HTMLDivElement | null>(null);
+  const [count, setCount] = useState(total);
+  useLayoutEffect(() => {
+    const own = ref.current;
+    const parent = own?.parentElement;
+    if (!on || !own || !parent) return;
+    const run = () => {
+      const buttons = [...(measure.current?.querySelectorAll('button') ?? [])].map(
+        b => b.getBoundingClientRect().width
+      );
+      if (buttons.length < total + 1) return;
+      const cs = getComputedStyle(parent);
+      const gap = parseFloat(cs.columnGap) || 0;
+      let room = parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const others = [...parent.children].filter(
+        (e): e is HTMLElement => e !== own && e instanceof HTMLElement
+      );
+      for (const e of others) {
+        if (getComputedStyle(e).position === 'absolute') continue;
+        room -= e.getBoundingClientRect().width + gap;
+      }
+      const widths = buttons.slice(0, total);
+      const more = buttons[total];
+      const all = widths.reduce((a, b) => a + b, 0);
+      let n = total;
+      if (all > room + 0.5) {
+        let used = more;
+        n = 0;
+        while (n < total && used + widths[n] <= room + 0.5) used += widths[n++];
+      }
+      setCount(n);
+    };
+    run();
+    const observer = new ResizeObserver(run);
+    observer.observe(parent);
+    for (const e of parent.children) if (e !== own) observer.observe(e);
+    return () => observer.disconnect();
+  }, [on, total]);
+  return { ref, measure, count };
 }
 
 /** The sheet's zoom, in % (its settled zoom: it changes once a pan or zoom settles) */

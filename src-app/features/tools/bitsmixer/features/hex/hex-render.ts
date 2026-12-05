@@ -87,11 +87,20 @@ export const HEX_CHAR_WIDTH = 7.23;
 
 /**
  * The rows' width rule, the Input's editor's and the Hex view's: 16 bytes a row
- * when the 16-byte layout (offset, bytes, text) fits `width` (the canvas's, CSS px), else 8
+ * when the 16-byte layout (offset, bytes, text) fits `width` (the canvas's, CSS px), else 8. With
+ * `narrowest` 4 (a view whose width the page sets, not the user: the sidebar's), 4 when 8 doesn't
+ * fit either
  */
-export function fitHexLayout(width: number, digits: number, cw = hexCharWidth()): HexLayout {
+export function fitHexLayout(
+  width: number,
+  digits: number,
+  cw = hexCharWidth(),
+  narrowest: 4 | 8 = 8
+): HexLayout {
   const wide = hexLayout(digits, 16);
-  return hexWidth(wide, cw) <= width ? wide : hexLayout(digits, 8);
+  if (hexWidth(wide, cw) <= width) return wide;
+  const eight = hexLayout(digits, 8);
+  return narrowest === 8 || hexWidth(eight, cw) <= width ? eight : hexLayout(digits, 4);
 }
 
 export interface HexCaret {

@@ -265,7 +265,10 @@ and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node 
 empty ground pans it; off, only with Space held) is BitsMixer's setting, on by default
 (`stores/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md). Words'
 Export doesn't come along: BitsMixer has no sheet export yet. The sheet's notices (top left) and
-the minimap (bottom right) are inside the canvas, under the row.
+the minimap (bottom right) are inside the canvas, under the row. The row is one line at any width
+(BitsMixer's `collapsible`): the labels never wrap, and the controls that don't fit, from the last,
+go into a "⋯" button at the group's end that opens them in the shared menu (the toggles ticked).
+The room is the row's less the zoom chip and the legend; it is measured again on every resize.
 
 **The source store** (`source-store.ts`, task 112) holds each source: its reference (the
 manifest's, written back as it was read), its state (DOCUMENT.md, "The states"), what the engine
@@ -1381,6 +1384,16 @@ Code's custom editor).
   (`bm-settings.ts`, `sidebar`). It is never drawn wider than the row leaves after the picker
   and 240 px of canvas; the preferred width comes back when the room does. A keyboard open moves
   focus into the panel (the active tab), a close moves it back to the rail's button.
+- **Narrow windows.** The panel's minimum is 280 px: the narrowest view that has to fit, Hex,
+  draws 4 bytes a row there when 8 and their text don't fit (about 230 px with 8-digit offsets),
+  and every bar's actions fit in it (Text's, the widest: its encoding, four icons and Save, about
+  240 px). The canvas keeps 240 px: the view controls' "⋯", the zoom and the legend, and room to
+  see and drag a node. In a 800 px window with the ops panel open both are at their minimum.
+- **The bars in the panel** keep their actions (Save last) at any width (`sidebar/bar-fit.ts`):
+  the information before them (the size, a count, the offset under the pointer) shrinks, cut with
+  "…" and with its hover text, down to 56 px, then hides whole, the last first (each bar puts its
+  most useful first); the actions and a list's stepper never shrink. No view in the panel scrolls
+  sideways: each fits the panel's width.
 - **The canvas beside it.** A change of the canvas's width (the panel opened, closed or
   resized, the window resized) keeps the zoom and the world point at the canvas's centre. Center
   & Fit and the minimap use the canvas that's left.
@@ -1390,16 +1403,25 @@ Code's custom editor).
     title in italics, always the last) with it. No selection, several, or a node that isn't a
     monitor leaves the tabs as they are; so does selecting Save to file, which the sidebar never
     shows. With the panel closed a selection still chooses the tab, but doesn't open the panel;
-  - **pinning** (a double-click on the temporary tab, the strip's pin button, the tab's menu)
+  - **pinning** (a double-click on the temporary tab, the tab's pin, the tab's menu)
     keeps the tab; pinned tabs stay in pin order. **Unpin** makes a pinned tab the temporary one;
-  - **closing** (its ×, a middle click, Delete, its menu) activates the tab to its right, else the
-    one to its left; with none the panel says "Select a monitor to show it here.";
+  - **closing** (its × when not pinned, a middle click, Delete, its menu) activates the tab to its
+    right, else the one to its left; with none the panel says "Select a monitor to show it here.";
   - a deleted monitor's tab closes (an undo brings the monitor back, not its tab). A monitor
     whose input is unwired keeps its tab, which says "Connect an input.";
   - the tab's menu: Pin or Unpin, Close tab, **Reveal monitor on canvas** (pans only as far as
     needed to bring the monitor in with a margin, selects it and focuses its header). Switching
     tabs never moves the canvas;
-  - each tab shows the monitor's header icon and title;
+  - each tab shows the monitor's header icon and title, then the header's status icon (the same
+    `NodeStatus`, live, with its popover) when the monitor has one;
+  - tabs of one title (two Text views) have a quiet description after it: the title of the node
+    the monitor's input comes from, and when that is the same too, the output's name after it
+    (`tab-descriptions.ts`). It's in the tab's name and its hover text;
+  - a tab's hover text (after the hover delay, and on its keyboard focus) is its title, description
+    and note, at most 300 characters;
+  - a tab not pinned has a pin and a close button, shown on hover and on the active tab; a pinned
+    tab has a pin in place of its close button, always shown, that unpins it (it closes from its
+    menu, a middle click or Delete);
   - keys: Left and Right, Home and End move focus; Enter or Space activates; Delete closes;
     Shift+F10 or the menu key opens the tab's menu; Tab moves into the body. The menus are the
     shared menu's (`ui/menu/`): opened from the keys, the first item has the focus; Up and Down
@@ -2198,7 +2220,12 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   (an object's member) or the index (an array's item), and the value: a string's start (its escapes
   read, line breaks and tabs drawn as ⏎ and →), a number as written, true, false, null, or a
   container's count. A name a later member shadows is struck through, with the reason on hover; a
-  string with a lone surrogate says it reads as U+FFFD. The scrollbar is the view's own (a row
+  string with a lone surrogate says it reads as U+FFFD. The name takes the width it needs; the
+  value takes the rest. When the row is too narrow the value gives way first, down to a readable
+  minimum (10 characters, or its own text when shorter: the value's `width` is its flex item's
+  automatic minimum), then the name is cut. Both end with "…" when cut and show whole in a hover
+  text (`CutHint`, `ui/controls/hint-tooltip`: after the hover delay, or at once on the row the keys
+  selected; at most 300 characters, then "…"). The canvas and the sidebar draw the same rows. The scrollbar is the view's own (a row
   index, not a tall element: a million rows at 20 px would pass the browser's element height), so
   the middle of a million-item array is one drag or one click on the track.
 - **Long arrays** are in the scroll range whole: their rows load by page as they come on screen

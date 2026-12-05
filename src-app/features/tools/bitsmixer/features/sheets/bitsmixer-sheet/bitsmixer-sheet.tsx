@@ -770,6 +770,7 @@ export function BitsMixerSheet() {
       {/* The view controls, as Words' calculator toolbar has them (no Export: no sheet export yet) */}
       <div className={styles.viewBar} data-bm-view-bar>
         <ViewControls
+          collapsible
           dragLock={dragLock}
           onDragLockChange={on => useBmSettings.getState().setSheetSetting('dragLock', on)}
           toggles={[

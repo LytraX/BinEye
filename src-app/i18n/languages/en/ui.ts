@@ -29,6 +29,7 @@ export default {
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
     dragLock: 'Drag Lock',
+    more: 'More view controls',
   },
   // The drop-to-add popover (features/node-canvas/picker/drop-add-popover.tsx): a wire
   // let go on empty canvas, and the tool's list of what can go there
