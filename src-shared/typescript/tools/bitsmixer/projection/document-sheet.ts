@@ -78,6 +78,7 @@ const KNOWN: Record<string, string[]> = {
     'mode',
   ],
   monitorImage: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'zoom'],
+  monitorSave: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'title'],
   monitorCheck: [
     'id',
     'type',
@@ -321,7 +322,15 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
         };
       }
       if (m.monitorType === 'save') {
-        return { id: m.id, x: m.x, y: m.y, kind: 'monitor.save', title: m.title };
+        const extra = extraOf(raw, KNOWN.monitorSave);
+        return {
+          id: m.id,
+          x: m.x,
+          y: m.y,
+          kind: 'monitor.save',
+          title: m.title,
+          ...(extra ? { extra } : {}),
+        };
       }
       if (m.monitorType === 'image') {
         // The Image view: a zoom out of range is Fit

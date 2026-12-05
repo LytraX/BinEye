@@ -6,7 +6,7 @@
  * - **The tree:** rows of name, value and fold (`features/tree/tree-view.tsx`), virtual: a
  *   million-item array is one drag of the scrollbar. Keys: arrows, Left and Right fold and unfold,
  *   Home and End.
- * - **The footer:** the selected row's normalized path (RFC 9535 2.7), with Copy, and its bytes
+ * - **The footer:** the selected row's normalized path (RFC 9535 2.7) and its bytes
  *   (offset and length in the parsed value).
  * - **The polish of the other monitors:** the stale layer (a new value keeps the old rows until
  *   it's read), the corner resize, the port on the bar.
@@ -797,7 +797,6 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
-          <MonitorSaveButton node={node.id} />
           {listInfo && (
             <span className={styles.monitorAt} data-bm-tree-count>
               {t('tools.bitsmixer.list.summary', {
@@ -841,19 +840,35 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
               …
             </span>
           )}
-          {/* Writing a query is easy to find: a new Query node on this record */}
-          {trailer && empty === null && !isListValue && (
-            <button
-              type="button"
-              className={styles.monitorBarAction}
-              data-bm-tree-query
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => addQuery(canvas, node.id, '', { fresh: true })}
-            >
-              {t('tools.bitsmixer.nodes.tree.queryAction')}
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.queryActionHint')} />
-            </button>
-          )}
+          <span className={styles.monitorTools} data-bm-monitor-tools>
+            {' '}
+            {/* Writing a query is easy to find: a new Query node on this record */}
+            {trailer && empty === null && !isListValue && (
+              <button
+                type="button"
+                className={styles.monitorBarAction}
+                data-bm-tree-query
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => addQuery(canvas, node.id, '', { fresh: true })}
+              >
+                {t('tools.bitsmixer.nodes.tree.queryAction')}
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.queryActionHint')} />
+              </button>
+            )}
+            {!listInfo && path && (
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                aria-label={t('tools.bitsmixer.nodes.tree.copyPath')}
+                onMouseDown={e => e.stopPropagation()}
+                onClick={copyPath}
+              >
+                {copied ? <LuCheck /> : <LuCopy />}
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copyPath')} />
+              </button>
+            )}
+            <MonitorSaveButton node={node.id} />
+          </span>
         </div>
         {listInfo && empty === null && endNode ? (
           <ListTree
@@ -949,16 +964,6 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                     </span>
                   ))
                 )}
-                <button
-                  type="button"
-                  className={styles.monitorIcon}
-                  aria-label={t('tools.bitsmixer.nodes.tree.copyPath')}
-                  onMouseDown={e => e.stopPropagation()}
-                  onClick={copyPath}
-                >
-                  {copied ? <LuCheck /> : <LuCopy />}
-                  <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copyPath')} />
-                </button>
               </>
             ) : (
               <span className={treeStyles.quiet}>

@@ -65,6 +65,13 @@ static bool ok(const std::string& r) {
            r.find("\"ok\":true") != std::string::npos;
 }
 
+static std::string fileId(const std::string& reply) {
+    const auto key = reply.find("\"file\"");
+    const auto from = key == std::string::npos ? key : reply.find('"', reply.find(':', key)) + 1;
+    return from == std::string::npos ? std::string()
+                                     : reply.substr(from, reply.find('"', from) - from);
+}
+
 static std::string slurp(const fs::path& p) {
     std::ifstream f(p, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
@@ -144,10 +151,7 @@ int main(int argc, char** argv) {
     const fs::path savedPath = dir / "saved.bin";
     r = saveOpen(u8s(savedPath));
     check(ok(r) && fs::exists(savedPath), "a save into another file opens: " + r);
-    const auto key = r.find("\"file\"");
-    const auto from = key == std::string::npos ? key : r.find('"', r.find(':', key)) + 1;
-    const std::string id =
-        from == std::string::npos ? std::string() : r.substr(from, r.find('"', from) - from);
+    const std::string id = fileId(r);
     r = docFile("{\"op\":\"removeSaved\",\"file\":\"" + esc(id) + "\"}");
     check(ok(r) && !fs::exists(savedPath), "the other file's save is removed: " + r);
     // A file that isn't open for reading, though it exists, is a save target too
@@ -182,8 +186,40 @@ int main(int argc, char** argv) {
           "an offered destination cannot open for writing");
     check(ok(request("saveAdopt", u8s(copied))) && !fs::exists(bound),
           "adopting a destination grants it without writing");
-    check(ok(request("saveOpen", u8s(copied))) && fs::exists(bound),
-          "the adopted destination opens as a save target");
+    std::ofstream(bound, std::ios::binary) << "the previous output";
+    const auto openBound = [&] { return request("saveOpen", u8s(copied)); };
+    const auto finish = [&](const std::string& action, const std::string& opened) {
+        return docFile("{\"op\":\"" + action + "\",\"file\":\"" + esc(fileId(opened)) + "\"}");
+    };
+    const auto staging = [&] {
+        for (const auto& entry : fs::directory_iterator(dir)) {
+            if (entry.path().filename().u8string().rfind("bound.bin.", 0) == 0) return entry.path();
+        }
+        return fs::path{};
+    };
+    r = openBound();
+    check(ok(r) && !staging().empty() && slurp(bound) == "the previous output",
+          "the bound write stages beside the old output");
+    check(ok(finish("saveAbort", r)) && staging().empty() && slurp(bound) == "the previous output",
+          "an aborted write leaves the old bytes and removes its staging file");
+    r = openBound();
+    check(ok(r) && ok(docFile("{\"op\":\"page\"}")) && staging().empty() &&
+              slurp(bound) == "the previous output",
+          "a page reload discards the interrupted write");
+    check(!ok(finish("saveCommit", r)), "a reloaded page cannot commit its discarded write");
+    r = openBound();
+    check(ok(r) && ok(finish("saveCommit", r)) && fs::exists(bound) && slurp(bound).empty() &&
+              staging().empty(),
+          "after reload a completed empty write replaces all old bytes");
+
+    const auto blocked = dir / "directory-target";
+    fs::create_directory(blocked);
+    std::ofstream(blocked / "keep", std::ios::binary) << "keep these bytes";
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(blocked)),
+          "bind the path to test a failed replacement");
+    r = request("saveOpen", doc);
+    check(ok(r) && !ok(finish("saveCommit", r)) && slurp(blocked / "keep") == "keep these bytes",
+          "a failed replacement keeps the destination as it was");
 
     host.shutdown();
     std::error_code ec;

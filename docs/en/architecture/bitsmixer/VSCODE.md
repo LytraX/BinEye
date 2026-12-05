@@ -249,7 +249,10 @@ The extension keeps `save-destinations.json` in global storage beside link appro
 resolution uses the editor's URI or its document's real file path and the document id. The
 extension checks workspace trust before choosing, adopting or writing a destination. Its save
 dialog supplies the path and its atomic writer pulls the bytes from the editor's scratch file.
-Save As copies the bindings, and successful saves prune nodes absent from the saved snapshot.
+Writes refuse a linked or picked source and an open document. Save As copies the bindings, and
+opening a document prunes bindings for nodes absent from it. An unreadable map is renamed with a
+timestamp and a `.corrupt` suffix, and the node reports that the device's file choices could not
+be read.
 
 ## The chain library (task 171)
 

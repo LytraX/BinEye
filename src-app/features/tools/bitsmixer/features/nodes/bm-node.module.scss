@@ -648,16 +648,20 @@
   margin-right: 4px;
 }
 
-.monitorTools {
+.monitorTools,
+.monitorToolItems {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-inline-start: auto;
 
   // A record in the view: its bytes aren't drawn, so neither are their tools
   &[hidden] {
     display: none;
   }
+}
+
+.monitorTools {
+  margin-inline-start: auto;
 }
 
 // The bar's icon buttons (Go to, Start, End): glyphs with no frame until hovered, so the bar reads
@@ -717,6 +721,14 @@
   background: var(--joy-palette-neutral-800);
   color: var(--joy-palette-text-primary);
   font-size: 0.75rem;
+}
+
+.imageCopyAnnouncement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 // A list in a Hex or Text view: "‹ 7 / 12 ›", the item shown

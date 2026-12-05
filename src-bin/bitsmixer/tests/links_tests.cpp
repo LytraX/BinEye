@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <stdexcept>
 
 namespace fs = std::filesystem;
 
@@ -98,12 +99,44 @@ int main() {
         saves.copy(a, c);
         check(saves.get(c, "node") == link && saves.get(a, "node") == link,
               "Save As binds both owners");
+        saves.forget(c, "node");
+        try {
+            saves.copy(a, c, [] { throw std::runtime_error("approvals could not be saved"); });
+        } catch (const std::runtime_error&) {
+        }
+        check(saves.get(c, "node").empty(),
+              "a refused approvals copy rolls back the destination copy");
+        saves.copy(a, c);
         check(saves.adopt(b, "node") == link && saves.get(b, "node") == link,
               "adoption grants the offered destination");
         saves.forget(b, "node");
         check(saves.get(b, "node").empty(), "forget revokes the exact binding");
         saves.prune(c, {});
-        check(saves.get(c, "node").empty(), "save drops destinations of deleted nodes");
+        check(saves.get(c, "node").empty(),
+              "opening drops destinations of nodes absent from the opened sheet");
+    }
+    {
+        const std::string broken = "{invalid JSON";
+        std::ofstream(destinations, std::ios::binary | std::ios::trunc) << broken;
+        bineye::bitsmixer::links::SaveDestinations saves;
+        saves.setFile(destinations.u8string());
+        check(saves.get(a, "node").empty() && saves.recoveredCorruptMap(),
+              "a corrupt map reports its recovery");
+        bool preserved = false;
+        for (const auto& entry : fs::directory_iterator(destinations.parent_path())) {
+            if (entry.path().extension() != ".corrupt" ||
+                entry.path().filename().u8string().rfind(destinations.filename().u8string() + ".",
+                                                         0) != 0)
+                continue;
+            std::ifstream input(entry.path(), std::ios::binary);
+            const std::string text((std::istreambuf_iterator<char>(input)),
+                                   std::istreambuf_iterator<char>());
+            preserved = preserved || text == broken;
+            input.close();
+            fs::remove(entry.path(), ec);
+        }
+        check(preserved && saves.choose(a, "node", link),
+              "the corrupt bytes are kept and new bindings work");
     }
     {
         bineye::bitsmixer::links::SaveDestinations saves;

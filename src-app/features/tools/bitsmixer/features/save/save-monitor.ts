@@ -229,7 +229,14 @@ function valueOf(monitor: string): MonitorValue | null {
     node: end.node,
     port: wiredPort(s, e.to),
     upstream: nodeTitle(from),
-    missing: missingInput(s, view?.kind === 'monitor.check' ? e.from.node : monitor) !== null,
+    missing:
+      missingInput(
+        s,
+        monitor,
+        undefined,
+        undefined,
+        view?.kind === 'monitor.check' ? e.to.port : undefined
+      ) !== null,
   };
 }
 

@@ -3556,21 +3556,26 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
 
 ### Copying the Image view
 
-**Copy image** is beside Save and in the Image view's menu. A PNG supplies its original bytes.
+**Copy image** is immediately before Save and is also in the Image view's menu. A PNG supplies its original bytes.
 For other formats, the page draws the decoded picture at its own size and encodes it as PNG.
 GIF uses the frame shown in the view. SVG includes both the rendering and its markup in the same
 clipboard item. The menu offers **Copy SVG text** when image writes are unavailable and the host
-can write text. Copy shows the reason for an unavailable image or a host refusal.
+can write text. Copy shows why it is unavailable, including for pictures above 16,777,216 pixels.
+SVG text can still be copied above that limit. An encoding error describes the failed copy,
+losing focus or activation asks for another click, and a successful copy announces “Copied.”
 
 ### Saving a monitor's data
 
-The first icon on every monitor's bar and the entry in its header menu both offer **Save the data
-as a file…**, the words of an embedded source's entry (`features/save/`). Both show why the action
-is unavailable when the input has no value, fails or is cancelled.
+Every monitor bar keeps its information on the left and its actions on the right. **Save the data
+as a file…** is the last action on the right of the Hex, Text, Tree, Entropy, Check and Image bars
+and is also in each monitor's header menu (`features/save/`). Where Copy is offered, it comes
+immediately before Save. The Image bar shows the format chip on the left, then Fit, 1:1, the zoom
+controls, Copy and Save on the right. The Save actions show why they are unavailable when the
+input has no value, fails or is cancelled.
 
 - **What it saves:** the value wired into the monitor, as bytes, as the engine gives them
-  (a record's or a list's bytes as they are). Check saves the value of its first wired input in
-  letter order.
+  (a record's or a list's bytes as they are). Check saves the value of its first wired input from
+  top to bottom as displayed. If that first wire has no value, Save is unavailable.
 - **Where:** through the sources' save path (`saveBytesAs` in `links.ts`), the user's choice always
   first: the desktop's save dialog; VS Code's save dialog, written by the extension at once from the
   editor's folder; the web's file picker, or a download where there's none (from a scratch file in

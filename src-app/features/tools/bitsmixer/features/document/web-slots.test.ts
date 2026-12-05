@@ -20,7 +20,8 @@ import {
   chooseWebSaveDestination,
   forgetWebSaveDestination,
   saveDestinationOwner,
-  saveWebDestinations,
+  copyWebSaveDestinations,
+  pruneWebSaveDestinations,
   webSaveDestination,
 } from './web-storage';
 
@@ -160,12 +161,12 @@ it('stores genuine picker handles by entry, offers copies and prunes the saved o
     await chooseWebSaveDestination(doc, a, 'save', 'out.txt');
     expect(pick).toHaveBeenLastCalledWith({ suggestedName: 'out.txt' });
     expect(await webSaveDestination(doc, b, 'save')).toEqual({ file: null, offer: target });
-    await saveWebDestinations(doc, a, c, ['save']);
+    await copyWebSaveDestinations(doc, a, c);
     expect((await webSaveDestination(doc, c, 'save')).file).toBe(target);
     await adoptWebSaveDestination(doc, b, 'save');
     expect((await webSaveDestination(doc, b, 'save')).file).toBe(target);
     await forgetWebSaveDestination(doc, b, 'save');
-    await saveWebDestinations(doc, c, c, []);
+    await pruneWebSaveDestinations(doc, c, []);
     expect((await webSaveDestination(doc, b, 'save')).file).toBeNull();
     expect((await webSaveDestination(doc, c, 'save')).file).toBeNull();
     expect((await webSaveDestination(doc, a, 'save')).file).toBe(target);

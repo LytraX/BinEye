@@ -1,4 +1,4 @@
-import { canWriteImage, imageCopyBlock, writeImage } from './image-copy';
+import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
 import type { ImageData } from './use-image-data';
 import type { ImageType } from './image-model';
 
@@ -73,15 +73,39 @@ it.each(['jpeg', 'gif', 'webp', 'bmp', 'ico'] as const)(
 );
 
 it('copies SVG markup and its rendering in the same item', async () => {
-  const svgText = '<svg width="7" height="3"><title>α</title></svg>';
-  await writeImage({ ...ready('svg'), svgText });
+  const markup = '<svg width="7" height="3"><title>α</title></svg>';
+  const bytes = new TextEncoder().encode(markup);
+  const parts = [bytes.slice(0, 33), bytes.slice(33)];
+  await writeImage({ ...ready('svg'), svgParts: parts });
+  expect(svgText(parts)).toBe(markup);
   const [items] = write.mock.calls[0];
   expect(items).toHaveLength(1);
   expect(items[0].types).toEqual(['image/png', 'text/plain']);
-  expect(await read(await items[0].getType('text/plain'))).toEqual(
-    new TextEncoder().encode(svgText)
-  );
+  expect(await read(await items[0].getType('text/plain'))).toEqual(bytes);
   expect(await read(await items[0].getType('image/png'))).toEqual(await read(rendered));
+});
+
+it('reports a tainted canvas without disabling the next original PNG copy', async () => {
+  drawImage.mockImplementationOnce(() => {
+    throw new DOMException('Tainted canvas', 'SecurityError');
+  });
+  write.mockImplementationOnce(async items => {
+    await items[0].getType('image/png');
+  });
+  await expect(writeImage(ready('svg'))).rejects.toMatchObject({
+    kind: 'encode',
+    message: 'Tainted canvas',
+  });
+  await expect(
+    writeImage({ ...ready('png'), original: new Blob([PNG], { type: 'image/png' }) })
+  ).resolves.toBeUndefined();
+});
+
+it('tells the user to click again if the clipboard lost focus', async () => {
+  write.mockRejectedValueOnce(new DOMException('Document is not focused', 'NotAllowedError'));
+  await expect(
+    writeImage({ ...ready('png'), original: new Blob([PNG], { type: 'image/png' }) })
+  ).rejects.toMatchObject({ kind: 'retry' });
 });
 
 it('checks capability and carries the view’s disabled reasons through to Copy', () => {

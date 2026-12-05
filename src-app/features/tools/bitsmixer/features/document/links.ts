@@ -926,12 +926,14 @@ export async function saveWeb(
   name: string,
   fill: FillFile,
   out: FileSystemFileHandle | null,
-  watch?: SaveWatch
+  watch?: SaveWatch,
+  bound = false
 ): Promise<null> {
   const scratch = `export-${docId}-${saveKey()}`;
   // The chosen file's fate is the one said; a scratch file that stays counts as part kept
   const drop = async (): Promise<SavePartial> => {
     const gone = await removal(() => web.removeEntry(scratch));
+    if (bound) return 'untouched';
     const chosen = out ? await removePicked(out) : 'removed';
     return chosen === 'removed' && gone === 'kept' ? 'kept' : chosen;
   };

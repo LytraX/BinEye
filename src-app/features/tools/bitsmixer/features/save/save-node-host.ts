@@ -3,7 +3,7 @@ import { docFile } from '@shared/tools/bitsmixer/client/desktop';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import {
-  fillDesktopSave,
+  SaveFailed,
   fillVscodeSave,
   saveWeb,
   type FillFile,
@@ -18,15 +18,18 @@ type Scope = ReturnType<typeof documents.saveNodeScope>;
 type Target = (name: string, fill: FillFile, watch?: SaveWatch) => Promise<string | null>;
 
 function state(reply: Record<string, unknown>): DestinationState {
+  const corrupt = reply.corrupt === true;
   if (reply.restricted) return { kind: 'restricted' };
   if (typeof reply.name === 'string') {
     return {
       kind: 'ready',
+      corrupt,
       file: { name: reply.name, path: typeof reply.path === 'string' ? reply.path : undefined },
     };
   }
-  if (typeof reply.offer === 'string') return { kind: 'offer', file: { name: reply.offer } };
-  return { kind: 'empty' };
+  if (typeof reply.offer === 'string')
+    return { kind: 'offer', file: { name: reply.offer }, corrupt };
+  return { kind: 'empty', corrupt };
 }
 
 /** An adapter is for one open document owner and one node. */
@@ -78,11 +81,19 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
         await docFile(globalThis, { op: 'saveForget', ...native });
       },
       write: () =>
-        write(async (_name, fill) => {
+        write(async (_name, fill, watch) => {
           const client = await runtime.ensureClient();
           stillHere();
           const opened = await docFile(globalThis, { op: 'saveOpen', ...native });
-          await fillDesktopSave(client, String(opened.file), fill);
+          const fileId = String(opened.file);
+          try {
+            await fill(client, fileId);
+            watch?.signal?.throwIfAborted();
+            await docFile(globalThis, { op: 'saveCommit', file: fileId });
+          } catch (error) {
+            await docFile(globalThis, { op: 'saveAbort', file: fileId }).catch(() => undefined);
+            throw new SaveFailed(error, 'untouched');
+          }
           return null;
         }),
       failure: saveFailureText,
@@ -104,11 +115,19 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
       },
       write: () =>
         write(async (_name, fill, watch) => {
-          await fillVscodeSave(
-            fill,
-            (src, size) => vs.request({ op: 'saveNodeWrite', ...ref, src, size }),
-            watch
-          );
+          try {
+            await fillVscodeSave(
+              fill,
+              (src, size) => vs.request({ op: 'saveNodeWrite', ...ref, src, size }),
+              watch
+            );
+          } catch (error) {
+            const reason = error instanceof SaveFailed ? error.reason : error;
+            // The destination check refuses the write before the extension replaces the file.
+            if (reason instanceof vs.VscodeHostError && reason.code === 'being-read')
+              throw new SaveFailed(reason, 'untouched');
+            throw error;
+          }
           return null;
         }),
       failure: saveFailureText,
@@ -126,6 +145,7 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
         : { kind: 'empty' };
     },
     choose: async () => {
+      if (!owner) throw failure('destinationChanged');
       const name = pickerName ?? (await chosenName());
       stillHere();
       try {
@@ -159,7 +179,7 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
           const current = (await web.webSaveDestination(doc, owner, node)).file;
           if (!current || !(await out.isSameEntry(current))) throw failure('destinationChanged');
         }
-        return saveWeb(doc, name, fill, out, watch);
+        return saveWeb(doc, name, fill, out, watch, !!out);
       });
     },
     failure: saveFailureText,

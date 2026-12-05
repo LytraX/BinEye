@@ -1,5 +1,4 @@
 import type { ImageData } from './use-image-data';
-import { create } from 'zustand';
 
 type Picture = Extract<ImageData, { state: 'ready' }>;
 
@@ -7,7 +6,17 @@ interface ClipboardPolicy {
   allowsFeature(feature: string): boolean;
 }
 
-export const useImageClipboardRefusal = create<{ refused: boolean }>()(() => ({ refused: false }));
+// Bound the extra RGBA canvas to about 64 MiB. Encoding a canvas this size can take a second.
+export const MAX_COPY_PIXELS = 4096 * 4096;
+
+export class ImageCopyError extends Error {
+  constructor(
+    readonly kind: 'encode' | 'retry' | 'unsupported' | 'refused',
+    cause: unknown
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause));
+  }
+}
 
 export function canWriteImage(): boolean {
   if (typeof navigator.clipboard?.write !== 'function' || typeof ClipboardItem !== 'function')
@@ -28,37 +37,68 @@ export function imageCopyBlock(
 ): string | null {
   if (empty !== null) return empty;
   if (data.state !== 'ready') return reasons.loading;
-  if (data.own) return reasons.tooLarge;
+  if (data.own || data.dims.width * data.dims.height > MAX_COPY_PIXELS) return reasons.tooLarge;
   return supported ? null : reasons.unavailable;
 }
 
-function renderPng(image: Picture): Promise<Blob> {
+async function renderPng(image: Picture): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = image.dims.width;
   canvas.height = image.dims.height;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas is unavailable');
-  context.drawImage(image.picture, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(png => {
-      // The encoding has finished, so the pixels can go even if the clipboard is still busy.
-      canvas.width = canvas.height = 0;
-      if (png) resolve(png);
-      else reject(new Error('PNG encoding failed'));
-    }, 'image/png');
-  });
+  try {
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas is unavailable');
+    context.drawImage(image.picture, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob(png => {
+        if (png) resolve(png);
+        else reject(new Error('PNG encoding failed'));
+      }, 'image/png');
+    });
+  } catch (error) {
+    throw new ImageCopyError('encode', error);
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+
+export function svgText(parts: readonly Uint8Array[]): string {
+  const decoder = new TextDecoder();
+  return parts.map(part => decoder.decode(part, { stream: true })).join('') + decoder.decode();
 }
 
 export async function writeImage(image: Picture): Promise<void> {
-  const png = image.type === 'png' && image.original ? image.original : renderPng(image);
+  const original = image.type === 'png' && image.original;
+  const png = original || renderPng(image);
+  const encodingError =
+    png instanceof Promise
+      ? png.then(
+          () => null,
+          (error: unknown) => error
+        )
+      : null;
   const types: Record<string, Blob | Promise<Blob>> = { 'image/png': png };
-  if (image.type === 'svg' && image.svgText !== undefined)
-    types['text/plain'] = new Blob([image.svgText], { type: 'text/plain' });
+  if (image.svgParts)
+    types['text/plain'] = new Blob(image.svgParts as BlobPart[], { type: 'text/plain' });
+  const active = navigator.userActivation?.isActive;
+  const focused = document.hasFocus();
   // WebKit requires write itself inside the click. The item can wait for the encoding.
   try {
     await navigator.clipboard.write([new ClipboardItem(types)]);
-  } finally {
-    // A host can refuse before it observes the encoder's promise.
-    if (png instanceof Promise) void png.catch(() => undefined);
+  } catch (error) {
+    const failed = await encodingError;
+    if (failed instanceof ImageCopyError) throw failed;
+    if (error instanceof DOMException) {
+      if (
+        error.name === 'NotAllowedError' &&
+        (!focused || active === false || /focus|activat|gesture/i.test(error.message))
+      )
+        throw new ImageCopyError('retry', error);
+      if (original && error.name === 'NotSupportedError')
+        throw new ImageCopyError('unsupported', error);
+      if (error.name === 'NotAllowedError' || error.name === 'SecurityError')
+        throw new ImageCopyError('refused', error);
+    }
+    throw error;
   }
 }

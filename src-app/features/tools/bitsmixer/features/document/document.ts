@@ -247,6 +247,8 @@ export function docErrorText(error: unknown): string {
     // A host's refusal keeps its own code as the reason (not-approved, not-found, ...)
     const byReason = `tools.bitsmixer.document.failed.${String(error.reason)}`;
     if (error.reason && i18n.exists(byReason)) return i18n.t(byReason);
+  }
+  if (error instanceof BmError || error instanceof vs.VscodeHostError) {
     const byCode = `tools.bitsmixer.document.failed.${error.code}`;
     if (i18n.exists(byCode)) return i18n.t(byCode);
   }
@@ -676,6 +678,24 @@ export class Documents {
   }
 
   /** Shows a manifest: the sheet, the sources (links resolved after, in the background) */
+  private async showOpened(manifest: ManifestDoc) {
+    const nodes = saveNodeIds(manifest);
+    const doc = manifest.id;
+    try {
+      if (this.host === 'desktop') {
+        await docFile(globalThis, { op: 'savePrune', doc, docPath: this.docPathNow(), nodes });
+      } else if (this.host === 'vscode') {
+        await vs.request({ op: 'saveNodePrune', doc, nodes });
+      } else if (this.fileHandle && (await web.hasWebSaveDestinations(doc))) {
+        const owner = await web.saveDestinationOwner(doc, this.webSlot(), this.fileHandle);
+        await web.pruneWebSaveDestinations(doc, owner, nodes);
+      }
+    } catch (error) {
+      console.warn('bitsmixer: the save destinations could not be pruned', error);
+    }
+    this.show(manifest);
+  }
+
   private show(m: ManifestDoc): void {
     this.loading++;
     try {
@@ -1231,7 +1251,7 @@ export class Documents {
                 ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
                 : null,
             });
-            this.show(parsed.manifest);
+            await this.showOpened(parsed.manifest);
             shown = true;
           }
         } catch (error) {
@@ -1310,7 +1330,7 @@ export class Documents {
           hasFile: this.base.writable,
           dirty: false,
         });
-        this.show(parsed.manifest);
+        await this.showOpened(parsed.manifest);
       }
       return { ok: true };
     } catch (error) {
@@ -1449,7 +1469,7 @@ export class Documents {
         dirty: true,
         message: null,
       });
-      this.show(parsed.manifest);
+      await this.showOpened(parsed.manifest);
       await this.noteWork().catch(() => undefined);
       this.writeSession();
     });
@@ -1628,7 +1648,7 @@ export class Documents {
                 ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
                 : null,
         });
-        this.show(own ?? parsed.manifest);
+        await this.showOpened(own ?? parsed.manifest);
         await this.noteWork().catch(() => undefined);
         this.writeSession();
       } finally {
@@ -1741,7 +1761,7 @@ export class Documents {
             : null,
           lastWrite: { to: 'work', bytes: opened.fileSize, ms: Math.round(performance.now() - t0) },
         });
-        this.show(kept ?? parsed.manifest);
+        await this.showOpened(kept ?? parsed.manifest);
         this.writeSession();
       } finally {
         useDocStore.getState().set({ busy: null });
@@ -1886,7 +1906,6 @@ export class Documents {
         drop: this.unreferenced([...inBase], manifest),
       });
       this.manifest = manifest;
-      await this.pruneDesktopDestinations(this.docPathNow(), manifest);
       // Every entry the file has is read from it from now on (the working copy goes below)
       for (const e of (await client.docInfo(base.doc)).entries) this.homes.set(e.name, base.doc);
       this.applyWritten(add, r.entries);
@@ -1941,8 +1960,9 @@ export class Documents {
         doc: this.docId,
         docPath: fromPath,
         to: r.path,
-      }).catch(error => console.warn('bitsmixer: the approvals did not follow the file', error));
-      await this.pruneDesktopDestinations(r.path, this.manifest);
+      }).catch(error =>
+        useDocStore.getState().set({ message: { kind: 'error', text: docErrorText(error) } })
+      );
       // The working copy this session wrote goes (the old file's name, or the id's for a document
       // with no file yet); the note follows the new file (noteWork). The old file's
       // note stays, as it is that file's; a document with no file had only this session's
@@ -1952,15 +1972,6 @@ export class Documents {
     } finally {
       useDocStore.getState().set({ busy: null });
     }
-  }
-
-  private async pruneDesktopDestinations(path: string, manifest: ManifestDoc) {
-    await docFile(globalThis, {
-      op: 'savePrune',
-      doc: this.docId,
-      docPath: path,
-      nodes: saveNodeIds(manifest),
-    }).catch(error => console.warn('bitsmixer: the save destinations could not be pruned', error));
   }
 
   private async compactDesktop(path: string): Promise<void> {
@@ -2075,7 +2086,7 @@ export class Documents {
       ) {
         if ((await perm.requestPermission?.({ mode: 'readwrite' })) !== 'granted') return;
       }
-      const { file, scratch, checkpoint, manifest } = await this.compactedFile();
+      const { file, scratch, checkpoint } = await this.compactedFile();
       try {
         const total = file.size;
         const long = total > LONG_SAVE_BYTES;
@@ -2091,14 +2102,14 @@ export class Documents {
         const writable = await handle.createWritable();
         await file.stream().pipeThrough(count).pipeTo(writable);
         try {
-          if (await web.hasWebSaveDestinations(this.docId)) {
+          if (saveAs && (await web.hasWebSaveDestinations(this.docId))) {
             const from = await web.saveDestinationOwner(
               this.docId,
               this.webSlot(),
               this.fileHandle
             );
             const to = await web.saveDestinationOwner(this.docId, this.webSlot(), handle);
-            await web.saveWebDestinations(this.docId, from, to, saveNodeIds(manifest));
+            await web.copyWebSaveDestinations(this.docId, from, to);
           }
         } catch (error) {
           console.warn('bitsmixer: the save destinations could not be updated', error);
@@ -2291,7 +2302,7 @@ export class Documents {
       dirty: false,
       message: null,
     });
-    this.show(manifest);
+    await this.showOpened(manifest);
   }
 
   /**
@@ -2366,10 +2377,11 @@ export class Documents {
     // The file's own content, when it is known, so that undoing the restore leaves it
     let fileContent: HistorySnapshot | undefined;
     if (!refused) {
-      this.show(fileManifest ?? createManifest());
+      if (fileManifest) await this.showOpened(fileManifest);
+      else this.show(createManifest());
       fileContent = historySnapshot();
     }
-    this.show(manifest);
+    await this.showOpened(manifest);
     vs.serve(this.vsWorkName, async () => {
       const h = await web.editorHandle(this.vsWorkName, false);
       if (!h) throw new Error('the working copy is gone');
@@ -2442,7 +2454,6 @@ export class Documents {
           src: prepared.src,
           size: prepared.size,
           docId: this.docId,
-          saveNodes: saveNodeIds(prepared.manifest),
           saveAs,
           standing: prepared.cover.standing,
           next: prepared.cover.next,

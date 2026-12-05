@@ -361,7 +361,8 @@ export function portRules(specOf: OpLookup) {
     hasValue: (source: string | null) => boolean = () => true,
     pinHasValue: (tree: string, pin: string) => boolean = () => true,
     /** A Chain input's value inside an instance (its port's wire, else its default) */
-    boundaryHasValue: (node: string) => boolean = () => true
+    boundaryHasValue: (node: string) => boolean = () => true,
+    checkInput?: string
   ): string | null {
     if (seen.has(nodeId)) return null;
     seen.add(nodeId);
@@ -384,26 +385,31 @@ export function portRules(specOf: OpLookup) {
     }
     if (node.kind === 'opaque') return FILE_OUT;
     // The Check monitor's outputs always have a value: a row without one counts as not passed
-    if (node.kind === 'monitor.check' || node.kind === 'tree') return null;
+    if ((node.kind === 'monitor.check' && checkInput === undefined) || node.kind === 'tree')
+      return null;
     // Bypassed (an op, or a chain): only the input it passes on
     const pair = passingPair(node);
     const inputs =
-      node.kind === 'monitor.hex' ||
-      node.kind === 'monitor.text' ||
-      node.kind === 'monitor.tree' ||
-      node.kind === 'monitor.entropy' ||
-      node.kind === 'monitor.image' ||
-      node.kind === 'monitor.save'
-        ? [MONITOR_IN]
-        : pair
-          ? [pair.from]
-          : node.kind === 'chain'
-            ? chainPorts(node.definition)
-                .inputs.filter(
-                  p => !p.default || edgeTo(sheet.edges, { node: nodeId, port: p.port })
-                )
-                .map(p => p.port)
-            : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
+      node.kind === 'monitor.check' && checkInput !== undefined
+        ? [checkInput]
+        : node.kind === 'monitor.hex' ||
+            node.kind === 'monitor.text' ||
+            node.kind === 'monitor.tree' ||
+            node.kind === 'monitor.entropy' ||
+            node.kind === 'monitor.image' ||
+            node.kind === 'monitor.save'
+          ? [MONITOR_IN]
+          : pair
+            ? [pair.from]
+            : node.kind === 'chain'
+              ? chainPorts(node.definition)
+                  .inputs.filter(
+                    p => !p.default || edgeTo(sheet.edges, { node: nodeId, port: p.port })
+                  )
+                  .map(p => p.port)
+              : node.kind === 'op'
+                ? (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id)
+                : [];
     for (const port of inputs) {
       const edge = edgeTo(sheet.edges, { node: nodeId, port });
       if (!edge) return port;

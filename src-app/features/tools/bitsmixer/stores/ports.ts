@@ -444,7 +444,16 @@ export function missingInput(
   sheet: BmSheet,
   nodeId: string,
   seen = new Set<string>(),
-  hasValue: (source: string | null) => boolean = s => sourceValue(s) !== null
+  hasValue: (source: string | null) => boolean = s => sourceValue(s) !== null,
+  checkInput?: string
 ): string | null {
-  return rules.missingInput(sheet, nodeId, seen, hasValue, pinHasValue, boundaryHasValue);
+  return rules.missingInput(
+    sheet,
+    nodeId,
+    seen,
+    hasValue,
+    pinHasValue,
+    boundaryHasValue,
+    checkInput
+  );
 }

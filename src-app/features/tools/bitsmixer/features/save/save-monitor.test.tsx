@@ -10,7 +10,8 @@ import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
-import { saveMonitorDataFromMenu, useSaveNotice } from './save-monitor';
+import { VscodeHostError } from '@/bitsmixer/features/document/vscode-host';
+import { saveFailureText, saveMonitorDataFromMenu, useSaveNotice } from './save-monitor';
 import { SAVE_CHUNK } from './save-value';
 
 const mockRequest = jest.fn();
@@ -109,6 +110,20 @@ beforeEach(() => {
 });
 
 describe('Save the data as a file… from a monitor’s menu', () => {
+  it('uses the same source-file refusal for the desktop and extension', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const desktop = new BmError('refused', 'host error', { reason: 'being-read' });
+      const extension = new VscodeHostError('being-read', 'host error');
+      const words = saveFailureText(new SaveFailed(extension, 'untouched'));
+      expect(words).toBe(saveFailureText(new SaveFailed(desktop, 'untouched')));
+      expect(words).toContain('This file is being read by the sheet');
+      expect(words).toContain('The chosen file still holds what it held before.');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('suggests the upstream node’s name with the value’s extension', async () => {
     mockSave.mockResolvedValue('C:/x/Generate QR.png');
     saveMonitorDataFromMenu('v');

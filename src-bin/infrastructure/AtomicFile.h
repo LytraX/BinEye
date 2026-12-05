@@ -17,6 +17,11 @@
 
 namespace AtomicFile {
 
+// Reserve an empty sibling exclusively for a streamed write.
+std::filesystem::path reserve(const std::filesystem::path& target, std::string* error);
+bool replace(const std::filesystem::path& temp, const std::filesystem::path& target,
+             std::string* error);
+
 // The bytes written to `target` whole. `beforeReplace` runs once the temp file is whole and
 // flushed, just before the rename (a test build's pause; nothing otherwise). False, with the
 // reason in `error` when it's given, when nothing was replaced.

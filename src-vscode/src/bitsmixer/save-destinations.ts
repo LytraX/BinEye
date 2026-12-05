@@ -9,26 +9,58 @@ import {
   type SaveBindings,
 } from '@shared/tools/bitsmixer/links/save-bindings';
 import { writeAtomically } from './files';
-import { fileLock } from './library-host';
+import { fileLock, type FileLockOptions } from './library-host';
 
 export class SaveDestinations {
   private readonly file: string;
   private readonly lock: ReturnType<typeof fileLock>;
+  private corrupt = false;
 
-  constructor(storageDir: string) {
+  constructor(storageDir: string, lockOptions?: FileLockOptions) {
     this.file = path.join(storageDir, 'bitsmixer', 'save-destinations.json');
-    this.lock = fileLock(path.join(storageDir, 'bitsmixer', 'save-destination-lock'));
+    this.lock = fileLock(path.join(storageDir, 'bitsmixer', 'save-destination-lock'), lockOptions);
   }
 
   private async load(): Promise<SaveBindings<string>> {
+    let text: string;
     try {
-      const text = await fs.readFile(this.file, 'utf8');
-      const rows = JSON.parse(text) as [string, [string, string][]][];
-      return new Map(rows.map(([owner, nodes]) => [owner, new Map(nodes)]));
+      text = await fs.readFile(this.file, 'utf8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Map();
-      throw error;
+      return this.quarantine();
     }
+    try {
+      const rows: unknown = JSON.parse(text);
+      if (
+        !Array.isArray(rows) ||
+        !rows.every(
+          row =>
+            Array.isArray(row) &&
+            typeof row[0] === 'string' &&
+            row[0].includes(' ') &&
+            Array.isArray(row[1]) &&
+            row[1].every(
+              (item: unknown) =>
+                Array.isArray(item) &&
+                typeof item[0] === 'string' &&
+                typeof item[1] === 'string' &&
+                path.isAbsolute(item[1])
+            )
+        )
+      )
+        throw new Error('Invalid map');
+      return new Map(
+        (rows as [string, [string, string][]][]).map(([owner, nodes]) => [owner, new Map(nodes)])
+      );
+    } catch {
+      return this.quarantine();
+    }
+  }
+
+  private async quarantine(): Promise<SaveBindings<string>> {
+    await fs.rename(this.file, `${this.file}.${Date.now()}.corrupt`);
+    this.corrupt = true;
+    return new Map();
   }
 
   private change<T>(update: (map: SaveBindings<string>) => T): Promise<T> {
@@ -60,11 +92,22 @@ export class SaveDestinations {
   }
 
   async get(owner: string, node: string) {
-    return (await this.load()).get(owner)?.get(node) ?? null;
+    return (await this.status(owner, node)).target;
   }
 
   async offer(owner: string, node: string) {
-    return bindingOffer(await this.load(), owner, node);
+    return (await this.status(owner, node)).offer;
+  }
+
+  status(owner: string, node: string) {
+    return this.lock(async () => {
+      const map = await this.load();
+      return {
+        target: map.get(owner)?.get(node) ?? null,
+        offer: bindingOffer(map, owner, node),
+        corrupt: this.corrupt,
+      };
+    });
   }
 
   adopt(owner: string, node: string) {

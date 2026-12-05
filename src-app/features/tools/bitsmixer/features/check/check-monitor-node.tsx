@@ -481,7 +481,6 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
       >
         <InputsSection check={node.id} letters={letters} anchors={anchors} kept={node.inputs} />
         <div className={cc([nodeStyles.monitorBar, styles.bar])} style={{ height: BAR_HEIGHT }}>
-          <MonitorSaveButton node={node.id} />
           <span className={styles.summary} data-bm-check-summary>
             {enabled === 0
               ? t(`${K}.summary.none`)
@@ -501,6 +500,9 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
             {counts.running > 0 && (
               <span className={styles.summaryQuiet}> · {t(`${K}.summary.running`)}</span>
             )}
+          </span>
+          <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
+            <MonitorSaveButton node={node.id} />
           </span>
         </div>
         <div

@@ -5,33 +5,51 @@
  * (library-host-support.ts)
  */
 import * as fs from 'node:fs';
-import { fileLock } from './library-host';
+import { fileLock, nodeLockFs } from './library-host';
 import {
   deadLock,
-  fast,
+  steady,
+  ageLock,
   gate,
   lib,
   lockFile,
   room,
-  sleep,
   steppedFs,
   takeoverFile,
   setUpTempDir,
 } from './library-host-support';
 
 setUpTempDir();
+jest.setTimeout(30_000);
+
+function triesTakeover(ready: ReturnType<typeof gate>) {
+  return {
+    ...nodeLockFs,
+    async create(file: string, token: string) {
+      try {
+        await nodeLockFs.create(file, token);
+      } catch (error) {
+        if (file === takeoverFile()) ready.open();
+        throw error;
+      }
+    },
+  };
+}
 
 describe('the takeover, step by step', () => {
   test('A, B and C see one dead lock; A takes it over; B and C never remove A’s', async () => {
     deadLock();
+    ageLock(lockFile());
     const r = room();
     const seenByAll = gate();
     const aInside = gate();
+    const contendersReady = gate();
     let seen = 0;
+    let contenders = 0;
     const firstStat = [true, true, true];
     const taker = (i: number) =>
       fileLock(lib(), {
-        ...fast,
+        ...steady,
         fs: steppedFs(async (step, file) => {
           if (step !== 'stat' || file !== lockFile() || !firstStat[i]) return;
           firstStat[i] = false;
@@ -39,13 +57,16 @@ describe('the takeover, step by step', () => {
           // holds its own
           if (++seen === 3) seenByAll.open();
           await seenByAll.opened;
-          if (i > 0) await aInside.opened;
+          if (i > 0) {
+            await aInside.opened;
+            if (++contenders === 2) contendersReady.open();
+          }
         }),
       })(stillHeld =>
         r.enter('ABC'[i], stillHeld, async () => {
           if (i === 0) {
             aInside.open();
-            await sleep(150);
+            await contendersReady.opened;
           }
         })
       );
@@ -60,21 +81,20 @@ describe('the takeover, step by step', () => {
   test('a taker stopped between its second look and its removal: nobody gets in meanwhile', async () => {
     // Z holds the lock and stalls without a heartbeat until its lock is stale; T looks at it
     // inside the takeover file and stops; Z ends and releases, and H comes, while T is stopped
-    const opts = { ...fast, staleMs: 200, refreshMs: 60_000 };
+    const opts = steady;
     const r = room();
     const zStale = gate();
     const tStopped = gate();
     const goOn = gate();
+    const zReleasing = gate();
+    const hWaiting = gate();
     let tLooks = 0;
     let zDone = false;
-    const z = fileLock(
-      lib(),
-      opts
-    )(async stillHeld => {
+    const z = fileLock(lib(), { ...opts, fs: triesTakeover(zReleasing) })(async stillHeld => {
       r.inside++;
       r.most = Math.max(r.most, r.inside);
       r.order.push('Z');
-      await sleep(300);
+      ageLock(lockFile());
       zStale.open();
       await tStopped.opened;
       r.inside--;
@@ -94,8 +114,10 @@ describe('the takeover, step by step', () => {
       }),
     })(stillHeld => r.enter('T', stillHeld));
     await tStopped.opened;
-    const h = fileLock(lib(), opts)(stillHeld => r.enter('H', stillHeld));
-    await sleep(200);
+    const h = fileLock(lib(), { ...opts, fs: triesTakeover(hWaiting) })(stillHeld =>
+      r.enter('H', stillHeld)
+    );
+    await Promise.all([zReleasing.opened, hWaiting.opened]);
     // Z's work is over and its release waits for the takeover file; H waits for the lock
     expect(r.order).toEqual(['Z']);
     expect(zDone).toBe(false);
@@ -112,16 +134,15 @@ describe('the takeover, step by step', () => {
 
   test('a release while a taker is inside the takeover file: the lock goes, no orphan', async () => {
     deadLock();
+    ageLock(lockFile());
     const r = room();
     const aInside = gate();
     const tStopped = gate();
     const goOn = gate();
+    const aReleasing = gate();
     let tLooks = 0;
     let aReleased = false;
-    const a = fileLock(
-      lib(),
-      fast
-    )(stillHeld =>
+    const a = fileLock(lib(), { ...steady, fs: triesTakeover(aReleasing) })(stillHeld =>
       r.enter('A', stillHeld, async () => {
         aInside.open();
         await tStopped.opened;
@@ -130,7 +151,7 @@ describe('the takeover, step by step', () => {
       aReleased = true;
     });
     const t = fileLock(lib(), {
-      ...fast,
+      ...steady,
       fs: steppedFs(async (step, file) => {
         if (step !== 'stat' || file !== lockFile()) return;
         tLooks++;
@@ -144,7 +165,7 @@ describe('the takeover, step by step', () => {
       }),
     })(stillHeld => r.enter('T', stillHeld));
     await tStopped.opened;
-    await sleep(150);
+    await aReleasing.opened;
     // A's work is over; its release waits for T to leave the takeover file
     expect(aReleased).toBe(false);
     expect(fs.existsSync(lockFile())).toBe(true);
@@ -159,8 +180,9 @@ describe('the takeover, step by step', () => {
 
   test('a taker that dies inside the takeover file: another gets in once that file is stale', async () => {
     deadLock();
+    ageLock(lockFile());
     const r = room();
-    const opts = { ...fast, takeoverStaleMs: 300 };
+    const opts = steady;
     const died = gate();
     // D makes the takeover file and never comes back (a window killed there)
     void fileLock(lib(), {
@@ -173,9 +195,8 @@ describe('the takeover, step by step', () => {
       }),
     })(stillHeld => r.enter('D', stillHeld));
     await died.opened;
-    const t0 = Date.now();
+    ageLock(takeoverFile());
     await fileLock(lib(), opts)(stillHeld => r.enter('L', stillHeld));
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(250);
     expect(r.order).toEqual(['L']);
     expect(r.lost).toEqual([]);
     expect(fs.readdirSync(lib())).toEqual([]);

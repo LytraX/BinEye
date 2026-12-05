@@ -354,16 +354,12 @@ export function forgetWebSaveDestination(doc: string, owner: string, node: strin
   return changeDestinations(doc, map => unbindDestination(map, owner, node));
 }
 
-export function saveWebDestinations(
-  doc: string,
-  from: string,
-  to: string,
-  live: readonly string[]
-) {
-  return changeDestinations(doc, map => {
-    copyDestinations(map, from, to);
-    pruneDestinations(map, to, live);
-  });
+export function copyWebSaveDestinations(doc: string, from: string, to: string) {
+  return changeDestinations(doc, map => copyDestinations(map, from, to));
+}
+
+export function pruneWebSaveDestinations(doc: string, owner: string, live: readonly string[]) {
+  return changeDestinations(doc, map => pruneDestinations(map, owner, live));
 }
 
 export async function hasWebSaveDestinations(doc: string): Promise<boolean> {

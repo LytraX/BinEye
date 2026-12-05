@@ -3,6 +3,7 @@
 #include "Library.h"
 #include "Links.h"
 #include "WorkCopies.h"
+#include "../infrastructure/AtomicFile.h"
 
 #include "Channel.h"
 #include "Process.h"
@@ -175,6 +176,8 @@ struct EngineHost::Impl {
         OpenedFile f;
         bool writable = false;   // a document's file
         bool saveTarget = false; // a file the user chose to save data into (fileWrite's)
+        std::string destination; // The bound path, when the open file is its staging file
+        bool finishing = false;
     };
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
@@ -193,6 +196,7 @@ struct EngineHost::Impl {
     std::set<std::string> networkAllowed; // network links allowed this session (never kept)
     std::map<std::string, FileRec> files; // by path
     int nextFile = 1;
+    uint64_t pageEpoch = 0;
     std::map<uint64_t, uint64_t> pageRids; // the page's request id -> the frame's
 
     void post(std::function<void()> fn) {
@@ -869,8 +873,9 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                          a.to.c_str(), a.work ? "with its note" : "a note");
     };
     // Opens a document's file for the engine and registers it: the reply's JSON
-    auto open = [&](const std::string& path, bool create, bool saveTarget) {
-        if (!create) {
+    auto open = [&](const std::string& path, bool create, bool saveTarget,
+                    const std::string& destination = std::string{}) {
+        if (!create && destination.empty()) {
             // Open already (the page asked again after a reload): the same id, one handle. Checked
             // before opening: a second open of a file this host holds for writing is a sharing
             // violation on Windows (the handle shares reading and deleting only)
@@ -888,6 +893,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         std::string error;
         if (!openDocForEngine(path, create, f, writable, error))
             return hostError("open-failed", error);
+        if (saveTarget && !writable) {
+            closeOpened(f);
+            return hostError("open-failed", "the save target is not writable");
+        }
         std::string id;
         {
             std::lock_guard<std::mutex> l(d->mu);
@@ -897,7 +906,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 d->files.erase(it);
             }
             id = "d" + std::to_string(d->nextFile++);
-            d->files[path] = Impl::FileRec{id, f, writable, saveTarget && writable};
+            d->files[path] = Impl::FileRec{id, f, writable, saveTarget && writable, destination};
         }
         intptr_t handle = f.handle;
         std::string stamp = f.stamp;
@@ -919,16 +928,26 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     };
     // Saving into any open file could invalidate a reader or replace a writer's handle.
     // Compare its identity first, then its real path for file systems without ids.
-    auto saveConflict = [&](const std::string& path) -> const char* {
+    auto saveConflict = [d](const std::string& path,
+                            const std::string& ignore = {}) -> const char* {
         FileId want;
         const bool wantId = fileIdOfPath(path, want);
         std::string real;
         const bool wantReal = bineye::bitsmixer::links::realPath(path, real);
-        if (!wantId && !wantReal) return nullptr;
         const std::string wantName = bineye::bitsmixer::links::normcase(real);
-        std::lock_guard<std::mutex> l(d->mu);
+        const auto lexical = links::normcase(path);
         for (const auto& [p, rec] : d->files) {
+            if (rec.id == ignore) continue;
             const char* code = rec.saveTarget ? "being-written" : "being-read";
+            if (!rec.destination.empty()) {
+                if (links::normcase(rec.destination) == lexical) return code;
+                FileId dest;
+                if (wantId && fileIdOfPath(rec.destination, dest) && dest == want) return code;
+                std::string resolved;
+                if (wantReal && links::realPath(rec.destination, resolved) &&
+                    links::normcase(resolved) == wantName)
+                    return code;
+            }
             FileId held;
             if (wantId && fileIdOfHandle(rec.f.handle, held)) {
                 if (held == want) return code;
@@ -941,12 +960,24 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         return nullptr;
     };
-    auto openSave = [&](const std::string& path) {
-        if (const char* conflict = saveConflict(path))
-            return hostError(conflict, std::strcmp(conflict, "being-written") == 0
-                                           ? "this file is already being written"
-                                           : "this file is being read by the sheet");
-        return open(path, true, true);
+    auto openSave = [&](const std::string& path, bool staged = false) {
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (const char* conflict = saveConflict(path))
+                return hostError(conflict, std::strcmp(conflict, "being-written") == 0
+                                               ? "this file is already being written"
+                                               : "this file is being read by the sheet");
+        }
+        if (!staged) return open(path, true, true);
+        std::string error;
+        const auto temp = AtomicFile::reserve(u8path(path), &error);
+        if (temp.empty()) return hostError("open-failed", error);
+        const auto reply = open(u8string(temp), false, true, path);
+        if (!json_object_get_boolean(Json::parse(reply).get("ok"))) {
+            std::error_code ec;
+            fs::remove(temp, ec);
+        }
+        return reply;
     };
 
     if (op == "library") {
@@ -975,6 +1006,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     }
 
     if (op == "page") {
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            ++d->pageEpoch;
+        }
         // A page starts (HOST.md, "A page's start"): what the page before it held goes.
         // A reload leaves that page's containers open in the engine, each with its own handle of
         // its file (a duplicate of the host's), and the host's records of them: a later close by
@@ -991,7 +1026,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         d->post([d, done] {
             Impl::InstancePtr inst;
             std::vector<Impl::InstancePtr> leaving;
-            std::vector<OpenedFile> gone;
+            std::map<std::string, Impl::FileRec> gone;
             {
                 std::lock_guard<std::mutex> l(d->mu);
                 if (d->cur && !d->cur->dead && d->cur->hadFiles) inst = d->cur;
@@ -1017,10 +1052,15 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             }
             {
                 std::lock_guard<std::mutex> l(d->mu);
-                for (auto& [path, rec] : d->files) gone.push_back(rec.f);
-                d->files.clear();
+                gone.swap(d->files);
             }
-            for (auto& f : gone) closeOpened(f);
+            for (auto& [path, rec] : gone) {
+                closeOpened(rec.f);
+                if (!rec.destination.empty()) {
+                    std::error_code ec;
+                    fs::remove(u8path(path), ec);
+                }
+            }
             Json r = Json::object();
             r.setB("ok", true).setB("engineEnded", inst != nullptr);
             r.setU("filesClosed", gone.size());
@@ -1061,13 +1101,13 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (path.empty())
                     done(hostError("not-approved", "choose a file to write first"));
                 else
-                    done(openSave(path));
+                    done(openSave(path, true));
                 return;
             } else {
                 const auto path = store.get(owner, node);
                 const auto offer = path.empty() ? store.offer(owner, node) : std::string{};
                 Json r = Json::object();
-                r.setB("ok", true);
+                r.setB("ok", true).setB("corrupt", store.recoveredCorruptMap());
                 if (!path.empty())
                     r.set("name", u8string(u8path(path).filename())).set("path", path);
                 if (!offer.empty()) r.set("offer", u8string(u8path(offer).filename()));
@@ -1078,6 +1118,68 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         } catch (const std::exception& e) {
             done(hostError("save-destination", e.what()));
         }
+        return;
+    }
+    if (op == "saveCommit" || op == "saveAbort") {
+        const auto id = in.str("file");
+        const bool commit = op == "saveCommit";
+        std::string temp;
+        uint64_t epoch;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            epoch = d->pageEpoch;
+            for (auto& [path, rec] : d->files) {
+                if (rec.id == id && !rec.destination.empty() && !rec.finishing) {
+                    rec.finishing = true;
+                    temp = path;
+                    break;
+                }
+            }
+        }
+        if (temp.empty()) {
+            done(hostError("not-approved", "only a bound save target can be finished"));
+            return;
+        }
+        auto finish = [d, done, temp, id, epoch, commit, saveConflict](const std::string&) {
+            std::string reply;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                auto it = d->files.find(temp);
+                if (it == d->files.end() || it->second.id != id || epoch != d->pageEpoch) {
+                    reply = hostError("cancelled", "the page was reloaded");
+                } else {
+                    const auto destination = it->second.destination;
+                    std::string error;
+                    if (commit && saveConflict(destination, id))
+                        error = "this file is being read by the sheet";
+                    closeOpened(it->second.f);
+                    d->files.erase(it);
+                    if (commit && error.empty() &&
+                        AtomicFile::replace(u8path(temp), u8path(destination), &error)) {
+                        reply = kOk;
+                    } else {
+                        std::error_code ec;
+                        fs::remove(u8path(temp), ec);
+                        if (ec && error.empty()) error = ec.message();
+                        reply = error.empty() ? kOk : hostError("save-destination", error);
+                    }
+                }
+            }
+            done(reply);
+        };
+        d->post([this, d, id, finish] {
+            bool engineHasFile;
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                engineHasFile = d->cur && !d->cur->dead && d->cur->hadFiles;
+            }
+            if (engineHasFile) {
+                Json close = Json::object();
+                close.set("cmd", "closeFile").set("file", id);
+                command(close.dump(), finish);
+            } else
+                finish({});
+        });
         return;
     }
     if (op == "open") {
@@ -1111,7 +1213,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         {
             std::lock_guard<std::mutex> l(d->mu);
             for (auto it = d->files.begin(); it != d->files.end(); ++it) {
-                if (it->second.id == id && it->second.saveTarget) {
+                if (it->second.id == id && it->second.saveTarget &&
+                    it->second.destination.empty()) {
                     path = it->first;
                     closeOpened(it->second.f);
                     d->files.erase(it);
@@ -1398,12 +1501,14 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 }
             }
             const auto target = documentOwner(doc, to);
-            approvals.copy(owner, target);
             try {
-                d->destinations.copy(owner, target);
+                d->destinations.copy(owner, target, [&] { approvals.copy(owner, target); });
                 done(kOk);
             } catch (const std::exception& e) {
-                done(hostError("save-destination", e.what()));
+                done(hostError(
+                    "save-destination",
+                    std::string("The link approvals and save destinations were not copied. ") +
+                        e.what()));
             }
             return;
         }
@@ -1626,7 +1731,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         {
             std::lock_guard<std::mutex> l(d->mu);
             for (auto it = d->files.begin(); it != d->files.end(); ++it) {
-                if (it->second.id == id) {
+                if (it->second.id == id && it->second.destination.empty()) {
                     closeOpened(it->second.f);
                     d->files.erase(it);
                     found = true;
@@ -1884,7 +1989,13 @@ void EngineHost::shutdown() {
     }
     d->joinGraveyard();
     std::lock_guard<std::mutex> l(d->mu);
-    for (auto& [path, rec] : d->files) closeOpened(rec.f);
+    for (auto& [path, rec] : d->files) {
+        closeOpened(rec.f);
+        if (!rec.destination.empty()) {
+            std::error_code ec;
+            std::filesystem::remove(std::filesystem::u8path(path), ec);
+        }
+    }
     d->files.clear();
     destroyRegion(d->scheme);
 }

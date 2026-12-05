@@ -218,6 +218,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
       };
     case 'monitor.save':
       return {
+        ...n.extra,
         id: n.id,
         type: 'monitor',
         monitorType: 'save',

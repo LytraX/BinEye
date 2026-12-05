@@ -33,7 +33,7 @@ import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ImageCanvas } from './image-canvas';
-import { canWriteImage, imageCopyBlock, useImageClipboardRefusal, writeImage } from './image-copy';
+import { canWriteImage, imageCopyBlock, ImageCopyError, svgText, writeImage } from './image-copy';
 import {
   fitScale,
   IMAGE_LABEL,
@@ -78,7 +78,7 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const valueKey = useValueKey(engineSource, sourcePort);
   const active = !!engineSource && !noInput && !sourceCancelled && !sourceResult?.error;
   const data = useImageData(active ? engineSource : null, sourcePort, valueKey);
-  const copyRefused = useImageClipboardRefusal(s => s.refused);
+  const [unsupportedKey, setUnsupportedKey] = useState<string>();
   const [copyNote, setCopyNote] = useState<{ text: string; ok: boolean } | null>(null);
   useEffect(() => {
     if (!copyNote) return;
@@ -182,16 +182,21 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const ready = data.state === 'ready';
   const copyLabel = t('tools.bitsmixer.nodes.image.copy');
   const hostRefusal = t('tools.bitsmixer.nodes.image.clipboardUnavailable');
-  const copyReason = imageCopyBlock(data, empty, !copyRefused && canWriteImage(), {
-    unavailable: hostRefusal,
-    tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
-    loading: t('tools.bitsmixer.nodes.image.loading'),
-  });
-  const svgText = ready && empty === null ? data.svgText : undefined;
+  const copyReason = imageCopyBlock(
+    data,
+    empty,
+    (unsupportedKey === undefined || unsupportedKey !== valueKey) && canWriteImage(),
+    {
+      unavailable: hostRefusal,
+      tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
+      loading: t('tools.bitsmixer.nodes.image.loading'),
+    }
+  );
+  const svgParts = ready && empty === null ? data.svgParts : undefined;
   const copyText =
-    copyReason && svgText !== undefined && typeof navigator.clipboard?.writeText === 'function'
+    copyReason && svgParts && typeof navigator.clipboard?.writeText === 'function'
       ? () => {
-          void navigator.clipboard.writeText(svgText).then(
+          void navigator.clipboard.writeText(svgText(svgParts)).then(
             () => setCopyNote({ text: t('tools.bitsmixer.nodes.text.copied'), ok: true }),
             () => setCopyNote({ text: t('tools.bitsmixer.nodes.image.textRefused'), ok: false })
           );
@@ -202,12 +207,17 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
     void writeImage(data).then(
       () => setCopyNote({ text: t('tools.bitsmixer.nodes.text.copied'), ok: true }),
       (error: unknown) => {
-        const refused =
-          error instanceof DOMException &&
-          ['NotAllowedError', 'SecurityError', 'NotSupportedError'].includes(error.name);
-        if (refused) useImageClipboardRefusal.setState({ refused: true });
+        const kind = error instanceof ImageCopyError ? error.kind : null;
+        if (kind === 'unsupported') setUnsupportedKey(valueKey);
         setCopyNote({
-          text: refused ? hostRefusal : t('tools.bitsmixer.nodes.image.copyFailed'),
+          text:
+            kind === 'retry'
+              ? t('tools.bitsmixer.nodes.image.copyAgain')
+              : kind === 'refused' || kind === 'unsupported'
+                ? hostRefusal
+                : t('tools.bitsmixer.nodes.image.copyFailed', {
+                    why: error instanceof Error ? error.message : String(error),
+                  }),
           ok: false,
         });
       }
@@ -244,20 +254,6 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
-          <MonitorSaveButton node={node.id} />
-          <button
-            type="button"
-            className={styles.monitorIcon}
-            aria-label={copyLabel}
-            aria-disabled={copyReason ? true : undefined}
-            aria-description={copyReason ?? undefined}
-            data-bm-image-copy
-            onMouseDown={e => e.stopPropagation()}
-            onClick={copy}
-          >
-            {copyNote?.ok ? <LuCheck /> : <LuCopy />}
-            <HoverHint hint={() => copyReason ?? copyLabel} />
-          </button>
           {header && (
             <span
               className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
@@ -267,10 +263,7 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
               <HoverHint hint={() => header} />
             </span>
           )}
-          <span className={styles.monitorTools}>
-            <span className={styles.imageZoom} data-bm-image-zoom>
-              {zoomText}
-            </span>
+          <span className={styles.monitorTools} data-bm-monitor-tools>
             <button
               type="button"
               className={styles.monitorIcon}
@@ -319,6 +312,23 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
               <LuZoomIn />
               <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
             </button>
+            <span className={styles.imageZoom} data-bm-image-zoom>
+              {zoomText}
+            </span>
+            <button
+              type="button"
+              className={styles.monitorIcon}
+              aria-label={copyLabel}
+              aria-disabled={copyReason ? true : undefined}
+              aria-description={copyReason ?? undefined}
+              data-bm-image-copy
+              onMouseDown={e => e.stopPropagation()}
+              onClick={copy}
+            >
+              {copyNote?.ok ? <LuCheck /> : <LuCopy />}
+              <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
+            </button>
+            <MonitorSaveButton node={node.id} />
           </span>
         </div>
         {empty !== null || data.state !== 'ready' ? (
@@ -335,7 +345,10 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
             resetKey={`${valueKey ?? ''}|${String(node.zoom)}`}
           />
         )}
-        <span className={styles.imageCopyNote} role="status" hidden={!copyNote || copyNote.ok}>
+        <span
+          className={copyNote && !copyNote.ok ? styles.imageCopyNote : styles.imageCopyAnnouncement}
+          role="status"
+        >
           {copyNote?.text}
         </span>
         <span

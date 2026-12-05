@@ -31,12 +31,48 @@ interface OpenFile {
   path: string;
 }
 
+interface Identity {
+  dev: bigint;
+  ino: bigint;
+}
+
+async function fileIdentity(p: string): Promise<Identity | null> {
+  return fs.promises.stat(p, { bigint: true }).catch(() => null);
+}
+
+function identityMatches(a: Identity | null, b: Identity | null): boolean {
+  return !!a && !!b && a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
+}
+
+async function pathKey(p: string) {
+  const resolved = await fs.promises.realpath(p).catch(() => path.resolve(p));
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+export async function assertSaveDestinationAvailable(
+  target: string,
+  documents: Iterable<{ file: string | null; editor: { files: OpenFiles } | null }>
+): Promise<void> {
+  const [key, identity] = await Promise.all([pathKey(target), fileIdentity(target)]);
+  for (const doc of documents) {
+    if (
+      (await doc.editor?.files.reads(key, identity)) ||
+      (doc.file &&
+        ((await pathKey(doc.file)) === key ||
+          identityMatches(identity, await fileIdentity(doc.file))))
+    )
+      throw new BmHostError('being-read', 'this file is being read by the sheet');
+  }
+}
+
 /** Files opened read-only for the page, by token; each editor has its own */
 export class OpenFiles {
   private readonly files = new Map<string, OpenFile>();
+  // The reader's token closes after transport. Its source is still used by the editor's engine.
+  private readonly sources = new Map<string, Identity>();
 
   /** Opens a regular file read-only; throws BmHostError `missing`, `locked`, `denied`, `notRegular` */
-  async open(p: string): Promise<BmOpened & { path: string }> {
+  async open(p: string, source = false): Promise<BmOpened & { path: string }> {
     let fh: fs.promises.FileHandle;
     try {
       fh = await fs.promises.open(p, 'r');
@@ -48,12 +84,29 @@ export class OpenFiles {
       if (!st.isFile()) throw new BmHostError('notRegular', 'not a regular file');
       const token = crypto.randomBytes(12).toString('hex');
       const f = { fh, size: st.size, mtime: isoTime(st.mtimeMs), path: p };
+      if (source) this.sources.set(await pathKey(p), await fh.stat({ bigint: true }));
       this.files.set(token, f);
       return { token, size: f.size, mtime: f.mtime, path: p };
     } catch (e) {
       await fh.close().catch(() => undefined);
       throw e;
     }
+  }
+
+  async reads(key: string, identity: Identity | null): Promise<boolean> {
+    if (
+      this.sources.has(key) ||
+      [...this.sources.values()].some(file => identityMatches(file, identity))
+    )
+      return true;
+    for (const { path: name, fh } of this.files.values()) {
+      if (
+        (await pathKey(name)) === key ||
+        identityMatches(await fh.stat({ bigint: true }).catch(() => null), identity)
+      )
+        return true;
+    }
+    return false;
   }
 
   async read(token: string, offset: number, length: number): Promise<Uint8Array> {
@@ -77,6 +130,7 @@ export class OpenFiles {
   }
 
   async closeAll(): Promise<void> {
+    this.sources.clear();
     await Promise.all([...this.files.keys()].map(t => this.close(t)));
   }
 }

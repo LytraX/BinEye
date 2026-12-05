@@ -11,13 +11,23 @@ import { rev, testFileText } from '@shared/tools/bitsmixer/library/test-support'
 import { LibraryStore } from '@shared/tools/bitsmixer/library/store';
 import { BmHostError } from './channel';
 import { LibraryHost, nodeFolder, fileLock } from './library-host';
-import { chainFile, id1, id2, lib, lockFile, tempDir, setUpTempDir } from './library-host-support';
+import {
+  chainFile,
+  id1,
+  id2,
+  lib,
+  lockFile,
+  tempDir,
+  setUpTempDir,
+  steady,
+} from './library-host-support';
 
 setUpTempDir();
+jest.setTimeout(30_000);
 
 describe('the folder', () => {
   test('a write: the whole text, no temp file left, under <globalStorage>/bitsmixer/library', async () => {
-    const host = new LibraryHost(tempDir());
+    const host = new LibraryHost(tempDir(), steady);
     expect(host.root).toBe(lib());
     expect(await host.store.write(id1, testFileText(1, 1), null)).toEqual({
       ok: true,
@@ -37,7 +47,7 @@ describe('the folder', () => {
   });
 
   test('a list before anything was written: empty, nothing made', async () => {
-    const host = new LibraryHost(tempDir());
+    const host = new LibraryHost(tempDir(), steady);
     expect(await host.store.list()).toEqual({ ok: true, chains: [] });
     expect(await host.store.listRemoved()).toEqual({ ok: true, removed: [] });
   });
@@ -54,7 +64,7 @@ describe('the folder', () => {
   });
 
   test('open removes the temp files a killed writer left', async () => {
-    const host = new LibraryHost(tempDir());
+    const host = new LibraryHost(tempDir(), steady);
     await host.store.write(id1, testFileText(1, 1), null);
     fs.writeFileSync(`${chainFile(id1)}.0a1b2c3d4e5f.tmp`, '{"tool":"bitsmixer-libr');
     expect(await host.store.open()).toEqual({ ok: true, swept: 1, repaired: 0 });
@@ -63,7 +73,7 @@ describe('the folder', () => {
   });
 
   test('remove and restore move the file', async () => {
-    const host = new LibraryHost(tempDir());
+    const host = new LibraryHost(tempDir(), steady);
     await host.store.write(id1, testFileText(1, 1), null);
     const stamp = removedStamp(Date.UTC(2026, 10, 29));
     const r = await host.store.remove(id1, rev(1), stamp);
@@ -77,8 +87,8 @@ describe('the folder', () => {
 
 describe('two windows (two extension hosts on one folder)', () => {
   test('two writes to one chain: one wins, the other gets changed since read', async () => {
-    const a = new LibraryHost(tempDir());
-    const b = new LibraryHost(tempDir());
+    const a = new LibraryHost(tempDir(), steady);
+    const b = new LibraryHost(tempDir(), steady);
     await a.store.write(id1, testFileText(1, 1), null);
     const results = await Promise.all([
       a.store.write(id1, testFileText(1, 2, 'from a'), rev(1)),
@@ -93,8 +103,8 @@ describe('two windows (two extension hosts on one folder)', () => {
   });
 
   test('scenario 7: read, removed and added again, then the stale write is refused', async () => {
-    const a = new LibraryHost(tempDir());
-    const c = new LibraryHost(tempDir());
+    const a = new LibraryHost(tempDir(), steady);
+    const c = new LibraryHost(tempDir(), steady);
     await a.store.write(id1, testFileText(1, 1), null);
     const readByC = rev(1);
     await a.store.remove(id1, rev(1), removedStamp(Date.UTC(2026, 10, 29)));
@@ -108,8 +118,8 @@ describe('two windows (two extension hosts on one folder)', () => {
   });
 
   test('two windows writing two chains: both succeed', async () => {
-    const a = new LibraryHost(tempDir());
-    const b = new LibraryHost(tempDir());
+    const a = new LibraryHost(tempDir(), steady);
+    const b = new LibraryHost(tempDir(), steady);
     const [ra, rb] = await Promise.all([
       a.store.write(id1, testFileText(1, 1), null),
       b.store.write(id2, testFileText(2, 2), null),
@@ -122,7 +132,7 @@ describe('two windows (two extension hosts on one folder)', () => {
   });
 
   test('many writers on one chain: each round written once', async () => {
-    const hosts = [0, 1, 2, 3].map(() => new LibraryHost(tempDir()));
+    const hosts = [0, 1, 2, 3].map(() => new LibraryHost(tempDir(), steady));
     await hosts[0].store.write(id1, testFileText(1, 1), null);
     let read = rev(1);
     for (let round = 1; round <= 5; round++) {
@@ -139,7 +149,7 @@ describe('two windows (two extension hosts on one folder)', () => {
 
 describe('the fence at the commit', () => {
   test('a lock lost after the temp file and before the rename: nothing written, busy', async () => {
-    const host = new LibraryHost(tempDir());
+    const host = new LibraryHost(tempDir(), steady);
     await host.store.write(id1, testFileText(1, 1), null);
     const folder = nodeFolder(lib());
     let tempSeen: string[] = [];
@@ -153,7 +163,7 @@ describe('the fence at the commit', () => {
           if (commit) await commit();
         }),
     };
-    const store = new LibraryStore(stolen, fileLock(lib()));
+    const store = new LibraryStore(stolen, fileLock(lib(), steady));
     const e: unknown = await store.write(id1, testFileText(1, 2), rev(1)).catch((x: unknown) => x);
     expect(e).toBeInstanceOf(BmHostError);
     expect(e).toMatchObject({ code: 'busy' });
@@ -165,7 +175,7 @@ describe('the fence at the commit', () => {
   });
 
   test('a lock lost before a move: the file stays, busy', async () => {
-    const host = new LibraryHost(tempDir());
+    const host = new LibraryHost(tempDir(), steady);
     await host.store.write(id1, testFileText(1, 1), null);
     const folder = nodeFolder(lib());
     const stolen: typeof folder = {
@@ -176,7 +186,7 @@ describe('the fence at the commit', () => {
           if (commit) await commit();
         }),
     };
-    const store = new LibraryStore(stolen, fileLock(lib()));
+    const store = new LibraryStore(stolen, fileLock(lib(), steady));
     await expect(
       store.remove(id1, rev(1), removedStamp(Date.UTC(2026, 10, 29)))
     ).rejects.toMatchObject({ code: 'busy' });

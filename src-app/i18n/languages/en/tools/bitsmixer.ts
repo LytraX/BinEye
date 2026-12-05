@@ -544,7 +544,8 @@ export default {
       clipboardUnavailable: 'This host does not allow images to be copied to the clipboard.',
       textRefused: 'This host refused to copy SVG text to the clipboard.',
       copyTooLarge: 'The image is too large to copy at its own size.',
-      copyFailed: 'The image could not be copied to the clipboard.',
+      copyFailed: 'This image couldn’t be copied: {{why}}',
+      copyAgain: 'Click Copy image again when the window has focus.',
       resize: 'Drag to resize',
     },
     save: {
@@ -562,6 +563,7 @@ export default {
       writing: 'Writing…',
       choosing: 'Choosing…',
       loading: 'Looking up the file…',
+      corrupt: 'The file choices on this device couldn’t be read.',
       download: 'Each write downloads a file.',
       restricted: 'Choosing and writing files are disabled in VS Code Restricted Mode.',
       permission: 'The browser did not grant permission to write to the file.',

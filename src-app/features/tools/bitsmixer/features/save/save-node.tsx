@@ -139,6 +139,7 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
     busyReason ??
     state.failure ??
     restricted ??
+    (state.corrupt && !ready ? t(`${K}.corrupt`) : undefined) ??
     (state.written
       ? t(`${K}.written`, {
           size: formatSize(state.written.size),

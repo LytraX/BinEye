@@ -16,6 +16,7 @@
 // - After approval the real path (symlinks, junctions) is what counts: a link whose real path
 //   differs and isn't approved asks again, naming it.
 #include <map>
+#include <functional>
 #include <mutex>
 #include <set>
 #include <string>
@@ -71,7 +72,7 @@ public:
 
 private:
     void load();
-    void save();
+    bool save();
     std::mutex mu_;
     std::string file_;
     bool loaded_ = false;
@@ -86,8 +87,10 @@ public:
     std::string offer(const std::string& owner, const std::string& node);
     std::string adopt(const std::string& owner, const std::string& node);
     void forget(const std::string& owner, const std::string& node);
-    void copy(const std::string& from, const std::string& to);
+    void copy(const std::string& from, const std::string& to,
+              const std::function<void()>& copyApprovals = {});
     void prune(const std::string& owner, const std::set<std::string>& live);
+    bool recoveredCorruptMap();
 
 private:
     void load();
@@ -95,6 +98,7 @@ private:
     std::string other(const std::string& owner, const std::string& node) const;
     std::mutex mu_;
     std::string file_;
+    bool recovered_ = false;
     std::map<std::string, std::map<std::string, std::string>> entries_;
 };
 

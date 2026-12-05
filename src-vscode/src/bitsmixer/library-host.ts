@@ -327,8 +327,8 @@ export class LibraryHost {
   readonly root: string;
   readonly store: LibraryStore;
 
-  constructor(storageDir: string) {
+  constructor(storageDir: string, lockOptions?: FileLockOptions) {
     this.root = path.join(storageDir, 'bitsmixer', 'library');
-    this.store = new LibraryStore(nodeFolder(this.root), fileLock(this.root));
+    this.store = new LibraryStore(nodeFolder(this.root), fileLock(this.root, lockOptions));
   }
 }

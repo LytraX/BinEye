@@ -32,7 +32,13 @@ import type {
 import { getBinEyeContent, appRoot } from '../view';
 import { bmLog } from './bm-log';
 import { BmChannel, BmHostError } from './channel';
-import { OpenFiles, statFile, writeAtomically, writeBackup } from './files';
+import {
+  assertSaveDestinationAvailable,
+  OpenFiles,
+  statFile,
+  writeAtomically,
+  writeBackup,
+} from './files';
 import { EditTracker, readHistoryReply, trackedSave } from './edit-model';
 import {
   localBackupFile,
@@ -292,7 +298,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         if (!uri) return { cancelled: true };
         if (uri.scheme !== 'file') throw new BmHostError('unsupported', 'only local files');
         this.links.notePicked(uri.fsPath);
-        const opened = await files.open(uri.fsPath);
+        const opened = await files.open(uri.fsPath, !req.document);
         return { ...opened, name: path.basename(uri.fsPath) };
       }
       case 'pickSave': {
@@ -328,11 +334,13 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       case 'saveNodeStatus': {
         if (!vscode.workspace.isTrusted) return { restricted: true };
         const owner = await this.owner(doc, req.doc);
-        const target = await this.destinations.get(owner, req.node);
-        if (target) return { name: path.basename(target), path: target };
-        const offer = await this.destinations.offer(owner, req.node);
-        return offer ? { offer: path.basename(offer) } : {};
+        const { target, offer, corrupt } = await this.destinations.status(owner, req.node);
+        if (target) return { name: path.basename(target), path: target, corrupt };
+        return { offer: offer ? path.basename(offer) : undefined, corrupt };
       }
+      case 'saveNodePrune':
+        await this.destinations.prune(await this.owner(doc, req.doc), req.nodes);
+        return {};
       case 'saveNodeChoose': {
         if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
         const owner = await this.owner(doc, req.doc);
@@ -366,10 +374,13 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           const owner = await this.owner(doc, req.doc);
           const target = await this.destinations.get(owner, req.node);
           if (!target) throw new BmHostError('not-approved', 'choose a file to write first');
-          if (doc.file && (await this.links.owner(req.doc, target, '')) === owner)
-            throw new BmHostError('being-read', 'this file is being read by the sheet');
-          const result = await writeAtomically(target, req.size, write =>
-            channel.pull(req.src, 0, req.size, write)
+          const check = () => assertSaveDestinationAvailable(target, this.documents);
+          await check();
+          const result = await writeAtomically(
+            target,
+            req.size,
+            write => channel.pull(req.src, 0, req.size, write),
+            check
           );
           return { size: result.size };
         } finally {
@@ -553,15 +564,10 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
               )
               .catch(e => bmLog().error('the approvals did not follow the sheet', e));
           }
-          if (docId && Array.isArray(a.saveNodes)) {
-            const live = (a.saveNodes as unknown[]).filter(
-              (node): node is string => typeof node === 'string'
-            );
+          if (saveAs && docId) {
             try {
               const from = await this.owner(doc, docId);
-              const to = saveAs ? await this.links.owner(docId, target, '') : from;
-              if (saveAs) await this.destinations.copy(from, to);
-              await this.destinations.prune(to, live);
+              await this.destinations.copy(from, await this.links.owner(docId, target, ''));
             } catch (e) {
               bmLog().error('the save destinations could not be updated', e);
             }

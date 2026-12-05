@@ -158,8 +158,12 @@ Save to file uses the same owner check. The desktop stores the file bindings in
 `save-destinations.json` beside `approvals.json` and replaces that file atomically. The Save
 dialog passes its result directly to the host's binding store. The page asks for status, adoption,
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner
-match and uses the save path's check for a file the engine is reading. `approvalsCopy` copies the
-bindings on Save As. A successful document save drops bindings for nodes absent from its manifest.
+match and uses the save path's check for a file the engine is reading. A bound Write stages its
+bytes beside the chosen file. A successful commit replaces the destination atomically, and an
+abort or page reload closes and removes the staging file. The destination map waits briefly for a
+concurrent writer and keeps an unreadable map aside under a timestamped `.corrupt` name.
+`approvalsCopy` copies bindings and approvals together on Save As. Opening a document prunes
+bindings for nodes absent from its manifest.
 
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
 keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".

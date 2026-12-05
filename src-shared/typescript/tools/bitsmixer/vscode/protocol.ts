@@ -92,6 +92,7 @@ export type BmRequest =
   | { op: 'writeFile'; token: string; src: string; size: number }
   | { op: 'saveNodeStatus' | 'saveNodeAdopt' | 'saveNodeForget'; doc: string; node: string }
   | { op: 'saveNodeChoose'; doc: string; node: string; suggestedName: string }
+  | { op: 'saveNodePrune'; doc: string; nodes: string[] }
   | { op: 'saveNodeWrite'; doc: string; node: string; src: string; size: number }
   /**
    * A link (bitsmixer-sources.md 2.2, 7): its state, and a token when it's ready. `doc` is the
@@ -265,6 +266,8 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'saveNodeAdopt':
       case 'saveNodeForget':
         return isBmDocId(v.doc) && isBmDocId(v.node);
+      case 'saveNodePrune':
+        return isBmDocId(v.doc) && Array.isArray(v.nodes) && v.nodes.every(isBmDocId);
       case 'saveNodeChoose':
         return (
           isBmDocId(v.doc) &&

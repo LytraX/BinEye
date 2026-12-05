@@ -280,32 +280,6 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
-          <MonitorSaveButton node={node.id} />
-          <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
-            <Segmented<EntropyMode>
-              options={(['entropy', 'frequency'] as const).map(m => ({
-                value: m,
-                label: t(`tools.bitsmixer.nodes.entropy.modes.${m}`),
-                hint: t('tools.bitsmixer.nodes.entropy.modeHint'),
-              }))}
-              value={node.mode}
-              label={t('tools.bitsmixer.nodes.entropy.title')}
-              onChange={mode => useSheetStore.getState().setEntropyView(node.id, { mode })}
-            />
-          </span>
-          {entropyMode && (
-            <button
-              ref={blockRef}
-              type="button"
-              className={styles.entropyBlock}
-              data-bm-entropy-block
-              onMouseDown={e => e.stopPropagation()}
-              onClick={openBlockSize}
-            >
-              {t('tools.bitsmixer.nodes.entropy.blockSize')} {formatSize(node.blockSize)}
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
-            </button>
-          )}
           {fact && (
             <span
               className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
@@ -320,6 +294,35 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
               {hoverText}
             </span>
           )}
+          <span className={styles.monitorTools} data-bm-monitor-tools>
+            {' '}
+            <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
+              <Segmented<EntropyMode>
+                options={(['entropy', 'frequency'] as const).map(m => ({
+                  value: m,
+                  label: t(`tools.bitsmixer.nodes.entropy.modes.${m}`),
+                  hint: t('tools.bitsmixer.nodes.entropy.modeHint'),
+                }))}
+                value={node.mode}
+                label={t('tools.bitsmixer.nodes.entropy.title')}
+                onChange={mode => useSheetStore.getState().setEntropyView(node.id, { mode })}
+              />
+            </span>
+            {entropyMode && (
+              <button
+                ref={blockRef}
+                type="button"
+                className={styles.entropyBlock}
+                data-bm-entropy-block
+                onMouseDown={e => e.stopPropagation()}
+                onClick={openBlockSize}
+              >
+                {t('tools.bitsmixer.nodes.entropy.blockSize')} {formatSize(node.blockSize)}
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
+              </button>
+            )}
+            <MonitorSaveButton node={node.id} />
+          </span>
         </div>
         {empty !== null ? (
           <div className={styles.monitorEmpty} style={{ height: viewHeight }}>

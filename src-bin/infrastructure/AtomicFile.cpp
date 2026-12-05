@@ -55,6 +55,60 @@ bool isTemp(std::string_view name) {
     return name.size() > 4 && name.substr(name.size() - 4) == ".tmp";
 }
 
+fs::path reserve(const fs::path& target, std::string* error) {
+    for (int attempt = 0; attempt < kNameTries; ++attempt) {
+        const auto temp = tempFor(target);
+#ifdef _WIN32
+        const auto handle = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                        FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (handle != INVALID_HANDLE_VALUE) {
+            CloseHandle(handle);
+            return temp;
+        }
+        const auto code = GetLastError();
+        fail(error, "CreateFile failed (" + std::to_string(code) + ")");
+        if (code != ERROR_FILE_EXISTS) break;
+#else
+        const auto fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        if (fd >= 0) {
+            ::close(fd);
+            return temp;
+        }
+        const auto code = errno;
+        fail(error, std::string("open: ") + std::strerror(code));
+        if (code != EEXIST) break;
+#endif
+    }
+    return {};
+}
+
+bool replace(const fs::path& temp, const fs::path& target, std::string* error) {
+#ifdef _WIN32
+    // A reader may hold the destination without sharing deletion for a moment.
+    for (int attempt = 0; attempt < 10; ++attempt) {
+        if (MoveFileExW(temp.c_str(), target.c_str(),
+                        MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            return true;
+        const auto code = GetLastError();
+        fail(error, "MoveFileEx failed (" + std::to_string(code) + ")");
+        if (code != ERROR_ACCESS_DENIED && code != ERROR_SHARING_VIOLATION) break;
+        Sleep(20);
+    }
+    return false;
+#else
+    if (::rename(temp.c_str(), target.c_str()) != 0) {
+        fail(error, std::string("rename: ") + std::strerror(errno));
+        return false;
+    }
+    const int dfd = ::open(target.parent_path().c_str(), O_RDONLY | O_CLOEXEC);
+    if (dfd >= 0) {
+        ::fsync(dfd);
+        ::close(dfd);
+    }
+    return true;
+#endif
+}
+
 bool write(const fs::path& target, std::string_view bytes, std::string* error,
            const std::function<void()>& beforeReplace) {
 #ifdef _WIN32
@@ -83,20 +137,7 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
     CloseHandle(f);
     if (ok) {
         if (beforeReplace) beforeReplace();
-        // A reader that doesn't share deleting (an editor, a virus scanner) makes the replace fail
-        // for a moment: tried again
-        ok = false;
-        for (int attempt = 0; attempt < 10; ++attempt) {
-            if (MoveFileExW(temp.c_str(), target.c_str(),
-                            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-                ok = true;
-                break;
-            }
-            DWORD e = GetLastError();
-            fail(error, "MoveFileEx failed (" + std::to_string(e) + ")");
-            if (e != ERROR_ACCESS_DENIED && e != ERROR_SHARING_VIOLATION) break;
-            Sleep(20);
-        }
+        ok = replace(temp, target, error);
     }
     if (!ok) DeleteFileW(temp.c_str());
     return ok;
@@ -125,19 +166,11 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
     ::close(fd);
     if (ok) {
         if (beforeReplace) beforeReplace();
-        // rename() replaces the target at once: a reader has the old file or the new one
-        ok = ::rename(temp.c_str(), target.c_str()) == 0;
-        if (!ok) fail(error, std::string("rename: ") + std::strerror(errno));
+        ok = replace(temp, target, error);
     }
     if (!ok) {
         ::unlink(temp.c_str());
         return false;
-    }
-    // The rename itself on the disk: the folder flushed
-    int dfd = ::open(target.parent_path().c_str(), O_RDONLY | O_CLOEXEC);
-    if (dfd >= 0) {
-        ::fsync(dfd);
-        ::close(dfd);
     }
     return true;
 #endif

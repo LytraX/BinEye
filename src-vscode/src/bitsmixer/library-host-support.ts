@@ -106,3 +106,14 @@ export function room() {
 
 export const takeoverFile = () => `${lockFile()}.takeover`;
 export const fast = { wait: () => sleep(2) };
+
+/** Use real files and explicit ageing, independent of how fast the scheduler runs us. */
+export const steady = {
+  now: () => 60_000,
+  wait: () => new Promise<void>(resolve => setImmediate(resolve)),
+  every: () => () => undefined,
+};
+
+export function ageLock(file: string): void {
+  fs.utimesSync(file, 0, 0);
+}

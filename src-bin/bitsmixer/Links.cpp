@@ -6,12 +6,14 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <chrono>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <thread>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -291,7 +293,7 @@ void Approvals::load() {
     json_object_put(o);
 }
 
-void Approvals::save() {
+bool Approvals::save() {
     json_object* o = json_object_new_object();
     for (auto& [doc, keys] : byDoc_) {
         json_object* list = json_object_new_array();
@@ -304,8 +306,10 @@ void Approvals::save() {
     json_object_put(o);
     // A failed save keeps the file as it was; the approvals stay for this session
     std::string error;
-    if (!AtomicFile::write(u8(file_), text, &error))
+    const bool saved = AtomicFile::write(u8(file_), text, &error);
+    if (!saved)
         std::fprintf(stderr, "[BitsMixer] Could not save the link approvals: %s\n", error.c_str());
+    return saved;
 }
 
 bool Approvals::has(const std::string& doc, const std::string& key) {
@@ -327,9 +331,13 @@ void Approvals::copy(const std::string& fromOwner, const std::string& toOwner) {
     load();
     auto it = byDoc_.find(fromOwner);
     if (it == byDoc_.end() || fromOwner == toOwner) return;
-    std::set<std::string> keys = it->second; // byDoc_[toOwner] may rehash the map
+    const auto previous = byDoc_;
+    const auto& keys = it->second;
     byDoc_[toOwner].insert(keys.begin(), keys.end());
-    if (!file_.empty()) save();
+    if (!file_.empty() && !save()) {
+        byDoc_ = previous;
+        throw std::runtime_error("The link approvals could not be stored.");
+    }
 }
 
 namespace {
@@ -342,18 +350,27 @@ public:
         fs::create_directories(file.parent_path());
         fs::path lock = file;
         lock += ".lock";
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
 #ifdef _WIN32
-        handle_ = CreateFileW(lock.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
-                              FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (handle_ == INVALID_HANDLE_VALUE)
-            throw std::runtime_error("The save destinations are busy.");
+        do {
+            handle_ = CreateFileW(lock.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr,
+                                  OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+            if (handle_ != INVALID_HANDLE_VALUE) return;
+            if (GetLastError() != ERROR_SHARING_VIOLATION) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        } while (std::chrono::steady_clock::now() < deadline);
 #else
         fd_ = ::open(lock.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
-        if (fd_ == -1 || flock(fd_, LOCK_EX | LOCK_NB) != 0) {
-            if (fd_ != -1) ::close(fd_);
-            throw std::runtime_error("The save destinations are busy.");
+        if (fd_ != -1) {
+            do {
+                if (flock(fd_, LOCK_EX | LOCK_NB) == 0) return;
+                if (errno != EWOULDBLOCK && errno != EINTR) break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            } while (std::chrono::steady_clock::now() < deadline);
+            ::close(fd_);
         }
 #endif
+        throw std::runtime_error("The save destinations are busy or inaccessible.");
     }
     ~DestinationLock() {
 #ifdef _WIN32
@@ -378,25 +395,56 @@ private:
 void SaveDestinations::setFile(const std::string& f) {
     std::lock_guard<std::mutex> l(mu_);
     file_ = f;
+    recovered_ = false;
 }
 
 void SaveDestinations::load() {
     entries_.clear();
-    std::ifstream in(u8(file_), std::ios::binary);
+    const auto file = u8(file_);
+    if (!fs::exists(file)) return;
+    std::ifstream in(file, std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    json_object* root = json_tokener_parse(text.c_str());
-    if (!root) return;
-    if (json_object_get_type(root) == json_type_object) {
+    in.close();
+    auto* parser = json_tokener_new();
+    if (!parser) throw std::bad_alloc();
+    json_tokener_set_flags(parser, JSON_TOKENER_STRICT);
+    json_object* root =
+        json_tokener_parse_ex(parser, text.c_str(), static_cast<int>(text.size() + 1));
+    bool valid = root && json_tokener_get_error(parser) == json_tokener_success &&
+                 json_object_get_type(root) == json_type_object;
+    json_tokener_free(parser);
+    if (valid) {
         json_object_object_foreach(root, owner, nodes) {
-            if (!isOwnerKey(owner) || json_object_get_type(nodes) != json_type_object) continue;
+            if (!isOwnerKey(owner) || json_object_get_type(nodes) != json_type_object) {
+                valid = false;
+                break;
+            }
             json_object_object_foreach(nodes, node, path) {
-                if (json_object_get_type(path) != json_type_string) continue;
+                if (json_object_get_type(path) != json_type_string) {
+                    valid = false;
+                    break;
+                }
                 const std::string value = json_object_get_string(path);
                 if (classify(value).kind != PathKind::Refused) entries_[owner][node] = value;
             }
         }
     }
     json_object_put(root);
+    if (!valid) {
+        entries_.clear();
+        auto aside = file;
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::system_clock::now().time_since_epoch())
+                            .count();
+        aside += "." + std::to_string(ms) + ".corrupt";
+        fs::rename(file, aside);
+        recovered_ = true;
+    }
+}
+
+bool SaveDestinations::recoveredCorruptMap() {
+    std::lock_guard<std::mutex> l(mu_);
+    return recovered_;
 }
 
 void SaveDestinations::save() {
@@ -431,6 +479,7 @@ bool SaveDestinations::choose(const std::string& owner, const std::string& node,
 
 std::string SaveDestinations::get(const std::string& owner, const std::string& node) {
     std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
     load();
     const auto doc = entries_.find(owner);
     if (doc == entries_.end()) return {};
@@ -452,6 +501,7 @@ std::string SaveDestinations::other(const std::string& owner, const std::string&
 
 std::string SaveDestinations::offer(const std::string& owner, const std::string& node) {
     std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
     load();
     return other(owner, node);
 }
@@ -477,15 +527,27 @@ void SaveDestinations::forget(const std::string& owner, const std::string& node)
     if (entries_[owner].erase(node)) save();
 }
 
-void SaveDestinations::copy(const std::string& from, const std::string& to) {
+void SaveDestinations::copy(const std::string& from, const std::string& to,
+                            const std::function<void()>& copyApprovals) {
     if (from == to || !isOwnerKey(to)) return;
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
     const auto doc = entries_.find(from);
-    if (doc == entries_.end()) return;
+    if (doc == entries_.end()) {
+        if (copyApprovals) copyApprovals();
+        return;
+    }
+    const auto previous = entries_;
     for (const auto& [node, path] : doc->second) entries_[to][node] = path;
     save();
+    try {
+        if (copyApprovals) copyApprovals();
+    } catch (...) {
+        entries_ = previous;
+        save();
+        throw;
+    }
 }
 
 void SaveDestinations::prune(const std::string& owner, const std::set<std::string>& live) {

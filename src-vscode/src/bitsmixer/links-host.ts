@@ -143,7 +143,7 @@ export class LinksHost {
           realPath,
           open: async real => {
             try {
-              return { ok: true, file: await files.open(real) };
+              return { ok: true, file: await files.open(real, true) };
             } catch (e) {
               const code = e instanceof BmHostError ? e.code : openFailure(e);
               return {

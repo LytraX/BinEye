@@ -3,9 +3,10 @@ export interface SaveDestination {
   path?: string;
 }
 
-export type DestinationState =
+export type DestinationState = (
   | { kind: 'loading' | 'empty' | 'download' | 'restricted' }
-  | { kind: 'ready' | 'offer'; file: SaveDestination };
+  | { kind: 'ready' | 'offer'; file: SaveDestination }
+) & { corrupt?: boolean };
 
 export interface SaveNodeHost {
   status(): Promise<DestinationState>;

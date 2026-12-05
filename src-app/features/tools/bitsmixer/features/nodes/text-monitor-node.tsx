@@ -515,7 +515,6 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
-          <MonitorSaveButton node={node.id} />
           {recordMode && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
           ) : (
@@ -533,79 +532,82 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           )}
           {isListValue && <ListStepper view={listView} />}
           {/* A record shows no text, so the tools for bytes are hidden */}
-          {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
-          <span className={styles.monitorTools} hidden={recordMode || scalar !== null}>
-            <span
-              className={styles.monitorEncoding}
-              title={utf8Only ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined}
-              data-bm-text-auto={autoOn ? auto.state : undefined}
-            >
-              <EncodingPicker
-                variant="field"
-                value={!utf8Only && node.encoding === TEXT_AUTO ? TEXT_AUTO : enc.id}
-                label={t('tools.bitsmixer.nodes.text.encoding')}
-                disabled={utf8Only}
-                extras={utf8Only ? undefined : autoExtras(t, autoOn ? auto : null)}
-                onPick={id => useSheetStore.getState().setMonitorEncoding(node.id, id)}
-              />
+          <span className={styles.monitorTools} data-bm-monitor-tools>
+            {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
+            <span className={styles.monitorToolItems} hidden={recordMode || scalar !== null}>
+              <span
+                className={styles.monitorEncoding}
+                title={utf8Only ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined}
+                data-bm-text-auto={autoOn ? auto.state : undefined}
+              >
+                <EncodingPicker
+                  variant="field"
+                  value={!utf8Only && node.encoding === TEXT_AUTO ? TEXT_AUTO : enc.id}
+                  label={t('tools.bitsmixer.nodes.text.encoding')}
+                  disabled={utf8Only}
+                  extras={utf8Only ? undefined : autoExtras(t, autoOn ? auto : null)}
+                  onPick={id => useSheetStore.getState().setMonitorEncoding(node.id, id)}
+                />
+              </span>
+              <button
+                ref={goToRef}
+                type="button"
+                className={styles.monitorIcon}
+                disabled={!active}
+                aria-label={t('tools.bitsmixer.nodes.text.goTo')}
+                onMouseDown={e => e.stopPropagation()}
+                onClick={openGoTo}
+              >
+                <LuLocateFixed />
+                <HoverHint
+                  hint={() =>
+                    `${t('tools.bitsmixer.nodes.text.goTo')} ${t('tools.bitsmixer.nodes.text.goToHint')}`
+                  }
+                />
+              </button>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={!active}
+                aria-label={t('tools.bitsmixer.nodes.text.start')}
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => jumpToOffset(0)}
+              >
+                <LuArrowUpToLine />
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.text.start')} />
+              </button>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={!active || windows.findingEnd}
+                aria-label={t('tools.bitsmixer.nodes.text.end')}
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => jumpToOffset(Number.POSITIVE_INFINITY)}
+              >
+                <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.text.end')} />
+              </button>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={!active || copyTooLarge || extent === 0}
+                aria-label={t('tools.bitsmixer.nodes.text.copy')}
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => void copy()}
+              >
+                {copied ? <LuCheck /> : <LuCopy />}
+                <HoverHint
+                  hint={() =>
+                    copyTooLarge
+                      ? t('tools.bitsmixer.nodes.text.copyTooLarge', { max: formatSize(COPY_MAX) })
+                      : selected
+                        ? t('tools.bitsmixer.nodes.text.copySelection')
+                        : t('tools.bitsmixer.nodes.text.copyAll')
+                  }
+                />
+              </button>
             </span>
-            <button
-              ref={goToRef}
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!active}
-              aria-label={t('tools.bitsmixer.nodes.text.goTo')}
-              onMouseDown={e => e.stopPropagation()}
-              onClick={openGoTo}
-            >
-              <LuLocateFixed />
-              <HoverHint
-                hint={() =>
-                  `${t('tools.bitsmixer.nodes.text.goTo')} ${t('tools.bitsmixer.nodes.text.goToHint')}`
-                }
-              />
-            </button>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!active}
-              aria-label={t('tools.bitsmixer.nodes.text.start')}
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => jumpToOffset(0)}
-            >
-              <LuArrowUpToLine />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.text.start')} />
-            </button>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!active || windows.findingEnd}
-              aria-label={t('tools.bitsmixer.nodes.text.end')}
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => jumpToOffset(Number.POSITIVE_INFINITY)}
-            >
-              <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.text.end')} />
-            </button>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!active || copyTooLarge || extent === 0}
-              aria-label={t('tools.bitsmixer.nodes.text.copy')}
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => void copy()}
-            >
-              {copied ? <LuCheck /> : <LuCopy />}
-              <HoverHint
-                hint={() =>
-                  copyTooLarge
-                    ? t('tools.bitsmixer.nodes.text.copyTooLarge', { max: formatSize(COPY_MAX) })
-                    : selected
-                      ? t('tools.bitsmixer.nodes.text.copySelection')
-                      : t('tools.bitsmixer.nodes.text.copyAll')
-                }
-              />
-            </button>
+            <MonitorSaveButton node={node.id} />
           </span>
         </div>
         {empty !== null ? (

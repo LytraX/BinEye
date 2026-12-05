@@ -385,6 +385,7 @@ export interface SaveMonitorNode {
   y: number;
   kind: 'monitor.save';
   title?: string;
+  extra?: Record<string, unknown>;
 }
 
 export type BmNodeKind = BmUiNode['kind'];

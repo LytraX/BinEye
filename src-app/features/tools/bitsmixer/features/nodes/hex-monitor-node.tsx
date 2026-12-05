@@ -295,7 +295,6 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
-          <MonitorSaveButton node={node.id} />
           {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
           ) : (
@@ -308,52 +307,55 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           )}
           {/* A record shows no bytes, so the tools for bytes are hidden */}
           {isListValue && <ListStepper view={listView} />}
-          {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
-          <span className={styles.monitorTools} hidden={isRecord || scalar !== null}>
-            <button
-              ref={goToRef}
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!source}
-              aria-label={t('tools.bitsmixer.nodes.hex.goTo')}
-              onMouseDown={e => e.stopPropagation()}
-              onClick={openGoTo}
-            >
-              <LuLocateFixed />
-              <HoverHint
-                hint={() =>
-                  `${t('tools.bitsmixer.nodes.hex.goTo')} ${t('tools.bitsmixer.nodes.hex.goToHint')}`
-                }
-              />
-            </button>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!source}
-              aria-label={t('tools.bitsmixer.nodes.hex.start')}
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => setFirstRow(0)}
-            >
-              <LuArrowUpToLine />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.hex.start')} />
-            </button>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              disabled={!source || windows.findingEnd}
-              aria-label={t('tools.bitsmixer.nodes.hex.end')}
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => void toEnd()}
-            >
-              <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
-              <HoverHint
-                hint={() =>
-                  windows.findingEnd
-                    ? t('tools.bitsmixer.nodes.hex.loading')
-                    : t('tools.bitsmixer.nodes.hex.end')
-                }
-              />
-            </button>
+          <span className={styles.monitorTools} data-bm-monitor-tools>
+            {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
+            <span className={styles.monitorToolItems} hidden={isRecord || scalar !== null}>
+              <button
+                ref={goToRef}
+                type="button"
+                className={styles.monitorIcon}
+                disabled={!source}
+                aria-label={t('tools.bitsmixer.nodes.hex.goTo')}
+                onMouseDown={e => e.stopPropagation()}
+                onClick={openGoTo}
+              >
+                <LuLocateFixed />
+                <HoverHint
+                  hint={() =>
+                    `${t('tools.bitsmixer.nodes.hex.goTo')} ${t('tools.bitsmixer.nodes.hex.goToHint')}`
+                  }
+                />
+              </button>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={!source}
+                aria-label={t('tools.bitsmixer.nodes.hex.start')}
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => setFirstRow(0)}
+              >
+                <LuArrowUpToLine />
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.hex.start')} />
+              </button>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={!source || windows.findingEnd}
+                aria-label={t('tools.bitsmixer.nodes.hex.end')}
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => void toEnd()}
+              >
+                <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
+                <HoverHint
+                  hint={() =>
+                    windows.findingEnd
+                      ? t('tools.bitsmixer.nodes.hex.loading')
+                      : t('tools.bitsmixer.nodes.hex.end')
+                  }
+                />
+              </button>
+            </span>
+            <MonitorSaveButton node={node.id} />
           </span>
         </div>
         {empty !== null ? (
