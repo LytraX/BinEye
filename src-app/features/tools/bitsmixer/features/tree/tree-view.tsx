@@ -15,6 +15,7 @@ import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState 
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronRight, LuPin } from 'react-icons/lu';
 import cc from 'classcat';
+import { CutHint } from '@ui/controls/hint-tooltip';
 import {
   dateKind,
   FLAG,
@@ -269,6 +270,8 @@ function TreeViewComponent({
   children,
 }: TreeViewProps) {
   const [dropRow, setDropRow] = useState<number | null>(null);
+  // The selection was moved by the keys: the selected row's cut key and value show whole
+  const [keyFocus, setKeyFocus] = useState(false);
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -333,6 +336,7 @@ function TreeViewComponent({
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!keyFocus) setKeyFocus(true);
     const at = selectedRow ?? first;
     const row = rowAt(root, at);
     const item = row ? record.item(row.item) : undefined;
@@ -434,8 +438,10 @@ function TreeViewComponent({
       tabIndex={0}
       title={undefined}
       onKeyDown={onKeyDown}
+      onBlur={() => setKeyFocus(false)}
       onMouseDown={e => {
         e.stopPropagation();
+        setKeyFocus(false);
         rootRef.current?.focus({ preventScroll: true });
       }}
       data-bm-tree-view
@@ -491,7 +497,13 @@ function TreeViewComponent({
                 if (item && isContainer(item) && item.count > 0) onToggle(row, item, !row.open);
               }}
             >
-              <RowContent row={row} item={item} record={record} onToggle={onToggle} />
+              <RowContent
+                row={row}
+                item={item}
+                record={record}
+                onToggle={onToggle}
+                focused={isSel && keyFocus}
+              />
               {onPin && item && !isComplexKey(item) && (
                 <button
                   type="button"
@@ -563,23 +575,63 @@ function CommentRow({ row, index, record }: { row: TreeRow; index: number; recor
   );
 }
 
+/**
+ * A row's value: it takes the room the key leaves, and gives it up first when the row is too
+ * narrow, down to a readable minimum (`.value`'s width, or its own text when shorter); then the key
+ * shrinks. Its text ends with "…" when cut, the whole of it on hover and on keyboard focus
+ */
+function TreeValue({
+  className,
+  focused,
+  note,
+  date,
+  kind,
+  children,
+}: {
+  className: string | undefined;
+  focused: boolean;
+  note?: string;
+  date?: number;
+  kind?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={styles.value}
+      data-bm-tree-value
+      data-bm-tree-date={date}
+      data-bm-tree-kind={kind}
+    >
+      <span className={cc([styles.valueText, className])}>
+        {children}
+        <CutHint focused={focused} note={note} />
+      </span>
+    </span>
+  );
+}
+
 function RowContent({
   row,
   item,
   record,
   onToggle,
+  focused,
 }: {
   row: TreeRow;
   item: RecordItem | undefined;
   record: RecordView;
   onToggle: TreeViewProps['onToggle'];
+  /** The row is selected by the keys: its cut key and value show whole */
+  focused: boolean;
 }) {
   const { t } = useTranslation();
   if (!item) {
     return <span className={styles.loading}>{t('tools.bitsmixer.nodes.tree.row')}</span>;
   }
   if (isMarkup(item.format)) {
-    return <XmlRowContent row={row} item={item} record={record} onToggle={onToggle} />;
+    return (
+      <XmlRowContent row={row} item={item} record={record} onToggle={onToggle} focused={focused} />
+    );
   }
   const container = isContainer(item);
   const k = row.path.length ? row.path[row.path.length - 1] : -1;
@@ -619,16 +671,20 @@ function RowContent({
       ) : item.keyLength > 0 ? (
         <span
           className={cc([styles.key, shadowed && styles.shadowed, complex && styles.complexKey])}
-          title={
-            complex
-              ? t('tools.bitsmixer.nodes.tree.complexKey')
-              : shadowed
-                ? t('tools.bitsmixer.nodes.tree.duplicate')
-                : undefined
-          }
+          data-bm-tree-key
           data-bm-tree-complex={complex ? '' : undefined}
         >
           {name === null ? '…' : complex ? oneLine(name) : name}
+          <CutHint
+            focused={focused}
+            note={
+              complex
+                ? t('tools.bitsmixer.nodes.tree.complexKey')
+                : shadowed
+                  ? t('tools.bitsmixer.nodes.tree.duplicate')
+                  : undefined
+            }
+          />
         </span>
       ) : (
         <span className={styles.index}>{k}</span>
@@ -657,26 +713,26 @@ function RowContent({
         </>
       )}
       {container ? (
-        <span className={cc([styles.value, styles.container])}>
+        <TreeValue className={styles.container} focused={focused}>
           {item.kind === 'object' ? '{ ' : '[ '}
           {item.kind === 'object'
             ? t('tools.bitsmixer.nodes.tree.members', { count: item.count })
             : t('tools.bitsmixer.nodes.tree.itemsCount', { count: item.count })}
           {item.kind === 'object' ? ' }' : ' ]'}
-        </span>
+        </TreeValue>
       ) : (
-        <span
-          className={cc([
-            styles.value,
+        <TreeValue
+          className={
             date
               ? styles.date
               : item.kind === 'string'
                 ? styles.string
                 : item.kind === 'number'
                   ? styles.number
-                  : styles.literal,
-          ])}
-          title={
+                  : styles.literal
+          }
+          focused={focused}
+          note={
             date
               ? item.format === FORMAT.plist
                 ? t(
@@ -687,11 +743,10 @@ function RowContent({
                   )
               : undefined
           }
-          data-bm-tree-value
-          data-bm-tree-date={date || undefined}
+          date={date || undefined}
         >
           {preview ?? '…'}
-        </span>
+        </TreeValue>
       )}
       {(item.flags & FLAG.loneSurrogate) !== 0 && (
         <span className={styles.mark} title={t('tools.bitsmixer.nodes.tree.loneSurrogate')}>
@@ -708,11 +763,13 @@ function XmlRowContent({
   item,
   record,
   onToggle,
+  focused,
 }: {
   row: TreeRow;
   item: RecordItem;
   record: RecordView;
   onToggle: TreeViewProps['onToggle'];
+  focused: boolean;
 }) {
   const { t } = useTranslation();
   const container = isContainer(item);
@@ -748,29 +805,29 @@ function XmlRowContent({
       {item.kind === 'document' || (root && synthetic) ? (
         <>
           <span className={styles.index}>/</span>
-          <span className={cc([styles.value, styles.container])} data-bm-tree-value>
+          <TreeValue className={styles.container} focused={focused}>
             {synthetic
               ? t('tools.bitsmixer.nodes.tree.itemsCount', { count: item.count })
               : t('tools.bitsmixer.nodes.tree.xml.document')}
-          </span>
+          </TreeValue>
         </>
       ) : item.kind === 'attribute' ? (
         <>
-          <span
-            className={styles.key}
-            title={
-              item.style & XML_STYLE.defaulted
-                ? t('tools.bitsmixer.nodes.tree.xml.defaulted')
-                : undefined
-            }
-            data-bm-tree-attr
-          >
+          <span className={styles.key} data-bm-tree-key data-bm-tree-attr>
             @{name ?? '…'}
+            <CutHint
+              focused={focused}
+              note={
+                item.style & XML_STYLE.defaulted
+                  ? t('tools.bitsmixer.nodes.tree.xml.defaulted')
+                  : undefined
+              }
+            />
           </span>
           <span className={styles.colon}>=</span>
-          <span className={cc([styles.value, styles.string])} data-bm-tree-value>
+          <TreeValue className={styles.string} focused={focused}>
             {preview ?? '…'}
-          </span>
+          </TreeValue>
         </>
       ) : (
         <>
@@ -783,9 +840,8 @@ function XmlRowContent({
               CDATA
             </span>
           )}
-          <span
-            className={cc([
-              styles.value,
+          <TreeValue
+            className={
               item.kind === 'element'
                 ? styles.tag
                 : quiet
@@ -794,19 +850,19 @@ function XmlRowContent({
                     ? styles.number
                     : item.kind === 'true' || item.kind === 'false'
                       ? styles.literal
-                      : styles.string,
-            ])}
-            title={
+                      : styles.string
+            }
+            focused={focused}
+            note={
               quiet
                 ? t(`tools.bitsmixer.nodes.tree.xml.${item.kind as 'comment' | 'pi' | 'doctype'}`)
                 : undefined
             }
-            data-bm-tree-value
-            data-bm-tree-kind={item.kind}
+            kind={item.kind}
           >
             {preview ?? '…'}
             {leaf !== null && <span className={styles.string}> {leaf}</span>}
-          </span>
+          </TreeValue>
           {html && <HtmlMarks item={item} foreign={foreign} />}
         </>
       )}

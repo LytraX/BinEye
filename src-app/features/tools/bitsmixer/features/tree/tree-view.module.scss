@@ -110,9 +110,12 @@
   width: 14px;
 }
 
+// A row's key takes the width it needs; it shrinks (cut with "…") only once the value is down to
+// its readable minimum
 .key {
-  flex: none;
-  max-width: 45%;
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   color: #93c5fd;
@@ -129,8 +132,20 @@
   color: var(--joy-palette-neutral-600);
 }
 
+// A row's value: the room the key leaves (a basis of 0, growing), never less than a readable
+// minimum. Its width is that minimum: a flex item's automatic minimum is the smaller of it and
+// its own text, so a short value keeps only its text's width. Not clipped itself (a clipping item
+// has no automatic minimum): its text is, inside it
 .value {
-  flex: 1;
+  display: flex;
+  flex: 1 1 0;
+  width: 10ch;
+  min-width: auto;
+}
+
+.valueText {
+  position: relative;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

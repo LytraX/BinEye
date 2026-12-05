@@ -44,7 +44,7 @@ import {
 } from '@/bitsmixer/features/tree/xml-path';
 import { xmlRowQueries } from '@/bitsmixer/features/query/xml-queries';
 import { cssSelectorOf, htmlRowQueries } from '@/bitsmixer/features/query/html-queries';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText, opTitle } from '@/bitsmixer/engine/ops';
@@ -778,6 +778,7 @@ export function TreeMonitorView({
               {t('tools.bitsmixer.list.summary', {
                 items: itemsWord(t, listInfo.item, listInfo.count),
               })}
+              <CutHint />
             </span>
           )}
           {trailer && empty === null && !isListValue && built && <BuiltBar facts={builtFacts} />}
@@ -799,6 +800,7 @@ export function TreeMonitorView({
               )}
               <span className={styles.monitorAt} data-bm-tree-count>
                 {t('tools.bitsmixer.nodes.tree.items', { count: trailer.itemCount })}
+                <CutHint />
               </span>
               {trailer.format === FORMAT.yaml && trailer.documents > 1 && !allDocuments && (
                 <span

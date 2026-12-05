@@ -16,7 +16,7 @@ import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button
 import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
@@ -71,6 +71,7 @@ export function HexMonitorView({
   barRef: nodeBar,
   corner: cornerHandle,
   viewKey,
+  place,
 }: MonitorViewProps<HexMonitorModel>) {
   const { t } = useTranslation();
   const ownBar = useRef<HTMLDivElement>(null);
@@ -174,8 +175,14 @@ export function HexMonitorView({
   );
   const bytes = windows.shownExtent;
   const digits = offsetDigits(bytes);
-  // 16 bytes a row when they fit, else 8: the Input's editor's rule
-  const rowBytes = fitHexLayout(corner.width - 2 - SCROLLBAR_WIDTH, digits).rowBytes;
+  // 16 bytes a row when they fit, else 8: the Input's editor's rule. The sidebar's panel can be
+  // narrower than 8 bytes and their text: 4 there
+  const rowBytes = fitHexLayout(
+    corner.width - 2 - SCROLLBAR_WIDTH,
+    digits,
+    undefined,
+    place === 'sidebar' ? 4 : 8
+  ).rowBytes;
   const totalRows = rowCount(bytes, rowBytes);
   const shownFirst = clampFirstRow(Math.floor(top / rowBytes), rows, totalRows);
   const setFirstRow = useCallback((row: number) => setTop(row * rowBytes), [rowBytes, setTop]);
@@ -270,6 +277,7 @@ export function HexMonitorView({
         {hovered !== null && (
           <span className={styles.monitorAt}>
             {t('tools.bitsmixer.nodes.hex.at', { offset: `0x${hexOffset(hovered, digits)}` })}
+            <CutHint />
           </span>
         )}
         {/* A record shows no bytes, so the tools for bytes are hidden */}

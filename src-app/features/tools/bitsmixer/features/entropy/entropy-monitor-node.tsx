@@ -15,7 +15,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { useEditPopper } from '@ui/edit-popper';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -256,6 +256,7 @@ export function EntropyMonitorView({
         {hoverText !== null && (
           <span className={styles.monitorAt} data-bm-entropy-hover>
             {hoverText}
+            <CutHint />
           </span>
         )}
         <span className={styles.monitorTools} data-bm-monitor-tools>

@@ -29,7 +29,7 @@ import {
 } from '@shared/tools/bitsmixer/encodings/encodings';
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
@@ -493,6 +493,7 @@ export function TextMonitorView({
         {linesShown && (
           <span className={styles.monitorAt} data-bm-text-lines>
             {linesShown}
+            <CutHint />
           </span>
         )}
         {offsetsShown && (
