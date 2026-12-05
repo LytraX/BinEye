@@ -30,6 +30,8 @@ export function isSidebarMonitor(node: BmUiNode | undefined): boolean {
 }
 
 export const sidebarTabs = new SidebarTabs(hostPins);
+// VS Code's Save As carries them to the saved file's editor
+documents.sessionPins = () => sidebarTabs.sessionPins();
 
 export function useSidebar<T>(pick: (s: SidebarState) => T): T {
   return useStore(sidebarTabs.store, pick);

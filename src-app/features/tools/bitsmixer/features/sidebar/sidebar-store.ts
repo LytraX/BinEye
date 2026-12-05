@@ -143,16 +143,25 @@ export class SidebarTabs {
     this.lastScope = this.backend.scope();
   }
 
-  /** The pins of every session sheet of the shown document, written where they belong */
-  private persistAll(): void {
+  /**
+   * The pins of every sheet of the shown document this session, by sheet. A sheet whose stored
+   * pins are still being read is left out: it writes them when they come
+   */
+  sessionPins(): Record<string, string[]> {
     const { shown, tabs } = this.state;
-    if (!shown) return;
+    const out: Record<string, string[]> = {};
+    if (!shown) return out;
     this.session.set(keyOf(shown), tabs);
     for (const [key, t] of this.session) {
       const [doc, sheet, level] = key.split('\n');
-      // A sheet whose stored pins are still being read writes them when they come
-      if (doc === shown.doc && level === '' && !this.reading.has(key)) this.write(sheet, t.pinned);
+      if (doc === shown.doc && level === '' && !this.reading.has(key)) out[sheet] = [...t.pinned];
     }
+    return out;
+  }
+
+  /** The pins of every session sheet of the shown document, written where they belong */
+  private persistAll(): void {
+    for (const [sheet, pins] of Object.entries(this.sessionPins())) this.write(sheet, pins);
   }
 
   private set(next: SheetTabs): void {

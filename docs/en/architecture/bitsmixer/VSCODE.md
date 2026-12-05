@@ -261,7 +261,11 @@ The same map holds the monitor sidebar's pins (task 202; DOCUMENT.md, "The per-d
 under the same owner: the page's requests `saveNodePins` (`{ doc, sheet }`, answered `{ pins }`)
 and `saveNodeSetPins` (`{ doc, sheet, pins }`), and `saveNodePrune`'s optional `pins` (each
 sheet's monitor ids). Pins are reading state, not a write: they aren't gated by workspace trust.
-No extension command changed.
+An Untitled sheet's pins stay in the page (their owner would be the untitled URI, never opened
+again). VS Code opens a Save As's file in an editor of its own, a new page, so the page's answer
+to `save` with `saveAs` carries `pins`, each sheet's pins of the session, and the extension writes
+them under the saved file's owner (`setSheetPins`, after the copy of the old owner's entries)
+before it answers `saved`. No extension command changed.
 
 ## The chain library (task 171)
 

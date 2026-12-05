@@ -582,6 +582,16 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
             } catch (e) {
               bmLog().error('the save destinations could not be updated', e);
             }
+            // The sidebar's pins of the session: VS Code opens the saved file in an editor of its
+            // own, which reads them from the map (an untitled sheet's were the session's only)
+            try {
+              await this.destinations.setSheetPins(
+                await this.links.owner(docId, target, ''),
+                a.pins
+              );
+            } catch (e) {
+              bmLog().error('the sidebar pins did not follow the sheet', e);
+            }
           }
           await channel.ask({
             op: 'saved',

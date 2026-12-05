@@ -375,6 +375,11 @@ export class Documents {
   private vsSavedWait: ((a: Extract<BmAsk, { op: 'saved' }>) => void) | null = null;
   /** VS Code: names of files in the editor's folder are numbered */
   private vsN = 0;
+  /**
+   * The sidebar's pins of this session, by sheet (set by the sidebar). VS Code's Save As opens the
+   * saved file in an editor of its own, so its answer carries them for the extension to store
+   */
+  sessionPins: () => Record<string, string[]> = () => ({});
 
   readonly host: 'desktop' | 'web' | 'vscode' = hasDesktopHost(globalThis)
     ? 'desktop'
@@ -2494,6 +2499,7 @@ export class Documents {
           size: prepared.size,
           docId: this.docId,
           saveAs,
+          ...(saveAs ? { pins: this.sessionPins() } : {}),
           standing: prepared.cover.standing,
           next: prepared.cover.next,
           issued: prepared.cover.issued,

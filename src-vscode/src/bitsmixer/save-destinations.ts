@@ -160,4 +160,19 @@ export class SaveDestinations {
   setPins(owner: string, sheet: string, pins: readonly string[]) {
     return this.change(map => setPins(map, owner, sheet, pins));
   }
+
+  /**
+   * The pins of several sheets in one change, from a page's answer (by sheet; a value that isn't
+   * a list of names is left out)
+   */
+  setSheetPins(owner: string, bySheet: unknown) {
+    if (!bySheet || typeof bySheet !== 'object' || Array.isArray(bySheet)) return Promise.resolve();
+    const entries = Object.entries(bySheet as Record<string, unknown>).filter(
+      (e): e is [string, string[]] => Array.isArray(e[1]) && e[1].every(p => typeof p === 'string')
+    );
+    if (!entries.length) return Promise.resolve();
+    return this.change(map => {
+      for (const [sheet, pins] of entries) setPins(map, owner, sheet, pins);
+    });
+  }
 }

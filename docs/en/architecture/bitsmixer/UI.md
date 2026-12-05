@@ -1438,7 +1438,8 @@ Code's custom editor).
   its session afresh (a copy with the same document id too): the tabs stand still while it opens,
   then read its pins against its own sheets. A change of identity is settled when the document is
   no longer busy: a save's takes the session's pins to the new file, an open's leaves them to the
-  load.
+  load. In VS Code a Save As's file opens in a new editor, so the save itself carries the pins
+  ([VSCODE.md](VSCODE.md)).
 
 ### Show in sidebar
 

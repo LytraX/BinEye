@@ -56,3 +56,20 @@ it('keeps an Untitled document’s pins off the device until its first save writ
     { op: 'saveNodeSetPins', doc: 'doc-1', sheet: 'sheet-1', pins: ['n2'] },
   ]);
 });
+
+it('gives every sheet’s pins of the session, for a Save As to carry to the saved file', () => {
+  const tabs = new SidebarTabs(hostPins);
+  tabs.show({ doc: 'doc-1#1', sheet: 'sheet-1', level: '' }, () => true);
+  tabs.choose('n2');
+  tabs.pin('n2');
+  tabs.show({ doc: 'doc-1#1', sheet: 'sheet-2', level: '' }, () => true);
+  tabs.choose('n7');
+  tabs.pin('n7');
+  tabs.choose('n8');
+  // A chain level's tabs are the session's only
+  tabs.show({ doc: 'doc-1#1', sheet: 'sheet-2', level: 'chain-1' }, () => true);
+  tabs.choose('n9');
+  tabs.pin('n9');
+  expect(tabs.sessionPins()).toEqual({ 'sheet-1': ['n2'], 'sheet-2': ['n7'] });
+  expect(requests).toEqual([]);
+});

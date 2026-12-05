@@ -163,3 +163,22 @@ it('keeps sidebar pins beside destinations: copied on Save As, pruned on open, k
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+it("writes a page's pins of several sheets at once, leaving out malformed values", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bineye-save-sheet-pins-'));
+  try {
+    const store = new SaveDestinations(dir, steady);
+    const owner = 'doc-id /sheets/saved';
+    await store.setPins(owner, 's3', ['n9']);
+    await store.setSheetPins(owner, { s1: ['n2', 'n4'], s2: [], s3: 'n1', s4: [1, 'n3'] });
+    expect(await store.pins(owner, 's1')).toEqual(['n2', 'n4']);
+    expect(await store.pins(owner, 's2')).toEqual([]);
+    expect(await store.pins(owner, 's3')).toEqual(['n9']);
+    expect(await store.pins(owner, 's4')).toEqual([]);
+    for (const value of [undefined, null, ['n1'], 'n1']) await store.setSheetPins(owner, value);
+    const reopened = new SaveDestinations(dir, steady);
+    expect(await reopened.pins(owner, 's1')).toEqual(['n2', 'n4']);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
