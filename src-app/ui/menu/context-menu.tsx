@@ -1,4 +1,13 @@
-import { Children, cloneElement, ReactElement, useState } from 'react';
+import {
+  Children,
+  cloneElement,
+  ReactElement,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { Popover } from '@ui/popover/popover';
 import { MenuSurface } from './menu-surface';
@@ -11,6 +20,8 @@ import {
   MenuDividerProps,
 } from './types';
 import { MenuDivider } from './menu-divider';
+import { lastInputWasKey } from './input-modality';
+import { firstItemIn, itemOf, moveTo } from './menu-keys';
 import styles from './menu.module.scss';
 
 export function ContextMenu({
@@ -21,6 +32,93 @@ export function ContextMenu({
   children,
 }: ContextMenuProps) {
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  /** What had the focus when the menu opened: it gets it back when the menu closes with it */
+  const trigger = useRef<HTMLElement | null>(null);
+  const fromKeys = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const held = document.activeElement;
+    trigger.current = held instanceof HTMLElement && held !== document.body ? held : null;
+    // Opened from the keyboard: the first item takes the focus, now or once the menu is in the page
+    fromKeys.current = lastInputWasKey();
+    if (fromKeys.current && menuRef.current) {
+      fromKeys.current = false;
+      firstItemIn(menuRef.current)?.focus({ preventScroll: true });
+    }
+  }, [open]);
+
+  const attach = useCallback((el: HTMLDivElement | null) => {
+    menuRef.current = el;
+    if (!el || !fromKeys.current) return;
+    fromKeys.current = false;
+    firstItemIn(el)?.focus({ preventScroll: true });
+  }, []);
+
+  /**
+   * Closes the menu. When the focus was in it (Escape, Tab, an item activated from the keys), it
+   * goes back to what opened the menu, unless the item's action put it somewhere itself
+   */
+  const close = useCallback(() => {
+    const menu = menuRef.current;
+    const back = trigger.current;
+    if (menu && back && menu.contains(document.activeElement)) {
+      requestAnimationFrame(() => {
+        const now = document.activeElement;
+        if ((!now || now === document.body) && back.isConnected)
+          back.focus({ preventScroll: true });
+      });
+    }
+    onClose();
+  }, [onClose]);
+
+  // Escape closes the menu wherever the focus is (a menu opened by the pointer leaves it on the
+  // trigger), and only the menu: caught before the page's own Escape (clearing a selection). A key
+  // pressed in the menu is left to it, so a field in the menu can take Escape for itself
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.target instanceof Node && menuRef.current?.contains(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [open, close]);
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    // The menu owns the keys pressed in it: none reaches what opened it (through the portal) or
+    // the page's own keys
+    e.stopPropagation();
+    if (e.defaultPrevented) return;
+    const item = itemOf(e.target);
+    const onItem = item !== null || e.target === e.currentTarget;
+    // Escape closes from anywhere in the menu; Tab from its items (a field's Tab moves in it)
+    if (e.key === 'Escape' || (e.key === 'Tab' && onItem)) {
+      e.preventDefault();
+      close();
+      return;
+    }
+    if (!item) {
+      // The menu itself has the focus: the arrows go to its first or last item
+      if (e.target === e.currentTarget && (e.key === 'ArrowDown' || e.key === 'Home')) {
+        e.preventDefault();
+        firstItemIn(e.currentTarget)?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const to = moveTo(item, e.key);
+    if (to) {
+      e.preventDefault();
+      to.focus({ preventScroll: true });
+    } else if ((e.key === 'Enter' || e.key === ' ') && e.target === item) {
+      e.preventDefault();
+      if (item.getAttribute('aria-haspopup') !== 'menu') item.click();
+    }
+  };
 
   const context: MenuContextType = {
     activeMenu: null,
@@ -29,7 +127,7 @@ export function ContextMenu({
     },
     hoveredItem,
     setHoveredItem,
-    closeAll: onClose,
+    closeAll: close,
   };
 
   if (!open || !anchorEl) return null;
@@ -50,6 +148,10 @@ export function ContextMenu({
     >
       <ClickAwayListener onClickAway={onClose}>
         <div
+          ref={attach}
+          role="menu"
+          tabIndex={-1}
+          onKeyDown={onKeyDown}
           className={`${styles.contextMenu} ${hasShortcuts ? styles.hasShortcuts : styles.noShortcuts}`}
           // A press inside a menu must never reach what is under it. The Popper
           // renders the menu through a *portal*, yet React still propagates its events through the

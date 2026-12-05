@@ -1,4 +1,4 @@
-import { Children, cloneElement, ReactElement, useEffect, useState } from 'react';
+import { Children, cloneElement, ReactElement, useEffect, useRef, useState } from 'react';
 import { LuCheck, LuChevronRight } from 'react-icons/lu';
 import { shortcutManager } from '@services/shortcut-manager';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -6,6 +6,7 @@ import { formatShortcut, hasShortcutsInChildren, hasTickedInChildren } from './u
 import { MenuItemProps, MenuSurfaceProps, MenuDividerProps } from './types';
 import { MenuDivider } from './menu-divider';
 import { MenuSurface } from './menu-surface';
+import { firstItemIn } from './menu-keys';
 import styles from './menu.module.scss';
 
 export function MenuItem({
@@ -28,6 +29,10 @@ export function MenuItem({
   const hasChildren = Children.count(children) > 0;
   const currentPath = [...parentPath, label];
   const [localHovered, setLocalHovered] = useState<boolean>(false);
+  const itemRef = useRef<HTMLDivElement | null>(null);
+  const submenuRef = useRef<HTMLDivElement | null>(null);
+  /** The submenu was opened from the keys: its first item takes the focus once it is shown */
+  const focusSubmenu = useRef(false);
   // The tick column: this item's own tick, or any item of its group's tick
   const tickCol = checked !== undefined || reserveTick === true;
 
@@ -37,6 +42,12 @@ export function MenuItem({
       return () => shortcutManager.unregister(shortcut, 'menu');
     }
   }, [shortcut, onAction]);
+
+  useEffect(() => {
+    if (!localHovered || !focusSubmenu.current || !submenuRef.current) return;
+    focusSubmenu.current = false;
+    firstItemIn(submenuRef.current)?.focus({ preventScroll: true });
+  }, [localHovered]);
 
   if (!show) return null;
 
@@ -122,6 +133,29 @@ export function MenuItem({
     }
   };
 
+  // A submenu's keys: ArrowRight, Enter or Space on its item open it with the focus on its first
+  // item; ArrowLeft or Escape in it close it, the focus back on its item (the menu stays open)
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!hasChildren || disabled) return;
+    const own = e.target === e.currentTarget;
+    if (own && (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (localHovered && submenuRef.current) {
+        firstItemIn(submenuRef.current)?.focus({ preventScroll: true });
+      } else {
+        focusSubmenu.current = true;
+        setLocalHovered(true);
+      }
+    } else if (!own && localHovered && (e.key === 'ArrowLeft' || e.key === 'Escape')) {
+      // Only the nearest open submenu closes: a deeper one's item stopped the key already
+      e.preventDefault();
+      e.stopPropagation();
+      setLocalHovered(false);
+      itemRef.current?.focus({ preventScroll: true });
+    }
+  };
+
   const shortcutText = shortcut ? formatShortcut(shortcut) : keys ? formatShortcut(keys) : null;
   const hasShortcuts = hasChildren ? hasShortcutsInChildren(children) : false;
 
@@ -130,9 +164,16 @@ export function MenuItem({
       className={`${styles.menuItem} ${symbol !== undefined ? styles.withSymbol : ''} ${
         detail !== undefined ? styles.withDetail : ''
       } ${tickCol ? styles.withTick : ''} ${disabled ? styles.disabled : ''} ${hint ? styles.withHint : ''}`}
+      ref={itemRef}
+      role={checked !== undefined ? 'menuitemcheckbox' : 'menuitem'}
+      aria-checked={checked !== undefined ? checked === true : undefined}
+      aria-haspopup={hasChildren ? 'menu' : undefined}
+      aria-expanded={hasChildren ? localHovered : undefined}
+      tabIndex={-1}
       aria-disabled={disabled || undefined}
       aria-description={hint}
       onClick={handleClick}
+      onKeyDown={handleKeyDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
@@ -155,6 +196,9 @@ export function MenuItem({
 
       {hasChildren && localHovered && (
         <div
+          ref={submenuRef}
+          role="menu"
+          aria-label={label}
           className={`${styles.submenu} ${hasShortcuts ? styles.hasShortcuts : styles.noShortcuts}`}
         >
           {Children.map(children, (child, index) => {

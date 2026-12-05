@@ -141,7 +141,15 @@
     justify-content: center;
   }
 
-  &:hover {
+  // The item under the pointer, the one with the keyboard's focus, and an item whose submenu has
+  // it look alike: the focus needs no ring of its own
+  &:focus {
+    outline: none;
+  }
+
+  &:hover,
+  &:focus-visible,
+  &:has(> .submenu :focus-visible) {
     background: var(--menu-bg-hover);
     color: var(--menu-text-hover);
 
@@ -158,7 +166,8 @@
     color: var(--menu-text-disabled);
     cursor: default;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background: transparent;
       color: var(--menu-text-disabled);
 

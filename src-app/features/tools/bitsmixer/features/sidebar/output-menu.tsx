@@ -3,7 +3,7 @@
  * twin socket or its result strip. *Show in sidebar* opens the value in its view; *Show in sidebar
  * as…* lists the other views that take it.
  */
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { PortRef } from '@features/node-canvas/graph/edges';
@@ -36,17 +36,6 @@ export function OutputMenu({ menu, engine, onClose }: OutputMenuProps) {
     onClose();
     showOutput(engine, menu.from, kind, menu.twin);
   };
-  // Escape closes it
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
   const { view, others } = views;
   if (!view) return null;
   return (
