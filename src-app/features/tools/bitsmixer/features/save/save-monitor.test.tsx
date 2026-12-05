@@ -110,6 +110,21 @@ beforeEach(() => {
 });
 
 describe('Save the data as a file… from a monitor’s menu', () => {
+  it('names the staged file when the destination could not be restored', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const error = new BmError('refused', 'the replacement could not be moved', {
+        reason: 'save-stage-kept',
+        values: { path: 'C:/scratch/Output.bin.42-0123456789ab.tmp' },
+      });
+      expect(saveFailureText(error)).toBe(
+        'The data wasn’t saved: BinEye couldn’t put the complete data in the chosen file. It’s kept at C:/scratch/Output.bin.42-0123456789ab.tmp.'
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('describes a sharing violation during replacement as a file held by another program', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {

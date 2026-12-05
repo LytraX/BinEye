@@ -5,15 +5,15 @@
 //
 // The bytes go to a temp file in the target's folder (`<target>.<pid>-<random>.tmp`, made only if
 // no file has that name), are flushed to the disk, and the temp file is renamed over the target,
-// so a crash or a failure at any point leaves the target as it was, never a part of it. The random
-// part keeps a temp file a killed process left from ever blocking another's write. A failed write
-// removes its temp file; one a killed process leaves behind is swept by the folder's owner
-// (`sweep`, or the chain library's open under its lock).
+// so the published file holds complete bytes. If a staged replacement loses the destination,
+// keep the complete temporary file available for recovery. The random part prevents a leftover
+// file from blocking a new write. The folder's owner can sweep abandoned staging files.
 #include <chrono>
 #include <filesystem>
 #include <functional>
 #include <string>
 #include <string_view>
+#include <system_error>
 
 namespace AtomicFile {
 
@@ -23,12 +23,19 @@ struct StagingFile {
 };
 
 // Resolve a chosen link before staging beside the actual file.
-std::filesystem::path destination(const std::filesystem::path& chosen, std::string* error);
-StagingFile reserve(const std::filesystem::path& target, std::string* error);
-enum class ReplaceResult { replaced, locked, failed };
+std::filesystem::path destination(const std::filesystem::path& chosen, std::error_code& error);
+StagingFile reserve(const std::filesystem::path& target, std::error_code& error);
+bool stagingDenied(const std::error_code& error);
+enum class ReplaceResult { replaced, locked, accessDenied, kept, failed };
 ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
                             std::string* error);
 void sweepAbandoned(const std::filesystem::path& target);
+
+#if defined(_WIN32) && defined(BM_SAVE_TARGET_TEST_HOOKS)
+using ReplaceFileHook = unsigned long (*)(const std::filesystem::path&,
+                                          const std::filesystem::path&);
+void setReplaceFileHook(ReplaceFileHook hook);
+#endif
 
 // The bytes written to `target` whole. `beforeReplace` runs once the temp file is whole and
 // flushed, just before the rename (a test build's pause; nothing otherwise). False, with the

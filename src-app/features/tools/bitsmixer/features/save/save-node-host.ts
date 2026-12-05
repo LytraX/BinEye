@@ -94,6 +94,7 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
             watch?.signal?.throwIfAborted();
             await docFile(globalThis, { op: 'saveCommit', file: fileId });
           } catch (error) {
+            if (error instanceof BmError && error.reason === 'save-stage-kept') throw error;
             await docFile(globalThis, { op: 'saveAbort', file: fileId }).catch(() => undefined);
             throw new SaveFailed(error, 'untouched');
           }

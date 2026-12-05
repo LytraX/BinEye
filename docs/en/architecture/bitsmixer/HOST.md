@@ -160,11 +160,16 @@ dialog passes its result directly to the host's binding store. The page asks for
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner
 match and checks for a file the engine is reading at open and commit. A bound Write follows a
 symbolic link and stages its bytes beside the resolved destination. The folder must allow creating
-a file there. Successful replacement preserves the destination's POSIX mode or its Windows ACL
-and attributes. A new POSIX file receives the usual mode from `0666` and the process umask.
-Replacing one hard link gives that name the new bytes. Other hard links retain the old file.
-An abort or page reload removes the staging file. A crash can leave one until the next Choose or
-Write for that path, when the host sweeps BinEye staging files whose process has exited.
+a file there. Successful replacement keeps the POSIX mode or the Windows ACL and attributes.
+The replacement takes the staged file's owner and group. POSIX ACLs and extended attributes,
+including macOS tags, are lost. A new POSIX file receives the usual mode from `0666` and the process
+umask. Replacing one hard link splits it from the others, which retain the old file.
+If a Windows replacement leaves the destination missing, the host attempts to move the complete
+staged file into place. When that fails, the host keeps the staged file and shows its path.
+An abort or page reload removes uncommitted staging. A crash can leave a staged file for the next
+Choose or Write to sweep. The sweep checks process IDs on this machine, so it can also remove
+staging written by another machine on a shared folder. On Windows, the sweep skips a missing
+destination so a staged recovery copy stays available.
 The map briefly waits for its lock and retries read errors. A malformed map is kept under a
 timestamped `.corrupt` name, and a successful read or write clears the recovery notice.
 `approvalsCopy` copies bindings and approvals together on Save As. Opening a document prunes

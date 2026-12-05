@@ -76,18 +76,7 @@ export function svgText(parts: readonly Uint8Array[]): string {
 
 export async function writeImage(image: Picture): Promise<void> {
   const original = image.type === 'png' && image.original;
-  let start: () => void = () => undefined;
-  let encoding = false;
-  let declined = false;
-  const png =
-    original ||
-    new Promise<Blob>((resolve, reject) => {
-      start = () => {
-        if (declined) return;
-        encoding = true;
-        void renderPng(image).then(resolve, reject);
-      };
-    });
+  const png = original || Promise.resolve().then(() => renderPng(image));
   const encodingError = Promise.resolve(png).then(
     () => null,
     (error: unknown) => error
@@ -97,16 +86,11 @@ export async function writeImage(image: Picture): Promise<void> {
     types['text/plain'] = new Blob(image.svgParts as BlobPart[], { type: 'text/plain' });
   const active = navigator.userActivation?.isActive;
   const focused = document.hasFocus();
-  // The write starts in the click. An immediate refusal can stop the canvas work.
+  // The write starts in the click and the clipboard item can wait for the encoding.
   try {
-    const write = navigator.clipboard.write([new ClipboardItem(types)]).catch((error: unknown) => {
-      declined = true;
-      throw error;
-    });
-    queueMicrotask(start);
-    await write;
+    await navigator.clipboard.write([new ClipboardItem(types)]);
   } catch (error) {
-    const failed = encoding ? await encodingError : null;
+    const failed = await encodingError;
     if (failed instanceof ImageCopyError) throw failed;
     if (error instanceof DOMException) {
       if (
@@ -114,10 +98,7 @@ export async function writeImage(image: Picture): Promise<void> {
         (!focused || active === false || /focus|activat|gesture/i.test(error.message))
       )
         throw new ImageCopyError('retry', error);
-      if (
-        !encoding &&
-        ['NotAllowedError', 'SecurityError', 'NotSupportedError'].includes(error.name)
-      ) {
+      if (['NotAllowedError', 'SecurityError', 'NotSupportedError'].includes(error.name)) {
         useImageClipboardRefusal.setState({ refused: true });
         throw new ImageCopyError('refused', error);
       }

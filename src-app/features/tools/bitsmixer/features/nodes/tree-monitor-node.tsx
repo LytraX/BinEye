@@ -6,8 +6,8 @@
  * - **The tree:** rows of name, value and fold (`features/tree/tree-view.tsx`), virtual: a
  *   million-item array is one drag of the scrollbar. Keys: arrows, Left and Right fold and unfold,
  *   Home and End.
- * - **The footer:** the selected row's normalized path (RFC 9535 2.7) and its bytes
- *   (offset and length in the parsed value).
+ * - **The footer:** the selected row's normalized path (RFC 9535 2.7), its bytes
+ *   (offset and length in the parsed value), and Copy the path.
  * - **The polish of the other monitors:** the stale layer (a new value keeps the old rows until
  *   it's read), the corner resize, the port on the bar.
  */

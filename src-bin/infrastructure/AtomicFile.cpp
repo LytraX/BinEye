@@ -1,6 +1,7 @@
 #include "AtomicFile.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <charconv>
 #include <cstdint>
@@ -67,44 +68,85 @@ bool processGone(unsigned long pid) {
 #endif
 }
 
+#ifdef _WIN32
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+std::atomic<ReplaceFileHook> replaceFileHook{nullptr};
+#endif
+
+DWORD replaceWindowsFile(const fs::path& temp, const fs::path& target) {
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    if (const auto hook = replaceFileHook.load()) return hook(temp, target);
+#endif
+    return ReplaceFileW(target.c_str(), temp.c_str(), nullptr, 0, nullptr, nullptr)
+               ? ERROR_SUCCESS
+               : GetLastError();
+}
+
+bool missingFile(fs::file_status status, const std::error_code& error) {
+    return status.type() == fs::file_type::not_found ||
+           error == std::errc::no_such_file_or_directory;
+}
+
+ReplaceResult windowsReplaceError(DWORD code) {
+    if (code == ERROR_SHARING_VIOLATION || code == ERROR_LOCK_VIOLATION ||
+        code == ERROR_UNABLE_TO_REMOVE_REPLACED)
+        return ReplaceResult::locked;
+    if (code == ERROR_ACCESS_DENIED) return ReplaceResult::accessDenied;
+    return ReplaceResult::failed;
+}
+#endif
+
 } // namespace
 
 bool isTemp(std::string_view name) {
     return name.size() > 4 && name.substr(name.size() - 4) == ".tmp";
 }
 
-fs::path destination(const fs::path& chosen, std::string* error) {
-    auto file = chosen;
+#if defined(_WIN32) && defined(BM_SAVE_TARGET_TEST_HOOKS)
+void setReplaceFileHook(ReplaceFileHook hook) {
+    replaceFileHook.store(hook);
+}
+#endif
+
+fs::path destination(const fs::path& chosen, std::error_code& error) {
+    error.clear();
+    auto file = chosen.is_absolute() ? chosen : fs::absolute(chosen, error);
+    if (error) return {};
     for (int hop = 0; hop < 40; ++hop) {
-        std::error_code ec;
-        const auto status = fs::symlink_status(file, ec);
-        if (ec && ec != std::errc::no_such_file_or_directory) {
-            fail(error, ec.message());
-            return {};
-        }
+        const auto status = fs::symlink_status(file, error);
+        if (error && error != std::errc::no_such_file_or_directory) return {};
         if (fs::is_symlink(status)) {
-            auto next = fs::read_symlink(file, ec);
-            if (!ec) {
-                file = file.parent_path() / next;
-                continue;
-            }
-        } else {
-            auto dir = fs::weakly_canonical(file.parent_path(), ec);
-            if (!ec) return dir / file.filename();
+            auto next = fs::read_symlink(file, error);
+            if (error) return {};
+            file = file.parent_path() / next;
+            continue;
         }
-        fail(error, ec.message());
-        return {};
+        error.clear();
+        if (hop == 0) return file;
+        std::error_code canonicalError;
+        const auto dir = fs::weakly_canonical(file.parent_path(), canonicalError);
+        return canonicalError ? file : dir / file.filename();
     }
-    fail(error, "too many symbolic links");
+    error = std::make_error_code(std::errc::too_many_symbolic_link_levels);
     return {};
 }
 
-StagingFile reserve(const fs::path& target, std::string* error) {
+bool stagingDenied(const std::error_code& error) {
+#ifdef _WIN32
+    return error == std::error_code(ERROR_ACCESS_DENIED, std::system_category());
+#else
+    return error == std::errc::permission_denied || error == std::errc::operation_not_permitted ||
+           error == std::errc::read_only_file_system;
+#endif
+}
+
+StagingFile reserve(const fs::path& target, std::error_code& error) {
+    error.clear();
 #ifndef _WIN32
     struct stat dest{};
     const bool exists = ::stat(target.c_str(), &dest) == 0;
     if (!exists && errno != ENOENT) {
-        fail(error, std::string("stat: ") + std::strerror(errno));
+        error.assign(errno, std::generic_category());
         return {};
     }
 #endif
@@ -115,10 +157,11 @@ StagingFile reserve(const fs::path& target, std::string* error) {
                                         FILE_ATTRIBUTE_NORMAL, nullptr);
         if (handle != INVALID_HANDLE_VALUE) {
             CloseHandle(handle);
+            error.clear();
             return {temp};
         }
         const auto code = GetLastError();
-        fail(error, "CreateFile failed (" + std::to_string(code) + ")");
+        error.assign(static_cast<int>(code), std::system_category());
         if (code != ERROR_FILE_EXISTS) break;
 #else
         // A new file receives the mode the filesystem gives a normal create. Keep the staging
@@ -128,14 +171,17 @@ StagingFile reserve(const fs::path& target, std::string* error) {
         if (fd >= 0) {
             struct stat made{};
             const bool ok = ::fstat(fd, &made) == 0 && ::fchmod(fd, 0600) == 0;
-            if (!ok) fail(error, std::string("mode: ") + std::strerror(errno));
+            if (!ok) error.assign(errno, std::generic_category());
             ::close(fd);
-            if (ok) return {temp, static_cast<unsigned>((exists ? dest : made).st_mode & 07777)};
+            if (ok) {
+                error.clear();
+                return {temp, static_cast<unsigned>((exists ? dest : made).st_mode & 07777)};
+            }
             ::unlink(temp.c_str());
             return {};
         }
         const auto code = errno;
-        fail(error, std::string("open: ") + std::strerror(code));
+        error.assign(code, std::generic_category());
         if (code != EEXIST) break;
 #endif
     }
@@ -177,16 +223,33 @@ ReplaceResult replaceStaged(const StagingFile& temp, const fs::path& target, std
         return ReplaceResult::failed;
     }
 #ifdef _WIN32
-    const bool missing = status.type() == fs::file_type::not_found;
-    if (missing ? MoveFileExW(temp.path.c_str(), target.c_str(), MOVEFILE_WRITE_THROUGH)
-                : ReplaceFileW(target.c_str(), temp.path.c_str(), nullptr, 0, nullptr, nullptr))
+    if (!missingFile(status, ec)) {
+        const auto code = replaceWindowsFile(temp.path, target);
+        if (code == ERROR_SUCCESS) return ReplaceResult::replaced;
+        const auto after = fs::symlink_status(target, ec);
+        fail(error, "ReplaceFile failed (" + std::to_string(code) + ")");
+        if (!missingFile(after, ec)) {
+            if ((code == ERROR_UNABLE_TO_MOVE_REPLACEMENT ||
+                 code == ERROR_UNABLE_TO_MOVE_REPLACEMENT_2) &&
+                !fs::exists(after))
+                return ReplaceResult::kept;
+            return windowsReplaceError(code);
+        }
+        // A failed replace can leave the destination missing. Publish the complete staging file
+        // if the name is still free, and leave the staging file available if the move fails.
+        if (MoveFileExW(temp.path.c_str(), target.c_str(), MOVEFILE_WRITE_THROUGH))
+            return ReplaceResult::replaced;
+        const auto moveCode = GetLastError();
+        fail(error, "ReplaceFile failed (" + std::to_string(code) + "), then MoveFileEx failed (" +
+                        std::to_string(moveCode) + ")");
+        return ReplaceResult::kept;
+    }
+    if (MoveFileExW(temp.path.c_str(), target.c_str(), MOVEFILE_WRITE_THROUGH))
         return ReplaceResult::replaced;
     const auto code = GetLastError();
-    fail(error, std::string(missing ? "MoveFileEx failed (" : "ReplaceFile failed (") +
-                    std::to_string(code) + ")");
-    if (code == ERROR_SHARING_VIOLATION || code == ERROR_LOCK_VIOLATION)
-        return ReplaceResult::locked;
-    return ReplaceResult::failed;
+    fail(error, "MoveFileEx failed (" + std::to_string(code) + ")");
+    const auto after = fs::symlink_status(target, ec);
+    return missingFile(after, ec) ? ReplaceResult::kept : windowsReplaceError(code);
 #else
     const int fd = ::open(temp.path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
     const bool modeSet = fd >= 0 && ::fchmod(fd, static_cast<mode_t>(temp.mode)) == 0;
@@ -198,9 +261,13 @@ ReplaceResult replaceStaged(const StagingFile& temp, const fs::path& target, std
 }
 
 void sweepAbandoned(const fs::path& target) {
+    std::error_code ec;
+#ifdef _WIN32
+    // The staged file may be the only copy after an interrupted replacement.
+    if (!fs::exists(fs::symlink_status(target, ec))) return;
+#endif
     const auto targetName = target.filename().u8string();
     const std::string prefix(targetName.begin(), targetName.end());
-    std::error_code ec;
     for (fs::directory_iterator it(target.parent_path(), ec), end; !ec && it != end;
          it.increment(ec)) {
         const auto u8name = it->path().filename().u8string();

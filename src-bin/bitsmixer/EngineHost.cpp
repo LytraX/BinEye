@@ -838,7 +838,8 @@ bool EngineHost::rememberSaveDestination(const std::string& doc, const std::stri
     if (!docIdOk(node) ||
         !impl_->destinations.choose(documentOwner(doc, docPath), node, dialogPath))
         return false;
-    const auto target = AtomicFile::destination(u8path(dialogPath), nullptr);
+    std::error_code error;
+    const auto target = AtomicFile::destination(u8path(dialogPath), error);
     if (!target.empty()) AtomicFile::sweepAbandoned(target);
     return true;
 }
@@ -967,10 +968,14 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         return nullptr;
     };
     auto openSave = [&](const std::string& chosen, bool staged = false) {
-        std::string error;
+        std::error_code error;
+        const auto stageError = [&] {
+            return hostError(AtomicFile::stagingDenied(error) ? "save-folder" : "open-failed",
+                             error.message());
+        };
         const auto path =
-            staged ? u8string(AtomicFile::destination(u8path(chosen), &error)) : chosen;
-        if (path.empty()) return hostError("save-folder", error);
+            staged ? u8string(AtomicFile::destination(u8path(chosen), error)) : chosen;
+        if (path.empty()) return stageError();
         {
             std::lock_guard<std::mutex> l(d->mu);
             if (const char* conflict = saveConflict(path))
@@ -980,8 +985,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         if (!staged) return open(path, true, true);
         AtomicFile::sweepAbandoned(u8path(path));
-        const auto temp = AtomicFile::reserve(u8path(path), &error);
-        if (temp.path.empty()) return hostError("save-folder", error);
+        const auto temp = AtomicFile::reserve(u8path(path), error);
+        if (temp.path.empty()) return stageError();
         const auto reply = open(u8string(temp.path), false, true, path, temp.mode);
         if (!json_object_get_boolean(Json::parse(reply).get("ok"))) {
             std::error_code ec;
@@ -1164,7 +1169,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 }
                 auto& rec = it->second;
                 closeOpened(rec.f);
-                bool replaced = false;
+                bool removeStaging = true;
                 if (commit) {
                     std::string error;
                     if (const char* conflict = saveConflict(rec.destination, id)) {
@@ -1172,21 +1177,35 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     } else {
                         const auto result = AtomicFile::replaceStaged(
                             {u8path(temp), rec.destinationMode}, u8path(rec.destination), &error);
-                        replaced = result == AtomicFile::ReplaceResult::replaced;
-                        if (result == AtomicFile::ReplaceResult::locked && attempt < 9) {
+                        const bool locked = result == AtomicFile::ReplaceResult::locked;
+                        if ((locked || result == AtomicFile::ReplaceResult::accessDenied) &&
+                            attempt < 9) {
                             l.unlock();
                             std::this_thread::sleep_for(std::chrono::milliseconds(20));
                             continue;
                         }
-                        if (!replaced)
-                            reply = hostError(result == AtomicFile::ReplaceResult::locked
-                                                  ? "save-file-open"
-                                                  : "save-destination",
-                                              error);
+                        if (result == AtomicFile::ReplaceResult::kept) {
+                            Json values = Json::object();
+                            values.set("path", temp);
+                            Json detail = Json::object();
+                            detail.set("code", "save-stage-kept")
+                                .set("message", error)
+                                .set("values", json_object_get(values.o));
+                            Json failed = Json::object();
+                            reply = failed.setB("ok", false)
+                                        .set("error", json_object_get(detail.o))
+                                        .dump();
+                            removeStaging = false;
+                        } else if (result == AtomicFile::ReplaceResult::replaced) {
+                            removeStaging = false;
+                        } else {
+                            reply =
+                                hostError(locked ? "save-file-open" : "save-destination", error);
+                        }
                     }
                 }
                 d->files.erase(it);
-                if (!replaced) {
+                if (removeStaging) {
                     std::error_code ec;
                     fs::remove(u8path(temp), ec);
                     if (ec && !commit) reply = hostError("save-destination", ec.message());

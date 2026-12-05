@@ -5,6 +5,7 @@
 // a page drives it, with no engine started. Built on request (`cmake --build <dir> --target
 // bm-save-target-tests`), run with no arguments: prints each check, exits 0 when all pass.
 #include "../EngineHost.h"
+#include "../../infrastructure/AtomicFile.h"
 
 #include <chrono>
 #include <condition_variable>
@@ -86,6 +87,34 @@ static std::string slurp(const fs::path& p) {
     std::ifstream f(p, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
 }
+
+#if defined(_WIN32) && defined(BM_SAVE_TARGET_TEST_HOOKS)
+static int replaceCalls;
+static DWORD replaceError;
+static bool holdStaging;
+static HANDLE stagingHandle = INVALID_HANDLE_VALUE;
+
+static DWORD interruptedReplace(const fs::path& temp, const fs::path& target) {
+    std::ofstream(temp, std::ios::binary) << "completed output";
+    if (holdStaging)
+        stagingHandle = CreateFileW(temp.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (!DeleteFileW(target.c_str())) return GetLastError();
+    return replaceError;
+}
+
+static DWORD deniedOnce(const fs::path& temp, const fs::path& target) {
+    if (++replaceCalls == 1) return ERROR_ACCESS_DENIED;
+    return ReplaceFileW(target.c_str(), temp.c_str(), nullptr, 0, nullptr, nullptr)
+               ? ERROR_SUCCESS
+               : GetLastError();
+}
+
+static DWORD mappedFile(const fs::path&, const fs::path&) {
+    ++replaceCalls;
+    return ERROR_UNABLE_TO_REMOVE_REPLACED;
+}
+#endif
 
 int main(int argc, char** argv) {
     // The host starts its engine as this program with --engine (removeSaved closes the engine's
@@ -242,6 +271,55 @@ int main(int argc, char** argv) {
     check(ok(r) && held != INVALID_HANDLE_VALUE &&
               locked.find("save-file-open") != std::string::npos && slurp(bound) == "old bytes",
           "a program that holds the file without delete sharing prevents replacement: " + locked);
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    r = openBound();
+    replaceError = ERROR_UNABLE_TO_MOVE_REPLACEMENT;
+    holdStaging = false;
+    AtomicFile::setReplaceFileHook(interruptedReplace);
+    const auto recovered = finish("saveCommit", r);
+    AtomicFile::setReplaceFileHook(nullptr);
+    check(ok(r) && ok(recovered) && slurp(bound) == "completed output" && staging().empty(),
+          "a partial replacement with a missing destination publishes the staged bytes");
+
+    r = openBound();
+    const auto kept = staging();
+    replaceError = ERROR_UNABLE_TO_MOVE_REPLACEMENT_2;
+    holdStaging = true;
+    AtomicFile::setReplaceFileHook(interruptedReplace);
+    const auto retained = finish("saveCommit", r);
+    AtomicFile::setReplaceFileHook(nullptr);
+    if (stagingHandle != INVALID_HANDLE_VALUE) CloseHandle(stagingHandle);
+    check(ok(r) && stagingHandle != INVALID_HANDLE_VALUE && !ok(retained) && !fs::exists(bound) &&
+              slurp(kept) == "completed output" &&
+              retained.find("save-stage-kept") != std::string::npos &&
+              retained.find(esc(u8s(kept))) != std::string::npos,
+          "a blocked recovery keeps the complete staging file and reports its path: " + retained);
+    const auto recoveryFile = dir / ("bound.bin." + std::to_string(dead) + "-023456789abc.tmp");
+    fs::rename(kept, recoveryFile);
+    check(
+        host.rememberSaveDestination("sheet", doc, "save", u8s(bound)) && fs::exists(recoveryFile),
+        "sweeping a missing destination keeps a complete staging file from a dead process");
+    fs::remove(recoveryFile);
+
+    std::ofstream(bound, std::ios::binary) << "old bytes";
+    r = openBound();
+    replaceCalls = 0;
+    AtomicFile::setReplaceFileHook(deniedOnce);
+    const auto retried = finish("saveCommit", r);
+    AtomicFile::setReplaceFileHook(nullptr);
+    check(ok(r) && ok(retried) && replaceCalls == 2,
+          "replacement retries a transient access denial");
+
+    std::ofstream(bound, std::ios::binary) << "old bytes";
+    r = openBound();
+    replaceCalls = 0;
+    AtomicFile::setReplaceFileHook(mappedFile);
+    const auto mapped = finish("saveCommit", r);
+    AtomicFile::setReplaceFileHook(nullptr);
+    check(ok(r) && replaceCalls > 1 && mapped.find("save-file-open") != std::string::npos &&
+              slurp(bound) == "old bytes",
+          "a mapped destination is retried and then reported as open");
+#endif
 #else
     const auto pid = getpid();
     const auto dead = 2147483647UL;
@@ -281,6 +359,32 @@ int main(int argc, char** argv) {
               slurp(deniedFile) == "keep these bytes",
           "a folder without create permission is refused before writing");
 #endif
+
+    const auto lexical = dir / "work" / ".." / "lexical.bin";
+    std::error_code destinationError;
+    check(AtomicFile::destination(lexical, destinationError) == lexical && !destinationError &&
+              host.rememberSaveDestination("sheet", doc, "save", u8s(lexical)),
+          "a chosen absolute path without a final symbolic link is kept as supplied");
+    r = request("saveOpen", doc);
+    check(ok(r) && r.find("lexical.bin.") != std::string::npos && ok(finish("saveCommit", r)) &&
+              fs::is_regular_file(lexical),
+          "a bound write stages and publishes through the supplied absolute path");
+
+    const auto longPath = dir / std::string(250, 'a');
+#ifdef _WIN32
+    const auto longTarget = fs::path(L"\\\\?\\" + longPath.wstring());
+#else
+    const auto& longTarget = longPath;
+#endif
+    std::ofstream(longTarget, std::ios::binary) << "original bytes";
+    check(slurp(longTarget) == "original bytes" &&
+              host.rememberSaveDestination("sheet", doc, "save", u8s(longTarget)),
+          "a destination name fits while its staging name is too long");
+    r = request("saveOpen", doc);
+    check(!ok(r) && r.find("open-failed") != std::string::npos &&
+              r.find("save-folder") == std::string::npos && slurp(longTarget) == "original bytes",
+          "a staging name that is too long is an open error: " + r);
+    fs::remove(longTarget);
 
     const auto abandoned = dir / ("bound.bin." + std::to_string(dead) + "-0123456789ab.tmp");
     const auto active = dir / ("bound.bin." + std::to_string(pid) + "-0123456789ab.tmp");

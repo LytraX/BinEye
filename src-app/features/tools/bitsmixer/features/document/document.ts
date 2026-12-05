@@ -237,6 +237,10 @@ export function docErrorText(error: unknown): string {
       : i18n.t('tools.bitsmixer.document.container.other', { code: String(error.reason) });
   }
   console.warn('bitsmixer: the document', error);
+  if (error instanceof BmError && error.reason === 'save-stage-kept')
+    return i18n.t('tools.bitsmixer.document.failed.save-stage-kept', {
+      path: error.values?.path,
+    });
   if (error instanceof BmError && error.reason === 'save-file-open')
     return i18n.t('tools.bitsmixer.document.failed.save-file-open');
   // Open in another BinEye window or tab: the same words wherever it's refused

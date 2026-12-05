@@ -3561,8 +3561,9 @@ supplies its bytes directly. Other images are drawn at decoded size and encoded 
 16,777,216 pixels.
 GIF uses the frame shown in the view. SVG includes both the rendering and its markup in the same
 clipboard item. The menu offers **Copy SVG text** when image writes are unavailable and the host
-can write text, including for SVGs above the pixel limit. A clipboard refusal before encoding
-disables image copying for the page. An encoding error describes its failed copy, losing focus or
+can write text, including for SVGs above the pixel limit. A clipboard refusal disables image
+copying for the page, including when the clipboard responds after encoding starts. An encoding
+error describes its failed copy, losing focus or
 activation asks for another click, and a successful copy announces “Copied.”
 
 ### Saving a monitor's data

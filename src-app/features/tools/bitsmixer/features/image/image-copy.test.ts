@@ -117,11 +117,16 @@ it('tells the user to click again if the clipboard lost focus', async () => {
   expect(useImageClipboardRefusal.getState().refused).toBe(false);
 });
 
-it('remembers a clipboard refusal that arrives before drawing', async () => {
+it('remembers a clipboard refusal that arrives after encoding starts', async () => {
   jest.spyOn(document, 'hasFocus').mockReturnValue(true);
-  write.mockRejectedValueOnce(new DOMException('Clipboard denied', 'NotAllowedError'));
-  await expect(writeImage(ready('svg'))).rejects.toMatchObject({ kind: 'refused' });
-  expect(drawImage).not.toHaveBeenCalled();
+  write.mockImplementationOnce(
+    () =>
+      new Promise((_resolve, reject) => {
+        setTimeout(() => reject(new DOMException('Clipboard denied', 'NotAllowedError')), 0);
+      })
+  );
+  await expect(writeImage(ready('jpeg'))).rejects.toMatchObject({ kind: 'refused' });
+  expect(drawImage).toHaveBeenCalledWith(picture, 0, 0, 7, 3);
   expect(useImageClipboardRefusal.getState().refused).toBe(true);
 });
 

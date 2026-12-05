@@ -1848,6 +1848,8 @@ export default {
       // a save into a file the engine reads (a value's source, a document)
       'being-read': 'This file is being read by the sheet; choose another name',
       'save-file-open': 'Another program has the file open; close it and write again',
+      'save-stage-kept':
+        'BinEye couldn’t put the complete data in the chosen file. It’s kept at {{path}}',
       'save-folder':
         'BinEye writes beside the file first, and this folder doesn’t allow it; choose another place',
       'save-destinations-unreadable': 'The file choices on this device can’t be read right now',
