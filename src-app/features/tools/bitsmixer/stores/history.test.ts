@@ -102,20 +102,6 @@ it('restores a stored seed and time together and leaves a wired time alone', () 
   expect(params()).toMatchObject({ params: { time, seed: '02'.repeat(16) } });
 });
 
-it('keeps a replaceable draft out of a save checkpoint and undoes the subsequent fill', () => {
-  const now = add({ kind: 'op', op: 'date.clock.now' });
-  const original = '2024-12-01T04:05:06.789Z';
-  sheet().setParam(now, 'time', original);
-  resetHistory();
-  const row = document.createElement('div');
-  row.setAttribute('data-bm-action-field', '');
-  const field = row.appendChild(document.createElement('textarea'));
-  historyTyping(field, () => sheet().setParam(now, 'time', '2000-01-01T00:00:00Z'));
-  historySnapshot();
-  expect(sheet().nodes.find(n => n.id === now)).toMatchObject({ params: { time: original } });
-  roundTrip(() => sheet().fillParams(now, 'time', { time: '2024-12-01T05:06:07.890Z' }));
-});
-
 it.each([
   ['date.clock.now', ['time']],
   ['generate.uuid.make', ['seed', 'time']],

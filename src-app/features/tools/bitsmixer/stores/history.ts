@@ -710,14 +710,9 @@ export function historyTyping(
     }
     if (!opensOnChange) openTypingStep(target, pending);
   }
-  const replaceable =
-    typeof Element !== 'undefined' &&
-    target instanceof Element &&
-    target.closest('[data-bm-action-field]');
-  // Keep a replaceable draft out of automatic saves until the editor confirms it.
-  typingFlush = replaceable ? undefined : (flush ?? typingFlush);
+  typingFlush = flush ?? typingFlush;
   clearTimeout(timer);
-  timer = replaceable ? undefined : setTimeout(flushHistory, 500);
+  timer = setTimeout(flushHistory, 500);
 }
 
 /** The step of a field's typing exists from the first key, so a host's list has it at once */
@@ -770,6 +765,14 @@ export function isHistoryStepOpen(step: HistoryStep): boolean {
 /** The field whose typing is open */
 export function historyTypingTarget(): EventTarget | undefined {
   return typing;
+}
+
+/** Drop the draft's scheduled write while keeping the edit open for its replacement. */
+export function discardHistoryTypingDraft(target: EventTarget): void {
+  if (typing !== target) return;
+  clearTimeout(timer);
+  timer = undefined;
+  typingFlush = undefined;
 }
 
 export function finishHistoryTyping(target: EventTarget): void {

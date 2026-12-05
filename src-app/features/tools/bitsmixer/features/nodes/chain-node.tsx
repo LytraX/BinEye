@@ -212,9 +212,6 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
               opId={p.op}
               param={p.param}
               paramId={p.id}
-              actionTarget={promotions.some(
-                source => source.param.actionFills?.[p.id] !== undefined
-              )}
               label={chainPortLabel(definition, { port: p.id, name: p.name, param: true })}
               value={params[p.id]}
               form={node.forms?.[p.id]}

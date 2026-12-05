@@ -12,6 +12,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
+import { historyTyping, resetHistory } from '@/bitsmixer/stores/history';
 
 void i18n;
 
@@ -174,4 +175,45 @@ describe('typing inside a chain’s definition', () => {
     expect(written.some(typedIn)).toBe(true);
     d.retire();
   });
+});
+
+it('counts and writes a pending UUID seed when leaving a clean document', async () => {
+  localStorage.clear();
+  const d = await started();
+  try {
+    const sheet = useSheetStore.getState;
+    const id = sheet().addNode({ kind: 'op', op: 'generate.uuid.make' }, xy());
+    const value = () => sheet().nodes.find(n => n.kind === 'op' && n.id === id);
+    const original = '01'.repeat(16);
+    const typed = '23'.repeat(16);
+    sheet().setParam(id, 'seed', original);
+    await d.flush();
+    resetHistory();
+    useDocStore.getState().set({ dirty: false });
+    expect(d.unsavedChanges()).toBe(false);
+
+    const row = document.createElement('span');
+    row.setAttribute('data-bm-param', 'seed');
+    const editor = row.appendChild(document.createElement('textarea'));
+    historyTyping(editor, () => sheet().setParam(id, 'seed', typed));
+    expect(value()).toMatchObject({ params: { seed: original } });
+    expect(d.unsavedChanges()).toBe(true);
+    expect(value()).toMatchObject({ params: { seed: typed } });
+
+    const latest = '45'.repeat(16);
+    historyTyping(editor, () => sheet().setParam(id, 'seed', latest));
+    written.length = 0;
+    await d.newDocument();
+    expect(
+      written.some(manifest =>
+        manifest.sheets.some(s =>
+          s.nodes.some(
+            n => n.type === 'op' && n.id === id && (n.params as { seed?: string }).seed === latest
+          )
+        )
+      )
+    ).toBe(true);
+  } finally {
+    d.retire();
+  }
 });

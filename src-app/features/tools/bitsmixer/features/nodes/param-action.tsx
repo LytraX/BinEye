@@ -6,6 +6,7 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { rangeOf, toStored } from './number-param';
 import { actionReplacesField } from '@/bitsmixer/stores/param-action-edit';
+import { discardHistoryTypingDraft } from '@/bitsmixer/stores/history';
 
 function now(): string {
   return new Date().toISOString();
@@ -38,8 +39,10 @@ export function ParamAction({
   const fills = Object.keys(param.actionFills ?? {});
   function run(e: React.MouseEvent<HTMLButtonElement>) {
     const active = document.activeElement;
-    if (active instanceof HTMLElement && actionReplacesField(e.currentTarget, active))
+    if (active instanceof HTMLElement && actionReplacesField(e.currentTarget, active)) {
+      discardHistoryTypingDraft(active);
       focusForReplacement(e.currentTarget, active);
+    }
     const values: Record<string, BmParam> = {
       [id]: action === 'now' ? now() : seed(param),
     };
