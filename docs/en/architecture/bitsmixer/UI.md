@@ -3621,7 +3621,7 @@ data as a file…**, the words of an embedded source's entry (`features/save/`).
   failure before the fill, a failed fill or copy (a chosen file that still holds data untouched),
   the copy's bytes and its stop, a browser that can't remove; the desktop's dialog, its save
   target, its removal. `source-save.test.tsx`: a source's failed save leaves it ready and shows
-  the notice, and its "Ready to save" offer.
+  the notice, its "Ready to save" offer, and its start putting an earlier failure away.
 
 ## Encodings 2c (task 135)
 

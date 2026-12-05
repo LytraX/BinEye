@@ -120,9 +120,11 @@ export function saveFailureText(error: unknown): string {
 
 /**
  * Ends a save's run in the notice: a failure said there; a picker that wants a new click offered
- * there as "Ready to save", whose Save… goes on with the same save
+ * there as "Ready to save", whose Save… goes on with the same save. A save starting puts away what
+ * an earlier one said, as a run does
  */
 export function settleSave(saving: Promise<unknown>): void {
+  useSaveNotice.setState({ failed: null, offer: null });
   saving.catch((error: unknown) => {
     const notice = useSaveNotice.getState();
     if (error instanceof SaveNeedsClick)

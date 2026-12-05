@@ -124,4 +124,14 @@ describe('a source’s failed save', () => {
     await waitFor(() => expect(resume).toHaveBeenCalled());
     expect(useSourceStore.getState().sources['src-1']?.state).toBe('ready');
   });
+
+  it('puts an earlier save’s failure away when it starts', () => {
+    useSaveNotice
+      .getState()
+      .show('The data wasn’t saved: the value changed while it was being saved.');
+    mockSaveDataAs.mockReturnValue(new Promise(() => undefined));
+    clickSave();
+    expect(document.querySelector('[data-bm-save-notice]')).toBeNull();
+    expect(useSaveNotice.getState().failed).toBeNull();
+  });
 });
