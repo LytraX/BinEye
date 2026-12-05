@@ -19,7 +19,8 @@
     },
     {
       "id": "text",
-      "type": "text"
+      "type": "text",
+      "previewSummary": "textArt"
     }
   ],
   "params": [

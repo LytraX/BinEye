@@ -147,6 +147,10 @@ const whenInSchema = z.strictObject({
   in: z.array(z.string().regex(ID)).min(1),
 });
 
+/** The summaries an output's row can show in its preview's place (`previewSummary`) */
+export const PREVIEW_SUMMARIES = ['textArt'] as const;
+export type PreviewSummary = (typeof PREVIEW_SUMMARIES)[number];
+
 export const portSchema = z.strictObject({
   id: z.string().regex(ID),
   type: z.enum(VALUE_TYPES),
@@ -189,6 +193,12 @@ export const portSchema = z.strictObject({
    * a wired one is always drawn. The engine gives it in every case (empty where it has none)
    */
   visibleWhen: visibleWhenSchema.optional(),
+  /**
+   * An output whose value's start says nothing in a row (a picture drawn in characters): its row
+   * shows words in its preview's place, the value's size chip as before. `textArt`: "Text art ·
+   * <characters> × <lines>", from the value. A text output's
+   */
+  previewSummary: z.enum(PREVIEW_SUMMARIES).optional(),
 });
 
 /** A literal bytes value: hex, UTF-8 text or base64 */
@@ -707,12 +717,15 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
   }
   for (const port of spec.inputs) {
     if (port.typeOf || port.itemParam) say(`port "${port.id}": typeOf and itemParam are outputs'`);
+    if (port.previewSummary) say(`port "${port.id}": previewSummary is an output's`);
     if (port.internal) say(`port "${port.id}": internal is an output's`);
     if (port.absentWhenFailed && !port.optional && !port.variadic) {
       say(`port "${port.id}": absentWhenFailed is an optional input's`);
     }
   }
   for (const port of spec.outputs) {
+    if (port.previewSummary && port.type !== 'text')
+      say(`port "${port.id}": previewSummary is a text output's`);
     if (port.absentWhenFailed) say(`port "${port.id}": absentWhenFailed is an input's`);
     if (port.variadic) say(`port "${port.id}": variadic is an input's`);
   }

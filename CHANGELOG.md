@@ -17,7 +17,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer: Generate QR encodes data as a QR code, a PNG or SVG image and the same code drawn in
   text, in Generate: error correction L to H, the version and mask automatic or fixed, UTF-8 ECI,
   the quiet zone and module size. Data too long for the level or version is refused with how much
-  fits.
+  fits. The text output's row says "Text art · 37 × 19" rather than a bar of blocks, and every
+  op's output row says its output's name on hover.
 - BitsMixer: the Image view shows PNG, JPEG, GIF, WebP, BMP, ICO and SVG images wired into it, to
   fit, at 1:1 or zoomed with square pixels, over a checkerboard where they're transparent. Other
   bytes show their first bytes in hex. An SVG sized in mm, cm, in, pt or pc shows at the size the

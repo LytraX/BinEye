@@ -203,6 +203,31 @@ describe('BitsMixer ops', () => {
     expect(r.stdout).toContain('the max: not an integer (past 2^53, a string');
   });
 
+  it('lets a text output declare its preview’s summary, read by every reader of the spec', () => {
+    const qr = ops.find(o => o.spec.id === 'generate.qr.make')?.spec;
+    if (!qr) throw new Error('no Generate QR');
+    expect(qr.outputs.map(p => [p.id, p.previewSummary])).toEqual([
+      ['image', undefined],
+      ['text', 'textArt'],
+    ]);
+    expect(checkOpSpecRules(qr)).toEqual([]);
+    // Only the summaries there are, only on a text output
+    const withSummary = (port: 'inputs' | 'outputs', index: number, summary: string) => ({
+      ...qr,
+      [port]: qr[port].map((p, k) => (k === index ? { ...p, previewSummary: summary } : p)),
+    });
+    expect(opSpecSchema.safeParse(withSummary('outputs', 1, 'lines')).success).toBe(false);
+    expect(
+      checkOpSpecRules(opSpecSchema.parse(withSummary('outputs', 0, 'textArt')))
+    ).toContainEqual(expect.stringContaining("previewSummary is a text output's"));
+    expect(
+      checkOpSpecRules(opSpecSchema.parse(withSummary('inputs', 0, 'textArt')))
+    ).toContainEqual(expect.stringContaining("previewSummary is an output's"));
+    expect(JSON.stringify(opSchemaJson())).toContain('"previewSummary"');
+    const page = pageSpecs.find(s => s.id === 'generate.qr.make');
+    expect(page?.outputs.find(p => p.id === 'text')?.previewSummary).toBe('textArt');
+  });
+
   it('finds the op folders', () => {
     expect(ops.length).toBeGreaterThanOrEqual(3);
   });

@@ -180,6 +180,8 @@
 
 // The result strip: the size chip and the first bytes, over a hairline
 .strip {
+  // The row's hover text is laid over it
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;

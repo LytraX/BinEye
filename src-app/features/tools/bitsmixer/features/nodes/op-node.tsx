@@ -675,6 +675,7 @@ function OpBody({
               // Each output its own value: another output than the first is read by
               // its own window (Find all's Values and Count, Find bytes' Matches)
               {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
+              {...(p.previewSummary ? { previewSummary: p.previewSummary } : {})}
               {...(pair && p.id !== pair.to
                 ? { idleText: t('tools.bitsmixer.bypass.noValue') }
                 : {})}

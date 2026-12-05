@@ -9,8 +9,9 @@ import { chainErrorText } from '@/bitsmixer/engine/chain-path';
 import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import React, { forwardRef, memo } from 'react';
 import cc from 'classcat';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { errorKind, errorText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import { errorKind, errorText, opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
 import { runtime, STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -29,6 +30,8 @@ import { useRecordFacts, type RecordFacts } from './record-facts';
 import { RecordChip, recordChipText } from './record-in-view';
 import { useRecordJson } from './record-json';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import type { PreviewSummary } from '@shared/tools/bitsmixer/op-spec';
+import { useTextGrid } from './text-art';
 import { HtmlErrorsNote } from './html-errors-note';
 import { OutputFormatBadge } from './output-format-badge';
 import { engineScope, nodeOfEnginePath } from '@/bitsmixer/stores/open-chain';
@@ -56,6 +59,23 @@ interface ResultStripProps {
    */
   note?: React.ReactNode;
   valueSource?: string;
+  /** Words in the preview's place for a value whose start says nothing there (op.json's) */
+  previewSummary?: PreviewSummary;
+}
+
+/**
+ * An op output's row's hover: its name, then what it gives (its port's texts), as an input's row
+ * shows its name; null for an output with no texts (a node that isn't an op)
+ */
+export function outputHint(opId: string | undefined, port: string | undefined): string | null {
+  if (!opId || !port) return null;
+  const key = `tools.bitsmixer.ops.${opId}.ports.${port}`;
+  if (!i18n.exists(`${key}.label`)) return null;
+  const label = opText(opId, `ports.${port}.label`);
+  return i18n.exists(`${key}.tooltip`)
+    ? `${label}
+${opText(opId, `ports.${port}.tooltip`)}`
+    : label;
 }
 
 /**
@@ -70,7 +90,19 @@ function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | nu
 }
 
 const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
-  { nodeId, opId, firstPortId, label, port, idleText, summary, type, note, valueSource },
+  {
+    nodeId,
+    opId,
+    firstPortId,
+    label,
+    port,
+    idleText,
+    summary,
+    type,
+    note,
+    valueSource,
+    previewSummary,
+  },
   ref
 ) {
   const { t } = useTranslation();
@@ -138,6 +170,10 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     otherPort ? port : undefined
   );
   const json = useRecordJson(isRecordOut && valueReady ? nodeId : null, shownPort ?? null);
+  const grid = useTextGrid(
+    previewSummary === 'textArt' && valueReady ? nodeId : null,
+    otherPort ? port : undefined
+  );
   const list = useListFacts(
     nodeId,
     otherPort ? port : undefined,
@@ -329,7 +365,16 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
           facts.htmlErrors !== undefined &&
           facts.htmlErrors > 0 &&
           result.size !== null && <HtmlErrorsNote nodeId={nodeId} facts={facts} />}
-        {result.head.length > 0 && isText ? (
+        {result.head.length > 0 && previewSummary === 'textArt' ? (
+          <span className={styles.stripQuiet} data-bm-preview-summary="textArt">
+            {grid
+              ? t('tools.bitsmixer.strip.textArtGrid', {
+                  columns: grid.columns,
+                  lines: grid.lines,
+                })
+              : t('tools.bitsmixer.strip.textArt')}
+          </span>
+        ) : result.head.length > 0 && isText ? (
           <span className={styles.stripText}>{textLine(result.head, result.size, facts)}</span>
         ) : result.head.length > 0 ? (
           <span className={styles.stripHex}>
@@ -349,6 +394,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
 
   return (
     <div ref={ref} className={cc([styles.strip, tone])} data-node-canvas-port-row>
+      {opId && shownPort && <HoverHint hint={() => outputHint(opId, shownPort)} placement="left" />}
       {valueSource && shown && !noInput && !unwired && !error && !cancelled && (
         <span className={styles.stripSource} data-bm-value-source>
           {valueSource} ·

@@ -1426,6 +1426,10 @@ export default {
   },
   strip: {
     noInput: 'no input',
+    // An output whose value is a picture drawn in characters (op.json's previewSummary): its
+    // characters by its lines
+    textArt: 'Text art',
+    textArtGrid: 'Text art · {{columns}} × {{lines}}',
     // An input node without a value: its body says why, the strip points there
     noValue: 'no value: see above',
     absent: 'no value: not in the document',

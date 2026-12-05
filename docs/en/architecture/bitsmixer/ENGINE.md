@@ -3247,7 +3247,7 @@ they're useful on their own, with vectors from Python's standard library
 | **Equal records** (`record.test.equal`, internal) | Whether two records hold the same value, whatever their formats: a record's members by name in any order (a name twice by its last value), a list's items in order, text by its characters, numbers by value as Compare's = (1 = 1.0, YAML's `0x1F` = 31; a number no number value holds by its spelling), true, false and null as themselves, XML and HTML trees item by item. The pairs to compare are kept on a stack, so a deep tree is no deeper a call chain; it stops at the first pair that differs. For a record row's = and ≠. Vectors from `check-oracle.py` (Python's `==` on the `json` module's values, a bool never a number). |
 | **The summary** (`math.logic.checks`, internal) | Row 1 to Row 64 (bools), `rows` (how many are wired) and `notChecked` (the rows the page couldn't make ops for): *passed* (every wired row true and none not checked) and *failures* (an integer: the rows that didn't pass). |
 
-**Two port flags** (`op-spec.ts`, `op.schema.json`, the op table's `PortSpec`):
+**Port flags** (`op-spec.ts`, `op.schema.json`, the op table's `PortSpec`):
 - **`absentWhenFailed`** on an optional input: when its source fails, the input arrives absent (as
   an unwired one) instead of failing the op (`evaluator.cpp`: `sidesReady`, `begin` and the content
   key treat that failure as no input). The summary's rows have it, so a row whose ops fail (a path
@@ -3255,6 +3255,10 @@ they're useful on their own, with vectors from Python's standard library
   still count. Graph scenario `graphs/check-rows.json`.
 - **`internal`** on an output: the op node doesn't draw it and the picker doesn't list it; it's an
   output like any other in the engine (Equal's Same for).
+- **`previewSummary`** on a text output (the page's alone; the engine and the op table ignore it):
+  the output's row shows words in its preview's place for a value whose start says nothing there.
+  `textArt`, "Text art · <characters> × <lines>", is Generate QR's Text (UI.md, "The result
+  strip").
 
 **A variadic input** (`variadic: { min, max }`, in the schema but unused until now) is expanded by
 the ops loader (`scripts/bitsmixer/lib/ops.mjs`, `expandVariadic`): the summary's `row` is the ports

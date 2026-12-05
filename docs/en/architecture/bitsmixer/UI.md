@@ -1438,6 +1438,13 @@ op-specific. Top to bottom:
   middle of its right edge. It has 10 px above and below its text (42 px at least, task 116 fix 2),
   so the port stands 22 px above the node's bottom edge, clear of the corner and of a resizable
   node's handle (an op's, a File's and an Input's output alike).
+  An op output's row says its output's name and what it gives on hover, as an input's row shows its
+  name ("Text" and its port's tooltip; `outputHint`). An output whose value's start says nothing in
+  a row declares a summary in its op.json (`previewSummary`): the row shows words in the
+  preview's place, in the muted style, the value's size chip as before. `textArt` is a picture
+  drawn in characters, "Text art · 37 × 19" (the widest line's characters by the lines, read from
+  the value, up to 1 MiB; `text-art.ts`): Generate QR's Text, whose first line is the quiet zone's
+  full blocks. Its Image output keeps its hex.
 - **The bottom edge, every node** (task 134 fix 1, the rule above made general): a node's last
   row keeps its port at least 22 px above the bottom edge, whatever that row is: a result strip,
   a parser's _Comments_ row (`.outputRow:last-child` takes the strip's 42 px; it was 15 px), the
