@@ -78,7 +78,9 @@ export class SidebarTabs {
 
   /**
    * The sheet shown and its monitors: a sheet shown again has its session's tabs; one shown for
-   * the first time reads its stored pins. Its tabs lose the monitors that are gone
+   * the first time reads its stored pins. Its tabs lose the monitors that are gone, from the
+   * second call for the same sheet on: on a switch the sheet's own nodes may come after its id,
+   * and the monitors passed with the switch can still be the sheet left's
    */
   show(sheet: ShownSheet, live: (id: string) => boolean): void {
     this.live = live;
@@ -90,11 +92,8 @@ export class SidebarTabs {
     }
     if (shown) this.session.set(keyOf(shown), tabs);
     const kept = this.session.get(key);
-    this.store.setState({ shown: sheet, tabs: kept ? pruneTabs(kept, live) : NO_TABS });
-    if (kept) {
-      this.persist();
-      return;
-    }
+    this.store.setState({ shown: sheet, tabs: kept ?? NO_TABS });
+    if (kept) return;
     this.session.set(key, NO_TABS);
     this.readStored(sheet);
   }
@@ -139,6 +138,11 @@ export class SidebarTabs {
     this.persistAll();
   }
 
+  /** The document's identity came with a document loaded: its sheets read their own pins */
+  identityLoaded(): void {
+    this.lastScope = this.backend.scope();
+  }
+
   /** The pins of every session sheet of the shown document, written where they belong */
   private persistAll(): void {
     const { shown, tabs } = this.state;
@@ -146,7 +150,8 @@ export class SidebarTabs {
     this.session.set(keyOf(shown), tabs);
     for (const [key, t] of this.session) {
       const [doc, sheet, level] = key.split('\n');
-      if (doc === shown.doc && level === '') this.write(sheet, t.pinned);
+      // A sheet whose stored pins are still being read writes them when they come
+      if (doc === shown.doc && level === '' && !this.reading.has(key)) this.write(sheet, t.pinned);
     }
   }
 

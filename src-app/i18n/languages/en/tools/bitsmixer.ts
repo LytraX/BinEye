@@ -174,9 +174,7 @@ export default {
       'monitor.tree': 'Tree',
       'monitor.image': 'Image',
       'monitor.entropy': 'Entropy',
-      'monitor.check': 'Check',
     },
-    refused: 'A monitor can’t be added here: {{why}}',
   },
   // The encoding control (bitsmixer-nodes.md 4.2): the Input's encoding chip and an op's encoding
   // parameter

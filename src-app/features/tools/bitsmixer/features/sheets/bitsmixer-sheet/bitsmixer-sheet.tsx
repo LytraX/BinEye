@@ -338,10 +338,20 @@ function useSelectionKeys() {
 /**
  * In VS Code, a press on the sheet gives the page the focus when it hasn't it: the canvas's own
  * presses cancel the browser's focus move (no text selection while dragging), and the host's keys
- * for the page (Ctrl+G) go to the editor that has the focus
+ * for the page (Ctrl+G) go to the editor that has the focus. For the same reason a press on the
+ * canvas lets go of a focus held in a side panel (the monitor sidebar's tabs): the keys pressed
+ * next are the sheet's, and Delete no longer closes the tab that held the focus
  */
-function takeFocus() {
+function takeFocus(target: EventTarget) {
   if (isVSCode && !document.hasFocus()) window.focus();
+  const held = document.activeElement;
+  if (
+    held instanceof HTMLElement &&
+    held.closest('[data-side-panel]') &&
+    target instanceof Element &&
+    target.closest('[data-node-canvas-container]')
+  )
+    held.blur();
 }
 
 /**
@@ -749,7 +759,7 @@ export function BitsMixerSheet() {
       className={styles.root}
       data-bitsmixer-sheet
       onMouseDownCapture={e => {
-        takeFocus();
+        takeFocus(e.target);
         selectOnMouseDown(e);
       }}
       onContextMenu={handleContextMenu}

@@ -1407,7 +1407,11 @@ Code's custom editor).
   ([DOCUMENT.md](DOCUMENT.md), "The per-device map"): restored when the document opens again, the
   first active, no temporary tab. Each sheet has its own. Save As copies them to the new file. The
   active and temporary tabs are the session's; so are an Untitled document's pins until its first
-  save writes them, and the tabs on a chain definition's level.
+  save writes them, and the tabs on a chain definition's level. Each load of a document starts
+  its session afresh (a copy with the same document id too): the tabs stand still while it opens,
+  then read its pins against its own sheets. A change of identity is settled when the document is
+  no longer busy: a save's takes the session's pins to the new file, an open's leaves them to the
+  load.
 
 ### Show in sidebar
 

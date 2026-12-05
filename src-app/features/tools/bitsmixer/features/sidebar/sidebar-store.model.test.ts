@@ -150,8 +150,15 @@ async function runSequence(seed: number, events: number): Promise<number> {
   const model = () => must(session.get(key()));
   const setModel = (m: ModelTabs) => session.set(key(), m);
 
-  const show = async () => {
+  /**
+   * As the app does: the sheet's id comes first, with the monitors still the sheet left's, then
+   * the sheet's own nodes; the document's identity settled after the load
+   */
+  const show = async (before: (id: string) => boolean = live()) => {
+    tabs.show(shown(), before);
+    await settle();
     tabs.show(shown(), live());
+    tabs.identityLoaded();
     modelShow();
     await settle();
   };
@@ -187,6 +194,7 @@ async function runSequence(seed: number, events: number): Promise<number> {
   };
 
   for (let n = 0; n < events; n++) {
+    const left = live();
     const roll = rnd();
     let event: string;
     if (roll < 0.25) {
@@ -295,7 +303,7 @@ async function runSequence(seed: number, events: number): Promise<number> {
       sheet = SHEETS[0];
     }
     if (event.startsWith('switch') || event.startsWith('open') || event.startsWith('reopen'))
-      await show();
+      await show(left);
     await settle();
     check(event, n);
   }

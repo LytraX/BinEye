@@ -106,6 +106,18 @@ export function MonitorSidebar() {
     id: string;
     at: HTMLElement | { x: number; y: number };
   } | null>(null);
+  // Escape closes the tab's menu (opened from the keys, the focus stays on the tab), and only it
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      setMenu(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [menu]);
   const shownKey = shown ? `${shown.doc}\n${shown.sheet}\n${shown.level}` : '';
   const viewKey = (id: string) => `${shownKey}\n${id}`;
 

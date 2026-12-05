@@ -1,13 +1,17 @@
 /**
  * The monitor sidebar's tabs for the app (UI.md, "The monitor sidebar"): the store
  * (sidebar-store.ts) with the device's pins (pins-host.ts), kept in step with what's shown.
- * - The sheet shown: the document's id, the sheet tab and the chain level on it.
+ * - The sheet shown: the document's id and which load of it (a document opened again, or a copy
+ *   with the same id, starts a new session and reads its pins), the sheet tab and the chain level
+ *   on it.
  * - The monitors there: the sheet's monitor nodes, Save to file excepted.
  * - A user's selection of exactly one such monitor chooses it; any other selection (none,
  *   several, another node, Save to file) leaves the tabs alone. While the panel is closed the tabs
  *   follow all the same, and the panel stays closed.
- * - The document's identity (a first save, a Save As) is looked at again on each change of the
- *   toolbar's document state.
+ * - Nothing changes while a document opens; the tabs follow its sheet once it's open.
+ * - The document's identity is looked at again on each change of the toolbar's document state,
+ *   once the document isn't busy: a save's (a first save, a Save As) takes the session's pins
+ *   there; an open's or a start's comes with the document's load, which reads them instead.
  */
 import { useStore } from 'zustand';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -48,9 +52,18 @@ function levelNow(): string {
     .join('/');
 }
 
+/**
+ * The tabs brought in step with the sheet shown. Not while a document opens: the sheets there are
+ * not yet the document's, and its pins would be read against another sheet's monitors
+ */
 function sync(): void {
+  if (useDocStore.getState().busy === 'opening') return;
   sidebarTabs.show(
-    { doc: documents.docId, sheet: useSheetsStore.getState().activeId, level: levelNow() },
+    {
+      doc: `${documents.docId}#${useSheetsStore.getState().documentLoad}`,
+      sheet: useSheetsStore.getState().activeId,
+      level: levelNow(),
+    },
     liveNow()
   );
 }
@@ -61,6 +74,22 @@ export function showInSidebar(id: string): void {
   sidebarTabs.choose(id);
   if (!useBmSettings.getState().sidebar.open)
     useBmSettings.getState().setSidebarSetting('open', true);
+}
+
+/** The document load seen when the identity changed, until the document isn't busy */
+let identityLoad: number | null = null;
+
+function identitySeen(): void {
+  identityLoad ??= useSheetsStore.getState().documentLoad;
+  settleIdentity();
+}
+
+function settleIdentity(): void {
+  if (identityLoad === null || useDocStore.getState().busy) return;
+  const loaded = useSheetsStore.getState().documentLoad !== identityLoad;
+  identityLoad = null;
+  if (loaded) sidebarTabs.identityLoaded();
+  else sidebarTabs.identityChanged();
 }
 
 let started = 0;
@@ -75,15 +104,17 @@ export function startSidebarSync(): () => void {
         if (s.nodes !== prev.nodes || s.loads !== prev.loads) sync();
       }),
       useSheetsStore.subscribe((s, prev) => {
-        if (s.activeId !== prev.activeId) sync();
+        if (s.activeId !== prev.activeId || s.documentLoad !== prev.documentLoad) sync();
       }),
       useOpenChain.subscribe((s, prev) => {
         if (s.levels !== prev.levels) sync();
       }),
       useDocStore.subscribe((s, prev) => {
-        if (s.docId !== prev.docId) sync();
+        const opened = prev.busy === 'opening' && s.busy !== 'opening';
+        if (s.docId !== prev.docId || opened) sync();
         if (s.path !== prev.path || s.hasFile !== prev.hasFile || s.docId !== prev.docId)
-          sidebarTabs.identityChanged();
+          identitySeen();
+        else if (s.busy !== prev.busy) settleIdentity();
       }),
       onNodeSelect(selected => {
         if (selected.length !== 1) return;
@@ -93,7 +124,10 @@ export function startSidebarSync(): () => void {
         sidebarTabs.choose(selected[0]);
       }),
     ];
-    stop = () => offs.forEach(off => off());
+    stop = () => {
+      offs.forEach(off => off());
+      identityLoad = null;
+    };
   }
   return () => {
     if (--started === 0) {
