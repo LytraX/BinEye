@@ -269,7 +269,25 @@ the minimap (bottom right) are inside the canvas, under the row. The row is one 
 (BitsMixer's `collapsible`): the labels never wrap, and the controls that don't fit, from the last,
 go into a "⋯" button at the group's end that opens them in the shared menu (the toggles ticked).
 The room is the row's less the zoom chip and the legend; it is measured again on every resize and
-when a font finishes loading. The "⋯" menu closes when the row widens until nothing is hidden.
+when a font finishes loading. The "⋯" menu closes when the row widens until nothing is hidden. The
+group's first and last *shown* buttons have its rounded corners, whatever is hidden (the group is
+given only the buttons it shows).
+
+**The panels' toggles** (`surface/panel-toggles.tsx`) are the row's, at its ends, through the view
+controls' `start` and `end` slots (Words passes none): `[the operations panel's toggle][Search]`
+first, the row's actions after them, and the monitor sidebar's toggle at the row's far end. They're
+never hidden in the "⋯" menu: the group fits the room they leave. The same button opens and closes
+its panel, its icon (`LuPanelLeftOpen` / `LuPanelLeftClose`, `LuPanelRightOpen` /
+`LuPanelRightClose`) and hover text saying which; a collapsed panel takes no width (no rail). The
+panels have no collapse buttons of their own. Search opens the operations panel with its search box
+focused (again when it's open already). The keys: the toggles are in the row's Tab order; the
+sidebar's toggle pressed with Enter or Space opens the panel with the focus on its active tab (or
+the empty panel's text), as its rail's button did; closing leaves the focus on the toggle. Space
+on a focused control outside the canvas (a toolbar button, a tab) is that control's: the canvas's
+Space-to-pan listens on the window but leaves such a press alone. The row is compact so it fits the
+canvas's 240 px with both panels open: 8 px between its parts, the toggles 28 px wide, the "⋯"
+32 px. The zoom chip and the legend come after the group (the view controls' `trail` slot), before
+the sidebar's toggle, so the Tab order is the order on screen.
 
 **The source store** (`source-store.ts`, task 112) holds each source: its reference (the
 manifest's, written back as it was read), its state (DOCUMENT.md, "The states"), what the engine
@@ -1378,19 +1396,21 @@ A collapsible panel after the canvas, in the picker's row, that shows one monito
 beside the sheet. The page has it on every host (the desktop app, the web app and the PWA, VS
 Code's custom editor).
 
-- **The panel.** `ui/side-panel/` (`SidePanel`): a rail of 28 px when closed (its open button,
-  the ops panel's look mirrored), the panel when open, with a splitter on its left edge (drag,
-  Left and Right by 16 px, Home and End, a double-click back to 480 px). It starts closed. Its
+- **The panel.** `ui/side-panel/` (`SidePanel`): nothing when closed (no width; the canvas
+  toolbar's last button opens it, "The panels' toggles"), the panel when open, the ops panel's
+  look mirrored, with a splitter on its left edge (drag, Left and Right by 16 px, Home and End, a
+  double-click back to 480 px). It starts closed. Its
   preferred width (280 to 1,200 px, 480 by default) and whether it's open are this device's
   (`bm-settings.ts`, `sidebar`). It is never drawn wider than the row leaves after the picker
-  and 240 px of canvas; the preferred width comes back when the room does. A keyboard open moves
-  focus into the panel (the active tab), a close moves it back to the rail's button.
+  and 240 px of canvas; the preferred width comes back when the room does. A keyboard open (the
+  toolbar's toggle) moves focus into the panel (the active tab, `SidePanel`'s `focusAsk`).
 - **Narrow windows.** The panel's minimum is 280 px (its body's content takes that less the
-  panel's 1 px border, so the body never scrolls sideways at the minimum): the narrowest view that has to fit, Hex,
-  draws 4 bytes a row there when 8 and their text don't fit (about 230 px with 8-digit offsets),
-  and every bar's actions fit in it (Text's, the widest: its encoding, four icons and Save, about
-  240 px). The canvas keeps 240 px: the view controls' "⋯", the zoom and the legend, and room to
-  see and drag a node. In a 800 px window with the ops panel open both are at their minimum.
+  panel's 1 px border, so the body never scrolls sideways at the minimum): the narrowest view that
+  has to fit, Hex, draws 4 bytes a row there when 8 and their text don't fit (about 230 px with
+  8-digit offsets), and every bar's actions fit in it (Text's, the widest: its encoding, four icons
+  and Save, about 240 px). The canvas keeps 240 px: the panels' toggles, the view controls' "⋯",
+  the zoom and the legend, and room to see and drag a node. In a 800 px window with the ops panel
+  open both are at their minimum.
 - **The bars in the panel** keep their actions (Save last) at any width (`sidebar/bar-fit.ts`):
   the information before them (the size, a count, the offset under the pointer) shrinks, cut with
   "…" and with its hover text, down to 56 px, then hides whole, the last first (each bar puts its
@@ -4512,13 +4532,12 @@ still the main way to an op:
 - **The keyboard on the edge:** it is focusable (`role="separator"`, with its value and limits for
   screen readers); Left and Right step by 16 px, Home and End go to 200 and 420.
 - **Narrower room than the panel** (a narrow VS Code editor): the panel is shown at most at the
-  surface's width less 64 px (`max-width`), so its close button stays in view and the sheet keeps a
-  strip; the stored width is kept for when there's room again, and a drag or a key on the edge
-  starts from the width shown.
-- **The rail:** a small button at the right of the search box (`LuPanelLeftClose`, quiet like the
-  search's clear button) closes the panel to a rail 28 px wide, so the sheet gets the room. The rail
-  has two buttons and nothing else: one opens the panel again (`LuPanelLeftOpen`), its search icon
-  opens it with the search box focused. The search box's right padding leaves room for its clear
+  surface's width less 64 px (`max-width`), so the sheet and its toolbar's toggles keep a strip;
+  the stored width is kept for when there's room again, and a drag or a key on the edge starts
+  from the width shown.
+- **Closed:** the canvas toolbar's first button closes the panel (it takes no width, so the sheet
+  gets the room) and opens it again; the toolbar's Search opens it with the search box focused
+  ("The panels' toggles"). The search box's right padding leaves room for its clear
   button only while there's a query, so the placeholder fits at 200 px; a longer text ends in an
   ellipsis.
 - **Folding:** each group's title is its toggle (a button with `aria-expanded`): a click, or Enter

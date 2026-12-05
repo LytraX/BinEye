@@ -18,15 +18,24 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver;
 });
 
+/** The panel and its owner's toggle (a toolbar's button), which asks for the focus from the keys */
 function Panel({ onWidth }: { onWidth?: (w: number) => void }) {
   const [open, setOpen] = useState(false);
+  const [ask, setAsk] = useState(0);
   const [width, setWidth] = useState(480);
   return (
     <div style={{ display: 'flex' }}>
-      <div>canvas</div>
+      <button
+        onClick={e => {
+          setOpen(!open);
+          if (!open && e.detail === 0) setAsk(n => n + 1);
+        }}
+      >
+        Toggle
+      </button>
       <SidePanel
         open={open}
-        onOpenChange={setOpen}
+        focusAsk={ask}
         width={width}
         onWidthChange={w => {
           setWidth(w);
@@ -36,8 +45,6 @@ function Panel({ onWidth }: { onWidth?: (w: number) => void }) {
         max={1200}
         defaultWidth={480}
         label="Monitors"
-        openLabel="Open"
-        closeLabel="Close"
         resizeLabel="Resize"
       >
         <button data-side-panel-focus>inside</button>
@@ -47,13 +54,19 @@ function Panel({ onWidth }: { onWidth?: (w: number) => void }) {
 }
 
 describe('the side panel', () => {
-  it('opens from its rail, closes back to it, and resizes from its edge by the keys', () => {
+  it('takes no room closed, opens with the focus inside when asked, and resizes by the keys', () => {
     const widths: number[] = [];
-    render(<Panel onWidth={w => widths.push(w)} />);
-    expect(screen.queryByText('inside')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Open' }), { detail: 0 });
+    const { container } = render(<Panel onWidth={w => widths.push(w)} />);
+    expect(container.querySelector('aside')).toBeNull();
+    const toggle = screen.getByRole('button', { name: 'Toggle' });
+    // Opened by the pointer: the focus stays where it is
+    fireEvent.click(toggle, { detail: 1 });
     expect(screen.getByText('inside')).toBeTruthy();
-    // A keyboard open puts focus in the panel
+    expect(document.activeElement).not.toBe(screen.getByText('inside'));
+    fireEvent.click(toggle, { detail: 1 });
+    expect(container.querySelector('aside')).toBeNull();
+    // Opened from the keys: the focus goes in
+    fireEvent.click(toggle, { detail: 0 });
     expect(document.activeElement?.textContent).toBe('inside');
     const edge = screen.getByRole('separator', { name: 'Resize' });
     // The edge is on the panel's start side: Left widens it
@@ -61,9 +74,6 @@ describe('the side panel', () => {
     fireEvent.keyDown(edge, { key: 'End' });
     fireEvent.doubleClick(edge);
     expect(widths).toEqual([496, 1200, 480]);
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByText('inside')).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open' }));
   });
 });
 

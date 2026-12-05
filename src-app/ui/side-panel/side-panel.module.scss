@@ -1,5 +1,5 @@
-// The side panel on a row's end side, and its rail: the ops panel's look, mirrored (its border on
-// the left). Its width is set by the component (what the row has room for)
+// The side panel on a row's end side: the ops panel's look, mirrored (its border on the left).
+// Its width is set by the component (what the row has room for)
 $panel-border: 1px;
 
 .panel {
@@ -21,7 +21,6 @@ $panel-border: 1px;
   flex: none;
   height: 34px;
   min-width: 0;
-  padding-right: 6px;
   box-sizing: border-box;
   border-bottom: 1px solid var(--joy-palette-neutral-800);
   user-select: none;
@@ -54,59 +53,4 @@ $panel-border: 1px;
   flex: 1;
   min-height: 0;
   min-width: calc(var(--side-panel-min, 0px) - #{$panel-border});
-}
-
-.rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 28px;
-  flex: none;
-  height: 100%;
-  min-height: 0;
-  box-sizing: border-box;
-  padding-top: 14px;
-  background-color: var(--joy-palette-background-surface);
-  border-left: 1px solid var(--joy-palette-neutral-800);
-  user-select: none;
-}
-
-.iconButton {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--joy-palette-text-tertiary);
-  font-size: 15px;
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-
-  &:hover {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-    color: var(--joy-palette-text-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--joy-palette-focusVisible);
-    outline-offset: -2px;
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.4;
-
-    &:hover {
-      background: transparent;
-      color: var(--joy-palette-text-tertiary);
-    }
-  }
 }

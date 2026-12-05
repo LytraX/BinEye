@@ -6,10 +6,11 @@
  * of its own with its own colour: a monitor is a view, never an input.
  *
  * The panel: its right edge is a splitter (`ui/controls/splitter`) between
- * `PICKER_WIDTH`'s limits; a button beside the search closes it to a slim rail, whose buttons open
- * it again (the search icon with the search focused); each group folds by its title, except while
- * searching, when every group with a match is open. The width, the rail and the folded groups are
- * preferences (`bm-settings`), not the document's.
+ * `PICKER_WIDTH`'s limits; the canvas toolbar's toggle closes it (it takes no width then) and opens
+ * it, and the toolbar's search opens it with the search focused (`surface/panel-toggles.tsx`); each
+ * group folds by its title, except while searching, when every group with a match is open. The
+ * width, whether it's open and the folded groups are preferences (`bm-settings`), not the
+ * document's.
  *
  * Pins: any entry (an op, a source, a view) is pinned by the pin on its row's
  * hover, or P on a focused row; pinned entries are a group at the top, in the order they were
@@ -25,16 +26,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import {
-  LuChevronDown,
-  LuEllipsis,
-  LuPanelLeftClose,
-  LuPanelLeftOpen,
-  LuPin,
-  LuPlus,
-  LuSearch,
-  LuX,
-} from 'react-icons/lu';
+import { LuChevronDown, LuEllipsis, LuPin, LuPlus, LuSearch, LuX } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { newChain, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import type { ListedChain } from '@/bitsmixer/stores/chain-list';
@@ -57,6 +49,7 @@ import {
 } from '@/bitsmixer/engine/ops';
 import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
 import { PICKER_WIDTH, useBmSettings } from '@/bitsmixer/stores/bm-settings';
+import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import { categoryColor } from '@/bitsmixer/features/nodes/node-look';
 import { portGlyph } from '../nodes/node-ports';
 import {
@@ -417,8 +410,9 @@ export function Picker() {
   const panelId = useId();
   const { width, open, folded, pinned } = useBmSettings(s => s.picker);
   const setPicker = useBmSettings(s => s.setPickerSetting);
-  // The rail's search icon opens the panel with the search focused
-  const focusSearch = useRef(false);
+  // The toolbar's search: each ask focuses the search box once the panel is open
+  const searchAsk = usePanelAsks(s => s.search);
+  const searchDone = useRef(searchAsk);
   const [query, setQuery] = useState('');
   const [ghost, setGhost] = useState<{ entry: Entry; x: number; y: number } | null>(null);
   // A chain entry's menu: the entry, and where it opens (its `⋯`, or the right-click's point)
@@ -450,11 +444,11 @@ export function Picker() {
     return () => observer.disconnect();
   }, [measure, open]);
   useEffect(() => {
-    if (open && focusSearch.current) {
-      focusSearch.current = false;
+    if (open && searchAsk !== searchDone.current) {
+      searchDone.current = searchAsk;
       searchRef.current?.focus();
     }
-  }, [open]);
+  }, [open, searchAsk]);
 
   const searching = query.trim().length > 0;
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
@@ -557,41 +551,7 @@ export function Picker() {
     }
   };
 
-  if (!open) {
-    return (
-      <aside
-        id={panelId}
-        className={styles.rail}
-        aria-label={t('tools.bitsmixer.picker.search')}
-        data-bm-picker-rail
-      >
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={t('tools.bitsmixer.picker.open')}
-          title={t('tools.bitsmixer.picker.open')}
-          aria-expanded={false}
-          data-bm-picker-open
-          onClick={() => setPicker('open', true)}
-        >
-          <LuPanelLeftOpen />
-        </button>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={t('tools.bitsmixer.picker.search')}
-          title={t('tools.bitsmixer.picker.search')}
-          data-bm-picker-rail-search
-          onClick={() => {
-            focusSearch.current = true;
-            setPicker('open', true);
-          }}
-        >
-          <LuSearch />
-        </button>
-      </aside>
-    );
-  }
+  if (!open) return null;
 
   return (
     <aside
@@ -634,18 +594,6 @@ export function Picker() {
             </button>
           )}
         </div>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={t('tools.bitsmixer.picker.close')}
-          title={t('tools.bitsmixer.picker.close')}
-          aria-expanded
-          aria-controls={panelId}
-          data-bm-picker-close
-          onClick={() => setPicker('open', false)}
-        >
-          <LuPanelLeftClose />
-        </button>
       </div>
       <div className={styles.listWrap} data-bm-picker-list-wrap>
         <div

@@ -39,6 +39,7 @@ import { startSidebarSync, sidebarTabs, useSidebar } from './sidebar';
 import { tabOrder } from './tab-model';
 import { tabDescriptions } from './tab-descriptions';
 import { watchBar } from './bar-fit';
+import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './monitor-sidebar.module.scss';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
@@ -47,8 +48,6 @@ const NODE_TEXT = themeColor('tools.bitsmixer.nodes.text');
 const SETTLE_MS = 150;
 /** The canvas's room the sidebar never takes, in CSS pixels */
 const CANVAS_KEEPS = 240;
-/** The ops panel closed to its rail */
-const PICKER_RAIL = 28;
 
 /** The canvas pans only as far as the node needs to be in sight, at its zoom, with a margin */
 export function revealPan(
@@ -94,8 +93,10 @@ export function revealOnCanvas(engine: NodeCanvasEngine, id: string): void {
 export function MonitorSidebar() {
   const { t } = useTranslation();
   const { open, width } = useBmSettings(s => s.sidebar);
-  const picker = useBmSettings(s => (s.picker.open ? s.picker.width : PICKER_RAIL));
+  // A closed ops panel takes no width
+  const picker = useBmSettings(s => (s.picker.open ? s.picker.width : 0));
   const setSidebar = useBmSettings(s => s.setSidebarSetting);
+  const focusAsk = usePanelAsks(s => s.sidebarFocus);
   const engine = useNodeCanvasEngine();
   const bodyId = useId();
   useEffect(() => startSidebarSync(), []);
@@ -163,7 +164,7 @@ export function MonitorSidebar() {
   return (
     <SidePanel
       open={open}
-      onOpenChange={on => setSidebar('open', on)}
+      focusAsk={focusAsk}
       width={width}
       onWidthChange={w => setSidebar('width', w)}
       min={SIDEBAR_WIDTH.min}
@@ -171,8 +172,6 @@ export function MonitorSidebar() {
       defaultWidth={SIDEBAR_WIDTH.default}
       reserve={picker + CANVAS_KEEPS}
       label={t('tools.bitsmixer.sidebar.title')}
-      openLabel={t('tools.bitsmixer.sidebar.open')}
-      closeLabel={t('tools.bitsmixer.sidebar.close')}
       resizeLabel={t('tools.bitsmixer.sidebar.resize')}
       resizeHint={t('tools.bitsmixer.sidebar.resizeHint')}
       header={header}

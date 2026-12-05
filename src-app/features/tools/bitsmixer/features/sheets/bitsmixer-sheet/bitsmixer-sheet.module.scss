@@ -9,11 +9,13 @@
 }
 
 // The view controls' row over the sheet (Words' calculator toolbar's ground and rule, slimmer)
+// The canvas's 240 px holds the row at its narrowest: the panels' toggles, the "⋯", the zoom and
+// the legend, 8 px apart
 .viewBar {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 4px 8px;
   background-color: var(--joy-palette-background-level1);
   border-bottom: 1px solid var(--joy-palette-divider);

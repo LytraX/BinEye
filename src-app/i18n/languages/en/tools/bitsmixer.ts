@@ -60,8 +60,8 @@ export default {
     // An op's operation, found by its names while searching: ADD · Arithmetic
     pick: '{{operation}} · {{op}}',
     // The panel: its edge resizes it, a button closes it to a rail, its groups fold
-    close: 'Close the panel',
-    open: 'Open the panel',
+    close: 'Close the operations panel',
+    open: 'Open the operations panel',
     resize: 'Resize the panel',
     resizeHint: 'Drag to resize, double-click for the default width',
     fold: 'Fold',

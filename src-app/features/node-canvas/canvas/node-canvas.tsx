@@ -326,14 +326,24 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       );
     };
 
+    // Space on a control outside the canvas (a toolbar's button, a panel's tab) is the control's:
+    // it presses it, as a browser does
+    const controlOutside = (target: EventTarget | null) =>
+      target instanceof Element &&
+      !containerRef.current?.contains(target) &&
+      !!target.closest(
+        'button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"], ' +
+          '[role="menuitemcheckbox"], [role="checkbox"], [role="switch"], [role="radio"]'
+      );
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || isTyping(e.target)) return;
+      if (e.code !== 'Space' || isTyping(e.target) || controlOutside(e.target)) return;
       e.preventDefault();
       propsRef.current.onSpacePressedChange(true);
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || isTyping(e.target)) return;
+      if (e.code !== 'Space' || isTyping(e.target) || controlOutside(e.target)) return;
       e.preventDefault();
       propsRef.current.onSpacePressedChange(false);
     };
@@ -344,7 +354,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, []);
+  }, [containerRef]);
 
   // --- Node handlers (stable) ---
 

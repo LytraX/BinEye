@@ -7,8 +7,13 @@
  *
  * `collapsible`: the labels never wrap; the controls that don't fit the row, from the last, go
  * into a "⋯" menu at the group's end (the shared menu: the actions, and the toggles ticked).
+ *
+ * `start` and `end`: a tool's own controls at the row's two ends (BitsMixer's panel toggles), before
+ * the group and at the row's far end, with `trail` between the group and the end (BitsMixer's zoom
+ * and legend), so the keys meet them in the order they're seen. They are the row's, never hidden in
+ * the "⋯" menu: the group fits the room they leave.
  */
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, Chip, ToggleButtonGroup } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
@@ -36,6 +41,12 @@ export interface ViewControlsProps {
    * width less its other children's
    */
   collapsible?: boolean;
+  /** The row's first controls, before the group */
+  start?: ReactNode;
+  /** What follows the group (the zoom, a legend), before `end` */
+  trail?: ReactNode;
+  /** The row's last controls, at its far end */
+  end?: ReactNode;
 }
 
 /** A control of the group: its button and its menu item */
@@ -48,12 +59,17 @@ interface Control {
 }
 
 const NO_WRAP = { whiteSpace: 'nowrap', flex: 'none' } as const;
+/** The "⋯": as wide as it is tall, as the row's other icon buttons */
+const MORE = { flex: 'none', minWidth: 32, paddingInline: 0 } as const;
 
 export function ViewControls({
   dragLock,
   onDragLockChange,
   toggles = [],
   collapsible = false,
+  start,
+  trail,
+  end,
 }: ViewControlsProps) {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
@@ -105,41 +121,65 @@ export function ViewControls({
       onChange={handle}
       data-view-controls
     >
-      {shown.map(c => (
-        <Button
-          key={c.value}
-          value={c.value}
-          sx={
-            c.hint
-              ? { position: 'relative', ...(collapsible ? NO_WRAP : {}) }
-              : collapsible
-                ? NO_WRAP
-                : undefined
-          }
-        >
-          {c.label}
-          {c.hint && <HoverHint hint={() => c.hint ?? ''} />}
-        </Button>
-      ))}
-      {hidden.length > 0 && (
-        <Button
-          ref={moreRef}
-          value="action:more"
-          aria-label={t('ui.viewControls.more')}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          sx={{ position: 'relative', flex: 'none' }}
-          data-view-controls-more
-        >
-          <LuEllipsis />
-          <HoverHint hint={() => t('ui.viewControls.more')} />
-        </Button>
-      )}
+      {/* Only the buttons shown, no empty slot: the group rounds its first and last child's corners,
+          counting every child it's given */}
+      {[
+        ...shown.map(c => (
+          <Button
+            key={c.value}
+            value={c.value}
+            sx={
+              c.hint
+                ? { position: 'relative', ...(collapsible ? NO_WRAP : {}) }
+                : collapsible
+                  ? NO_WRAP
+                  : undefined
+            }
+          >
+            {c.label}
+            {c.hint && <HoverHint hint={() => c.hint ?? ''} />}
+          </Button>
+        )),
+        ...(hidden.length > 0
+          ? [
+              <Button
+                key="action:more"
+                ref={moreRef}
+                value="action:more"
+                aria-label={t('ui.viewControls.more')}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                sx={{ position: 'relative', ...MORE }}
+                data-view-controls-more
+              >
+                <LuEllipsis />
+                <HoverHint hint={() => t('ui.viewControls.more')} />
+              </Button>,
+            ]
+          : []),
+      ]}
     </ToggleButtonGroup>
   );
 
-  if (!collapsible) return group;
-  return (
+  const ends = (body: ReactNode) => (
+    <>
+      {start && (
+        <div style={EDGE} data-view-controls-start>
+          {start}
+        </div>
+      )}
+      {body}
+      {trail}
+      {end && (
+        <div style={{ ...EDGE, ...END }} data-view-controls-end>
+          {end}
+        </div>
+      )}
+    </>
+  );
+
+  if (!collapsible) return ends(group);
+  return ends(
     <div ref={fit.ref} style={{ display: 'flex', minWidth: 0, flex: '0 1 auto' }}>
       {group}
       {/* Every control at its own width, out of sight: what the row's room is measured against */}
@@ -150,7 +190,7 @@ export function ViewControls({
               {c.label}
             </Button>
           ))}
-          <Button tabIndex={-1} sx={NO_WRAP}>
+          <Button tabIndex={-1} sx={MORE}>
             <LuEllipsis />
           </Button>
         </ToggleButtonGroup>
@@ -174,6 +214,11 @@ export function ViewControls({
     </div>
   );
 }
+
+/** A tool's controls at an end of the row: never shrunk */
+const EDGE: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 4, flex: 'none' };
+/** The row's far end */
+const END: React.CSSProperties = { marginLeft: 'auto' };
 
 const MEASURE: React.CSSProperties = {
   position: 'absolute',

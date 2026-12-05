@@ -89,6 +89,7 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
+import { PickerToggles, SidebarToggle } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
 const NO_INVALID: ReadonlySet<string> = new Set();
@@ -767,10 +768,14 @@ export function BitsMixerSheet() {
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      {/* The view controls, as Words' calculator toolbar has them (no Export: no sheet export yet) */}
+      {/* The view controls, as Words' calculator toolbar has them (no Export: no sheet export yet),
+          between the panels' toggles: the operations panel's and its search first, the monitor
+          sidebar's last */}
       <div className={styles.viewBar} data-bm-view-bar>
         <ViewControls
           collapsible
+          start={<PickerToggles />}
+          end={<SidebarToggle />}
           dragLock={dragLock}
           onDragLockChange={on => useBmSettings.getState().setSheetSetting('dragLock', on)}
           toggles={[
@@ -782,10 +787,14 @@ export function BitsMixerSheet() {
               onChange: on => useBmSettings.getState().setSheetSetting('insertConverters', on),
             },
           ]}
+          trail={
+            <>
+              <ZoomChip zoom={settledZoom} />
+              {/* The ports' legend: the canvas's help */}
+              <PortLegend />
+            </>
+          }
         />
-        <ZoomChip zoom={settledZoom} />
-        {/* The ports' legend: the canvas's help */}
-        <PortLegend />
       </div>
       <NodeCanvas
         nodes={nodes}
