@@ -380,6 +380,11 @@ export class Documents {
    * saved file in an editor of its own, so its answer carries them for the extension to store
    */
   sessionPins: () => Record<string, string[]> = () => ({});
+  /**
+   * VS Code: a Save As carried the sidebar's pins to the saved file's own editor. This page is the
+   * old editor's, whose map owner is no longer the document's, so it stores no more pins
+   */
+  pinsHandedOff = false;
 
   readonly host: 'desktop' | 'web' | 'vscode' = hasDesktopHost(globalThis)
     ? 'desktop'
@@ -2600,6 +2605,7 @@ export class Documents {
     }
     await this.removeWork(false);
     this.vsBase = { size: Number(a.size ?? 0), mtime: String(a.mtime ?? '') };
+    if (a.saveAs) this.pinsHandedOff = true;
     useDocStore.getState().set({
       ...(a.name ? { name: a.name } : {}),
       ...(a.path ? { path: a.path } : {}),

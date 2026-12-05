@@ -140,7 +140,7 @@ export type HistoryDirection = 'undo' | 'redo';
 
 export type BmAsk =
   /** Save (and Save As): the page compacts the sheet into a file it serves; the answer is its `src`
-   * and `size` */
+   * and `size`, and with Save As `pins`, each sheet's sidebar pins of the session (`savePins`) */
   | { op: 'save'; saveAs: boolean }
   /** After a save's bytes are written (or failed): the page keeps the file as its new base */
   | {
@@ -220,16 +220,24 @@ export function isBmDocId(v: unknown): v is string {
 }
 
 /** The most monitors a sheet's pins name */
-const MAX_PINS = 4096;
+export const MAX_PINS = 4096;
 
-/** Each sheet's monitors, by sheet id: what a prune keeps of the pins */
-function isPinsBySheet(v: unknown): v is Record<string, string[]> {
+/** Each sheet's monitors, by sheet id: what a prune keeps of the pins, what a Save As carries */
+export function isPinsBySheet(v: unknown): v is Record<string, string[]> {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
   const entries = Object.entries(v);
   return (
     entries.length <= MAX_PINS &&
-    entries.every(([sheet, ids]) => isBmDocId(sheet) && Array.isArray(ids) && ids.every(isBmDocId))
+    entries.every(
+      ([sheet, ids]) =>
+        isBmDocId(sheet) && Array.isArray(ids) && ids.length <= MAX_PINS && ids.every(isBmDocId)
+    )
   );
+}
+
+/** A `save` answer's `pins`: each sheet's pins of the session, or null when absent or malformed */
+export function savePins(answer: Record<string, unknown>): Record<string, string[]> | null {
+  return isPinsBySheet(answer.pins) ? answer.pins : null;
 }
 
 function isPathString(v: unknown): v is string {

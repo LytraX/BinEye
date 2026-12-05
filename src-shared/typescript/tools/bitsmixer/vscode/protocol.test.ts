@@ -1,6 +1,7 @@
 /** BitsMixer's VS Code messages (protocol.ts): what each side accepts, and what it refuses */
 import {
   BM_PIECE,
+  MAX_PINS,
   isBmAnswer,
   isBmEvent,
   isBmReply,
@@ -9,6 +10,7 @@ import {
   malformedBmId,
   parseBmAsk,
   parseBmRequest,
+  savePins,
 } from './protocol';
 
 describe("the page's requests", () => {
@@ -103,6 +105,25 @@ describe("the extension's asks", () => {
     expect(isBmEvent({ type: 'bmEvent', event: 'trust', trusted: true })).toBe(true);
     expect(isBmEvent({ type: 'bmEvent', event: 'trust' })).toBe(false);
     expect(isBmEvent({ type: 'bmEvent', event: 'focus' })).toBe(true);
+  });
+});
+
+describe("a Save As answer's pins", () => {
+  it('takes each sheet’s pins, and nothing from a malformed answer', () => {
+    const pins = { 'sheet-1': ['n2', 'n4'], 'sheet-2': [] };
+    expect(savePins({ src: 'save-1', size: 10, pins })).toEqual(pins);
+    expect(savePins({ src: 'save-1', size: 10 })).toBeNull();
+    for (const bad of [
+      ['n1'],
+      'n1',
+      null,
+      { 'sheet-1': 'n1' },
+      { 'sheet-1': [1] },
+      { 'sheet 1': ['n1'] },
+      { 'sheet-1': ['n 1'] },
+      { 'sheet-1': Array.from({ length: MAX_PINS + 1 }, (_, i) => `n${i}`) },
+    ])
+      expect(savePins({ pins: bad })).toBeNull();
   });
 });
 

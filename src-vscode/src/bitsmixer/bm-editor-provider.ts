@@ -24,10 +24,11 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import type {
-  BmInit,
-  BmPageCommand,
-  BmRequestMessage,
+import {
+  savePins,
+  type BmInit,
+  type BmPageCommand,
+  type BmRequestMessage,
 } from '@shared/tools/bitsmixer/vscode/protocol';
 import { getBinEyeContent, appRoot } from '../view';
 import { bmLog } from './bm-log';
@@ -343,13 +344,21 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       }
       case 'saveNodePrune':
         if (!vscode.workspace.isTrusted) return {};
-        await this.destinations.prune(await this.owner(doc, req.doc), req.nodes, req.pins);
+        await this.destinations.prune(
+          await this.owner(doc, req.doc),
+          req.nodes,
+          doc.file ? req.pins : undefined
+        );
         return {};
       // The sidebar's pins: reading state, kept in Restricted Mode too (no document or user file is
-      // written, only the extension's own map)
+      // written, only the extension's own map). An untitled document has none in the map: its
+      // owner, the untitled URI, is never opened again, so its pins are the page's session's and
+      // a Save As carries them to the saved file
       case 'saveNodePins':
+        if (!doc.file) return { pins: [] };
         return { pins: await this.destinations.pins(await this.owner(doc, req.doc), req.sheet) };
       case 'saveNodeSetPins':
+        if (!doc.file) throw new BmHostError('unsupported', 'an untitled sheet keeps no pins');
         await this.destinations.setPins(await this.owner(doc, req.doc), req.sheet, req.pins);
         return {};
       case 'saveNodeChoose': {
@@ -584,11 +593,13 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
             }
             // The sidebar's pins of the session: VS Code opens the saved file in an editor of its
             // own, which reads them from the map (an untitled sheet's were the session's only)
+            const pins = savePins(a);
             try {
-              await this.destinations.setSheetPins(
-                await this.links.owner(docId, target, ''),
-                a.pins
-              );
+              if (pins)
+                await this.destinations.setSheetPins(
+                  await this.links.owner(docId, target, ''),
+                  pins
+                );
             } catch (e) {
               bmLog().error('the sidebar pins did not follow the sheet', e);
             }

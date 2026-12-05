@@ -1,9 +1,10 @@
 /**
  * VS Code's pins: an Untitled document's stay the session's (nothing reaches the extension's map,
- * whose owner would be the untitled URI), and its first save writes them under its file.
+ * whose owner would be the untitled URI); its Save As carries them to the saved file's editor.
  */
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { SidebarTabs } from './sidebar-store';
+import { documents } from '@/bitsmixer/features/document/document';
 import { hostPins } from './pins-host';
 
 const requests: { op: string; sheet?: string; pins?: string[] }[] = [];
@@ -12,6 +13,7 @@ jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: {
     host: 'vscode',
     saveNodeScope: () => ({ doc: 'doc-1', path: '', slot: '', file: null }),
+    pinsHandedOff: false,
   },
 }));
 jest.mock('@/bitsmixer/features/document/vscode-host', () => ({
@@ -29,6 +31,7 @@ async function settle(): Promise<void> {
 
 beforeEach(() => {
   requests.length = 0;
+  documents.pinsHandedOff = false;
   useDocStore.getState().set({ path: null, hasFile: false });
 });
 
@@ -41,20 +44,22 @@ it('gives an Untitled document no scope, and a saved one its file’s', () => {
   expect(hostPins.scope()).toBe('vscode\ndoc-1\nC:/docs/b.bitsmixer.bineye');
 });
 
-it('keeps an Untitled document’s pins off the device until its first save writes them', async () => {
+it('keeps an Untitled document’s pins off the device, and stores none after its Save As', async () => {
   const tabs = new SidebarTabs(hostPins);
   tabs.show({ doc: 'doc-1#1', sheet: 'sheet-1', level: '' }, () => true);
   tabs.choose('n2');
   tabs.pin('n2');
   await settle();
   expect(requests).toEqual([]);
-  // The first save gives it a file
+  // Its first save is a Save As: the answer carried the pins to the saved file's own editor, and
+  // this page, the untitled editor's, writes nothing under its owner
+  documents.pinsHandedOff = true;
   useDocStore.getState().set({ path: 'C:/docs/a.bitsmixer.bineye', hasFile: true });
   tabs.identityChanged();
+  tabs.unpin('n2');
   await settle();
-  expect(requests).toEqual([
-    { op: 'saveNodeSetPins', doc: 'doc-1', sheet: 'sheet-1', pins: ['n2'] },
-  ]);
+  expect(hostPins.scope()).toBeNull();
+  expect(requests).toEqual([]);
 });
 
 it('gives every sheet’s pins of the session, for a Save As to carry to the saved file', () => {

@@ -263,9 +263,13 @@ and `saveNodeSetPins` (`{ doc, sheet, pins }`), and `saveNodePrune`'s optional `
 sheet's monitor ids). Pins are reading state, not a write: they aren't gated by workspace trust.
 An Untitled sheet's pins stay in the page (their owner would be the untitled URI, never opened
 again). VS Code opens a Save As's file in an editor of its own, a new page, so the page's answer
-to `save` with `saveAs` carries `pins`, each sheet's pins of the session, and the extension writes
-them under the saved file's owner (`setSheetPins`, after the copy of the old owner's entries)
-before it answers `saved`. No extension command changed.
+to `save` with `saveAs` carries `pins`, each sheet's pins of the session (checked by `savePins`:
+sheet and monitor ids, at most `MAX_PINS`), and the extension writes them under the saved file's
+owner (`setSheetPins`, after the copy of the old owner's entries) before it answers `saved`. The
+extension never reads or writes pins for an untitled document, whatever the page sends:
+`saveNodePins` answers none, `saveNodeSetPins` is refused (`unsupported`) and a prune's `pins`
+are ignored. After a Save As the old page stores no more pins (`pinsHandedOff`): its editor's
+owner is no longer the document's. No extension command changed.
 
 ## The chain library (task 171)
 

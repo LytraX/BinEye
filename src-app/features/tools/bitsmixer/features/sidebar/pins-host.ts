@@ -39,9 +39,10 @@ export const hostPins: PinsBackend = {
       key = scope.path ? `desktop\n${scope.doc}\n${scope.path}` : null;
     else if (documents.host === 'vscode') {
       // VS Code's map would take an Untitled document under its untitled URI, an owner never
-      // opened again: its pins stay the session's until it has a file, as on the other hosts
+      // opened again: its pins stay the session's until it has a file, as on the other hosts.
+      // After a Save As the saved file's own editor has them (VS Code opens it anew)
       const { hasFile, path } = useDocStore.getState();
-      key = hasFile ? `vscode\n${scope.doc}\n${path ?? ''}` : null;
+      key = hasFile && !documents.pinsHandedOff ? `vscode\n${scope.doc}\n${path ?? ''}` : null;
     } else if (scope.file) key = `web\n${scope.doc}\n${scope.slot}\n${scope.file.name}`;
     if (key) scopes.set(key, scope);
     return key;
