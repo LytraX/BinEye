@@ -14,6 +14,8 @@
  * - On a chain's instance, its mark's actions by its case against its source (5.2): *Review
  *   update…*, *Push to library*, *Keep it here*, *Revert*, *Add to library* (never for a built-in
  *   chain), *Use a copy here*; and *Export…*, its version as a document (2.7).
+ * A monitor's menu has *Save the data as a file…*: the value wired into it, greyed with the
+ * reason when there's no value or it failed (save-monitor.ts).
  */
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
@@ -31,6 +33,11 @@ import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { chainActions } from '@/bitsmixer/features/library/chain-menu';
 import { asTr } from '@/bitsmixer/utils/tr';
+import {
+  monitorSaveBlocked,
+  saveMonitorDataFromMenu,
+} from '@/bitsmixer/features/save/save-monitor';
+import { isMonitorNode } from './node-look';
 import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** Collapse's keys: the selection's shortcut */
@@ -127,6 +134,28 @@ export function NodeMenu({
           onAction={() => {
             onClose();
             requestRename(nodeId);
+          }}
+        />
+      </ContextMenu>
+    );
+  }
+  // A monitor: its value saved as a file, greyed with the reason when there's none
+  if (isMonitorNode(node)) {
+    const blocked = monitorSaveBlocked(nodeId);
+    return (
+      <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.sources.actions.saveDataAs')}
+          disabled={blocked !== null}
+          {...(blocked !== null
+            ? {
+                detail: t(`tools.bitsmixer.nodes.menu.save.${blocked}`),
+                hint: t(`tools.bitsmixer.nodes.menu.save.${blocked}Hint`),
+              }
+            : {})}
+          onAction={() => {
+            onClose();
+            saveMonitorDataFromMenu(nodeId);
           }}
         />
       </ContextMenu>

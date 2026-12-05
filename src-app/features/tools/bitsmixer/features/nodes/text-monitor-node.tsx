@@ -500,6 +500,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
+      menu
     >
       <div
         ref={bodyRef}

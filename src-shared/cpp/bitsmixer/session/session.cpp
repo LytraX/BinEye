@@ -246,7 +246,8 @@ json Session::command(const json& cmd) {
                     {"files", fileCount()},
                     {"pending", pendingCount()}};
     }
-    if (name.rfind("doc", 0) == 0 || name == "fileQuick") return docCommand(name, cmd);
+    if (name.rfind("doc", 0) == 0 || name == "fileQuick" || name == "fileWrite")
+        return docCommand(name, cmd);
     throw FormError("unknown command: " + name);
 }
 

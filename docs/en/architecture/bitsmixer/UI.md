@@ -3511,6 +3511,35 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   the engine's graph, the view out of it, the document's form, the windows read and decoded by a
   stub, not an image, a refusal before decoding, a decode failure, a value over 64 MiB).
 
+### Saving a monitor's data
+
+Every monitor's menu (its header's More button, or a right-click on its header) has **Save the
+data as a file…**, the words of an embedded source's entry (`features/save/`).
+
+- **What it saves:** the value wired into the monitor, as bytes, as the engine gives them
+  (a record's or a list's bytes as they are).
+- **Where:** through the sources' save path (`saveBytesAs` in `links.ts`): the desktop's save
+  dialog; VS Code's save dialog, written by the extension; the web's file picker, or a download
+  where there's none (from a scratch file in the origin's private file system).
+- **In windows:** the page reads the value from the engine 1 MiB at a time and sends each to the
+  engine's `fileWrite` (ENGINE.md, "Documents"), written at its offset before the next is read,
+  so a value of hundreds of MiB is never held whole.
+- **The suggested name:** the monitor's name when it has one (monitors have none yet), else the
+  node upstream's title ("Generate QR", a File's file name), with an extension from the first
+  1 MiB: an image's own (`.png .svg .jpg .gif .webp .bmp .ico`), `.json` for UTF-8 that starts as
+  JSON does (and parses, when the value is no larger), `.txt` for other valid UTF-8, else `.bin`.
+- **Greyed with the reason:** "No value" (nothing wired, or a missing input upstream), "The value
+  failed", "Cancelled".
+- **A save that fails:** a quiet notice along the canvas's bottom for a few seconds, "The data
+  wasn't saved: …" with the host's or the engine's reason (`save-notice.tsx`, the bypass notice's
+  place and look). A cancelled dialog says nothing. On the desktop the host opens only a path its
+  own save dialog returned, so a path from anywhere else is refused and the notice says so.
+- **Tests:** `save-value.test.ts`: each extension, a window cut inside a character, the names made
+  safe, the greyed states, and the chunked write against a stub writer (each window written before
+  the next is read, one window held at a time, the end found by size or by a short window, the
+  first window not read twice, an empty value, a cancel). `save-monitor.test.tsx`: the menu's save
+  names the file by the upstream node, a failure shows in the notice, a cancel shows nothing.
+
 ## Encodings 2c (task 135)
 
 - **The encoding picker's groups:** Japanese (Shift_JIS, EUC-JP, ISO-2022-JP), Chinese (GBK,

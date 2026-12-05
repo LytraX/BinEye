@@ -405,6 +405,7 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `docSave` | `doc`, `manifest`, `add?` (`{ name, mask?, from }`: `from` is `{ file }`, `{ doc, entry }`, `{ hex }`, `{ text }`, or `{ file, patch }` / `{ doc, entry, mask?, patch }`, task 115), `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
 | `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?` | as `docSave`; `into` is then open |
 | `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
+| `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it) |
 | `docInfo`, `docClose` | `doc` | as `docOpen`'s entries; `found` |
 | `fileQuick` | `file` | `size`, `quick`, `ms` |
 

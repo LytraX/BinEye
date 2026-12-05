@@ -41,6 +41,9 @@ interface Pending {
   reject: (e: BmError) => void;
 }
 
+/** Each byte's two hex digits, for the commands that carry bytes as hex */
+const HEX = Array.from({ length: 256 }, (_, b) => b.toString(16).padStart(2, '0'));
+
 function concat(parts: Uint8Array[]): Uint8Array {
   if (parts.length === 1) return parts[0];
   const n = parts.reduce((s, p) => s + p.byteLength, 0);
@@ -195,6 +198,18 @@ export class BmClient {
   async docExport(doc: string, entry: string, mask: string | null, file: string): Promise<number> {
     await this.ready();
     const r = await this.command({ cmd: 'docExport', doc, entry, mask, file });
+    return Number(r.written);
+  }
+
+  /**
+   * Bytes into a writable file at an offset (Save the data as a file from a monitor, a window at a
+   * time): at 0 the file is emptied first; `last` flushes it
+   */
+  async fileWrite(file: string, at: number, bytes: Uint8Array, last: boolean): Promise<number> {
+    await this.ready();
+    let hex = '';
+    for (const b of bytes) hex += HEX[b];
+    const r = await this.command({ cmd: 'fileWrite', file, at, hex, last });
     return Number(r.written);
   }
 

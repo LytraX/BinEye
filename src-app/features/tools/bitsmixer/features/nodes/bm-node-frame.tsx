@@ -3,7 +3,7 @@
  * `NodeHeader`, `BaseNode`, the frame's styles), the header in the node's colour with the status
  * icon right of the title (4.4) and the progress bar along its bottom edge (4.5).
  *
- * A selected node has a quiet outline; an op node has a menu (its header's More button,
+ * A selected node has a quiet outline; an op, chain or monitor node has a menu (its header's More button,
  * a right-click on the header); a bypassed node is dimmed, its header muted, with what the node
  * draws across itself (the pass-through line) under its rows.
  */
@@ -57,7 +57,7 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   connectionDefinitions: ConnectionPointDefinition[];
   anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
   layoutPorts?: NodeBodyOptions['layoutPorts'];
-  /** An op node: its header has the node's menu */
+  /** An op, chain or monitor node: its header has the node's menu */
   menu?: boolean;
   /** Bypassed: dimmed, the header muted */
   bypassed?: boolean;

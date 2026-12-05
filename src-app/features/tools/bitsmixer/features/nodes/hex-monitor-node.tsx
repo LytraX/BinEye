@@ -285,6 +285,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
+      menu
     >
       <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>
         <div

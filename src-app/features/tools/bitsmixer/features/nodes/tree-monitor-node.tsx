@@ -782,6 +782,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
+      menu
     >
       <div
         ref={bodyRef}

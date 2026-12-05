@@ -173,6 +173,7 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
+      menu
     >
       <div
         className={styles.monitorBody}

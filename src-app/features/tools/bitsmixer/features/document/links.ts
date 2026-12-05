@@ -17,6 +17,7 @@
  *   that breaks is written back as it was read (3.3).
  */
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { BmFileRef } from '@shared/tools/bitsmixer/client/types';
 import {
   isKnownSourceDoc,
@@ -734,19 +735,24 @@ export async function embed(id: string): Promise<void> {
 }
 
 /**
- * Save the data as a file…: an embedded source's bytes, unmasked, into a file the user chooses
- * (the desktop's save dialog; the web's picker, or a download). Its path on the desktop.
+ * Fills a writable file the engine has open: the bytes of a save (an entry exported, a monitor's
+ * value copied a window at a time)
  */
-export async function saveDataAs(id: string): Promise<string | null> {
-  // An Input's edits over its entry are written into a new one first
-  if (hasPatch(id)) await (await docs()).foldPatches();
-  const s = useSourceStore.getState().sources[id];
-  if (!s || !isKnownSourceDoc(s.ref) || s.ref.mode !== 'embedded') return null;
-  if (!s.value || !('entry' in s.value)) return null;
+export type FillFile = (client: BmClient, file: string) => Promise<void>;
+
+/**
+ * Saves bytes into a file the user chooses, in each host's way: the desktop's save dialog and a
+ * file its host opens; VS Code's save dialog, written by the extension from the editor's folder;
+ * the web's picker or a download, from a scratch file in the origin's private file system. `fill`
+ * writes the bytes into the file the engine has open. The path on the desktop and in VS Code
+ */
+export async function saveBytesAs(
+  name: string,
+  fill: FillFile,
+  scratchKey: string
+): Promise<string | null> {
   const d = await docs();
   const client = await runtime.ensureClient();
-  const name = (s.ref as { name?: string | null }).name ?? `${id}.bin`;
-  const { doc, name: entry, mask } = s.value.entry;
   if (d.host === 'desktop') {
     const w = globalThis as unknown as Partial<DesktopBindings>;
     if (!w.showSaveDialog) return null;
@@ -754,21 +760,19 @@ export async function saveDataAs(id: string): Promise<string | null> {
     if (!r.success || !r.path) return null;
     const opened = await docFile(globalThis, { op: 'open', path: r.path, create: true });
     try {
-      await client.docExport(doc, entry, mask ?? null, String(opened.file));
+      await fill(client, String(opened.file));
     } finally {
       await docFile(globalThis, { op: 'close', file: String(opened.file) });
     }
     return r.path;
   }
-  if (d.host === 'vscode') {
-    return (await saveDataVscode(doc, entry, mask ?? null, name))?.path ?? null;
-  }
+  if (d.host === 'vscode') return (await saveVscode(name, fill))?.path ?? null;
   // The web: into a scratch file in OPFS, then to the user's file (Chromium) or a download
-  const scratch = `export-${d.docId}-${id}`;
+  const scratch = `export-${d.docId}-${scratchKey}`;
   const h = await web.scratchHandle(scratch);
   const f = await client.openFile(h, { writable: true });
   try {
-    await client.docExport(doc, entry, mask ?? null, f.file);
+    await fill(client, f.file);
   } finally {
     await client.closeFile(f.file);
   }
@@ -792,26 +796,46 @@ export async function saveDataAs(id: string): Promise<string | null> {
   return null;
 }
 
-let exports = 0;
+/**
+ * Save the data as a file…: an embedded source's bytes, unmasked, into a file the user chooses
+ * (`saveBytesAs`). Its path on the desktop and in VS Code.
+ */
+export async function saveDataAs(id: string): Promise<string | null> {
+  // An Input's edits over its entry are written into a new one first
+  if (hasPatch(id)) await (await docs()).foldPatches();
+  const s = useSourceStore.getState().sources[id];
+  if (!s || !isKnownSourceDoc(s.ref) || s.ref.mode !== 'embedded') return null;
+  if (!s.value || !('entry' in s.value)) return null;
+  const name = (s.ref as { name?: string | null }).name ?? `${id}.bin`;
+  const { doc, name: entry, mask } = s.value.entry;
+  return saveBytesAs(
+    name,
+    async (client, file) => {
+      await client.docExport(doc, entry, mask ?? null, file);
+    },
+    id
+  );
+}
+
+/** The editor folder's save files made this session: each its own name */
+let savesMade = 0;
 
 /**
- * VS Code: an embedded entry, unmasked, into a file the user chooses in the extension's save
- * dialog: exported into the editor's folder, then pulled by the extension and written there
+ * VS Code: bytes into a file the user chooses in the extension's save dialog: written into the
+ * editor's folder, then pulled by the extension and written there
  */
-async function saveDataVscode(
-  doc: string,
-  entry: string,
-  mask: string | null,
-  name: string
+async function saveVscode(
+  name: string,
+  fill: FillFile
 ): Promise<{ path: string; size: number; mtime: string } | null> {
   const pick = await vs.request({ op: 'pickSave', suggestedName: name });
   if (pick.cancelled) return null;
   const client = await runtime.ensureClient();
-  const src = `export-${++exports}`;
+  const src = `export-${++savesMade}`;
   const h = (await web.editorHandle(`${src}.bin`, true)) as FileSystemFileHandle;
   const f = await client.openFile(h, { writable: true });
   try {
-    await client.docExport(doc, entry, mask, f.file);
+    await fill(client, f.file);
   } finally {
     await client.closeFile(f.file);
   }
@@ -830,7 +854,9 @@ export async function linkInstead(id: string): Promise<void> {
     if (!s || !s.value || !('entry' in s.value)) return;
     const { doc, name: entry, mask } = s.value.entry;
     const name = (s.ref as { name?: string | null }).name ?? `${id}.bin`;
-    const saved = await saveDataVscode(doc, entry, mask ?? null, name);
+    const saved = await saveVscode(name, async (client, file) => {
+      await client.docExport(doc, entry, mask ?? null, file);
+    });
     if (!saved) return;
     // The file the user just saved is theirs: a link to it is approved as made, then resolved
     await vs.request({ op: 'linkCreated', doc: d.docId, path: saved.path });

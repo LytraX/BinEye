@@ -1,6 +1,6 @@
 // The session's documents (session.h; docs/en/architecture/bitsmixer/DOCUMENT.md): containers
 // by document id, embedded entries as inputs, and the commands docOpen, docCreate, docSave,
-// docCompact, docExport, docInfo, docClose and fileQuick.
+// docCompact, docExport, docInfo, docClose, fileQuick and fileWrite.
 #include "session.h"
 
 #include "engine/errors.h"
@@ -391,6 +391,27 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             }
             if (!plat::flushFile(out)) throw doc::ContainerError("ioError", "flushing the file");
             return json{{"written", e->size}, {"ms", ms()}};
+        }
+        if (name == "fileWrite") {
+            // Save the data as a file from a monitor: the page reads the value in windows and
+            // sends each here, in order, into a writable file the host opened. The first (at 0)
+            // empties the file; the last flushes it
+            auto f = fileOf(idString(cmd, "file"));
+            needFile(f, true);
+            if (!cmd.contains("at") || !cmd["at"].is_number_unsigned())
+                throw FormError("fileWrite: at is an offset");
+            if (!cmd.contains("hex") || !cmd["hex"].is_string())
+                throw FormError("fileWrite: hex is a string");
+            const uint64_t at = cmd["at"].get<uint64_t>();
+            const auto bytes = hexBytes(cmd["hex"].get_ref<const std::string&>());
+            const plat::File& out = f.file->file();
+            if (at == 0 && !plat::truncateFile(out, 0))
+                throw doc::ContainerError("ioError", "emptying the file");
+            if (!bytes.empty() && !plat::writeAt(out, at, bytes.data(), bytes.size()))
+                throw doc::ContainerError("ioError", "writing the file");
+            if (cmd.value("last", false) && !plat::flushFile(out))
+                throw doc::ContainerError("ioError", "flushing the file");
+            return json{{"written", bytes.size()}, {"ms", ms()}};
         }
         if (name == "docInfo") return infoJson(*containerOf(idString(cmd, "doc")));
         if (name == "docClose") {

@@ -355,6 +355,16 @@ export default {
       repeatSelected: 'Repeat the {{count}} selected…',
       // A Query node's: back to the record's root
       resetQuery: 'Reset expression',
+      // A monitor's Save the data as a file…, greyed: why
+      save: {
+        noValue: 'No value',
+        noValueHint: 'Wire a value into the view to save it as a file.',
+        failed: 'The value failed',
+        failedHint: 'The node upstream failed, so there are no bytes to save.',
+        cancelled: 'Cancelled',
+        cancelledHint: 'The value upstream was cancelled: run it again to save it.',
+        notSaved: 'The data wasn’t saved: {{why}}',
+      },
     },
     unknownOp: 'This version of BinEye doesn’t know {{op}}',
     file: {

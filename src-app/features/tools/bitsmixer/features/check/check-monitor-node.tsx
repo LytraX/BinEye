@@ -468,6 +468,7 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchors}
+      menu
     >
       <div
         ref={bodyRef}

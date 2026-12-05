@@ -79,6 +79,7 @@ import { SourceNotice } from './source-notice';
 import { ReopenNotice } from './reopen-notice';
 import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
+import { SaveNotice } from './save-notice';
 import { isBypassKey, toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { isCollapseKey } from '@/bitsmixer/features/nodes/node-menu';
 import { collapse } from '@/bitsmixer/stores/chain-actions';
@@ -804,6 +805,7 @@ export function BitsMixerSheet() {
         <ReopenNotice />
         <HostNotice />
         <BypassNotice />
+        <SaveNotice />
         <EmptyHint dropFiles={DROP_FILES} />
         <DropHint />
         {cellRefusal && (

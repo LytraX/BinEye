@@ -200,6 +200,9 @@ the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
   is the base's identity and the patch's hash. The rules, the limits and the fold are DOCUMENT.md's
   "The patch"; `tests/patch_tests.cpp` runs `tests/patch-vectors.json`, which the page runs too.
 - **`docExport`** writes one entry, unmasked, into a file the user chose (*Save the data as a file*).
+- **`fileWrite`** writes bytes at an offset into a file the user chose: a monitor's *Save the data
+  as a file…* sends its value a window at a time, in order (the first empties the file, the last
+  flushes it), so the value is never held whole.
 - **`fileQuick`** is a linked file's quick fingerprint (DOCUMENT.md, "The linked reference").
 
 ## The op interface
