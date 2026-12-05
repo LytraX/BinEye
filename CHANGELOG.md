@@ -24,7 +24,8 @@ own; their changes are listed under the release they lead to. Versions follow
   bytes show their first bytes in hex. An SVG sized in mm, cm, in, pt or pc shows at the size the
   browser draws it, and a large SVG sized by its viewBox alone (a map, a drawing) is drawn rather
   than refused.
-- BitsMixer: every monitor's menu has Save the data as a file…, which saves the value it shows as
+- BitsMixer: every monitor has a Save button in its bar and Save the data as a file… in its menu,
+  which save the value it shows as
   a file named after the node upstream, with an extension from its type. A long save shows its
   progress with a Cancel, and a save that doesn't finish removes its partial file. A value that
   changes while it's being saved fails the save rather than mixing two values in one file, and

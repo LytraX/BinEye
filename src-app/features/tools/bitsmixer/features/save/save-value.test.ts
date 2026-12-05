@@ -39,6 +39,15 @@ describe('Save the data as a file…: the suggested name', () => {
     expect(extensionOf(new Uint8Array(0), true)).toBe('.bin');
   });
 
+  it('distinguishes text whitespace from other C0 controls in the sampled bytes', () => {
+    expect(extensionOf(enc('hello\tworld\r\n'), true)).toBe('.txt');
+    expect(extensionOf(new Uint8Array(1024 * 1024), false)).toBe('.bin');
+    for (let b = 0; b < 0x20; b++) {
+      if (b === 9 || b === 10 || b === 13) continue;
+      expect(extensionOf(Uint8Array.of(0x5b, b), false)).toBe('.bin');
+    }
+  });
+
   it('lets a window end inside a character, never a whole value', () => {
     const cut = enc('ab€').subarray(0, 4);
     expect(isUtf8(cut, true)).toBe(true);

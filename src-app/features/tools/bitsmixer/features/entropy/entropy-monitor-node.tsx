@@ -13,6 +13,7 @@
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { useEditPopper } from '@ui/edit-popper';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
@@ -279,6 +280,7 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
+          <MonitorSaveButton node={node.id} />
           <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
             <Segmented<EntropyMode>
               options={(['entropy', 'frequency'] as const).map(m => ({

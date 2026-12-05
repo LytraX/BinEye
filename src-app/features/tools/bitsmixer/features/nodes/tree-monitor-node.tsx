@@ -17,6 +17,7 @@ import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { LuCheck, LuCopy } from 'react-icons/lu';
 import {
   FLAG,
@@ -796,6 +797,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
+          <MonitorSaveButton node={node.id} />
           {listInfo && (
             <span className={styles.monitorAt} data-bm-tree-count>
               {t('tools.bitsmixer.list.summary', {

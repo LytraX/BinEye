@@ -22,6 +22,7 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import {
   LuCircleCheck,
   LuCircleDashed,
@@ -480,6 +481,7 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
       >
         <InputsSection check={node.id} letters={letters} anchors={anchors} kept={node.inputs} />
         <div className={cc([nodeStyles.monitorBar, styles.bar])} style={{ height: BAR_HEIGHT }}>
+          <MonitorSaveButton node={node.id} />
           <span className={styles.summary} data-bm-check-summary>
             {enabled === 0
               ? t(`${K}.summary.none`)

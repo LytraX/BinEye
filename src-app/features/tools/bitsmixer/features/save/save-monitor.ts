@@ -203,30 +203,37 @@ interface MonitorValue {
   port: string | undefined;
   /** The title of the node the value comes from (through reroutes): the name a save suggests */
   upstream: string;
+  missing: boolean;
 }
 
 function valueOf(monitor: string): MonitorValue | null {
   const s = useSheetStore.getState();
-  const e = s.edges.find(x => x.to.node === monitor && x.to.port === MONITOR_IN);
+  const view = s.nodes.find(n => n.id === monitor);
+  const inputs = s.edges.filter(x => x.to.node === monitor);
+  // Check has lettered inputs. Its save follows the first wired letter in the view's order.
+  const e =
+    view?.kind === 'monitor.check'
+      ? view.inputs.map(port => inputs.find(x => x.to.port === port)).find(Boolean)
+      : inputs.find(x => x.to.port === MONITOR_IN);
   if (!e) return null;
   const end = engineEndOf(s, e.from);
   if (!end) return null;
   const from = s.nodes.find(n => n.id === end.node) ?? s.nodes.find(n => n.id === e.from.node);
   return {
     node: end.node,
-    port: wiredPort(s, { node: monitor, port: MONITOR_IN }),
+    port: wiredPort(s, e.to),
     upstream: nodeTitle(from),
+    missing: missingInput(s, view?.kind === 'monitor.check' ? e.from.node : monitor) !== null,
   };
 }
 
 /** Why the monitor's save is greyed now, or null */
 export function monitorSaveBlocked(monitor: string): SaveBlocked {
-  const s = useSheetStore.getState();
   const v = valueOf(monitor);
   const engine = useEngineStore.getState();
   return saveBlocked({
     wired: v !== null,
-    missingInput: missingInput(s, monitor) !== null,
+    missingInput: v?.missing ?? false,
     cancelled: v ? engine.cancelled[v.node] === true : false,
     failed: v ? !!engine.results[v.node]?.error : false,
   });

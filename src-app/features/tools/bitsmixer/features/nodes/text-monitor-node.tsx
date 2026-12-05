@@ -20,6 +20,7 @@ import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { LuArrowDownToLine, LuArrowUpToLine, LuCopy, LuCheck, LuLocateFixed } from 'react-icons/lu';
 import {
   encodingOrDefault,
@@ -514,6 +515,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
+          <MonitorSaveButton node={node.id} />
           {recordMode && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
           ) : (

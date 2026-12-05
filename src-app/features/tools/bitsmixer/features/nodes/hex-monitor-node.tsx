@@ -12,6 +12,7 @@ import { isScalar } from '@/bitsmixer/utils/value-text';
 import { ListStepper, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
@@ -294,6 +295,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
+          <MonitorSaveButton node={node.id} />
           {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
           ) : (

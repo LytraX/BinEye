@@ -6,7 +6,7 @@
  *
  * Its suggested name is the monitor's name, else the name of the node upstream, with an extension
  * from the bytes' type: an image's own, `.json` for UTF-8 that starts as JSON does, `.txt` for
- * other valid UTF-8, else `.bin`.
+ * other valid UTF-8 without control bytes except tab, CR and LF, else `.bin`.
  */
 import { detectImageType, type ImageType } from '@/bitsmixer/features/image/image-model';
 
@@ -81,6 +81,7 @@ export function extensionOf(head: Uint8Array, whole: boolean): string {
   if (image) return IMAGE_EXT[image];
   if (head.length === 0) return '.bin';
   if (!isUtf8(head, !whole)) return '.bin';
+  if (head.some(b => b < 0x20 && b !== 0x09 && b !== 0x0a && b !== 0x0d)) return '.bin';
   if (startsAsJson(head)) {
     if (!whole) return '.json';
     try {

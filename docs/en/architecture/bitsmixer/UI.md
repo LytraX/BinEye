@@ -3556,11 +3556,13 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
 
 ### Saving a monitor's data
 
-Every monitor's menu (its header's More button, or a right-click on its header) has **Save the
-data as a file…**, the words of an embedded source's entry (`features/save/`).
+The first icon on every monitor's bar and the entry in its header menu both offer **Save the data
+as a file…**, the words of an embedded source's entry (`features/save/`). Both show why the action
+is unavailable when the input has no value, fails or is cancelled.
 
 - **What it saves:** the value wired into the monitor, as bytes, as the engine gives them
-  (a record's or a list's bytes as they are).
+  (a record's or a list's bytes as they are). Check saves the value of its first wired input in
+  letter order.
 - **Where:** through the sources' save path (`saveBytesAs` in `links.ts`), the user's choice always
   first: the desktop's save dialog; VS Code's save dialog, written by the extension at once from the
   editor's folder; the web's file picker, or a download where there's none (from a scratch file in
@@ -3597,7 +3599,8 @@ data as a file…**, the words of an embedded source's entry (`features/save/`).
   title of the node the value comes from, through any Reroutes ("Generate QR", a File's file
   name), with an extension from the first
   1 MiB: an image's own (`.png .svg .jpg .gif .webp .bmp .ico`), `.json` for UTF-8 that starts as
-  JSON does (and parses, when the value is no larger), `.txt` for other valid UTF-8, else `.bin`.
+  JSON does (and parses, when the value is no larger), `.txt` for other valid UTF-8 without C0
+  controls besides tab, CR and LF, else `.bin`.
 - **Greyed with the reason:** "No value" (nothing wired, or a missing input upstream), "The value
   failed", "Cancelled".
 - **A save that doesn't finish** (a failure, or its Cancel) removes the file it was writing: the

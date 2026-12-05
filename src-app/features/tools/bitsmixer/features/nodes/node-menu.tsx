@@ -33,10 +33,8 @@ import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { chainActions } from '@/bitsmixer/features/library/chain-menu';
 import { asTr } from '@/bitsmixer/utils/tr';
-import {
-  monitorSaveBlocked,
-  saveMonitorDataFromMenu,
-} from '@/bitsmixer/features/save/save-monitor';
+import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor';
+import { useMonitorSaveBlocked } from '@/bitsmixer/features/save/monitor-save-button';
 import { isMonitorNode } from './node-look';
 import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 
@@ -117,6 +115,7 @@ export function NodeMenu({
 }) {
   const { t } = useTranslation();
   const node = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
+  const blocked = useMonitorSaveBlocked(nodeId);
   const selected = useSheetStore(s => s.selected);
   const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
   const readOnly = useOpenChain(shownReadOnly);
@@ -141,7 +140,6 @@ export function NodeMenu({
   }
   // A monitor: its value saved as a file, greyed with the reason when there's none
   if (isMonitorNode(node)) {
-    const blocked = monitorSaveBlocked(nodeId);
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
         <ContextMenu.Item

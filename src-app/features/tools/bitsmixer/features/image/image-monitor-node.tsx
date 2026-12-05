@@ -10,6 +10,7 @@
  */
 import React, { memo, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
@@ -201,6 +202,7 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
           className={styles.monitorBar}
           style={{ height: BAR_HEIGHT }}
         >
+          <MonitorSaveButton node={node.id} />
           {header && (
             <span
               className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
