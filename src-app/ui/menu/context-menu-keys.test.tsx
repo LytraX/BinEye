@@ -246,3 +246,17 @@ it('lets the latest input choose the item that looks chosen, the focus following
   expect(menu.dataset.menuInput).toBe('keys');
   expect(document.activeElement).toBe(item('Gamma'));
 });
+
+it('takes the keys into a menu the pointer opened: Down on its first item, Up on its last', () => {
+  render(<Harness onA={jest.fn()} onC={jest.fn()} onSub={jest.fn()} />);
+  const trigger = screen.getByText('Open');
+  trigger.focus();
+  fireEvent.pointerDown(trigger);
+  act(() => trigger.click());
+  expect(document.activeElement).toBe(trigger);
+  key('ArrowDown');
+  expect(document.activeElement).toBe(item('Alpha'));
+  act(() => trigger.focus());
+  key('ArrowUp');
+  expect(document.activeElement).toBe(item('More'));
+});

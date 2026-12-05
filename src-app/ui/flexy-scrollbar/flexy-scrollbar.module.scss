@@ -15,7 +15,8 @@
     opacity: 1;
   }
 
-  &.dragging {
+  &.dragging,
+  &.hasOverflow.scrolling {
     opacity: 1 !important;
   }
 }

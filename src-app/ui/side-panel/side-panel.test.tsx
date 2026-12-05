@@ -9,6 +9,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { SidePanel } from './side-panel';
 import { TabStrip, type TabStripItem } from '@ui/tab-strip';
 
+// The strip's overlay scrollbar watches sizes; the test page has no layout to watch
+beforeAll(() => {
+  window.ResizeObserver ??= class {
+    observe = () => undefined;
+    unobserve = () => undefined;
+    disconnect = () => undefined;
+  } as unknown as typeof ResizeObserver;
+});
+
 function Panel({ onWidth }: { onWidth?: (w: number) => void }) {
   const [open, setOpen] = useState(false);
   const [width, setWidth] = useState(480);

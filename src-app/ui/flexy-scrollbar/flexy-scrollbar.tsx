@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from 'react';
 import styles from './flexy-scrollbar.module.scss';
 
+/** How long the bar stays after the content's last scroll, when it shows while scrolling */
+const SCROLLING_SHOWN_MS = 900;
+
 export interface FlexyScrollbarHandle {
   ensureVisible: (
     target: HTMLElement | number,
@@ -15,6 +18,8 @@ interface FlexyScrollbarProps {
   orientation?: 'horizontal' | 'vertical';
   size?: number;
   visibleOnHover?: boolean;
+  /** Shown while the content scrolls too (a wheel, a drag, a tab scrolled into view) */
+  visibleWhileScrolling?: boolean;
   backgroundColor?: string;
 }
 
@@ -24,6 +29,7 @@ export function FlexyScrollbar({
   orientation = 'horizontal',
   size = 12,
   visibleOnHover = true,
+  visibleWhileScrolling = false,
   backgroundColor = '#202020',
 }: FlexyScrollbarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -31,6 +37,8 @@ export function FlexyScrollbar({
 
   const [isDragging, setIsDragging] = useState(false);
   const [isThumbHovered, setIsThumbHovered] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [hasOverflow, setHasOverflow] = useState(false);
   const [thumbStyle, setThumbStyle] = useState({
     width: '0%',
@@ -199,15 +207,22 @@ export function FlexyScrollbar({
 
     updateScrollbar();
 
-    const handleScroll = () => updateScrollbar();
+    const handleScroll = () => {
+      updateScrollbar();
+      if (!visibleWhileScrolling) return;
+      setIsScrolling(true);
+      if (scrollingTimer.current !== null) clearTimeout(scrollingTimer.current);
+      scrollingTimer.current = setTimeout(() => setIsScrolling(false), SCROLLING_SHOWN_MS);
+    };
     const handleResize = () => updateScrollbar();
 
-    // Mouse wheel support for horizontal scrolling on content
+    // Mouse wheel support for horizontal scrolling on content: the wheel's turn, or a trackpad's
+    // sideways swipe (whichever axis moves more)
     const handleContentWheel = (e: WheelEvent) => {
       if (isHorizontal && hasOverflow) {
         e.preventDefault();
         e.stopPropagation();
-        content.scrollLeft += e.deltaY;
+        content.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       }
     };
 
@@ -245,8 +260,9 @@ export function FlexyScrollbar({
         track.removeEventListener('wheel', handleTrackWheel);
       }
       resizeObserver.disconnect();
+      if (scrollingTimer.current !== null) clearTimeout(scrollingTimer.current);
     };
-  }, [updateScrollbar, isHorizontal, hasOverflow, contentRef]);
+  }, [updateScrollbar, isHorizontal, hasOverflow, contentRef, visibleWhileScrolling]);
 
   const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!contentRef.current || !trackRef.current) return;
@@ -332,7 +348,7 @@ export function FlexyScrollbar({
     }
   };
 
-  const trackClasses = `${styles.scrollbarTrack} ${hasOverflow ? styles.hasOverflow : ''} ${visibleOnHover ? styles.visibleOnHover : styles.alwaysVisible} ${isDragging ? styles.dragging : ''}`;
+  const trackClasses = `${styles.scrollbarTrack} ${hasOverflow ? styles.hasOverflow : ''} ${visibleOnHover ? styles.visibleOnHover : styles.alwaysVisible} ${isDragging ? styles.dragging : ''} ${isScrolling ? styles.scrolling : ''}`;
 
   const trackStyle: React.CSSProperties = isHorizontal
     ? { bottom: 0, left: 0, right: 0, height: `${size}px`, backgroundColor }

@@ -1,5 +1,14 @@
 // An editor's tab strip: tabs side by side that scroll sideways when they don't fit, the active
-// one underlined, a temporary one in italics, keyboard focus a ring of its own
+// one underlined, a temporary one in italics, keyboard focus a ring of its own. Its scrollbar is
+// the shared overlay one (`FlexyScrollbar`), over the tabs' bottom edge: the page's own is hidden
+.stripBox {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
 .strip {
   display: flex;
   align-items: stretch;
@@ -8,7 +17,11 @@
   height: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .tab {
@@ -64,7 +77,8 @@
   }
 }
 
-.temporary .title {
+// A title too long for the tab is cut with "…" (the tab's hover text reads it whole)
+.title {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

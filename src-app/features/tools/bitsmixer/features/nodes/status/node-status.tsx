@@ -643,6 +643,14 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
 
   // Keep the header's drag from starting on the icon
   const stop = (e: React.MouseEvent) => e.stopPropagation();
+  // Enter or Space on the icon or the badge opens the popover, as a click does
+  const byKeys = (at: 'icon' | 'badge') => (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    e.stopPropagation();
+    setOpenedAt(at);
+    setOpen(o => !o || openedAt !== at);
+  };
 
   // A repeating node's badge, before the icon: "×3"; it opens the popover
   const count = badgeCount(facts);
@@ -656,6 +664,8 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
       aria-expanded={open && openedAt === 'badge'}
       data-bm-repeat-badge={nodeId}
       data-export="skip"
+      tabIndex={0}
+      onKeyDown={byKeys('badge')}
       onMouseDown={stop}
       onClick={e => {
         e.stopPropagation();
@@ -767,6 +777,8 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
           aria-expanded={open && openedAt === 'icon'}
           data-bm-status-kind={icon.kind}
           data-export="skip"
+          tabIndex={0}
+          onKeyDown={byKeys('icon')}
           onMouseDown={stop}
           onClick={e => {
             e.stopPropagation();

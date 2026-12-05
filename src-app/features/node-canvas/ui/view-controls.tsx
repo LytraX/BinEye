@@ -8,7 +8,7 @@
  * `collapsible`: the labels never wrap; the controls that don't fit the row, from the last, go
  * into a "⋯" menu at the group's end (the shared menu: the actions, and the toggles ticked).
  */
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Chip, ToggleButtonGroup } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
@@ -68,6 +68,11 @@ export function ViewControls({
   const hidden = collapsible ? controls.slice(fit.count) : [];
   const [menuOpen, setMenuOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement | null>(null);
+  // With nothing hidden there is no menu: it stays closed when the row narrows again
+  const nothingHidden = hidden.length === 0;
+  useEffect(() => {
+    if (nothingHidden) setMenuOpen(false);
+  }, [nothingHidden]);
 
   const act = (value: string, on: boolean) => {
     if (value === 'action:center-fit') engine.fitToContent();
@@ -182,7 +187,8 @@ const MEASURE: React.CSSProperties = {
 /**
  * How many of the group's controls fit, from the first: the room is the parent's content width
  * less its other children and the gaps between them; when not all fit, the "⋯" button takes its
- * place too. Measured again on any change of the parent's or its children's sizes.
+ * place too. Measured again on any change of the parent's or its children's sizes, and of the
+ * controls' own (a font loaded late).
  */
 function useFit(on: boolean, total: number) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -222,7 +228,14 @@ function useFit(on: boolean, total: number) {
     const observer = new ResizeObserver(run);
     observer.observe(parent);
     for (const e of parent.children) if (e !== own) observer.observe(e);
-    return () => observer.disconnect();
+    // The controls' own widths: a font that loads late changes them
+    if (measure.current) observer.observe(measure.current);
+    const fonts = document.fonts as FontFaceSet | undefined;
+    fonts?.addEventListener?.('loadingdone', run);
+    return () => {
+      observer.disconnect();
+      fonts?.removeEventListener?.('loadingdone', run);
+    };
   }, [on, total]);
   return { ref, measure, count };
 }

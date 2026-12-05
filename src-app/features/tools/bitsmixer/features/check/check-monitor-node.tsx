@@ -40,7 +40,7 @@ import { ContextMenu } from '@ui/menu';
 import { useRowDrag } from '@features/node-canvas/geometry/use-row-drag';
 import { useRequestedRow } from '@/bitsmixer/stores/row-selection';
 import { themeColor } from '@shared/theme/theme';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { TextField } from '@ui/controls/text-field/text-field';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
@@ -657,19 +657,26 @@ function InputRow({
     >
       <span className={styles.letter}>{empty ? '+' : letter}</span>
       {empty ? (
-        <span className={styles.inputHint}>{t(`${K}.inputs.add`, { input: letter })}</span>
+        <span className={styles.inputHint}>
+          {t(`${K}.inputs.add`, { input: letter })}
+          <CutHint />
+        </span>
       ) : src ? (
         <>
-          <span className={styles.inputSource}>{nodeTitle(from)}</span>
+          <span className={styles.inputSource}>
+            {nodeTitle(from)}
+            <CutHint />
+          </span>
           <span className={styles.inputType}>{typeWords(t, src.type)}</span>
           <span className={styles.inputValue} data-bm-check-input-value={letter}>
             {preview}
+            <CutHint />
           </span>
         </>
       ) : (
         <span className={styles.inputHint}>
           {t(`${K}.why.notWired`, { input: letter })}
-          <HoverHint hint={() => t(`${K}.inputs.kept`, { input: letter })} />
+          <CutHint note={t(`${K}.inputs.kept`, { input: letter })} />
         </span>
       )}
     </div>
@@ -1320,7 +1327,7 @@ function WhatChip({
     [srcEnd?.node, srcEnd?.port]
   );
   return (
-    <span onDoubleClick={e => (e.stopPropagation(), onRename())}>
+    <span className={styles.chipWrap} onDoubleClick={e => (e.stopPropagation(), onRename())}>
       <ChoiceChip
         label={operandWords(t, row.what)}
         choices={choices}

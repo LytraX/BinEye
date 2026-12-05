@@ -91,13 +91,29 @@ export function ContextMenu({
   }, [onClose]);
 
   // Escape closes the menu wherever the focus is (a menu opened by the pointer leaves it on the
-  // trigger), and only the menu: caught before the page's own Escape (clearing a selection). A key
-  // pressed in the menu is left to it, so a field in the menu can take Escape for itself
+  // trigger), and only the menu: caught before the page's own Escape (clearing a selection). Down
+  // and Up from outside it take the keys into it, on its first or last item. A key pressed in the
+  // menu is left to it, so a field in the menu can take Escape for itself
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (e.target instanceof Node && menuRef.current?.contains(e.target)) return;
+      const menu = menuRef.current;
+      if (e.defaultPrevented || !menu) return;
+      if (e.target instanceof Node && menu.contains(e.target)) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const items = menu.querySelectorAll<HTMLElement>(
+          ':scope > [role="menuitem"]:not([aria-disabled="true"]), ' +
+            ':scope > [role="menuitemcheckbox"]:not([aria-disabled="true"])'
+        );
+        const to = e.key === 'ArrowDown' ? items[0] : items[items.length - 1];
+        if (!to) return;
+        e.preventDefault();
+        e.stopPropagation();
+        noteInput(menu, 'keys');
+        to.focus({ preventScroll: true });
+        return;
+      }
+      if (e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
       close();

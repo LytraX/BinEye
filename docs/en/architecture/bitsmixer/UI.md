@@ -268,7 +268,8 @@ Export doesn't come along: BitsMixer has no sheet export yet. The sheet's notice
 the minimap (bottom right) are inside the canvas, under the row. The row is one line at any width
 (BitsMixer's `collapsible`): the labels never wrap, and the controls that don't fit, from the last,
 go into a "⋯" button at the group's end that opens them in the shared menu (the toggles ticked).
-The room is the row's less the zoom chip and the legend; it is measured again on every resize.
+The room is the row's less the zoom chip and the legend; it is measured again on every resize and
+when a font finishes loading. The "⋯" menu closes when the row widens until nothing is hidden.
 
 **The source store** (`source-store.ts`, task 112) holds each source: its reference (the
 manifest's, written back as it was read), its state (DOCUMENT.md, "The states"), what the engine
@@ -1384,7 +1385,8 @@ Code's custom editor).
   (`bm-settings.ts`, `sidebar`). It is never drawn wider than the row leaves after the picker
   and 240 px of canvas; the preferred width comes back when the room does. A keyboard open moves
   focus into the panel (the active tab), a close moves it back to the rail's button.
-- **Narrow windows.** The panel's minimum is 280 px: the narrowest view that has to fit, Hex,
+- **Narrow windows.** The panel's minimum is 280 px (its body's content takes that less the
+  panel's 1 px border, so the body never scrolls sideways at the minimum): the narrowest view that has to fit, Hex,
   draws 4 bytes a row there when 8 and their text don't fit (about 230 px with 8-digit offsets),
   and every bar's actions fit in it (Text's, the widest: its encoding, four icons and Save, about
   240 px). The canvas keeps 240 px: the view controls' "⋯", the zoom and the legend, and room to
@@ -1417,8 +1419,14 @@ Code's custom editor).
   - tabs of one title (two Text views) have a quiet description after it: the title of the node
     the monitor's input comes from, and when that is the same too, the output's name after it
     (`tab-descriptions.ts`). It's in the tab's name and its hover text;
-  - a tab's hover text (after the hover delay, and on its keyboard focus) is its title, description
-    and note, at most 300 characters;
+  - a tab's title is cut with "…" when there's no room; its hover text (after the hover delay, and
+    on its keyboard focus) is its title, description and note, at most 300 characters, shown only
+    while one of them is cut and never over the tab's pin, close button or status icon (they have
+    their own);
+  - the strip scrolls sideways when the tabs don't fit: the wheel scrolls it too, and the active
+    tab is brought into view. Its scrollbar is a thin overlay (`FlexyScrollbar`, horizontal, 4 px)
+    over the tabs' bottom edge, taking no height, shown while the pointer is over the strip and for
+    a moment after it scrolls;
   - a tab not pinned has a pin and a close button, shown on hover and on the active tab; a pinned
     tab has a pin in place of its close button, always shown, that unpins it (it closes from its
     menu, a middle click or Delete);
@@ -1428,7 +1436,8 @@ Code's custom editor).
     menu itself when none is); Up and Down (wrapping), Home and End move over the enabled items;
     Enter or Space activates; Right opens a submenu and Left closes it; Escape closes the menu
     (only it, never the page's own Escape) and Tab closes it from an item, the focus back on what
-    opened it. Opened by the pointer, the focus stays where it was and Escape still closes. Items
+    opened it. Opened by the pointer, the focus stays where it was and Escape still closes; Down or
+    Up then moves the focus to its first or last enabled item, and the keys go on from there. Items
     have the menu roles (`menuitem`, `menuitemcheckbox` with `aria-checked`, `aria-haspopup` on a
     submenu's item).
   - a menu's own content (a surface: the tree builder's row menu, the node status, the port
@@ -3208,6 +3217,10 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
     that aren't hex, makes the chip amber.
   - **The quantifier** (on a list's items or a path's matches): all (the default), any, none,
     exactly n (its count field).
+  - **A narrow monitor** (the sidebar at 280 px) never scrolls sideways: the _what_ chip takes at
+    most 45 % of the row and _against_ at least 3.5em, the chips' labels and the inputs' sources and
+    values cut with "…". A cut chip's hover text starts with its whole label; a cut source or value
+    shows whole on hover (`CutHint`).
 - **Types are strict:** a number against text isn't offered; a row saved that way says why and isn't
   checked ("a is text and b is a number: use is number, or convert the text with Text to number
   first").
@@ -4216,7 +4229,9 @@ matches and builds actions from each op's `reads` declarations.
 component.
 
 **The states** (`bitsmixer-nodes.md` 4.4). The icon shows the first that holds; its popover (the
-app's menu surface on a popper) lists them all, one line each, with their actions.
+app's menu surface on a popper) lists them all, one line each, with their actions. The icon and
+the repeat badge are in the Tab order: Enter or Space opens the popover, Tab moves through its
+actions, and its keyboard focus draws a ring (the icon at full strength).
 
 | Priority | State                                                               | When                                                                                                                                                                                                                         | Glyph                                  |
 | -------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |

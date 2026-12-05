@@ -18,6 +18,16 @@
   &.open {
     background-color: #0000002d; // the header buttons' pressed tone (node-header.module.scss)
   }
+
+  // The keyboard's focus: a ring of its own, the icon at full strength
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-focusVisible);
+    opacity: 1;
+  }
 }
 
 .quiet {
@@ -351,6 +361,15 @@
   &.open {
     opacity: 1;
     background-color: #0000002d;
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-focusVisible);
+    opacity: 1;
   }
 }
 

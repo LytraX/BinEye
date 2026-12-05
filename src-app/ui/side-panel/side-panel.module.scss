@@ -1,5 +1,7 @@
 // The side panel on a row's end side, and its rail: the ops panel's look, mirrored (its border on
 // the left). Its width is set by the component (what the row has room for)
+$panel-border: 1px;
+
 .panel {
   position: relative;
   display: flex;
@@ -9,7 +11,7 @@
   min-height: 0;
   box-sizing: border-box;
   background-color: var(--joy-palette-background-surface);
-  border-left: 1px solid var(--joy-palette-neutral-800);
+  border-left: $panel-border solid var(--joy-palette-neutral-800);
 }
 
 .header {
@@ -44,13 +46,14 @@
   overflow-y: hidden;
 }
 
-// Never narrower than the panel's minimum: a narrower panel scrolls it sideways
+// Never narrower than the panel's minimum less its border: a narrower panel scrolls it sideways,
+// one at its minimum doesn't
 .bodyContent {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  min-width: var(--side-panel-min, 0);
+  min-width: calc(var(--side-panel-min, 0px) - #{$panel-border});
 }
 
 .rail {

@@ -37,6 +37,8 @@
 }
 
 .inputSource {
+  position: relative;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -49,6 +51,8 @@
 }
 
 .inputValue {
+  position: relative;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -60,6 +64,7 @@
 .inputHint {
   grid-column: 2 / -1;
   position: relative;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -103,8 +108,9 @@
   // 16 px icon's), so the rows have none of their own
   padding: 4px 8px 4px 12px;
   display: grid;
-  // The state, what, the quantifier, the test, against, the menu
-  grid-template-columns: 16px fit-content(45%) auto auto minmax(0, 1fr) 22px;
+  // The state, what, the quantifier, the test, against, the menu. Against keeps room for a short
+  // value: in a narrow monitor a long what gives way first (both cut with "…")
+  grid-template-columns: 16px fit-content(45%) auto auto minmax(3.5em, 1fr) 22px;
   column-gap: 6px;
   align-content: start;
   row-gap: 1px;
@@ -367,6 +373,7 @@
 }
 
 .chipText {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -12,7 +12,7 @@ import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import cc from 'classcat';
 import { Popover } from '@ui/popover/popover';
 import { LuCheck } from 'react-icons/lu';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { boundedHint, HoverHint, isCut } from '@ui/controls/hint-tooltip';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
 import styles from './check.module.scss';
@@ -75,6 +75,7 @@ export function ChoiceChip<V extends string>({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const chipRef = useRef<HTMLButtonElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const close = (refocus: boolean) => {
@@ -168,10 +169,21 @@ export function ChoiceChip<V extends string>({
       setOpen(true);
     }
   };
+  // The hover text: the chip's own, after its label read whole when the chip cuts it
   const chipText = (
     <>
-      <span className={styles.chipText}>{label}</span>
-      {!open && hint && <HoverHint hint={() => hint} />}
+      <span ref={textRef} className={styles.chipText}>
+        {label}
+      </span>
+      {!open && (
+        <HoverHint
+          hint={() => {
+            const text = textRef.current;
+            const whole = text && isCut(text) ? boundedHint(text.textContent ?? '') : null;
+            return [whole, hint].filter(Boolean).join('\n') || null;
+          }}
+        />
+      )}
     </>
   );
   const trigger = inPill ? (
