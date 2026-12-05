@@ -81,6 +81,17 @@ struct OpenedFile {
     std::string stamp;
 };
 bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& error);
+// A file's identity, the same by any of its names (other letters, a symbolic link, a hard link):
+// its volume's serial and its index on Windows, its device and inode on POSIX
+struct FileId {
+    uint64_t volume = 0;
+    uint64_t index = 0;
+    bool operator==(const FileId& o) const { return volume == o.volume && index == o.index; }
+};
+// The identity of the file at a path (followed through links); false when it can't be read
+bool fileIdOfPath(const std::string& utf8Path, FileId& id);
+// The identity of an open file (an OpenedFile's handle); false when it can't be read
+bool fileIdOfHandle(intptr_t handle, FileId& id);
 // A document's file: read and written by the engine's container. `create` makes it (or
 // empties it); otherwise an existing regular file, opened read-only when it can't be written
 // (`writable` says which). Windows shares it for reading and deleting only: no other writer.

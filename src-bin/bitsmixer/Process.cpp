@@ -282,6 +282,25 @@ bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& erro
     return true;
 }
 
+bool fileIdOfHandle(intptr_t handle, FileId& id) {
+    BY_HANDLE_FILE_INFORMATION info{};
+    if (!GetFileInformationByHandle(reinterpret_cast<HANDLE>(handle), &info)) return false;
+    id.volume = info.dwVolumeSerialNumber;
+    id.index = (static_cast<uint64_t>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+    return true;
+}
+
+bool fileIdOfPath(const std::string& utf8Path, FileId& id) {
+    // Attributes only, shared every way: a file another program holds open still answers
+    HANDLE h = CreateFileW(wide(utf8Path).c_str(), FILE_READ_ATTRIBUTES,
+                           FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                           OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    const bool ok = fileIdOfHandle(reinterpret_cast<intptr_t>(h), id);
+    CloseHandle(h);
+    return ok;
+}
+
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
                       std::string& error) {
     writable = true;
@@ -577,6 +596,22 @@ bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& erro
     f.stamp = "p:" + std::to_string(f.size) + ":" + std::to_string(mtimeNs) + ":" +
               std::to_string(static_cast<unsigned long long>(st.st_dev)) + ":" +
               std::to_string(static_cast<unsigned long long>(st.st_ino));
+    return true;
+}
+
+bool fileIdOfHandle(intptr_t handle, FileId& id) {
+    struct stat st{};
+    if (fstat(static_cast<int>(handle), &st) != 0) return false;
+    id.volume = static_cast<uint64_t>(st.st_dev);
+    id.index = static_cast<uint64_t>(st.st_ino);
+    return true;
+}
+
+bool fileIdOfPath(const std::string& utf8Path, FileId& id) {
+    struct stat st{};
+    if (::stat(utf8Path.c_str(), &st) != 0) return false;
+    id.volume = static_cast<uint64_t>(st.st_dev);
+    id.index = static_cast<uint64_t>(st.st_ino);
     return true;
 }
 

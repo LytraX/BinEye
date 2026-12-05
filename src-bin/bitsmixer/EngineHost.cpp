@@ -892,22 +892,27 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         r.set("path", path);
         return r.dump();
     };
-    // Whether a path is, by its real path, a file this host holds open for the engine to read: a
-    // picked file, a link's file, a document (a save target of another save isn't read)
+    // Whether a path is a file this host holds open for the engine to read (a picked file, a
+    // link's file, a document; a save target of another save isn't read): the same file by its
+    // identity, whatever its name (other letters, a symbolic or a hard link), else by real path
     auto beingRead = [&](const std::string& path) {
+        FileId want;
+        const bool wantId = fileIdOfPath(path, want);
         std::string real;
-        if (!bineye::bitsmixer::links::realPath(path, real)) return false; // not there: not open
-        const std::string want = bineye::bitsmixer::links::normcase(real);
-        std::vector<std::string> held;
-        {
-            std::lock_guard<std::mutex> l(d->mu);
-            for (const auto& [p, rec] : d->files)
-                if (!rec.saveTarget) held.push_back(p);
-        }
-        for (const auto& p : held) {
+        const bool wantReal = bineye::bitsmixer::links::realPath(path, real);
+        if (!wantId && !wantReal) return false; // not there: not open
+        const std::string wantName = bineye::bitsmixer::links::normcase(real);
+        std::lock_guard<std::mutex> l(d->mu);
+        for (const auto& [p, rec] : d->files) {
+            if (rec.saveTarget) continue;
+            FileId held;
+            if (wantId && fileIdOfHandle(rec.f.handle, held)) {
+                if (held == want) return true;
+                continue;
+            }
             std::string r;
-            if (bineye::bitsmixer::links::realPath(p, r) &&
-                bineye::bitsmixer::links::normcase(r) == want)
+            if (wantReal && bineye::bitsmixer::links::realPath(p, r) &&
+                bineye::bitsmixer::links::normcase(r) == wantName)
                 return true;
         }
         return false;

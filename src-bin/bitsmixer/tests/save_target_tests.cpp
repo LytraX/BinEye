@@ -128,6 +128,13 @@ int main(int argc, char** argv) {
     check(refused(r), "a save into the input by " + how + " is refused: " + r);
     r = saveOpen(u8s(dir / "work" / ".." / "input.bin"));
     check(refused(r), "a save into the input by a path through another folder is refused: " + r);
+    // A hard link is another name of the same file: its path says nothing, its identity does
+    const fs::path hard = dir / "input-hard.bin";
+    std::error_code linked;
+    fs::create_hard_link(inPath, hard, linked);
+    check(!linked, "a hard link to the input is made: " + linked.message());
+    r = saveOpen(u8s(hard));
+    check(refused(r), "a save into the input by a hard link to it is refused: " + r);
     r = saveOpen(doc);
     check(refused(r), "a save into the open document's file is refused: " + r);
     check(slurp(inPath) == bytes, "the input keeps its bytes");
