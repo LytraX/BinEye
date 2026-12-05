@@ -29,9 +29,27 @@ const files = spawnSync(
 ).stdout.split('\n');
 // libarchive's own files are kept as its release ships them, held byte for byte by
 // check-vcpkg-overlays.mjs: never reformatted
-const cpp = files
-  .filter(f => /\.(cpp|h|mm)$/.test(f) && !f.startsWith('src-shared/cpp/libarchive/upstream/'))
-  .map(f => path.join(REPO, f));
+const cpp = files.filter(
+  f => /\.(cpp|h|mm)$/.test(f) && !f.startsWith('src-shared/cpp/libarchive/upstream/')
+);
+
+/**
+ * The files in groups whose paths stay well under Windows' 32,767-character command line, so a
+ * checkout in a deep folder runs as one at the drive's top does
+ */
+function batches(list, maxChars = 24000) {
+  const out = [[]];
+  let length = 0;
+  for (const f of list) {
+    if (length + f.length + 1 > maxChars && out.at(-1).length) {
+      out.push([]);
+      length = 0;
+    }
+    out.at(-1).push(f);
+    length += f.length + 1;
+  }
+  return out;
+}
 
 let failed = checkMojibake() ? 0 : 1;
 const cf = clangFormat();
@@ -40,10 +58,14 @@ if (!cf) {
   failed++;
 } else {
   log(`clang-format: ${cpp.length} files`);
-  const status = run(cf, a.fix ? ['-i', ...cpp] : ['--dry-run', '-Werror', ...cpp], {
-    timeoutMin: 5,
-  });
-  if (status) failed++;
+  // Paths relative to the repository, run from its root: shorter command lines
+  for (const group of batches(cpp)) {
+    const status = run(cf, a.fix ? ['-i', ...group] : ['--dry-run', '-Werror', ...group], {
+      timeoutMin: 5,
+      cwd: REPO,
+    });
+    if (status) failed++;
+  }
 }
 
 const prettier = path.join(REPO, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
