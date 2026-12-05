@@ -120,9 +120,9 @@ std::string tokenKey(const std::string& docId, const std::string& name) {
 } // namespace
 
 void Session::addFile(const std::string& id, std::shared_ptr<const FileSource> file,
-                      const std::string& stamp, bool writable) {
+                      const std::string& stamp, bool writable, bool saveTarget) {
     std::lock_guard<std::mutex> l(filesMu_);
-    files_[id] = FileEntry{file, stamp, file, writable};
+    files_[id] = FileEntry{file, stamp, file, writable || saveTarget, saveTarget};
 }
 
 size_t Session::docCount() const {
@@ -394,9 +394,14 @@ json Session::docCommand(const std::string& name, const json& cmd) {
         }
         if (name == "fileWrite") {
             // Save the data as a file from a monitor: the page reads the value in windows and
-            // sends each here, in order, into a writable file the host opened. The first (at 0)
-            // empties the file; the last flushes it
+            // sends each here, in order, into the file the user chose to save into. The first
+            // (at 0) empties the file; the last flushes it. Only a save target is written, so a
+            // wrong id can never reach a document, its working copy or a picked input; and a write
+            // starts at most at the file's end, so a file never gets a hole
             auto f = fileOf(idString(cmd, "file"));
+            if (!f.saveTarget)
+                throw doc::ContainerError("notSaveTarget",
+                                          "fileWrite writes only a file opened to save into");
             needFile(f, true);
             if (!cmd.contains("at") || !cmd["at"].is_number_unsigned())
                 throw FormError("fileWrite: at is an offset");
@@ -405,6 +410,8 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             const uint64_t at = cmd["at"].get<uint64_t>();
             const auto bytes = hexBytes(cmd["hex"].get_ref<const std::string&>());
             const plat::File& out = f.file->file();
+            if (at != 0 && at > plat::fileLength(out))
+                throw doc::ContainerError("writeGap", "fileWrite past the file's end");
             if (at == 0 && !plat::truncateFile(out, 0))
                 throw doc::ContainerError("ioError", "emptying the file");
             if (!bytes.empty() && !plat::writeAt(out, at, bytes.data(), bytes.size()))

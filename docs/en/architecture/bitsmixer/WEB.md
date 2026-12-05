@@ -90,7 +90,7 @@ frames, no shared memory, no OS handles.
 | `command` | `cmd`: `{ cmd: load \| edit \| status \| stats \| closeFile \| doc… \| fileQuick, ... }` (HOST.md), or `slices` (the worker's slice numbers) | the engine's reply |
 | `request` | `id` is the request's own; `node`, `port?`, `offset`, `length` (≤ 4 MiB), `priority?`, `pin?` | `{ ok, outcome, state, length, size, cut?, error? }` and the window's bytes as a transferred `ArrayBuffer` |
 | `cancel` | `rid`: the request's id | `{ found }`; the request then ends as `cancelled` |
-| `file` | `file` (its id in the graph), and `source`: a `File` or an OPFS `FileSystemFileHandle`, or `opfsPath`: the file's path in the origin's OPFS, for a browser that can't post the handle (Safari); `writable?` (an OPFS file only: a document the engine writes) | `{ ok, size, stamp }` |
+| `file` | `file` (its id in the graph), and `source`: a `File` or an OPFS `FileSystemFileHandle`, or `opfsPath`: the file's path in the origin's OPFS, for a browser that can't post the handle (Safari); `writable?` (an OPFS file only: a document the engine writes), `saveTarget?` (an OPFS file a save fills: writable, and the only kind `fileWrite` takes) | `{ ok, size, stamp }` |
 | `test` | `test`: `trap`, `abort`, `fill`, `release`, `stall`, `generate`, `opfs`; only for a worker whose hello said `test` | per test |
 | `bye` | | `{ ok }`; the worker removes its OPFS folder, releases its lock and closes |
 

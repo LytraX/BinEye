@@ -612,6 +612,46 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
         };
         t.check(code({{"cmd", "docCreate"}, {"doc", "d1"}, {"file", "ro"}}) == "form",
                 "session: a read-only file can't be created as a container");
+        // fileWrite: only into a save target, in order from 0, never past the file's end
+        {
+            std::string saved = keep(tmpPath("saved.bin"));
+            s.addFile("sv", FileSource::adopt(plat::openFile(saved, plat::OpenMode::Create)), "sv",
+                      true, true);
+            auto write = [&](const std::string& file, uint64_t at, const std::string& hex,
+                             bool last) {
+                return code({{"cmd", "fileWrite"},
+                             {"file", file},
+                             {"at", at},
+                             {"hex", hex},
+                             {"last", last}});
+            };
+            t.check(write("w1", 0, "00", true) == "notSaveTarget",
+                    "fileWrite: a document's writable file is refused");
+            t.check(write("ro", 0, "00", true) == "notSaveTarget",
+                    "fileWrite: a read-only file is refused");
+            t.check(write("sv", 0, "aabbcc", false).empty(), "fileWrite: the first window");
+            t.check(write("sv", 4, "dd", false) == "writeGap",
+                    "fileWrite: a write past the file's end is refused");
+            t.check(write("sv", 3, "ddee", false).empty(), "fileWrite: the next window at the end");
+            t.check(write("sv", 5, "", true).empty(), "fileWrite: the last, empty write");
+            // Closed before it's read: Windows shares a file being written only with writers
+            s.removeFile("sv");
+            plat::File in = plat::openFile(saved, plat::OpenMode::Read);
+            uint8_t got[8] = {};
+            const uint64_t length = plat::fileLength(in);
+            t.check(length == 5 && plat::readAt(in, 0, got, 5) && got[0] == 0xaa &&
+                        got[2] == 0xcc && got[3] == 0xdd && got[4] == 0xee,
+                    "fileWrite: the file holds the windows in order");
+            plat::closeFile(in);
+            // A save again from 0 empties what was there
+            s.addFile("sv", FileSource::adopt(plat::openFile(saved, plat::OpenMode::ReadWrite)),
+                      "sv2", true, true);
+            t.check(write("sv", 0, "11", true).empty(), "fileWrite: a new save from 0");
+            s.removeFile("sv");
+            in = plat::openFile(saved, plat::OpenMode::Read);
+            t.check(plat::fileLength(in) == 1, "fileWrite: at 0 the file is emptied first");
+            plat::closeFile(in);
+        }
         s.command({{"cmd", "docCreate"}, {"doc", "d1"}, {"file", "w1"}});
         s.command({{"cmd", "docOpen"}, {"doc", "b"}, {"file", "ro"}});
         json r =

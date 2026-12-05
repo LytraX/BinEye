@@ -1846,6 +1846,8 @@ export default {
       manifestDamaged: 'This sheet’s manifest is damaged (its checksum fails)',
       manifestUnreadable: 'This sheet’s manifest is compressed, which BinEye doesn’t read',
       readOnly: 'This file can’t be written: save it elsewhere',
+      notSaveTarget: 'Only a file chosen to save into can be written',
+      writeGap: 'A write would leave a gap in the file',
       ioError: 'Reading or writing the file failed',
       other: 'This sheet can’t be opened ({{code}})',
     },

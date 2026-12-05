@@ -172,7 +172,8 @@ struct EngineHost::Impl {
     struct FileRec {
         std::string id;
         OpenedFile f;
-        bool writable = false; // a document's file
+        bool writable = false;   // a document's file
+        bool saveTarget = false; // a file the user chose to save data into (fileWrite's)
     };
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
@@ -300,6 +301,7 @@ struct EngineHost::Impl {
         std::vector<std::string> stamps;
         std::vector<uint64_t> sizes;
         std::vector<bool> writables;
+        std::vector<bool> saveTargets;
         {
             std::lock_guard<std::mutex> l(mu);
             for (auto& [path, rec] : files) {
@@ -307,11 +309,12 @@ struct EngineHost::Impl {
                 stamps.push_back(rec.f.stamp);
                 sizes.push_back(rec.f.size);
                 writables.push_back(rec.writable);
+                saveTargets.push_back(rec.saveTarget);
             }
         }
         for (size_t k = 0; k < fileList.size(); ++k) {
-            sendFile(inst, fileList[k].first, fileList[k].second, stamps[k], sizes[k],
-                     writables[k]);
+            sendFile(inst, fileList[k].first, fileList[k].second, stamps[k], sizes[k], writables[k],
+                     saveTargets[k]);
         }
         return inst;
     }
@@ -354,13 +357,15 @@ struct EngineHost::Impl {
     }
 
     void sendFile(const InstancePtr& inst, const std::string& id, intptr_t handle,
-                  const std::string& stamp, uint64_t size, bool writable = false) {
+                  const std::string& stamp, uint64_t size, bool writable = false,
+                  bool saveTarget = false) {
         std::string error;
         inst->hadFiles = true;
         intptr_t h = handleForEngine(inst->proc, handle, error);
         Json j = Json::object();
         j.set("file", id).set("stamp", stamp).setU("size", size);
         if (writable) j.setB("writable", true);
+        if (saveTarget) j.setB("saveTarget", true);
 #ifdef _WIN32
         j.setU("handle", static_cast<uint64_t>(h));
         h = -1;
@@ -839,7 +844,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                          a.to.c_str(), a.work ? "with its note" : "a note");
     };
     // Opens a document's file for the engine and registers it: the reply's JSON
-    auto open = [&](const std::string& path, bool create) {
+    auto open = [&](const std::string& path, bool create, bool saveTarget) {
         if (!create) {
             // Open already (the page asked again after a reload): the same id, one handle. Checked
             // before opening: a second open of a file this host holds for writing is a sharing
@@ -867,19 +872,20 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 d->files.erase(it);
             }
             id = "d" + std::to_string(d->nextFile++);
-            d->files[path] = Impl::FileRec{id, f, writable};
+            d->files[path] = Impl::FileRec{id, f, writable, saveTarget && writable};
         }
         intptr_t handle = f.handle;
         std::string stamp = f.stamp;
         uint64_t size = f.size;
-        d->post([d, id, handle, stamp, size, writable] {
+        const bool target = saveTarget && writable;
+        d->post([d, id, handle, stamp, size, writable, target] {
             Impl::InstancePtr inst;
             {
                 std::lock_guard<std::mutex> l(d->mu);
                 if (!d->cur || d->cur->dead) return; // the next engine gets it at its start
                 inst = d->cur;
             }
-            d->sendFile(inst, id, handle, stamp, size, writable);
+            d->sendFile(inst, id, handle, stamp, size, writable, target);
         });
         Json r = Json::object();
         r.setB("ok", true).set("file", id).setU("size", size).setB("writable", writable);
@@ -970,17 +976,54 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     if (op == "open") {
         std::string path = in.str("path");
         bool create = flag("create");
+        // A save target (target "save"): data saved into a file the save dialog gave, created
+        // here; the engine's fileWrite writes nothing else
+        const bool saveTarget = in.str("target") == "save";
         bool approved;
         {
             std::lock_guard<std::mutex> l(d->mu);
             // Written where the user chose to save, read (and written) where they picked a file
-            approved = d->saveApproved.count(path) || (!create && d->approved.count(path));
+            approved =
+                d->saveApproved.count(path) || (!create && !saveTarget && d->approved.count(path));
         }
-        if (path.empty() || !approved) {
+        if (path.empty() || !approved || (saveTarget && !create)) {
             done(hostError("not-approved", "only a path the user chose can hold a document"));
             return;
         }
-        done(open(path, create));
+        done(open(path, create, saveTarget));
+        return;
+    }
+    if (op == "removeSaved") {
+        // A save that didn't finish: the file it was writing goes, so no partial file stays at
+        // the user's path. Only a save target: never a document, its working copy or an input
+        std::string id = in.str("file");
+        std::string path;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            for (auto it = d->files.begin(); it != d->files.end(); ++it) {
+                if (it->second.id == id && it->second.saveTarget) {
+                    path = it->first;
+                    closeOpened(it->second.f);
+                    d->files.erase(it);
+                    break;
+                }
+            }
+        }
+        if (path.empty()) {
+            done(hostError("not-approved", "only a file opened to save into can be removed"));
+            return;
+        }
+        // The engine's handle (a duplicate) closes first; the file is shared for deleting, so
+        // the removal holds either way once the last handle is gone
+        Json c = Json::object();
+        c.set("cmd", "closeFile").set("file", id);
+        command(c.dump(), [done, path](const std::string&) {
+            std::error_code ec;
+            fs::remove(u8path(path), ec);
+            Json r = Json::object();
+            r.setB("ok", true).setB("removed", !ec && !fs::exists(u8path(path), ec));
+            done(r.dump());
+        });
         return;
     }
     if (op == "head") {
@@ -1073,7 +1116,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 done(hostError("not-found", "no working copy of this document"));
                 return;
             }
-            done(open(u8string(p), create));
+            done(open(u8string(p), create, false));
             return;
         }
         if (op == "base") {
@@ -1089,7 +1132,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 std::lock_guard<std::mutex> l(d->mu);
                 d->approved.insert(n.path);
             }
-            done(open(n.path, false));
+            done(open(n.path, false, false));
             return;
         }
         if (op == "workMeta") {

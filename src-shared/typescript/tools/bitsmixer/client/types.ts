@@ -281,6 +281,8 @@ export interface BmFileRef {
 /** Opening a file: `writable` for a document's container (a working copy, the user's sheet) */
 export interface BmOpenOptions {
   writable?: boolean;
+  /** A file the user chose to save data into: writable, and the only kind fileWrite writes */
+  saveTarget?: boolean;
 }
 
 // ---- documents (DOCUMENT.md) -----------------------------------------------------------------

@@ -83,6 +83,8 @@ export type ToWorker =
       opfsPath?: string[];
       /** An OPFS file opened for writing too: a document's working copy */
       writable?: boolean;
+      /** An OPFS file the user chose to save data into: the only kind fileWrite writes */
+      saveTarget?: boolean;
     }
   | { t: 'test'; id: number; test: WorkerTest; ms?: number; name?: string; size?: number }
   /** The worker removes its OPFS folder, releases its lock and closes */
@@ -160,6 +162,10 @@ export function checkToWorker(m: unknown): string | null {
       if (typeof o.file !== 'string' || !/^[A-Za-z0-9_.-]{1,64}$/.test(o.file))
         return 'file: an id of 1..64 letters, digits, _ . -';
       if (o.writable !== undefined && typeof o.writable !== 'boolean') return 'file: writable';
+      if (o.saveTarget !== undefined && typeof o.saveTarget !== 'boolean')
+        return 'file: saveTarget';
+      if (o.saveTarget === true && typeof Blob !== 'undefined' && o.source instanceof Blob)
+        return 'file: a File is read-only';
       if (o.writable === true && typeof Blob !== 'undefined' && o.source instanceof Blob)
         return 'file: a File is read-only';
       if (o.opfsPath !== undefined) {

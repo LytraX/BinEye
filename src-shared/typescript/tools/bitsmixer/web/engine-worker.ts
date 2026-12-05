@@ -47,7 +47,8 @@ interface EngineModule {
   _bm_busy(): number;
   _bm_status(): number;
   _bm_heap(): number;
-  _bm_add_file(id: number, handle: number, size: number, stamp: number, writable: number): number;
+  /** `access`: 0 read-only, 1 writable, 2 a save target (writable, and fileWrite's to write) */
+  _bm_add_file(id: number, handle: number, size: number, stamp: number, access: number): number;
   _bm_test_trap(): void;
   _bm_test_abort(): void;
   _bm_test_fill(): number;
@@ -522,7 +523,8 @@ async function openFile(m: Extract<ToWorker, { t: 'file' }>): Promise<Json> {
     for (const name of m.opfsPath.slice(0, -1)) dir = await dir.getDirectoryHandle(name);
     m = { ...m, source: await dir.getFileHandle(m.opfsPath[m.opfsPath.length - 1]) };
   }
-  const writable = m.writable === true;
+  const saveTarget = m.saveTarget === true;
+  const writable = m.writable === true || saveTarget;
   if (writable && m.source instanceof Blob) return errorReply('refused', 'a File is read-only');
   if (m.source instanceof Blob) {
     const f = m.source as Blob & { name?: string; lastModified?: number };
@@ -556,7 +558,9 @@ async function openFile(m: Extract<ToWorker, { t: 'file' }>): Promise<Json> {
   const id = engine.stringToNewUTF8(m.file);
   const st = engine.stringToNewUTF8(stamp);
   try {
-    const r = parse(engine.UTF8ToString(engine._bm_add_file(id, h, size, st, writable ? 1 : 0)));
+    const r = parse(
+      engine.UTF8ToString(engine._bm_add_file(id, h, size, st, saveTarget ? 2 : writable ? 1 : 0))
+    );
     if (r.ok !== true) io.close(h);
     return { ...r, stamp };
   } finally {

@@ -79,6 +79,8 @@ interface FileEntry {
   size: number;
   /** An OPFS file the engine writes too (a document's working copy) */
   writable: boolean;
+  /** A file the user chose to save data into: the only kind the engine's fileWrite writes */
+  saveTarget: boolean;
 }
 
 /**
@@ -189,20 +191,22 @@ export class WorkerTransport implements BmTransport {
 
   /**
    * A file the user picked (or an OPFS file): the worker reads it in place. `writable` opens an
-   * OPFS file for writing too (a document's working copy); a File is read-only.
+   * OPFS file for writing too (a document's working copy); a File is read-only. `saveTarget`
+   * opens it as a file to save data into (an export's scratch file), writable too.
    */
   async openFile(
     source: string | BmFileSource,
-    options: { writable?: boolean } = {}
+    options: { writable?: boolean; saveTarget?: boolean } = {}
   ): Promise<BmFileRef> {
     if (typeof source === 'string')
       throw new BmError('unavailable', 'the web opens files the user picked, never paths');
-    const writable = options.writable === true;
+    const saveTarget = options.saveTarget === true;
+    const writable = options.writable === true || saveTarget;
     if (writable && source instanceof Blob)
       throw new BmError('unavailable', 'a File the user picked is read-only');
     const file = `f${this.nextFile++}`;
     const form = await fileForm(source);
-    const m = await this.call(id => ({ t: 'file', id, file, ...form, writable }));
+    const m = await this.call(id => ({ t: 'file', id, file, ...form, writable, saveTarget }));
     const r = m.reply;
     if (r.ok !== true) {
       throw new BmError(
@@ -210,7 +214,7 @@ export class WorkerTransport implements BmTransport {
         text((r.error as Json | undefined)?.message, 'the file was refused')
       );
     }
-    this.files.set(file, { form, size: Number(r.size), writable });
+    this.files.set(file, { form, size: Number(r.size), writable, saveTarget });
     return { file, size: Number(r.size), writable };
   }
 
@@ -401,7 +405,14 @@ export class WorkerTransport implements BmTransport {
       const again = new Promise<Extract<FromWorker, { t: 'reply' }>>(resolve =>
         this.waiters.set(id, { piece: false, resolve })
       );
-      worker.postMessage({ t: 'file', id, file, ...f.form, writable: f.writable });
+      worker.postMessage({
+        t: 'file',
+        id,
+        file,
+        ...f.form,
+        writable: f.writable,
+        saveTarget: f.saveTarget,
+      });
       const fr = await again;
       if (fr.reply.ok !== true) {
         // The graph names it: without it the new worker can't take the graph. The start fails,

@@ -26,6 +26,9 @@ describe('the worker protocol: checkToWorker', () => {
     expect(
       checkToWorker({ t: 'file', id: 4, file: 'f1', opfsPath: ['a', 'input.b64'] })
     ).toBeNull();
+    expect(
+      checkToWorker({ t: 'file', id: 4, file: 'f2', opfsPath: ['a', 'export-1'], saveTarget: true })
+    ).toBeNull();
     expect(checkToWorker({ t: 'test', id: 5, test: 'stall', ms: 100 })).toBeNull();
     expect(checkToWorker({ t: 'bye', id: 6 })).toBeNull();
   });
@@ -69,6 +72,14 @@ describe('the worker protocol: checkToWorker', () => {
     [
       'an OPFS path and a source',
       { t: 'file', id: 1, file: 'f1', opfsPath: ['a'], source: new Blob() },
+    ],
+    [
+      'a save target that is not a bool',
+      { t: 'file', id: 1, file: 'f1', opfsPath: ['a'], saveTarget: 1 },
+    ],
+    [
+      'a picked File as a save target',
+      { t: 'file', id: 1, file: 'f1', source: new Blob(), saveTarget: true },
     ],
     ['an unknown test', { t: 'test', id: 1, test: 'nope' }],
     ['a stall past a minute', { t: 'test', id: 1, test: 'stall', ms: 120000 }],

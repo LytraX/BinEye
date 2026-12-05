@@ -446,8 +446,10 @@ private:
 #endif
         // The size is the OS's for this handle, never the JSON's
         auto src = bineye::FileSource::adopt(pf);
+        // A save target: a file the user chose in the save dialog, fileWrite's only kind
+        const bool saveTarget = writable && j.value("saveTarget", false);
         session_->addFile(j["file"].get<std::string>(), src, j["stamp"].get<std::string>(),
-                          writable);
+                          writable, saveTarget);
         reply(id, json{{"ok", true}, {"size", pf.size}});
     }
 

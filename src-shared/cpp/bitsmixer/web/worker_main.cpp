@@ -397,9 +397,10 @@ EMSCRIPTEN_KEEPALIVE const char* bm_status() {
 }
 
 // A file the worker opened and registered as `handle` (platform_web.cpp): its id in the graph
-// ({ file: id }), its size and its change stamp
+// ({ file: id }), its size and its change stamp. `access`: 0 read-only, 1 writable (a document's
+// container), 2 a file the user chose to save data into (writable, and fileWrite's to write)
 EMSCRIPTEN_KEEPALIVE const char* bm_add_file(const char* id, int handle, double size,
-                                             const char* stamp, int writable) {
+                                             const char* stamp, int access) {
     return guarded([&]() -> json {
         if (!g_session) return errorReply("bad-command", "the engine isn't started");
         if (handle < 0 || handle >= (1 << 30) || !std::isfinite(size) || size < 0 ||
@@ -409,8 +410,8 @@ EMSCRIPTEN_KEEPALIVE const char* bm_add_file(const char* id, int handle, double 
         bineye::plat::File f;
         f.handle = (intptr_t(1) << 30) | handle;
         f.size = static_cast<uint64_t>(size);
-        // Writable: an OPFS file the worker opened for a document's container
-        g_session->addFile(id, bineye::FileSource::adopt(f), stamp, writable != 0);
+        if (access < 0 || access > 2) throw bineye::bitsmixer::FormError("file: access 0..2");
+        g_session->addFile(id, bineye::FileSource::adopt(f), stamp, access != 0, access == 2);
         return json{{"ok", true}, {"size", f.size}};
     });
 }

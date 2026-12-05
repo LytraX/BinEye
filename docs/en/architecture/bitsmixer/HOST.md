@@ -140,7 +140,8 @@ path only for what the user chose; the host checks every one.
 | `op` | What |
 | --- | --- |
 | `page` | a page starts (task 119): what the page before it held goes (below, "A page's start") |
-| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine |
+| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. With `create` and `target: "save"`, a file the save dialog returned, made empty for a save's bytes: the engine's only file `fileWrite` takes |
+| `removeSaved` | a save target that didn't finish (`file`): closed and removed from the disk; `removed` says whether it's gone. Any other file is refused |
 | `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; task 143, DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
 | `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open); closing an engine file; a link's size and time |
 | `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. A link not approved is never touched |
@@ -405,7 +406,7 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `docSave` | `doc`, `manifest`, `add?` (`{ name, mask?, from }`: `from` is `{ file }`, `{ doc, entry }`, `{ hex }`, `{ text }`, or `{ file, patch }` / `{ doc, entry, mask?, patch }`, task 115), `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
 | `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?` | as `docSave`; `into` is then open |
 | `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
-| `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it) |
+| `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it); only a save target's file (its File frame's `saveTarget`), `at` at most its length |
 | `docInfo`, `docClose` | `doc` | as `docOpen`'s entries; `found` |
 | `fileQuick` | `file` | `size`, `quick`, `ms` |
 

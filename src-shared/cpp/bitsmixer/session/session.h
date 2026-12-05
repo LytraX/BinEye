@@ -70,9 +70,10 @@ public:
     void addFile(const std::string& id, std::shared_ptr<const ChunkSource> source,
                  const std::string& stamp);
     // A file handed over open as a FileSource (the hosts' files): `writable` when the host opened
-    // it for writing too, so it can hold a document's container
+    // it for writing too, so it can hold a document's container; `saveTarget` when it's a file
+    // the user chose to save data into, the only kind fileWrite writes
     void addFile(const std::string& id, std::shared_ptr<const FileSource> file,
-                 const std::string& stamp, bool writable);
+                 const std::string& stamp, bool writable, bool saveTarget = false);
     size_t docCount() const;
     bool removeFile(const std::string& id);
     size_t fileCount() const;
@@ -154,6 +155,7 @@ private:
         std::string stamp;
         std::shared_ptr<const FileSource> file; // when it came as a host's file
         bool writable = false;
+        bool saveTarget = false; // a file the user chose to save data into (fileWrite)
     };
     mutable std::mutex filesMu_;
     std::map<std::string, FileEntry> files_;

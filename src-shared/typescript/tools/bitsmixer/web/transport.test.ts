@@ -61,7 +61,7 @@ class FakeWorker {
         return;
       }
       case 'file':
-        this.reply(id, { ok: true, size: (m.source as Blob).size });
+        this.reply(id, { ok: true, size: (m.source as Blob | undefined)?.size ?? 0 });
         return;
       case 'request':
         if (this.holdRequests) {
@@ -208,6 +208,38 @@ describe('WorkerTransport', () => {
     expect(w2.received.map(m => m.t)).toEqual(['hello', 'file', 'command']);
     expect(w2.received[1].file).toBe('f1');
     expect(t.pid).toBe(2);
+  });
+
+  it('opens a save target writable, says so to the worker, and again to a new one', async () => {
+    const t = makeTransport();
+    // A handle standing for an OPFS scratch file, sent by its path in the private file system
+    const handle = {
+      kind: 'file',
+      name: 'export-1',
+      fn: () => 0,
+    } as unknown as FileSystemFileHandle;
+    const root = { resolve: () => Promise.resolve(['docs', 'export-1']) };
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { getDirectory: () => Promise.resolve(root) },
+    });
+    const file = await t
+      .openFile(handle, { saveTarget: true })
+      .finally(() => Reflect.deleteProperty(navigator, 'storage'));
+    expect(file).toMatchObject({ file: 'f1', writable: true });
+    const sent = FakeWorker.all[0].received.find(m => m.t === 'file');
+    expect(sent).toMatchObject({
+      opfsPath: ['docs', 'export-1'],
+      writable: true,
+      saveTarget: true,
+    });
+    await expect(t.openFile(new Blob(['x']), { saveTarget: true })).rejects.toThrow('read-only');
+    FakeWorker.all[0].onerror?.({
+      message: 'boom',
+      preventDefault: () => undefined,
+    } as unknown as ErrorEvent);
+    await t.command({ cmd: 'stats' });
+    expect(FakeWorker.all[1].received[1]).toMatchObject({ file: 'f1', saveTarget: true });
   });
 
   it("a cancel the worker doesn't take up in time ends the worker (terminate, the last resort)", async () => {
