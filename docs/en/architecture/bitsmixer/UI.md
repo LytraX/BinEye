@@ -1450,7 +1450,9 @@ Code's custom editor).
     overflows the strip at once). The bar never takes a press meant for a tab: its track lets the
     pointer through (a click, a middle click or a right-click on the active tab's underline is the
     tab's), and only its thumb, while shown, can be dragged (`FlexyScrollbar`'s `overlay`; its other
-    users, the sheet tabs, the picker, the sheet strip and Words' new sheet popup, are as before);
+    users, the sheet tabs, the picker, the sheet strip and Words' new sheet popup, are as before).
+    The bar's parent is marked by an attribute (`data-flexy-scroll-container`: the track's place,
+    and its hover shows the bar), not a class, which the parent's own render would rewrite;
   - a tab not pinned has a pin and a close button, shown on hover and on the active tab; a pinned
     tab has a pin in place of its close button, always shown, that unpins it (it closes from its
     menu, a middle click or Delete);

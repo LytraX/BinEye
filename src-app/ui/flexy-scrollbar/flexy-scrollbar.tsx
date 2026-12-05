@@ -210,9 +210,7 @@ export function FlexyScrollbar({
     const track = trackRef.current;
     if (!content) return;
 
-    if (trackRef?.current) {
-      trackRef.current.parentElement?.classList.add(styles.scrollContainer);
-    }
+    trackRef.current?.parentElement?.setAttribute('data-flexy-scroll-container', '');
 
     updateScrollbar();
 

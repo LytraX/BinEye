@@ -1,7 +1,8 @@
 /**
  * The scrollbar follows the content's overflow when only its children change (an item added, the
  * box's size kept), and the bar shown while scrolling hides after a scroll that changes the
- * overflow.
+ * overflow. Its parent stays marked as its container (its place, and the hover that shows it)
+ * through the parent's own renders.
  */
 import { useRef, useState } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
@@ -37,7 +38,7 @@ function Strip() {
   const [items, setItems] = useState(['a']);
   addItem = () => setItems(list => [...list, String.fromCharCode(97 + list.length)]);
   return (
-    <div>
+    <div className={`strip-${items.length}`} data-testid="parent">
       <div
         ref={el => {
           ref.current = el;
@@ -95,4 +96,15 @@ it('hides the bar after a scroll that changes the overflow', async () => {
     jest.advanceTimersByTime(1000);
   });
   expect(track(container)).not.toHaveAttribute('data-scrolling');
+});
+
+it('keeps its parent marked as its container when the parent renders a new class', async () => {
+  const { getByTestId } = render(<Strip />);
+  expect(getByTestId('parent')).toHaveAttribute('data-flexy-scroll-container');
+  await act(async () => {
+    addItem();
+    await Promise.resolve();
+  });
+  expect(getByTestId('parent')).toHaveClass('strip-2');
+  expect(getByTestId('parent')).toHaveAttribute('data-flexy-scroll-container');
 });

@@ -33,8 +33,9 @@
   // }
 }
 
-// Container needs hover support
-.scrollContainer {
+// The track's parent: the track's place, and its hover shows the bar. An attribute, not a class:
+// the parent's own render rewrites its class list, never an attribute it doesn't set
+[data-flexy-scroll-container] {
   position: relative;
 
   &:hover {
@@ -59,7 +60,9 @@
   }
 }
 
-.scrollContainer:hover .scrollbarTrack.overlay.hasOverflow.visibleOnHover .scrollbarThumb {
+[data-flexy-scroll-container]:hover
+  .scrollbarTrack.overlay.hasOverflow.visibleOnHover
+  .scrollbarThumb {
   pointer-events: auto;
 }
 
