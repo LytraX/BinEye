@@ -480,11 +480,15 @@ export function TreeMonitorView({
   );
   // Each entry's hidden op: its place in the monitor's merged list (the views' menus together)
   const mergedQueries = usePinDrafts(s => s.queries[pageStateKey(node.id)]);
-  const probeIds = useMemo(
-    () => menuQueries.map(q => queryProbeId(node.id, mergedQueries?.indexOf(q.expression) ?? -1)),
+  const probes = useMemo(
+    () =>
+      menuQueries.map(q => ({
+        id: queryProbeId(node.id, mergedQueries?.indexOf(q.expression) ?? -1),
+        expression: q.expression,
+      })),
     [menuQueries, node.id, mergedQueries]
   );
-  const probeCounts = useQueryCounts(probeIds, menuQueries.length > 0);
+  const probeCounts = useQueryCounts(probes, menuQueries.length > 0);
   const target = useSheetStore(s => (menu ? queryTarget(s, node.id) : null));
   const targetTitle = useSheetStore(s =>
     target ? nodeTitle(s.nodes.find(n => n.id === target)) : ''

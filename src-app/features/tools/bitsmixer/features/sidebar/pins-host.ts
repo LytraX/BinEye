@@ -6,12 +6,14 @@
  * destinations, and an open prunes them (document.ts).
  *
  * The document's identity is its file: an Untitled document has none (the desktop without a path,
- * the web without a file handle), and its pins are the session's.
+ * the web without a file handle, VS Code's untitled editor), and its pins are the session's. The
+ * scope names the file, so a first save or a Save As changes it and writes the session's pins.
  */
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
 import { documents } from '@/bitsmixer/features/document/document';
 import * as vs from '@/bitsmixer/features/document/vscode-host';
 import * as web from '@/bitsmixer/features/document/web-storage';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import type { PinsBackend } from './sidebar-store';
 
 /** The web's owner for a file handle, found once per document and handle */
@@ -35,8 +37,12 @@ export const hostPins: PinsBackend = {
     let key: string | null = null;
     if (documents.host === 'desktop')
       key = scope.path ? `desktop\n${scope.doc}\n${scope.path}` : null;
-    else if (documents.host === 'vscode') key = `vscode\n${scope.doc}`;
-    else if (scope.file) key = `web\n${scope.doc}\n${scope.slot}\n${scope.file.name}`;
+    else if (documents.host === 'vscode') {
+      // VS Code's map would take an Untitled document under its untitled URI, an owner never
+      // opened again: its pins stay the session's until it has a file, as on the other hosts
+      const { hasFile, path } = useDocStore.getState();
+      key = hasFile ? `vscode\n${scope.doc}\n${path ?? ''}` : null;
+    } else if (scope.file) key = `web\n${scope.doc}\n${scope.slot}\n${scope.file.name}`;
     if (key) scopes.set(key, scope);
     return key;
   },

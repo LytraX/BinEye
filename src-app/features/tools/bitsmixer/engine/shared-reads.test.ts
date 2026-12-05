@@ -3,7 +3,7 @@
  * window in flight is joined and cancelled only when both cancel, a window of a finished value is
  * kept (within its bounds) and a new value is asked again.
  */
-import type { BmRequest, BmWindow } from '@shared/tools/bitsmixer/client/types';
+import type { BmRequest, BmRequestOptions, BmWindow } from '@shared/tools/bitsmixer/client/types';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { sharedReadCounts, sharedRequest, type WindowSource } from './shared-reads';
 
@@ -11,7 +11,9 @@ interface Asked {
   node: string;
   offset: number;
   length: number;
+  options: BmRequestOptions;
   resolve: (w: BmWindow) => void;
+  reject: (e: Error) => void;
   cancelled: boolean;
 }
 
@@ -20,12 +22,25 @@ function engine(): WindowSource & { asked: Asked[] } {
   let id = 1;
   return {
     asked,
-    request(node, _port, offset, length): BmRequest {
+    request(node, _port, offset, length, options = {}): BmRequest {
       let resolve: (w: BmWindow) => void = () => undefined;
-      const result = new Promise<BmWindow>(r => (resolve = r));
-      const entry: Asked = { node, offset, length, resolve, cancelled: false };
+      let reject: (e: Error) => void = () => undefined;
+      const result = new Promise<BmWindow>((ok, ko) => {
+        resolve = ok;
+        reject = ko;
+      });
+      // A cancelled read that no view waits on any more is no failure
+      result.catch(() => undefined);
+      const entry: Asked = { node, offset, length, options, resolve, reject, cancelled: false };
       asked.push(entry);
-      return { id: id++, result, cancel: () => (entry.cancelled = true) };
+      return {
+        id: id++,
+        result,
+        cancel: () => {
+          entry.cancelled = true;
+          reject(new Error('cancelled'));
+        },
+      };
     },
   };
 }
@@ -105,5 +120,21 @@ describe('reads shared by two views', () => {
     sharedRequest(client, 'n9', undefined, 0, 16);
     sharedRequest(client, 'n9', undefined, 0, 16);
     expect(client.asked).toHaveLength(2);
+  });
+
+  it('run a joined window at the highest priority asked, pinned when any asker pins it', async () => {
+    const client = engine();
+    // One place reads around what it shows, at a low priority; the other shows that window
+    const around = sharedRequest(client, 'n2', undefined, 0, 4096, { priority: 1 });
+    const shown = sharedRequest(client, 'n2', undefined, 0, 4096, { priority: 10, pin: true });
+    expect(client.asked).toHaveLength(2);
+    expect(client.asked[0].cancelled).toBe(true);
+    expect(client.asked[1].options).toMatchObject({ priority: 10, pin: true });
+    // A weaker joiner after it changes nothing
+    const third = sharedRequest(client, 'n2', undefined, 0, 4096, { priority: 5 });
+    expect(client.asked).toHaveLength(2);
+    client.asked[1].resolve(window(4096, 8192));
+    for (const r of [around, shown, third])
+      await expect(r.result).resolves.toMatchObject({ size: 8192 });
   });
 });

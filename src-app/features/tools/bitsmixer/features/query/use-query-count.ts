@@ -84,32 +84,40 @@ export function useQueryCount(nodeId: string, active: boolean): QueryCount {
   return count;
 }
 
+/** A hidden query op: its id (a place in a list that can shift) and the expression it runs */
+export interface QueryProbe {
+  id: string;
+  expression: string;
+}
+
 /**
- * The counts of several Query ops (a row menu's hidden queries), asked after
- * every sync while `active`
+ * The counts of several Query ops (a row menu's hidden queries), asked after every sync while
+ * `active`. A count is the probe's id and expression together: when the list shifts and an id
+ * runs another expression, the count of the one before isn't shown for it
  */
-export function useQueryCounts(ids: readonly string[], active: boolean): QueryCount[] {
+export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): QueryCount[] {
   const synced = useEngineStore(s => s.synced);
-  const key = ids.join('|');
+  const key = JSON.stringify(probes.map(p => [p.id, p.expression]));
   const [counts, setCounts] = useState<Record<string, QueryCount>>({});
 
   useEffect(() => {
-    if (!active || !key) {
+    const list = JSON.parse(key) as [string, string][];
+    if (!active || !list.length) {
       setCounts({});
       return;
     }
-    const list = key.split('|');
     let gone = false;
     const cancels: (() => void)[] = [];
     void runtime.ensureClient().then(client => {
       if (gone) return;
-      for (const id of list) {
+      for (const [id, expression] of list) {
+        const at = countKey(id, expression);
         const r = client.request(id, 'count', 0, 16, { priority: 11 });
         cancels.push(() => r.cancel());
         r.result.then(
           w => {
             const n = countOf(w.bytes);
-            if (!gone && n !== null) setCounts(c => ({ ...c, [id]: { state: 'value', count: n } }));
+            if (!gone && n !== null) setCounts(c => ({ ...c, [at]: { state: 'value', count: n } }));
           },
           (e: unknown) => {
             if (gone || !(e instanceof BmError)) return;
@@ -117,7 +125,7 @@ export function useQueryCounts(ids: readonly string[], active: boolean): QueryCo
             // Asked before the sync that adds it: the sync asks again
             if (e.key === 'engine.errors.graphUnknownNode') return;
             const error = { key: e.key ?? 'engine.errors.ioError', values: e.values ?? {} };
-            setCounts(c => ({ ...c, [id]: { state: 'error', error } }));
+            setCounts(c => ({ ...c, [at]: { state: 'error', error } }));
           }
         );
       }
@@ -128,5 +136,9 @@ export function useQueryCounts(ids: readonly string[], active: boolean): QueryCo
     };
   }, [key, active, synced]);
 
-  return ids.map(id => counts[id] ?? { state: 'running', last: null });
+  return probes.map(p => counts[countKey(p.id, p.expression)] ?? { state: 'running', last: null });
+}
+
+function countKey(id: string, expression: string): string {
+  return JSON.stringify([id, expression]);
 }

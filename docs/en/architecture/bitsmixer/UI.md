@@ -1401,8 +1401,13 @@ Code's custom editor).
     tabs never moves the canvas;
   - each tab shows the monitor's header icon and title;
   - keys: Left and Right, Home and End move focus; Enter or Space activates; Delete closes;
-    Shift+F10 or the menu key opens the tab's menu; Tab moves into the body; Escape closes the
-    innermost menu.
+    Shift+F10 or the menu key opens the tab's menu; Tab moves into the body. The menus are the
+    shared menu's (`ui/menu/`): opened from the keys, the first item has the focus; Up and Down
+    (wrapping), Home and End move over the enabled items; Enter or Space activates; Right opens
+    a submenu and Left closes it; Escape closes the menu (only it, never the page's own Escape)
+    and Tab closes it, the focus back on what opened it. Opened by the pointer, the focus stays
+    where it was and Escape still closes. Items have the menu roles (`menuitem`,
+    `menuitemcheckbox` with `aria-checked`, `aria-haspopup` on a submenu's item).
 - **What's kept.** The pinned tabs of each sheet are this device's, in the per-device map
   ([DOCUMENT.md](DOCUMENT.md), "The per-device map"): restored when the document opens again, the
   first active, no temporary tab. Each sheet has its own. Save As copies them to the new file. The
@@ -1446,7 +1451,14 @@ frame, ports, twin sockets, corner resize and drop target, the tab gets the pane
 **Large values.** Only the active tab mounts a view. Both places read through
 `engine/shared-reads.ts`: a window already asked for the same value is joined (one engine request,
 cancelled when every view has cancelled), and the last 64 windows of finished values (at most 8 MiB)
-are kept for the other view; an Image's decode is one per monitor. A wider panel shows more within
+are kept for the other view; an Image's decode is one per monitor. A joined window runs at the
+highest priority any view asked, pinned when any view pins it: the engine has no way to raise a
+request already sent, so a stronger joiner sends it again and lets the first go, and every view
+gets the first answer. The Text view's line index reads its counts the same way (each chunk of
+counts asked once; the engine keeps the index op's output in its cache like any value, and makes
+it again if it was evicted). A Tree row menu's query counts are kept by expression, not by the
+probe's id: when the merged list of both views' queries shifts, a probe id that now runs another
+expression shows it running, never the other one's count. A wider panel shows more within
 each view's existing limits.
 
 Jest: `sidebar/sidebar-store.model.test.ts` (the tabs against a model, invariants after every

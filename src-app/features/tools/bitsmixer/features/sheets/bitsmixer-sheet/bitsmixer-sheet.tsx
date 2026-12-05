@@ -340,7 +340,7 @@ function useSelectionKeys() {
  * presses cancel the browser's focus move (no text selection while dragging), and the host's keys
  * for the page (Ctrl+G) go to the editor that has the focus. For the same reason a press on the
  * canvas lets go of a focus held in a side panel (the monitor sidebar's tabs): the keys pressed
- * next are the sheet's, and Delete no longer closes the tab that held the focus
+ * next are the sheet's, and Delete acts on the sheet, not on the focused tab
  */
 function takeFocus(target: EventTarget) {
   if (isVSCode && !document.hasFocus()) window.focus();

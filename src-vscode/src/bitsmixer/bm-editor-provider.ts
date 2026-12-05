@@ -345,7 +345,8 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         if (!vscode.workspace.isTrusted) return {};
         await this.destinations.prune(await this.owner(doc, req.doc), req.nodes, req.pins);
         return {};
-      // The sidebar's pins: reading state, kept in Restricted Mode too (no file is written)
+      // The sidebar's pins: reading state, kept in Restricted Mode too (no document or user file is
+      // written, only the extension's own map)
       case 'saveNodePins':
         return { pins: await this.destinations.pins(await this.owner(doc, req.doc), req.sheet) };
       case 'saveNodeSetPins':

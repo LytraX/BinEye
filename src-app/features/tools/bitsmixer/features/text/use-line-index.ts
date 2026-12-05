@@ -3,13 +3,16 @@
  * 64 KiB block, counted by the engine (the hidden op `<monitor>~lines`, projection/hidden-ids.ts) and
  * read here as 4 bytes a block, never the value itself. Asked in order from block 0, 1024 blocks
  * (64 MiB of the value) a request, up to the blocks `wanted`; a new value starts again. Until a
- * block's count before it is known, its lines show byte offsets instead (`before` is null).
+ * block's count before it is known, its lines show byte offsets instead (`before` is null). The
+ * requests are shared reads (engine/shared-reads.ts): a monitor shown on the canvas and in the
+ * sidebar asks each chunk of counts once, and a chunk already answered is kept.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { lineIndexId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 
 /** Blocks one request counts: 1024 blocks of 64 KiB, 64 MiB of the value */
 export const INDEX_CHUNK = 1024;
@@ -93,7 +96,8 @@ export function useLineIndex(
     let gone = false;
     void runtime.ensureClient().then(client => {
       if (gone) return;
-      const r = client.request(lineIndexId(monitor), undefined, have * 4, blocks * 4, {
+      // Through the shared reads: the monitor on the canvas and in the sidebar count once
+      const r = sharedRequest(client, lineIndexId(monitor), undefined, have * 4, blocks * 4, {
         priority: PRIORITY,
       });
       pending.current = r;
