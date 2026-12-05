@@ -9,10 +9,12 @@ import { portsOf } from '@/bitsmixer/stores/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   detectImageType,
+  drawnSize,
   fitScale,
   headerDimensions,
   imageHeader,
   MAX_IMAGE_BYTES,
+  MAX_IMAGE_PIXELS,
   overLimit,
   placement,
   scaleOf,
@@ -94,9 +96,19 @@ describe('the Image view’s type detection', () => {
       '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60">',
     ].join('\n');
     expect(detectImageType(bytes(illustrator))).toBe('svg');
-    expect(svgDimensions(bytes(illustrator))).toEqual({ width: 120, height: 60 });
+    expect(svgDimensions(bytes(illustrator))).toEqual({ width: 120, height: 60, boxOnly: true });
     const styled = '<?xml version="1.0"?>\n<?xml-stylesheet type="text/css" href="a.css"?>\n<svg>';
     expect(detectImageType(bytes(styled))).toBe('svg');
+  });
+
+  it('takes every BMP header size, OS/2 2.x’s included, and a file size of 0', () => {
+    for (const header of [12, 16, 40, 52, 56, 64, 108, 124])
+      expect([header, detectImageType(bmpHead(header))]).toEqual([header, 'bmp']);
+    // An uncompressed bitmap may leave its file size 0
+    expect(detectImageType(bmpHead(40, 0))).toBe('bmp');
+    expect(detectImageType(bmpHead(16, 0))).toBe('bmp');
+    // OS/2 2.x's short header has 32-bit sizes, as INFO's
+    expect(headerDimensions('bmp', bmpHead(16))).toEqual({ width: 1, height: 1 });
   });
 
   it('refuses text that starts as a BMP does, and BMP and icon headers that don’t hold', () => {
@@ -170,12 +182,53 @@ describe('the Image view’s header sizes and limits', () => {
     expect(headerDimensions('svg', bytes('<svg viewBox="0 0 120 60">'))).toEqual({
       width: 120,
       height: 60,
+      boxOnly: true,
     });
     expect(headerDimensions('svg', bytes('<svg width="240" viewBox="0,0,120,60">'))).toEqual({
       width: 240,
       height: 120,
     });
     expect(headerDimensions('svg', bytes('<svg width="50%" viewBox="0 0 0 60">'))).toBeNull();
+  });
+
+  it('converts an SVG’s absolute units at 96 px per inch, and leaves relative ones to the browser', () => {
+    const size = (attrs: string) => svgDimensions(bytes(`<svg ${attrs}>`));
+    // Inkscape's A4: 210 × 297 mm
+    expect(size('width="210mm" height="297mm" viewBox="0 0 210 297"')).toEqual({
+      width: 794,
+      height: 1123,
+    });
+    expect(size('width="1in" height="2.54cm"')).toEqual({ width: 96, height: 96 });
+    expect(size('width="72pt" height="6pc"')).toEqual({ width: 96, height: 96 });
+    expect(size('width="101.6Q" height="96px"')).toEqual({ width: 96, height: 96 });
+    expect(size('width="10MM" height="20"')).toEqual({ width: 38, height: 20 });
+    // One length with a unit, the other from the viewBox's aspect
+    expect(size('width="100mm" viewBox="0 0 200 100"')).toEqual({ width: 378, height: 189 });
+    expect(size('height="1in" viewBox="0 0 200 100"')).toEqual({ width: 192, height: 96 });
+    // Relative units: the text gives no size, the decoded picture's stands
+    for (const unit of ['em', 'ex', '%', 'rem', 'vw', 'ch'])
+      expect([unit, size(`width="10${unit}" height="10" viewBox="0 0 10 10"`)]).toEqual([
+        unit,
+        null,
+      ]);
+    expect(size('width="10" height="5em"')).toBeNull();
+  });
+
+  it('holds an SVG sized by its viewBox alone to no pixel limit, and draws it no larger than it', () => {
+    const big = svgDimensions(bytes('<svg viewBox="0 0 20000 20000">'));
+    expect(big).toEqual({ width: 20000, height: 20000, boxOnly: true });
+    expect(overLimit(100, big)).toBeNull();
+    if (!big) throw new Error('no size');
+    expect(drawnSize(big)).toEqual({ width: 10000, height: 10000 });
+    const wide = drawnSize({ width: 40000, height: 10000, boxOnly: true });
+    expect(wide.width * wide.height).toBeLessThanOrEqual(MAX_IMAGE_PIXELS);
+    expect(wide.width / wide.height).toBeCloseTo(4, 3);
+    // Its own width and height keep the limit
+    const sized = svgDimensions(bytes('<svg width="20000" height="20000">'));
+    expect(overLimit(100, sized)).toEqual({ kind: 'pixels', width: 20000, height: 20000 });
+    // Within the limit, it's drawn at its own size
+    const small = { width: 120, height: 60, boxOnly: true };
+    expect(drawnSize(small)).toBe(small);
   });
 
   it('refuses more than 64 MiB, or more than 100 megapixels, and allows each at its limit', () => {
@@ -199,6 +252,14 @@ describe('the Image view’s header sizes and limits', () => {
       'PNG · 296 × 296 · 1.2 KiB'
     );
     expect(imageHeader('svg', null, '410 B', n)).toBe('SVG · 410 B');
+    const drawnAt = (d: { width: number; height: number }) =>
+      `drawn at ${n(d.width)} × ${n(d.height)}`;
+    expect(
+      imageHeader('svg', { width: 10000, height: 10000 }, '120 B', n, drawnAt, {
+        width: 20000,
+        height: 20000,
+      })
+    ).toBe('SVG · 20,000 × 20,000 · drawn at 10,000 × 10,000 · 120 B');
   });
 });
 
@@ -395,8 +456,34 @@ describe('Generate QR into an Image view', () => {
     );
     const { result } = renderHook(() => useImageData('qr', 'image', 'k7', decode));
     await waitFor(() => expect(result.current.state).toBe('ready'));
-    expect(decode).toHaveBeenCalledWith('svg', expect.any(Blob), { width: 120, height: 60 });
+    expect(decode).toHaveBeenCalledWith('svg', expect.any(Blob), {
+      width: 120,
+      height: 60,
+      boxOnly: true,
+    });
     expect(result.current).toMatchObject({ dims: { width: 120, height: 60 } });
+  });
+
+  it('draws a viewBox-only SVG past the pixel limit scaled down to it, its own size kept', async () => {
+    const svg = bytes('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20000 20000"/>');
+    mockRequest.mockReturnValue({
+      result: Promise.resolve({ bytes: svg, size: svg.length }),
+      cancel: jest.fn(),
+    });
+    const decode = jest.fn(
+      (_t: string, _b: Blob, size: { width: number; height: number } | null): Promise<Decoded> =>
+        Promise.resolve({
+          dims: size ?? { width: 300, height: 150 },
+          picture: {} as CanvasImageSource,
+          release: jest.fn(),
+        })
+    );
+    const { result } = renderHook(() => useImageData('qr', 'image', 'k8', decode));
+    await waitFor(() => expect(result.current.state).toBe('ready'));
+    expect(result.current).toMatchObject({
+      dims: { width: 10000, height: 10000 },
+      own: { width: 20000, height: 20000 },
+    });
   });
 
   it('refuses a value over 64 MiB from its size, without reading on', async () => {

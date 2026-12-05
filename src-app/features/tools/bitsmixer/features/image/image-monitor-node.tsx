@@ -155,7 +155,18 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
 
   const header =
     data.state === 'ready'
-      ? imageHeader(data.type, data.dims, formatSize(data.size), number)
+      ? imageHeader(
+          data.type,
+          data.dims,
+          formatSize(data.size),
+          number,
+          d =>
+            t('tools.bitsmixer.nodes.image.drawnAt', {
+              width: number(d.width),
+              height: number(d.height),
+            }),
+          data.own ?? null
+        )
       : data.state === 'over' && data.type
         ? IMAGE_LABEL[data.type]
         : '';

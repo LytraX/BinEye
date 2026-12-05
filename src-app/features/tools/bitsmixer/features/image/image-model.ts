@@ -112,17 +112,22 @@ function isSvg(b: Uint8Array): boolean {
   return svgRootAt(latin1(b, HEAD_BYTES)) >= 0;
 }
 
-/** The DIB header sizes a BMP has: CORE, INFO, the V2 and V3 INFO forms, OS/2 2, V4 and V5 */
-const BMP_HEADERS = new Set([12, 40, 52, 56, 64, 108, 124]);
+/**
+ * The DIB header sizes a BMP has: CORE (OS/2 1), OS/2 2's short form (16) and full one (64), INFO,
+ * the V2 and V3 INFO forms, V4 and V5
+ */
+const BMP_HEADERS = new Set([12, 16, 40, 52, 56, 64, 108, 124]);
 
 /**
- * A BMP: "BM", a known DIB header size at offset 14, and a file size field no smaller than its
- * headers. Text that happens to start "BM" ("BMW 320i …") is none of these
+ * A BMP: "BM", a known DIB header size at offset 14, and a file size field of 0 (allowed for an
+ * uncompressed bitmap) or no smaller than its headers. Text that happens to start "BM" ("BMW 320i
+ * …") is none of these
  */
 function isBmp(b: Uint8Array): boolean {
   if (!startsWith(b, ascii('BM')) || b.length < 26) return false;
   const header = le32(b, 14);
-  return BMP_HEADERS.has(header) && le32(b, 2) >= 14 + header;
+  const fileSize = le32(b, 2);
+  return BMP_HEADERS.has(header) && (fileSize === 0 || fileSize >= 14 + header);
 }
 
 /**
@@ -151,6 +156,11 @@ export function detectImageType(b: Uint8Array): ImageType | null {
 export interface Dimensions {
   width: number;
   height: number;
+  /**
+   * An SVG's size from its viewBox alone (no width or height of its own): not held to the pixel
+   * limit, as a map's or a drawing's coordinates can be large; drawn no larger than the limit
+   */
+  boxOnly?: boolean;
 }
 
 /** A JPEG's size from its first start-of-frame marker */
@@ -203,18 +213,37 @@ function icoSize(b: Uint8Array): Dimensions | null {
   return best;
 }
 
-/** A length of the root's width or height: a number, in px or with no unit; else null */
-function svgLength(v: string | undefined): number | null {
-  const m = v?.trim().match(/^(\d+(?:\.\d+)?|\.\d+)(px)?$/);
+/** CSS's absolute units in px, at 96 px per inch */
+const SVG_UNITS: Record<string, number> = {
+  '': 1,
+  px: 1,
+  in: 96,
+  cm: 96 / 2.54,
+  mm: 96 / 25.4,
+  q: 96 / 101.6,
+  pt: 96 / 72,
+  pc: 16,
+};
+
+/**
+ * A length of the root's width or height in px: a number with an absolute unit or none; 'relative'
+ * for a unit the text alone can't size (em, ex, %, ...); null when it's missing or not a length
+ */
+function svgLength(v: string | undefined): number | 'relative' | null {
+  if (v === undefined) return null;
+  const m = v.trim().match(/^(\d+(?:\.\d+)?|\.\d+)([A-Za-z%]*)$/);
   if (!m) return null;
-  const n = Number(m[1]);
+  const unit = SVG_UNITS[m[2].toLowerCase()];
+  if (unit === undefined) return 'relative';
+  const n = Number(m[1]) * unit;
   return n > 0 ? n : null;
 }
 
 /**
- * An SVG's size from its root element's text: its width and height, or what its `viewBox` gives
- * for those missing (the other one scaled by the box's aspect, or both from the box). Null when
- * neither says (percentages, ems, no viewBox), so the decoded picture's own size stands
+ * An SVG's size from its root element's text: its width and height (absolute units converted at
+ * 96 px per inch), or what its `viewBox` gives for those missing (the other one scaled by the box's
+ * aspect, or both from the box). Null when the text can't say (a relative unit such as em, ex or %,
+ * or neither a length nor a viewBox), so the decoded picture's own size stands
  */
 export function svgDimensions(b: Uint8Array): Dimensions | null {
   const s = latin1(b, HEAD_BYTES);
@@ -229,6 +258,7 @@ export function svgDimensions(b: Uint8Array): Dimensions | null {
     attrs[m[1]] = m[3] ?? m[4];
   const width = svgLength(attrs.width);
   const height = svgLength(attrs.height);
+  if (width === 'relative' || height === 'relative') return null;
   const box = attrs.viewBox
     ?.trim()
     .split(/[\s,]+/)
@@ -242,7 +272,7 @@ export function svgDimensions(b: Uint8Array): Dimensions | null {
   if (!vb) return null;
   if (width) return { width: round(width), height: round((width * vb.height) / vb.width) };
   if (height) return { width: round((height * vb.width) / vb.height), height: round(height) };
-  return { width: round(vb.width), height: round(vb.height) };
+  return { width: round(vb.width), height: round(vb.height), boxOnly: true };
 }
 
 /**
@@ -279,9 +309,23 @@ export type ImageLimit =
 /** The limit the value is over, or null */
 export function overLimit(size: number | null, dims: Dimensions | null): ImageLimit | null {
   if (size !== null && size > MAX_IMAGE_BYTES) return { kind: 'bytes', size };
-  if (dims && dims.width * dims.height > MAX_IMAGE_PIXELS)
+  if (dims && !dims.boxOnly && dims.width * dims.height > MAX_IMAGE_PIXELS)
     return { kind: 'pixels', width: dims.width, height: dims.height };
   return null;
+}
+
+/**
+ * The size an SVG sized by its viewBox alone is drawn at: its own, or scaled down (its aspect kept)
+ * to the pixel limit
+ */
+export function drawnSize(dims: Dimensions): Dimensions {
+  const pixels = dims.width * dims.height;
+  if (!dims.boxOnly || pixels <= MAX_IMAGE_PIXELS) return dims;
+  const k = Math.sqrt(MAX_IMAGE_PIXELS / pixels);
+  return {
+    width: Math.max(1, Math.floor(dims.width * k)),
+    height: Math.max(1, Math.floor(dims.height * k)),
+  };
 }
 
 /** The header's line: `PNG · 296 × 296 · 1.2 KiB` */
@@ -289,10 +333,16 @@ export function imageHeader(
   type: ImageType,
   dims: Dimensions | null,
   size: string,
-  number: (n: number) => string
+  number: (n: number) => string,
+  /** Its words for a picture drawn smaller than its own size ("drawn at 10,000 × 10,000") */
+  drawnAt: ((d: Dimensions) => string) | null = null,
+  own: Dimensions | null = null
 ): string {
   const parts = [IMAGE_LABEL[type]];
-  if (dims) parts.push(`${number(dims.width)} × ${number(dims.height)}`);
+  const shown = own ?? dims;
+  if (shown) parts.push(`${number(shown.width)} × ${number(shown.height)}`);
+  if (own && dims && drawnAt && (own.width !== dims.width || own.height !== dims.height))
+    parts.push(drawnAt(dims));
   parts.push(size);
   return parts.join(' · ');
 }

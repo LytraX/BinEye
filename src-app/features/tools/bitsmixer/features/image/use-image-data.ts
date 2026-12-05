@@ -3,7 +3,8 @@
  * windows, in order, into a Blob, then decoded by the page: `createImageBitmap` for the raster
  * formats (a GIF's first frame), an `<img>` on a `blob:` URL for an SVG, which is never put in the
  * DOM. The engine never decodes. The type comes from the first window's signature; bytes that
- * aren't an image, or past the view's limits (64 MiB, 100 megapixels), stop the reads there.
+ * aren't an image, or past the view's limits (64 MiB, 100 megapixels), stop the reads there; an
+ * SVG sized by its viewBox alone isn't held to the pixel limit, and is drawn no larger than it.
  * A new value (its key) starts again.
  */
 import { useEffect, useState } from 'react';
@@ -12,6 +13,7 @@ import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/type
 import { runtime } from '@/bitsmixer/engine/runtime';
 import {
   detectImageType,
+  drawnSize,
   headerDimensions,
   IMAGE_MIME,
   MAX_IMAGE_BYTES,
@@ -40,7 +42,10 @@ export type ImageData =
       state: 'ready';
       type: ImageType;
       size: number;
+      /** The size it's drawn at */
       dims: Dimensions;
+      /** An SVG sized by its viewBox alone and drawn smaller: its own size */
+      own?: Dimensions;
       picture: CanvasImageSource;
     };
 
@@ -203,7 +208,15 @@ export function useImageData(
         setData({ state: 'over', limit, type });
         return;
       }
-      setData({ state: 'ready', type, size: read, dims: decoded.dims, picture: decoded.picture });
+      const drawn = drawnSize(decoded.dims);
+      setData({
+        state: 'ready',
+        type,
+        size: read,
+        dims: drawn,
+        ...(drawn !== decoded.dims ? { own: decoded.dims } : {}),
+        picture: decoded.picture,
+      });
     })().catch((e: unknown) => {
       // The engine's start failed, or anything else the steps above didn't catch: never
       // "Reading…" for good

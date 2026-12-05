@@ -531,6 +531,8 @@ export default {
       decodeFailedWhy: 'The browser couldn’t decode this {{type}}: {{message}}',
       readFailed: 'The value couldn’t be read',
       readFailedWhy: 'The value couldn’t be read: {{message}}',
+      // an SVG sized by its viewBox alone, larger than the view decodes: the size it's drawn at
+      drawnAt: 'drawn at {{width}} × {{height}}',
       fit: 'Fit',
       fitHint: 'Fit: the whole picture in the view',
       actualHint: '1:1: one screen pixel per image pixel',
