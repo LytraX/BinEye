@@ -25,7 +25,7 @@ import { wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
 import { nodePortHover } from './port-hover';
 import { NodeStatus, ProgressBar } from './status/node-status';
 import { SourceStatus } from './status/source-status';
-import { NodeMenu, type NodeMenuAt } from './node-menu';
+import { NodeMenu, type ImageCopyActions, type NodeMenuAt } from './node-menu';
 import { RepeatPopover } from './repeat-popover';
 import styles from './bm-node.module.scss';
 
@@ -59,6 +59,7 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   layoutPorts?: NodeBodyOptions['layoutPorts'];
   /** An op, chain or monitor node: its header has the node's menu */
   menu?: boolean;
+  imageCopy?: ImageCopyActions;
   /** Bypassed: dimmed, the header muted */
   bypassed?: boolean;
   /** Drawn across the node under its rows (a bypassed node's pass-through line) */
@@ -94,6 +95,7 @@ export function BmNodeFrame({
   anchorRefs,
   layoutPorts,
   menu = false,
+  imageCopy,
   bypassed = false,
   underlay,
   onHeaderDoubleClick,
@@ -220,6 +222,7 @@ export function BmNodeFrame({
         <NodeMenu
           nodeId={node.id}
           at={menuAt}
+          imageCopy={imageCopy}
           onClose={() => setMenuAt(null)}
           onRepeat={(ids, skipped) => setRepeatFor(ids.includes(node.id) ? { ids, skipped } : null)}
         />

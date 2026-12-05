@@ -75,6 +75,12 @@ interface MenuAction {
   hint?: string;
 }
 
+export interface ImageCopyActions {
+  reason: string | null;
+  copy: () => void;
+  copyText?: () => void;
+}
+
 /** `useTranslation`'s typed `t`: a key that isn't in the texts fails the typecheck */
 type T = ReturnType<typeof useTranslation>['t'];
 
@@ -106,12 +112,14 @@ export function NodeMenu({
   at,
   onClose,
   onRepeat,
+  imageCopy,
 }: {
   nodeId: string;
   at: NodeMenuAt | null;
   onClose: () => void;
   /** *Repeat…* for these nodes (and that many skipped): open its popover by this node */
   onRepeat?: (ids: string[], skipped: number) => void;
+  imageCopy?: ImageCopyActions;
 }) {
   const { t } = useTranslation();
   const node = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
@@ -156,6 +164,26 @@ export function NodeMenu({
             saveMonitorDataFromMenu(nodeId);
           }}
         />
+        {imageCopy && (
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.nodes.image.copy')}
+            disabled={imageCopy.reason !== null}
+            hint={imageCopy.reason ?? undefined}
+            onAction={() => {
+              onClose();
+              imageCopy.copy();
+            }}
+          />
+        )}
+        {imageCopy?.copyText && (
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.nodes.image.copyText')}
+            onAction={() => {
+              onClose();
+              imageCopy.copyText?.();
+            }}
+          />
+        )}
       </ContextMenu>
     );
   }

@@ -539,6 +539,12 @@ export default {
       actualHint: '1:1: one screen pixel per image pixel',
       zoomIn: 'Zoom in',
       zoomOut: 'Zoom out (from 1:1, back to Fit)',
+      copy: 'Copy image',
+      copyText: 'Copy SVG text',
+      clipboardUnavailable: 'This host does not allow images to be copied to the clipboard.',
+      textRefused: 'This host refused to copy SVG text to the clipboard.',
+      copyTooLarge: 'The image is too large to copy at its own size.',
+      copyFailed: 'The image could not be copied to the clipboard.',
       resize: 'Drag to resize',
     },
     // The text monitor

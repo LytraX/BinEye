@@ -3554,6 +3554,14 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   that fails in words, an SVG sized by its viewBox, one drawn smaller than its viewBox, a value
   over 64 MiB).
 
+### Copying the Image view
+
+**Copy image** is beside Save and in the Image view's menu. A PNG supplies its original bytes.
+For other formats, the page draws the decoded picture at its own size and encodes it as PNG.
+GIF uses the frame shown in the view. SVG includes both the rendering and its markup in the same
+clipboard item. The menu offers **Copy SVG text** when image writes are unavailable and the host
+can write text. Copy shows the reason for an unavailable image or a host refusal.
+
 ### Saving a monitor's data
 
 The first icon on every monitor's bar and the entry in its header menu both offer **Save the data

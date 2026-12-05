@@ -47,6 +47,9 @@ export type ImageData =
       /** An SVG sized by its viewBox alone and drawn smaller: its own size */
       own?: Dimensions;
       picture: CanvasImageSource;
+      /** The original encoding for formats copied without re-encoding */
+      original?: Blob;
+      svgText?: string;
     };
 
 /** An SVG drawn with no size of its own: the size an `<img>` takes for one */
@@ -209,6 +212,12 @@ export function useImageData(
         return;
       }
       const drawn = drawnSize(decoded.dims);
+      let svgText: string | undefined;
+      if (type === 'svg') {
+        const decoder = new TextDecoder();
+        svgText =
+          parts.map(part => decoder.decode(part, { stream: true })).join('') + decoder.decode();
+      }
       setData({
         state: 'ready',
         type,
@@ -216,6 +225,8 @@ export function useImageData(
         dims: drawn,
         ...(drawn !== decoded.dims ? { own: decoded.dims } : {}),
         picture: decoded.picture,
+        original: type === 'png' || type === 'svg' ? blob : undefined,
+        svgText,
       });
     })().catch((e: unknown) => {
       // The engine's start failed, or anything else the steps above didn't catch: never

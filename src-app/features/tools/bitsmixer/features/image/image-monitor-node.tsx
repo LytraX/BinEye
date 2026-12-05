@@ -8,10 +8,10 @@
  * 1:1, and a step out and in by whole numbers of screen pixels per image pixel. The zoom is saved
  * with the node; resized by its corner like the other views.
  */
-import React, { memo, useCallback, useMemo, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
-import { LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
+import { LuCheck, LuCopy, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -33,6 +33,7 @@ import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ImageCanvas } from './image-canvas';
+import { canWriteImage, imageCopyBlock, useImageClipboardRefusal, writeImage } from './image-copy';
 import {
   fitScale,
   IMAGE_LABEL,
@@ -77,6 +78,13 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const valueKey = useValueKey(engineSource, sourcePort);
   const active = !!engineSource && !noInput && !sourceCancelled && !sourceResult?.error;
   const data = useImageData(active ? engineSource : null, sourcePort, valueKey);
+  const copyRefused = useImageClipboardRefusal(s => s.refused);
+  const [copyNote, setCopyNote] = useState<{ text: string; ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!copyNote) return;
+    const timer = setTimeout(() => setCopyNote(null), copyNote.ok ? 1200 : 4000);
+    return () => clearTimeout(timer);
+  }, [copyNote]);
 
   const number = useCallback((n: number) => n.toLocaleString(i18n.language), [i18n.language]);
   const viewWidth = corner.width - 2;
@@ -172,6 +180,39 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
         ? IMAGE_LABEL[data.type]
         : '';
   const ready = data.state === 'ready';
+  const copyLabel = t('tools.bitsmixer.nodes.image.copy');
+  const hostRefusal = t('tools.bitsmixer.nodes.image.clipboardUnavailable');
+  const copyReason = imageCopyBlock(data, empty, !copyRefused && canWriteImage(), {
+    unavailable: hostRefusal,
+    tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
+    loading: t('tools.bitsmixer.nodes.image.loading'),
+  });
+  const svgText = ready && empty === null ? data.svgText : undefined;
+  const copyText =
+    copyReason && svgText !== undefined && typeof navigator.clipboard?.writeText === 'function'
+      ? () => {
+          void navigator.clipboard.writeText(svgText).then(
+            () => setCopyNote({ text: t('tools.bitsmixer.nodes.text.copied'), ok: true }),
+            () => setCopyNote({ text: t('tools.bitsmixer.nodes.image.textRefused'), ok: false })
+          );
+        }
+      : undefined;
+  const copy = () => {
+    if (!ready || copyReason) return;
+    void writeImage(data).then(
+      () => setCopyNote({ text: t('tools.bitsmixer.nodes.text.copied'), ok: true }),
+      (error: unknown) => {
+        const refused =
+          error instanceof DOMException &&
+          ['NotAllowedError', 'SecurityError', 'NotSupportedError'].includes(error.name);
+        if (refused) useImageClipboardRefusal.setState({ refused: true });
+        setCopyNote({
+          text: refused ? hostRefusal : t('tools.bitsmixer.nodes.image.copyFailed'),
+          ok: false,
+        });
+      }
+    );
+  };
   const zoomText = node.zoom === 'fit' ? t('tools.bitsmixer.nodes.image.fit') : `${node.zoom}×`;
   const setZoom = (zoom: ImageModelZoom) => useSheetStore.getState().setImageZoom(node.id, zoom);
 
@@ -190,6 +231,7 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
       menu
+      imageCopy={{ reason: copyReason, copy, copyText }}
     >
       <div
         className={styles.monitorBody}
@@ -203,6 +245,19 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
           style={{ height: BAR_HEIGHT }}
         >
           <MonitorSaveButton node={node.id} />
+          <button
+            type="button"
+            className={styles.monitorIcon}
+            aria-label={copyLabel}
+            aria-disabled={copyReason ? true : undefined}
+            aria-description={copyReason ?? undefined}
+            data-bm-image-copy
+            onMouseDown={e => e.stopPropagation()}
+            onClick={copy}
+          >
+            {copyNote?.ok ? <LuCheck /> : <LuCopy />}
+            <HoverHint hint={() => copyReason ?? copyLabel} />
+          </button>
           {header && (
             <span
               className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
@@ -280,6 +335,9 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
             resetKey={`${valueKey ?? ''}|${String(node.zoom)}`}
           />
         )}
+        <span className={styles.imageCopyNote} role="status" hidden={!copyNote || copyNote.ok}>
+          {copyNote?.text}
+        </span>
         <span
           className={styles.resize}
           title={t('tools.bitsmixer.nodes.image.resize')}
