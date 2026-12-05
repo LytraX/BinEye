@@ -43,6 +43,8 @@ struct Classifier {
         }
     }
     Mode mode() const { return digits ? Mode::numeric : alnum ? Mode::alphanumeric : Mode::byte; }
+    // Byte mode: no later byte changes it
+    bool settled() const { return !alnum; }
 };
 
 QrSegment segmentOf(Mode mode, const std::vector<uint8_t>& data) {
@@ -97,9 +99,12 @@ uint64_t capacity(Mode mode, QrCode::Ecc ecc, int version, bool eci) {
 }
 
 [[noreturn]] void refuse(Mode mode, const spec::Params& p, uint64_t size) {
-    const bool fixed = p.version == spec::Version::fixed;
+    // Data that version 40 can't hold at the level is too long whatever the version: Auto would
+    // refuse it too, so a fixed version's words (which advise Auto) don't apply
+    const uint64_t most = capacity(mode, eccOf(p.level), 40, p.eci);
+    const bool fixed = p.version == spec::Version::fixed && size <= most;
     const int version = fixed ? static_cast<int>(p.versionNumber) : 40;
-    const auto max = capacity(mode, eccOf(p.level), version, p.eci);
+    const auto max = fixed ? capacity(mode, eccOf(p.level), version, p.eci) : most;
     std::vector<ErrorValue> values{
         {"size", std::to_string(size)}, {"max", std::to_string(max)}, {"level", letterOf(p.level)}};
     if (fixed) {
@@ -218,8 +223,9 @@ class GenerateQr : public WholeOp {
             in.read(0, data.size(), data.data());
             classify.add(data.data(), data.size());
         } else if (p.mode == spec::Mode::auto_) {
+            // Read only until the mode is settled: a byte past the digits and letters decides it
             std::vector<uint8_t> piece(1u << 20);
-            for (uint64_t at = 0; at < size; at += piece.size()) {
+            for (uint64_t at = 0; at < size && !classify.settled(); at += piece.size()) {
                 ctx.checkCancel();
                 const size_t n = in.read(at, piece.size(), piece.data());
                 classify.add(piece.data(), n);

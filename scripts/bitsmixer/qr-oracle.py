@@ -705,11 +705,13 @@ def refusal(name, data, level="M", version=None, mode="auto", eci=False, data_in
     assert encode(data, level, version, None, mode == "byte", eci) is None, name
     kind = mode_of(data, mode == "byte")
     word = {"numeric": "Numeric", "alphanumeric": "Alphanumeric", "byte": "Byte"}[kind]
-    values = {"size": str(len(data)), "max": str(capacity(kind, level, version or 40, eci)),
+    # Over what version 40 holds at the level: too long whatever the version (Auto can't help)
+    fixed = version if version and len(data) <= capacity(kind, level, 40, eci) else None
+    values = {"size": str(len(data)), "max": str(capacity(kind, level, fixed or 40, eci)),
               "level": level}
-    if version:
-        values["version"] = str(version)
-    key = f"{OP}.errors.{'version' if version else 'tooLong'}{word}"
+    if fixed:
+        values["version"] = str(fixed)
+    key = f"{OP}.errors.{'version' if fixed else 'tooLong'}{word}"
     return {"name": name, "params": params_of(level, version, None, mode, eci),
             "in": {"in": data_in or input_of(data)}, "error": {"key": key, "values": values}}
 
@@ -787,6 +789,13 @@ def cases():
                         data, level, version, fmt="svg", module=1, quiet=0))
         out.append(refusal(f"version {version} at level {level}: one byte more in {mode} mode",
                            data + fill[mode], level, version))
+    # A fixed version and data at version 40's capacity: the version's words up to it, the
+    # too-long words one past it (Auto couldn't hold it either)
+    most = capacity("byte", "M", 40, False)
+    out.append(refusal("version 5 at level M: as much as version 40 holds", b"q" * most, "M", 5))
+    out.append(refusal("version 5 at level M: one more than version 40 holds", b"q" * (most + 1),
+                       "M", 5))
+    out.append(refusal("version 3 at level L: 7,090 digits", b"7" * 7090, "L", 3))
     # More bytes than any symbol holds, read without being copied whole
     out.append(refusal("7,090 digits", b"7" * 7090, "L"))
     out.append(refusal("1 MiB of bytes", counter(1 << 20), "M",

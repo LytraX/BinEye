@@ -6552,11 +6552,12 @@ only saved or wired values. It has no clock or random-source dependency for thes
   `█` both, a space neither; the quiet zone is in it; lines end with `\n`, the last one with
   nothing. It reads square in the Text view (its line height is about twice a character's width).
 - **Refusals:** data that no version holds at the level (`tooLongNumeric`, `tooLongAlphanumeric`,
-  `tooLongByte`: the data's size and the most version 40 holds at that level in that mode); a
-  Fixed version too small (`versionNumeric`, ...: the version, the level, the most it holds and the
-  data's size). The most is found by the encoder itself (a halving search, only when refusing).
+  `tooLongByte`: the data's size and the most version 40 holds at that level in that mode),
+  whether the version is Auto or Fixed; a Fixed version too small for data that version 40 holds
+  (`versionNumeric`, ...: the version, the level, the most it holds and the data's size). The most is found by the encoder itself (a halving search, only when refusing).
   More bytes than any symbol holds (7,089) are never read whole: their mode is found in 1 MiB
-  pieces, then refused. No image can pass 8,192 pixels a side (version 40 with a 16-module quiet
+  pieces, then refused. *Mode* Auto stops reading once the mode is settled (a byte outside the
+  alphanumeric set makes it byte mode, whatever follows). No image can pass 8,192 pixels a side (version 40 with a 16-module quiet
   zone at 32 pixels a module is 6,688), so that refusal has no case; a static assert keeps it so.
 - **Budget:** 6,400,000 bytes of output, enough for the largest PNG (version 40, quiet zone 16,
   module 32: 6,688 rows of 837 bytes, stored).
