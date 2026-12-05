@@ -66,6 +66,9 @@ struct VectorCase {
     // are): `back` runs on the first output and must give the main input again. The output's
     // bytes go to --outputs, for an oracle outside the engine (compress-oracle.py)
     std::optional<RoundTripStep> back;
+    // "keep": the first output's bytes go to --outputs too, for an oracle that reads them (a
+    // bilevel PNG Python decodes, whose compressed bytes nothing outside the engine predicts)
+    bool keep = false;
 };
 
 struct OpVectors {

@@ -25,8 +25,8 @@
 // reported. A change inside a string or a raw string is code.
 //
 // A library's version is the op's too: a compressor's bytes can change with its
-// library (zlib-ng, zstd …), so an op whose op.json names a vcpkg port in `library.vcpkg` needs a
-// bump when that port's version changes: vcpkg's baseline (vcpkg-configuration.json) or an
+// library (zlib-ng, zstd …), so an op whose op.json names a vcpkg port in `library.vcpkg` (or in one of
+// `library`'s entries, an op on several) needs a bump when that port's version changes: vcpkg's baseline (vcpkg-configuration.json) or an
 // override (vcpkg.json's `overrides`). The versions are read from a vcpkg clone (--vcpkg or
 // VCPKG_ROOT), only when the baseline or the overrides changed.
 //
@@ -138,8 +138,9 @@ for (const op of loadOps()) {
   const baseVersion = JSON.parse(base.out).version;
   const reasons = [];
   const examples = [];
-  const port = op.spec.library?.vcpkg;
-  if (port && pinsChanged) {
+  // One library or several: a change of any one's version is the op's
+  const ports = [op.spec.library ?? []].flat().map(l => l.vcpkg);
+  for (const port of pinsChanged ? ports : []) {
     const was = portVersion(pinsBefore, port);
     const now = portVersion(pinsNow, port);
     if (was !== now) reasons.push(`its library ${port} changed (${was} -> ${now})`);

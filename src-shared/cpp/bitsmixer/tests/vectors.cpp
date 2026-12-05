@@ -457,6 +457,7 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir, const std::string&
                                              "\" needs out, error or back, one of them");
                 }
                 vc.budget = c.value("budget", uint64_t{0});
+                vc.keep = c.value("keep", false);
                 ov.cases.push_back(std::move(vc));
             }
         }

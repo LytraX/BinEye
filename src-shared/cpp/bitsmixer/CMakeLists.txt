@@ -132,6 +132,9 @@ endif()
 add_dependencies(bm_engine_ops bm_ops_generated)
 target_include_directories(bm_engine_ops PUBLIC "${BM_GEN_DIR}")
 target_link_libraries(bm_engine_ops PUBLIC bm_engine_core OpenSSL::Crypto)
+# Generate QR's symbols (generate/qr)
+target_link_libraries(bm_engine_ops PRIVATE
+  unofficial::nayuki-qr-code-generator::nayuki-qr-code-generator)
 
 add_library(bm_engine STATIC "${BM_GEN_DIR}/bm_ops_table.cpp")
 bineye_cpp_settings(bm_engine)

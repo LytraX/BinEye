@@ -72,6 +72,8 @@ find_package(zlib-ng CONFIG REQUIRED)
 find_package(BZip2 REQUIRED)
 find_package(liblzma CONFIG REQUIRED)
 find_package(zstd CONFIG REQUIRED)
+# Generate QR's encoder: Nayuki's QR Code generator (MIT), C++ with exceptions
+find_package(unofficial-nayuki-qr-code-generator CONFIG REQUIRED)
 find_package(Threads)
 
 # ---- compile settings, for both libraries and everything built on them --------------------------

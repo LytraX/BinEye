@@ -59,6 +59,7 @@ src-shared/
       text/            the text encodings' table and streaming codecs, Detect encoding, Fix
                        mojibake, Unicode, regex (RE2), the line index ("Text encodings" below)
       compress/        the compression formats on zlib-ng, bzip2, liblzma and zstd (task 140)
+      image/           the bilevel PNG writer on zlib-ng (Generate QR's image)
       record/          the `record` value's layout and reader, the parsers (JSON and its dialects,
                        YAML on rapidyaml, TOML, XML, HTML), the writers (Format JSON, YAML, TOML,
                        XML to JSON), JSONPath (RFC 9535), XPath, CSS selectors, Query, and what
@@ -6508,6 +6509,64 @@ chain node, the action fills the corresponding promoted parameters. Random bytes
 and 32-byte seeds. Encapsulate and hedged signing each get 32 bytes. The engine receives
 only saved or wired values. It has no clock or random-source dependency for these operations.
 
+## Generate QR
+
+**Generate QR** (`generate.qr.make`, category Generate) encodes its input as a QR code (ISO/IEC
+18004): an image, PNG or SVG, on **Image**, and the same symbol as text on **Text**. The op is
+`ops/generate/qr/`; the PNG writer is `bineye/image/png.h`.
+
+- **The encoder** is Nayuki's QR Code generator (vcpkg's `nayuki-qr-code-generator` 1.8.0, MIT,
+  its C++ library `qrcodegen.hpp`), linked into `bm_engine_ops` only. It was checked before use:
+  the same symbols, byte for byte, from MSVC (`/W4 /WX`), clang and gcc (`-Wall -Wextra -Werror`)
+  and Emscripten with the engine's flags (`-fwasm-exceptions`). Its `data_too_long` is the only
+  exception the op catches: it becomes a refusal in words. The op uses two libraries, so an
+  `op.json`'s `library` may now be a list as well as one entry (`op-spec.ts`; `check-version-bump`
+  reads each port's version).
+- **Input:** `in`, bytes; text arrives as its UTF-8 bytes. An empty input is allowed (version 1,
+  an empty numeric segment).
+- **One segment:** numeric when every byte is a digit, alphanumeric when every byte is one of its
+  45 characters, else bytes; *Mode* Byte always takes bytes. *UTF-8 ECI* puts an ECI designator 26
+  before the segment, in any mode.
+- **Parameters:** *Error correction* L, M (the default), Q or H, never raised to fit a larger
+  level in the same version (the encoder's `boostEcl` is off). *Version* Auto (the smallest that
+  holds the data) or Fixed (1 to 40). *Mask* Auto (the lowest penalty under ISO/IEC 18004's rule,
+  the encoder's) or Fixed (0 to 7). *Quiet zone* 0 to 16 modules (4). *Image format* PNG or SVG.
+  *Module size* 1 to 32 pixels (8). *Text art for* a dark background (the light modules are drawn)
+  or a light one (the dark modules are).
+- **The PNG** is 1-bit greyscale (white 1, black 0): the signature, IHDR, the IDAT chunks (each
+  64 KiB, the last shorter) and IEND, nothing else, each chunk with its CRC-32. The rows are
+  deflated by zlib-ng at level 9 with the default strategy, fed in 64 KiB blocks whatever the
+  rows' lengths, every row's filter None; the same input gives the same bytes on every platform
+  and in WebAssembly.
+- **The SVG** is `<svg>` with a `viewBox` in modules and `width`/`height` in pixels (the side times
+  *Module size*), `shape-rendering="crispEdges"`, a white `<rect>` the size of the symbol and its
+  quiet zone, and one black `<path>` of each row's runs of dark modules (`M x y h w v1 h-w z`). No
+  scripts, styles or references to anything outside it.
+- **The text** draws two module rows a line with the half blocks: `▀` the upper, `▄` the lower,
+  `█` both, a space neither; the quiet zone is in it; lines end with `\n`, the last one with
+  nothing. It reads square in the Text view (its line height is about twice a character's width).
+- **Refusals:** data that no version holds at the level (`tooLongNumeric`, `tooLongAlphanumeric`,
+  `tooLongByte`: the data's size and the most version 40 holds at that level in that mode); a
+  Fixed version too small (`versionNumeric`, ...: the version, the level, the most it holds and the
+  data's size). The most is found by the encoder itself (a halving search, only when refusing).
+  More bytes than any symbol holds (7,089) are never read whole: their mode is found in 1 MiB
+  pieces, then refused. No image can pass 8,192 pixels a side (version 40 with a 16-module quiet
+  zone at 32 pixels a module is 6,688), so that refusal has no case; a static assert keeps it so.
+- **Budget:** 6,400,000 bytes of output, enough for the largest PNG (version 40, quiet zone 16,
+  module 32: 6,688 rows of 837 bytes, stored).
+- **Tests:** `scripts/bitsmixer/qr-oracle.py` is an independent encoder (`python -I -B`, the
+  standard library only), checked first against published examples typed in with their sources:
+  ISO/IEC 18004's Annex I (`01234567` at 1-M: its data and error correction codewords), Thonky's
+  QR tutorial ("HELLO WORLD" at 1-Q: its data and error correction codewords), the format
+  information of M with mask 5 and the version information of version 7, and the capacities of
+  versions 1 and 40. `--check` runs them; `--write` writes the vectors (`vectors/made.json`: every
+  mode and level, versions 1, 7, 10, 27 and 40, every fixed mask, ECI, quiet zones 0 and 4, module
+  sizes 1 and 8, empty data, each refusal's boundary) and the examples. The SVGs and the text art
+  are the vectors' expected bytes, drawn from the oracle's matrix. A PNG's bytes depend on
+  zlib-ng's deflate, so its cases are kept (`"keep": true`: the runner writes the output under
+  `BM_COMPRESS_OUT`), and `--outputs <dir>` decodes each (zlib, struct), checks its chunks and
+  CRCs, and compares its pixels with the oracle's matrix.
+
 ## Parse P-list (task 192)
 
 **Parse P-list** (`parse.plist.parse`, category Parse) reads an Apple property list, binary
@@ -7977,7 +8036,8 @@ What the builds need:
 - **CMake and Ninja**, and a C++20 compiler: MSVC from Visual Studio, clang or gcc.
 - **vcpkg** at the baseline of `vcpkg-configuration.json`. The engine's packages are the `engine`
   feature: xxhash, blake3, openssl, nlohmann-json and ryml (rapidyaml 0.16.0, without its default
-  callbacks; it brings c4core).
+  callbacks; it brings c4core), among others; Generate QR's encoder is nayuki-qr-code-generator
+  (1.8.0, MIT).
 - **Node, at build time:** CMake runs the op table's generator with it. Set `BM_NODE` when Node
   isn't on PATH. The type-stripping scripts (`gen-op-texts.mjs`, `write-op-schema.mjs`) need Node
   22.18 or later.

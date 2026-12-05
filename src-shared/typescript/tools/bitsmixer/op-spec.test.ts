@@ -270,6 +270,7 @@ describe('BitsMixer ops', () => {
       'generate.uuid.make': 'no input',
       'date.clock.now': 'no input',
       'date.calendar.difference': 'several ports, no passThrough',
+      'generate.qr.make': 'several ports, no passThrough',
       'date.calendar.parts': 'text in, record out',
       'date.epoch.from-number': 'number in, text out',
       'date.epoch.to-number': 'text in, number out',

@@ -308,6 +308,8 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
             }
             record("back", backOk, why);
             keepOutput(label, first.outputs[0]);
+        } else if (vc.keep && first.errorKey.empty() && !first.crashed && !first.outputs.empty()) {
+            keepOutput(label, first.outputs[0]);
         }
 
         // determinism: the same bytes, and the same structural key

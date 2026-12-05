@@ -196,6 +196,24 @@ own algorithms from. The SHA-256 of each download, its first 16 hex digits:
 - **FNV's 128-bit and wider** variants are in the draft and `test_fnv.c` too; they aren't ops here
   (the brief's question, the report).
 
+## Task 198: Generate QR's published examples
+
+Nothing was downloaded: the examples are typed into `scripts/bitsmixer/qr-oracle.py` by hand, each
+with its source named beside it, and `--check` tests the oracle against them before it writes a
+vector.
+
+| Source | What was typed in |
+| --- | --- |
+| ISO/IEC 18004:2015, Annex I (the worked example) | `01234567` at version 1-M: the data codewords and the 10 error correction codewords |
+| ISO/IEC 18004:2015, Annex C | the format information of level M with mask pattern 5, after its mask: `100000011001110` |
+| ISO/IEC 18004:2015, Annex D | the version information of version 7: `000111110010010100` |
+| ISO/IEC 18004:2015, Table 7 | the capacities of versions 1 and 40 at each level, in each mode |
+| Thonky's QR Code Tutorial (thonky.com/qr-code-tutorial) | `HELLO WORLD` at version 1-Q: its data and error correction codewords |
+
+- **Thonky's final matrix** for HELLO WORLD isn't typed in (its picture can't be checked by hand
+  module by module); the codewords are, and the matrix the oracle places from them is the
+  engine's vector `Thonky: HELLO WORLD at 1-Q`, compared module by module.
+
 ## Task 161: Parse media (ASF, WMV, WMA)
 
 **Written without Microsoft's ASF specification** (its licence: task 159), in any revision or

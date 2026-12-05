@@ -14,6 +14,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Generate QR encodes data as a QR code, a PNG or SVG image and the same code drawn in
+  text, in Generate: error correction L to H, the version and mask automatic or fixed, UTF-8 ECI,
+  the quiet zone and module size. Data too long for the level or version is refused with how much
+  fits.
 - BitsMixer: Generate UUID supports versions 1, 3, 4, 5, 6, 7 and 8, Nil and Max. Analyse UUID
   shows the decoded fields in a Tree. Generate UUID offers raw bytes in RFC or Microsoft order,
   and Analyse UUID reads both orders. Generate stores

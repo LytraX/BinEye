@@ -876,14 +876,32 @@
       "additionalProperties": false
     },
     "library": {
-      "type": "object",
-      "properties": {
-        "vcpkg": { "type": "string", "minLength": 1 },
-        "version": { "type": "string", "minLength": 1 },
-        "license": { "type": "string" }
-      },
-      "required": ["vcpkg", "version", "license"],
-      "additionalProperties": false
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "vcpkg": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 },
+            "license": { "type": "string" }
+          },
+          "required": ["vcpkg", "version", "license"],
+          "additionalProperties": false
+        },
+        {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vcpkg": { "type": "string", "minLength": 1 },
+              "version": { "type": "string", "minLength": 1 },
+              "license": { "type": "string" }
+            },
+            "required": ["vcpkg", "version", "license"],
+            "additionalProperties": false
+          }
+        }
+      ]
     }
   },
   "required": [

@@ -2,8 +2,9 @@
 # chunk store, the rope and the sink, the typed errors, the hashes, the numbers and the platform
 # (core/), the text codecs, Detect encoding, Fix mojibake, Unicode and regex (text/), the record's
 # parsers, writers and queries (record/), the digests (hash/) and the ciphers' context (cipher/),
-# both header-only on OpenSSL, which their users link, and the compression formats (compress/:
-# zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar). Everything is in namespace bineye.
+# both header-only on OpenSSL, which their users link, the compression formats (compress/:
+# zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar), and the bilevel PNG writer
+# (image/, on zlib-ng). Everything is in namespace bineye.
 #
 # The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
 # an #include of a bitsmixer/ header fails to compile.
@@ -18,6 +19,7 @@ set(BINEYE_SHARED_SOURCES
   core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp
   date/date.cpp date/epoch.cpp date/parse.cpp date/pattern.cpp
   detect/catalog.cpp detect/detect.cpp
+  image/png.cpp
   media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
   media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp
   media/media.cpp media/mkv.cpp media/mp3.cpp media/mp4.cpp media/ogg.cpp media/png.cpp

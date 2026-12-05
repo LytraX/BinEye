@@ -1,0 +1,102 @@
+{
+  "title": "Generate QR",
+  "description": "Encode the data as a QR code (ISO/IEC 18004): a PNG or SVG image, and the same symbol as text drawn with block characters. The data is one segment: numeric when every byte is a digit, alphanumeric when every byte is in its 45 characters, otherwise bytes. The level is the level used, never raised. Auto picks the smallest version that holds the data and the mask with the standard's lowest penalty. The same data and settings give the same bytes everywhere.",
+  "ports": {
+    "in": {
+      "label": "Data",
+      "tooltip": "The bytes to encode. Text arrives as its UTF-8 bytes"
+    },
+    "image": {
+      "label": "Image",
+      "tooltip": "The QR code as a PNG (1-bit greyscale) or an SVG"
+    },
+    "text": {
+      "label": "Text",
+      "tooltip": "The QR code in block characters, two module rows per line, quiet zone included"
+    }
+  },
+  "params": {
+    "level": {
+      "label": "Error correction",
+      "tooltip": "How much of the symbol can be damaged and still be read: about 7 % (L), 15 % (M), 25 % (Q) or 30 % (H)",
+      "values": {
+        "l": "L",
+        "m": "M",
+        "q": "Q",
+        "h": "H"
+      }
+    },
+    "version": {
+      "label": "Version",
+      "tooltip": "Auto: the smallest version that holds the data. Fixed: the version you choose",
+      "values": {
+        "auto": "Auto",
+        "fixed": "Fixed"
+      }
+    },
+    "versionNumber": {
+      "label": "Version number",
+      "tooltip": "1 (21 × 21 modules) to 40 (177 × 177), 4 modules more a side per version"
+    },
+    "mask": {
+      "label": "Mask",
+      "tooltip": "Auto: the mask pattern with the lowest penalty under ISO/IEC 18004's rule. Fixed: the pattern you choose",
+      "values": {
+        "auto": "Auto",
+        "fixed": "Fixed"
+      }
+    },
+    "maskNumber": {
+      "label": "Mask pattern",
+      "tooltip": "The mask pattern, 0 to 7"
+    },
+    "mode": {
+      "label": "Mode",
+      "tooltip": "Auto: numeric, alphanumeric or byte, the most compact that holds every byte. Byte: always byte mode",
+      "values": {
+        "auto": "Auto",
+        "byte": "Byte"
+      }
+    },
+    "eci": {
+      "label": "UTF-8 ECI",
+      "tooltip": "Put an ECI 26 (UTF-8) designator before the data, for readers that would otherwise read bytes as Latin-1. It takes 12 bits of the symbol"
+    },
+    "quietZone": {
+      "label": "Quiet zone",
+      "tooltip": "The light margin around the symbol, in modules. The standard asks for 4"
+    },
+    "format": {
+      "label": "Image format",
+      "tooltip": "PNG: pixels, Module size pixels per module. SVG: drawn in modules, Module size pixels per module wide and high",
+      "values": {
+        "png": "PNG",
+        "svg": "SVG"
+      }
+    },
+    "moduleSize": {
+      "label": "Module size",
+      "tooltip": "Pixels per module, 1 to 32"
+    },
+    "textArt": {
+      "label": "Text art for",
+      "tooltip": "Which modules the Text output draws as blocks: the light ones, for a dark background, or the dark ones, for a light background",
+      "values": {
+        "dark": "A dark background",
+        "light": "A light background"
+      }
+    }
+  },
+  "errors": {
+    "tooLongNumeric": "The data is {{size}} digits. At level {{level}}, version 40 holds at most {{max}} digits in numeric mode",
+    "tooLongAlphanumeric": "The data is {{size}} characters. At level {{level}}, version 40 holds at most {{max}} characters in alphanumeric mode",
+    "tooLongByte": "The data is {{size}} bytes. At level {{level}}, version 40 holds at most {{max}} bytes in byte mode",
+    "versionNumeric": "Version {{version}} at level {{level}} holds at most {{max}} digits in numeric mode, and the data is {{size}}. Choose Auto or a larger version",
+    "versionAlphanumeric": "Version {{version}} at level {{level}} holds at most {{max}} characters in alphanumeric mode, and the data is {{size}}. Choose Auto or a larger version",
+    "versionByte": "Version {{version}} at level {{level}} holds at most {{max}} bytes in byte mode, and the data is {{size}}. Choose Auto or a larger version"
+  },
+  "examples": {
+    "url": "Encode a URL at level M as a PNG and as text",
+    "numeric-svg": "Digits take numeric mode, the most compact; the image is an SVG"
+  }
+}

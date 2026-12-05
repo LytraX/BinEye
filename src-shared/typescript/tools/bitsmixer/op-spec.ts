@@ -324,6 +324,13 @@ export function readFormatId(read: ReadFormat): string {
   return typeof read === 'string' ? read : read.id;
 }
 
+/** A vcpkg port an op's output depends on, at the version of the manifest's baseline */
+const libraryRefSchema = z.strictObject({
+  vcpkg: z.string().min(1),
+  version: z.string().min(1),
+  license: z.string(),
+});
+
 export const opSpecSchema = z.strictObject({
   $schema: z.string().optional(),
   /** `<category>.<family>.<name>`: never reused, never renamed */
@@ -385,10 +392,11 @@ export const opSpecSchema = z.strictObject({
     .optional(),
   /** Bypass (bitsmixer-nodes.md 2.10): the input passed to the output unchanged */
   passThrough: z.strictObject({ from: z.string().regex(ID), to: z.string().regex(ID) }).optional(),
-  /** The external library the op uses */
-  library: z
-    .strictObject({ vcpkg: z.string().min(1), version: z.string().min(1), license: z.string() })
-    .optional(),
+  /**
+   * The external library the op uses, or the libraries when its output depends on several (Generate
+   * QR's symbol and its PNG's compression): a change of any one's version is the op's
+   */
+  library: z.union([libraryRefSchema, z.array(libraryRefSchema).min(1)]).optional(),
 });
 
 /**
