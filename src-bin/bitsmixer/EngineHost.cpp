@@ -892,6 +892,26 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         r.set("path", path);
         return r.dump();
     };
+    // Whether a path is, by its real path, a file this host holds open for the engine to read: a
+    // picked file, a link's file, a document (a save target of another save isn't read)
+    auto beingRead = [&](const std::string& path) {
+        std::string real;
+        if (!bineye::bitsmixer::links::realPath(path, real)) return false; // not there: not open
+        const std::string want = bineye::bitsmixer::links::normcase(real);
+        std::vector<std::string> held;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            for (const auto& [p, rec] : d->files)
+                if (!rec.saveTarget) held.push_back(p);
+        }
+        for (const auto& p : held) {
+            std::string r;
+            if (bineye::bitsmixer::links::realPath(p, r) &&
+                bineye::bitsmixer::links::normcase(r) == want)
+                return true;
+        }
+        return false;
+    };
 
     if (op == "library") {
         // The chain library: a thread of its own, as a write may wait for another window's lock.
@@ -988,6 +1008,13 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         if (path.empty() || !approved || (saveTarget && !create)) {
             done(hostError("not-approved", "only a path the user chose can hold a document"));
+            return;
+        }
+        // A save into a file the engine reads (a value's source, a document): its create would
+        // empty it under the reads (POSIX locks nothing), and a failed save would delete it. The
+        // same words on Windows, where the share mode would refuse it less clearly
+        if (saveTarget && beingRead(path)) {
+            done(hostError("being-read", "this file is being read by the sheet"));
             return;
         }
         done(open(path, create, saveTarget));

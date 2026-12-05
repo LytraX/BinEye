@@ -2,10 +2,11 @@ import '@i18n';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { SaveFailed } from '@/bitsmixer/features/document/links';
+import { SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
 import { saveMonitorDataFromMenu, useSaveNotice } from './save-monitor';
 import { SAVE_CHUNK } from './save-value';
 
@@ -24,12 +25,20 @@ jest.mock('@/bitsmixer/features/document/links', () => {
   class SaveFailed extends Error {
     constructor(
       readonly reason: unknown,
-      readonly partial: 'removed' | 'kept' | null
+      readonly partial: 'removed' | 'kept' | 'untouched' | null
     ) {
       super('failed');
     }
   }
-  return { SaveFailed, saveBytesAs: (...a: unknown[]) => mockSave(...a) };
+  class SaveNeedsClick extends Error {
+    constructor(
+      readonly fileName: string,
+      readonly resume: () => Promise<string | null>
+    ) {
+      super('click');
+    }
+  }
+  return { SaveFailed, SaveNeedsClick, saveBytesAs: (...a: unknown[]) => mockSave(...a) };
 });
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
@@ -44,12 +53,21 @@ function qrSheet(): Pick<BmSheet, 'nodes' | 'edges'> {
   };
 }
 
-/** The save as the hosts run it: the fill into a file, a failure wrapped with the file removed */
-function saving() {
+interface Watch {
+  signal?: AbortSignal;
+  copying?: (copied: number, total: number) => void;
+}
+
+/**
+ * The save as the hosts run it: the fill into a file, a failure wrapped with the file removed;
+ * `copy` runs after the fill, as the web's copy into the chosen file
+ */
+function saving(copy?: (watch: Watch) => Promise<void>) {
   mockSave.mockImplementation(
-    async (_name: string, fill: (c: unknown, f: string) => Promise<void>) => {
+    async (_name: string, fill: (c: unknown, f: string) => Promise<void>, watch: Watch) => {
       try {
         await fill({ fileWrite: mockFileWrite }, 'f1');
+        await copy?.(watch);
       } catch (e) {
         throw new SaveFailed(e, 'removed');
       }
@@ -66,7 +84,8 @@ const reply = (bytes: Uint8Array, size: number | null) => ({
 beforeEach(() => {
   useSheetStore.getState().reset();
   useSheetStore.setState(qrSheet());
-  useSaveNotice.setState({ failed: null, runs: [] });
+  useSaveNotice.setState({ failed: null, runs: [], offer: null });
+  useEngineStore.getState().setKeys({ qr: 'k1', v: 'k2' });
   mockRequest.mockReset();
   mockSave.mockReset();
   mockFileWrite.mockReset();
@@ -152,7 +171,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
 
   it('writes a window again after the engine restarted', async () => {
     saving();
-    mockFileWrite.mockRejectedValueOnce(new BmError('stale', 'stale')).mockResolvedValue({});
+    mockFileWrite.mockRejectedValueOnce(new BmError('engine-gone', 'gone')).mockResolvedValue({});
     saveMonitorDataFromMenu('v');
     await waitFor(() => expect(mockFileWrite).toHaveBeenCalledTimes(3));
     expect(mockFileWrite.mock.calls[1]).toEqual(['f1', 0, PNG, false]);
@@ -186,6 +205,102 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     );
     // Nothing past the second window was written
     expect(mockFileWrite.mock.calls.map(c => c[1])).toEqual([0, SAVE_CHUNK]);
+  });
+
+  it('fails, with the file removed, when the value changes while it’s being saved', async () => {
+    render(<SaveNotice />);
+    saving();
+    const size = 3 * SAVE_CHUNK;
+    const old = new Uint8Array(SAVE_CHUNK).fill(1);
+    // The first window is the old value's; an edit upstream (a param) comes before the second
+    mockRequest.mockImplementationOnce(() => reply(old, size));
+    mockRequest.mockImplementation(() => {
+      useEngineStore.getState().setKeys({ qr: 'k1-edited', v: 'k2' });
+      return reply(new Uint8Array(SAVE_CHUNK).fill(2), size);
+    });
+    act(() => saveMonitorDataFromMenu('v'));
+    const notice = await screen.findByRole('status');
+    expect(notice.textContent).toBe(
+      'The data wasn’t saved: the value changed while it was being saved. The partial file was removed.'
+    );
+    // Only the old value's first window was written: none of the new value's bytes
+    expect(mockFileWrite.mock.calls.map(c => c[2])).toEqual([old]);
+  });
+
+  it('fails when a window after the first ends stale, never reading it from the new value', async () => {
+    render(<SaveNotice />);
+    saving();
+    const size = 3 * SAVE_CHUNK;
+    mockRequest
+      .mockImplementationOnce(() => reply(new Uint8Array(SAVE_CHUNK), size))
+      .mockImplementation(() => ({
+        result: Promise.reject(new BmError('stale', 'an edit made the request stale')),
+        cancel: jest.fn(),
+      }));
+    act(() => saveMonitorDataFromMenu('v'));
+    const notice = await screen.findByRole('status');
+    expect(notice.textContent).toContain('the value changed while it was being saved');
+    expect(mockRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the first window again when an edit makes it stale, before anything is written', async () => {
+    saving();
+    mockRequest
+      .mockReturnValueOnce({
+        result: Promise.reject(new BmError('stale', 'stale')),
+        cancel: jest.fn(),
+      })
+      .mockReturnValue(reply(PNG, PNG.length));
+    saveMonitorDataFromMenu('v');
+    await waitFor(() => expect(mockFileWrite).toHaveBeenCalledTimes(2));
+    expect(useSaveNotice.getState().failed).toBeNull();
+  });
+
+  it('shows the copy into the chosen file as its own stage, its Cancel stopping it', async () => {
+    render(<SaveNotice />);
+    let release: () => void = () => undefined;
+    saving(
+      watch =>
+        new Promise<void>((resolve, reject) => {
+          watch.copying?.(2 * 1024 * 1024, 4 * 1024 * 1024);
+          release = () =>
+            watch.signal?.aborted ? reject(watch.signal.reason as Error) : resolve();
+        })
+    );
+    act(() => saveMonitorDataFromMenu('v'));
+    const progress = await screen.findByRole('status', {}, { timeout: 3000 });
+    expect(progress.textContent).toContain('Writing the chosen file… 2 MiB of 4 MiB');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    act(() => release());
+    await waitFor(() =>
+      expect(screen.getByRole('status').getAttribute('data-bm-save-notice')).toBe('failed')
+    );
+    expect(screen.getByRole('status').textContent).toBe(
+      'The data wasn’t saved: the save was cancelled. The partial file was removed.'
+    );
+  });
+
+  it('offers the save with a Save… when the picker wants a new click, and goes on from it', async () => {
+    render(<SaveNotice />);
+    const resume = jest.fn(() => Promise.resolve(null));
+    mockSave.mockRejectedValueOnce(new SaveNeedsClick('Generate QR.png', resume));
+    act(() => saveMonitorDataFromMenu('v'));
+    const notice = await screen.findByRole('status');
+    expect(notice.getAttribute('data-bm-save-notice')).toBe('ready');
+    expect(notice.textContent).toBe('Ready to save Generate QR.pngSave…');
+    fireEvent.click(screen.getByRole('button', { name: 'Save…' }));
+    await waitFor(() => expect(resume).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+  });
+
+  it('shows only the current save: a save that starts puts an earlier failure away', async () => {
+    render(<SaveNotice />);
+    act(() => useSaveNotice.getState().show('The data wasn’t saved: earlier.'));
+    expect(screen.getByRole('status').textContent).toBe('The data wasn’t saved: earlier.');
+    saving();
+    act(() => saveMonitorDataFromMenu('v'));
+    await waitFor(() => expect(mockFileWrite).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   });
 
   it('says nothing when the user cancels the dialog', async () => {

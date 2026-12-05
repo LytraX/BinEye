@@ -4,15 +4,17 @@
  * (`saveBytesAs`, the sources' save path). A save running longer than about a second shows its
  * progress in a quiet notice along the canvas's bottom (save-notice.tsx), with a Cancel; one that
  * fails or is cancelled says why there, and whether the partial file was removed. A cancel of the
- * host's dialog says nothing.
+ * host's dialog says nothing. A web picker that wants a new click (the click that asked was too
+ * long ago) is offered there as "Ready to save", its Save… going on with the same save.
  */
 import { create } from 'zustand';
 import i18n from 'i18next';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { errorText } from '@/bitsmixer/engine/ops';
+import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { docErrorText } from '@/bitsmixer/features/document/document';
-import { saveBytesAs, SaveFailed } from '@/bitsmixer/features/document/links';
+import { saveBytesAs, SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { missingInput, wiredPort } from '@/bitsmixer/stores/ports';
@@ -25,6 +27,7 @@ import {
   SAVE_CHUNK,
   saveBlocked,
   SaveCancelled,
+  SaveValueChanged,
   suggestedName,
   type SaveBlocked,
 } from './save-value';
@@ -32,18 +35,26 @@ import {
 const PRIORITY = 3;
 /** A save's progress shows once it has run this long */
 export const PROGRESS_AFTER_MS = 1000;
-/** A window read or written again after the engine restarted or the value changed, at most */
+/** A window read or written again after the engine restarted, or the first read after an edit */
 const RETRIES = 20;
 const RETRY_MS = 50;
 
 /** A save running: the bytes written, of the total when known */
 export interface SaveRun {
   id: number;
+  /** Writing the value into the file, or (on the web) copying that file into the chosen one */
+  stage: 'fill' | 'copy';
   written: number;
   total: number | null;
   /** Shown once it has run long enough */
   shown: boolean;
   cancel: () => void;
+}
+
+/** A save waiting for a click to choose its file (the web's picker wants one) */
+export interface SaveOffer {
+  name: string;
+  save: () => void;
 }
 
 interface SaveNoticeState {
@@ -53,8 +64,11 @@ interface SaveNoticeState {
   seq: number;
   /** The saves running, oldest first */
   runs: SaveRun[];
+  /** A save waiting for a click, or null */
+  offer: SaveOffer | null;
   show: (why: string) => void;
   hide: () => void;
+  offerSave: (offer: SaveOffer) => void;
   put: (run: SaveRun) => void;
   end: (id: number) => void;
 }
@@ -63,14 +77,17 @@ export const useSaveNotice = create<SaveNoticeState>()(set => ({
   failed: null,
   seq: 0,
   runs: [],
-  show: why => set(s => ({ failed: why, seq: s.seq + 1 })),
+  offer: null,
+  show: why => set(s => ({ failed: why, offer: null, seq: s.seq + 1 })),
   hide: () => set({ failed: null }),
+  offerSave: offer => set({ offer, failed: null }),
+  // A save starting puts away what an earlier one said: the notice is the current save's
   put: run =>
-    set(s => ({
-      runs: s.runs.some(r => r.id === run.id)
-        ? s.runs.map(r => (r.id === run.id ? run : r))
-        : [...s.runs, run],
-    })),
+    set(s =>
+      s.runs.some(r => r.id === run.id)
+        ? { runs: s.runs.map(r => (r.id === run.id ? run : r)) }
+        : { runs: [...s.runs, run], failed: null, offer: null }
+    ),
   end: id => set(s => ({ runs: s.runs.filter(r => r.id !== id) })),
 }));
 
@@ -84,24 +101,45 @@ export function saveFailureText(error: unknown): string {
   const why =
     reason instanceof SaveCancelled
       ? i18n.t('tools.bitsmixer.nodes.menu.save.cancelledWhy')
-      : reason instanceof BmError && reason.key
-        ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
-        : docErrorText(reason);
+      : reason instanceof SaveValueChanged
+        ? i18n.t('tools.bitsmixer.nodes.menu.save.changedWhy')
+        : reason instanceof BmError && reason.key
+          ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
+          : docErrorText(reason);
   const said = i18n.t('tools.bitsmixer.nodes.menu.save.notSaved', { why });
   // A sentence ends before the file's: the reason's own stop, else one added
   const text = /[.!?…]$/.test(said) ? said : `${said}.`;
-  if (failed?.partial === 'removed')
+  const partial = failed?.partial;
+  if (partial === 'removed')
     return `${text} ${i18n.t('tools.bitsmixer.nodes.menu.save.partialRemoved')}`;
-  if (failed?.partial === 'kept')
-    return `${text} ${i18n.t('tools.bitsmixer.nodes.menu.save.partialKept')}`;
+  if (partial === 'kept') return `${text} ${i18n.t('tools.bitsmixer.nodes.menu.save.partialKept')}`;
+  if (partial === 'untouched')
+    return `${text} ${i18n.t('tools.bitsmixer.nodes.menu.save.partialUntouched')}`;
   return text;
+}
+
+/**
+ * Ends a save's run in the notice: a failure said there; a picker that wants a new click offered
+ * there as "Ready to save", whose Save… goes on with the same save
+ */
+export function settleSave(saving: Promise<unknown>): void {
+  saving.catch((error: unknown) => {
+    const notice = useSaveNotice.getState();
+    if (error instanceof SaveNeedsClick)
+      notice.offerSave({
+        name: error.fileName,
+        save: () => {
+          useSaveNotice.setState({ offer: null });
+          settleSave(error.resume());
+        },
+      });
+    else notice.show(saveFailureText(error));
+  });
 }
 
 /** The menu's entry: the save, its failure shown rather than lost */
 export function saveMonitorDataFromMenu(monitor: string): void {
-  saveMonitorData(monitor).catch((error: unknown) =>
-    useSaveNotice.getState().show(saveFailureText(error))
-  );
+  settleSave(saveMonitorData(monitor));
 }
 
 interface MonitorValue {
@@ -139,36 +177,34 @@ export function monitorSaveBlocked(monitor: string): SaveBlocked {
   });
 }
 
-function retryable(e: unknown): boolean {
-  return e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale');
-}
+const gone = (e: unknown) => e instanceof BmError && e.code === 'engine-gone';
+const stale = (e: unknown) => e instanceof BmError && e.code === 'stale';
+const pause = () => new Promise(resolve => setTimeout(resolve, RETRY_MS));
 
-/** A read or write of a window, again after an engine restart or a changed value, as monitors do */
+/** A read or write of a window, again after an engine restart, as monitors do */
 async function retrying<T>(work: () => Promise<T>): Promise<T> {
   for (let n = 0; ; n++) {
     try {
       return await work();
     } catch (e) {
-      if (!retryable(e) || n >= RETRIES) throw e;
-      await new Promise(resolve => setTimeout(resolve, RETRY_MS));
+      if (!gone(e) || n >= RETRIES) throw e;
+      await pause();
     }
   }
 }
 
 let runsMade = 0;
 
-/** A save's run in the notice: shown after a second, its Cancel stopping the copy */
-function startRun(total: number | null) {
+/** A save's run in the notice: shown after a second, its Cancel stopping the save */
+function startRun(total: number | null, stop: AbortController) {
   const notice = useSaveNotice.getState();
-  let cancelled = false;
   const run: SaveRun = {
     id: ++runsMade,
+    stage: 'fill',
     written: 0,
     total,
     shown: false,
-    cancel: () => {
-      cancelled = true;
-    },
+    cancel: () => stop.abort(new SaveCancelled()),
   };
   let current = run;
   notice.put(run);
@@ -177,9 +213,12 @@ function startRun(total: number | null) {
     notice.put(current);
   }, PROGRESS_AFTER_MS);
   return {
-    cancelled: () => cancelled,
     wrote: (written: number) => {
       current = { ...current, written };
+      notice.put(current);
+    },
+    copied: (written: number, total: number) => {
+      current = { ...current, stage: 'copy', written, total };
       notice.put(current);
     },
     end: () => {
@@ -189,35 +228,80 @@ function startRun(total: number | null) {
   };
 }
 
-/** Saves the monitor's value as a file the user chooses; the path where the host gives one */
+/**
+ * Saves the monitor's value as a file the user chooses; the path where the host gives one. The
+ * file holds one value: the key the value had at its first window. An edit that changes it (its
+ * key, or a window ending stale) fails the save, and the file is removed as any failed save's.
+ */
 export async function saveMonitorData(monitor: string): Promise<string | null> {
   const v = valueOf(monitor);
   if (!v || monitorSaveBlocked(monitor)) return null;
   const client = await runtime.ensureClient();
+  const keyNow = () => windowValueKey(useEngineStore.getState().keys, v.node, v.port);
   const readWindow = (offset: number, length: number) =>
     retrying(() => client.request(v.node, v.port, offset, length, { priority: PRIORITY }).result);
-  // The first window names the file's type; it's written first, not read again
-  const head = await readWindow(0, SAVE_CHUNK);
+  // The first window names the file's type; it's written first, not read again. Its key is the
+  // value's: one taken as the window was read, read again if an edit came meanwhile
+  let key = keyNow();
+  let head: Awaited<ReturnType<typeof readWindow>>;
+  for (let n = 0; ; n++) {
+    try {
+      head = await readWindow(0, SAVE_CHUNK);
+      if (keyNow() === key) break;
+    } catch (e) {
+      if (!stale(e) || n >= RETRIES) throw e;
+    }
+    if (n >= RETRIES) throw new SaveValueChanged();
+    await pause();
+    key = keyNow();
+  }
+  const same = () => {
+    if (keyNow() !== key) throw new SaveValueChanged();
+  };
   const size = head.size;
   const whole = head.bytes.length < SAVE_CHUNK || (size !== null && size <= SAVE_CHUNK);
   const name = suggestedName(null, v.upstream, extensionOf(head.bytes, whole));
-  return saveBytesAs(name, async (c, file) => {
-    // The progress counts from here: after the host's dialog
-    const run = startRun(size);
-    try {
+  const stop = new AbortController();
+  let run: ReturnType<typeof startRun> | null = null;
+  const finish = (saving: Promise<string | null>) =>
+    saving.finally(() => {
+      run?.end();
+      run = null;
+    });
+  const saving = saveBytesAs(
+    name,
+    async (c, file) => {
+      // The progress counts from here: after the host's dialog
+      run = startRun(size, stop);
+      const counted = run;
       await copyInChunks(
-        async (offset, length) => (await readWindow(offset, length)).bytes,
+        async (offset, length) => {
+          try {
+            const window = await readWindow(offset, length);
+            same();
+            return window.bytes;
+          } catch (e) {
+            throw stale(e) ? new SaveValueChanged() : e;
+          }
+        },
         async (at, bytes, last) => {
+          same();
           await retrying(() => c.fileWrite(file, at, bytes, last));
-          run.wrote(at + bytes.length);
+          counted.wrote(at + bytes.length);
         },
         size,
         head.bytes,
         SAVE_CHUNK,
-        run.cancelled
+        () => stop.signal.aborted
       );
-    } finally {
-      run.end();
-    }
-  });
+    },
+    { signal: stop.signal, copying: (copied, total) => run?.copied(copied, total) }
+  );
+  try {
+    return await finish(saving);
+  } catch (e) {
+    // The picker's new click goes on with this save: its run ends with it
+    if (e instanceof SaveNeedsClick) throw new SaveNeedsClick(e.fileName, () => finish(e.resume()));
+    throw e;
+  }
 }

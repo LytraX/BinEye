@@ -741,19 +741,49 @@ export async function embed(id: string): Promise<void> {
 export type FillFile = (client: BmClient, file: string) => Promise<void>;
 
 /**
- * A save that didn't finish, and what became of the file it was writing: removed, kept (the host
- * couldn't remove it, so it holds only part of the data), or null when no file was made yet
+ * What became of the file a save that didn't finish was writing: removed; kept (the host couldn't
+ * remove it, so it holds only part of the data); untouched (a chosen file that still holds what
+ * it held before); null when no file was made yet
  */
+export type SavePartial = 'removed' | 'kept' | 'untouched' | null;
+
+/** A save that didn't finish: why, and what became of the file it was writing */
 export class SaveFailed extends Error {
   readonly reason: unknown;
-  readonly partial: 'removed' | 'kept' | null;
+  readonly partial: SavePartial;
 
-  constructor(reason: unknown, partial: 'removed' | 'kept' | null) {
+  constructor(reason: unknown, partial: SavePartial) {
     super(reason instanceof Error ? reason.message : String(reason));
     this.name = 'SaveFailed';
     this.reason = reason;
     this.partial = partial;
   }
+}
+
+/**
+ * The web's picker refused to open because the click that asked for the save was too long ago
+ * (the browser lets a picker open only from a recent click). `resume`, called from a new click,
+ * opens the picker at once and goes on with the same save. No file was made.
+ */
+export class SaveNeedsClick extends Error {
+  readonly fileName: string;
+  readonly resume: () => Promise<string | null>;
+
+  constructor(fileName: string, resume: () => Promise<string | null>) {
+    super('the save needs a click to choose its file');
+    this.name = 'SaveNeedsClick';
+    this.fileName = fileName;
+    this.resume = resume;
+  }
+}
+
+/**
+ * Follows a save past its fill: on the web, the copy into the chosen file reports its bytes, and
+ * the signal stops it (nothing of it is committed)
+ */
+export interface SaveWatch {
+  signal?: AbortSignal;
+  copying?: (copied: number, total: number) => void;
 }
 
 /** The saves made in this page: with the time, each save's scratch file has its own name */
@@ -773,16 +803,49 @@ async function removal(remove: () => Promise<boolean>): Promise<'removed' | 'kep
 }
 
 /**
- * The file the web's picker chose, removed when the save fails: only while it's empty. The picker
- * makes an empty file for a new name; a file chosen that already held data is never touched until
- * the copy commits, so it stays as it was
+ * The file the web's picker chose, when the save fails. Chromium empties a chosen file as the
+ * picker closes, and the copy writes a side file that replaces it only when the copy commits, so
+ * after a failure the chosen file is empty: it's removed. A file that still holds bytes (a
+ * browser that leaves it as it was) isn't touched.
  */
-async function removePicked(out: FileSystemFileHandle): Promise<boolean> {
-  if ((await out.getFile()).size > 0) return true;
-  const h = out as FileSystemFileHandle & { remove?: () => Promise<void> };
-  if (!h.remove) return false;
-  await h.remove();
-  return true;
+async function removePicked(out: FileSystemFileHandle): Promise<SavePartial> {
+  try {
+    if ((await out.getFile()).size > 0) return 'untouched';
+    const h = out as FileSystemFileHandle & { remove?: () => Promise<void> };
+    if (!h.remove) return 'kept';
+    await h.remove();
+    return 'removed';
+  } catch {
+    return 'kept';
+  }
+}
+
+/** Whether the picker refused for want of a recent click */
+function wantsClick(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'SecurityError';
+}
+
+/**
+ * Copies the scratch file into the chosen one, reporting its bytes; a stop or a failure aborts
+ * the writable, so nothing of the copy is committed
+ */
+async function copyInto(file: File, out: FileSystemFileHandle, watch?: SaveWatch): Promise<void> {
+  const w = await out.createWritable();
+  try {
+    const reader = file.stream().getReader();
+    for (let copied = 0; ; ) {
+      if (watch?.signal?.aborted) throw watch.signal.reason;
+      const { done, value } = await reader.read();
+      if (done) break;
+      await w.write(value);
+      copied += value.byteLength;
+      watch?.copying?.(copied, file.size);
+    }
+  } catch (error) {
+    await w.abort().catch(() => undefined);
+    throw error;
+  }
+  await w.close();
 }
 
 /**
@@ -791,10 +854,14 @@ async function removePicked(out: FileSystemFileHandle): Promise<boolean> {
  * the extension from the editor's folder; the web's picker (or a download), from a scratch file in
  * the origin's private file system. `fill` writes the bytes into the file the engine has open,
  * which accepts writes only as a save target. A save that doesn't finish removes the file it was
- * writing and throws `SaveFailed`. The path on the desktop and in VS Code; null when the user
- * cancels the choice, and on the web
+ * writing and throws `SaveFailed`; a web picker that wants a new click throws `SaveNeedsClick`.
+ * The path on the desktop and in VS Code; null when the user cancels the choice, and on the web
  */
-export async function saveBytesAs(name: string, fill: FillFile): Promise<string | null> {
+export async function saveBytesAs(
+  name: string,
+  fill: FillFile,
+  watch?: SaveWatch
+): Promise<string | null> {
   const d = await docs();
   if (d.host === 'desktop') {
     const w = globalThis as unknown as Partial<DesktopBindings>;
@@ -824,39 +891,68 @@ export async function saveBytesAs(name: string, fill: FillFile): Promise<string 
   }
   if (d.host === 'vscode') return (await saveVscode(name, fill))?.path ?? null;
   // The web: the picker first, as the other hosts' dialogs; only its own cancel is a cancel
-  let out: FileSystemFileHandle | null = null;
-  if (web.hasFilePickers()) {
+  if (!web.hasFilePickers()) return saveWeb(d.docId, name, fill, null, watch);
+  const pick = async (): Promise<FileSystemFileHandle | null> => {
     try {
-      out = await window.showSaveFilePicker({ suggestedName: name });
+      return await window.showSaveFilePicker({ suggestedName: name });
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return null;
       throw error;
     }
-  }
-  const client = await runtime.ensureClient();
-  // Into a scratch file in OPFS, then to the user's file (Chromium) or a download
-  const scratch = `export-${d.docId}-${saveKey()}`;
-  const picked = out;
-  const drop = () =>
-    removal(async () => {
-      const gone = await web.removeEntry(scratch);
-      return (picked ? await removePicked(picked) : true) && gone;
+  };
+  let out: FileSystemFileHandle | null;
+  try {
+    out = await pick();
+  } catch (error) {
+    if (!wantsClick(error)) throw error;
+    throw new SaveNeedsClick(name, async () => {
+      const again = await pick();
+      return again ? saveWeb(d.docId, name, fill, again, watch) : null;
     });
-  const h = await web.scratchHandle(scratch);
-  const f = await client.openFile(h, { saveTarget: true });
+  }
+  return out ? saveWeb(d.docId, name, fill, out, watch) : null;
+}
+
+/**
+ * The web's save once the file is chosen (or, with no pickers, for a download): into a scratch
+ * file in the origin's private file system, then copied into the chosen file or downloaded
+ */
+async function saveWeb(
+  docId: string,
+  name: string,
+  fill: FillFile,
+  out: FileSystemFileHandle | null,
+  watch?: SaveWatch
+): Promise<null> {
+  const scratch = `export-${docId}-${saveKey()}`;
+  // The chosen file's fate is the one said; a scratch file that stays counts as part kept
+  const drop = async (): Promise<SavePartial> => {
+    const gone = await removal(() => web.removeEntry(scratch));
+    const chosen = out ? await removePicked(out) : 'removed';
+    return chosen === 'removed' && gone === 'kept' ? 'kept' : chosen;
+  };
+  let client: BmClient;
+  let h: FileSystemFileHandle;
+  let f: { file: string };
+  try {
+    client = await runtime.ensureClient();
+    h = await web.scratchHandle(scratch);
+    f = await client.openFile(h, { saveTarget: true });
+  } catch (error) {
+    throw new SaveFailed(error, await drop());
+  }
   try {
     await fill(client, f.file);
+    await client.closeFile(f.file);
   } catch (error) {
     await client.closeFile(f.file).catch(() => undefined);
     throw new SaveFailed(error, await drop());
   }
-  await client.closeFile(f.file);
   const file = await h.getFile();
   if (out) {
     try {
-      await file.stream().pipeTo(await out.createWritable());
+      await copyInto(file, out, watch);
     } catch (error) {
-      // An aborted copy commits nothing: the chosen file is as it was
       throw new SaveFailed(error, await drop());
     }
     await web.removeEntry(scratch);

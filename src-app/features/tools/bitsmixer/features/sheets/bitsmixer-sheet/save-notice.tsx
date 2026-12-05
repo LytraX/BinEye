@@ -2,7 +2,9 @@
  * The save notice along the canvas's bottom (save-monitor.ts): a monitor's save running longer
  * than about a second shows "Saving the data… 12 MiB of 300 MiB" with a Cancel; a save that
  * fails or is cancelled shows "The data wasn’t saved: …" with what became of its file, gone after
- * a few seconds. The bypass notice's place and look (bypass-notice.tsx), taking clicks while it
+ * a few seconds; a save whose web picker wants a new click shows "Ready to save <name>" with a
+ * Save… that opens it. Only the current save's state shows: a save starting puts the earlier one's
+ * words away. The bypass notice's place and look (bypass-notice.tsx), taking clicks while it
  * has a Cancel: the two never show at once in practice, and the newer one is the one to read.
  */
 import { useEffect } from 'react';
@@ -25,6 +27,7 @@ export function SaveNotice() {
   const seq = useSaveNotice(s => s.seq);
   // The newest save running long enough to show
   const run = useSaveNotice(s => newestShown(s.runs));
+  const offer = useSaveNotice(s => s.offer);
   useEffect(() => {
     if (failed === null) return;
     const timer = setTimeout(() => useSaveNotice.getState().hide(), SHOWN_MS);
@@ -41,13 +44,31 @@ export function SaveNotice() {
         <span className={styles.noticeQuiet}>
           {run.total === null
             ? t('tools.bitsmixer.nodes.menu.save.progressUnknown', { written })
-            : t('tools.bitsmixer.nodes.menu.save.progress', {
-                written,
-                total: formatSize(run.total),
-              })}
+            : t(
+                run.stage === 'copy'
+                  ? 'tools.bitsmixer.nodes.menu.save.progressCopy'
+                  : 'tools.bitsmixer.nodes.menu.save.progress',
+                { written, total: formatSize(run.total) }
+              )}
         </span>
         <button type="button" className={styles.noticeAction} onClick={run.cancel}>
           {t('tools.bitsmixer.nodes.menu.save.cancel')}
+        </button>
+      </div>
+    );
+  }
+  if (offer) {
+    return (
+      <div
+        className={cc([styles.notice, styles.bypassNotice, styles.saveNotice])}
+        role="status"
+        data-bm-save-notice="ready"
+      >
+        <span className={styles.noticeQuiet}>
+          {t('tools.bitsmixer.nodes.menu.save.ready', { name: offer.name })}
+        </span>
+        <button type="button" className={styles.noticeAction} onClick={offer.save}>
+          {t('tools.bitsmixer.nodes.menu.save.saveAgain')}
         </button>
       </div>
     );

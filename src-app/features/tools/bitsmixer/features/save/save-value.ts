@@ -143,6 +143,14 @@ export class SaveCancelled extends Error {
   }
 }
 
+/** The value being saved changed (an edit upstream) after its first bytes were written */
+export class SaveValueChanged extends Error {
+  constructor() {
+    super('the value changed while it was being saved');
+    this.name = 'SaveValueChanged';
+  }
+}
+
 /** A window of the value: shorter than asked at its end */
 export type ReadWindow = (offset: number, length: number) => Promise<Uint8Array>;
 /** Bytes written at an offset; `last` ends the file (it's flushed) */

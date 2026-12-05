@@ -418,6 +418,21 @@ if(BINEYE_ENGINE)
   )
   target_include_directories(bm-page-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
   target_link_libraries(bm-page-tests PRIVATE bineye_bm_engine bineye_json_check json-c::json-c)
+
+  # A save target is never a file the engine reads (a picked input, a document), by any name of it:
+  # the host driven as a page drives it, no engine started. Built only when asked for
+  # (`--target bm-save-target-tests`), never shipped
+  add_executable(bm-save-target-tests EXCLUDE_FROM_ALL
+    src-bin/bitsmixer/tests/save_target_tests.cpp
+    src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Library.cpp
+    src-bin/infrastructure/AtomicFile.cpp
+    src-bin/bitsmixer/Links.cpp
+    src-bin/bitsmixer/WorkCopies.cpp
+    src-bin/bitsmixer/Process.cpp
+  )
+  target_include_directories(bm-save-target-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+  target_link_libraries(bm-save-target-tests PRIVATE bineye_json_check json-c::json-c)
 endif()
 
 if(NOT BUILD_PORTABLE)

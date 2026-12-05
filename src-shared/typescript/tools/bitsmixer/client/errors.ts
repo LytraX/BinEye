@@ -64,6 +64,7 @@ const HOST_CODES: Record<string, BmErrorCode> = {
   'not-approved': 'refused',
   'open-failed': 'refused',
   'not-found': 'refused',
+  'being-read': 'refused',
   failed: 'refused',
   unavailable: 'unavailable',
   protocol: 'engine-gone',

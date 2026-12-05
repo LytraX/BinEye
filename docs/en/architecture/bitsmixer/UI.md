@@ -3541,14 +3541,28 @@ data as a file…**, the words of an embedded source's entry (`features/save/`).
   first: the desktop's save dialog; VS Code's save dialog, written by the extension at once from the
   editor's folder; the web's file picker, or a download where there's none (from a scratch file in
   the origin's private file system, its name each save's own). Only the picker's own cancel
-  (`AbortError`) is a cancel; any other failure reaches the notice. The file the engine writes is
-  opened as a save target: `fileWrite` writes nothing else (ENGINE.md, "Documents").
+  (`AbortError`) is a cancel; any other failure reaches the notice. The browser opens the picker
+  only from a recent click; when the click was too long ago (the value's first window, which names
+  the file's type, took long), the picker's `SecurityError` makes the notice offer the save, "Ready
+  to save Generate QR.png" with **Save…**, whose click opens the picker and goes on with the same
+  save. The file the engine writes is opened as a save target: `fileWrite` writes nothing else
+  (ENGINE.md, "Documents"). On the desktop the host refuses a save into a file the engine reads (a
+  value's source, the document), by any name of it: "This file is being read by the sheet; choose
+  another name" (HOST.md).
 - **In windows:** the page reads the value from the engine 1 MiB at a time and sends each to the
   engine's `fileWrite` (ENGINE.md, "Documents"), written at its offset before the next is read,
   so a value of hundreds of MiB is never held whole. A window read or written when the engine
-  restarted or the value changed (`engine-gone`, `stale`) is tried again, as the monitors' reads.
+  restarted (`engine-gone`) is tried again, as the monitors' reads.
+- **One value:** the file holds the value as it was at its first window: the save keeps the
+  value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a
+  parameter upstream), seen as a new key or a window ending `stale`, fails the save: "The data
+  wasn't saved: the value changed while it was being saved. The partial file was removed." Only
+  the first window is read again after an edit, before anything is written.
 - **Progress:** a save running longer than about a second shows "Saving the data… 12 MiB of
-  300 MiB" in the notice, with **Cancel**, which stops it after the window being written.
+  300 MiB" in the notice, with **Cancel**, which stops it after the window being written. On the
+  web the copy into the chosen file is its own stage, "Writing the chosen file… 120 MiB of
+  300 MiB", its Cancel aborting the copy, which commits nothing. The notice shows only the current
+  save's state: a save that starts puts an earlier one's words away.
 - **The suggested name:** the monitor's name when it has one (monitors have none yet), else the
   title of the node the value comes from, through any Reroutes ("Generate QR", a File's file
   name), with an extension from the first
@@ -3558,24 +3572,37 @@ data as a file…**, the words of an embedded source's entry (`features/save/`).
   failed", "Cancelled".
 - **A save that doesn't finish** (a failure, or its Cancel) removes the file it was writing: the
   desktop's through the host (`removeSaved`), VS Code's editor-folder file (the user's file is
-  written only whole), the web's scratch file and the picked file while it's still empty (a
-  chosen file that held data is untouched until the copy commits). A quiet notice along the
+  written only whole), the web's scratch file and the picked file. Chromium empties a chosen file
+  as the picker closes, and the copy writes a side file that replaces it only when it commits, so
+  after a failure the chosen file is empty and is removed; one that still holds bytes (a browser
+  that leaves it as it was) isn't touched, and the notice says "The chosen file still holds what
+  it held before." A failure after the picker and before the fill (the engine's start, the
+  scratch file) removes it too. A quiet notice along the
   canvas's bottom says so for a few seconds, "The data wasn't saved: … The partial file was
   removed.", with the engine's words for its error (`errorText`), else the host's or the browser's
   (`save-notice.tsx`, the bypass notice's place and look). Where a host can't remove the file, it
   says "The file holds only part of the data." A cancelled dialog says nothing. On the desktop
   the host opens only a path its own save dialog returned, so a path from anywhere else is refused
   and the notice says so.
+- **A source's save** (an embedded source's Save the data as a file…) ends in the same notice, with
+  the same words: its failure, or the "Ready to save" offer, is the save's, never the source's, so
+  the source stays as it was (`source-status.tsx`, `settleSave`).
 - **Tests:** `save-value.test.ts`: each extension, a window cut inside a character, the names made
   safe, the greyed states, and the chunked write against a stub writer (each window written before
   the next is read, one window held at a time, the end found by size or by a short window, the
   first window not read twice, an empty value, a cancel). `save-monitor.test.tsx`: the menu's save
   names the file by the upstream node, through a Reroute too; a failure in the host's words and an
   engine error in its words, with the file removed; a window read and written again after the
-  engine restarted; a long save's progress and its Cancel; a cancelled dialog shows nothing.
+  engine restarted; a value that changes mid-save (a new key, a window ending stale) failing in
+  words with none of the new value written; the first window read again after an edit; a long
+  save's progress and its Cancel; the copy's own stage and its Cancel; the "Ready to save" offer
+  and its Save…; an earlier failure put away by a new save; a cancelled dialog shows nothing.
   `save-bytes.test.ts`: the web's picker before the fill and the copy, only `AbortError` a cancel,
-  each save's own scratch file, the removal after a failed fill or copy (a chosen file that held
-  data kept), a browser that can't remove; the desktop's dialog, its save target, its removal.
+  a `SecurityError` waiting for a new click, each save's own scratch file, the removal after a
+  failure before the fill, a failed fill or copy (a chosen file that still holds data untouched),
+  the copy's bytes and its stop, a browser that can't remove; the desktop's dialog, its save
+  target, its removal. `source-save.test.tsx`: a source's failed save leaves it ready and shows
+  the notice, and its "Ready to save" offer.
 
 ## Encodings 2c (task 135)
 

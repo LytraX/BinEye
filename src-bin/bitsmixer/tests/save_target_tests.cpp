@@ -1,0 +1,159 @@
+// A save target (the host's `open` with `create` and `target: "save"`) is never a file the
+// host holds open for the engine to read: a picked input, a document, by any name of it. Its
+// create would empty the file under the reads (POSIX locks nothing), and a failed save would
+// delete it; on Windows the share mode would refuse it in less clear words. The host is driven as
+// a page drives it, with no engine started. Built on request (`cmake --build <dir> --target
+// bm-save-target-tests`), run with no arguments: prints each check, exits 0 when all pass.
+#include "../EngineHost.h"
+
+#include <chrono>
+#include <condition_variable>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <mutex>
+#include <string>
+
+namespace fs = std::filesystem;
+using bineye::bitsmixer::host::EngineHost;
+
+static int failures = 0;
+static int checks = 0;
+
+static void check(bool ok, const std::string& what) {
+    ++checks;
+    if (!ok) ++failures;
+    std::printf("%s  %s\n", ok ? "PASS" : "FAIL", what.c_str());
+    std::fflush(stdout);
+}
+
+static std::string u8s(const fs::path& p) {
+    auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
+static std::string esc(const std::string& s) {
+    std::string r;
+    for (char c : s) {
+        if (c == '\\' || c == '"') r.push_back('\\');
+        r.push_back(c);
+    }
+    return r;
+}
+
+// One reply, waited for (every op here answers at once)
+static std::string docFile(const std::string& json) {
+    std::mutex mu;
+    std::condition_variable cv;
+    bool done = false;
+    std::string reply;
+    EngineHost::instance().docFile(json, [&](const std::string& r) {
+        std::lock_guard<std::mutex> l(mu);
+        reply = r;
+        done = true;
+        cv.notify_all();
+    });
+    std::unique_lock<std::mutex> l(mu);
+    if (!cv.wait_for(l, std::chrono::seconds(30), [&] { return done; })) return "(no answer)";
+    return reply;
+}
+
+static bool ok(const std::string& r) {
+    return r.find("\"ok\": true") != std::string::npos ||
+           r.find("\"ok\":true") != std::string::npos;
+}
+
+static std::string slurp(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+}
+
+int main(int argc, char** argv) {
+    // The host starts its engine as this program with --engine (removeSaved closes the engine's
+    // handle first): no engine here, so that start ends at once
+    for (int i = 1; i < argc; ++i)
+        if (std::strcmp(argv[i], "--engine") == 0) return 0;
+    const fs::path dir =
+        fs::temp_directory_path() /
+        ("bm-save-target-tests-" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir / "work");
+    auto& host = EngineHost::instance();
+    host.setWorkDir(u8s(dir / "work"));
+
+    // A picked input, open for the engine to read
+    const fs::path inPath = dir / "input.bin";
+    const std::string bytes = "the input's bytes";
+    {
+        std::ofstream(inPath, std::ios::binary) << bytes;
+    }
+    const std::string in = u8s(inPath);
+    host.approvePath(in);
+    check(ok(host.openFile(in)), "a picked input is open for the engine");
+
+    // A document, open as the page opens its file
+    const fs::path docPath = dir / "A.bitsmixer.bineye";
+    {
+        std::ofstream(docPath, std::ios::binary) << "A's bytes";
+    }
+    const std::string doc = u8s(docPath);
+    host.approvePath(doc);
+    std::string r = docFile("{\"op\":\"open\",\"path\":\"" + esc(doc) + "\"}");
+    check(ok(r), "the document's file is open: " + r);
+
+    auto saveOpen = [&](const std::string& p) {
+        host.approveSavePath(p);
+        return docFile("{\"op\":\"open\",\"path\":\"" + esc(p) +
+                       "\",\"create\":true,\"target\":\"save\"}");
+    };
+    auto refused = [](const std::string& reply) {
+        return !ok(reply) && reply.find("being-read") != std::string::npos;
+    };
+
+    r = saveOpen(in);
+    check(refused(r), "a save into the picked input is refused: " + r);
+#ifdef _WIN32
+    std::string other = in;
+    other.replace(other.rfind("input.bin"), 9, "INPUT.BIN");
+    const std::string how = "its name in other letters";
+#else
+    const fs::path link = dir / "input-link.bin";
+    fs::create_symlink(inPath, link);
+    const std::string other = u8s(link);
+    const std::string how = "a symbolic link to it";
+#endif
+    r = saveOpen(other);
+    check(refused(r), "a save into the input by " + how + " is refused: " + r);
+    r = saveOpen(u8s(dir / "work" / ".." / "input.bin"));
+    check(refused(r), "a save into the input by a path through another folder is refused: " + r);
+    r = saveOpen(doc);
+    check(refused(r), "a save into the open document's file is refused: " + r);
+    check(slurp(inPath) == bytes, "the input keeps its bytes");
+    check(slurp(docPath) == "A's bytes", "the document keeps its bytes");
+
+    // Another file is a save target as before, and its failed save removes it
+    const fs::path savedPath = dir / "saved.bin";
+    r = saveOpen(u8s(savedPath));
+    check(ok(r) && fs::exists(savedPath), "a save into another file opens: " + r);
+    const auto key = r.find("\"file\"");
+    const auto from = key == std::string::npos ? key : r.find('"', r.find(':', key)) + 1;
+    const std::string id =
+        from == std::string::npos ? std::string() : r.substr(from, r.find('"', from) - from);
+    r = docFile("{\"op\":\"removeSaved\",\"file\":\"" + esc(id) + "\"}");
+    check(ok(r) && !fs::exists(savedPath), "the other file's save is removed: " + r);
+    // A file that isn't open for reading, though it exists, is a save target too
+    const fs::path oldPath = dir / "old.bin";
+    {
+        std::ofstream(oldPath, std::ios::binary) << "old";
+    }
+    r = saveOpen(u8s(oldPath));
+    check(ok(r), "a save over a file the engine doesn't read opens: " + r);
+
+    host.shutdown();
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    std::printf("%d of %d passed\n", checks - failures, checks);
+    return failures ? 1 : 0;
+}

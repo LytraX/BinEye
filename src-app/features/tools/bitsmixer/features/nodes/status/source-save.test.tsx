@@ -1,0 +1,127 @@
+/**
+ * A source's Save the data as a file…: a save that fails (a full disk in the copy, a browser's
+ * refusal) is said in the save notice, as a monitor's is, and the source stays as it was: ready,
+ * its value kept. A picker that wants a new click is offered there too.
+ */
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { i18n } from '@i18n';
+import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
+import { useSaveNotice } from '@/bitsmixer/features/save/save-monitor';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
+import { SourceStatus } from './source-status';
+
+void i18n;
+
+const mockSaveDataAs = jest.fn();
+jest.mock('@/bitsmixer/features/document/links', () => {
+  class SaveFailed extends Error {
+    constructor(
+      readonly reason: unknown,
+      readonly partial: 'removed' | 'kept' | 'untouched' | null
+    ) {
+      super('failed');
+    }
+  }
+  class SaveNeedsClick extends Error {
+    constructor(
+      readonly fileName: string,
+      readonly resume: () => Promise<string | null>
+    ) {
+      super('click');
+    }
+  }
+  return {
+    SaveFailed,
+    SaveNeedsClick,
+    parentDir: (p: string) => p,
+    saveDataAs: (id: string) => mockSaveDataAs(id),
+    saveBytesAs: () => Promise.resolve(null),
+  };
+});
+jest.mock('@/bitsmixer/features/document/web-storage', () => ({
+  getHandle: () => Promise.resolve(null),
+}));
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  ...jest.requireActual('@/bitsmixer/engine/runtime'),
+  runtime: new Proxy(
+    {},
+    {
+      get: (_t, k) => (k === 'ensureClient' ? () => new Promise(() => undefined) : () => undefined),
+    }
+  ),
+}));
+
+beforeAll(() => {
+  window.matchMedia = ((q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+});
+
+const READY = {
+  ref: { kind: 'file', kindVersion: 1, mode: 'embedded', name: 'capture.bin' } as never,
+  state: 'ready' as const,
+  value: { entry: { doc: 'd1', name: 'e1' } } as never,
+  size: 3_000_000,
+};
+
+beforeEach(() => {
+  useSourceStore.getState().reset();
+  useSourceStore.getState().put('src-1', READY);
+  useSaveNotice.setState({ failed: null, runs: [], offer: null });
+  mockSaveDataAs.mockReset();
+});
+
+/** The source's popover opened by a click, and its Save the data as a file… clicked */
+function clickSave() {
+  render(
+    <>
+      <SourceStatus sourceId="src-1" variant="mode">
+        in the sheet
+      </SourceStatus>
+      <SaveNotice />
+    </>
+  );
+  const trigger = screen.getByText('in the sheet').closest('[role="button"]');
+  if (!trigger) throw new Error('no trigger');
+  fireEvent.click(trigger);
+  const save = document.querySelector<HTMLElement>('[data-bm-source-action="saveDataAs"]');
+  if (!save) throw new Error('no save action');
+  act(() => save.click());
+}
+
+describe('a source’s failed save', () => {
+  it('leaves the source ready and says why in the save notice', async () => {
+    // The browser's refusal is logged as well as said
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockSaveDataAs.mockRejectedValue(
+      new SaveFailed(new DOMException('disk full', 'QuotaExceededError'), 'removed')
+    );
+    clickSave();
+    const notice = await screen.findByRole('status');
+    expect(notice.getAttribute('data-bm-save-notice')).toBe('failed');
+    expect(notice.textContent).toBe(
+      'The data wasn’t saved: The browser has no room left for this sheet. The partial file was removed.'
+    );
+    const s = useSourceStore.getState().sources['src-1'];
+    expect(s).toMatchObject({ state: 'ready', value: READY.value });
+    expect(s?.detail).toBeUndefined();
+    warn.mockRestore();
+  });
+
+  it('offers the save when the picker wants a new click', async () => {
+    const resume = jest.fn(() => Promise.resolve(null));
+    mockSaveDataAs.mockRejectedValue(new SaveNeedsClick('capture.bin', resume));
+    clickSave();
+    const notice = await screen.findByRole('status');
+    expect(notice.textContent).toBe('Ready to save capture.binSave…');
+    fireEvent.click(screen.getByRole('button', { name: 'Save…' }));
+    await waitFor(() => expect(resume).toHaveBeenCalled());
+    expect(useSourceStore.getState().sources['src-1']?.state).toBe('ready');
+  });
+});

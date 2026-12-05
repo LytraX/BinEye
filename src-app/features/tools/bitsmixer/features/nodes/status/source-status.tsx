@@ -30,6 +30,7 @@ import {
 } from '@/bitsmixer/features/document/origin';
 import { documents } from '@/bitsmixer/features/document/document';
 import { parentDir } from '@/bitsmixer/features/document/links';
+import { settleSave } from '@/bitsmixer/features/save/save-monitor';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { formatSize } from '@/bitsmixer/utils/format';
@@ -177,8 +178,16 @@ function Answer({
   );
 }
 
-/** Runs an action; a failure is the source's own line */
+/**
+ * Runs an action; a failure is the source's own line. A save is the source's data copied out, not
+ * an action on the source: its failure (or a picker wanting a new click) goes to the save notice,
+ * as a monitor's save does, and the source stays as it is
+ */
 function act(id: string, a: SourceAction): void {
+  if (a === 'saveDataAs') {
+    settleSave(links.saveDataAs(id));
+    return;
+  }
   const run: Record<SourceAction, () => unknown> = {
     reload: () => links.reload(id),
     locate: () => links.locate(id),
@@ -188,7 +197,7 @@ function act(id: string, a: SourceAction): void {
     dontRead: () => links.dontRead(id),
     embed: () => links.embed(id),
     linkInstead: () => links.linkInstead(id),
-    saveDataAs: () => links.saveDataAs(id),
+    saveDataAs: () => undefined,
     removeLink: () => links.removeLink(id),
     retry: () => links.retry(id),
     pickAgain: () => links.pickAgain(id),

@@ -1,9 +1,10 @@
 /**
  * Saving bytes into a file the user chooses (`saveBytesAs`): the choice comes first in every
- * host, only the picker's own cancel is a cancel, each save has its own scratch file, and a save
- * that doesn't finish removes the file it was writing.
+ * host, only the picker's own cancel is a cancel, each save has its own scratch file, a save that
+ * doesn't finish removes the file it was writing, a picker that wants a new click waits for one,
+ * and the web's copy into the chosen file reports its bytes and stops when asked.
  */
-import { saveBytesAs, SaveFailed } from './links';
+import { saveBytesAs, SaveFailed, SaveNeedsClick } from './links';
 
 const mockDoc = { host: 'web' as 'web' | 'desktop' | 'vscode', docId: 'd1' };
 jest.mock('./document', () => ({ documents: mockDoc }));
@@ -26,12 +27,21 @@ const mockWeb = {
   hasFilePickers: jest.fn(() => true),
   scratchHandle: jest.fn((name: string) => {
     scratch.set(name, new Uint8Array([1, 2, 3]));
-    // The test environment has no streams: a stream's pipe, written whole
+    // The test environment has no streams: a reader of the scratch file's three chunks
+    const chunks = [new Uint8Array([1]), new Uint8Array([2]), new Uint8Array([3])];
     const file = {
-      stream: () => ({
-        pipeTo: async (to: { write: (b: Uint8Array) => Promise<void> }) =>
-          to.write(new Uint8Array([1, 2, 3])),
-      }),
+      size: 3,
+      stream: () => {
+        let k = 0;
+        return {
+          getReader: () => ({
+            read: () =>
+              Promise.resolve(
+                k < chunks.length ? { done: false, value: chunks[k++] } : { done: true }
+              ),
+          }),
+        };
+      },
     };
     return Promise.resolve({ getFile: () => Promise.resolve(file) });
   }),
@@ -53,9 +63,12 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
   docFile: (_w: unknown, req: unknown) => mockDocFile(req),
 }));
 
-/** A picked file: its size, whether it was removed, and its copy's outcome */
-function picked(size = 0, copy: 'ok' | 'fails' = 'ok') {
-  const state = { removed: false, written: false };
+/**
+ * A picked file: its size, whether it was removed, and its copy: the bytes written, whether it was
+ * committed (closed) or aborted; `onWrite` runs at each write
+ */
+function picked(size = 0, copy: 'ok' | 'fails' = 'ok', onWrite: () => void = () => undefined) {
+  const state = { removed: false, written: 0, committed: false, aborted: false };
   const handle = {
     getFile: () => Promise.resolve({ size }),
     remove: jest.fn(() => {
@@ -64,10 +77,19 @@ function picked(size = 0, copy: 'ok' | 'fails' = 'ok') {
     }),
     createWritable: () =>
       Promise.resolve({
-        write: () => {
+        write: (b: Uint8Array) => {
           if (copy === 'fails')
             return Promise.reject(new DOMException('disk full', 'QuotaExceededError'));
-          state.written = true;
+          state.written += b.byteLength;
+          onWrite();
+          return Promise.resolve();
+        },
+        close: () => {
+          state.committed = true;
+          return Promise.resolve();
+        },
+        abort: () => {
+          state.aborted = true;
           return Promise.resolve();
         },
       }),
@@ -115,7 +137,7 @@ describe('saving bytes on the web with pickers', () => {
     expect(await saveBytesAs('a.bin', filled())).toBeNull();
     expect(order).toEqual(['picker', 'open', 'fill']);
     expect(mockClient.openFile.mock.calls[0][1]).toEqual({ saveTarget: true });
-    expect(out.state.written).toBe(true);
+    expect(out.state).toMatchObject({ written: 3, committed: true });
     // The scratch file goes once copied
     expect(scratch.size).toBe(0);
   });
@@ -124,8 +146,58 @@ describe('saving bytes on the web with pickers', () => {
     picker(() => Promise.reject(new DOMException('cancelled', 'AbortError')));
     expect(await saveBytesAs('a.bin', filled())).toBeNull();
     expect(order).toEqual(['picker']);
-    picker(() => Promise.reject(new DOMException('not allowed', 'SecurityError')));
-    await expect(saveBytesAs('a.bin', filled())).rejects.toMatchObject({ name: 'SecurityError' });
+    picker(() => Promise.reject(new DOMException('no file system', 'NotAllowedError')));
+    await expect(saveBytesAs('a.bin', filled())).rejects.toMatchObject({
+      name: 'NotAllowedError',
+    });
+  });
+
+  it('waits for a new click when the picker refuses for want of one, then goes on with the save', async () => {
+    const out = picked();
+    let calls = 0;
+    picker(() =>
+      ++calls === 1
+        ? Promise.reject(new DOMException('Must be handling a user gesture', 'SecurityError'))
+        : Promise.resolve(out.handle)
+    );
+    const fill = filled();
+    const waiting = (await saveBytesAs('a.bin', fill).catch((e: unknown) => e)) as SaveNeedsClick;
+    expect(waiting).toBeInstanceOf(SaveNeedsClick);
+    expect(waiting.fileName).toBe('a.bin');
+    // Nothing was made before the click
+    expect(order).toEqual(['picker']);
+    expect(await waiting.resume()).toBeNull();
+    expect(order).toEqual(['picker', 'picker', 'open', 'fill']);
+    expect(out.state.committed).toBe(true);
+  });
+
+  it('removes the chosen file when the save fails before its fill', async () => {
+    const out = picked(0);
+    picker(() => Promise.resolve(out.handle));
+    mockClient.openFile.mockImplementationOnce(() => Promise.reject(new Error('no engine')));
+    const failed = (await saveBytesAs('a.bin', filled()).catch(e => e)) as SaveFailed;
+    expect(failed).toBeInstanceOf(SaveFailed);
+    expect(failed.partial).toBe('removed');
+    expect(out.state.removed).toBe(true);
+    expect(scratch.size).toBe(0);
+  });
+
+  it('reports the copy’s bytes, and stops it when asked, committing nothing', async () => {
+    const stop = new AbortController();
+    const copying = jest.fn();
+    const out = picked(0, 'ok', () => {
+      if (copying.mock.calls.length >= 1) stop.abort(new Error('stopped'));
+    });
+    picker(() => Promise.resolve(out.handle));
+    const failed = (await saveBytesAs('a.bin', filled(), {
+      signal: stop.signal,
+      copying,
+    }).catch(e => e)) as SaveFailed;
+    expect(copying.mock.calls[0]).toEqual([1, 3]);
+    expect(failed).toBeInstanceOf(SaveFailed);
+    expect((failed.reason as Error).message).toBe('stopped');
+    expect(out.state).toMatchObject({ committed: false, aborted: true, removed: true });
+    expect(failed.partial).toBe('removed');
   });
 
   it('gives each save its own scratch file', async () => {
@@ -148,11 +220,11 @@ describe('saving bytes on the web with pickers', () => {
     expect(mockClient.closeFile).toHaveBeenCalled();
   });
 
-  it('never removes a chosen file that already held data', async () => {
+  it('never removes a chosen file that still holds data, and says it holds what it held', async () => {
     const out = picked(100);
     picker(() => Promise.resolve(out.handle));
     const failed = (await saveBytesAs('a.bin', filled(false)).catch(e => e)) as SaveFailed;
-    expect(failed.partial).toBe('removed');
+    expect(failed.partial).toBe('untouched');
     expect(out.state.removed).toBe(false);
   });
 

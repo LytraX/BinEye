@@ -23,7 +23,9 @@ own; their changes are listed under the release they lead to. Versions follow
   bytes show their first bytes in hex.
 - BitsMixer: every monitor's menu has Save the data as a file…, which saves the value it shows as
   a file named after the node upstream, with an extension from its type. A long save shows its
-  progress with a Cancel, and a save that doesn't finish removes its partial file.
+  progress with a Cancel, and a save that doesn't finish removes its partial file. A value that
+  changes while it's being saved fails the save rather than mixing two values in one file, and
+  the desktop app refuses to save over a file the sheet is reading.
 - BitsMixer: Generate UUID supports versions 1, 3, 4, 5, 6, 7 and 8, Nil and Max. Analyse UUID
   shows the decoded fields in a Tree. Generate UUID offers raw bytes in RFC or Microsoft order,
   and Analyse UUID reads both orders. Generate stores
