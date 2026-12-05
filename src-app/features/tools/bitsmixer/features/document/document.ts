@@ -237,6 +237,8 @@ export function docErrorText(error: unknown): string {
       : i18n.t('tools.bitsmixer.document.container.other', { code: String(error.reason) });
   }
   console.warn('bitsmixer: the document', error);
+  if (error instanceof BmError && error.reason === 'save-file-open')
+    return i18n.t('tools.bitsmixer.document.failed.save-file-open');
   // Open in another BinEye window or tab: the same words wherever it's refused
   if (isInUse(error)) {
     return i18n.t(
@@ -501,6 +503,18 @@ export class Documents {
     });
     installFocusChecks();
     if (this.host === 'vscode') {
+      let tokens: string[] = [];
+      useSourceStore.subscribe((state, previous) => {
+        if (this.retired || state.sources === previous.sources) return;
+        const next = Object.values(state.sources).flatMap(source =>
+          source.vscodeFile && source.value && 'file' in source.value ? [source.vscodeFile] : []
+        );
+        if (next.length === tokens.length && next.every((token, i) => token === tokens[i])) return;
+        tokens = next;
+        void vs.request({ op: 'liveSources', tokens }).catch(error => {
+          console.warn('bitsmixer: the source files could not be reported', error);
+        });
+      });
       void this.run(async () => {
         markLoad('doc-restore');
         try {
@@ -677,8 +691,12 @@ export class Documents {
     return linkedRuntime(ref);
   }
 
-  /** Shows a manifest: the sheet, the sources (links resolved after, in the background) */
   private async showOpened(manifest: ManifestDoc) {
+    await this.pruneSaveDestinations(manifest);
+    this.show(manifest);
+  }
+
+  private async pruneSaveDestinations(manifest: ManifestDoc) {
     const nodes = saveNodeIds(manifest);
     const doc = manifest.id;
     try {
@@ -693,10 +711,10 @@ export class Documents {
     } catch (error) {
       console.warn('bitsmixer: the save destinations could not be pruned', error);
     }
-    this.show(manifest);
   }
 
-  private show(m: ManifestDoc): void {
+  /** Shows the sheet and its sources. Only the displayed manifest needs to open links. */
+  private show(m: ManifestDoc, resolve = true): void {
     this.loading++;
     try {
       this.manifest = m;
@@ -721,7 +739,7 @@ export class Documents {
     } finally {
       this.loading--;
     }
-    void resolveAll();
+    if (resolve) void resolveAll();
   }
 
   /** The embedded sources read from the containers they are in now */
@@ -2375,13 +2393,13 @@ export class Documents {
         : null,
     });
     // The file's own content, when it is known, so that undoing the restore leaves it
+    await this.pruneSaveDestinations(manifest);
     let fileContent: HistorySnapshot | undefined;
     if (!refused) {
-      if (fileManifest) await this.showOpened(fileManifest);
-      else this.show(createManifest());
+      this.show(fileManifest ?? createManifest(), false);
       fileContent = historySnapshot();
     }
-    await this.showOpened(manifest);
+    this.show(manifest);
     vs.serve(this.vsWorkName, async () => {
       const h = await web.editorHandle(this.vsWorkName, false);
       if (!h) throw new Error('the working copy is gone');

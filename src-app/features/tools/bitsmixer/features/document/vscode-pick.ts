@@ -50,5 +50,12 @@ export async function pickVscodeFile(title: string): Promise<PickedFile | null> 
     name: string;
   };
   const { handle, name } = await copyOpened(o, 'pick');
-  return { source: handle, name: o.name, path: o.path, mtime: o.mtime, copy: name };
+  return {
+    source: handle,
+    name: o.name,
+    path: o.path,
+    mtime: o.mtime,
+    copy: name,
+    vscodeFile: o.token,
+  };
 }

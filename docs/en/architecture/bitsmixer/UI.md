@@ -3556,22 +3556,23 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
 
 ### Copying the Image view
 
-**Copy image** is immediately before Save and is also in the Image view's menu. A PNG supplies its original bytes.
-For other formats, the page draws the decoded picture at its own size and encodes it as PNG.
+**Copy image** is immediately before Save and is also in the Image view's menu. An original PNG
+supplies its bytes directly. Other images are drawn at decoded size and encoded as PNG, up to
+16,777,216 pixels.
 GIF uses the frame shown in the view. SVG includes both the rendering and its markup in the same
 clipboard item. The menu offers **Copy SVG text** when image writes are unavailable and the host
-can write text. Copy shows why it is unavailable, including for pictures above 16,777,216 pixels.
-SVG text can still be copied above that limit. An encoding error describes the failed copy,
-losing focus or activation asks for another click, and a successful copy announces “Copied.”
+can write text, including for SVGs above the pixel limit. A clipboard refusal before encoding
+disables image copying for the page. An encoding error describes its failed copy, losing focus or
+activation asks for another click, and a successful copy announces “Copied.”
 
 ### Saving a monitor's data
 
 Every monitor bar keeps its information on the left and its actions on the right. **Save the data
 as a file…** is the last action on the right of the Hex, Text, Tree, Entropy, Check and Image bars
-and is also in each monitor's header menu (`features/save/`). Where Copy is offered, it comes
-immediately before Save. The Image bar shows the format chip on the left, then Fit, 1:1, the zoom
-controls, Copy and Save on the right. The Save actions show why they are unavailable when the
-input has no value, fails or is cancelled.
+and is also in each monitor's header menu (`features/save/`). Text and Image have Copy immediately
+before Save. Tree offers **Copy the path** in the footer beside the path. The Image bar has the
+format chip on the left and the zoom readout, Fit, 1:1, zoom buttons, Copy and Save on the right.
+The Save actions show why they are unavailable when the input has no value, fails or is cancelled.
 
 - **What it saves:** the value wired into the monitor, as bytes, as the engine gives them
   (a record's or a list's bytes as they are). Check saves the value of its first wired input from

@@ -1,4 +1,5 @@
 import type { ImageData } from './use-image-data';
+import { create } from 'zustand';
 
 type Picture = Extract<ImageData, { state: 'ready' }>;
 
@@ -8,10 +9,11 @@ interface ClipboardPolicy {
 
 // Bound the extra RGBA canvas to about 64 MiB. Encoding a canvas this size can take a second.
 export const MAX_COPY_PIXELS = 4096 * 4096;
+export const useImageClipboardRefusal = create<{ refused: boolean }>()(() => ({ refused: false }));
 
 export class ImageCopyError extends Error {
   constructor(
-    readonly kind: 'encode' | 'retry' | 'unsupported' | 'refused',
+    readonly kind: 'encode' | 'retry' | 'refused',
     cause: unknown
   ) {
     super(cause instanceof Error ? cause.message : String(cause));
@@ -37,8 +39,13 @@ export function imageCopyBlock(
 ): string | null {
   if (empty !== null) return empty;
   if (data.state !== 'ready') return reasons.loading;
-  if (data.own || data.dims.width * data.dims.height > MAX_COPY_PIXELS) return reasons.tooLarge;
-  return supported ? null : reasons.unavailable;
+  if (!supported) return reasons.unavailable;
+  if (
+    !(data.type === 'png' && data.original) &&
+    (data.own || data.dims.width * data.dims.height > MAX_COPY_PIXELS)
+  )
+    return reasons.tooLarge;
+  return null;
 }
 
 async function renderPng(image: Picture): Promise<Blob> {
@@ -69,24 +76,37 @@ export function svgText(parts: readonly Uint8Array[]): string {
 
 export async function writeImage(image: Picture): Promise<void> {
   const original = image.type === 'png' && image.original;
-  const png = original || renderPng(image);
-  const encodingError =
-    png instanceof Promise
-      ? png.then(
-          () => null,
-          (error: unknown) => error
-        )
-      : null;
+  let start: () => void = () => undefined;
+  let encoding = false;
+  let declined = false;
+  const png =
+    original ||
+    new Promise<Blob>((resolve, reject) => {
+      start = () => {
+        if (declined) return;
+        encoding = true;
+        void renderPng(image).then(resolve, reject);
+      };
+    });
+  const encodingError = Promise.resolve(png).then(
+    () => null,
+    (error: unknown) => error
+  );
   const types: Record<string, Blob | Promise<Blob>> = { 'image/png': png };
   if (image.svgParts)
     types['text/plain'] = new Blob(image.svgParts as BlobPart[], { type: 'text/plain' });
   const active = navigator.userActivation?.isActive;
   const focused = document.hasFocus();
-  // WebKit requires write itself inside the click. The item can wait for the encoding.
+  // The write starts in the click. An immediate refusal can stop the canvas work.
   try {
-    await navigator.clipboard.write([new ClipboardItem(types)]);
+    const write = navigator.clipboard.write([new ClipboardItem(types)]).catch((error: unknown) => {
+      declined = true;
+      throw error;
+    });
+    queueMicrotask(start);
+    await write;
   } catch (error) {
-    const failed = await encodingError;
+    const failed = encoding ? await encodingError : null;
     if (failed instanceof ImageCopyError) throw failed;
     if (error instanceof DOMException) {
       if (
@@ -94,10 +114,13 @@ export async function writeImage(image: Picture): Promise<void> {
         (!focused || active === false || /focus|activat|gesture/i.test(error.message))
       )
         throw new ImageCopyError('retry', error);
-      if (original && error.name === 'NotSupportedError')
-        throw new ImageCopyError('unsupported', error);
-      if (error.name === 'NotAllowedError' || error.name === 'SecurityError')
+      if (
+        !encoding &&
+        ['NotAllowedError', 'SecurityError', 'NotSupportedError'].includes(error.name)
+      ) {
+        useImageClipboardRefusal.setState({ refused: true });
         throw new ImageCopyError('refused', error);
+      }
     }
     throw error;
   }

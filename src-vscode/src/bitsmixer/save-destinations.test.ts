@@ -61,13 +61,30 @@ it('preserves a corrupt map and accepts choices in the recovered store', async (
     expect(await fs.readFile(path.join(root, preserved), 'utf8')).toBe('{broken');
     const target = path.join(dir, 'value.bin');
     await store.choose(owner, 'save', () => Promise.resolve(target));
-    expect(await store.get(owner, 'save')).toBe(target);
+    expect(await store.status(owner, 'save')).toEqual({ target, offer: null, corrupt: false });
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
 
-it('refuses open documents and picked or linked sources after their transport closes', async () => {
+it('leaves a map in place when it cannot read it', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bineye-save-unreadable-'));
+  try {
+    const root = path.join(dir, 'bitsmixer');
+    const map = path.join(root, 'save-destinations.json');
+    await fs.mkdir(map, { recursive: true });
+    const store = new SaveDestinations(dir, steady);
+    await expect(store.status('doc-id /sheets/a', 'save')).rejects.toMatchObject({
+      code: 'save-destinations-unreadable',
+    });
+    expect((await fs.stat(map)).isDirectory()).toBe(true);
+    expect((await fs.readdir(root)).some(name => name.endsWith('.corrupt'))).toBe(false);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+it('refuses open documents and sources held by the page until their last reader leaves', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bineye-save-reader-'));
   const files = new OpenFiles();
   try {
@@ -79,6 +96,9 @@ it('refuses open documents and picked or linked sources after their transport cl
     await fs.link(source, hard);
     const { token } = await files.open(source, true);
     await files.close(token);
+    const second = await files.open(hard, true);
+    await files.close(second.token);
+    files.setLiveSources([token, second.token]);
     const editors = [
       { file: null, editor: { files } },
       { file: doc, editor: null },
@@ -92,6 +112,16 @@ it('refuses open documents and picked or linked sources after their transport cl
     await expect(
       assertSaveDestinationAvailable(path.join(dir, 'new.bin'), editors)
     ).resolves.toBeUndefined();
+    files.setLiveSources([second.token]);
+    await expect(assertSaveDestinationAvailable(source, editors)).rejects.toMatchObject({
+      code: 'being-read',
+    });
+    files.setLiveSources([]);
+    await expect(assertSaveDestinationAvailable(source, editors)).resolves.toBeUndefined();
+    files.setLiveSources([token]);
+    await expect(assertSaveDestinationAvailable(hard, editors)).rejects.toMatchObject({
+      code: 'being-read',
+    });
   } finally {
     await files.closeAll();
     await fs.rm(dir, { recursive: true, force: true });

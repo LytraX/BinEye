@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import {
   bindingOffer,
   bindDestination,
@@ -10,6 +11,7 @@ import {
 } from '@shared/tools/bitsmixer/links/save-bindings';
 import { writeAtomically } from './files';
 import { fileLock, type FileLockOptions } from './library-host';
+import { BmHostError } from './channel';
 
 export class SaveDestinations {
   private readonly file: string;
@@ -23,11 +25,16 @@ export class SaveDestinations {
 
   private async load(): Promise<SaveBindings<string>> {
     let text: string;
-    try {
-      text = await fs.readFile(this.file, 'utf8');
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Map();
-      return this.quarantine();
+    for (let attempt = 0; ; attempt++) {
+      try {
+        text = await fs.readFile(this.file, 'utf8');
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Map();
+        if (attempt === 4)
+          throw new BmHostError('save-destinations-unreadable', 'the map could not be read');
+        await wait(25);
+      }
     }
     try {
       const rows: unknown = JSON.parse(text);
@@ -49,9 +56,11 @@ export class SaveDestinations {
         )
       )
         throw new Error('Invalid map');
-      return new Map(
+      const map = new Map(
         (rows as [string, [string, string][]][]).map(([owner, nodes]) => [owner, new Map(nodes)])
       );
+      this.corrupt = false;
+      return map;
     } catch {
       return this.quarantine();
     }
@@ -80,6 +89,7 @@ export class SaveDestinations {
             if (!(await stillHeld())) throw new Error('The save destinations are busy.');
           }
         );
+        this.corrupt = false;
       }
       return result;
     });

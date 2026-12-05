@@ -17,10 +17,18 @@
 
 namespace AtomicFile {
 
-// Reserve an empty sibling exclusively for a streamed write.
-std::filesystem::path reserve(const std::filesystem::path& target, std::string* error);
-bool replace(const std::filesystem::path& temp, const std::filesystem::path& target,
-             std::string* error);
+struct StagingFile {
+    std::filesystem::path path;
+    unsigned mode = 0;
+};
+
+// Resolve a chosen link before staging beside the actual file.
+std::filesystem::path destination(const std::filesystem::path& chosen, std::string* error);
+StagingFile reserve(const std::filesystem::path& target, std::string* error);
+enum class ReplaceResult { replaced, locked, failed };
+ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
+                            std::string* error);
+void sweepAbandoned(const std::filesystem::path& target);
 
 // The bytes written to `target` whole. `beforeReplace` runs once the temp file is whole and
 // flushed, just before the rename (a test build's pause; nothing otherwise). False, with the

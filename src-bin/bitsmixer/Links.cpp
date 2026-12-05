@@ -401,10 +401,30 @@ void SaveDestinations::setFile(const std::string& f) {
 void SaveDestinations::load() {
     entries_.clear();
     const auto file = u8(file_);
-    if (!fs::exists(file)) return;
-    std::ifstream in(file, std::ios::binary);
-    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
+    std::string text;
+    for (int attempt = 0;; ++attempt) {
+#ifdef _WIN32
+        FILE* in = nullptr;
+        const auto opened = _wfopen_s(&in, file.c_str(), L"rb");
+#else
+        FILE* in = std::fopen(file.c_str(), "rb");
+        const auto opened = in ? 0 : errno;
+#endif
+        if (opened == ENOENT) return;
+        if (in) {
+            text.clear();
+            char part[4096];
+            size_t count;
+            while ((count = std::fread(part, 1, sizeof(part), in)) > 0) text.append(part, count);
+            const bool read = !std::ferror(in);
+            std::fclose(in);
+            if (read) break;
+        }
+        if (attempt == 4)
+            throw SaveDestinationsReadError(
+                "The file choices on this device can't be read right now.");
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    }
     auto* parser = json_tokener_new();
     if (!parser) throw std::bad_alloc();
     json_tokener_set_flags(parser, JSON_TOKENER_STRICT);
@@ -430,6 +450,7 @@ void SaveDestinations::load() {
         }
     }
     json_object_put(root);
+    recovered_ = !valid;
     if (!valid) {
         entries_.clear();
         auto aside = file;
@@ -438,7 +459,6 @@ void SaveDestinations::load() {
                             .count();
         aside += "." + std::to_string(ms) + ".corrupt";
         fs::rename(file, aside);
-        recovered_ = true;
     }
 }
 
@@ -463,6 +483,7 @@ void SaveDestinations::save() {
     std::string error;
     if (!AtomicFile::write(u8(file_), text, &error))
         throw std::runtime_error("Could not store the save destination: " + error);
+    recovered_ = false;
 }
 
 bool SaveDestinations::choose(const std::string& owner, const std::string& node,

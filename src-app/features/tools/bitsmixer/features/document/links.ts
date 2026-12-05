@@ -199,6 +199,7 @@ export async function linkPicked(
     file: value.file,
     ...(typeof picked.source === 'string' ? { resolvedPath: picked.source } : {}),
     ...(picked.path ? { resolvedPath: picked.path } : {}),
+    ...(picked.vscodeFile ? { vscodeFile: picked.vscodeFile } : {}),
   };
 }
 
@@ -381,6 +382,7 @@ async function resolveVscode(id: string, ref: LinkedFileDoc, d: Documents): Prom
       value: same ? { file } : null,
       size: same ? size : ref.fingerprint.size,
       file,
+      vscodeFile: token,
       resolvedPath: real,
       network: r.network === true,
       now: same ? undefined : { size, mtime },
@@ -516,6 +518,7 @@ export async function reload(id: string): Promise<void> {
   const client = await runtime.ensureClient();
   const d = await docs();
   let file: string | undefined;
+  let vscodeFile: string | undefined;
   let size = s.now?.size ?? s.size ?? 0;
   let mtime = s.now?.mtime ?? null;
   if (d.host === 'web') {
@@ -535,7 +538,8 @@ export async function reload(id: string): Promise<void> {
     if (r.state !== 'ready') return retry(id);
     size = Number(r.size);
     mtime = typeof r.mtime === 'string' ? r.mtime : mtime;
-    file = await vsLinkFile(id, { token: String(r.token), size });
+    vscodeFile = String(r.token);
+    file = await vsLinkFile(id, { token: vscodeFile, size });
   } else {
     // A fresh handle: the host opens the file again (its stamp is new, so is the engine's key)
     const r = await docFile(globalThis, {
@@ -556,6 +560,7 @@ export async function reload(id: string): Promise<void> {
     value: { file },
     size,
     file,
+    ...(vscodeFile ? { vscodeFile } : {}),
     now: undefined,
     detail: undefined,
   });

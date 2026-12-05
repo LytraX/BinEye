@@ -247,12 +247,15 @@ for the user's Insiders), one file per OPFS file.
 
 The extension keeps `save-destinations.json` in global storage beside link approvals. Owner
 resolution uses the editor's URI or its document's real file path and the document id. The
-extension checks workspace trust before choosing, adopting or writing a destination. Its save
+extension checks workspace trust before choosing, adopting, pruning or writing a destination. Its save
 dialog supplies the path and its atomic writer pulls the bytes from the editor's scratch file.
-Writes refuse a linked or picked source and an open document. Save As copies the bindings, and
-opening a document prunes bindings for nodes absent from it. An unreadable map is renamed with a
+Writes refuse an open document and an original file while any sheet reads a snapshot of it.
+Removing the last reader releases that refusal. Save As copies bindings. On open, only the
+displayed manifest is used to prune bindings, including the backup restored by hot exit.
+A map that reads successfully but fails validation is renamed with a
 timestamp and a `.corrupt` suffix, and the node reports that the device's file choices could not
-be read.
+be read. Read failures are retried briefly and leave the map in place. A successful read or write
+clears the recovery notice.
 
 ## The chain library (task 171)
 

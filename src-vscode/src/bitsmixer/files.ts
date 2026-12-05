@@ -68,8 +68,9 @@ export async function assertSaveDestinationAvailable(
 /** Files opened read-only for the page, by token; each editor has its own */
 export class OpenFiles {
   private readonly files = new Map<string, OpenFile>();
-  // The reader's token closes after transport. Its source is still used by the editor's engine.
-  private readonly sources = new Map<string, Identity>();
+  // A token's identity survives transport so Undo can put its source back into use.
+  private readonly sources = new Map<string, { key: string; identity: Identity }>();
+  private live = new Set<string>();
 
   /** Opens a regular file read-only; throws BmHostError `missing`, `locked`, `denied`, `notRegular` */
   async open(p: string, source = false): Promise<BmOpened & { path: string }> {
@@ -84,7 +85,11 @@ export class OpenFiles {
       if (!st.isFile()) throw new BmHostError('notRegular', 'not a regular file');
       const token = crypto.randomBytes(12).toString('hex');
       const f = { fh, size: st.size, mtime: isoTime(st.mtimeMs), path: p };
-      if (source) this.sources.set(await pathKey(p), await fh.stat({ bigint: true }));
+      if (source)
+        this.sources.set(token, {
+          key: await pathKey(p),
+          identity: await fh.stat({ bigint: true }),
+        });
       this.files.set(token, f);
       return { token, size: f.size, mtime: f.mtime, path: p };
     } catch (e) {
@@ -94,11 +99,10 @@ export class OpenFiles {
   }
 
   async reads(key: string, identity: Identity | null): Promise<boolean> {
-    if (
-      this.sources.has(key) ||
-      [...this.sources.values()].some(file => identityMatches(file, identity))
-    )
-      return true;
+    for (const token of this.live) {
+      const source = this.sources.get(token);
+      if (source && (source.key === key || identityMatches(source.identity, identity))) return true;
+    }
     for (const { path: name, fh } of this.files.values()) {
       if (
         (await pathKey(name)) === key ||
@@ -107,6 +111,10 @@ export class OpenFiles {
         return true;
     }
     return false;
+  }
+
+  setLiveSources(tokens: string[]): void {
+    this.live = new Set(tokens);
   }
 
   async read(token: string, offset: number, length: number): Promise<Uint8Array> {
@@ -130,6 +138,7 @@ export class OpenFiles {
   }
 
   async closeAll(): Promise<void> {
+    this.live.clear();
     this.sources.clear();
     await Promise.all([...this.files.keys()].map(t => this.close(t)));
   }

@@ -137,12 +137,27 @@ int main() {
         }
         check(preserved && saves.choose(a, "node", link),
               "the corrupt bytes are kept and new bindings work");
+        check(!saves.recoveredCorruptMap(), "writing a valid map clears the recovery notice");
     }
     {
         bineye::bitsmixer::links::SaveDestinations saves;
         saves.setFile(destinations.u8string());
         check(saves.get(a, "node") == link && saves.get(b, "node").empty(),
               "reloading preserves only the remaining binding");
+    }
+    fs::remove(destinations, ec);
+    fs::create_directory(destinations);
+    {
+        bineye::bitsmixer::links::SaveDestinations saves;
+        saves.setFile(destinations.u8string());
+        bool refused = false;
+        try {
+            saves.get(a, "node");
+        } catch (const bineye::bitsmixer::links::SaveDestinationsReadError&) {
+            refused = true;
+        }
+        check(refused && fs::is_directory(destinations) && !saves.recoveredCorruptMap(),
+              "an unreadable map is refused and left in place");
     }
     fs::remove(destinations, ec);
     fs::remove(destinations.u8string() + ".lock", ec);

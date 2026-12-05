@@ -37,6 +37,8 @@ export interface SourceRuntime {
   size: number | null;
   /** The engine's file id of a linked file or a file just picked */
   file?: string;
+  /** The extension's token for the original file behind this local snapshot */
+  vscodeFile?: string;
   /** Why (an error, the path that's missing, the real path a link points to) */
   detail?: string;
   /** For a linked file: the path the host resolved it to, and whether it's a network path */

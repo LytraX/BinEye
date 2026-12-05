@@ -158,10 +158,15 @@ Save to file uses the same owner check. The desktop stores the file bindings in
 `save-destinations.json` beside `approvals.json` and replaces that file atomically. The Save
 dialog passes its result directly to the host's binding store. The page asks for status, adoption,
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner
-match and uses the save path's check for a file the engine is reading. A bound Write stages its
-bytes beside the chosen file. A successful commit replaces the destination atomically, and an
-abort or page reload closes and removes the staging file. The destination map waits briefly for a
-concurrent writer and keeps an unreadable map aside under a timestamped `.corrupt` name.
+match and checks for a file the engine is reading at open and commit. A bound Write follows a
+symbolic link and stages its bytes beside the resolved destination. The folder must allow creating
+a file there. Successful replacement preserves the destination's POSIX mode or its Windows ACL
+and attributes. A new POSIX file receives the usual mode from `0666` and the process umask.
+Replacing one hard link gives that name the new bytes. Other hard links retain the old file.
+An abort or page reload removes the staging file. A crash can leave one until the next Choose or
+Write for that path, when the host sweeps BinEye staging files whose process has exited.
+The map briefly waits for its lock and retries read errors. A malformed map is kept under a
+timestamped `.corrupt` name, and a successful read or write clears the recovery notice.
 `approvalsCopy` copies bindings and approvals together on Save As. Opening a document prunes
 bindings for nodes absent from its manifest.
 

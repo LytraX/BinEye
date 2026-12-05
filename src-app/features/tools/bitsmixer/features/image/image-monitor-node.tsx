@@ -33,7 +33,14 @@ import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ImageCanvas } from './image-canvas';
-import { canWriteImage, imageCopyBlock, ImageCopyError, svgText, writeImage } from './image-copy';
+import {
+  canWriteImage,
+  imageCopyBlock,
+  ImageCopyError,
+  svgText,
+  useImageClipboardRefusal,
+  writeImage,
+} from './image-copy';
 import {
   fitScale,
   IMAGE_LABEL,
@@ -78,7 +85,7 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const valueKey = useValueKey(engineSource, sourcePort);
   const active = !!engineSource && !noInput && !sourceCancelled && !sourceResult?.error;
   const data = useImageData(active ? engineSource : null, sourcePort, valueKey);
-  const [unsupportedKey, setUnsupportedKey] = useState<string>();
+  const clipboardRefused = useImageClipboardRefusal(s => s.refused);
   const [copyNote, setCopyNote] = useState<{ text: string; ok: boolean } | null>(null);
   useEffect(() => {
     if (!copyNote) return;
@@ -182,16 +189,11 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const ready = data.state === 'ready';
   const copyLabel = t('tools.bitsmixer.nodes.image.copy');
   const hostRefusal = t('tools.bitsmixer.nodes.image.clipboardUnavailable');
-  const copyReason = imageCopyBlock(
-    data,
-    empty,
-    (unsupportedKey === undefined || unsupportedKey !== valueKey) && canWriteImage(),
-    {
-      unavailable: hostRefusal,
-      tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
-      loading: t('tools.bitsmixer.nodes.image.loading'),
-    }
-  );
+  const copyReason = imageCopyBlock(data, empty, !clipboardRefused && canWriteImage(), {
+    unavailable: hostRefusal,
+    tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
+    loading: t('tools.bitsmixer.nodes.image.loading'),
+  });
   const svgParts = ready && empty === null ? data.svgParts : undefined;
   const copyText =
     copyReason && svgParts && typeof navigator.clipboard?.writeText === 'function'
@@ -208,12 +210,11 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
       () => setCopyNote({ text: t('tools.bitsmixer.nodes.text.copied'), ok: true }),
       (error: unknown) => {
         const kind = error instanceof ImageCopyError ? error.kind : null;
-        if (kind === 'unsupported') setUnsupportedKey(valueKey);
         setCopyNote({
           text:
             kind === 'retry'
               ? t('tools.bitsmixer.nodes.image.copyAgain')
-              : kind === 'refused' || kind === 'unsupported'
+              : kind === 'refused'
                 ? hostRefusal
                 : t('tools.bitsmixer.nodes.image.copyFailed', {
                     why: error instanceof Error ? error.message : String(error),
@@ -264,6 +265,9 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
             </span>
           )}
           <span className={styles.monitorTools} data-bm-monitor-tools>
+            <span className={styles.imageZoom} data-bm-image-zoom>
+              {zoomText}
+            </span>
             <button
               type="button"
               className={styles.monitorIcon}
@@ -312,9 +316,6 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
               <LuZoomIn />
               <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
             </button>
-            <span className={styles.imageZoom} data-bm-image-zoom>
-              {zoomText}
-            </span>
             <button
               type="button"
               className={styles.monitorIcon}

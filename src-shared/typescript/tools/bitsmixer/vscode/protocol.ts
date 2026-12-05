@@ -94,6 +94,7 @@ export type BmRequest =
   | { op: 'saveNodeChoose'; doc: string; node: string; suggestedName: string }
   | { op: 'saveNodePrune'; doc: string; nodes: string[] }
   | { op: 'saveNodeWrite'; doc: string; node: string; src: string; size: number }
+  | { op: 'liveSources'; tokens: string[] }
   /**
    * A link (bitsmixer-sources.md 2.2, 7): its state, and a token when it's ready. `doc` is the
    * document's id; the approvals' owner is it and the editor's own file, never a path the page
@@ -268,6 +269,8 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         return isBmDocId(v.doc) && isBmDocId(v.node);
       case 'saveNodePrune':
         return isBmDocId(v.doc) && Array.isArray(v.nodes) && v.nodes.every(isBmDocId);
+      case 'liveSources':
+        return Array.isArray(v.tokens) && v.tokens.every(isBmToken);
       case 'saveNodeChoose':
         return (
           isBmDocId(v.doc) &&

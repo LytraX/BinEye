@@ -23,6 +23,7 @@ export interface PickedFile {
   path?: string;
   mtime?: string;
   copy?: string;
+  vscodeFile?: string;
   name: string;
   /** The web, Chromium: the picked file's handle, kept for the link */
   handle?: FileSystemFileHandle | null;

@@ -16,6 +16,16 @@
 #include <mutex>
 #include <string>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 namespace fs = std::filesystem;
 using bineye::bitsmixer::host::EngineHost;
 
@@ -211,6 +221,81 @@ int main(int argc, char** argv) {
     check(ok(r) && ok(finish("saveCommit", r)) && fs::exists(bound) && slurp(bound).empty() &&
               staging().empty(),
           "after reload a completed empty write replaces all old bytes");
+
+    std::ofstream(bound, std::ios::binary) << "old bytes";
+    r = openBound();
+    host.approvePath(u8s(bound));
+    const auto reader = docFile("{\"op\":\"open\",\"path\":\"" + esc(u8s(bound)) + "\"}");
+    check(ok(r) && ok(reader) && refused(finish("saveCommit", r)) && slurp(bound) == "old bytes" &&
+              staging().empty(),
+          "a reader that arrives during streaming prevents replacement");
+    docFile("{\"op\":\"close\",\"file\":\"" + esc(fileId(reader)) + "\"}");
+
+#ifdef _WIN32
+    const auto pid = GetCurrentProcessId();
+    const auto dead = 4294967292UL;
+    r = openBound();
+    const auto held = CreateFileW(bound.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                  nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    const auto locked = finish("saveCommit", r);
+    if (held != INVALID_HANDLE_VALUE) CloseHandle(held);
+    check(ok(r) && held != INVALID_HANDLE_VALUE &&
+              locked.find("save-file-open") != std::string::npos && slurp(bound) == "old bytes",
+          "a program that holds the file without delete sharing prevents replacement: " + locked);
+#else
+    const auto pid = getpid();
+    const auto dead = 2147483647UL;
+    const auto real = dir / "work" / "real.bin";
+    const auto alias = dir / "alias.bin";
+    std::ofstream(real, std::ios::binary) << "old bytes at the link's target";
+    ::chmod(real.c_str(), 0640);
+    fs::create_symlink(fs::path("work") / "real.bin", alias);
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(alias)),
+          "bind a relative symbolic link");
+    r = request("saveOpen", doc);
+    check(ok(r) && r.find("real.bin.") != std::string::npos && slurp(alias).size() > 0 &&
+              ok(finish("saveCommit", r)) && fs::is_symlink(alias) && slurp(real).empty(),
+          "a symbolic link keeps pointing to the file beside which the write stages");
+    struct stat mode{};
+    check(::stat(real.c_str(), &mode) == 0 && (mode.st_mode & 0777) == 0640,
+          "the destination keeps its permission mode");
+    const auto fresh = dir / "new.bin";
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(fresh)),
+          "bind a destination without existing permissions");
+    const auto oldMask = ::umask(0027);
+    r = request("saveOpen", doc);
+    ::umask(oldMask);
+    check(ok(r) && ok(finish("saveCommit", r)) && ::stat(fresh.c_str(), &mode) == 0 &&
+              (mode.st_mode & 0777) == 0640,
+          "a new destination receives the normal creation mode");
+    const auto denied = dir / "denied";
+    fs::create_directory(denied);
+    const auto deniedFile = denied / "keep.bin";
+    std::ofstream(deniedFile, std::ios::binary) << "keep these bytes";
+    ::chmod(denied.c_str(), 0555);
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(deniedFile)),
+          "bind a file whose parent disallows staging");
+    r = request("saveOpen", doc);
+    ::chmod(denied.c_str(), 0755);
+    check(!ok(r) && r.find("save-folder") != std::string::npos &&
+              slurp(deniedFile) == "keep these bytes",
+          "a folder without create permission is refused before writing");
+#endif
+
+    const auto abandoned = dir / ("bound.bin." + std::to_string(dead) + "-0123456789ab.tmp");
+    const auto active = dir / ("bound.bin." + std::to_string(pid) + "-0123456789ab.tmp");
+    const auto unrelated = dir / ("other.bin." + std::to_string(dead) + "-0123456789ab.tmp");
+    const auto malformed = dir / ("bound.bin." + std::to_string(dead) + "-not-ours.tmp");
+    for (const auto& file : {abandoned, active, unrelated, malformed})
+        std::ofstream(file, std::ios::binary) << "staging data";
+    check(host.rememberSaveDestination("sheet", doc, "save", u8s(bound)) &&
+              !fs::exists(abandoned) && fs::exists(active) && fs::exists(unrelated) &&
+              fs::exists(malformed),
+          "choosing a file only sweeps its own abandoned staged files");
+    std::ofstream(abandoned, std::ios::binary) << "staging data";
+    r = request("saveOpen", doc);
+    check(ok(r) && !fs::exists(abandoned) && fs::exists(active) && ok(finish("saveAbort", r)),
+          "a bound write sweeps abandoned staging left after it was chosen");
 
     const auto blocked = dir / "directory-target";
     fs::create_directory(blocked);

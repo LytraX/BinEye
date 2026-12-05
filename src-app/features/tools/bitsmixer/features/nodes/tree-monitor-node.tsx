@@ -841,7 +841,6 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             </span>
           )}
           <span className={styles.monitorTools} data-bm-monitor-tools>
-            {' '}
             {/* Writing a query is easy to find: a new Query node on this record */}
             {trailer && empty === null && !isListValue && (
               <button
@@ -853,18 +852,6 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
               >
                 {t('tools.bitsmixer.nodes.tree.queryAction')}
                 <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.queryActionHint')} />
-              </button>
-            )}
-            {!listInfo && path && (
-              <button
-                type="button"
-                className={styles.monitorIcon}
-                aria-label={t('tools.bitsmixer.nodes.tree.copyPath')}
-                onMouseDown={e => e.stopPropagation()}
-                onClick={copyPath}
-              >
-                {copied ? <LuCheck /> : <LuCopy />}
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copyPath')} />
               </button>
             )}
             <MonitorSaveButton node={node.id} />
@@ -964,6 +951,16 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                     </span>
                   ))
                 )}
+                <button
+                  type="button"
+                  className={styles.monitorIcon}
+                  aria-label={t('tools.bitsmixer.nodes.tree.copyPath')}
+                  onMouseDown={e => e.stopPropagation()}
+                  onClick={copyPath}
+                >
+                  {copied ? <LuCheck /> : <LuCopy />}
+                  <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copyPath')} />
+                </button>
               </>
             ) : (
               <span className={treeStyles.quiet}>

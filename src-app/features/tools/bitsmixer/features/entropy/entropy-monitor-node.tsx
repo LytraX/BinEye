@@ -295,7 +295,6 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
             </span>
           )}
           <span className={styles.monitorTools} data-bm-monitor-tools>
-            {' '}
             <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
               <Segmented<EntropyMode>
                 options={(['entropy', 'frequency'] as const).map(m => ({

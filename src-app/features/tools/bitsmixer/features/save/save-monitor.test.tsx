@@ -110,6 +110,20 @@ beforeEach(() => {
 });
 
 describe('Save the data as a file… from a monitor’s menu', () => {
+  it('describes a sharing violation during replacement as a file held by another program', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const error = new BmError('refused', 'ReplaceFile failed (32)', {
+        reason: 'save-file-open',
+      });
+      expect(saveFailureText(new SaveFailed(error, 'untouched'))).toContain(
+        'Another program has the file open; close it and write again'
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('uses the same source-file refusal for the desktop and extension', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {

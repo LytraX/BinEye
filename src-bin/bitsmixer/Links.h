@@ -19,6 +19,7 @@
 #include <functional>
 #include <mutex>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -77,6 +78,11 @@ private:
     std::string file_;
     bool loaded_ = false;
     std::map<std::string, std::set<std::string>> byDoc_;
+};
+
+class SaveDestinationsReadError : public std::runtime_error {
+public:
+    using std::runtime_error::runtime_error;
 };
 
 class SaveDestinations {

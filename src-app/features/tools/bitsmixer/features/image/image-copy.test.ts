@@ -1,4 +1,10 @@
-import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
+import {
+  canWriteImage,
+  imageCopyBlock,
+  svgText,
+  useImageClipboardRefusal,
+  writeImage,
+} from './image-copy';
 import type { ImageData } from './use-image-data';
 import type { ImageType } from './image-model';
 
@@ -27,6 +33,7 @@ const ready = (type: ImageType): Extract<ImageData, { state: 'ready' }> => ({
 });
 
 beforeEach(() => {
+  useImageClipboardRefusal.setState({ refused: false });
   write.mockReset().mockResolvedValue(undefined);
   drawImage.mockClear();
   Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: Item });
@@ -96,6 +103,7 @@ it('reports a tainted canvas without disabling the next original PNG copy', asyn
     kind: 'encode',
     message: 'Tainted canvas',
   });
+  expect(useImageClipboardRefusal.getState().refused).toBe(false);
   await expect(
     writeImage({ ...ready('png'), original: new Blob([PNG], { type: 'image/png' }) })
   ).resolves.toBeUndefined();
@@ -106,6 +114,15 @@ it('tells the user to click again if the clipboard lost focus', async () => {
   await expect(
     writeImage({ ...ready('png'), original: new Blob([PNG], { type: 'image/png' }) })
   ).rejects.toMatchObject({ kind: 'retry' });
+  expect(useImageClipboardRefusal.getState().refused).toBe(false);
+});
+
+it('remembers a clipboard refusal that arrives before drawing', async () => {
+  jest.spyOn(document, 'hasFocus').mockReturnValue(true);
+  write.mockRejectedValueOnce(new DOMException('Clipboard denied', 'NotAllowedError'));
+  await expect(writeImage(ready('svg'))).rejects.toMatchObject({ kind: 'refused' });
+  expect(drawImage).not.toHaveBeenCalled();
+  expect(useImageClipboardRefusal.getState().refused).toBe(true);
 });
 
 it('checks capability and carries the view’s disabled reasons through to Copy', () => {
@@ -116,6 +133,10 @@ it('checks capability and carries the view’s disabled reasons through to Copy'
   expect(
     imageCopyBlock({ ...ready('svg'), own: { width: 40000, height: 40000 } }, null, true, reasons)
   ).toBe('copy limit');
+  const dims = { width: 5000, height: 5000 };
+  expect(imageCopyBlock({ ...ready('jpeg'), dims }, null, true, reasons)).toBe('copy limit');
+  const original = new Blob([PNG], { type: 'image/png' });
+  expect(imageCopyBlock({ ...ready('png'), dims, original }, null, true, reasons)).toBeNull();
   for (const reason of ['no value', 'failed', 'not an image', 'over limit']) {
     expect(imageCopyBlock({ state: 'idle' }, reason, true, reasons)).toBe(reason);
   }

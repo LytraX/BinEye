@@ -280,6 +280,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       case 'close':
         await files.close(req.token);
         return {};
+      case 'liveSources':
+        files.setLiveSources(req.tokens);
+        return {};
       case 'edit':
         bmLog().info(`step ${req.step}: ${req.label}${req.dirty ? '' : ' (clean)'}`);
         doc.tracker?.edit(req.step, req.label, req.dirty);
@@ -339,6 +342,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         return { offer: offer ? path.basename(offer) : undefined, corrupt };
       }
       case 'saveNodePrune':
+        if (!vscode.workspace.isTrusted) return {};
         await this.destinations.prune(await this.owner(doc, req.doc), req.nodes);
         return {};
       case 'saveNodeChoose': {

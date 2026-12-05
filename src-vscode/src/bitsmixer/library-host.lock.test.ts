@@ -14,29 +14,46 @@ import {
   LOCK_WAIT_MS,
   type LockFs,
 } from './library-host';
-import { id1, lib, lockFile, sleep, tempDir, setUpTempDir } from './library-host-support';
+import { id1, lib, lockFile, steady, tempDir, setUpTempDir } from './library-host-support';
 
 setUpTempDir();
 
 describe('the lock file', () => {
   test('held while the work runs; a second holder waits for it', async () => {
-    const lock = fileLock(lib());
     const order: string[] = [];
+    let enter!: () => void;
     let release!: () => void;
-    const first = lock(async () => {
+    let wait!: () => void;
+    const entered = new Promise<void>(resolve => (enter = resolve));
+    const released = new Promise<void>(resolve => (release = resolve));
+    const waiting = new Promise<void>(resolve => (wait = resolve));
+    const first = fileLock(
+      lib(),
+      steady
+    )(async () => {
       order.push('first in');
       expect(fs.existsSync(lockFile())).toBe(true);
-      await new Promise<void>(resolve => (release = resolve));
+      enter();
+      await released;
       order.push('first out');
     });
-    await sleep(20);
-    const second = lock(() => {
+    await Promise.race([entered, first]);
+    const second = fileLock(lib(), {
+      ...steady,
+      wait: () => {
+        wait();
+        return released;
+      },
+    })(() => {
       order.push('second');
       return Promise.resolve();
     });
-    await sleep(120);
-    expect(order).toEqual(['first in']);
-    release();
+    try {
+      await Promise.race([waiting, second]);
+      expect(order).toEqual(['first in']);
+    } finally {
+      release();
+    }
     await Promise.all([first, second]);
     expect(order).toEqual(['first in', 'first out', 'second']);
     expect(fs.existsSync(lockFile())).toBe(false);

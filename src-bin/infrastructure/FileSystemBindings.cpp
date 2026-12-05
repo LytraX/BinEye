@@ -1,6 +1,7 @@
 #include "FileSystemBindings.h"
 #ifdef BINEYE_HAS_ENGINE
 #include "bitsmixer/Bindings.h"
+#include "bitsmixer/Links.h"
 #endif
 #include "../utils/BindingGuard.h"
 #include <array>
@@ -814,8 +815,12 @@ void registerBindings(webview::webview& w) {
         if (values) json_object_put(values);
         if (!valid) return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
         const auto result = showSaveDialog(fields[3], "All Files", "*.*", "", "");
-        if (!BitsMixerBindings::rememberSaveDestination(fields[0], fields[1], fields[2], result))
-            return createJsonResponse(false, "", "The file could not be bound to this node.");
+        try {
+            if (!BitsMixerBindings::rememberSaveDestination(fields[0], fields[1], fields[2], result))
+                return createJsonResponse(false, "", "The file could not be bound to this node.");
+        } catch (const bineye::bitsmixer::links::SaveDestinationsReadError&) {
+            return createJsonResponse(false, "", "save-destinations-unreadable");
+        }
         return result;
     });
 #endif

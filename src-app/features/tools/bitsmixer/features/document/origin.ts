@@ -96,6 +96,7 @@ interface Read {
   path: string | null;
   /** VS Code: the copy in the editor's folder */
   copy?: string;
+  vscodeFile?: string;
   handle?: FileSystemFileHandle;
 }
 
@@ -196,6 +197,7 @@ async function readOrigin(id: string, o: OriginFacts, d: Documents): Promise<Rea
       quick: (await client.fileQuick(file)).quick,
       path: typeof r.real === 'string' ? r.real : typeof r.path === 'string' ? r.path : null,
       copy: name,
+      vscodeFile: String(r.token),
     };
   }
   // The web: the handle kept at the pick, with the browser's permission (the click's gesture)
@@ -395,6 +397,7 @@ export function linkToOrigin(id: string): Promise<OriginOutcome> {
         size: r.size,
         file: r.file,
         ...(r.path ? { resolvedPath: r.path } : {}),
+        ...(r.vscodeFile ? { vscodeFile: r.vscodeFile } : {}),
       });
       return { kind: 'done', note: 'linked' };
     };

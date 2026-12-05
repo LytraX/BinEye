@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import {
@@ -71,6 +72,8 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
           ): Promise<{ success: boolean; error?: string }>;
         };
         const result = await binding.bmChooseSaveDestination(doc, path, node, name);
+        if (result.error === 'save-destinations-unreadable')
+          throw new BmError('refused', result.error, { reason: result.error });
         if (!result.success && result.error && result.error !== 'user-cancelled')
           throw new Error(result.error);
       },
