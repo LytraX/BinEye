@@ -3666,8 +3666,10 @@ The bar shows the selected filename or a short state on the left. The side input
 bar and its twin is on the top edge. Actions sit on the right, with longer status messages in
 quiet text under the bar. **Choose a file…** opens the host's Save dialog and the filename opens
 the file popover with the available path. **Write** replaces the whole file each time it is pressed.
-Text actions in nodes and their bars use the shared outlined `NodeActionButton`, including its
-hover, keyboard focus, pressed state, and unavailable reasons.
+Text actions in node bodies and bars, such as **Load file…**, **Query…**, and **Write**, use the
+shared outlined `NodeActionButton`, with its hover, keyboard focus, pressed state, and unavailable
+reasons. Parameter helpers such as **Generate** and **Set to now** use `EdgeChip` in the field’s
+edge pill, including when a chain exposes the parameter.
 The menu offers **Choose another file…** and **Forget the file**. An unavailable value and a write
 in progress each give a disabled reason. A successful write says “Written <size> at <time>”.
 Progress and cancellation use the monitor save notice. Failures use the same wording on the

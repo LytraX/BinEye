@@ -5,7 +5,6 @@ export default {
   paramActions: {
     now: 'Set to now',
     generate: 'Generate',
-    setOnChain: 'This setting is set on the chain node.',
   },
   dateOffset: {
     presets: 'Presets',

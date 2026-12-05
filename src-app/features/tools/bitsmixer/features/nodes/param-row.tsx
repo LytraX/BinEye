@@ -16,6 +16,7 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import { TextField } from '@ui/controls/text-field/text-field';
+import { EdgePill } from '@ui/controls/edge-frame/edge-frame';
 import { RegexField } from './regex-field';
 import { DatePatternField } from './date-pattern-field';
 import { ParamAction } from './param-action';
@@ -294,13 +295,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     <ParamAction
       param={param}
       id={paramId}
-      disabledReason={
-        lockedBy !== null
-          ? t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })
-          : onChain === 'value'
-            ? t('tools.bitsmixer.paramActions.setOnChain')
-            : undefined
-      }
+      disabled={off}
       onFill={values =>
         onSet
           ? onSet(values[paramId])
@@ -614,7 +609,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           className={cc([styles.control, param.control === 'number' && action && styles.action])}
         >
           {control}
-          {param.control === 'number' && action}
+          {param.control === 'number' && action && <EdgePill inline>{action}</EdgePill>}
         </span>
       )}
     </div>

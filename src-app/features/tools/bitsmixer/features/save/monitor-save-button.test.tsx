@@ -133,7 +133,7 @@ it.each([
   ['input', InputNode, 'Load file…'],
   ['file', FileNode, 'Choose a file…'],
   ['monitor.check', CheckMonitorNode, 'Add a check'],
-] as const)('%s uses the outlined text action', (kind, View, name) => {
+] as const)('%s uses the outlined action in its body', (kind, View, name) => {
   renderNode(kind, View);
   expect(screen.getByRole('button', { name })).toHaveAttribute('data-bm-node-action');
 });

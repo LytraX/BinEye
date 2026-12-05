@@ -14,6 +14,11 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { ParamRow } from './param-row';
 
+jest.mock('@ui/controls/edge-frame/edge-frame.module.scss', () => ({
+  __esModule: true,
+  default: { pill: 'pill', chipButton: 'chipButton', chipVerbatim: 'chipVerbatim' },
+}));
+
 const sheet = useSheetStore.getState;
 const position = { x: 0, y: 0 };
 const originalTime = '2024-12-01T04:05:06Z';
@@ -164,14 +169,25 @@ function setup({ op, edit, action, original, draft, promoted }: (typeof cases)[n
   act(() => editor.focus());
   expect(document.activeElement).toBe(editor);
   fireEvent.input(editor, { target: { value: draft } });
+  const actionButton = within(row(actionId)).getByRole('button', {
+    name: /^(Generate|Set to now)$/,
+  });
   const pressAction = () => {
-    const button = within(row(actionId)).getByRole('button', { name: /^(Generate|Set to now)$/ });
-    expect(button).toHaveAttribute('data-bm-node-action');
-    fireEvent.pointerDown(button);
-    fireEvent.mouseDown(button, { button: 0 });
-    fireEvent.click(button);
+    fireEvent.pointerDown(actionButton);
+    fireEvent.mouseDown(actionButton, { button: 0 });
+    fireEvent.click(actionButton);
   };
-  return { before, editId, editor, id, pressAction, read, values, outside: getByText('Outside') };
+  return {
+    actionButton,
+    before,
+    editId,
+    editor,
+    id,
+    pressAction,
+    read,
+    values,
+    outside: getByText('Outside'),
+  };
 }
 
 beforeEach(() => {
@@ -198,6 +214,13 @@ afterEach(() => {
 });
 
 describe.each(cases)('$op $edit (promoted: $promoted)', fields => {
+  it('renders the parameter action as an edge pill', () => {
+    const { actionButton } = setup(fields);
+    expect(actionButton).toHaveClass('chipButton', 'chipVerbatim');
+    expect(actionButton.closest('.pill')).toBeInTheDocument();
+    expect(actionButton).not.toHaveAttribute('data-bm-node-action');
+  });
+
   it('stores the draft during the typing pause and undoes the fill separately', () => {
     const field = setup(fields);
     expect(field.read()).toEqual(fields.original);
