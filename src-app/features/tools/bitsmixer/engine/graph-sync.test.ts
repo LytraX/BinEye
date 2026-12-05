@@ -74,6 +74,26 @@ describe('GraphSync', () => {
     expect([...sync.refusedProbeNodes()]).toEqual(['~p']);
   });
 
+  it('never says it settled for a batch older than a change made while it was sent', async () => {
+    const { client, sent } = fakeClient();
+    /** What the engine had been sent each time the sync said it settled */
+    const seen: string[][] = [];
+    const settled = jest.fn(() =>
+      seen.push(sent.filter(s => s.cmd === 'edit').map(s => JSON.stringify(s.edit)))
+    );
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn(), settled });
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    seen.length = 0;
+    // A batch on its way, then a probe's op changes before it ends
+    sync.update(graph({ n1: 'a', n2: 'b' }));
+    await Promise.resolve();
+    sync.update(graph({ n1: 'a', n2: 'b', '~q': 'query' }));
+    await settle();
+    expect(seen).toHaveLength(1);
+    expect(seen[0].some(e => e.includes('~q'))).toBe(true);
+  });
+
   it('another sheet is a load of its graph, never edits from the one before', async () => {
     const { client, sent } = fakeClient();
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });

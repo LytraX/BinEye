@@ -99,7 +99,8 @@ export interface QueryProbe {
  * for an op the engine doesn't have, when its sync next has nothing more to send
  */
 export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): QueryCount[] {
-  const synced = useEngineStore(s => s.synced);
+  // Asked again once per settled batch: the sync's new generation comes with it, published just
+  // before it, so following both would ask twice
   const settled = useEngineStore(s => s.settled);
   const refused = useEngineStore(s => s.refusedProbes);
   const key = JSON.stringify(probes.map(p => [p.id, p.expression]));
@@ -160,7 +161,7 @@ export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): 
       gone = true;
       for (const c of cancels) c();
     };
-  }, [key, active, synced, settled, refused]);
+  }, [key, active, settled, refused]);
 
   return probes.map(p => counts[countKey(p.id, p.expression)] ?? { state: 'running', last: null });
 }

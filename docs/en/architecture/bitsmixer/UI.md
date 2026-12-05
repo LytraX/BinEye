@@ -283,11 +283,14 @@ panels have no collapse buttons of their own. Search opens the operations panel 
 focused (again when it's open already). The keys: the toggles are in the row's Tab order; the
 sidebar's toggle pressed with Enter or Space opens the panel with the focus on its active tab (or
 the empty panel's text), as its rail's button did; closing leaves the focus on the toggle. Space
-on a focused control outside the canvas (a toolbar button, a tab) is that control's: the canvas's
-Space-to-pan listens on the window but leaves such a press alone. The row is compact so it fits the
-canvas's 240 px with both panels open: 8 px between its parts, the toggles 28 px wide, the "⋯"
-32 px. The zoom chip and the legend come after the group (the view controls' `trail` slot), before
-the sidebar's toggle, so the Tab order is the order on screen.
+and the pan (`node-canvas/canvas/use-space-pan.ts`, both tools): with the pointer over the canvas,
+Space held pans whatever control outside it has the focus (a toolbar button, a tab, a toggle just
+clicked), and that control hears neither key; with the pointer elsewhere, Space is the focused
+control's (the keys' way to the toggles). Typing targets and open menus and popovers keep Space. A
+pan ends on Space's keyup wherever the focus went meanwhile, and when the window loses the keys.
+The row is compact so it fits the canvas's 240 px with both panels open: 8 px between its parts,
+the toggles 28 px wide, the "⋯" 32 px. The zoom chip and the legend come after the group (the view
+controls' `trail` slot), before the sidebar's toggle, so the Tab order is the order on screen.
 
 **The source store** (`source-store.ts`, task 112) holds each source: its reference (the
 manifest's, written back as it was read), its state (DOCUMENT.md, "The states"), what the engine
@@ -1481,8 +1484,9 @@ Code's custom editor).
     reaches (a negative tabindex, as a segmented control's unselected options, isn't one);
   - a submenu stays inside the window (`ui/menu/submenu-place.ts`): it opens to the item's left
     when it would pass the right edge, moves up when it would pass the bottom, and scrolls inside
-    itself when taller than the window; the page never scrolls for it. The root menus are Poppers,
-    flipped and kept in the window already.
+    itself when taller than the window; the page never scrolls for it. It is placed when it opens
+    and again while it's open when the window resizes or its own size changes. The root menus are
+    Poppers, flipped and kept in the window already.
 - **What's kept.** The pinned tabs of each sheet are this device's, in the per-device map
   ([DOCUMENT.md](DOCUMENT.md), "The per-device map"): restored when the document opens again, the
   first active, no temporary tab. Each sheet has its own. Save As copies them to the new file. The
@@ -1538,8 +1542,11 @@ are kept by expression, not by the probe's id: when the merged list of both view
 a probe id that now runs another expression shows it running, never the other one's count, and is
 asked only once the engine's hidden op runs that expression (`runtime.engineParam`). A refused edit
 of the op shows its refusal instead; for an op the engine doesn't have, the hold ends when the
-graph's sync next has nothing more to send (`settled`, also after a change that came to nothing). A wider panel shows more within
-each view's existing limits.
+graph's sync next has nothing more to send (`settled`, also after a change that came to nothing).
+That settle is the change's own: the query list's change reaches the sync (the runtime's store
+subscription) before the hook holds, and the sync says it settled only for a batch of the latest
+graph wanted. The counts are asked once per settled batch (`settled`, not the sync's generation
+published just before it). A wider panel shows more within each view's existing limits.
 
 Jest: `sidebar/sidebar-store.model.test.ts` (the tabs against a model, invariants after every
 event), `sidebar/show-in-sidebar.test.ts`, `tree/tree-folds.test.ts`, `engine/shared-reads.test.ts`,

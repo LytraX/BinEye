@@ -19,6 +19,7 @@ import type { ConnectionState } from './connection-state';
 import styles from './node-canvas.module.scss';
 import { scrollerFor, wheelAction, type WheelGesture } from './wheel-rule';
 import { dropToAddRelease } from './drop-to-add';
+import { useSpacePan } from './use-space-pan';
 
 /** A connection dot's radius, in CSS px */
 export const DOT_RADIUS = 6;
@@ -314,47 +315,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
   // --- Keyboard ---
 
-  useEffect(() => {
-    const isTyping = (target: EventTarget | null) => {
-      if (!(target instanceof HTMLElement)) return false;
-      const tagName = target.tagName.toLowerCase();
-      return (
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select' ||
-        target.contentEditable === 'true'
-      );
-    };
-
-    // Space on a control outside the canvas (a toolbar's button, a panel's tab) is the control's:
-    // it presses it, as a browser does
-    const controlOutside = (target: EventTarget | null) =>
-      target instanceof Element &&
-      !containerRef.current?.contains(target) &&
-      !!target.closest(
-        'button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"], ' +
-          '[role="menuitemcheckbox"], [role="checkbox"], [role="switch"], [role="radio"]'
-      );
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || isTyping(e.target) || controlOutside(e.target)) return;
-      e.preventDefault();
-      propsRef.current.onSpacePressedChange(true);
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || isTyping(e.target) || controlOutside(e.target)) return;
-      e.preventDefault();
-      propsRef.current.onSpacePressedChange(false);
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, [containerRef]);
+  useSpacePan(containerRef, pressed => propsRef.current.onSpacePressedChange(pressed));
 
   // --- Node handlers (stable) ---
 

@@ -18,9 +18,11 @@ const mockRequest = jest.fn((id: string) => ({
 }));
 /** The expression each hidden op runs in the engine */
 const mockEngine = new Map<string, string>();
+/** Each round of asks starts with the client */
+const mockEnsureClient = jest.fn(() => Promise.resolve({ request: mockRequest }));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: {
-    ensureClient: () => Promise.resolve({ request: mockRequest }),
+    ensureClient: () => mockEnsureClient(),
     engineParam: (node: string) => mockEngine.get(node),
   },
 }));
@@ -142,4 +144,19 @@ it('releases an op the engine has no copy of when the sync settles', async () =>
   expect(result.current).toEqual([{ state: 'running', last: null }]);
   sync(false);
   await waitFor(() => expect(result.current).toEqual([{ state: 'value', count: 6 }]));
+});
+
+it('asks each probe once per settled batch, though the batch publishes the sync and the settle apart', async () => {
+  answers.set('p0', 3);
+  mockEngine.set('p0', '$.a');
+  const { result } = renderHook(() => useQueryCounts([{ id: 'p0', expression: '$.a' }], true));
+  await waitFor(() => expect(result.current).toEqual([{ state: 'value', count: 3 }]));
+  mockRequest.mockClear();
+  mockEnsureClient.mockClear();
+  // The sync's order: the new generation, then the settle, each its own store update
+  act(() => useEngineStore.getState().setSynced(useEngineStore.getState().synced + 1));
+  act(() => useEngineStore.getState().settle({}));
+  await new Promise(r => setTimeout(r, 20));
+  expect(mockEnsureClient).toHaveBeenCalledTimes(1);
+  expect(mockRequest).toHaveBeenCalledTimes(1);
 });

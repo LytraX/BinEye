@@ -51,10 +51,21 @@ export function MenuItem({
     }
   }, [shortcut, onAction]);
 
-  // A submenu shown is put inside the window before it is drawn (flipped, moved up, scrolling)
+  // A submenu shown is put inside the window before it is drawn (flipped, moved up, scrolling),
+  // and again while it is open when the window resizes or its own size changes (a wider content)
   useLayoutEffect(() => {
-    if (localHovered && submenuRef.current && itemRef.current)
-      placeSubmenu(submenuRef.current, itemRef.current);
+    const menu = submenuRef.current;
+    const item = itemRef.current;
+    if (!localHovered || !menu || !item) return;
+    const place = () => placeSubmenu(menu, item);
+    place();
+    window.addEventListener('resize', place);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    observer?.observe(menu);
+    return () => {
+      window.removeEventListener('resize', place);
+      observer?.disconnect();
+    };
   }, [localHovered]);
 
   useEffect(() => {
