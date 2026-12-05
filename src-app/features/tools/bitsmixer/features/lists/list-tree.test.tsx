@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createInstance } from 'i18next';
+import { I18nextProvider } from 'react-i18next';
+import english from '@i18n/languages/en/tools/bitsmixer';
+import { LIST_TRAILER, type ListInfo } from '@shared/tools/bitsmixer/list-value';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
+import { ListTree } from './list-tree';
+
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  runtime: { ensureClient: jest.fn() },
+}));
+
+const i18n = createInstance();
+const writeText = jest.fn().mockResolvedValue(undefined);
+const request = jest.fn();
+const entries = ['Copy value', 'Copy as JSON', 'Copy key', 'Copy path'];
+const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+
+beforeAll(async () => {
+  await i18n.init({
+    lng: 'en',
+    resources: { en: { translation: { tools: { bitsmixer: english } } } },
+  });
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+});
+
+afterAll(() => {
+  if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+  else Reflect.deleteProperty(navigator, 'clipboard');
+});
+
+beforeEach(() => {
+  writeText.mockClear();
+  request.mockReset();
+  jest.spyOn(runtime, 'ensureClient').mockResolvedValue({
+    request,
+  } as unknown as Awaited<ReturnType<typeof runtime.ensureClient>>);
+});
+
+function show(item: ListInfo['item'], bytes: Uint8Array, length = bytes.length) {
+  const info: ListInfo = {
+    item,
+    source: false,
+    count: 4,
+    indexOffset: length * 4,
+    stride: length,
+    base: 0,
+    lastLength: length,
+    skipped: 0,
+    firstSkipped: 0,
+    size: length * 4 + LIST_TRAILER,
+  };
+  request.mockImplementation(() => ({ result: Promise.resolve({ bytes }) }));
+  const sheetMenu = jest.fn();
+  const { container } = render(
+    <I18nextProvider i18n={i18n}>
+      <div onContextMenu={sheetMenu}>
+        <ListTree monitor="tree" node="list" port="out" info={info} width={280} height={180} />
+      </div>
+    </I18nextProvider>
+  );
+  const row = container.querySelector('[data-bm-list-row="3"]');
+  const footer = container.querySelector('button[data-bm-list-copy]');
+  assert(row && footer);
+  const open = async () => {
+    await waitFor(() => expect(row.textContent).not.toBe('3…'));
+    expect(fireEvent.contextMenu(row, { clientX: 40, clientY: 40 })).toBe(false);
+    expect(sheetMenu).not.toHaveBeenCalled();
+  };
+  return { open, footer };
+}
+
+const text = 'line\n"quoted"';
+const wide = new Uint8Array(20);
+wide.set([0, 0, 128, 0]);
+const wideBody = new DataView(wide.buffer, 4);
+wideBody.setBigUint64(0, 1n, true);
+wideBody.setBigUint64(8, 1n, true);
+const digits = '18446744073709551617';
+const cases = [
+  ['text', new TextEncoder().encode(text), text, JSON.stringify(text)],
+  ['number', wide, digits, digits],
+  ['bool', Uint8Array.of(0), 'false', 'false'],
+  ['bytes', Uint8Array.of(0, 171, 255), '00abff', '"00abff"'],
+] as const;
+
+it.each(cases)('copies a %s row using the shared menu', async (item, bytes, value, json) => {
+  const { open, footer } = show(item, bytes);
+  await open();
+  const menu = screen.getByText(entries[0]).parentElement?.parentElement;
+  assert(menu);
+  expect(
+    Array.from(menu.children)
+      .map(el => el.textContent)
+      .filter(Boolean)
+  ).toEqual(entries);
+  const key = screen.getByText('Copy key').parentElement;
+  expect(key).toHaveAttribute('aria-disabled', 'true');
+  fireEvent.click(screen.getByText('Copy key'));
+  expect(writeText).not.toHaveBeenCalled();
+  expect(screen.getByText('[3]')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByText('Copy value'));
+  await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(value));
+  expect(await screen.findByText('Value copied')).toBeInTheDocument();
+  fireEvent.click(footer);
+  await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+  expect(writeText).toHaveBeenLastCalledWith(value);
+
+  await open();
+  fireEvent.click(screen.getByText('Copy as JSON'));
+  await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(json));
+  expect(await screen.findByText('JSON copied')).toBeInTheDocument();
+  await open();
+  request.mockClear();
+  fireEvent.click(screen.getByText('Copy path'));
+  expect(await screen.findByText('Path copied')).toBeInTheDocument();
+  expect(writeText.mock.calls).toEqual([[value], [value], [json], ['$[3]']]);
+  expect(request).not.toHaveBeenCalled();
+});
+
+it('disables copies that need to read an oversized item', async () => {
+  const { open, footer } = show('text', new TextEncoder().encode('prefix'), COPY_MAX + 1);
+  await open();
+  request.mockClear();
+  expect(footer).toBeDisabled();
+  for (const label of entries.slice(0, 3)) {
+    const item = screen.getByText(label);
+    expect(item.parentElement).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(item);
+  }
+  expect(writeText).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Copy path'));
+  expect(await screen.findByText('Path copied')).toBeInTheDocument();
+  expect(writeText.mock.calls).toEqual([['$[3]']]);
+  expect(request).not.toHaveBeenCalled();
+});

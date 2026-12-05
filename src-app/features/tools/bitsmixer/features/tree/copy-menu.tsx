@@ -56,6 +56,7 @@ function virtualAt(at: CopyMenuAt) {
 export function CopyMenu({
   at,
   hasKey,
+  valueTooLarge,
   asWritten,
   onPick,
   onClose,
@@ -71,6 +72,7 @@ export function CopyMenu({
 }: {
   at: CopyMenuAt | null;
   hasKey: boolean;
+  valueTooLarge?: boolean;
   /** A YAML or TOML tree's: the item's own text is copied as written, not as JSON */
   asWritten?: boolean;
   onPick: (what: CopyWhat) => void;
@@ -113,8 +115,8 @@ export function CopyMenu({
       placement="bottom-start"
       onClose={onClose}
     >
-      {item('value')}
-      {item('json')}
+      {item('value', valueTooLarge)}
+      {item('json', valueTooLarge)}
       {item('key', !hasKey)}
       <ContextMenu.Divider />
       {item('path')}
