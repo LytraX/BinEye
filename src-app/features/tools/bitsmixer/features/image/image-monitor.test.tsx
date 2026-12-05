@@ -205,13 +205,35 @@ describe('the Image view’s header sizes and limits', () => {
     // One length with a unit, the other from the viewBox's aspect
     expect(size('width="100mm" viewBox="0 0 200 100"')).toEqual({ width: 378, height: 189 });
     expect(size('height="1in" viewBox="0 0 200 100"')).toEqual({ width: 192, height: 96 });
-    // Relative units: the text gives no size, the decoded picture's stands
+    // Relative units without a viewBox: the text gives no size, the decoded picture's stands
     for (const unit of ['em', 'ex', '%', 'rem', 'vw', 'ch'])
-      expect([unit, size(`width="10${unit}" height="10" viewBox="0 0 10 10"`)]).toEqual([
-        unit,
-        null,
-      ]);
+      expect([unit, size(`width="10${unit}" height="10"`)]).toEqual([unit, null]);
     expect(size('width="10" height="5em"')).toBeNull();
+  });
+
+  it('sizes an SVG with a relative width or height by its viewBox, as one sized by its box alone', () => {
+    const size = (attrs: string) => svgDimensions(bytes(`<svg ${attrs}>`));
+    // The common export: 100% by 100% over its drawing's box
+    expect(size('width="100%" height="100%" viewBox="0 0 640 480"')).toEqual({
+      width: 640,
+      height: 480,
+      boxOnly: true,
+    });
+    for (const unit of ['em', 'ex', '%', 'rem', 'vw', 'ch'])
+      expect([unit, size(`width="10${unit}" height="10" viewBox="0 0 30 20"`)]).toEqual([
+        unit,
+        { width: 30, height: 20, boxOnly: true },
+      ]);
+    expect(size('width="300" height="50%" viewBox="0 0 30 20"')).toEqual({
+      width: 30,
+      height: 20,
+      boxOnly: true,
+    });
+    // The limit rule of a box alone: a large box is drawn at no more than the limit
+    const big = size('width="100%" height="100%" viewBox="0 0 20000 20000"');
+    expect(overLimit(100, big)).toBeNull();
+    if (!big) throw new Error('no size');
+    expect(drawnSize(big)).toEqual({ width: 10000, height: 10000 });
   });
 
   it('holds an SVG sized by its viewBox alone to no pixel limit, and draws it no larger than it', () => {

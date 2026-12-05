@@ -3514,8 +3514,10 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   `width` and `height`, else by its `viewBox` (the missing one scaled by the box's aspect, read
   from the text), and the bar shows that size. Absolute units convert at CSS's 96 px per inch
   (`mm`, `cm`, `in`, `pt`, `pc`, `Q`, `px`): Inkscape's A4, `width="210mm" height="297mm"`, is
-  794 × 1123, as the browser draws it. A relative unit (`em`, `ex`, `%`, …) gives no size from
-  the text: the browser's own size for the picture stands.
+  794 × 1123, as the browser draws it. A relative width or height (`em`, `ex`, `%`, …) gives no
+  size of its own: with a `viewBox` the picture is the box's size, as one sized by its box alone
+  (exports' `width="100%" height="100%"`); without one the browser's own size for the picture
+  stands.
 - **Limits:** 64 MiB of bytes (the value's size, when the engine knows it, or what's been read) and
   100 megapixels decoded, each refused in words naming the limit. A header's size (PNG, GIF, BMP,
   JPEG, WebP, ICO) is checked before decoding; an SVG's after. An SVG sized by its `viewBox`
@@ -3543,7 +3545,8 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   style sheet's instruction) and what only looks like one (text "BMW …", BMP and icon headers
   that don't hold); every BMP header size and a file size of 0; each format's header size and an
   SVG's from its viewBox; an SVG's absolute units, one length with a unit and the other from the
-  viewBox, and relative units; a viewBox-only SVG past the pixel limit, drawn at the limit; the
+  viewBox, and relative units, with a viewBox (the box's size, under the box-alone rule) and
+  without one; a viewBox-only SVG past the pixel limit, drawn at the limit; the
   limits at and past them; the header's words; the zoom's
   steps, Fit's scale (whole when enlarging), the smoothing and the pan's clamp; Generate QR into
   an Image view (the op in the engine's graph, the view out of it, the document's form, the windows

@@ -242,8 +242,9 @@ function svgLength(v: string | undefined): number | 'relative' | null {
 /**
  * An SVG's size from its root element's text: its width and height (absolute units converted at
  * 96 px per inch), or what its `viewBox` gives for those missing (the other one scaled by the box's
- * aspect, or both from the box). Null when the text can't say (a relative unit such as em, ex or %,
- * or neither a length nor a viewBox), so the decoded picture's own size stands
+ * aspect, or both from the box). A relative width or height (em, ex, %, as exports' "100%") sizes
+ * nothing on its own: with a viewBox the picture is the box's size, as one sized by its box alone;
+ * without one the text can't say (null), so the decoded picture's own size stands
  */
 export function svgDimensions(b: Uint8Array): Dimensions | null {
   const s = latin1(b, HEAD_BYTES);
@@ -258,7 +259,7 @@ export function svgDimensions(b: Uint8Array): Dimensions | null {
     attrs[m[1]] = m[3] ?? m[4];
   const width = svgLength(attrs.width);
   const height = svgLength(attrs.height);
-  if (width === 'relative' || height === 'relative') return null;
+  const relative = width === 'relative' || height === 'relative';
   const box = attrs.viewBox
     ?.trim()
     .split(/[\s,]+/)
@@ -268,6 +269,8 @@ export function svgDimensions(b: Uint8Array): Dimensions | null {
       ? { width: box[2], height: box[3] }
       : null;
   const round = (n: number) => Math.max(1, Math.round(n));
+  if (relative)
+    return vb ? { width: round(vb.width), height: round(vb.height), boxOnly: true } : null;
   if (width && height) return { width: round(width), height: round(height) };
   if (!vb) return null;
   if (width) return { width: round(width), height: round((width * vb.height) / vb.width) };
