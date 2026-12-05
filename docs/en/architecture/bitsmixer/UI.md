@@ -1439,7 +1439,9 @@ op-specific. Top to bottom:
   so the port stands 22 px above the node's bottom edge, clear of the corner and of a resizable
   node's handle (an op's, a File's and an Input's output alike).
   An op output's row says its output's name and what it gives on hover, as an input's row shows its
-  name ("Text" and its port's tooltip; `outputHint`). An output whose value's start says nothing in
+  name ("Text" and its port's tooltip; `outputHint`), from the row's own area only: over a part
+  with its own hint (a record's size chip, marked `data-bm-own-hint`) or a title (an error's text,
+  a record's facts) that part's says it alone. An output whose value's start says nothing in
   a row declares a summary in its op.json (`previewSummary`): the row shows words in the
   preview's place, in the muted style, the value's size chip as before. `textArt` is a picture
   drawn in characters, "Text art · 37 × 19" (the widest line's characters by the lines, read from

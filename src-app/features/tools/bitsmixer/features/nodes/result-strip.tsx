@@ -7,7 +7,7 @@
  */
 import { chainErrorText } from '@/bitsmixer/engine/chain-path';
 import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
-import React, { forwardRef, memo } from 'react';
+import React, { forwardRef, memo, useState } from 'react';
 import cc from 'classcat';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -64,6 +64,16 @@ interface ResultStripProps {
 }
 
 /**
+ * Whether the pointer is over a part of the row with its own hover (a hint, marked
+ * `data-bm-own-hint`, or a title): the row's own hover gives way to it
+ */
+function ownHintAt(row: HTMLElement, target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const own = target.closest('[data-bm-own-hint], [title]');
+  return own !== null && own !== row && row.contains(own);
+}
+
+/**
  * An op output's row's hover: its name, then what it gives (its port's texts), as an input's row
  * shows its name; null for an output with no texts (a node that isn't an op)
  */
@@ -106,6 +116,8 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   ref
 ) {
   const { t } = useTranslation();
+  // The row's name shows from its own area only: a part with its own hint or title says its own
+  const [overOwnHint, setOverOwnHint] = useState(false);
   const result = useEngineStore(s => s.results[nodeId]);
   // A list: its count and first item, from its trailer. The output's type is the
   // sheet's (a list where the node runs per item)
@@ -302,7 +314,12 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
       : t('tools.bitsmixer.record.jsonSize', { size });
     content = (
       <>
-        <span className={styles.stripSize} style={{ position: 'relative' }} data-bm-size>
+        <span
+          className={styles.stripSize}
+          style={{ position: 'relative' }}
+          data-bm-size
+          data-bm-own-hint
+        >
           {size}
           <HoverHint hint={() => hint} />
         </span>
@@ -393,8 +410,20 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   if (waitingOn) tone = styles.stripWaiting;
 
   return (
-    <div ref={ref} className={cc([styles.strip, tone])} data-node-canvas-port-row>
-      {opId && shownPort && <HoverHint hint={() => outputHint(opId, shownPort)} placement="left" />}
+    <div
+      ref={ref}
+      className={cc([styles.strip, tone])}
+      data-node-canvas-port-row
+      onMouseOver={e => setOverOwnHint(ownHintAt(e.currentTarget, e.target))}
+      onMouseLeave={() => setOverOwnHint(false)}
+    >
+      {opId && shownPort && (
+        <HoverHint
+          hint={() => outputHint(opId, shownPort)}
+          placement="left"
+          disabled={overOwnHint}
+        />
+      )}
       {valueSource && shown && !noInput && !unwired && !error && !cancelled && (
         <span className={styles.stripSource} data-bm-value-source>
           {valueSource} ·

@@ -6,6 +6,7 @@
  */
 import '@i18n';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import { registerOpTexts } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -101,6 +102,50 @@ describe('Generate QR’s output rows', () => {
     expect(screen.getByRole('tooltip').textContent).toBe(
       'Text\nThe QR code in block characters, two module rows per line, quiet zone included'
     );
+    fireEvent.mouseLeave(row);
+    jest.useRealTimers();
+  });
+
+  it('names the output from the row’s own area only, never with a part’s own hint or title', () => {
+    jest.useFakeTimers();
+    const id = qrNode();
+    const { container } = render(
+      <ResultStrip
+        nodeId={id}
+        opId="generate.qr.make"
+        port="image"
+        note={
+          <>
+            <span style={{ position: 'relative' }} data-bm-own-hint data-test-chip>
+              chip
+              <HoverHint hint={() => 'The chip’s own hint'} />
+            </span>
+            <span title="An error’s text" data-test-error>
+              error
+            </span>
+          </>
+        }
+      />
+    );
+    const row = container.querySelector('[data-node-canvas-port-row]') as HTMLElement;
+    const chip = container.querySelector('[data-test-chip]') as HTMLElement;
+    const error = container.querySelector('[data-test-error]') as HTMLElement;
+    const tips = () => screen.queryAllByRole('tooltip').map(t => t.textContent);
+    // The pointer comes in over the chip: its hint alone
+    fireEvent.mouseEnter(row);
+    fireEvent.mouseOver(chip);
+    fireEvent.mouseEnter(chip);
+    act(() => jest.advanceTimersByTime(200));
+    expect(tips()).toEqual(['The chip’s own hint']);
+    // Over a part with a title: nothing of the row's, the title its own
+    fireEvent.mouseLeave(chip);
+    fireEvent.mouseOver(error);
+    act(() => jest.advanceTimersByTime(200));
+    expect(tips()).toEqual([]);
+    // The row's own area: its name
+    fireEvent.mouseOver(row);
+    act(() => jest.advanceTimersByTime(200));
+    expect(tips()).toEqual(['Image\nThe QR code as a PNG (1-bit greyscale) or an SVG']);
     fireEvent.mouseLeave(row);
     jest.useRealTimers();
   });
