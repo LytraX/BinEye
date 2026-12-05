@@ -17,8 +17,17 @@ describe('Save the data as a file…: the suggested name', () => {
     expect(extensionOf(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), true)).toBe('.jpg');
     expect(extensionOf(enc('GIF89a\x01\x00\x01\x00'), true)).toBe('.gif');
     expect(extensionOf(enc('RIFF\x00\x00\x00\x00WEBPVP8 '), true)).toBe('.webp');
-    expect(extensionOf(new Uint8Array([0x42, 0x4d, ...new Array(30).fill(0)]), true)).toBe('.bmp');
-    expect(extensionOf(new Uint8Array([0, 0, 1, 0, 1, 0]), true)).toBe('.ico');
+    // "BM", the file's size (54), then a 40-byte DIB header's size at 14
+    const bmp = new Uint8Array(54);
+    bmp.set([0x42, 0x4d, 54]);
+    bmp[14] = 40;
+    expect(extensionOf(bmp, true)).toBe('.bmp');
+    // One icon: its directory entry's size (100) at 14, its data's offset (22) at 18
+    const ico = new Uint8Array(22);
+    ico.set([0, 0, 1, 0, 1, 0]);
+    ico[14] = 100;
+    ico[18] = 22;
+    expect(extensionOf(ico, true)).toBe('.ico');
   });
 
   it('gives JSON .json, other UTF-8 .txt, and anything else .bin', () => {

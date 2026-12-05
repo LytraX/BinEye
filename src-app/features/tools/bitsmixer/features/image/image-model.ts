@@ -52,41 +52,88 @@ const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const GIF87 = ascii('GIF87a');
 const GIF89 = ascii('GIF89a');
 
-/**
- * SVG: text whose first markup is `<svg`, or an XML declaration and then `<svg`. A byte-order
- * mark, white space, comments and a DOCTYPE may come before it (editors write them); anything
- * else first is not an SVG to this view
- */
-function isSvg(b: Uint8Array): boolean {
-  // Latin-1 keeps one character a byte: only ASCII markup is matched
+const be32 = (b: Uint8Array, i: number) =>
+  ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+const le16 = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8);
+const le24 = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+const le32 = (b: Uint8Array, i: number) =>
+  (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
+
+/** The bytes as Latin-1 text, one character a byte: only ASCII markup is matched in it */
+function latin1(b: Uint8Array, most: number): string {
   let s = '';
-  const n = Math.min(b.length, 4096);
-  for (let i = 0; i < n; i++) s += String.fromCharCode(b[i]);
+  const n = Math.min(b.length, most);
+  for (let i = 0; i < n; i += 8192)
+    s += String.fromCharCode(...b.subarray(i, Math.min(n, i + 8192)));
+  return s;
+}
+
+/**
+ * Where an SVG's root `<svg` starts in its text, or -1. Before it may come a byte-order mark,
+ * white space, an XML declaration and other processing instructions (`<?xml-stylesheet …?>`),
+ * comments and a DOCTYPE, with an internal subset too (`<!DOCTYPE svg … [ <!ENTITY …> ]>`, as
+ * Illustrator writes); anything else first is not an SVG to this view
+ */
+function svgRootAt(s: string): number {
   let at = s.startsWith('\xEF\xBB\xBF') ? 3 : 0;
   const skipSpace = () => {
     while (at < s.length && ' \t\r\n'.includes(s[at])) at++;
   };
-  skipSpace();
-  if (s.startsWith('<?xml', at)) {
-    const end = s.indexOf('?>', at);
-    if (end < 0) return false;
-    at = end + 2;
-  }
   for (;;) {
     skipSpace();
-    if (s.startsWith('<!--', at)) {
+    if (s.startsWith('<?', at)) {
+      const end = s.indexOf('?>', at + 2);
+      if (end < 0) return -1;
+      at = end + 2;
+    } else if (s.startsWith('<!--', at)) {
       const end = s.indexOf('-->', at + 4);
-      if (end < 0) return false;
+      if (end < 0) return -1;
       at = end + 3;
     } else if (s.startsWith('<!DOCTYPE', at)) {
-      const end = s.indexOf('>', at);
-      if (end < 0) return false;
-      at = end + 1;
+      // An internal subset ([ … ]) may hold '>' in its declarations: its end is the ']' then '>'
+      const close = s.indexOf('>', at);
+      const open = s.indexOf('[', at);
+      if (close < 0) return -1;
+      if (open >= 0 && open < close) {
+        const subsetEnd = s.indexOf(']', open + 1);
+        if (subsetEnd < 0) return -1;
+        const end = s.indexOf('>', subsetEnd + 1);
+        if (end < 0) return -1;
+        at = end + 1;
+      } else at = close + 1;
     } else break;
   }
-  if (!s.startsWith('<svg', at)) return false;
+  if (!s.startsWith('<svg', at)) return -1;
   const next = s[at + 4];
-  return next === undefined || ' \t\r\n>/'.includes(next);
+  return next === undefined || ' \t\r\n>/'.includes(next) ? at : -1;
+}
+
+function isSvg(b: Uint8Array): boolean {
+  return svgRootAt(latin1(b, HEAD_BYTES)) >= 0;
+}
+
+/** The DIB header sizes a BMP has: CORE, INFO, the V2 and V3 INFO forms, OS/2 2, V4 and V5 */
+const BMP_HEADERS = new Set([12, 40, 52, 56, 64, 108, 124]);
+
+/**
+ * A BMP: "BM", a known DIB header size at offset 14, and a file size field no smaller than its
+ * headers. Text that happens to start "BM" ("BMW 320i …") is none of these
+ */
+function isBmp(b: Uint8Array): boolean {
+  if (!startsWith(b, ascii('BM')) || b.length < 26) return false;
+  const header = le32(b, 14);
+  return BMP_HEADERS.has(header) && le32(b, 2) >= 14 + header;
+}
+
+/**
+ * An icon directory: reserved 0, type 1, a count of 1 to 255, and its first entry inside the
+ * value with a size other than 0 and its data after the directory
+ */
+function isIco(b: Uint8Array): boolean {
+  if (!startsWith(b, [0, 0, 1, 0]) || b.length < 22) return false;
+  const count = le16(b, 4);
+  if (count < 1 || count > 255) return false;
+  return le32(b, 14) > 0 && le32(b, 18) >= 6 + 16 * count;
 }
 
 /** The image type the bytes' signature names, or null */
@@ -95,9 +142,8 @@ export function detectImageType(b: Uint8Array): ImageType | null {
   if (startsWith(b, [0xff, 0xd8, 0xff])) return 'jpeg';
   if (startsWith(b, GIF87) || startsWith(b, GIF89)) return 'gif';
   if (startsWith(b, ascii('RIFF')) && startsWith(b, ascii('WEBP'), 8)) return 'webp';
-  if (startsWith(b, ascii('BM')) && b.length >= 26) return 'bmp';
-  // An icon directory: reserved 0, type 1, at least one image
-  if (startsWith(b, [0, 0, 1, 0]) && b.length >= 6 && (b[4] | (b[5] << 8)) > 0) return 'ico';
+  if (isBmp(b)) return 'bmp';
+  if (isIco(b)) return 'ico';
   if (isSvg(b)) return 'svg';
   return null;
 }
@@ -106,13 +152,6 @@ export interface Dimensions {
   width: number;
   height: number;
 }
-
-const be32 = (b: Uint8Array, i: number) =>
-  ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
-const le16 = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8);
-const le24 = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
-const le32 = (b: Uint8Array, i: number) =>
-  (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
 
 /** A JPEG's size from its first start-of-frame marker */
 function jpegSize(b: Uint8Array): Dimensions | null {
@@ -164,9 +203,51 @@ function icoSize(b: Uint8Array): Dimensions | null {
   return best;
 }
 
+/** A length of the root's width or height: a number, in px or with no unit; else null */
+function svgLength(v: string | undefined): number | null {
+  const m = v?.trim().match(/^(\d+(?:\.\d+)?|\.\d+)(px)?$/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n > 0 ? n : null;
+}
+
 /**
- * The size the image's header gives, before any decoding: null when the header doesn't say (an SVG,
- * or bytes cut short), so the check waits for the decoded picture
+ * An SVG's size from its root element's text: its width and height, or what its `viewBox` gives
+ * for those missing (the other one scaled by the box's aspect, or both from the box). Null when
+ * neither says (percentages, ems, no viewBox), so the decoded picture's own size stands
+ */
+export function svgDimensions(b: Uint8Array): Dimensions | null {
+  const s = latin1(b, HEAD_BYTES);
+  const at = svgRootAt(s);
+  if (at < 0) return null;
+  const end = s.indexOf('>', at);
+  if (end < 0) return null;
+  const attrs: Record<string, string> = {};
+  for (const m of s
+    .slice(at + 4, end)
+    .matchAll(/([A-Za-z_:][-\w.:]*)\s*=\s*("([^"]*)"|'([^']*)')/g))
+    attrs[m[1]] = m[3] ?? m[4];
+  const width = svgLength(attrs.width);
+  const height = svgLength(attrs.height);
+  const box = attrs.viewBox
+    ?.trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  const vb =
+    box && box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0
+      ? { width: box[2], height: box[3] }
+      : null;
+  const round = (n: number) => Math.max(1, Math.round(n));
+  if (width && height) return { width: round(width), height: round(height) };
+  if (!vb) return null;
+  if (width) return { width: round(width), height: round((width * vb.height) / vb.width) };
+  if (height) return { width: round((height * vb.width) / vb.height), height: round(height) };
+  return { width: round(vb.width), height: round(vb.height) };
+}
+
+/**
+ * The size the image's header gives, before any decoding: null when the header doesn't say (an SVG
+ * sized in percentages, or bytes cut short), so the check waits for the decoded picture
  */
 export function headerDimensions(type: ImageType, b: Uint8Array): Dimensions | null {
   switch (type) {
@@ -187,7 +268,7 @@ export function headerDimensions(type: ImageType, b: Uint8Array): Dimensions | n
     case 'ico':
       return icoSize(b);
     case 'svg':
-      return null;
+      return svgDimensions(b);
   }
 }
 
@@ -216,10 +297,15 @@ export function imageHeader(
   return parts.join(' · ');
 }
 
-/** The scale Fit draws at: the whole picture in the view, up or down */
+/**
+ * The scale Fit draws at: the whole picture in the view. Enlarged, a whole number of screen
+ * pixels per image pixel (the largest that fits, at least 1), so every pixel (a QR's module) is
+ * as wide as the next; shrunk, the fraction that fits, smoothed
+ */
 export function fitScale(image: Dimensions, view: Dimensions): number {
   if (image.width <= 0 || image.height <= 0 || view.width <= 0 || view.height <= 0) return 1;
-  return Math.min(view.width / image.width, view.height / image.height);
+  const fit = Math.min(view.width / image.width, view.height / image.height);
+  return fit >= 1 ? Math.floor(fit) : fit;
 }
 
 /** Screen pixels (CSS px) per image pixel */

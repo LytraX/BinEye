@@ -144,6 +144,10 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
           : t('tools.bitsmixer.nodes.image.decodeFailed', { type: IMAGE_LABEL[d.type] });
       case 'error':
         return errorText(d.error);
+      case 'failed':
+        return d.message
+          ? t('tools.bitsmixer.nodes.image.readFailedWhy', { message: d.message })
+          : t('tools.bitsmixer.nodes.image.readFailed');
       case 'ready':
         return null;
     }

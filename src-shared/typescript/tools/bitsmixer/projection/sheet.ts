@@ -295,14 +295,16 @@ export interface EntropyMonitorNode {
 }
 
 /**
- * The Image view's zoom: `fit` (the whole image in the view; smaller images at 1:1), or an
- * integer scale, 1 (1:1) to `IMAGE_ZOOM_MAX`, pixels drawn as squares
+ * The Image view's zoom: `fit` (the whole image in the view: a larger image shrunk to the
+ * fraction that fits, smoothed; a smaller one enlarged by the largest whole number that fits, at
+ * least 1, so its pixels stay equal squares), or an integer scale, 1 (1:1) to `IMAGE_ZOOM_MAX`,
+ * pixels drawn as squares
  */
 export type ImageZoom = 'fit' | number;
 export const IMAGE_ZOOM_MAX = 16;
 
 /**
- * The Image view ( UI.md, "The Image view"): the value wired into it shown as an image (PNG, JPEG,
+ * The Image view (UI.md, "The Image view"): the value wired into it shown as an image (PNG, JPEG,
  * GIF, WebP, BMP, ICO or SVG), decoded by the page, never by the engine
  */
 export interface ImageMonitorNode {

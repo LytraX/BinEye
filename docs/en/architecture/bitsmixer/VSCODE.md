@@ -40,8 +40,8 @@ src-app/features/tools/bitsmixer/features/document/
   BitsMixer. Its document code is the web's (`web-storage.ts`, the engine worker) with a VS Code
   host under it (`document.host === 'vscode'`).
 - **Its own CSP** (`app-html.ts`, only for this editor): Words' plus the tool's chunk from the
-  resource origin, `blob:` for the worker and its glue, `worker-src blob:` and
-  `'wasm-unsafe-eval'` (WEB.md, "VS Code").
+  resource origin, `blob:` for the worker and its glue, `worker-src blob:`, `img-src blob:` (the
+  Image view's pictures, UI.md "The Image view") and `'wasm-unsafe-eval'` (WEB.md, "VS Code").
 - **The `.vsix` carries the engine** since task 113: the worker, its glue and the `.wasm` (from
   `BINEYE_BM_WASM`, as the web build). The page fetches the worker and the glue and makes `blob:`
   URLs of them; the `.wasm` goes in the worker's `hello`. The `.vsix` went from 964,737 bytes (vsce

@@ -17,6 +17,7 @@ import {
   placement,
   scaleOf,
   smoothed,
+  svgDimensions,
   zoomIn,
   zoomOut,
 } from './image-model';
@@ -48,6 +49,14 @@ function pngHead(width: number, height: number): Uint8Array {
   );
 }
 
+/** A BMP's file header and the start of a DIB header of `header` bytes */
+const bmpHead = (header: number, fileSize = 14 + header) =>
+  bytes('BM', le32(fileSize), le32(0), le32(14 + header), le32(header), le32(1), le32(1));
+
+/** An icon directory of `count` images, its first entry's data `size` bytes after the directory */
+const icoHead = (count: number, size: number) =>
+  bytes([0, 0, 1, 0], le16(count), [16, 16, 0, 0, 1, 0, 32, 0], le32(size), le32(6 + 16 * count));
+
 describe('the Image view’s type detection', () => {
   it('names each format by its signature', () => {
     expect(detectImageType(pngHead(1, 1))).toBe('png');
@@ -55,8 +64,11 @@ describe('the Image view’s type detection', () => {
     expect(detectImageType(bytes('GIF89a', le16(10), le16(20)))).toBe('gif');
     expect(detectImageType(bytes('GIF87a', le16(10), le16(20)))).toBe('gif');
     expect(detectImageType(bytes('RIFF', le32(100), 'WEBPVP8 '))).toBe('webp');
-    expect(detectImageType(bytes('BM', new Array(24).fill(0)))).toBe('bmp');
-    expect(detectImageType(bytes([0, 0, 1, 0, 1, 0]))).toBe('ico');
+    expect(detectImageType(bmpHead(40))).toBe('bmp');
+    expect(detectImageType(bmpHead(12))).toBe('bmp');
+    expect(detectImageType(bmpHead(124))).toBe('bmp');
+    expect(detectImageType(icoHead(1, 100))).toBe('ico');
+    expect(detectImageType(icoHead(255, 100))).toBe('ico');
     expect(detectImageType(bytes('<svg xmlns="http://www.w3.org/2000/svg"/>'))).toBe('svg');
   });
 
@@ -68,6 +80,35 @@ describe('the Image view’s type detection', () => {
         bytes('<?xml version="1.0"?>\n<!-- made by hand -->\n<!DOCTYPE svg PUBLIC "x" "y">\n<svg>')
       )
     ).toBe('svg');
+  });
+
+  it('takes an SVG after a DOCTYPE with an internal subset and a style sheet’s instruction', () => {
+    // As Illustrator writes it: entities declared inside the DOCTYPE, with a '>' of their own
+    const illustrator = [
+      '<?xml version="1.0" encoding="utf-8"?>',
+      '<!-- Generator: Adobe Illustrator 27.0.0, SVG Export Plug-In -->',
+      '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [',
+      '  <!ENTITY ns_graphs "http://ns.adobe.com/Graphs/1.0/">',
+      '  <!ENTITY ns_vars "http://ns.adobe.com/Variables/1.0/">',
+      ']>',
+      '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60">',
+    ].join('\n');
+    expect(detectImageType(bytes(illustrator))).toBe('svg');
+    expect(svgDimensions(bytes(illustrator))).toEqual({ width: 120, height: 60 });
+    const styled = '<?xml version="1.0"?>\n<?xml-stylesheet type="text/css" href="a.css"?>\n<svg>';
+    expect(detectImageType(bytes(styled))).toBe('svg');
+  });
+
+  it('refuses text that starts as a BMP does, and BMP and icon headers that don’t hold', () => {
+    expect(detectImageType(bytes('BMW 320i, 2019, 45,000 km, one owner'))).toBeNull();
+    // An unknown DIB header size, and a file size below the headers
+    expect(detectImageType(bmpHead(41))).toBeNull();
+    expect(detectImageType(bmpHead(40, 40))).toBeNull();
+    // No images, too many, an entry of no size, a directory cut short
+    expect(detectImageType(icoHead(0, 100))).toBeNull();
+    expect(detectImageType(icoHead(256, 100))).toBeNull();
+    expect(detectImageType(icoHead(1, 0))).toBeNull();
+    expect(detectImageType(icoHead(1, 100).subarray(0, 21))).toBeNull();
   });
 
   it('refuses what only looks like one', () => {
@@ -121,6 +162,20 @@ describe('the Image view’s header sizes and limits', () => {
     );
     expect(headerDimensions('ico', ico)).toEqual({ width: 256, height: 256 });
     expect(headerDimensions('svg', bytes('<svg>'))).toBeNull();
+    // An SVG's width and height, else its viewBox's
+    expect(headerDimensions('svg', bytes('<svg width="40px" height="20">'))).toEqual({
+      width: 40,
+      height: 20,
+    });
+    expect(headerDimensions('svg', bytes('<svg viewBox="0 0 120 60">'))).toEqual({
+      width: 120,
+      height: 60,
+    });
+    expect(headerDimensions('svg', bytes('<svg width="240" viewBox="0,0,120,60">'))).toEqual({
+      width: 240,
+      height: 120,
+    });
+    expect(headerDimensions('svg', bytes('<svg width="50%" viewBox="0 0 0 60">'))).toBeNull();
   });
 
   it('refuses more than 64 MiB, or more than 100 megapixels, and allows each at its limit', () => {
@@ -151,6 +206,12 @@ describe('the Image view’s zoom', () => {
   it('fits the picture, up or down', () => {
     expect(fitScale({ width: 100, height: 50 }, { width: 400, height: 400 })).toBe(4);
     expect(fitScale({ width: 1000, height: 500 }, { width: 400, height: 400 })).toBe(0.4);
+    // Enlarging stops at the largest whole scale, so each pixel is as many screen pixels
+    expect(fitScale({ width: 100, height: 50 }, { width: 390, height: 390 })).toBe(3);
+    expect(fitScale({ width: 296, height: 296 }, { width: 360, height: 300 })).toBe(1);
+    expect(fitScale({ width: 300, height: 300 }, { width: 299, height: 299 })).toBeCloseTo(
+      299 / 300
+    );
     expect(scaleOf('fit', 0.4)).toBe(0.4);
     expect(scaleOf(3, 0.4)).toBe(3);
   });
@@ -260,7 +321,7 @@ describe('Generate QR into an Image view', () => {
     const { result } = renderHook(() => useImageData('qr', 'image', 'k1', decode));
     await waitFor(() => expect(result.current.state).toBe('ready'));
     expect(mockRequest).toHaveBeenCalledWith('qr', 'image', 0, IMAGE_CHUNK, expect.any(Object));
-    expect(decode).toHaveBeenCalledWith('png', expect.any(Blob));
+    expect(decode).toHaveBeenCalledWith('png', expect.any(Blob), null);
     const ready = result.current as Extract<typeof result.current, { state: 'ready' }>;
     expect(ready.type).toBe('png');
     expect(ready.dims).toEqual({ width: 296, height: 296 });
@@ -305,6 +366,37 @@ describe('Generate QR into an Image view', () => {
       type: 'png',
       message: 'The source image could not be decoded.',
     });
+  });
+
+  it('ends a read that fails without the engine’s words in the failure state, never loading', async () => {
+    mockRequest.mockReturnValue({
+      result: Promise.reject(new Error('the worker’s message port closed')),
+      cancel: jest.fn(),
+    });
+    const decode = jest.fn();
+    const { result } = renderHook(() => useImageData('qr', 'image', 'k6', decode));
+    await waitFor(() => expect(result.current.state).toBe('failed'));
+    expect(result.current).toMatchObject({ message: 'the worker’s message port closed' });
+  });
+
+  it('gives an SVG without a width or height its viewBox’s size', async () => {
+    const svg = bytes('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60"/>');
+    mockRequest.mockReturnValue({
+      result: Promise.resolve({ bytes: svg, size: svg.length }),
+      cancel: jest.fn(),
+    });
+    const decode = jest.fn(
+      (_t: string, _b: Blob, size: { width: number; height: number } | null): Promise<Decoded> =>
+        Promise.resolve({
+          dims: size ?? { width: 300, height: 150 },
+          picture: {} as CanvasImageSource,
+          release: jest.fn(),
+        })
+    );
+    const { result } = renderHook(() => useImageData('qr', 'image', 'k7', decode));
+    await waitFor(() => expect(result.current.state).toBe('ready'));
+    expect(decode).toHaveBeenCalledWith('svg', expect.any(Blob), { width: 120, height: 60 });
+    expect(result.current).toMatchObject({ dims: { width: 120, height: 60 } });
   });
 
   it('refuses a value over 64 MiB from its size, without reading on', async () => {

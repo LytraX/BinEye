@@ -34,6 +34,8 @@ export type ImageData =
   | { state: 'over'; limit: ImageLimit; type: ImageType | null }
   | { state: 'decodeFailed'; type: ImageType; message: string | null }
   | { state: 'error'; error: BmErrorInfo }
+  /** A failure the engine gave no words for: its message, or null */
+  | { state: 'failed'; message: string | null }
   | {
       state: 'ready';
       type: ImageType;
@@ -52,8 +54,16 @@ export interface Decoded {
   release(): void;
 }
 
-/** Decodes a picture in the page: a bitmap, or an SVG as an image (never inlined) */
-export async function decodeImage(type: ImageType, blob: Blob): Promise<Decoded> {
+/**
+ * Decodes a picture in the page: a bitmap, or an SVG as an image (never inlined). `size` is the
+ * size the SVG's own text gives (its width and height, or its viewBox): an `<img>` of an SVG with
+ * only a viewBox reports 300 × 150 or nothing, so the text's size is the one drawn
+ */
+export async function decodeImage(
+  type: ImageType,
+  blob: Blob,
+  size: Dimensions | null = null
+): Promise<Decoded> {
   if (type !== 'svg') {
     const bitmap = await createImageBitmap(blob);
     return {
@@ -73,9 +83,10 @@ export async function decodeImage(type: ImageType, blob: Blob): Promise<Decoded>
     throw e;
   }
   const dims =
-    img.naturalWidth > 0 && img.naturalHeight > 0
+    size ??
+    (img.naturalWidth > 0 && img.naturalHeight > 0
       ? { width: img.naturalWidth, height: img.naturalHeight }
-      : SVG_DEFAULT;
+      : SVG_DEFAULT);
   return { dims, picture: img, release: () => URL.revokeObjectURL(url) };
 }
 
@@ -105,7 +116,7 @@ export function useImageData(
   node: string | null,
   port: string | undefined,
   valueKey: string | undefined,
-  decode: (type: ImageType, blob: Blob) => Promise<Decoded> = decodeImage
+  decode: (type: ImageType, blob: Blob, size: Dimensions | null) => Promise<Decoded> = decodeImage
 ): ImageData {
   const [data, setData] = useState<ImageData>({ state: 'idle' });
   const [retry, setRetry] = useState(0);
@@ -120,12 +131,13 @@ export function useImageData(
     let decoded: Decoded | null = null;
     setData({ state: 'reading', read: 0 });
 
-    void (async () => {
+    (async () => {
       const client = await runtime.ensureClient();
       const parts: Uint8Array[] = [];
       let read = 0;
       let size: number | null = null;
       let type: ImageType | null = null;
+      let header: Dimensions | null = null;
       try {
         for (;;) {
           pending = client.request(node, port, read, IMAGE_CHUNK, { priority: PRIORITY });
@@ -143,7 +155,8 @@ export function useImageData(
               setData({ state: 'notImage', head: w.bytes.slice(0, SHOWN_HEAD), size });
               return;
             }
-            const limit = overLimit(size, headerDimensions(type, w.bytes));
+            header = headerDimensions(type, w.bytes);
+            const limit = overLimit(size, header);
             if (limit) {
               setData({ state: 'over', limit, type });
               return;
@@ -165,14 +178,15 @@ export function useImageData(
           setTimeout(() => alive && setRetry(n => n + 1), 50);
           return;
         }
+        // Every failure ends here, in words: the engine's, else its message
         const error = errorOf(e);
-        if (error) setData({ state: 'error', error });
+        setData(error ? { state: 'error', error } : { state: 'failed', message: decodeMessage(e) });
         return;
       }
       if (!type) return;
       const blob = new Blob(parts as BlobPart[], { type: IMAGE_MIME[type] });
       try {
-        decoded = await decode(type, blob);
+        decoded = await decode(type, blob, type === 'svg' ? header : null);
       } catch (e) {
         if (alive) setData({ state: 'decodeFailed', type, message: decodeMessage(e) });
         return;
@@ -190,7 +204,11 @@ export function useImageData(
         return;
       }
       setData({ state: 'ready', type, size: read, dims: decoded.dims, picture: decoded.picture });
-    })();
+    })().catch((e: unknown) => {
+      // The engine's start failed, or anything else the steps above didn't catch: never
+      // "Reading…" for good
+      if (alive) setData({ state: 'failed', message: decodeMessage(e) });
+    });
 
     return () => {
       alive = false;

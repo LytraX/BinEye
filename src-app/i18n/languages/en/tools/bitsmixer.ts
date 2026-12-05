@@ -524,6 +524,8 @@ export default {
         'The picture is {{width}} × {{height}}, {{megapixels}} megapixels: the Image view decodes at most {{max}} megapixels',
       decodeFailed: 'The browser couldn’t decode this {{type}}',
       decodeFailedWhy: 'The browser couldn’t decode this {{type}}: {{message}}',
+      readFailed: 'The value couldn’t be read',
+      readFailedWhy: 'The value couldn’t be read: {{message}}',
       fit: 'Fit',
       fitHint: 'Fit: the whole picture in the view',
       actualHint: '1:1: one screen pixel per image pixel',

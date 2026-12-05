@@ -3482,19 +3482,29 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
 
 - **The formats:** PNG, JPEG, GIF (its first frame), WebP, BMP, ICO and SVG, told by their
   signatures (`detectImageType`), never by a name or a type: an SVG is text whose first markup is
-  `<svg`, after an XML declaration, white space, a byte-order mark, comments or a DOCTYPE when
-  they're there. Other bytes show "Not an image this view shows. Its first bytes: 7b 22 61 …" (16).
+  `<svg`, after an XML declaration, processing instructions (`<?xml-stylesheet …?>`), white space,
+  a byte-order mark, comments or a DOCTYPE (with an internal subset, as Illustrator writes) when
+  they're there. A BMP needs "BM", a known DIB header size at offset 14 (12, 40, 52, 56, 64, 108,
+  124) and a file size no smaller than its headers, so text such as "BMW …" isn't one; an ICO
+  needs 1 to 255 images and its first directory entry inside the value with a size. Other bytes
+  show "Not an image this view shows. Its first bytes: 7b 22 61 …" (16).
 - **Decoded by the page, never the engine** (`use-image-data.ts`): the value is read in 1 MiB
   windows, in order, into a Blob, then `createImageBitmap` decodes a raster picture, and an SVG is
   loaded by an `<img>` from a `blob:` URL, never put in the DOM. A decode failure says so in words,
   with the browser's own words when it gives any ("The browser couldn't decode this PNG: The
-  source image could not be decoded.").
+  source image could not be decoded."). Any other failure ends in words too ("The value couldn't
+  be read: …"), never a "Loading…" that stays. An SVG is shown only as an image, sized by its
+  `width` and `height`, else by its `viewBox` (the missing one scaled by the box's aspect, read
+  from the text), and the bar shows that size.
 - **Limits:** 64 MiB of bytes (the value's size, when the engine knows it, or what's been read) and
   100 megapixels decoded, each refused in words naming the limit. A header's size (PNG, GIF, BMP,
   JPEG, WebP, ICO) is checked before decoding; an SVG's after.
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where
   it's transparent (`tools.bitsmixer.image`), centred, with a hairline round it when it's smaller
-  than the view. Upscaled, its pixels stay square (no smoothing); downscaled, it's smoothed. A
+  than the view. Fit shrinks a picture larger than the view by the fraction that fits it, smoothed,
+  and enlarges a smaller one by the largest whole scale that fits (at least 1), so each of its
+  pixels (a QR code's modules) is the same number of screen pixels. Upscaled, its pixels stay
+  square (no smoothing); downscaled, it's smoothed. A
   picture larger than the view pans by a drag or the wheel (the wheel then doesn't zoom the
   sheet).
 - **The bar:** what the picture is, "PNG · 296 × 296 · 1.2 KiB", then the zoom: its scale ("Fit",
@@ -3505,11 +3515,13 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   images load; the VS Code webview's policy allows `img-src blob:` for BitsMixer
   (`src-vscode/src/app-html.ts`). The PWA's service worker doesn't see `blob:` URLs, so a picture
   shows offline as online.
-- **Tests:** `image-monitor.test.tsx`: each format's signature, SVG's forms and what only looks
-  like one; each format's header size; the limits at and past them; the header's words; the zoom's
-  steps, Fit's scale, the smoothing and the pan's clamp; Generate QR into an Image view (the op in
-  the engine's graph, the view out of it, the document's form, the windows read and decoded by a
-  stub, not an image, a refusal before decoding, a decode failure, a value over 64 MiB).
+- **Tests:** `image-monitor.test.tsx`: each format's signature, SVG's forms (an internal subset, a
+  style sheet's instruction) and what only looks like one (text "BMW …", BMP and icon headers
+  that don't hold); each format's header size and an SVG's from its viewBox; the limits at and past them; the header's words; the zoom's
+  steps, Fit's scale (whole when enlarging), the smoothing and the pan's clamp; Generate QR into
+  an Image view (the op in the engine's graph, the view out of it, the document's form, the windows
+  read and decoded by a stub, not an image, a refusal before decoding, a decode failure, a read
+  that fails in words, an SVG sized by its viewBox, a value over 64 MiB).
 
 ### Saving a monitor's data
 
