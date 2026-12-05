@@ -134,3 +134,23 @@ it('leaves the focus where it was when opened by the pointer, and Escape still c
   key('Escape');
   expect(screen.queryByRole('menu')).toBeNull();
 });
+
+it('takes the focus itself when opened from the keys with no enabled item', () => {
+  function Disabled() {
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    return (
+      <>
+        <button onClick={e => setAnchor(e.currentTarget)}>Open</button>
+        <ContextMenu open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}>
+          <ContextMenu.Item label="Bypass" disabled onAction={jest.fn()} />
+        </ContextMenu>
+      </>
+    );
+  }
+  render(<Disabled />);
+  const trigger = openByKeys();
+  expect(document.activeElement).toBe(screen.getByRole('menu'));
+  key('Escape');
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});

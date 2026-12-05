@@ -68,6 +68,11 @@
   }
 }
 
+// A menu opened from the keys with no enabled item has the focus itself: no ring around it
+.contextMenu:focus {
+  outline: none;
+}
+
 .dropdown {
   position: absolute;
   top: 100%;

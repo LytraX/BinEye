@@ -58,10 +58,19 @@ interface HoverHintProps {
   placement?: TooltipProps['placement'];
 }
 
+/** Whether an element's focus is the keyboard's (where `:focus-visible` isn't known, it is) */
+function focusVisible(element: HTMLElement): boolean {
+  try {
+    return element.matches(':focus-visible');
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Whether the hover of a marker's parent element is open: after the hint delay on the pointer's
- * entry (and, with `focus`, on the element's focus), closed on its leave, its blur, or a press on
- * it. The listening is on that element itself, so it adds nothing to its render
+ * entry (and, with `focus`, on the element's keyboard focus), closed on its leave, its blur, or a
+ * press on it. The listening is on that element itself, so it adds nothing to its render
  */
 export function useHoverOpen(
   marker: React.RefObject<HTMLElement | null>,
@@ -91,9 +100,10 @@ export function useHoverOpen(
       clear();
       setOpen(false);
     };
-    // The focus of the element itself, not of a control inside it
+    // The keyboard's focus of the element itself, not of a control inside it: a press that
+    // focuses it (a click on a control inside) is the pointer's, which has its own hover
     const focused = (e: FocusEvent) => {
-      if (e.target === element) enter();
+      if (e.target === element && focusVisible(element)) enter();
     };
     const blurred = (e: FocusEvent) => {
       if (e.target === element) leave();

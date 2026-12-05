@@ -1424,10 +1424,10 @@ Code's custom editor).
     menu, a middle click or Delete);
   - keys: Left and Right, Home and End move focus; Enter or Space activates; Delete closes;
     Shift+F10 or the menu key opens the tab's menu; Tab moves into the body. The menus are the
-    shared menu's (`ui/menu/`): opened from the keys, the first item has the focus; Up and Down
-    (wrapping), Home and End move over the enabled items; Enter or Space activates; Right opens
-    a submenu and Left closes it; Escape closes the menu (only it, never the page's own Escape)
-    and Tab closes it, the focus back on what opened it. Opened by the pointer, the focus stays
+    shared menu's (`ui/menu/`): opened from the keys, the first enabled item has the focus (the
+    menu itself when none is); Up and Down (wrapping), Home and End move over the enabled items;
+    Enter or Space activates; Right opens a submenu and Left closes it; Escape closes the menu
+    (only it, never the page's own Escape) and Tab closes it, the focus back on what opened it. Opened by the pointer, the focus stays
     where it was and Escape still closes. Items have the menu roles (`menuitem`,
     `menuitemcheckbox` with `aria-checked`, `aria-haspopup` on a submenu's item).
 - **What's kept.** The pinned tabs of each sheet are this device's, in the per-device map

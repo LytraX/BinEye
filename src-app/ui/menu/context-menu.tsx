@@ -24,6 +24,11 @@ import { lastInputWasKey } from './input-modality';
 import { firstItemIn, itemOf, moveTo } from './menu-keys';
 import styles from './menu.module.scss';
 
+/** The first enabled item; a menu with none takes the focus itself (Escape and Tab close it) */
+function focusFirst(menu: HTMLElement) {
+  (firstItemIn(menu) ?? menu).focus({ preventScroll: true });
+}
+
 export function ContextMenu({
   anchorEl,
   open,
@@ -45,7 +50,7 @@ export function ContextMenu({
     fromKeys.current = lastInputWasKey();
     if (fromKeys.current && menuRef.current) {
       fromKeys.current = false;
-      firstItemIn(menuRef.current)?.focus({ preventScroll: true });
+      focusFirst(menuRef.current);
     }
   }, [open]);
 
@@ -53,7 +58,7 @@ export function ContextMenu({
     menuRef.current = el;
     if (!el || !fromKeys.current) return;
     fromKeys.current = false;
-    firstItemIn(el)?.focus({ preventScroll: true });
+    focusFirst(el);
   }, []);
 
   /**
