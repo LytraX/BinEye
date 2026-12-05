@@ -52,6 +52,11 @@
   animation: bypassNoticeIn 0.15s ease-out;
 }
 
+// A save running (save-notice.tsx): its Cancel takes clicks
+.saveNotice {
+  pointer-events: auto;
+}
+
 @keyframes bypassNoticeIn {
   from {
     opacity: 0;

@@ -741,58 +741,137 @@ export async function embed(id: string): Promise<void> {
 export type FillFile = (client: BmClient, file: string) => Promise<void>;
 
 /**
- * Saves bytes into a file the user chooses, in each host's way: the desktop's save dialog and a
- * file its host opens; VS Code's save dialog, written by the extension from the editor's folder;
- * the web's picker or a download, from a scratch file in the origin's private file system. `fill`
- * writes the bytes into the file the engine has open. The path on the desktop and in VS Code
+ * A save that didn't finish, and what became of the file it was writing: removed, kept (the host
+ * couldn't remove it, so it holds only part of the data), or null when no file was made yet
  */
-export async function saveBytesAs(
-  name: string,
-  fill: FillFile,
-  scratchKey: string
-): Promise<string | null> {
+export class SaveFailed extends Error {
+  readonly reason: unknown;
+  readonly partial: 'removed' | 'kept' | null;
+
+  constructor(reason: unknown, partial: 'removed' | 'kept' | null) {
+    super(reason instanceof Error ? reason.message : String(reason));
+    this.name = 'SaveFailed';
+    this.reason = reason;
+    this.partial = partial;
+  }
+}
+
+/** The saves made in this page: with the time, each save's scratch file has its own name */
+let savesMade = 0;
+
+function saveKey(): string {
+  return `${Date.now().toString(36)}-${++savesMade}`;
+}
+
+/** Runs a removal; 'removed' when it says the file is gone, else 'kept' */
+async function removal(remove: () => Promise<boolean>): Promise<'removed' | 'kept'> {
+  try {
+    return (await remove()) ? 'removed' : 'kept';
+  } catch {
+    return 'kept';
+  }
+}
+
+/**
+ * The file the web's picker chose, removed when the save fails: only while it's empty. The picker
+ * makes an empty file for a new name; a file chosen that already held data is never touched until
+ * the copy commits, so it stays as it was
+ */
+async function removePicked(out: FileSystemFileHandle): Promise<boolean> {
+  if ((await out.getFile()).size > 0) return true;
+  const h = out as FileSystemFileHandle & { remove?: () => Promise<void> };
+  if (!h.remove) return false;
+  await h.remove();
+  return true;
+}
+
+/**
+ * Saves bytes into a file the user chooses, in each host's way, the choice always first: the
+ * desktop's save dialog and a file its host opens to save into; VS Code's save dialog, written by
+ * the extension from the editor's folder; the web's picker (or a download), from a scratch file in
+ * the origin's private file system. `fill` writes the bytes into the file the engine has open,
+ * which accepts writes only as a save target. A save that doesn't finish removes the file it was
+ * writing and throws `SaveFailed`. The path on the desktop and in VS Code; null when the user
+ * cancels the choice, and on the web
+ */
+export async function saveBytesAs(name: string, fill: FillFile): Promise<string | null> {
   const d = await docs();
-  const client = await runtime.ensureClient();
   if (d.host === 'desktop') {
     const w = globalThis as unknown as Partial<DesktopBindings>;
     if (!w.showSaveDialog) return null;
     const r = await w.showSaveDialog(name, 'All Files', '*.*', '');
     if (!r.success || !r.path) return null;
-    const opened = await docFile(globalThis, { op: 'open', path: r.path, create: true });
+    const client = await runtime.ensureClient();
+    const opened = await docFile(globalThis, {
+      op: 'open',
+      path: r.path,
+      create: true,
+      target: 'save',
+    });
+    const file = String(opened.file);
     try {
-      await fill(client, String(opened.file));
-    } finally {
-      await docFile(globalThis, { op: 'close', file: String(opened.file) });
+      await fill(client, file);
+    } catch (error) {
+      throw new SaveFailed(
+        error,
+        await removal(
+          async () => (await docFile(globalThis, { op: 'removeSaved', file })).removed === true
+        )
+      );
     }
+    await docFile(globalThis, { op: 'close', file });
     return r.path;
   }
   if (d.host === 'vscode') return (await saveVscode(name, fill))?.path ?? null;
-  // The web: into a scratch file in OPFS, then to the user's file (Chromium) or a download
-  const scratch = `export-${d.docId}-${scratchKey}`;
-  const h = await web.scratchHandle(scratch);
-  const f = await client.openFile(h, { writable: true });
-  try {
-    await fill(client, f.file);
-  } finally {
-    await client.closeFile(f.file);
-  }
-  const file = await h.getFile();
+  // The web: the picker first, as the other hosts' dialogs; only its own cancel is a cancel
+  let out: FileSystemFileHandle | null = null;
   if (web.hasFilePickers()) {
     try {
-      const out = await window.showSaveFilePicker({ suggestedName: name });
-      await file.stream().pipeTo(await out.createWritable());
-    } catch {
-      // cancelled
+      out = await window.showSaveFilePicker({ suggestedName: name });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return null;
+      throw error;
     }
-  } else {
-    const url = URL.createObjectURL(file);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
-  setTimeout(() => void web.removeEntry(scratch), 60_000);
+  const client = await runtime.ensureClient();
+  // Into a scratch file in OPFS, then to the user's file (Chromium) or a download
+  const scratch = `export-${d.docId}-${saveKey()}`;
+  const picked = out;
+  const drop = () =>
+    removal(async () => {
+      const gone = await web.removeEntry(scratch);
+      return (picked ? await removePicked(picked) : true) && gone;
+    });
+  const h = await web.scratchHandle(scratch);
+  const f = await client.openFile(h, { saveTarget: true });
+  try {
+    await fill(client, f.file);
+  } catch (error) {
+    await client.closeFile(f.file).catch(() => undefined);
+    throw new SaveFailed(error, await drop());
+  }
+  await client.closeFile(f.file);
+  const file = await h.getFile();
+  if (out) {
+    try {
+      await file.stream().pipeTo(await out.createWritable());
+    } catch (error) {
+      // An aborted copy commits nothing: the chosen file is as it was
+      throw new SaveFailed(error, await drop());
+    }
+    await web.removeEntry(scratch);
+    return null;
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  // The download reads the scratch file after this returns
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    void web.removeEntry(scratch);
+  }, 60_000);
   return null;
 }
 
@@ -808,21 +887,15 @@ export async function saveDataAs(id: string): Promise<string | null> {
   if (!s.value || !('entry' in s.value)) return null;
   const name = (s.ref as { name?: string | null }).name ?? `${id}.bin`;
   const { doc, name: entry, mask } = s.value.entry;
-  return saveBytesAs(
-    name,
-    async (client, file) => {
-      await client.docExport(doc, entry, mask ?? null, file);
-    },
-    id
-  );
+  return saveBytesAs(name, async (client, file) => {
+    await client.docExport(doc, entry, mask ?? null, file);
+  });
 }
-
-/** The editor folder's save files made this session: each its own name */
-let savesMade = 0;
 
 /**
  * VS Code: bytes into a file the user chooses in the extension's save dialog: written into the
- * editor's folder, then pulled by the extension and written there
+ * editor's folder, then pulled by the extension and written there at once, so the user's file is
+ * never partial. A fill that fails removes the editor folder's file
  */
 async function saveVscode(
   name: string,
@@ -831,14 +904,16 @@ async function saveVscode(
   const pick = await vs.request({ op: 'pickSave', suggestedName: name });
   if (pick.cancelled) return null;
   const client = await runtime.ensureClient();
-  const src = `export-${++savesMade}`;
+  const src = `export-${saveKey()}`;
   const h = (await web.editorHandle(`${src}.bin`, true)) as FileSystemFileHandle;
-  const f = await client.openFile(h, { writable: true });
+  const f = await client.openFile(h, { saveTarget: true });
   try {
     await fill(client, f.file);
-  } finally {
-    await client.closeFile(f.file);
+  } catch (error) {
+    await client.closeFile(f.file).catch(() => undefined);
+    throw new SaveFailed(error, await removal(() => web.removeEditorEntry(`${src}.bin`)));
   }
+  await client.closeFile(f.file);
   const size = (await h.getFile()).size;
   vs.serve(src, () => h.getFile());
   const r = await vs.request({ op: 'writeFile', token: String(pick.token), src, size });

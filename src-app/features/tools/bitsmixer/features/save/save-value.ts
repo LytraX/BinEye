@@ -135,6 +135,14 @@ export function saveBlocked(facts: {
   return null;
 }
 
+/** A save the user stopped (its notice's Cancel) */
+export class SaveCancelled extends Error {
+  constructor() {
+    super('cancelled');
+    this.name = 'SaveCancelled';
+  }
+}
+
 /** A window of the value: shorter than asked at its end */
 export type ReadWindow = (offset: number, length: number) => Promise<Uint8Array>;
 /** Bytes written at an offset; `last` ends the file (it's flushed) */
@@ -157,7 +165,7 @@ export async function copyInChunks(
   let at = 0;
   let pending = first;
   for (;;) {
-    if (cancelled()) throw new Error('cancelled');
+    if (cancelled()) throw new SaveCancelled();
     const want = size === null ? chunk : Math.min(chunk, size - at);
     if (want <= 0) break;
     // The first window was read `chunk` long, so it stands for a read of `want`

@@ -3518,27 +3518,45 @@ data as a file…**, the words of an embedded source's entry (`features/save/`).
 
 - **What it saves:** the value wired into the monitor, as bytes, as the engine gives them
   (a record's or a list's bytes as they are).
-- **Where:** through the sources' save path (`saveBytesAs` in `links.ts`): the desktop's save
-  dialog; VS Code's save dialog, written by the extension; the web's file picker, or a download
-  where there's none (from a scratch file in the origin's private file system).
+- **Where:** through the sources' save path (`saveBytesAs` in `links.ts`), the user's choice always
+  first: the desktop's save dialog; VS Code's save dialog, written by the extension at once from the
+  editor's folder; the web's file picker, or a download where there's none (from a scratch file in
+  the origin's private file system, its name each save's own). Only the picker's own cancel
+  (`AbortError`) is a cancel; any other failure reaches the notice. The file the engine writes is
+  opened as a save target: `fileWrite` writes nothing else (ENGINE.md, "Documents").
 - **In windows:** the page reads the value from the engine 1 MiB at a time and sends each to the
   engine's `fileWrite` (ENGINE.md, "Documents"), written at its offset before the next is read,
-  so a value of hundreds of MiB is never held whole.
+  so a value of hundreds of MiB is never held whole. A window read or written when the engine
+  restarted or the value changed (`engine-gone`, `stale`) is tried again, as the monitors' reads.
+- **Progress:** a save running longer than about a second shows "Saving the data… 12 MiB of
+  300 MiB" in the notice, with **Cancel**, which stops it after the window being written.
 - **The suggested name:** the monitor's name when it has one (monitors have none yet), else the
-  node upstream's title ("Generate QR", a File's file name), with an extension from the first
+  title of the node the value comes from, through any Reroutes ("Generate QR", a File's file
+  name), with an extension from the first
   1 MiB: an image's own (`.png .svg .jpg .gif .webp .bmp .ico`), `.json` for UTF-8 that starts as
   JSON does (and parses, when the value is no larger), `.txt` for other valid UTF-8, else `.bin`.
 - **Greyed with the reason:** "No value" (nothing wired, or a missing input upstream), "The value
   failed", "Cancelled".
-- **A save that fails:** a quiet notice along the canvas's bottom for a few seconds, "The data
-  wasn't saved: …" with the host's or the engine's reason (`save-notice.tsx`, the bypass notice's
-  place and look). A cancelled dialog says nothing. On the desktop the host opens only a path its
-  own save dialog returned, so a path from anywhere else is refused and the notice says so.
+- **A save that doesn't finish** (a failure, or its Cancel) removes the file it was writing: the
+  desktop's through the host (`removeSaved`), VS Code's editor-folder file (the user's file is
+  written only whole), the web's scratch file and the picked file while it's still empty (a
+  chosen file that held data is untouched until the copy commits). A quiet notice along the
+  canvas's bottom says so for a few seconds, "The data wasn't saved: … The partial file was
+  removed.", with the engine's words for its error (`errorText`), else the host's or the browser's
+  (`save-notice.tsx`, the bypass notice's place and look). Where a host can't remove the file, it
+  says "The file holds only part of the data." A cancelled dialog says nothing. On the desktop
+  the host opens only a path its own save dialog returned, so a path from anywhere else is refused
+  and the notice says so.
 - **Tests:** `save-value.test.ts`: each extension, a window cut inside a character, the names made
   safe, the greyed states, and the chunked write against a stub writer (each window written before
   the next is read, one window held at a time, the end found by size or by a short window, the
   first window not read twice, an empty value, a cancel). `save-monitor.test.tsx`: the menu's save
-  names the file by the upstream node, a failure shows in the notice, a cancel shows nothing.
+  names the file by the upstream node, through a Reroute too; a failure in the host's words and an
+  engine error in its words, with the file removed; a window read and written again after the
+  engine restarted; a long save's progress and its Cancel; a cancelled dialog shows nothing.
+  `save-bytes.test.ts`: the web's picker before the fill and the copy, only `AbortError` a cancel,
+  each save's own scratch file, the removal after a failed fill or copy (a chosen file that held
+  data kept), a browser that can't remove; the desktop's dialog, its save target, its removal.
 
 ## Encodings 2c (task 135)
 

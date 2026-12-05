@@ -40,11 +40,14 @@ export async function scratchHandle(name: string): Promise<FileSystemFileHandle>
   return (await docsDir()).getFileHandle(name, { create: true });
 }
 
-export async function removeEntry(name: string): Promise<void> {
+/** Removes a scratch file; whether it's gone (false: still locked, the next start's sweep has it) */
+export async function removeEntry(name: string): Promise<boolean> {
   try {
     await (await docsDir()).removeEntry(name);
-  } catch {
-    // Gone already, or still locked by a worker that's closing: the next start's sweep has it
+    return true;
+  } catch (error) {
+    // Gone already counts as removed; still locked by a worker that's closing doesn't
+    return (error as Error).name === 'NotFoundError';
   }
 }
 
@@ -158,11 +161,13 @@ export async function editorHandle(
   }
 }
 
-export async function removeEditorEntry(name: string): Promise<void> {
+/** Removes a file of this editor's folder; whether it's gone (a held one goes with the folder) */
+export async function removeEditorEntry(name: string): Promise<boolean> {
   try {
     await (await editorDir()).removeEntry(name);
-  } catch {
-    // gone already, or still held by the worker: the folder goes with the editor
+    return true;
+  } catch (error) {
+    return (error as Error).name === 'NotFoundError';
   }
 }
 
