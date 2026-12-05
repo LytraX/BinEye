@@ -18,6 +18,8 @@ import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-nod
 import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
 import { CHECK_MONITOR_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
+import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
+import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { documents } from '@/bitsmixer/features/document/document';
 import { onEvent } from '@/bitsmixer/features/document/vscode-host';
@@ -62,6 +64,15 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
   );
   const state = useSyncExternalStore(model.subscribe, model.snapshot);
   const blocked = useMonitorSaveBlocked(node.id);
+  const { value } = useWiredSource(node.id, MONITOR_IN);
+  const sizeText =
+    !blocked && value
+      ? value.size !== null
+        ? formatSize(value.size)
+        : value.known > 0
+          ? t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(value.known) })
+          : null
+      : null;
   const noValue = blocked ? t(`tools.bitsmixer.nodes.menu.save.${blocked}Hint`) : null;
   const busyReason = state.busy ? t(`${K}.${state.busy}`) : undefined;
   const restricted = state.kind === 'restricted' ? t(`${K}.restricted`) : undefined;
@@ -144,16 +155,17 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
         forget: ready ? () => void model.forget() : undefined,
       }}
     >
-      <div data-bm-save-node={node.id}>
+      <div className={nodeStyles.body} data-bm-save-node={node.id}>
         <div
           ref={row}
           data-node-canvas-port-row
-          className={`${nodeStyles.monitorBar} ${styles.bar}`}
+          className={`${nodeStyles.monitorBar} ${nodeStyles.parameterRowPadding} ${styles.bar}`}
         >
+          {sizeText !== null && <MonitorSizeChip>{sizeText}</MonitorSizeChip>}
           {destination ? (
             <button
               type="button"
-              className={styles.file}
+              className={`${nodeStyles.monitorAt} ${styles.file}`}
               onMouseDown={e => e.stopPropagation()}
               aria-expanded={!!detailAt}
               onClick={e => setDetailAt(detailAt ? null : e.currentTarget)}
@@ -194,7 +206,12 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
             )}
           </span>
         </div>
-        <div role="status" className={status ? styles.status : styles.announcement}>
+        <div
+          role="status"
+          className={
+            status ? `${nodeStyles.parameterRowPadding} ${styles.status}` : styles.announcement
+          }
+        >
           {status ?? busyReason}
         </div>
       </div>

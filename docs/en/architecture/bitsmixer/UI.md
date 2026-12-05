@@ -3662,9 +3662,10 @@ wire supplies UTF-8. Chain definitions cannot contain this node, and collapsing 
 contains one is refused. The node's title, or the upstream title, suggests the file name using
 the monitor save's extension rule.
 
-The bar shows the selected filename or a short state on the left. The side input is anchored to the
-bar and its twin is on the top edge. Actions sit on the right, with longer status messages in
-quiet text under the bar. **Choose a file…** opens the host's Save dialog and the filename opens
+The bar shows the wired value's size chip first, followed by the selected filename or short state
+in the same monospace font as the Hex bar's offset. The bar and quiet status line use parameter-row
+padding inside the node body. The side input is anchored to the bar and its twin is on the top edge.
+Actions sit on the right. Longer status messages sit under the bar. **Choose a file…** opens the host's Save dialog and the filename opens
 the file popover with the available path. **Write** replaces the whole file each time it is pressed.
 Text actions in node bodies and bars, such as **Load file…**, **Query…**, and **Write**, use the
 shared outlined `NodeActionButton`, with its hover, keyboard focus, pressed state, and unavailable

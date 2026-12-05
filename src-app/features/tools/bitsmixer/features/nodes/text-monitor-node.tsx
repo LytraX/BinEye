@@ -77,6 +77,7 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { nodeTitle } from './node-look';
 import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
 import { monitorHeader } from './monitor-header';
+import { MonitorSizeChip } from './monitor-size-chip';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
@@ -511,7 +512,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           {recordMode && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
           ) : (
-            <span className={styles.monitorSize}>{sizeText}</span>
+            <MonitorSizeChip>{sizeText}</MonitorSizeChip>
           )}
           {linesShown && (
             <span className={styles.monitorAt} data-bm-text-lines>

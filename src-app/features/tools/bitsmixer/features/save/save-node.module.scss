@@ -9,12 +9,8 @@
   white-space: nowrap;
   border: 0;
   border-radius: 4px;
-  padding: 2px 4px;
-  margin-inline-start: -4px;
+  padding: 0;
   text-align: start;
-  font: inherit;
-  font-size: 0.75rem;
-  color: var(--joy-palette-text-primary);
   background: transparent;
   cursor: pointer;
 
@@ -24,7 +20,6 @@
 }
 
 .status {
-  padding: 4px 8px 5px 16px;
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
   overflow-wrap: anywhere;

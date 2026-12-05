@@ -51,7 +51,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 jest.mock('@/bitsmixer/features/nodes/bm-node.module.scss', () => ({
   __esModule: true,
-  default: { viewGlyph: 'viewGlyph', nodeAction: 'nodeAction' },
+  default: { viewGlyph: 'viewGlyph', nodeAction: 'nodeAction', monitorSize: 'monitorSize' },
 }));
 jest.mock('@ui/edit-popper', () => ({
   useEditPopper: () => ({ openEditPopper: jest.fn(), closeEditPopper: jest.fn() }),
@@ -171,6 +171,44 @@ it('offers the shared text actions on the destination bar and explains an unavai
   );
   fireEvent.click(button);
   expect(write).not.toHaveBeenCalled();
+});
+
+it('shows the byte count first and updates it with the wired value', async () => {
+  const upstream = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const { container } = renderNode('monitor.save', SaveNode);
+  await screen.findByRole('button', { name: 'Choose a file…' });
+  const bar = container.querySelector('[data-node-canvas-port-row]');
+  const id = container.querySelector('[data-bm-save-node]')?.getAttribute('data-bm-save-node');
+  if (!bar || !upstream || !id) throw new Error('Missing source or save bar');
+
+  expect(bar.querySelector('.monitorSize')).toBeNull();
+  act(() => {
+    useSheetStore.setState({
+      edges: [{ from: { node: upstream, port: 'out' }, to: { node: id, port: 'in' } }],
+    });
+    useEngineStore.getState().setResult(upstream, {
+      head: new Uint8Array(8),
+      size: null,
+      known: 8,
+      state: 'done',
+    });
+  });
+  const chip = bar.firstElementChild;
+  expect(chip).toHaveClass('monitorSize');
+  expect(chip).toHaveTextContent('8 B');
+  expect(chip?.nextElementSibling).toHaveTextContent('No file chosen');
+
+  act(() => {
+    useEngineStore.getState().setResult(upstream, {
+      head: new Uint8Array(8),
+      size: 2048,
+      known: 2048,
+      state: 'done',
+    });
+  });
+  expect(chip).toHaveTextContent('2 KiB');
+  act(() => useSheetStore.setState({ edges: [] }));
+  expect(bar.querySelector('.monitorSize')).toBeNull();
 });
 
 it.each(cases)('%s offers the shared Save action and its unavailable reasons', (kind, View) => {

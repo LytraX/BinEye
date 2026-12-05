@@ -52,6 +52,7 @@ import { formatSize, hexOffset, offsetDigits } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { nodeTitle } from './node-look';
 import { monitorHeader } from './monitor-header';
+import { MonitorSizeChip } from './monitor-size-chip';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
@@ -291,7 +292,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
           ) : (
-            <span className={styles.monitorSize}>{sizeText}</span>
+            <MonitorSizeChip>{sizeText}</MonitorSizeChip>
           )}
           {hovered !== null && (
             <span className={styles.monitorAt}>

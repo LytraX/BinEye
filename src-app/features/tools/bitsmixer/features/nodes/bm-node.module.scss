@@ -2,6 +2,10 @@
 // calculator's option rows do (operator-node.module.scss): --joy-palette-text-primary for labels,
 // the tertiary text for quiet parts, never --node-text-color (the header's dark text)
 
+@mixin parameter-row-padding {
+  padding: 2px 16px;
+}
+
 .body {
   display: flex;
   flex-direction: column;
@@ -17,7 +21,7 @@
   justify-content: space-between;
   gap: 16px;
   min-height: 28px;
-  padding: 2px 16px;
+  @include parameter-row-padding;
   box-sizing: border-box;
 }
 
@@ -545,6 +549,10 @@
   box-sizing: border-box;
   border-bottom: 1px solid var(--joy-palette-neutral-800);
   flex: none;
+}
+
+.parameterRowPadding {
+  @include parameter-row-padding;
 }
 
 .monitorSize {
