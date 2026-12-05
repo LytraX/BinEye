@@ -50,6 +50,30 @@ describe('GraphSync', () => {
     expect(synced).toHaveBeenCalledTimes(2);
   });
 
+  it('says it settled after a batch, after a change that came to nothing, and after a refusal', async () => {
+    const { client, sent } = fakeClient();
+    const synced = jest.fn();
+    const settled = jest.fn();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced, settled });
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    expect([synced.mock.calls.length, settled.mock.calls.length]).toEqual([1, 1]);
+    // A node added and taken away while the pump is busy: nothing to send, no sync, but settled
+    sync.update(graph({ n1: 'a', n2: 'b' }));
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    expect(sent.map(s => s.cmd)).toEqual(['load']);
+    expect(synced).toHaveBeenCalledTimes(1);
+    expect(settled).toHaveBeenCalledTimes(2);
+    // A probe's edit refused: the refusal is kept and named, and the sync settled
+    (client as unknown as { edit: (e: BmEdit) => Promise<number> }).edit = () =>
+      Promise.reject(new BmError('refused', 'no'));
+    sync.update(graph({ n1: 'a', '~p': 'q' }));
+    await settle();
+    expect(settled).toHaveBeenCalledTimes(3);
+    expect([...sync.refusedProbeNodes()]).toEqual(['~p']);
+  });
+
   it('another sheet is a load of its graph, never edits from the one before', async () => {
     const { client, sent } = fakeClient();
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });

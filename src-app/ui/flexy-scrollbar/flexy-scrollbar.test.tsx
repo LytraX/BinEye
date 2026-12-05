@@ -1,0 +1,98 @@
+/**
+ * The scrollbar follows the content's overflow when only its children change (an item added, the
+ * box's size kept), and the bar shown while scrolling hides after a scroll that changes the
+ * overflow.
+ */
+import { useRef, useState } from 'react';
+import { act, fireEvent, render } from '@testing-library/react';
+import { FlexyScrollbar } from './flexy-scrollbar';
+
+const observed: Element[] = [];
+let resized: () => void = () => undefined;
+
+beforeAll(() => {
+  window.ResizeObserver = class {
+    constructor(callback: () => void) {
+      resized = callback;
+    }
+    observe = (el: Element) => observed.push(el);
+    unobserve = () => undefined;
+    disconnect = () => observed.splice(0);
+  } as unknown as typeof ResizeObserver;
+});
+
+/** The box is 100 px wide; its content as wide as 60 px an item */
+function measure(box: HTMLElement) {
+  Object.defineProperty(box, 'clientWidth', { configurable: true, get: () => 100 });
+  Object.defineProperty(box, 'scrollWidth', {
+    configurable: true,
+    get: () => Math.max(100, box.children.length * 60),
+  });
+}
+
+let addItem: () => void = () => undefined;
+
+function Strip() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState(['a']);
+  addItem = () => setItems(list => [...list, String.fromCharCode(97 + list.length)]);
+  return (
+    <div>
+      <div
+        ref={el => {
+          ref.current = el;
+          if (el) measure(el);
+        }}
+        data-testid="box"
+      >
+        {items.map(i => (
+          <span key={i}>{i}</span>
+        ))}
+      </div>
+      <FlexyScrollbar contentRef={ref} orientation="horizontal" visibleWhileScrolling overlay />
+    </div>
+  );
+}
+
+const track = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>('[data-flexy-scrollbar]');
+
+afterEach(() => jest.useRealTimers());
+
+it('overflows when an item is added while the box keeps its size, and the wheel scrolls it', async () => {
+  const { container, getByTestId } = render(<Strip />);
+  expect(track(container)).not.toHaveAttribute('data-overflow');
+  // A second item: 120 px of content in the 100 px box, no resize of the box
+  await act(async () => {
+    addItem();
+    await Promise.resolve();
+  });
+  expect(track(container)).toHaveAttribute('data-overflow');
+  // The new item is observed too: a size change of it alone is followed
+  expect(observed).toContain(getByTestId('box').lastElementChild);
+  const box = getByTestId('box');
+  fireEvent.wheel(box, { deltaY: 30 });
+  expect(box.scrollLeft).toBe(30);
+});
+
+it('hides the bar after a scroll that changes the overflow', async () => {
+  jest.useFakeTimers();
+  const { container, getByTestId } = render(<Strip />);
+  const box = getByTestId('box');
+  await act(async () => {
+    addItem();
+    await Promise.resolve();
+  });
+  // A scroll while the overflow changes (the box's content shrinks back to fit)
+  act(() => {
+    fireEvent.scroll(box);
+  });
+  expect(track(container)).toHaveAttribute('data-scrolling');
+  Object.defineProperty(box, 'scrollWidth', { configurable: true, get: () => 100 });
+  act(() => resized());
+  expect(track(container)).not.toHaveAttribute('data-overflow');
+  act(() => {
+    jest.advanceTimersByTime(1000);
+  });
+  expect(track(container)).not.toHaveAttribute('data-scrolling');
+});

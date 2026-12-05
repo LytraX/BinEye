@@ -30,6 +30,8 @@ import styles from './menu.module.scss';
  * focuses itself) keeps it there
  */
 function focusFirst(menu: HTMLElement) {
+  // Opened by the keys: the keys' item looks chosen, not one the pointer happens to rest on
+  noteInput(menu, 'keys');
   if (menu.contains(document.activeElement)) return;
   (firstItemIn(menu) ?? menu).focus({ preventScroll: true });
 }

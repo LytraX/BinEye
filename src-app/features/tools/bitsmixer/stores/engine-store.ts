@@ -71,8 +71,17 @@ export interface EngineState {
    * not on `synced` (an edit elsewhere changes nothing a node shows)
    */
   keys: Record<string, string>;
+  /**
+   * Bumped each time the graph's sync has nothing more to send, a change that came to nothing and
+   * a refused edit included (when `synced` doesn't move)
+   */
+  settled: number;
+  /** The hidden probe nodes whose last edit the engine refused, with why, as of `settled` */
+  refusedProbes: Record<string, BmErrorInfo>;
 
   setSynced(generation: number): void;
+  /** The sync has nothing more to send; these probes' edits were refused */
+  settle(refusedProbes: Record<string, BmErrorInfo>): void;
   /** The keys of a sync: an unchanged node's entry, and the map when nothing changed, stay */
   setKeys(keys: Record<string, string>): void;
   mergeStatus(nodes: Record<string, BmNodeStatus>, generation: number): void;
@@ -108,6 +117,8 @@ const EMPTY = {
   generation: 0,
   synced: 0,
   keys: {},
+  settled: 0,
+  refusedProbes: {},
 };
 
 /** A run ends at these states; a node waiting between its turns in a fused run is still in it */
@@ -174,6 +185,13 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
 
   setSynced(synced) {
     if (synced !== get().synced) set({ synced });
+  },
+
+  settle(refusedProbes) {
+    const prev = get().refusedProbes;
+    const same =
+      JSON.stringify(Object.entries(prev)) === JSON.stringify(Object.entries(refusedProbes));
+    set(s => ({ settled: s.settled + 1, ...(same ? {} : { refusedProbes }) }));
   },
 
   setKeys(keys) {

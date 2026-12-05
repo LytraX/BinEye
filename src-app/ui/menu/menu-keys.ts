@@ -11,10 +11,22 @@ const ITEM = '[role="menuitem"], [role="menuitemcheckbox"]';
 /** Joins the labels of an open submenu's path (`MenuContextType.hoveredItem`) */
 export const SUBMENU_PATH_SEPARATOR = '\u001f';
 
-/** What Tab moves through in a menu's own content (a surface's fields and buttons) */
-const TABBABLE =
-  'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), ' +
-  'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/**
+ * What Tab moves through in a menu's own content (a surface's fields and buttons). A negative
+ * tabindex takes an element out of the browser's Tab order (a segmented control's unselected
+ * options, a number field's step buttons): it is left out of every part, or Tab would count a stop
+ * the browser skips
+ */
+const TABBABLE = [
+  'button:not([disabled])',
+  'a[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]',
+]
+  .map(part => `${part}:not([tabindex^="-"])`)
+  .join(', ');
 
 /** The elements Tab reaches in a menu (its items, focused by the arrows, aren't among them) */
 export function tabbablesIn(menu: HTMLElement): HTMLElement[] {

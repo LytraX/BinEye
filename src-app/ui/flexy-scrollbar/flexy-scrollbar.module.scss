@@ -44,6 +44,25 @@
   }
 }
 
+// Over the content's edge: the track lets the pointer through to the content; the thumb takes it
+// only while it is shown (hovered, scrolling, dragged)
+.scrollbarTrack.overlay {
+  pointer-events: none;
+
+  .scrollbarThumb {
+    pointer-events: none;
+  }
+
+  &.hasOverflow.scrolling .scrollbarThumb,
+  &.dragging .scrollbarThumb {
+    pointer-events: auto;
+  }
+}
+
+.scrollContainer:hover .scrollbarTrack.overlay.hasOverflow.visibleOnHover .scrollbarThumb {
+  pointer-events: auto;
+}
+
 // Hide native scrollbar
 .hideScrollbar {
   scrollbar-width: none;

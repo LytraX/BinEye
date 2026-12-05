@@ -20,6 +20,11 @@ interface FlexyScrollbarProps {
   visibleOnHover?: boolean;
   /** Shown while the content scrolls too (a wheel, a drag, a tab scrolled into view) */
   visibleWhileScrolling?: boolean;
+  /**
+   * Drawn over the content's edge: the track never takes the pointer (a press there reaches the
+   * content under it), and the thumb takes it only while the bar is shown
+   */
+  overlay?: boolean;
   backgroundColor?: string;
 }
 
@@ -30,6 +35,7 @@ export function FlexyScrollbar({
   size = 12,
   visibleOnHover = true,
   visibleWhileScrolling = false,
+  overlay = false,
   backgroundColor = '#202020',
 }: FlexyScrollbarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -40,6 +46,8 @@ export function FlexyScrollbar({
   const [isScrolling, setIsScrolling] = useState(false);
   const scrollingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [hasOverflow, setHasOverflow] = useState(false);
+  // Read by the wheel handler, so the listeners don't come and go with it
+  const hasOverflowRef = useRef(false);
   const [thumbStyle, setThumbStyle] = useState({
     width: '0%',
     height: '0%',
@@ -165,6 +173,7 @@ export function FlexyScrollbar({
       ? contentRef.current.scrollWidth > contentRef.current.clientWidth
       : contentRef.current.scrollHeight > contentRef.current.clientHeight;
 
+    hasOverflowRef.current = overflow;
     setHasOverflow(overflow);
 
     if (overflow) {
@@ -219,7 +228,7 @@ export function FlexyScrollbar({
     // Mouse wheel support for horizontal scrolling on content: the wheel's turn, or a trackpad's
     // sideways swipe (whichever axis moves more)
     const handleContentWheel = (e: WheelEvent) => {
-      if (isHorizontal && hasOverflow) {
+      if (isHorizontal && hasOverflowRef.current) {
         e.preventDefault();
         e.stopPropagation();
         content.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -246,11 +255,22 @@ export function FlexyScrollbar({
       track.addEventListener('wheel', handleTrackWheel, { passive: false });
     }
 
-    // Watch for content size changes using ResizeObserver
+    // The overflow changes with the box's size, and with its children's sizes and count (an item
+    // added, a longer title) while the box keeps its own: each child is observed, and the list
     const resizeObserver = new ResizeObserver(() => {
       updateScrollbar();
     });
-    resizeObserver.observe(content);
+    const observeAll = () => {
+      resizeObserver.disconnect();
+      resizeObserver.observe(content);
+      for (const child of Array.from(content.children)) resizeObserver.observe(child);
+    };
+    observeAll();
+    const mutationObserver = new MutationObserver(() => {
+      observeAll();
+      updateScrollbar();
+    });
+    mutationObserver.observe(content, { childList: true });
 
     return () => {
       content.removeEventListener('scroll', handleScroll);
@@ -260,9 +280,13 @@ export function FlexyScrollbar({
         track.removeEventListener('wheel', handleTrackWheel);
       }
       resizeObserver.disconnect();
+      mutationObserver.disconnect();
+      // The timer that would end the scrolling state goes: the state goes with it
       if (scrollingTimer.current !== null) clearTimeout(scrollingTimer.current);
+      scrollingTimer.current = null;
+      setIsScrolling(false);
     };
-  }, [updateScrollbar, isHorizontal, hasOverflow, contentRef, visibleWhileScrolling]);
+  }, [updateScrollbar, isHorizontal, contentRef, visibleWhileScrolling]);
 
   const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!contentRef.current || !trackRef.current) return;
@@ -348,14 +372,22 @@ export function FlexyScrollbar({
     }
   };
 
-  const trackClasses = `${styles.scrollbarTrack} ${hasOverflow ? styles.hasOverflow : ''} ${visibleOnHover ? styles.visibleOnHover : styles.alwaysVisible} ${isDragging ? styles.dragging : ''} ${isScrolling ? styles.scrolling : ''}`;
+  const trackClasses = `${styles.scrollbarTrack} ${hasOverflow ? styles.hasOverflow : ''} ${visibleOnHover ? styles.visibleOnHover : styles.alwaysVisible} ${isDragging ? styles.dragging : ''} ${isScrolling ? styles.scrolling : ''} ${overlay ? styles.overlay : ''}`;
 
   const trackStyle: React.CSSProperties = isHorizontal
     ? { bottom: 0, left: 0, right: 0, height: `${size}px`, backgroundColor }
     : { top: 0, right: 0, bottom: 0, width: `${size}px`, backgroundColor };
 
   return (
-    <div ref={trackRef} onClick={handleTrackClick} className={trackClasses} style={trackStyle}>
+    <div
+      ref={trackRef}
+      onClick={handleTrackClick}
+      className={trackClasses}
+      style={trackStyle}
+      data-flexy-scrollbar={orientation}
+      data-overflow={hasOverflow || undefined}
+      data-scrolling={isScrolling || undefined}
+    >
       <div
         ref={thumbRef}
         onMouseDown={handleThumbMouseDown}

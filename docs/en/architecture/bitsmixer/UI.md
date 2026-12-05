@@ -1426,7 +1426,11 @@ Code's custom editor).
   - the strip scrolls sideways when the tabs don't fit: the wheel scrolls it too, and the active
     tab is brought into view. Its scrollbar is a thin overlay (`FlexyScrollbar`, horizontal, 4 px)
     over the tabs' bottom edge, taking no height, shown while the pointer is over the strip and for
-    a moment after it scrolls;
+    a moment after it scrolls. It follows the tabs as they come, go or change width (a new tab
+    overflows the strip at once). The bar never takes a press meant for a tab: its track lets the
+    pointer through (a click, a middle click or a right-click on the active tab's underline is the
+    tab's), and only its thumb, while shown, can be dragged (`FlexyScrollbar`'s `overlay`; its other
+    users, the sheet tabs, the picker, the sheet strip and Words' new sheet popup, are as before);
   - a tab not pinned has a pin and a close button, shown on hover and on the active tab; a pinned
     tab has a pin in place of its close button, always shown, that unpins it (it closes from its
     menu, a middle click or Delete);
@@ -1450,7 +1454,13 @@ Code's custom editor).
     item; opened by the keys, it stays until Left, Escape or a press elsewhere in the menu. One
     item looks chosen at a time, the latest input's: under the keys the focused one, under the
     pointer the one it is over (the focus, when it's in the menu, follows the pointer to it, so
-    the arrows go on from there).
+    the arrows go on from there). A menu opened by the keys starts in the keys' mode, so an item
+    under a resting pointer doesn't look chosen too. Tab counts only the stops the browser's Tab
+    reaches (a negative tabindex, as a segmented control's unselected options, isn't one);
+  - a submenu stays inside the window (`ui/menu/submenu-place.ts`): it opens to the item's left
+    when it would pass the right edge, moves up when it would pass the bottom, and scrolls inside
+    itself when taller than the window; the page never scrolls for it. The root menus are Poppers,
+    flipped and kept in the window already.
 - **What's kept.** The pinned tabs of each sheet are this device's, in the per-device map
   ([DOCUMENT.md](DOCUMENT.md), "The per-device map"): restored when the document opens again, the
   first active, no temporary tab. Each sheet has its own. Save As copies them to the new file. The
@@ -1504,7 +1514,9 @@ it again if it was evicted); an answer short of the counts the value will have (
 counted that far yet) isn't kept, so its retries reach the engine. A Tree row menu's query counts
 are kept by expression, not by the probe's id: when the merged list of both views' queries shifts,
 a probe id that now runs another expression shows it running, never the other one's count, and is
-asked only after the next sync has re-pointed its hidden op. A wider panel shows more within
+asked only once the engine's hidden op runs that expression (`runtime.engineParam`). A refused edit
+of the op shows its refusal instead; for an op the engine doesn't have, the hold ends when the
+graph's sync next has nothing more to send (`settled`, also after a change that came to nothing). A wider panel shows more within
 each view's existing limits.
 
 Jest: `sidebar/sidebar-store.model.test.ts` (the tabs against a model, invariants after every

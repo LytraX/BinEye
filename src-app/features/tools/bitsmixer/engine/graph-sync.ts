@@ -32,6 +32,12 @@ function editTarget(edit: BmEdit): { node: string } | { chain: string } {
   return { node: edit.setNodeChain.node };
 }
 
+/** The node an edit is about, or null for a chain's */
+export function editNode(edit: BmEdit): string | null {
+  const target = editTarget(edit);
+  return 'node' in target ? target.node : null;
+}
+
 /**
  * A probe's edit: about a node by a probe's id, or a chain only probes contributed. A chain set is
  * the probe's when the sheet's graph of the batch doesn't have it; a chain dropped, when it came
@@ -49,6 +55,12 @@ export interface GraphSyncListener {
   synced(generation: number): void;
   /** An edit was refused (a bug in the sheet's checks): logged, the sheet goes on */
   refused?(edit: BmEdit, error: BmError): void;
+  /**
+   * Nothing more to send: the engine has the wanted graph, less the edits it refused. Said after
+   * every batch, and also when a change came to nothing to send (a value changed and changed
+   * back) or every edit was refused, when no `synced` comes
+   */
+  settled?(): void;
   /** The current sheet failed to load and waits for a change or a reload. */
   loadRefused?(error: BmError): void;
   /** No engine here (`unavailable`): nothing is sent until `update` is called again */
@@ -112,6 +124,16 @@ export class GraphSync {
     return this.sent;
   }
 
+  /** The probe nodes with an edit the engine refused, kept while the same edit is wanted */
+  refusedProbeNodes(): Set<string> {
+    const out = new Set<string>();
+    for (const key of this.refusedProbe) {
+      const target = editTarget(JSON.parse(key) as BmEdit);
+      if ('node' in target) out.add(target.node);
+    }
+    return out;
+  }
+
   dispose(): void {
     this.disposed = true;
   }
@@ -158,6 +180,7 @@ export class GraphSync {
           if (!this.reloadWanted && this.loadGraph === load) {
             if (this.wanted === load) {
               this.listener.synced(generation);
+              this.listener.settled?.();
               return;
             }
             this.loadUnsynced = true;
@@ -180,6 +203,7 @@ export class GraphSync {
               this.loadUnsynced = false;
               this.listener.synced(client.generation);
             }
+            this.listener.settled?.();
             return;
           }
           continue;
@@ -212,6 +236,7 @@ export class GraphSync {
           this.retryMs = 50;
           this.loadUnsynced = false;
           this.listener.synced(generation);
+          this.listener.settled?.();
           return;
         }
       }

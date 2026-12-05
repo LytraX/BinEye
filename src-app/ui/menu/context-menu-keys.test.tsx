@@ -79,6 +79,13 @@ it('focuses the first item when opened from the keys, and moves past disabled it
   expect(document.activeElement).toBe(item('Alpha'));
 });
 
+it('starts in the keys mode when opened from the keys: an item under a resting pointer looks plain', () => {
+  render(<Harness onA={jest.fn()} onC={jest.fn()} onSub={jest.fn()} />);
+  openByKeys();
+  expect(screen.getByRole('menu')).toHaveAttribute('data-menu-input', 'keys');
+  expect(document.activeElement).toBe(item('Alpha'));
+});
+
 it('activates with Enter and Space, and gives the focus back to the trigger', () => {
   const onA = jest.fn();
   const onC = jest.fn();
@@ -199,6 +206,32 @@ it('enters its content with Tab from the menu itself, when it has no item', () =
   expect(document.activeElement).toBe(screen.getByText('Two'));
   key('Escape');
   expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('counts only the stops Tab reaches: a negative tabindex is passed over', () => {
+  function Skipping() {
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    return (
+      <>
+        <button onClick={e => setAnchor(e.currentTarget)}>Open</button>
+        <ContextMenu open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}>
+          <ContextMenu.Surface>
+            {/* A segmented control's unselected option, a number field's step button */}
+            <button tabIndex={-1}>Unselected</button>
+            <span tabIndex={-1}>Step</span>
+            <button autoFocus>Selected</button>
+          </ContextMenu.Surface>
+        </ContextMenu>
+      </>
+    );
+  }
+  render(<Skipping />);
+  const trigger = openByKeys();
+  expect(document.activeElement).toBe(screen.getByText('Selected'));
+  // The only stop: Shift+Tab leaves the menu, so it closes
+  key('Tab', { shiftKey: true });
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
 });
 
 it('keeps a submenu the keys opened when the pointer leaves its item, until the keys close it', () => {

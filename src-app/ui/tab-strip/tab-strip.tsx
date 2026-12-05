@@ -287,6 +287,7 @@ export function TabStrip({
         size={4}
         visibleOnHover
         visibleWhileScrolling
+        overlay
         backgroundColor="transparent"
       />
     </div>

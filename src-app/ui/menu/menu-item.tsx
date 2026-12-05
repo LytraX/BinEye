@@ -1,4 +1,4 @@
-import { Children, cloneElement, ReactElement, useEffect, useRef } from 'react';
+import { Children, cloneElement, ReactElement, useEffect, useLayoutEffect, useRef } from 'react';
 import { LuCheck, LuChevronRight } from 'react-icons/lu';
 import { shortcutManager } from '@services/shortcut-manager';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -7,6 +7,7 @@ import { MenuItemProps, MenuSurfaceProps, MenuDividerProps } from './types';
 import { MenuDivider } from './menu-divider';
 import { MenuSurface } from './menu-surface';
 import { firstItemIn, SUBMENU_PATH_SEPARATOR } from './menu-keys';
+import { placeSubmenu } from './submenu-place';
 import styles from './menu.module.scss';
 
 export function MenuItem({
@@ -49,6 +50,12 @@ export function MenuItem({
       return () => shortcutManager.unregister(shortcut, 'menu');
     }
   }, [shortcut, onAction]);
+
+  // A submenu shown is put inside the window before it is drawn (flipped, moved up, scrolling)
+  useLayoutEffect(() => {
+    if (localHovered && submenuRef.current && itemRef.current)
+      placeSubmenu(submenuRef.current, itemRef.current);
+  }, [localHovered]);
 
   useEffect(() => {
     if (!localHovered || !focusSubmenu.current || !submenuRef.current) return;

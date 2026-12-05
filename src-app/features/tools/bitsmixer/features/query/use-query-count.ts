@@ -93,29 +93,40 @@ export interface QueryProbe {
 /**
  * The counts of several Query ops (a row menu's hidden queries), asked after every sync while
  * `active`. A count is the probe's id and expression together: when the list shifts and an id
- * runs another expression, the count of the one before isn't shown for it, and the id is asked
- * again only after the next sync (an answer before it would be the old expression's)
+ * runs another expression, the count of the one before isn't shown for it, and the id is held
+ * (not asked: an answer would be the old expression's) until the engine's op runs the new one.
+ * The hold also ends when the engine refused the op's edit (the refusal is the count's error) and,
+ * for an op the engine doesn't have, when its sync next has nothing more to send
  */
 export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): QueryCount[] {
   const synced = useEngineStore(s => s.synced);
+  const settled = useEngineStore(s => s.settled);
+  const refused = useEngineStore(s => s.refusedProbes);
   const key = JSON.stringify(probes.map(p => [p.id, p.expression]));
   const [counts, setCounts] = useState<Record<string, QueryCount>>({});
   /** Each probe id's expression when last seen */
   const expressions = useRef(new Map<string, string>());
-  /**
-   * A probe id whose expression changed, with the sync it changed at: until a later sync re-points
-   * the hidden op, the engine still runs the expression before, so the id isn't asked
-   */
-  const repointing = useRef(new Map<string, number>());
+  /** A held probe id, with the `settled` it was held at */
+  const holding = useRef(new Map<string, number>());
 
   useEffect(() => {
     const list = JSON.parse(key) as [string, string][];
     for (const [id, expression] of list) {
       const before = expressions.current.get(id);
-      if (before !== undefined && before !== expression) repointing.current.set(id, synced);
-      else if (repointing.current.get(id) !== synced) repointing.current.delete(id);
+      if (before !== undefined && before !== expression) holding.current.set(id, settled);
       expressions.current.set(id, expression);
     }
+    const refusals: Record<string, QueryCount> = {};
+    for (const [id, expression] of list) {
+      const at = holding.current.get(id);
+      if (at === undefined) continue;
+      const engine = runtime.engineParam(id, 'expression');
+      if (engine === expression) holding.current.delete(id);
+      else if (refused[id])
+        refusals[countKey(id, expression)] = { state: 'error', error: refused[id] };
+      else if (engine === undefined && settled !== at) holding.current.delete(id);
+    }
+    if (Object.keys(refusals).length) setCounts(c => ({ ...c, ...refusals }));
     if (!active || !list.length) {
       setCounts({});
       return;
@@ -125,7 +136,7 @@ export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): 
     void runtime.ensureClient().then(client => {
       if (gone) return;
       for (const [id, expression] of list) {
-        if (repointing.current.has(id)) continue;
+        if (holding.current.has(id)) continue;
         const at = countKey(id, expression);
         const r = client.request(id, 'count', 0, 16, { priority: 11 });
         cancels.push(() => r.cancel());
@@ -149,7 +160,7 @@ export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): 
       gone = true;
       for (const c of cancels) c();
     };
-  }, [key, active, synced]);
+  }, [key, active, synced, settled, refused]);
 
   return probes.map(p => counts[countKey(p.id, p.expression)] ?? { state: 'running', last: null });
 }

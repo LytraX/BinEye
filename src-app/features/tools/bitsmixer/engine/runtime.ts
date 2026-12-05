@@ -59,7 +59,7 @@ import {
   setBoundaryHasValue,
 } from '@/bitsmixer/stores/ports';
 import { engineClient, isEngineOffline } from './engine-client';
-import { GraphSync } from './graph-sync';
+import { editNode, GraphSync } from './graph-sync';
 import {
   entropyId,
   treeDetectId,
@@ -87,7 +87,12 @@ import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { setChainTitleOfDiagnostic, specOf } from './ops';
 import { chainDiagnosticTitle } from './chain-path';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
-import type { BmChain, BmGraph, BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
+import type {
+  BmChain,
+  BmErrorInfo,
+  BmGraph,
+  BmNodeStatus,
+} from '@shared/tools/bitsmixer/client/types';
 import {
   converterId,
   converterReceiver,
@@ -99,7 +104,7 @@ import {
   rowNodeId,
   summaryId,
 } from '@shared/tools/bitsmixer/projection/check';
-import { pinNodeId, textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { isProbeNode, pinNodeId, textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys, windowValueKey } from './value-keys';
 import { errorText } from './ops';
@@ -324,6 +329,13 @@ class Runtime {
   private probesChanged: (() => void) | null = null;
   /** Each wait for nodes to reach the engine, checked after every sync */
   private sentWaiters = new Set<() => void>();
+  /**
+   * Why the engine refused a hidden node's edit, by node: a probe's refusal stands while the sync
+   * keeps it (its edit isn't sent again); another hidden node's is the last batch's (sent again
+   * with each batch)
+   */
+  private probeRefusals = new Map<string, BmErrorInfo>();
+  private batchRefusals = new Map<string, BmErrorInfo>();
 
   /**
    * A graph the engine computes beside the sheet's, until it's set to null: its node ids must be no
@@ -383,6 +395,20 @@ class Runtime {
         if (store.problem?.kind === 'load') store.setProblem(null);
         for (const check of [...this.sentWaiters]) check();
         this.refreshAll();
+      },
+      refused: (edit, error) => {
+        const target = editNode(edit);
+        if (!target || !isHiddenNode(target)) return;
+        const why = { key: error.key ?? 'engine.errors.ioError', values: error.values ?? {} };
+        (isProbeNode(target) ? this.probeRefusals : this.batchRefusals).set(target, why);
+      },
+      settled: () => {
+        const standing = this.sync?.refusedProbeNodes() ?? new Set<string>();
+        for (const id of [...this.probeRefusals.keys()])
+          if (!standing.has(id)) this.probeRefusals.delete(id);
+        const refused = Object.fromEntries([...this.probeRefusals, ...this.batchRefusals]);
+        this.batchRefusals.clear();
+        useEngineStore.getState().settle(refused);
       },
       loadRefused: error => {
         const message = error.key
@@ -823,6 +849,15 @@ class Runtime {
     } finally {
       this.innerStatusBusy = false;
     }
+  }
+
+  /**
+   * A parameter of a node as the engine has it (its last edit the engine took), or undefined when
+   * the engine has no such node at the top level
+   */
+  engineParam(node: string, param: string): unknown {
+    const n = this.sync?.engineGraph?.nodes[node];
+    return n && 'params' in n ? n.params?.[param] : undefined;
   }
 
   refreshAll(): void {
