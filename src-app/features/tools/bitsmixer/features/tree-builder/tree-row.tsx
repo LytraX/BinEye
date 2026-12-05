@@ -503,8 +503,9 @@ export function TreeRowView({
           <ContextMenu.Surface>
             <div
               className={styles.rowMenu}
+              // Its keys; the menu takes the rest (Tab moves through the buttons and closes the
+              // menu from the last one)
               onKeyDown={event => {
-                event.stopPropagation();
                 if (event.key === 'Escape') {
                   event.preventDefault();
                   setMenu(null);
@@ -512,6 +513,16 @@ export function TreeRowView({
                 } else if (event.key === 'Enter' && event.target instanceof HTMLButtonElement) {
                   event.preventDefault();
                   event.target.click();
+                } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  // The arrows move through the buttons that can be used, wrapping
+                  const buttons = [
+                    ...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'),
+                  ];
+                  const at = buttons.indexOf(event.target as HTMLButtonElement);
+                  const step = event.key === 'ArrowDown' ? 1 : -1;
+                  const to = at < 0 ? (step > 0 ? 0 : buttons.length - 1) : at + step;
+                  event.preventDefault();
+                  buttons[(to + buttons.length) % buttons.length]?.focus();
                 }
               }}
             >

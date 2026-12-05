@@ -4,7 +4,7 @@
  * older request; the engine cancels the older run itself, as the expression's change takes its
  * key out of the graph (ENGINE.md, "Generations, cancel, states and progress").
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -93,15 +93,29 @@ export interface QueryProbe {
 /**
  * The counts of several Query ops (a row menu's hidden queries), asked after every sync while
  * `active`. A count is the probe's id and expression together: when the list shifts and an id
- * runs another expression, the count of the one before isn't shown for it
+ * runs another expression, the count of the one before isn't shown for it, and the id is asked
+ * again only after the next sync (an answer before it would be the old expression's)
  */
 export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): QueryCount[] {
   const synced = useEngineStore(s => s.synced);
   const key = JSON.stringify(probes.map(p => [p.id, p.expression]));
   const [counts, setCounts] = useState<Record<string, QueryCount>>({});
+  /** Each probe id's expression when last seen */
+  const expressions = useRef(new Map<string, string>());
+  /**
+   * A probe id whose expression changed, with the sync it changed at: until a later sync re-points
+   * the hidden op, the engine still runs the expression before, so the id isn't asked
+   */
+  const repointing = useRef(new Map<string, number>());
 
   useEffect(() => {
     const list = JSON.parse(key) as [string, string][];
+    for (const [id, expression] of list) {
+      const before = expressions.current.get(id);
+      if (before !== undefined && before !== expression) repointing.current.set(id, synced);
+      else if (repointing.current.get(id) !== synced) repointing.current.delete(id);
+      expressions.current.set(id, expression);
+    }
     if (!active || !list.length) {
       setCounts({});
       return;
@@ -111,6 +125,7 @@ export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): 
     void runtime.ensureClient().then(client => {
       if (gone) return;
       for (const [id, expression] of list) {
+        if (repointing.current.has(id)) continue;
         const at = countKey(id, expression);
         const r = client.request(id, 'count', 0, 16, { priority: 11 });
         cancels.push(() => r.cancel());

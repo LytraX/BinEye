@@ -35,3 +35,19 @@ it('asks the engine once for a monitor shown in two places', async () => {
   expect(mockRequest).toHaveBeenCalledTimes(1);
   expect(mockRequest.mock.calls[0].slice(0, 4)).toEqual([lineIndexId('t1'), undefined, 0, 12]);
 });
+
+it('asks the engine again after a short answer, which is not kept', async () => {
+  // Another value, so nothing kept of the one before answers it
+  useEngineStore.getState().setKeys({ [lineIndexId('t1')]: 'value-2' });
+  // The engine has counted two of the three blocks yet
+  mockRequest.mockImplementationOnce(() => ({
+    id: 2,
+    result: Promise.resolve({ bytes: COUNTS.subarray(0, 8), size: COUNTS.length }),
+    cancel: () => undefined,
+  }));
+  const { result } = renderHook(() => useLineIndex('t1', true, 3, true, 0));
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
+  expect(result.current.total).toBeNull();
+  await waitFor(() => expect(result.current.total).toBe(7), { timeout: 2000 });
+  expect(mockRequest).toHaveBeenCalledTimes(2);
+});

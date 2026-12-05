@@ -8,6 +8,21 @@
 
 const ITEM = '[role="menuitem"], [role="menuitemcheckbox"]';
 
+/** Joins the labels of an open submenu's path (`MenuContextType.hoveredItem`) */
+export const SUBMENU_PATH_SEPARATOR = '\u001f';
+
+/** What Tab moves through in a menu's own content (a surface's fields and buttons) */
+const TABBABLE =
+  'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), ' +
+  'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** The elements Tab reaches in a menu (its items, focused by the arrows, aren't among them) */
+export function tabbablesIn(menu: HTMLElement): HTMLElement[] {
+  return [...menu.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+    e => !e.closest('[hidden], [inert]')
+  );
+}
+
 /** The items of the list an item is in: its siblings that are items, disabled ones left out */
 export function listOf(item: HTMLElement): HTMLElement[] {
   const parent = item.parentElement;

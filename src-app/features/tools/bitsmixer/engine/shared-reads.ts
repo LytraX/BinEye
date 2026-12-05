@@ -8,7 +8,8 @@
  *   with that, and every asker gets the first answer.
  * - **Answered:** the last windows answered of a finished value (its size known) are kept, at
  *   most `KEEP_WINDOWS` of them and `KEEP_BYTES` in all, oldest out first; a view asking one again
- *   gets it at once.
+ *   gets it at once. A reader that finds an answer short of what the value will have lets go of
+ *   it (`forgetWindow`), so its next ask reaches the engine.
  *
  * A window is the value's while its value key is: a new value (an edit upstream) is another key,
  * and what was kept of the old one ages out. A request that names no value key yet (the engine
@@ -186,6 +187,26 @@ function strengthen(
   });
   entry.answer(entry.request);
   old.cancel();
+}
+
+/**
+ * Lets go of a kept window: one its reader found short of what the value will have (a count not
+ * made that far yet), so asking it again reaches the engine
+ */
+export function forgetWindow(
+  client: WindowSource,
+  node: string,
+  port: string | undefined,
+  offset: number,
+  length: number,
+  options: BmRequestOptions = {}
+): void {
+  const key = keyOf(node, port, offset, length, options);
+  const m = kept.get(client);
+  const old = key === null ? undefined : m?.get(key);
+  if (!m || !old || key === null) return;
+  m.delete(key);
+  keptBytes.set(client, (keptBytes.get(client) ?? 0) - old.bytes);
 }
 
 /** A window of a node's output, shared with the other views reading the same value */

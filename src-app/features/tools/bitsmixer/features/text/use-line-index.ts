@@ -12,7 +12,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { lineIndexId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
+import { forgetWindow, sharedRequest } from '@/bitsmixer/engine/shared-reads';
 
 /** Blocks one request counts: 1024 blocks of 64 KiB, 64 MiB of the value */
 export const INDEX_CHUNK = 1024;
@@ -113,7 +113,11 @@ export function useLineIndex(
           const more = got >= blocks && have + got < wanted;
           if (!more) setCounting(false);
           if (answerEnds(have, blocks, got, exact, wanted) === 'short') {
-            // Counted later, or never: no total meanwhile, never a wrong one
+            // Counted later, or never: no total meanwhile, never a wrong one. The answer isn't
+            // kept for the next ask, which has to reach the engine
+            forgetWindow(client, lineIndexId(monitor), undefined, have * 4, blocks * 4, {
+              priority: PRIORITY,
+            });
             if (shortTries.current++ < SHORT_RETRIES) {
               setTimeout(() => setRetry(n => n + 1), SHORT_RETRY_MS);
             }

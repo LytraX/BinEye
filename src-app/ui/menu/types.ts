@@ -11,8 +11,14 @@ export type KeySymbols = Partial<Record<OsPlatform, KeySymbolMap>>;
 export interface MenuContextType {
   activeMenu: string | null;
   setActiveMenu: (menu: string | null) => void;
+  /**
+   * The open submenu's item, as its path of labels joined by `SUBMENU_PATH_SEPARATOR`: its
+   * ancestors' submenus are open too, and one submenu at most at each level
+   */
   hoveredItem: string | null;
   setHoveredItem: (item: string | null) => void;
+  /** Whether the keys opened the open submenu: then it stays when the pointer leaves its item */
+  submenuByKeys?: { current: boolean };
   closeAll: () => void;
 }
 

@@ -1,4 +1,4 @@
-import { Children, cloneElement, ReactElement, useEffect, useRef, useState } from 'react';
+import { Children, cloneElement, ReactElement, useEffect, useRef } from 'react';
 import { LuCheck, LuChevronRight } from 'react-icons/lu';
 import { shortcutManager } from '@services/shortcut-manager';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -6,7 +6,7 @@ import { formatShortcut, hasShortcutsInChildren, hasTickedInChildren } from './u
 import { MenuItemProps, MenuSurfaceProps, MenuDividerProps } from './types';
 import { MenuDivider } from './menu-divider';
 import { MenuSurface } from './menu-surface';
-import { firstItemIn } from './menu-keys';
+import { firstItemIn, SUBMENU_PATH_SEPARATOR } from './menu-keys';
 import styles from './menu.module.scss';
 
 export function MenuItem({
@@ -28,7 +28,14 @@ export function MenuItem({
 }: MenuItemProps) {
   const hasChildren = Children.count(children) > 0;
   const currentPath = [...parentPath, label];
-  const [localHovered, setLocalHovered] = useState<boolean>(false);
+  const pathKey = currentPath.join(SUBMENU_PATH_SEPARATOR);
+  const parentKey = parentPath.length ? parentPath.join(SUBMENU_PATH_SEPARATOR) : null;
+  const openPath = context?.hoveredItem ?? null;
+  // The submenu is open while the open path is this item's or goes through it
+  const localHovered =
+    hasChildren &&
+    openPath !== null &&
+    (openPath === pathKey || openPath.startsWith(pathKey + SUBMENU_PATH_SEPARATOR));
   const itemRef = useRef<HTMLDivElement | null>(null);
   const submenuRef = useRef<HTMLDivElement | null>(null);
   /** The submenu was opened from the keys: its first item takes the focus once it is shown */
@@ -121,16 +128,29 @@ export function MenuItem({
     }
   };
 
-  const handleMouseEnter = () => {
-    if (hasChildren) {
-      setLocalHovered(true);
-    }
+  const openSubmenu = (byKeys: boolean) => {
+    if (context?.submenuByKeys) context.submenuByKeys.current = byKeys;
+    context?.setHoveredItem(pathKey);
   };
 
-  const handleMouseLeave = () => {
-    if (hasChildren) {
-      setLocalHovered(false);
+  const closeSubmenu = () => context?.setHoveredItem(parentKey);
+
+  const handleMouseEnter = () => {
+    // The pointer is the latest input: the focus, when it is in the menu, follows it, so the
+    // arrows go on from the item under the pointer
+    const item = itemRef.current;
+    const menu = item?.closest('[data-menu-root]');
+    if (item && !disabled && menu?.contains(document.activeElement)) {
+      item.focus({ preventScroll: true });
     }
+    // Opening this submenu closes a sibling's, whoever opened it
+    if (hasChildren && !localHovered) openSubmenu(false);
+  };
+
+  // A submenu the pointer opened closes when the pointer leaves its item; one the keys opened
+  // stays until the keys close it or a press lands elsewhere (the focus may be in it)
+  const handleMouseLeave = () => {
+    if (hasChildren && localHovered && !context?.submenuByKeys?.current) closeSubmenu();
   };
 
   // A submenu's keys: ArrowRight, Enter or Space on its item open it with the focus on its first
@@ -142,16 +162,17 @@ export function MenuItem({
       e.preventDefault();
       e.stopPropagation();
       if (localHovered && submenuRef.current) {
+        if (context?.submenuByKeys) context.submenuByKeys.current = true;
         firstItemIn(submenuRef.current)?.focus({ preventScroll: true });
       } else {
         focusSubmenu.current = true;
-        setLocalHovered(true);
+        openSubmenu(true);
       }
     } else if (!own && localHovered && (e.key === 'ArrowLeft' || e.key === 'Escape')) {
       // Only the nearest open submenu closes: a deeper one's item stopped the key already
       e.preventDefault();
       e.stopPropagation();
-      setLocalHovered(false);
+      closeSubmenu();
       itemRef.current?.focus({ preventScroll: true });
     }
   };

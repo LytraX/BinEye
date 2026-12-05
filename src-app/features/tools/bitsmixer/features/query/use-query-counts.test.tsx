@@ -2,7 +2,7 @@
  * A row menu's query counts follow their expressions: when the merged list shifts and a probe's
  * id runs another expression, the count of the one before isn't shown for it.
  */
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useQueryCounts, type QueryProbe } from './use-query-count';
 
@@ -45,6 +45,35 @@ it('never shows a count for another expression under a reused probe id', async (
   answers.clear();
   rerender({ probes: [{ id: 'p0', expression: '$.b' }] });
   expect(result.current).toEqual([{ state: 'running', last: null }]);
-  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(3));
+  // Not asked until the sync re-points it
+  await new Promise(r => setTimeout(r, 20));
+  expect(mockRequest).toHaveBeenCalledTimes(2);
   expect(result.current).toEqual([{ state: 'running', last: null }]);
+});
+
+it('asks a probe whose expression changed only after the next sync, its late answers dropped', async () => {
+  let lateAnswer: (bytes: Uint8Array) => void = () => undefined;
+  mockRequest.mockImplementationOnce(() => ({
+    result: new Promise(resolve => {
+      lateAnswer = bytes => resolve({ bytes, size: bytes.length });
+    }),
+    cancel: () => undefined,
+  }));
+  const { result, rerender } = renderHook(({ probes }) => useQueryCounts(probes, true), {
+    initialProps: { probes: [{ id: 'p0', expression: '$.a' }] as QueryProbe[] },
+  });
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
+  // The list shifts: `p0` is to run `$.b`, but the engine still runs `$.a` until the sync
+  answers.set('p0', 3);
+  rerender({ probes: [{ id: 'p0', expression: '$.b' }] });
+  // The answer asked for `$.a` arrives after the shift
+  lateAnswer(new Uint8Array([0, 0, 8, 0, 9]));
+  await new Promise(r => setTimeout(r, 20));
+  expect(mockRequest).toHaveBeenCalledTimes(1);
+  expect(result.current).toEqual([{ state: 'running', last: null }]);
+  // The sync re-points the hidden op: asked now, its answer is `$.b`'s
+  answers.set('p0', 4);
+  act(() => useEngineStore.setState(s => ({ synced: s.synced + 1 })));
+  await waitFor(() => expect(result.current).toEqual([{ state: 'value', count: 4 }]));
+  expect(mockRequest).toHaveBeenCalledTimes(2);
 });

@@ -21,12 +21,22 @@ import {
 } from './types';
 import { MenuDivider } from './menu-divider';
 import { lastInputWasKey } from './input-modality';
-import { firstItemIn, itemOf, moveTo } from './menu-keys';
+import { firstItemIn, itemOf, moveTo, tabbablesIn } from './menu-keys';
 import styles from './menu.module.scss';
 
-/** The first enabled item; a menu with none takes the focus itself (Escape and Tab close it) */
+/**
+ * The first enabled item; a menu with none takes the focus itself (Escape closes it, Tab enters
+ * its content). A menu whose content took the focus already (a field or button of its own that
+ * focuses itself) keeps it there
+ */
 function focusFirst(menu: HTMLElement) {
+  if (menu.contains(document.activeElement)) return;
   (firstItemIn(menu) ?? menu).focus({ preventScroll: true });
+}
+
+/** Which input acts on the menu last, the keys or the pointer: only its item looks chosen */
+function noteInput(menu: HTMLElement, input: 'keys' | 'pointer') {
+  if (menu.dataset.menuInput !== input) menu.dataset.menuInput = input;
 }
 
 export function ContextMenu({
@@ -37,6 +47,7 @@ export function ContextMenu({
   children,
 }: ContextMenuProps) {
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const submenuByKeys = useRef(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   /** What had the focus when the menu opened: it gets it back when the menu closes with it */
   const trigger = useRef<HTMLElement | null>(null);
@@ -44,6 +55,7 @@ export function ContextMenu({
 
   useLayoutEffect(() => {
     if (!open) return;
+    setHoveredItem(null);
     const held = document.activeElement;
     trigger.current = held instanceof HTMLElement && held !== document.body ? held : null;
     // Opened from the keyboard: the first item takes the focus, now or once the menu is in the page
@@ -100,11 +112,13 @@ export function ContextMenu({
     e.stopPropagation();
     if (e.defaultPrevented) return;
     const item = itemOf(e.target);
-    const onItem = item !== null || e.target === e.currentTarget;
-    // Escape closes from anywhere in the menu; Tab from its items (a field's Tab moves in it)
-    if (e.key === 'Escape' || (e.key === 'Tab' && onItem)) {
+    if (e.key === 'Escape') {
       e.preventDefault();
       close();
+      return;
+    }
+    if (e.key === 'Tab') {
+      tab(e);
       return;
     }
     if (!item) {
@@ -125,6 +139,33 @@ export function ContextMenu({
     }
   };
 
+  /**
+   * Tab: from an item it closes the menu. In the menu's own content (a surface's fields and
+   * buttons) it moves as it does in the page, and closes the menu from the last one (Shift+Tab from
+   * the first); from the menu itself, or a part of the content that holds the focus (a panel), it
+   * enters that content's stops, or closes a menu without any
+   */
+  const tab = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const menu = e.currentTarget;
+    const stops = tabbablesIn(menu);
+    if (itemOf(e.target) !== null || !stops.length) {
+      e.preventDefault();
+      close();
+      return;
+    }
+    const at = stops.indexOf(e.target as HTMLElement);
+    // The menu itself, or a part of its content that holds the focus without being a stop
+    if (at === -1) {
+      e.preventDefault();
+      (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus({ preventScroll: true });
+      return;
+    }
+    if (e.shiftKey ? at === 0 : at === stops.length - 1) {
+      e.preventDefault();
+      close();
+    }
+  };
+
   const context: MenuContextType = {
     activeMenu: null,
     setActiveMenu: () => {
@@ -132,6 +173,7 @@ export function ContextMenu({
     },
     hoveredItem,
     setHoveredItem,
+    submenuByKeys,
     closeAll: close,
   };
 
@@ -156,7 +198,10 @@ export function ContextMenu({
           ref={attach}
           role="menu"
           tabIndex={-1}
+          data-menu-root=""
           onKeyDown={onKeyDown}
+          onKeyDownCapture={e => noteInput(e.currentTarget, 'keys')}
+          onMouseMove={e => noteInput(e.currentTarget, 'pointer')}
           className={`${styles.contextMenu} ${hasShortcuts ? styles.hasShortcuts : styles.noShortcuts}`}
           // A press inside a menu must never reach what is under it. The Popper
           // renders the menu through a *portal*, yet React still propagates its events through the
@@ -165,7 +210,12 @@ export function ContextMenu({
           // dot re-anchored its menu under every press, and no item could be clicked. The
           // click-away listener lives on the document and ignores presses inside its own child,
           // so stopping the press here keeps closing as it was
-          onMouseDown={e => e.stopPropagation()}
+          onMouseDown={e => {
+            e.stopPropagation();
+            // A press outside the open submenu's item closes that submenu, the keys' too
+            if (!(e.target instanceof Element && e.target.closest('[aria-expanded="true"]')))
+              setHoveredItem(null);
+          }}
         >
           {Children.map(flattenedChildren, (child, index) => {
             const element = child as ReactElement;

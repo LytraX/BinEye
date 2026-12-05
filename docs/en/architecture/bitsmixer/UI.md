@@ -1427,9 +1427,21 @@ Code's custom editor).
     shared menu's (`ui/menu/`): opened from the keys, the first enabled item has the focus (the
     menu itself when none is); Up and Down (wrapping), Home and End move over the enabled items;
     Enter or Space activates; Right opens a submenu and Left closes it; Escape closes the menu
-    (only it, never the page's own Escape) and Tab closes it, the focus back on what opened it. Opened by the pointer, the focus stays
-    where it was and Escape still closes. Items have the menu roles (`menuitem`,
-    `menuitemcheckbox` with `aria-checked`, `aria-haspopup` on a submenu's item).
+    (only it, never the page's own Escape) and Tab closes it from an item, the focus back on what
+    opened it. Opened by the pointer, the focus stays where it was and Escape still closes. Items
+    have the menu roles (`menuitem`, `menuitemcheckbox` with `aria-checked`, `aria-haspopup` on a
+    submenu's item).
+  - a menu's own content (a surface: the tree builder's row menu, the node status, the port
+    legend, a wire's converter chip, Repeat, the chain's properties): a control that focuses
+    itself keeps the focus (the menu takes it only when none is in it); Tab and Shift+Tab move
+    through its controls as in the page and close the menu from the last (Shift+Tab: the first);
+    from the menu itself, or a panel of it holding the focus, Tab enters its first control. The
+    tree builder's row menu moves through its buttons with Up and Down too;
+  - submenus: one open at each level. Opened by the pointer, one closes when the pointer leaves its
+    item; opened by the keys, it stays until Left, Escape or a press elsewhere in the menu. One
+    item looks chosen at a time, the latest input's: under the keys the focused one, under the
+    pointer the one it is over (the focus, when it's in the menu, follows the pointer to it, so
+    the arrows go on from there).
 - **What's kept.** The pinned tabs of each sheet are this device's, in the per-device map
   ([DOCUMENT.md](DOCUMENT.md), "The per-device map"): restored when the document opens again, the
   first active, no temporary tab. Each sheet has its own. Save As copies them to the new file. The
@@ -1479,9 +1491,11 @@ highest priority any view asked, pinned when any view pins it: the engine has no
 request already sent, so a stronger joiner sends it again and lets the first go, and every view
 gets the first answer. The Text view's line index reads its counts the same way (each chunk of
 counts asked once; the engine keeps the index op's output in its cache like any value, and makes
-it again if it was evicted). A Tree row menu's query counts are kept by expression, not by the
-probe's id: when the merged list of both views' queries shifts, a probe id that now runs another
-expression shows it running, never the other one's count. A wider panel shows more within
+it again if it was evicted); an answer short of the counts the value will have (the index not
+counted that far yet) isn't kept, so its retries reach the engine. A Tree row menu's query counts
+are kept by expression, not by the probe's id: when the merged list of both views' queries shifts,
+a probe id that now runs another expression shows it running, never the other one's count, and is
+asked only after the next sync has re-pointed its hidden op. A wider panel shows more within
 each view's existing limits.
 
 Jest: `sidebar/sidebar-store.model.test.ts` (the tabs against a model, invariants after every

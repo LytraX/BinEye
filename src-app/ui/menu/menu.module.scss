@@ -147,13 +147,15 @@
   }
 
   // The item under the pointer, the one with the keyboard's focus, and an item whose submenu has
-  // it look alike: the focus needs no ring of its own
+  // it look alike: the focus needs no ring of its own. One item looks chosen at a time, the latest
+  // input's: in a menu the keys act on last, not the one under the pointer; in one the pointer
+  // moved over last, not the focused one
   &:focus {
     outline: none;
   }
 
-  &:hover,
-  &:focus-visible,
+  &:hover:not([data-menu-input='keys'] *),
+  &:focus-visible:not([data-menu-input='pointer'] *),
   &:has(> .submenu :focus-visible) {
     background: var(--menu-bg-hover);
     color: var(--menu-text-hover);

@@ -1,8 +1,9 @@
 /**
  * The shared menu's keys: opened from the keyboard it focuses its first item; the arrows, Home
  * and End move (disabled items passed over); Enter and Space activate; a submenu opens with
- * ArrowRight and closes with ArrowLeft; Escape and Tab close the menu, the focus back on the
- * trigger. Opened by the pointer, the focus stays where it was.
+ * ArrowRight and closes with ArrowLeft, and stays when the pointer leaves it; Escape and Tab close
+ * the menu, the focus back on the trigger. Tab moves through a menu's own content. Opened by the
+ * pointer, the focus stays where it was.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
@@ -153,4 +154,95 @@ it('takes the focus itself when opened from the keys with no enabled item', () =
   key('Escape');
   expect(screen.queryByRole('menu')).toBeNull();
   expect(document.activeElement).toBe(trigger);
+});
+
+/** A menu of its own content: buttons, the first focusing itself when it mounts */
+function Content({ autoFocus, item }: { autoFocus: boolean; item?: boolean }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <button onClick={e => setAnchor(e.currentTarget)}>Open</button>
+      <ContextMenu open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}>
+        {item ? <ContextMenu.Item label="Alpha" onAction={jest.fn()} /> : null}
+        <ContextMenu.Surface>
+          <button autoFocus={autoFocus}>One</button>
+          <button>Two</button>
+        </ContextMenu.Surface>
+      </ContextMenu>
+    </>
+  );
+}
+
+it('leaves the focus in content that took it, and Tab moves in it until its last stop', () => {
+  render(<Content autoFocus />);
+  const trigger = openByKeys();
+  expect(document.activeElement).toBe(screen.getByText('One'));
+  key('Tab');
+  expect(screen.getByRole('menu')).toBeTruthy();
+  // The page moves the focus on Tab; the menu leaves it to it
+  act(() => screen.getByText('Two').focus());
+  key('Tab', { shiftKey: true });
+  expect(screen.getByRole('menu')).toBeTruthy();
+  key('Tab');
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+it('enters its content with Tab from the menu itself, when it has no item', () => {
+  render(<Content autoFocus={false} />);
+  openByKeys();
+  expect(document.activeElement).toBe(screen.getByRole('menu'));
+  key('Tab');
+  expect(document.activeElement).toBe(screen.getByText('One'));
+  act(() => screen.getByRole('menu').focus());
+  key('Tab', { shiftKey: true });
+  expect(document.activeElement).toBe(screen.getByText('Two'));
+  key('Escape');
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('keeps a submenu the keys opened when the pointer leaves its item, until the keys close it', () => {
+  render(<Harness onA={jest.fn()} onC={jest.fn()} onSub={jest.fn()} />);
+  openByKeys();
+  key('End');
+  key('ArrowRight');
+  fireEvent.mouseLeave(item('More'));
+  expect(item('More').getAttribute('aria-expanded')).toBe('true');
+  expect(document.activeElement).toBe(item('Deep'));
+  key('ArrowLeft');
+  expect(item('More').getAttribute('aria-expanded')).toBe('false');
+  // Opened by the pointer, it closes when the pointer leaves
+  fireEvent.mouseEnter(item('More'));
+  expect(item('More').getAttribute('aria-expanded')).toBe('true');
+  fireEvent.mouseLeave(item('More'));
+  expect(item('More').getAttribute('aria-expanded')).toBe('false');
+});
+
+it('closes a submenu the keys opened on a press elsewhere in the menu', () => {
+  render(<Harness onA={jest.fn()} onC={jest.fn()} onSub={jest.fn()} />);
+  openByKeys();
+  key('End');
+  key('ArrowRight');
+  fireEvent.mouseDown(item('Deep'));
+  expect(item('More').getAttribute('aria-expanded')).toBe('true');
+  fireEvent.mouseDown(screen.getAllByRole('menu')[0]);
+  expect(item('More').getAttribute('aria-expanded')).toBe('false');
+});
+
+it('lets the latest input choose the item that looks chosen, the focus following the pointer', () => {
+  render(<Harness onA={jest.fn()} onC={jest.fn()} onSub={jest.fn()} />);
+  openByKeys();
+  const menu = screen.getAllByRole('menu')[0];
+  key('ArrowDown');
+  expect(menu.dataset.menuInput).toBe('keys');
+  fireEvent.mouseMove(item('Alpha'));
+  fireEvent.mouseEnter(item('Alpha'));
+  expect(menu.dataset.menuInput).toBe('pointer');
+  expect(document.activeElement).toBe(item('Alpha'));
+  // A disabled item under the pointer leaves the focus where it is
+  fireEvent.mouseEnter(item('Beta'));
+  expect(document.activeElement).toBe(item('Alpha'));
+  key('ArrowDown');
+  expect(menu.dataset.menuInput).toBe('keys');
+  expect(document.activeElement).toBe(item('Gamma'));
 });
