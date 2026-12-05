@@ -24,6 +24,7 @@ import React, {
 import cc from 'classcat';
 import { EdgeFrame, EdgePill, EdgeStrip, edgeClasses } from '../edge-frame/edge-frame';
 import { HoverHint } from '../hint-tooltip';
+import { isFieldReplacement } from '../field-replacement';
 import styles from './edge-field.module.scss';
 
 /** What the chips are drawn from */
@@ -363,10 +364,10 @@ export function EdgeField({
                 setMultiline(true);
               }
             }}
-            onBlur={() => {
+            onBlur={e => {
               if (leavingRef.current) return;
               leavingRef.current = true;
-              finish('confirm');
+              finish(isFieldReplacement(e.currentTarget) ? 'cancel' : 'confirm');
             }}
           />
         ) : (

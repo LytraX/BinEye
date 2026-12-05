@@ -710,9 +710,14 @@ export function historyTyping(
     }
     if (!opensOnChange) openTypingStep(target, pending);
   }
-  typingFlush = flush ?? typingFlush;
+  const replaceable =
+    typeof Element !== 'undefined' &&
+    target instanceof Element &&
+    target.closest('[data-bm-action-field]');
+  // Keep a replaceable draft out of automatic saves until the editor confirms it.
+  typingFlush = replaceable ? undefined : (flush ?? typingFlush);
   clearTimeout(timer);
-  timer = setTimeout(flushHistory, 500);
+  timer = replaceable ? undefined : setTimeout(flushHistory, 500);
 }
 
 /** The step of a field's typing exists from the first key, so a host's list has it at once */

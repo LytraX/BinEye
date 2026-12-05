@@ -39,6 +39,7 @@ import { allSheets, useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
 import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useBmSettings } from './bm-settings';
+import { promotedParams } from './chain-interface';
 
 const xy = { x: 0, y: 0 };
 const viewport = { ...xy, zoom: 1 };
@@ -99,6 +100,48 @@ it('restores a stored seed and time together and leaves a wired time alone', () 
     sheet().fillParams(uuid, 'seed', { seed: '02'.repeat(16), time: '2024-12-01T05:06:07.890Z' })
   );
   expect(params()).toMatchObject({ params: { time, seed: '02'.repeat(16) } });
+});
+
+it('keeps a replaceable draft out of a save checkpoint and undoes the subsequent fill', () => {
+  const now = add({ kind: 'op', op: 'date.clock.now' });
+  const original = '2024-12-01T04:05:06.789Z';
+  sheet().setParam(now, 'time', original);
+  resetHistory();
+  const row = document.createElement('div');
+  row.setAttribute('data-bm-action-field', '');
+  const field = row.appendChild(document.createElement('textarea'));
+  historyTyping(field, () => sheet().setParam(now, 'time', '2000-01-01T00:00:00Z'));
+  historySnapshot();
+  expect(sheet().nodes.find(n => n.id === now)).toMatchObject({ params: { time: original } });
+  roundTrip(() => sheet().fillParams(now, 'time', { time: '2024-12-01T05:06:07.890Z' }));
+});
+
+it.each([
+  ['date.clock.now', ['time']],
+  ['generate.uuid.make', ['seed', 'time']],
+  ['generate.uuid.make', ['seed']],
+] as const)('fills the promoted fields on %s with %j in one edit', (opId, fields) => {
+  const op = add({ kind: 'op', op: opId });
+  if (opId === 'generate.uuid.make') sheet().setParam(op, 'version', 'v7');
+  const monitor = add({ kind: 'monitor.text' });
+  const { from, to } = edge(op, monitor);
+  sheet().connect(from, to);
+  expect(collapse([op])).toBe(true);
+  for (const field of fields) expect(showOnChain(op, field, `Promoted ${field}`)).toBe(true);
+  goTo(0);
+  const instance = sheet().nodes.find(n => n.kind === 'chain');
+  if (!instance) throw new Error('The chain instance is missing');
+  const promoted = promotedParams(instance.definition);
+  const [primary, time] = promoted;
+  expect(primary.param.actionFills ?? {}).toEqual(time ? { [time.id]: 'now' } : {});
+  const instant = '2024-12-01T04:05:06.789Z';
+  const values = {
+    [primary.id]: primary.param.action === 'now' ? instant : '01'.repeat(16),
+    ...(time ? { [time.id]: instant } : {}),
+  };
+  resetHistory();
+  roundTrip(() => sheet().fillParams(instance.id, primary.id, values));
+  expect(sheet().nodes.find(n => n.id === instance.id)).toMatchObject({ params: values });
 });
 
 it('captures sheet mutations and direct writes with the same projection on restore', () => {

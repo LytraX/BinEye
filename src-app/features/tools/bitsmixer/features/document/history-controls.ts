@@ -12,6 +12,7 @@ import {
   type HistoryDirection,
 } from '@/bitsmixer/stores/history';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { actionReplacesField } from '@/bitsmixer/stores/param-action-edit';
 
 const mac = isMacOS || (typeof navigator !== 'undefined' && /Mac/.test(navigator.platform));
 
@@ -54,7 +55,12 @@ const TEXT_EDIT_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z']);
 export function installHistoryGestureGuards(): () => void {
   const press = (event: PointerEvent) => {
     const target = historyTypingTarget();
-    if (target && event.target !== target && !(target as Node).contains?.(event.target as Node))
+    if (
+      target &&
+      event.target !== target &&
+      !(target as Node).contains?.(event.target as Node) &&
+      !actionReplacesField(event.target, target)
+    )
       flushHistory();
   };
   const chord = (event: KeyboardEvent) => {

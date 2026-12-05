@@ -26,7 +26,7 @@ import { bytesToHex } from '@ui/controls/bytes-field/bytes-value';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
-import { opText } from '@/bitsmixer/engine/ops';
+import { opText, specOf } from '@/bitsmixer/engine/ops';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
@@ -48,6 +48,8 @@ import { sizeHint } from '@ui/controls/compact-number/shared/size-units';
 import styles from './bm-node.module.scss';
 
 interface ParamRowProps {
+  /** Whether another promoted parameter can fill this chain row. */
+  actionTarget?: boolean;
   nodeId: string;
   opId: string;
   param: OpParam;
@@ -267,6 +269,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     promotable,
     promotedAs,
     onChain,
+    actionTarget,
   },
   ref
 ) {
@@ -291,6 +294,9 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   const wired = wiredFrom !== null;
   // A setting that would hide a wired parameter's row can't be chosen
   const off = wired || lockedBy !== null || onChain !== undefined;
+  const actionField =
+    param.action ||
+    (actionTarget ?? specOf(opId)?.params.some(p => p.actionFills?.[param.id] !== undefined));
   const action = !wired && param.action && (
     <ParamAction
       param={param}
@@ -552,6 +558,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   return (
     <div
       data-bm-param={paramId}
+      data-bm-action-field={actionField ? '' : undefined}
       data-node-canvas-port-row={param.port ? '' : undefined}
       data-bm-locked={lockedBy !== null || undefined}
       className={

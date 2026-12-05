@@ -11,6 +11,10 @@
     {
       "id": "out",
       "type": "text"
+    },
+    {
+      "id": "bytes",
+      "type": "bytes"
     }
   ],
   "params": [
@@ -34,6 +38,13 @@
       "type": "enum",
       "values": ["canonical", "uppercase", "braced", "urn", "hex"],
       "default": "canonical",
+      "control": "choice"
+    },
+    {
+      "id": "byteOrder",
+      "type": "enum",
+      "values": ["rfc", "microsoft"],
+      "default": "rfc",
       "control": "choice"
     },
     {
@@ -104,7 +115,7 @@
   "limits": {
     "maxInput": null,
     "outputBudget": {
-      "absolute": 4600000
+      "absolute": 6100000
     }
   },
   "engines": {

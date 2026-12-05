@@ -586,6 +586,14 @@ export function useCompactNumberInputHandler({
     [spin, locked, type, maskedIntValue, isEditing, isValid, value, base, bits, signed]
   );
 
+  const cancelEdit = useCallback(() => {
+    setIsEditing(false);
+    setValue(lastValidValue);
+    setIsValid(true);
+    setTextProblem(null);
+    setTypedValue(null);
+  }, [lastValidValue]);
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if (spin && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.altKey && !e.ctrlKey) {
@@ -599,14 +607,10 @@ export function useCompactNumberInputHandler({
         handleCommit();
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        setIsEditing(false);
-        setValue(lastValidValue);
-        setIsValid(true);
-        setTextProblem(null);
-        setTypedValue(null);
+        cancelEdit();
       }
     },
-    [handleCommit, lastValidValue, spin, stepBy]
+    [cancelEdit, handleCommit, spin, stepBy]
   );
 
   const handleBlur = useCallback(() => {
@@ -734,6 +738,7 @@ export function useCompactNumberInputHandler({
     },
     handleKeyDown,
     handleBlur,
+    cancelEdit,
     handleBitToggle,
     handleClipboardCopy,
     stepBy,

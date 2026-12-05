@@ -6471,6 +6471,11 @@ RFC 9562 versions 1, 3, 4, 5, 6, 7 and 8, and Nil and Max. Forms are lowercase c
 uppercase canonical, braced, URN and 32 hex digits. Versions 3 and 5 hash the namespace's
 16 bytes followed by the name's exact bytes, using MD5 and SHA-1 respectively. The Namespace
 field accepts DNS, URL, OID, X.500 or a UUID. The Name field accepts UTF-8 text or bytes.
+The **Bytes** output concatenates one 16-byte UUID per line of text. **Byte order** applies
+to Bytes alone. RFC keeps the fields in canonical order and Microsoft writes the first
+three GUID fields little-endian. To read Bytes back, pass them through Hex and feed the
+hex text to Analyse UUID. Choose Microsoft in Analyse UUID for Microsoft-order output or
+for GUID bytes read from a file.
 
 Versions 1, 4, 6, 7 and 8 take a 128-bit seed as 32 hex digits. The random stream is the
 unkeyed BLAKE3 XOF of those 16 bytes. Versions 4 and 8 take 16 successive bytes per UUID
@@ -6497,7 +6502,9 @@ UTC date text. Generate takes `actionBytes` bytes from the page's `crypto.getRan
 and writes the existing parameter representation for text, number or bytes. Extra clock
 targets in `actionFills` are written only while their parameters are shown and unwired. A
 wired parameter's action is hidden. One click saves all eligible values in one sheet edit,
-with one undo step. Random bytes gets a 64-bit integer and the two PQ keygens get 64-byte
+with one undo step. An action replaces an active draft in a field that it fills. On a
+chain node, the action fills the corresponding promoted parameters. Random bytes gets a
+64-bit integer and the two PQ keygens get 64-byte
 and 32-byte seeds. Encapsulate and hedged signing each get 32 bytes. The engine receives
 only saved or wired values. It has no clock or random-source dependency for these operations.
 

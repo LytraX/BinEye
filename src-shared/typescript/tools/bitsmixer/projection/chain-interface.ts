@@ -3,7 +3,7 @@ import type {
   ChainInputNodeDoc,
   ChainOutputNodeDoc,
 } from '../../../format/bitsmixer/schema';
-import type { OpParam } from '../op-spec';
+import { paramShown, type OpParam } from '../op-spec';
 import { defaultParam } from './op-defaults';
 import type { OpLookup } from './ports';
 
@@ -51,18 +51,36 @@ export function promotedParams(definition: ChainDoc, specOf: OpLookup) {
       });
       const first = targets[0];
       if (!first) return [];
+      const values = first.node.params as Record<string, OpParam['default']> | undefined;
       const port = first.param.port;
       const param: OpParam = { ...first.param };
       if (!port || !targets.every(target => target?.param.port?.type === port.type))
         delete param.port;
-      const condition = param.visibleWhen;
-      const dependsOn =
-        condition &&
+      const promotionOf = (id: string) =>
         definition.params.find(p =>
-          p.targets.some(t => t.node === first.node.id && t.param === condition.param)
+          p.targets.some(t => t.node === first.node.id && t.param === id)
         );
+      const condition = param.visibleWhen;
+      const dependsOn = condition && promotionOf(condition.param);
       if (condition && dependsOn) param.visibleWhen = { ...condition, param: dependsOn.id };
       else delete param.visibleWhen;
+      if (param.actionFills) {
+        const inner = specOf(first.op);
+        param.actionFills = Object.fromEntries(
+          Object.entries(param.actionFills).flatMap(([id, action]) => {
+            const target = promotionOf(id);
+            const field = inner?.params.find(p => p.id === id);
+            if (!target || !inner || !field) return [];
+            if (
+              field.visibleWhen &&
+              !promotionOf(field.visibleWhen.param) &&
+              !paramShown(inner, field, values ?? {})
+            )
+              return [];
+            return [[target.id, action]];
+          })
+        );
+      }
       return [
         {
           id: promotion.id,
@@ -70,9 +88,7 @@ export function promotedParams(definition: ChainDoc, specOf: OpLookup) {
           order: promotion.order ?? index,
           op: first.op,
           param,
-          value:
-            (first.node.params as Record<string, OpParam['default']> | undefined)?.[param.id] ??
-            defaultParam(param),
+          value: values?.[param.id] ?? defaultParam(param),
         },
       ];
     })

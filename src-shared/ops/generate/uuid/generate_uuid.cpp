@@ -130,7 +130,8 @@ class GenerateUuid : public DateOp {
             }
         }
 
-        SinkWriter out(ctx.out());
+        SinkWriter out(ctx.out(spec::outputs::out));
+        SinkWriter raw(ctx.out(spec::outputs::bytes));
         for (uint64_t i = 0; i < count; ++i) {
             if ((i & 1023) == 0) ctx.checkCancel();
             if (v == Version::v1 || v == Version::v6) {
@@ -144,8 +145,12 @@ class GenerateUuid : public DateOp {
             if (i != 0) out.put('\n');
             const auto line = render(bytes, p.form);
             out.write(reinterpret_cast<const uint8_t*>(line.data()), line.size());
+            auto ordered = bytes;
+            if (p.byteOrder == spec::ByteOrder::microsoft) uuid::reverseGuidFields(ordered);
+            raw.write(ordered.data(), ordered.size());
         }
         out.flush();
+        raw.flush();
     }
 };
 

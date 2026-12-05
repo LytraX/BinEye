@@ -1,10 +1,14 @@
 {
   "title": "Generate UUID",
-  "description": "Generate one UUID per line using RFC 9562 layouts. Generate stores a seed and, for time-based versions, a UTC time. Versions 1 and 6 step by 100 ns per UUID. Version 7 increments the 74-bit random field within one millisecond.",
+  "description": "Generate one UUID per line and the same UUIDs as consecutive 16-byte values. Use Hex before Analyse UUID to read the bytes back, and choose Microsoft in Analyse UUID when the bytes are in GUID order. Generate stores a seed and, for time-based versions, a UTC time. Versions 1 and 6 step by 100 ns per UUID. Version 7 increments the 74-bit random field within one millisecond.",
   "ports": {
     "out": {
       "label": "UUIDs",
       "tooltip": "One UUID per line"
+    },
+    "bytes": {
+      "label": "Bytes",
+      "tooltip": "16 bytes per UUID, back to back"
     }
   },
   "params": {
@@ -36,6 +40,14 @@
         "braced": "Braced",
         "urn": "URN",
         "hex": "32 hex digits"
+      }
+    },
+    "byteOrder": {
+      "label": "Byte order",
+      "tooltip": "Use Microsoft order for the mixed-endian bytes of a GUID",
+      "values": {
+        "rfc": "RFC",
+        "microsoft": "Microsoft"
       }
     },
     "seed": {

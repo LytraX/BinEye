@@ -3,11 +3,18 @@
 #include "date/date.h"
 
 #include <array>
+#include <algorithm>
 #include <span>
 
 namespace bineye::uuid {
 
 using Bytes = std::array<uint8_t, 16>;
+
+inline void reverseGuidFields(Bytes& bytes) {
+    std::reverse(bytes.begin(), bytes.begin() + 4);
+    std::reverse(bytes.begin() + 4, bytes.begin() + 6);
+    std::reverse(bytes.begin() + 6, bytes.begin() + 8);
+}
 
 inline constexpr uint64_t kGregorianDayTicks = 864000000000;
 inline constexpr uint64_t kUnixDayTicks = 86400000;

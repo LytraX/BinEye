@@ -15,7 +15,8 @@ own; their changes are listed under the release they lead to. Versions follow
 ### Added
 
 - BitsMixer: Generate UUID supports versions 1, 3, 4, 5, 6, 7 and 8, Nil and Max. Analyse UUID
-  shows the decoded fields in a Tree and can read Microsoft GUID byte order. Generate stores
+  shows the decoded fields in a Tree. Generate UUID offers raw bytes in RFC or Microsoft order,
+  and Analyse UUID reads both orders. Generate stores
   the seed and time used by UUIDs, and fills the randomness fields of Random bytes and the
   ML-KEM and ML-DSA operations.
 - BitsMixer: Date operations for UNIX, FILETIME, Cocoa, HFS+, GPS and DOS timestamps. Parse and

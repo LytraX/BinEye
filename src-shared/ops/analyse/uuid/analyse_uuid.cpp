@@ -111,11 +111,7 @@ class AnalyseUuid : public DateOp {
         case uuid::Read::brace:
             throw InputError(spec::errors::brace);
         }
-        if (p.byteOrder == spec::ByteOrder::microsoft) {
-            std::reverse(bytes.begin(), bytes.begin() + 4);
-            std::reverse(bytes.begin() + 4, bytes.begin() + 6);
-            std::reverse(bytes.begin() + 6, bytes.begin() + 8);
-        }
+        if (p.byteOrder == spec::ByteOrder::microsoft) uuid::reverseGuidFields(bytes);
         record::TreeRecord tree(ctx.store(), source, ctx.limits.outputBudget);
         record::TreeBuilder out(tree);
         out.beginRoot(0, source.size());

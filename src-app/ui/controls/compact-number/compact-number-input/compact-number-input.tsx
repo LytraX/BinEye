@@ -3,6 +3,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import { EdgeCorner, EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
+import { isFieldReplacement } from '../../field-replacement';
 import styles from '../shared/compact-number-input.module.scss';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
@@ -72,6 +73,7 @@ function CompactNumberInputComponent({
     handleChange,
     handleKeyDown,
     handleBlur,
+    cancelEdit,
     handleBitToggle,
     handleClipboardCopy,
     stepBy,
@@ -131,7 +133,7 @@ function CompactNumberInputComponent({
           value={value}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
+          onBlur={e => (isFieldReplacement(e.currentTarget) ? cancelEdit() : handleBlur())}
           className={cc([
             styles.input,
             { [styles.inputNoWrap]: noWrap },

@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import { bytesToHex } from '@ui/controls/bytes-field/bytes-value';
+import { focusForReplacement } from '@ui/controls/field-replacement';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { rangeOf, toStored } from './number-param';
+import { actionReplacesField } from '@/bitsmixer/stores/param-action-edit';
 
 function now(): string {
   return new Date().toISOString();
@@ -33,11 +35,14 @@ export function ParamAction({
   const { action } = param;
   if (!action) return null;
 
-  function run() {
+  const fills = Object.keys(param.actionFills ?? {});
+  function run(e: React.MouseEvent<HTMLButtonElement>) {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && actionReplacesField(e.currentTarget, active))
+      focusForReplacement(e.currentTarget, active);
     const values: Record<string, BmParam> = {
       [id]: action === 'now' ? now() : seed(param),
     };
-    const fills = Object.keys(param.actionFills ?? {});
     if (fills.length) {
       const time = now();
       for (const id of fills) values[id] = time;
@@ -46,7 +51,17 @@ export function ParamAction({
   }
 
   return (
-    <EdgeChip verbatim disabled={disabled} onClick={run} data-bm-action={action}>
+    <EdgeChip
+      verbatim
+      disabled={disabled}
+      onMouseDown={e => {
+        if (e.button === 0 && actionReplacesField(e.currentTarget, document.activeElement))
+          e.preventDefault();
+      }}
+      onClick={run}
+      data-bm-action={action}
+      data-bm-action-fields={[id, ...fills].join(' ')}
+    >
       {t(`tools.bitsmixer.paramActions.${action}`)}
     </EdgeChip>
   );

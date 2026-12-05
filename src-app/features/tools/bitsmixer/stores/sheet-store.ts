@@ -27,6 +27,7 @@ import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { withParam } from './custom-alphabet';
+import { promotedParams } from './chain-interface';
 import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import {
   TREE_ROOT,
@@ -502,13 +503,16 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   fillParams(id, param, values) {
     const { nodes, edges } = get();
     const node = nodes.find(n => n.id === id);
-    if (node?.kind !== 'op') return;
-    const spec = specOf(node.op);
-    if (!spec) return;
-    const fills = spec.params.filter(
+    if (node?.kind !== 'op' && node?.kind !== 'chain') return;
+    const spec = node.kind === 'op' ? specOf(node.op) : undefined;
+    const fields =
+      node.kind === 'chain'
+        ? promotedParams(node.definition).map(p => ({ ...p.param, id: p.id, default: p.value }))
+        : (spec?.params ?? []);
+    const fills = fields.filter(
       p =>
         Object.prototype.hasOwnProperty.call(values, p.id) &&
-        paramShown(spec, p, node.params) &&
+        paramShown({ params: fields }, p, node.params) &&
         !edges.some(e => e.to.node === id && e.to.port === p.id)
     );
     if (!fills.some(p => p.id === param) || !editable('setParam', id, param)) return;

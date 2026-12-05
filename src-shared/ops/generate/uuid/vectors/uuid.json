@@ -261,6 +261,80 @@
       }
     },
     {
+      "name": "Three version 4 UUIDs as rfc bytes",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "count": 3,
+        "byteOrder": "rfc"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "a6a49296-5517-4830-8b75-fdb713465aa4\n65f2f098-2338-46fe-a44c-1d98268bf9e3\n31c1143f-0fa4-4316-93a0-92cb67ac12ff"
+        },
+        "bytes": {
+          "hex": "a6a49296551748308b75fdb713465aa465f2f098233846fea44c1d98268bf9e331c1143f0fa4431693a092cb67ac12ff"
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.4 in rfc byte order",
+      "params": {
+        "version": "v5",
+        "name": {
+          "text": "www.example.com"
+        },
+        "count": 3,
+        "byteOrder": "rfc"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "2ed6657d-e927-568b-95e1-2665a8aea6a2\n2ed6657d-e927-568b-95e1-2665a8aea6a2\n2ed6657d-e927-568b-95e1-2665a8aea6a2"
+        },
+        "bytes": {
+          "hex": "2ed6657de927568b95e12665a8aea6a22ed6657de927568b95e12665a8aea6a22ed6657de927568b95e12665a8aea6a2"
+        }
+      }
+    },
+    {
+      "name": "Three version 4 UUIDs as microsoft bytes",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f",
+        "count": 3,
+        "byteOrder": "microsoft"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "a6a49296-5517-4830-8b75-fdb713465aa4\n65f2f098-2338-46fe-a44c-1d98268bf9e3\n31c1143f-0fa4-4316-93a0-92cb67ac12ff"
+        },
+        "bytes": {
+          "hex": "9692a4a6175530488b75fdb713465aa498f0f2653823fe46a44c1d98268bf9e33f14c131a40f164393a092cb67ac12ff"
+        }
+      }
+    },
+    {
+      "name": "RFC 9562 A.4 in microsoft byte order",
+      "params": {
+        "version": "v5",
+        "name": {
+          "text": "www.example.com"
+        },
+        "count": 3,
+        "byteOrder": "microsoft"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "2ed6657d-e927-568b-95e1-2665a8aea6a2\n2ed6657d-e927-568b-95e1-2665a8aea6a2\n2ed6657d-e927-568b-95e1-2665a8aea6a2"
+        },
+        "bytes": {
+          "hex": "7d65d62e27e98b5695e12665a8aea6a27d65d62e27e98b5695e12665a8aea6a27d65d62e27e98b5695e12665a8aea6a2"
+        }
+      }
+    },
+    {
       "name": "Version 4 in canonical form",
       "params": {
         "form": "canonical",

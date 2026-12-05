@@ -1,5 +1,5 @@
 {
-  "source": "Unkeyed BLAKE3 XOF, bytes 00 through 0f, extended through a second output block",
+  "source": "Independent single-block BLAKE3 XOF in scripts/bitsmixer/uuid-oracle.py, unkeyed input bytes 00 through 0f, 128 output bytes",
   "cases": [
     {
       "name": "128-bit UUID seed, 128 out",
