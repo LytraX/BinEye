@@ -3707,19 +3707,24 @@ corner (at least 400 × 200).
 - **Ports:** A and B on the left edge (each with its top-edge twin, as every monitor's input), and
   the outputs on the right with their bottom twins, as Check's: `same` (bool) and `changes`
   (number). They sit on two rows under the bar, A's row holding `same`, B's `changes`, each with its
-  source's title and its lines or size. The outputs are the hidden diff's (`wiredSource`,
-  `engineEndOf`), so a Diff feeds a Check or a chain. **`changes` counts hunks**, in both modes:
+  source's title and its lines or size. The outputs are the hidden pick's (`<id>~pick`,
+  `wiredSource`, `engineEndOf`), so a Diff feeds a Check or a chain. **`changes` counts hunks**, in both modes:
   each run of removed and added lines counts one however many lines it has, each range of differing
   bytes one (and one more when the sizes differ); past the line diff's budget, the hunks found up to
   where it stopped.
 - **Its diff is the engine's** (`projection/diff.ts`, ENGINE.md "The Diff monitor's ops"): the line
-  diff or the byte diff, hidden (`<id>~diff`). A side is a text as it is, a record as its JSON, bytes
-  as they are; a list, a number or a bool isn't compared (the view says so).
+  diff (`<id>~diff`), the byte diff (`<id>~bytes`), or both in Auto, hidden. A side is a text as it
+  is, a record as its JSON, bytes as they are; a list, a number or a bool isn't compared (the view
+  says so).
 - **The mode** (a choice chip, `check/choice-chip.tsx`: Lines, Bytes): chosen for it until it's
-  picked: Lines (Auto), Bytes when picked. Nothing a view finds changes it, so a Diff gives the
-  same outputs whether it's shown or not: in a chain's definition, in an instance never opened. Lines reads a side of bytes through a hidden Decode text on Detect
-  (`<id>~a~decode`, the engine's own pick of the encoding), so the diff and the view always read
-  UTF-8; each side has a text line index (`<id>~a~lines`).
+  picked. Auto: Lines when both values read as text, else Bytes. Two texts are text; a side of bytes
+  gets a hidden Detect encoding (`<id>~a~detect`), and both diffs run gated by the detections, the
+  one not chosen reading nothing. The chip shows the one chosen (the view reads the detections'
+  `found`). The graph's shape never depends on a value, so a Diff gives the same outputs whether
+  it's shown or not: in a chain's definition, in an instance never opened. The line diff reads a
+  side of bytes in its detected encoding, its own bytes (no decoded copy), and so does the view:
+  each side's line index (`<id>~a~lines`) counts the lines in that encoding's unit, and its lines
+  are decoded in it (a UTF's BOM skipped), for the rows and for the copy (always UTF-8).
 - **The options** in a ⋯ menu (`ui/menu`, its button a toggle, no hover words): Ignore white space,
   Ignore case, Compare line endings, ticked; Lines only (greyed in Bytes). Line endings decide
   nothing unless Compare line endings is on: a CRLF file against its LF copy is "Same".
@@ -3731,11 +3736,16 @@ corner (at least 400 × 200).
   with 3 rows of context over it; next is greyed when the changes left are on screen already, the
   view at its end), the mode, ⋯, Copy and Save.
 - **Running, cancelled, failed:** "Comparing…" while the diff runs, and the node's ring and bar are
-  its hidden diff's (the runtime gives the monitor its diff's status), so its ring cancels it.
-  Cancelled (the node, or a side's source: `useEngineStore.cancelled`) says "Cancelled" as the other
-  monitors do, and its reads are cancelled; Run (beside it when the Diff itself was cancelled, on
-  the source's strip otherwise) reads again. A read that still fails after its retries shows its failure; a line or
-  a row that can't be read shows its failure in its place.
+  its hidden diffs' (the runtime gives the monitor the status of the one at work,
+  `diffMonitorStatus`), so its ring cancels it. When its diffs leave the graph (an input unwired
+  mid-run), their status and the ring are cleared (`clearGoneDiffs`). Cancelled says "Cancelled" as
+  the other monitors do, and its reads are cancelled: Run is beside it only when the Diff itself was
+  cancelled; a source's cancel (which cancels what waits on it, the Diff too) is run again from
+  the source's strip. A read that gets no answer yet is asked again without end while the op is at
+  work (a slow engine), else a few times; only a real error shows as a failure. Beside a failure
+  the outputs' values show what a failed node's strip shows: its own error (a refusal) in the
+  error's colour, "no value: … failed" for one upstream, "Cancelled". A line or a row that can't be
+  read shows its failure in its place.
 - **Lines** (`diff-model.ts`, `lineRows`): one column, A's and B's line numbers in the gutter, then
   `−` on red for a removed line and `+` on green for an added one (the theme's
   `tools.bitsmixer.diff`); a hunk's removed lines, then its added ones. Unchanged runs keep 3 lines
@@ -3743,17 +3753,20 @@ corner (at least 400 × 200).
   unfolds (a single line is shown, not folded). The rows are kept as runs, so a fold of a million
   lines opens into one run. Past the budget the last row says where the diff stopped.
 - **Pairs:** within a hunk, each removed line is paired with the added line most like it, in order,
-  no pairs crossing (`alignPairs`: likeness by the lines' shared character pairs, Dice's
-  coefficient, at least one half; the pairing with the most likeness in all). The hunk's lines are
-  read for it once one of its rows is on screen; a hunk of more than 400 lines, or more than 40,000
-  removed × added, pairs by place instead.
+  no pairs crossing (`alignPairs`: likeness by the lines' shared character pairs over their first
+  128 characters, Dice's coefficient, at least one half; the pairing with the most likeness in all).
+  A pair whose lengths alone keep it under one half isn't compared, and the character pairs are
+  numbered once for the hunk and compared as sorted numbers, so a hunk at the limits pairs in a few
+  milliseconds. Every line of the hunk is asked for at once, once one of its rows is on screen, and
+  the pairs are kept for the answer they were made for; a hunk of more than 400 lines, or more than
+  40,000 removed × added, pairs by place instead.
 - **The changed characters of a pair:** marked brighter, by the longest common subsequence of their
   characters after their common start and end, for the rows on screen only; the first 1,000
   characters of a line; a middle too large to compare (over 40,000 cells) is marked whole. Only a
   pair mostly alike is marked (at least half the longer line's characters in common); other lines
-  get their row's colour only. With Compare line endings on, a pair that differs only in its endings
-  draws them (␍␊, ␊) and marks the ending's difference (`endingMarks`), so CRLF against LF shows
-  why.
+  get their row's colour only. With Compare line endings on, every row draws its line's ending
+  (␍␊, ␊) after its characters (`lineDrawing`): removed, added and context rows alike, and a pair
+  whose endings differ marks the difference (`endingMarks`), so CRLF against LF shows why.
 - **A line** is laid out as the Text view's cells (tabs, controls as pictures, wide characters,
   invalid bytes as `\xNN`) on one row, no wrapping: a long one scrolls sideways (Shift and the
   wheel, a sideways wheel, Left and Right). Lines are read by number through the side's line index
@@ -3777,11 +3790,14 @@ corner (at least 400 × 200).
 - **Saved** with the document (DOCUMENT.md, "The Diff monitor"): its size, its mode when picked,
   and the options that are on. The diff is never saved.
 - **Tests:** `diff-monitor.test.ts` (the rows, folding and context, unfolding, the stop, the pairs,
-  the byte rows and their notes, previous and next, the marks, a line's cells and endings, the copy
-  and save texts against `diff -u`'s form, the graph for each mode and side, the ports, the
-  document); `diff-monitor-node.test.tsx` (its size and options, the sides and outputs, the plain
-  arrows, the ⋯ menu, Cancelled and Run, the save's text kept when the sidebar's view closes);
-  `chain-projection.test.ts` (a Diff in Auto in a definition, its outputs given).
+  the byte rows and their notes, previous and next, the marks, a line's cells and endings, every
+  row's ending drawn, endings in UTF-16 and UTF-32 units, the copy and save texts against `diff -u`'s
+  form, the graph for each mode and side, Auto's gates, the ports, the document);
+  `diff-monitor-node.test.tsx` (its size and options, the sides and outputs, the plain arrows, the ⋯
+  menu, Cancelled and Run for its own cancel only, a refusal as its outputs' values, the save's
+  text kept when the sidebar's view closes); `engine/diff-status.test.ts` (its status from its
+  diffs, cleared when they leave the graph); `chain-projection.test.ts` (a Diff in Auto in a
+  definition, both diffs gated, its outputs the pick's).
 
 ### The Image view
 

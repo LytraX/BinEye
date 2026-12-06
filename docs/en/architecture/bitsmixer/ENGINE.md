@@ -507,7 +507,9 @@ read any bytes and check that writing then reading gives the input back, in a ro
 `src-shared/ops/bytes/`, on `text/line_index.h`: the newlines in each 64 KiB block of their input,
 a little-endian u32 per block, for the text monitor's line numbers (UI.md, "The text monitor's line
 index"). `unit` says what a newline is: the byte `0A`, or LF's unit in UTF-16 LE/BE or UTF-32 LE/BE
-at an offset that's a multiple of it. Streaming and seekable (output `[4b, 4b + 4)` is input block
+at an offset that's a multiple of it. `bytes.lines.index`'s `encoding` (version 2; wired from a
+Detect encoding, the Diff monitor's) overrides it: a UTF-16 or UTF-32 encoding gives its unit, any
+other the byte; empty, `unit`'s. Streaming and seekable (output `[4b, 4b + 4)` is input block
 *b*); `outputSize` is `unknown`, as 4 bytes per started block isn't a ratio. They're **internal**
 (`"internal": true` in `op.json`, task 118): the page adds them itself, and the picker leaves them
 out; otherwise they're ops like any other (vectors from Python, chunk checks, fuzzing, sizes).
@@ -3319,31 +3321,49 @@ a node's inputs before the wires out of it. Graph scenario `graphs/load-order.js
 ## The Diff monitor's ops (task 206)
 
 The Diff monitor (UI.md, "The Diff monitor"; `docs/local/plans/bitsmixer-diff.md`) compares two
-values by line or by byte. Both ops are **internal** (not in the picker): the monitor runs them
-hidden (`<monitor>~diff`, `projection/diff.ts`), with a Decode text on Detect when Lines reads a
-side of bytes, and each side's line index for the view. Its mode is Lines unless Bytes is picked,
-nothing detected first, so it's the same in a chain and with no view open.
+values by line or by byte. Its ops are **internal** (not in the picker): the monitor runs them
+hidden (`projection/diff.ts`): the line diff (`<monitor>~diff`), the byte diff (`<monitor>~bytes`),
+and a pick (`<monitor>~pick`) whose `same` and `changes` are the monitor's outputs.
+- **A side of bytes** gets a Detect encoding (`<monitor>~a~detect`): its `encoding` is wired into
+  the line diff's *encodingA* (or *encodingB*) and into the side's line index (`bytes.lines.index`'s
+  *encoding*), so the diff reads the side's own bytes in that encoding, no decoded copy. A text
+  side (a record as its JSON) is UTF-8 and is read as it is (`text.lines.index`).
+- **Auto** (no mode picked) with a side of bytes: both diffs are in the graph, each gated by the
+  detections' `found` (*textA*, *textB*): Lines when every side reads as text, else Bytes. The
+  diff gated off ends at once with nothing read; the pick passes the one that ran, and says which
+  (`lines`, for the view). Two texts are Lines, with nothing to detect; a picked mode runs its diff
+  alone. The graph's shape never depends on a value, so a Diff is the same in a chain and with no
+  view open.
 
 | Op | What it does |
 | --- | --- |
-| **Line diff** (`text.diff.lines`) | The fewest lines to remove from A and add to make B: Myers' O(ND) algorithm, linear space (the middle snake, divide and conquer). A line ends after each LF in *Newline*'s unit (`byte`, `utf16le`, `utf16be`, `utf32le`, `utf32be`; the monitor always runs it on UTF-8). Options, all off: *Ignore white space* (Unicode's White_Space, anywhere in the line), *Ignore case* (simple case folding), *Ignore line endings* (a final LF, and a CR before it, aren't compared, so CRLF matches LF and a last line without one matches; a CR is an ending only before an LF, as the line index has it, so a last line ending in a lone CR keeps it). *Budget*: the most changed lines it finds (10,000 by default, 1 to 1,000,000). |
-| **Byte diff** (`bytes.diff.ranges`) | Where two values differ byte by byte at the same offset, no insertions: read side by side a span at a time, compared 64 bytes at a time, any size, memory flat. Only the common length is compared. |
+| **Line diff** (`text.diff.lines`) | The fewest lines to remove from A and add to make B: Myers' O(ND) algorithm, linear space (the middle snake, divide and conquer). A line ends after each LF in *Newline*'s unit (`byte`, `utf16le`, `utf16be`, `utf32le`, `utf32be`; the monitor always runs it on UTF-8). Options, all off: *Ignore white space* (Unicode's White_Space, anywhere in the line), *Ignore case* (simple case folding), *Ignore line endings* (a final LF, and a CR before it, aren't compared, so CRLF matches LF and a last line without one matches; a CR is an ending only before an LF, as the line index has it, so a last line ending in a lone CR keeps it). The ending is *Ignore line endings*' alone: with white space ignored and endings compared, CRLF and LF still differ. *Budget*: the most changed lines it finds (10,000 by default, 1 to 1,000,000). *encodingA*, *encodingB* (wired from a Detect encoding; empty: *Newline*'s unit): the side in that encoding: UTF-16 or UTF-32 in its unit and UTF-8 as it is, each after its BOM; any other through its decoder, a line at a time (a line's key is then its code points, as with an option on). *textA*, *textB* (optional bools, Auto's gates): one false, nothing is read: no hunks, a zero summary, `same` false. |
+| **Byte diff** (`bytes.diff.ranges`) | Where two values differ byte by byte at the same offset, no insertions: read side by side a span at a time, compared 64 bytes at a time, any size, memory flat. Only the common length is compared. *textA*, *textB* (optional bools, Auto's gates): every one wired true, the line diff answers and nothing is read. |
+| **Pick** (`text.diff.pick`) | The Diff's outputs: the line diff's `same` and `changes` when it ran (wired, and every gate wired true), else the byte diff's; `lines` (internal) says which. |
 
 **Line diff's work, in steps (so the web's one thread stays free; a cancel is checked between
 them and lands within one):**
 - **One read of each side:** a piece a step; each line, found by `memchr` for LF (a wider unit:
   the unit compared), is keyed as it's found. A line's key is its bytes, or with an option on its
   code points (UTF-8 by `unicode::decode`, each invalid byte as U+DC00 + the byte; UTF-16 and UTF-32
-  by unit, a cut unit's bytes as U+DC00 + the byte) without white space, folded, as 4 bytes each;
-  the line's ending is dropped first with *Ignore line endings*. Each distinct key is kept once:
+  by unit, a cut unit's bytes as U+DC00 + the byte; another encoding through its decoder) without
+  white space, folded, written as UTF-8 straight into the arena's end (a value past U+10FFFF as
+  0xFF and 4 bytes), no copy of the line; its ending (LF, or CR LF) after them unless *Ignore line
+  endings* is on. A key already kept is taken off the arena's end again. Each distinct key is kept once:
   its bytes in one arena, its number in an open-addressed table (a hash, then the kept bytes
   compared), so nothing is read from the value twice and the diff compares integers. A line keeps
   only its key's number (4 bytes); no offsets.
-- **Memory:** before an array grows, what the diff would hold is checked against what the host
-  gives (`OpContext::memoryAvailable`: on the web the heap's most less what's in use, kept 32 MiB
-  short; natively unbounded). Past it, the rest of the values is counted (lines only, no keys) and
-  the op refuses: "Too many lines to compare here: 25,000,000 lines need about 2.4 GB"
-  (`tooManyLines`), never a failed allocation.
+- **Memory:** before any buffer grows (the lines' numbers, the keys, the table, the arena, the
+  hunks, the stack, and the carry holding a line a piece's end cut), what the diff would hold is
+  checked against what the host gives (`OpContext::memoryAvailable`: on the web the heap's most
+  less what's in use, kept 32 MiB short; natively unbounded; `RunOptions::memoryLimit` lowers it in
+  the tests). A buffer grows to twice its size, or when that doesn't fit, to what it needs and an
+  eighth more. On the web the pool's free chunks aren't counted as free: they stay the store's,
+  and go back to malloc only when the store can't get a chunk (`platform_web.cpp`). Past it, the
+  rest of the values is counted (lines only, no keys) and the op refuses: "Too many lines to
+  compare here: 25,000,000 lines need about 2.4 GB" (`tooManyLines`), never a failed allocation.
+  The figure is what the whole diff would hold: 4 bytes a line, the keys and the arena as read so
+  far scaled to the values' size, the table's slots for that many keys, and the search's arrays.
 - **The common start and end** are trimmed; then **the middle snake** of what's left, searched
   forward and backward up to half the budget. The path's length follows from where the snake is
   found (2d − 1 forward, 2d backward). Found within the budget: divide and conquer on each side of
@@ -3352,8 +3372,10 @@ them and lands within one):**
   many edits reaches, and the hunks up to it are the answer, the summary saying where it stopped.
   Every search keeps its place between steps (d, the diagonal, the V arrays) and does a bounded
   amount of work a step (the step's bytes, as diagonals walked), so a search over millions of
-  units of work spans many steps (`core/diff-steps`: the same answer stepped as whole, and a
-  cancel between two steps of one search ends the run at the next).
+  units of work spans many steps (`core/diff-steps`: the same answer stepped as whole, the
+  greedy pass past the budget too, UTF-16 and UTF-32 sides whose units a chunk's end cuts, a
+  cancel inside one search ending the run within its step, a 4 MB line refused in 2 MiB, and Auto's
+  gates: the diff not chosen reads no byte).
   Points as far along tie when few lines match (with none, every diagonal does): the one nearest
   the line from the range's start to its end wins, so two texts that differ everywhere stop with
   lines removed and added in proportion to their lengths (12,000 lines each: 5,000 and 5,000),
@@ -3382,8 +3404,9 @@ them and lands within one):**
 each answer apart from them: applying the hunks to A gives B (with no option, byte for byte;
 with options, key for key), and the edit count equals the fewest an independent greedy search
 finds; when it stopped, that search finds no path within the budget. `--check` / `--write` keep the
-committed vectors (`vectors/made.json`: 41 line cases, among them the three changed JSON values,
-CRLF against LF with and without the option, UTF-16 and UTF-32, white space and case, empty
+committed vectors (`vectors/made.json`: 47 line cases, among them the three changed JSON values,
+CRLF against LF with and without the option and with white space ignored, UTF-16 and UTF-32,
+white space and case, empty
 values, one side empty, no final newline, invalid UTF-8, the paper's ABCABBA against CBABAC,
 budgets of 1, 3, 4, 11 and 12, 3,000 lines; 11 byte cases: both empty, equal, one byte, differing
 bytes 15 and 16 bytes apart, either side longer, one side empty, every byte, a run across a 64-byte
