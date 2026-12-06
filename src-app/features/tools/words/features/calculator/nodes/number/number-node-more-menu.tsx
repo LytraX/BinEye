@@ -45,7 +45,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const handleCopyValue = () => {
     if (!node) return;
     void clipboardCopyNumberNode(node).then(status => {
-      if (status) enqueueSnackbar(t(`tools.bitsmixer.nodes.tree.copy.${status}`));
+      if (status) enqueueSnackbar(t(`ui.clipboard.${status}`));
     });
   };
 
@@ -85,7 +85,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
       <ContextMenu.Item
         label={t('ui.copyValue')}
         disabled={clipboardRefused}
-        detail={clipboardRefused ? t('tools.bitsmixer.nodes.tree.copy.refused') : undefined}
+        detail={clipboardRefused ? t('ui.clipboard.refused') : undefined}
         onAction={handleCopyValue}
       />
       <ContextMenu.Group show={numberNode !== null}>

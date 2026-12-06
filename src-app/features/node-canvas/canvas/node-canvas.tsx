@@ -10,6 +10,7 @@
  */
 import React, { useRef, useEffect, useMemo, useState, useCallback, useLayoutEffect } from 'react';
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
+import { HintLayer, layers } from '@ui/layers';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 import { Edge, EdgeSockets, edgeTo, portKey, PortRef, SocketEdge } from '../graph/edges';
 import { getDistance, PortType, socketOfPortId, twinPortId } from '../geometry/ports';
@@ -684,9 +685,11 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         )}
 
         {/* Canvases render at the settled zoom so they stay sharp when scaled up */}
-        <CanvasRenderScaleContext.Provider value={renderScale}>
-          {nodes.map(node => renderNode(node, handlers))}
-        </CanvasRenderScaleContext.Provider>
+        <HintLayer.Provider value={layers.canvasHint}>
+          <CanvasRenderScaleContext.Provider value={renderScale}>
+            {nodes.map(node => renderNode(node, handlers))}
+          </CanvasRenderScaleContext.Provider>
+        </HintLayer.Provider>
       </div>
 
       {children}

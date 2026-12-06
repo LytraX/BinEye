@@ -31,6 +31,7 @@ import {
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
+import { useClipboardNote } from '@ui/clipboard';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
@@ -201,14 +202,9 @@ export function TextMonitorView({
   const [anchor, setAnchor] = useReadingAnchor<Anchor>(viewKey, valueKey, { block: 0, row: 0 });
   const [pending, setPending] = useState<Pending>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [copyNote, setCopyNote] = useState<string | null>(null);
+  const { feedback, note } = useClipboardNote();
   const copyButton = useRef<HTMLButtonElement>(null);
-  const textCopy = useRowCopy((message, ok) => {
-    setCopyNote(ok ? null : message);
-    setCopied(ok);
-    if (ok) setTimeout(() => setCopied(false), 1200);
-  });
+  const textCopy = useRowCopy(note);
   const goToRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
 
@@ -577,26 +573,27 @@ export function TextMonitorView({
               data-bm-text-copy
               disabled={!active || copyTooLarge || extent === 0}
               aria-disabled={textCopy.unavailable || undefined}
+              aria-description={textCopy.unavailable ? t('ui.clipboard.refused') : undefined}
               aria-label={t('tools.bitsmixer.nodes.text.copy')}
               onMouseDown={e => e.stopPropagation()}
               onClick={() => void copy()}
             >
-              {copied ? <LuCheck /> : <LuCopy />}
+              {feedback?.copied ? <LuCheck /> : <LuCopy />}
               <HoverHint
                 hint={() =>
-                  copyTooLarge
-                    ? t('tools.bitsmixer.nodes.text.copyTooLarge', { max: formatSize(COPY_MAX) })
-                    : selected
-                      ? t('tools.bitsmixer.nodes.text.copySelection')
-                      : t('tools.bitsmixer.nodes.text.copyAll')
+                  textCopy.unavailable
+                    ? t('ui.clipboard.refused')
+                    : copyTooLarge
+                      ? t('tools.bitsmixer.nodes.text.copyTooLarge', { max: formatSize(COPY_MAX) })
+                      : selected
+                        ? t('tools.bitsmixer.nodes.text.copySelection')
+                        : t('tools.bitsmixer.nodes.text.copyAll')
                 }
               />
             </button>
-            {(textCopy.unavailable || copyNote || copied) && (
+            {feedback && (
               <span role="status" data-bm-copy-note>
-                {textCopy.unavailable
-                  ? t('tools.bitsmixer.nodes.tree.copy.refused')
-                  : (copyNote ?? t('tools.bitsmixer.nodes.tree.copy.copied'))}
+                {feedback.message}
               </span>
             )}
           </span>

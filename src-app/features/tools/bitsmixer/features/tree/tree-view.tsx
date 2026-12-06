@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronRight, LuPin } from 'react-icons/lu';
 import cc from 'classcat';
 import { CutHint } from '@ui/controls/hint-tooltip';
+import { relativeAnchor } from '@ui/popover/relative-anchor';
 import {
   dateKind,
   FLAG,
@@ -38,6 +39,7 @@ import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
 import { PIN_DRAG } from './pin-drag';
 import { RowActions } from './row-actions';
+import type { CopyMenuAt } from './copy-menu';
 import { isTyping } from '../sheets/bitsmixer-sheet/sheet-keys';
 import type { ReaderTarget } from './row-reader';
 import styles from './tree-view.module.scss';
@@ -248,12 +250,7 @@ export interface TreeViewProps {
   /** Ctrl+C (Cmd+C) on the selected row: copy its value */
   onCopy?: (row: TreeRow, item: RecordItem, target: ReaderTarget) => void;
   /** A right-click on a row (selected first): its copy menu, at the pointer */
-  onRowMenu?: (
-    row: TreeRow,
-    item: RecordItem,
-    at: { x: number; y: number },
-    target: ReaderTarget
-  ) => void;
+  onRowMenu?: (row: TreeRow, item: RecordItem, at: CopyMenuAt, target: ReaderTarget) => void;
   /** Extra rows over the tree's: the missing pins (Pins) */
   children?: React.ReactNode;
 }
@@ -298,6 +295,11 @@ function TreeViewComponent({
   // drag of the corner shows what's held, and asks for the rows it uncovers once it settles
   const readShown = readHeight === undefined ? shown : treeRowsFor(readHeight);
   const selectedRow = selected ? rowOf(root, selected) : null;
+  const firstAction = rows.findIndex(row => row.comment === undefined && record.item(row.item));
+  const actionRow =
+    selectedRow !== null && selectedRow >= first && selectedRow < first + rows.length
+      ? selectedRow
+      : first + firstAction;
   useEffect(() => {
     const wanted = rows.slice(0, readShown);
     if (selectedRow !== null && (selectedRow < first || selectedRow >= first + wanted.length)) {
@@ -346,17 +348,15 @@ function TreeViewComponent({
     reveal(rowOf(root, row.path) ?? r);
   };
 
-  const targetOf = (row: HTMLElement): ReaderTarget => ({
-    anchor: rootRef.current ?? row,
-    position: row.getBoundingClientRect(),
-    restoreFocus: () => rootRef.current?.focus({ preventScroll: true }),
-  });
-  const openRowMenu = (
-    row: TreeRow,
-    item: RecordItem,
-    anchor: HTMLElement,
-    at?: { x: number; y: number }
-  ) => {
+  const targetOf = (row: HTMLElement): ReaderTarget => {
+    const anchor = rootRef.current ?? row;
+    return {
+      anchor,
+      position: relativeAnchor(anchor, row),
+      restoreFocus: () => rootRef.current?.focus({ preventScroll: true }),
+    };
+  };
+  const openRowMenu = (row: TreeRow, item: RecordItem, anchor: HTMLElement, at?: CopyMenuAt) => {
     if (row.comment === undefined) onSelect(row.path);
     if (!at) {
       const bounds = anchor.getBoundingClientRect();
@@ -567,21 +567,12 @@ function TreeViewComponent({
               )}
               {onRowMenu && item && (
                 <RowActions
-                  tabIndex={
-                    r ===
-                    (selectedRow !== null &&
-                    selectedRow >= first &&
-                    selectedRow < first + rows.length
-                      ? selectedRow
-                      : first)
-                      ? 0
-                      : -1
-                  }
+                  tabIndex={r === actionRow ? 0 : -1}
                   onClick={e => {
                     const button = e.currentTarget;
                     const anchor = button.parentElement ?? button;
                     const { right, bottom } = button.getBoundingClientRect();
-                    openRowMenu(row, item, anchor, { x: right, y: bottom });
+                    openRowMenu(row, item, anchor, { x: right, y: bottom, trigger: button });
                   }}
                 />
               )}

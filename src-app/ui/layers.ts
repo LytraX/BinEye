@@ -1,0 +1,11 @@
+import { createContext } from 'react';
+
+export const layers = {
+  canvasHint: 1100,
+  valuePopover: 1200,
+  modal: 1300,
+  snackbar: 1400,
+  tooltip: 1500,
+} as const;
+
+export const HintLayer = createContext<number>(layers.tooltip);

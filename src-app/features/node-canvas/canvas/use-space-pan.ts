@@ -10,6 +10,7 @@
  * A pan once started ends on Space's keyup wherever the focus has gone meanwhile.
  */
 import { RefObject, useEffect, useRef } from 'react';
+import { isOpenMenuTrigger } from '@ui/menu/use-menu-trigger';
 
 /** What a Space on it would press */
 const CONTROL =
@@ -60,7 +61,8 @@ export function useSpacePan(
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code !== 'Space') return;
-      if (!panning && (isTyping(e.target) || inPopup(e.target))) return;
+      if (!panning && (isTyping(e.target) || inPopup(e.target) || isOpenMenuTrigger(e.target)))
+        return;
       const control = controlOutside(e.target);
       if (control && !panning && !over) return;
       e.preventDefault();

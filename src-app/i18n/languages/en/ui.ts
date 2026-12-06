@@ -10,6 +10,12 @@ export default {
   or: 'or',
   copy: 'Copy',
   copyToClipboard: 'Copy to Clipboard',
+  clipboard: {
+    copied: 'Copied',
+    retry: 'Clipboard needs focus or a fresh click. Try Copy again.',
+    refused: 'Clipboard writing is blocked',
+    failed: 'Clipboard write failed',
+  },
   delete: 'Delete',
   remove: 'Remove',
   copyValue: 'Copy Value',

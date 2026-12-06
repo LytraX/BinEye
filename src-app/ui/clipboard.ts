@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Capability = 'text' | 'image';
 export type ClipboardStatus = 'copied' | 'retry' | 'refused' | 'failed';
@@ -18,6 +19,7 @@ export class ClipboardError extends Error {
 }
 
 export function canWriteClipboard(capability: Capability): boolean {
+  if (capability === 'text' && typeof window.clipboardWriteText === 'function') return true;
   const doc = document as Document & {
     permissionsPolicy?: { allowsFeature(name: string): boolean };
     featurePolicy?: { allowsFeature(name: string): boolean };
@@ -50,6 +52,7 @@ export async function writeClipboard(
   } catch (error) {
     // Report the original reader or encoder failure, which the browser may wrap as permission loss.
     if (payload) await payload;
+    if (error instanceof ClipboardError && error.kind === 'refused') throw refuse(error);
     if (error instanceof DOMException) {
       if (
         error.name === 'NotAllowedError' &&
@@ -72,7 +75,18 @@ export function clipboardStatus(error: unknown): Exclude<ClipboardStatus, 'copie
 
 export async function writeTextClipboard(text: string | Promise<string>): Promise<ClipboardStatus> {
   try {
-    if (typeof text === 'string') {
+    const nativeWrite = window.clipboardWriteText;
+    if (typeof nativeWrite === 'function') {
+      await writeClipboard(
+        'text',
+        async () => {
+          const value = typeof text === 'string' ? text : await text;
+          const result = await nativeWrite.call(window, value);
+          if (!result.success) throw new ClipboardError('refused', result.error);
+        },
+        typeof text === 'string' ? undefined : text
+      );
+    } else if (typeof text === 'string') {
       await writeClipboard('text', () => navigator.clipboard.writeText(text));
     } else {
       await writeClipboard(
@@ -94,4 +108,22 @@ export async function writeTextClipboard(text: string | Promise<string>): Promis
   } catch (error) {
     return clipboardStatus(error);
   }
+}
+
+/** Feedback belongs to the control that attempted the copy, for as long as its note is visible. */
+export function useClipboardNote() {
+  const [feedback, setFeedback] = useState<{ message: string; copied: boolean } | null>(null);
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const note = useCallback((message: string, copied: boolean) => {
+    if (timeout.current !== null) clearTimeout(timeout.current);
+    setFeedback({ message, copied });
+    timeout.current = setTimeout(() => setFeedback(null), copied ? 1200 : 2500);
+  }, []);
+  useEffect(
+    () => () => {
+      if (timeout.current !== null) clearTimeout(timeout.current);
+    },
+    []
+  );
+  return { feedback, note };
 }

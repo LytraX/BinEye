@@ -817,7 +817,9 @@ function CheckRowComponent({
     result.state === 'failed' && !result.error
   );
   const [renaming, setRenaming] = useState(false);
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number; trigger?: HTMLElement } | null>(
+    null
+  );
   const update = (patch: Partial<Omit<CheckRow, 'id'>>) =>
     useSheetStore.getState().updateCheckRow(check, row.id, patch);
   const line =
@@ -959,7 +961,7 @@ function CheckRowComponent({
           aria-label={t(`${K}.menu.open`)}
           data-bm-check-more={row.id}
           onMouseDown={e => e.stopPropagation()}
-          onClick={e => setMenuAt({ x: e.clientX, y: e.clientY })}
+          onClick={e => setMenuAt({ x: e.clientX, y: e.clientY, trigger: e.currentTarget })}
         >
           <LuEllipsis aria-hidden />
         </button>
@@ -967,6 +969,7 @@ function CheckRowComponent({
           <ContextMenu
             open
             anchorEl={virtualAt(menuAt) as unknown as HTMLElement}
+            triggerEl={menuAt.trigger}
             placement="bottom-start"
             onClose={() => setMenuAt(null)}
           >

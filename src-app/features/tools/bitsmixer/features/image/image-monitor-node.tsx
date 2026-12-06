@@ -36,7 +36,12 @@ import type { ImageCopyActions } from '@/bitsmixer/features/nodes/node-menu';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ImageCanvas } from './image-canvas';
 import { canWriteImage, imageCopyBlock, ImageCopyError, svgText, writeImage } from './image-copy';
-import { clipboardStatus, useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
+import {
+  canWriteClipboard,
+  clipboardStatus,
+  useClipboardRefusal,
+  writeTextClipboard,
+} from '@ui/clipboard';
 import {
   fitScale,
   IMAGE_LABEL,
@@ -168,28 +173,30 @@ export function ImageMonitorView({
         : '';
   const ready = data.state === 'ready';
   const copyLabel = t('tools.bitsmixer.nodes.image.copy');
-  const hostRefusal = t('tools.bitsmixer.nodes.tree.copy.refused');
+  const hostRefusal = t('ui.clipboard.refused');
   const copyReason = imageCopyBlock(data, empty, !clipboardRefused && canWriteImage(), {
     unavailable: hostRefusal,
     tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
     loading: t('tools.bitsmixer.nodes.image.loading'),
   });
   const svgParts = ready && empty === null ? data.svgParts : undefined;
-  const copyText =
-    copyReason && svgParts && !textRefused && typeof navigator.clipboard?.writeText === 'function'
-      ? () => {
+  const copyText = svgParts
+    ? {
+        reason: textRefused || !canWriteClipboard('text') ? hostRefusal : null,
+        run: () => {
           void writeTextClipboard(svgText(svgParts)).then(status =>
             setCopyNote({
-              text: t(`tools.bitsmixer.nodes.tree.copy.${status}`),
+              text: t(`ui.clipboard.${status}`),
               ok: status === 'copied',
             })
           );
-        }
-      : undefined;
+        },
+      }
+    : undefined;
   const copy = () => {
     if (!ready || copyReason) return;
     void writeImage(data).then(
-      () => setCopyNote({ text: t('tools.bitsmixer.nodes.tree.copy.copied'), ok: true }),
+      () => setCopyNote({ text: t('ui.clipboard.copied'), ok: true }),
       (error: unknown) => {
         setCopyNote({
           text:
@@ -197,7 +204,7 @@ export function ImageMonitorView({
               ? t('tools.bitsmixer.nodes.image.copyFailed', {
                   why: error instanceof Error ? error.message : String(error),
                 })
-              : t(`tools.bitsmixer.nodes.tree.copy.${clipboardStatus(error)}`),
+              : t(`ui.clipboard.${clipboardStatus(error)}`),
           ok: false,
         });
       }
@@ -341,7 +348,7 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
       copy: () => copyActions.current?.copy(),
       // An SVG's own text: offered only while the view has one
       get copyText() {
-        return copyActions.current?.copyText ? () => copyActions.current?.copyText?.() : undefined;
+        return copyActions.current?.copyText;
       },
     }),
     []

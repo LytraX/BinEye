@@ -258,6 +258,9 @@ interface MarkupWindowOptions {
   mixed?: boolean;
 }
 
+// Named HTML references fit within this limit. A longer unfinished candidate is literal text.
+const ENTITY_CARRY = 32;
+
 /** Entities, CRLF and CDATA delimiters can span successive source windows. */
 export function markupWindows({
   html,
@@ -309,8 +312,14 @@ export function markupWindows({
           if (
             amp >= start &&
             /^&(?:#(?:[xX][0-9a-fA-F]*|[0-9]*)?|[A-Za-z0-9]*)$/.test(text.slice(amp, end))
-          )
+          ) {
+            if (end - amp > ENTITY_CARRY) {
+              out += normal(text.slice(start, amp)) + normalized(text.slice(amp, end));
+              carry = text.slice(end) + carry;
+              break;
+            }
             end = amp;
+          }
         }
       }
       carry = text.slice(end) + carry;

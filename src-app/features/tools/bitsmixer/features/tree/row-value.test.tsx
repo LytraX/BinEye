@@ -232,3 +232,21 @@ it('reads source containers and generated JSON for a built container', async () 
   });
   await expect(built.next()).resolves.toEqual({ value: { text: '{}', last: true }, done: false });
 });
+
+it('emits an overlong unfinished markup reference as literal text before reading further', async () => {
+  const candidate = '&#' + '0'.repeat(145) + '65;';
+  const raw = encode(candidate);
+  const read = jest.fn(readFrom(raw));
+  const pages = rowValuePages(
+    read,
+    trailer(FORMAT.html),
+    item(raw, { format: FORMAT.html, kind: 'text' }),
+    16
+  );
+  const first = await pages.next();
+  expect(first.value).toEqual({ text: candidate.slice(0, 48), last: false });
+  expect(read).toHaveBeenCalledTimes(3);
+  let actual = first.value?.text;
+  for await (const page of pages) actual += page.text;
+  expect(actual).toBe(candidate);
+});

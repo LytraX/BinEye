@@ -13,9 +13,7 @@ export function ChainNumberDisclosure({ text }: { text: string }) {
   const [status, setStatus] = useState<ClipboardStatus | null>(null);
   const unavailable = useClipboardRefusal(s => s.text);
   const label = t('tools.bitsmixer.nodes.tree.copy.view');
-  const message =
-    (unavailable || status) &&
-    t(`tools.bitsmixer.nodes.tree.copy.${unavailable ? 'refused' : status}`);
+  const message = (unavailable || status) && t(`ui.clipboard.${unavailable ? 'refused' : status}`);
 
   return (
     <>
@@ -36,6 +34,7 @@ export function ChainNumberDisclosure({ text }: { text: string }) {
       {anchor && (
         <ValuePopover
           anchor={anchor}
+          triggerEl={anchor}
           title={t('tools.bitsmixer.nodes.tree.reader.title')}
           closeLabel={t('tools.bitsmixer.nodes.tree.reader.close')}
           onClose={() => setAnchor(null)}

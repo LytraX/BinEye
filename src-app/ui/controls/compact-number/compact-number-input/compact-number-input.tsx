@@ -1,13 +1,13 @@
 import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
-import { EdgeCorner, EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
+import { EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
 import { isFieldReplacement } from '../../field-replacement';
 import { isCut } from '../../hint-tooltip/cut-hint';
 import styles from '../shared/compact-number-input.module.scss';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
+import { CompactNumberCopy } from '../shared/compact-number-copy';
 import { compactNumberLabels } from '../shared/utils';
 import { useCompactNumberInputHandler } from './use-compact-number-input-handler';
 import { useSpinWheel } from './compact-spin';
@@ -77,7 +77,6 @@ function CompactNumberInputComponent({
     handleBlur,
     cancelEdit,
     handleBitToggle,
-    handleClipboardCopy,
     stepBy,
     sizeChip,
   } = useCompactNumberInputHandler({ ...props, onBaseChange });
@@ -178,11 +177,7 @@ function CompactNumberInputComponent({
         <EdgeStrip editing={isEditing}>
           <EdgePill
             className={sizeChip ? styles.pillSizes : undefined}
-            corner={
-              <EdgeCorner onClick={handleClipboardCopy}>
-                <ClipboardIcon />
-              </EdgeCorner>
-            }
+            corner={<CompactNumberCopy text={displayValue.toString()} />}
           >
             {hoveredBit !== null ? (
               <span>BIT {hoveredBit + 1}</span>
@@ -233,7 +228,7 @@ function CompactNumberInputComponent({
           colorLabel={colorLabel}
           colorPart={colorPart}
           colorCssValue={colorCssValue}
-          onClipboardCopy={handleClipboardCopy}
+          copyText={displayValue.toString()}
         />
       )}
     </div>

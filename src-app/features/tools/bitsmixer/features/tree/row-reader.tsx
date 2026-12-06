@@ -10,7 +10,7 @@ import { RowValueError, textPages, type ValuePage } from './row-value';
 
 export interface ReaderTarget {
   anchor: HTMLElement;
-  position?: DOMRectReadOnly;
+  position?: () => DOMRectReadOnly;
   restoreFocus: () => void;
 }
 
@@ -38,10 +38,10 @@ export function useRowCopy(note: (message: string, copied: boolean) => void) {
     if (read.status === 'rejected') {
       note(t(valueErrorKey(read.reason), { max: formatSize(COPY_MAX) }), false);
     } else if (result.status === 'fulfilled' && result.value === 'copied') {
-      note(t('tools.bitsmixer.nodes.tree.copy.copied'), true);
+      note(t('ui.clipboard.copied'), true);
     } else {
       const status = result.status === 'fulfilled' ? result.value : 'failed';
-      note(t(`tools.bitsmixer.nodes.tree.copy.${status}`), false);
+      note(t(`ui.clipboard.${status}`), false);
       if (target.anchor.isConnected) setPrepared({ ...target, text: read.value, status });
     }
   };
@@ -64,7 +64,7 @@ export function PreparedCopy({ target, onClose }: { target: CopyPreview; onClose
   const { t } = useTranslation();
   const unavailable = useClipboardRefusal(s => s.text);
   const [status, setStatus] = useState(target.status);
-  const message = t(`tools.bitsmixer.nodes.tree.copy.${unavailable ? 'refused' : status}`);
+  const message = t(`ui.clipboard.${unavailable ? 'refused' : status}`);
   const pages = useCallback(() => textPages(target.text), [target.text]);
   return (
     <RowReader

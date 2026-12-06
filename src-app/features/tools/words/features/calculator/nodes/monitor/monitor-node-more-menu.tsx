@@ -41,9 +41,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
 
   const handleCopyValues = () => {
     if (copyText == null) return;
-    void writeTextClipboard(copyText).then(status =>
-      enqueueSnackbar(t(`tools.bitsmixer.nodes.tree.copy.${status}`))
-    );
+    void writeTextClipboard(copyText).then(status => enqueueSnackbar(t(`ui.clipboard.${status}`)));
   };
 
   const handleRemoveNode = () => {
@@ -75,7 +73,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
         label={t('ui.copyAllValues')}
         show={copyText !== undefined}
         disabled={copyText === null || clipboardRefused}
-        detail={clipboardRefused ? t('tools.bitsmixer.nodes.tree.copy.refused') : undefined}
+        detail={clipboardRefused ? t('ui.clipboard.refused') : undefined}
         onAction={handleCopyValues}
       />
       <ContextMenu.Group show={numberMonitor !== null}>

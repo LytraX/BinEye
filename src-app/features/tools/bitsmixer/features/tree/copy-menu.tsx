@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { MenuHeader } from '@ui/menu/menu-header';
-import { VALUE_POPOVER_LAYER } from '@ui/popover/value-popover';
+import { layers } from '@ui/layers';
 import { formatSize } from '../nodes/repeat-size';
 import { COPY_MAX } from './copy';
 import type { CopyWhat } from './copy';
@@ -24,6 +24,7 @@ export interface QueryEntry {
 export interface CopyMenuAt {
   x: number;
   y: number;
+  trigger?: HTMLElement;
 }
 
 type RowAction = CopyWhat | 'keyValue' | 'view';
@@ -118,7 +119,7 @@ export function CopyMenu({
     tooLarge
       ? t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) })
       : clipboardUnavailable
-        ? t('tools.bitsmixer.nodes.tree.copy.refused')
+        ? t('ui.clipboard.refused')
         : undefined;
   const item = (what: RowAction, disabled = false, why?: string) => (
     <ContextMenu.Item
@@ -144,7 +145,8 @@ export function CopyMenu({
       open
       anchorEl={virtualAt(at) as unknown as HTMLElement}
       placement="bottom-start"
-      zIndex={VALUE_POPOVER_LAYER}
+      triggerEl={at.trigger}
+      zIndex={layers.valuePopover}
       onClose={onClose}
     >
       {onView

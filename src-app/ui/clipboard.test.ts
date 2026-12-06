@@ -18,6 +18,28 @@ afterEach(() => {
   jest.restoreAllMocks();
   Reflect.deleteProperty(navigator, 'clipboard');
   Reflect.deleteProperty(window, 'ClipboardItem');
+  Reflect.deleteProperty(window, 'clipboardWriteText');
+});
+
+it('uses the host binding for both immediate and prepared text and keeps its refusal', async () => {
+  window.clipboardWriteText = jest
+    .fn()
+    .mockResolvedValueOnce({ success: true })
+    .mockResolvedValueOnce({ success: false, error: 'Denied' });
+  Object.defineProperty(document, 'permissionsPolicy', {
+    configurable: true,
+    value: { allowsFeature: () => false },
+  });
+  try {
+    await expect(writeTextClipboard(Promise.resolve('tree'))).resolves.toBe('copied');
+    await expect(writeTextClipboard('number')).resolves.toBe('refused');
+    await expect(writeTextClipboard('other')).resolves.toBe('refused');
+    expect(textWrite).not.toHaveBeenCalled();
+    expect(window.clipboardWriteText).toHaveBeenNthCalledWith(1, 'tree');
+    expect(window.clipboardWriteText).toHaveBeenNthCalledWith(2, 'number');
+  } finally {
+    Reflect.deleteProperty(document, 'permissionsPolicy');
+  }
 });
 
 it('shares a refusal among text writers while leaving image available', async () => {

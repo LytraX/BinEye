@@ -5,11 +5,10 @@
  * bytes: the value large, its kind small under it.
  */
 import cc from 'classcat';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuCheck, LuCopy } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { useClipboardRefusal, writeTextClipboard, type ClipboardStatus } from '@ui/clipboard';
+import { useClipboardNote, useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
 import {
   FALLBACK_CHAR_WIDTH_RATIO,
   measureCharWidthRatio,
@@ -214,7 +213,7 @@ export function ScalarCopy({
   bytes: Uint8Array | undefined;
 }) {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<ClipboardStatus | null>(null);
+  const { feedback, note } = useClipboardNote();
   const refused = useClipboardRefusal(s => s.text);
   const text = scalarCopyText(t, type, bytes);
   return (
@@ -224,23 +223,25 @@ export function ScalarCopy({
         className={styles.monitorIcon}
         disabled={text === null}
         aria-disabled={refused || undefined}
+        aria-description={refused ? t('ui.clipboard.refused') : undefined}
         aria-label={t('tools.bitsmixer.scalar.copy')}
         data-bm-scalar-copy
         onMouseDown={e => e.stopPropagation()}
         onClick={() => {
           if (text === null || refused) return;
-          void writeTextClipboard(text).then(result => {
-            setStatus(result);
-            if (result === 'copied') setTimeout(() => setStatus(null), 1200);
+          void writeTextClipboard(text).then(status => {
+            note(t(`ui.clipboard.${status}`), status === 'copied');
           });
         }}
       >
-        {status === 'copied' ? <LuCheck /> : <LuCopy />}
-        <HoverHint hint={() => t('tools.bitsmixer.scalar.copy')} />
+        {feedback?.copied ? <LuCheck /> : <LuCopy />}
+        <HoverHint
+          hint={() => t(refused ? 'ui.clipboard.refused' : 'tools.bitsmixer.scalar.copy')}
+        />
       </button>
-      {(refused || status) && (
-        <span role="status">
-          {t(`tools.bitsmixer.nodes.tree.copy.${refused ? 'refused' : status}`)}
+      {feedback && (
+        <span role="status" data-bm-copy-note>
+          {feedback.message}
         </span>
       )}
     </span>

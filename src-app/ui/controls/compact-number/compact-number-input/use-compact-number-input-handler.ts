@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { BitIntResolution, SignMode } from '@shared/domain/blocks';
-import { clipboardManager } from '@shared/services/clipboard-manager';
 import { extractRGBAColorPartFromKey } from '@utils/color/extract';
 import { validateMultibaseNumber } from '@utils/integer/validate';
 import { composePartialRGBAColor } from '@utils/color/compose';
@@ -701,10 +700,6 @@ export function useCompactNumberInputHandler({
     maskedIntValue,
   ]);
 
-  const handleClipboardCopy = useCallback(() => {
-    void clipboardManager.writeText(displayValue.toString());
-  }, [displayValue]);
-
   return {
     type,
     bits,
@@ -740,7 +735,6 @@ export function useCompactNumberInputHandler({
     handleBlur,
     cancelEdit,
     handleBitToggle,
-    handleClipboardCopy,
     stepBy,
     sizeChip,
   };

@@ -93,6 +93,7 @@ export function SheetStrip() {
         <ContextMenu
           open
           anchorEl={menuAnchor}
+          triggerEl={menu.at instanceof HTMLElement ? menu.at : menu.at.trigger}
           placement="bottom-start"
           onClose={() => setMenu(null)}
         >

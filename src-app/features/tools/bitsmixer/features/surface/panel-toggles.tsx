@@ -61,6 +61,7 @@ export function PickerToggles() {
       <ToolbarIcon
         label={label}
         aria-expanded={open}
+        data-keep-value-popover
         data-bm-picker-toggle={open ? 'close' : 'open'}
         onClick={() => useBmSettings.getState().setPickerSetting('open', !open)}
       >
@@ -89,6 +90,7 @@ export function SidebarToggle() {
       color="primary"
       label={label}
       aria-expanded={open}
+      data-keep-value-popover
       data-bm-sidebar-toggle={open ? 'close' : 'open'}
       onClick={e => {
         useBmSettings.getState().setSidebarSetting('open', !open);

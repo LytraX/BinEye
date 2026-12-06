@@ -423,17 +423,13 @@ export function TreeMonitorView({
   }, [pick?.seq]);
   const copyPath = async () => {
     if (!path) return;
-    if (!isCurrentRowValue(valueKey)) {
-      noteChanged();
-      return;
-    }
     const status = await writeTextClipboard(path);
     if (status === 'copied') {
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
-      note(t('tools.bitsmixer.nodes.tree.copy.copied'));
+      note(t('ui.clipboard.copied'));
     } else {
-      note(t(`tools.bitsmixer.nodes.tree.copy.${status}`));
+      note(t(`ui.clipboard.${status}`));
     }
   };
 
@@ -963,7 +959,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                 </span>
                 {copyNote || rowCopy.unavailable ? (
                   <span className={treeStyles.range} role="status" data-bm-copy-note>
-                    {copyNote ?? t('tools.bitsmixer.nodes.tree.copy.refused')}
+                    {copyNote ?? t('ui.clipboard.refused')}
                   </span>
                 ) : (
                   sel &&

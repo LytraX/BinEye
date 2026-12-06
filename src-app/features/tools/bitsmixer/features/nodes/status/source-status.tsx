@@ -20,7 +20,8 @@ import type { TranslationKey } from '@i18n';
 import { engineHost } from '@/bitsmixer/engine/engine-client';
 import { isVSCode } from '@utils/system';
 import * as links from '@/bitsmixer/features/document/links';
-import { clipboardManager } from '@shared/services/clipboard-manager';
+import { useClipboardNote, useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import { revealPath, type RevealFailure } from '@/bitsmixer/features/document/reveal';
 import {
   allowPath,
@@ -217,7 +218,8 @@ function act(id: string, a: SourceAction): void {
 /** Where the file lives: its path (selectable) or name, its size and time, Copy path, Show in folder */
 function LocationBlock({ location }: { location: SourceLocation }) {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
+  const { feedback, note } = useClipboardNote();
+  const refused = useClipboardRefusal(s => s.text);
   const tt = t as unknown as Tt;
   const [failure, setFailure] = useState<RevealFailure | null>(null);
   const [revealing, setRevealing] = useState(false);
@@ -273,17 +275,20 @@ function LocationBlock({ location }: { location: SourceLocation }) {
               type="button"
               className={styles.action}
               data-bm-source-action="copyPath"
-              onClick={() => {
-                void clipboardManager.writeText(path).then(ok => {
-                  if (!ok) return;
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1200);
-                });
-              }}
+              aria-disabled={refused || undefined}
+              aria-description={refused ? t('ui.clipboard.refused') : undefined}
+              onClick={
+                refused
+                  ? undefined
+                  : () => {
+                      void writeTextClipboard(path).then(status =>
+                        note(t(`ui.clipboard.${status}`), status === 'copied')
+                      );
+                    }
+              }
             >
-              {copied
-                ? t('tools.bitsmixer.sources.location.copied')
-                : t('tools.bitsmixer.sources.location.copyPath')}
+              {feedback?.copied ? feedback.message : t('tools.bitsmixer.sources.location.copyPath')}
+              {refused && <HoverHint hint={() => t('ui.clipboard.refused')} />}
             </button>
           )}
           {location.canReveal && path && (
@@ -299,6 +304,7 @@ function LocationBlock({ location }: { location: SourceLocation }) {
           )}
         </div>
       )}
+      {feedback && !feedback.copied && <div role="status">{feedback.message}</div>}
       {failure?.kind === 'refused' && path && (
         <div data-bm-source-reveal-ask>
           <Answer

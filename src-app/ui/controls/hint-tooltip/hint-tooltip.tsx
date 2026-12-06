@@ -1,5 +1,6 @@
-import React, { CSSProperties, useEffect, useRef, useState } from 'react';
+import React, { CSSProperties, useContext, useEffect, useRef, useState } from 'react';
 import { Tooltip, TooltipProps } from '@mui/joy';
+import { HintLayer } from '@ui/layers';
 
 /**
  * The bits sheet's hover texts: small, several lines, and long numbers wrap. They never take the
@@ -35,13 +36,14 @@ interface HintOverlayProps {
  * with every change of its value.
  */
 export function HintOverlay({ text, placement = 'top', style, anchor }: HintOverlayProps) {
+  const layer = useContext(HintLayer);
   return (
     <Tooltip
       open
       size="sm"
       variant="outlined"
       placement={placement}
-      sx={HINT_TOOLTIP_SX}
+      sx={{ ...HINT_TOOLTIP_SX, zIndex: layer }}
       title={text}
       disableHoverListener
       disableFocusListener

@@ -10,6 +10,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuCopy, LuPin } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { relativeAnchor } from '@ui/popover/relative-anchor';
 import { LIST_ENTRY, itemRange, type ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { normalizedPath } from '@shared/tools/bitsmixer/record/record';
 import { COPY_MAX, type CopyWhat, type ReadRecord } from '@/bitsmixer/features/tree/copy';
@@ -247,12 +248,15 @@ export function ListTree({
       if (new TextEncoder().encode(text).length > COPY_MAX) throw new RowValueError('tooLarge');
       return text;
     });
-  const focusTarget = (anchor: HTMLElement): ReaderTarget => ({
-    anchor: scroller.current ?? anchor,
-    position: anchor.getBoundingClientRect(),
-    restoreFocus: () =>
-      (anchor.isConnected ? anchor : scroller.current)?.focus({ preventScroll: true }),
-  });
+  const focusTarget = (row: HTMLElement): ReaderTarget => {
+    const anchor = scroller.current ?? row;
+    return {
+      anchor,
+      position: relativeAnchor(anchor, row),
+      restoreFocus: () =>
+        (row.isConnected ? row : scroller.current)?.focus({ preventScroll: true }),
+    };
+  };
   const openMenu = (index: number, anchor: HTMLElement, at?: CopyMenuAt) => {
     pick(index);
     if (!at) {
@@ -339,7 +343,11 @@ export function ListTree({
                     onClick={e => {
                       const button = e.currentTarget;
                       const { right, bottom } = button.getBoundingClientRect();
-                      openMenu(i, button.parentElement ?? button, { x: right, y: bottom });
+                      openMenu(i, button.parentElement ?? button, {
+                        x: right,
+                        y: bottom,
+                        trigger: button,
+                      });
                     }}
                   />
                 )}
@@ -356,7 +364,7 @@ export function ListTree({
         </span>
         {(copyNote || rowCopy.unavailable) && (
           <span className={styles.footerText} role="status" data-bm-copy-note>
-            {copyNote ?? t('tools.bitsmixer.nodes.tree.copy.refused')}
+            {copyNote ?? t('ui.clipboard.refused')}
           </span>
         )}
         <button

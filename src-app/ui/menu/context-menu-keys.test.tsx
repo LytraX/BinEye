@@ -63,6 +63,24 @@ it('gives the items the menu roles', () => {
   expect(item('More').getAttribute('aria-expanded')).toBe('false');
 });
 
+it.each(['click', 'Enter', ' '])('closes on a second trigger activation by %s', activation => {
+  render(<Harness onA={jest.fn()} onC={jest.fn()} onSub={jest.fn()} />);
+  const trigger = screen.getByText('Open');
+  fireEvent.pointerDown(trigger);
+  trigger.focus();
+  fireEvent.click(trigger);
+  expect(screen.getByRole('menu')).toBeInTheDocument();
+  if (activation === 'click') fireEvent.click(trigger);
+  else {
+    key(activation);
+    if (activation === ' ') fireEvent.keyUp(trigger, { key: activation });
+  }
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(trigger).toHaveFocus();
+  fireEvent.click(trigger);
+  expect(screen.getByRole('menu')).toBeInTheDocument();
+});
+
 it('focuses the first item when opened from the keys, and moves past disabled items', () => {
   render(<Harness onA={jest.fn()} onC={jest.fn()} onSub={jest.fn()} />);
   openByKeys();

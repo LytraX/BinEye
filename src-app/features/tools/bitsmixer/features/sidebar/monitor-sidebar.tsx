@@ -209,6 +209,7 @@ export function MonitorSidebar() {
         <ContextMenu
           open
           anchorEl={'x' in menu.at ? virtualAt(menu.at) : menu.at}
+          triggerEl={menu.at instanceof HTMLElement ? menu.at : menu.at.trigger}
           onClose={() => setMenu(null)}
         >
           {menuPinned ? (

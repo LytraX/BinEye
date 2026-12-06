@@ -1,3 +1,7 @@
+.app-snackbar-layer {
+  z-index: var(--joy-zIndex-snackbar) !important;
+}
+
 .notistack-Snackbar {
   border-radius: var(--joy-radius-md);
   // font-family: var(--joy-fontFamily-body);

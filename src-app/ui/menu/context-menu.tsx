@@ -22,6 +22,7 @@ import {
 import { MenuDivider } from './menu-divider';
 import { lastInputWasKey } from './input-modality';
 import { firstItemIn, itemOf, moveTo, tabbablesIn } from './menu-keys';
+import { useMenuTrigger } from './use-menu-trigger';
 import styles from './menu.module.scss';
 
 /**
@@ -43,6 +44,7 @@ function noteInput(menu: HTMLElement, input: 'keys' | 'pointer') {
 
 export function ContextMenu({
   anchorEl,
+  triggerEl,
   open,
   onClose,
   placement = 'bottom-start',
@@ -92,6 +94,12 @@ export function ContextMenu({
     }
     onClose();
   }, [onClose]);
+  const menuButton =
+    triggerEl ??
+    (anchorEl instanceof HTMLElement && anchorEl.matches('button, [role="button"]')
+      ? anchorEl
+      : null);
+  useMenuTrigger(open ? menuButton : null, close);
 
   // Escape closes the menu wherever the focus is (a menu opened by the pointer leaves it on the
   // trigger), and only the menu: caught before the page's own Escape (clearing a selection). Down

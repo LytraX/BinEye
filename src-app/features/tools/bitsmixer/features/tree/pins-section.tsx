@@ -23,7 +23,7 @@ import {
 } from 'react-icons/lu';
 import cc from 'classcat';
 import { Popover } from '@ui/popover/popover';
-import { VALUE_POPOVER_LAYER } from '@ui/popover/value-popover';
+import { layers } from '@ui/layers';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -386,7 +386,7 @@ function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: stri
         anchorEl={chipRef.current}
         placement="bottom-end"
         className={styles.menuPopper}
-        slotProps={{ root: { style: { zIndex: VALUE_POPOVER_LAYER } } }}
+        slotProps={{ root: { style: { zIndex: layers.valuePopover } } }}
         modifiers={[
           { name: 'offset', options: { offset: [0, 4] } },
           {
@@ -635,7 +635,7 @@ function PinRowComponent({
           hint={() =>
             t(
               rowCopy.unavailable
-                ? 'tools.bitsmixer.nodes.tree.copy.refused'
+                ? 'ui.clipboard.refused'
                 : 'tools.bitsmixer.nodes.tree.copy.button'
             )
           }

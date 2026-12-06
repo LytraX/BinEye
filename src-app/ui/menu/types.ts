@@ -77,6 +77,8 @@ export interface AppMenuProps {
 }
 
 export interface ContextMenuProps extends Pick<PopperProps, 'anchorEl' | 'open' | 'placement'> {
+  /** The opening control when the menu is positioned at a separate anchor. */
+  triggerEl?: HTMLElement;
   zIndex?: number;
   onClose: () => void;
   children: ReactNode;

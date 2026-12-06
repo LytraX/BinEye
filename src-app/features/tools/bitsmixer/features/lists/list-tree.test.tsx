@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import english from '@i18n/languages/en/tools/bitsmixer';
+import ui from '@i18n/languages/en/ui';
 import { LIST_TRAILER, type ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
@@ -26,7 +27,7 @@ class ClipboardItemStub {
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
-    resources: { en: { translation: { tools: { bitsmixer: english } } } },
+    resources: { en: { translation: { ui, tools: { bitsmixer: english } } } },
   });
   Object.defineProperty(window, 'ClipboardItem', { configurable: true, value: ClipboardItemStub });
   Object.defineProperty(navigator, 'clipboard', {

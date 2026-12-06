@@ -113,7 +113,7 @@ it('moves focus independently of selection and handles activation, closing and b
   expect(calls.menu.mock.calls).toEqual([
     ['b', b],
     ['b', b],
-    ['a', { x: 20, y: 40 }],
+    ['a', { x: 20, y: 40, trigger: a }],
   ]);
 });
 

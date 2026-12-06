@@ -128,6 +128,7 @@ export function ViewControls({
           <Button
             key={c.value}
             value={c.value}
+            data-keep-value-popover={c.value.startsWith('action:') ? '' : undefined}
             sx={
               c.hint
                 ? { position: 'relative', ...(collapsible ? NO_WRAP : {}) }
@@ -153,7 +154,6 @@ export function ViewControls({
                 data-view-controls-more
               >
                 <LuEllipsis />
-                <HoverHint hint={() => t('ui.viewControls.more')} />
               </Button>,
             ]
           : []),

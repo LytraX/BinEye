@@ -1,20 +1,20 @@
 import cc from 'classcat';
-import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import { ColorRGBAKeys } from '@shared/domain/colors';
 import styles from './compact-number-input.module.scss';
+import { CompactNumberCopy } from './compact-number-copy';
 
 interface CompactNumberColorViewProps {
   colorLabel?: string;
   colorPart?: string;
   colorCssValue: string;
-  onClipboardCopy: () => void;
+  copyText: string;
 }
 
 export function CompactNumberColorView({
   colorLabel,
   colorPart,
   colorCssValue,
-  onClipboardCopy,
+  copyText,
 }: CompactNumberColorViewProps) {
   return (
     <div
@@ -31,9 +31,7 @@ export function CompactNumberColorView({
             <div className={styles.colorValue} />
           </div>
         </div>
-        <div className={styles.copyButton} onClick={onClipboardCopy} data-export="skip">
-          <ClipboardIcon />
-        </div>
+        <CompactNumberCopy text={copyText} className={styles.copyButton} />
       </div>
     </div>
   );

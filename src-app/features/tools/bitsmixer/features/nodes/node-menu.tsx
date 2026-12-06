@@ -78,7 +78,7 @@ interface MenuAction {
 export interface ImageCopyActions {
   reason: string | null;
   copy: () => void;
-  copyText?: () => void;
+  copyText?: { reason: string | null; run: () => void };
 }
 
 export interface SaveDestinationActions {
@@ -228,9 +228,11 @@ export function NodeMenu({
         {imageCopy?.copyText && (
           <ContextMenu.Item
             label={t('tools.bitsmixer.nodes.image.copyText')}
+            disabled={imageCopy.copyText.reason !== null}
+            detail={imageCopy.copyText.reason ?? undefined}
             onAction={() => {
               onClose();
-              imageCopy.copyText?.();
+              imageCopy.copyText?.run();
             }}
           />
         )}

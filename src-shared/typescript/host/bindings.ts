@@ -141,10 +141,10 @@ export interface DesktopBindings {
    */
   openExternalUrl(url: string): Promise<null>;
   /**
-   * Implemented in `ClipboardBindings.cpp` but not registered by `bineye.cpp`: absent today (the
-   * app falls back to the web clipboard). Its `error` is free text, not an error code.
+   * Optional host text clipboard. When absent, the page uses the browser clipboard.
+   * An unsuccessful reply may include an explanation for diagnostics.
    */
-  clipboardWriteText(text: string): Promise<{ success: boolean; error?: string }>;
+  clipboardWriteText?(text: string): Promise<{ success: boolean; error?: string }>;
   /**
    * Replaces the storage file with `json` (a JSON object of string values; anything else is
    * `invalid-arguments`), atomically.

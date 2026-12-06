@@ -17,7 +17,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
-import { clipboardManager } from '@shared/services/clipboard-manager';
+import { useClipboardNote, useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
 import {
   EdgeChip,
   EdgeCorner,
@@ -63,7 +63,8 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   const [hint, setHint] = useState<string | null>(null);
   // A note about the text (bad bytes: a note; characters the encoding can't hold: an error)
   const [problem, setProblem] = useState<{ text: string; error: boolean } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { feedback, note } = useClipboardNote();
+  const refused = useClipboardRefusal(s => s.text);
   const rootRef = useRef<HTMLDivElement>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -98,14 +99,12 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
 
   const copy = async () => {
     const b = value.bytes;
-    if (!b || b.length > COPY_MAX) return;
+    if (!b || b.length > COPY_MAX || refused) return;
     const bytes = b.toBytes();
     if (!bytes) return;
     const text = mode === 'hex' ? hexCopyText(bytes) : encoding.decode(bytes).text;
-    if (await clipboardManager.writeText(text)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
-    }
+    const status = await writeTextClipboard(text);
+    note(t(`ui.clipboard.${status}`), status === 'copied');
   };
 
   const placeholder =
@@ -117,7 +116,8 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
     editing && insert && mode === 'hex' ? t('tools.bitsmixer.nodes.input.insertOn') : null;
   // Not in the document: said until the first edit gives it a value
   const absentLine = value.state === 'absent' ? t('tools.bitsmixer.nodes.input.absent') : null;
-  const line = value.failure ?? absentLine ?? problem?.text ?? hint ?? insertLine;
+  const line =
+    value.failure ?? absentLine ?? problem?.text ?? feedback?.message ?? hint ?? insertLine;
 
   let body: React.ReactNode;
   if (value.state === 'loading' || (value.state === 'ready' && !value.bytes)) {
@@ -185,20 +185,24 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
             corner={
               <EdgeCorner
                 as="button"
-                className={cc([styles.copy, copied && styles.copied])}
+                className={cc([styles.copy, feedback?.copied && styles.copied])}
                 aria-label={t('tools.bitsmixer.nodes.input.copy')}
                 disabled={!value.bytes || length > COPY_MAX}
+                aria-disabled={refused || undefined}
+                aria-description={refused ? t('ui.clipboard.refused') : undefined}
                 onMouseDown={stop}
                 onClick={() => void copy()}
               >
                 <ClipboardIcon />
                 <HoverHint
                   hint={() =>
-                    length > COPY_MAX
-                      ? t('tools.bitsmixer.nodes.input.copyTooLarge')
-                      : mode === 'hex'
-                        ? t('tools.bitsmixer.nodes.input.copyHex')
-                        : t('tools.bitsmixer.nodes.input.copyText', { encoding: encoding.name })
+                    refused
+                      ? t('ui.clipboard.refused')
+                      : length > COPY_MAX
+                        ? t('tools.bitsmixer.nodes.input.copyTooLarge')
+                        : mode === 'hex'
+                          ? t('tools.bitsmixer.nodes.input.copyHex')
+                          : t('tools.bitsmixer.nodes.input.copyText', { encoding: encoding.name })
                   }
                 />
               </EdgeCorner>

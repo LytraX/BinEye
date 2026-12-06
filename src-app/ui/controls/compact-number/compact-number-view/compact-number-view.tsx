@@ -1,9 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import cc from 'classcat';
 import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import { ColorRGBAKey, RGBA } from '@shared/domain/colors';
-import { clipboardManager } from '@shared/services/clipboard-manager';
 import { extractRGBAColorPartFromKey } from '@utils/color/extract';
 import { composePartialRGBAColor } from '@utils/color/compose';
 import { decodeFloat } from '@utils/float/decode';
@@ -13,6 +11,7 @@ import { exactHoverText, floatClassTag } from '../shared/float-text';
 import { HoverHint } from '../../hint-tooltip';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
+import { CompactNumberCopy } from '../shared/compact-number-copy';
 import {
   compactNumberLabels,
   compactNumberState,
@@ -20,7 +19,7 @@ import {
   getWidthFromBits,
   getFontSize,
 } from '../shared/utils';
-import { EdgeCorner, EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
+import { EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
 import styles from '../shared/compact-number-input.module.scss';
 
 export interface CompactNumberViewProps {
@@ -162,10 +161,6 @@ function CompactNumberViewComponent({
     }
   }, [onSignChange, signed]);
 
-  const handleClipboardCopy = useCallback(() => {
-    void clipboardManager.writeText(displayValue.toString());
-  }, [displayValue]);
-
   return (
     <div
       className={cc([styles.container, edgeClasses.cornerOnHover])}
@@ -203,11 +198,7 @@ function CompactNumberViewComponent({
         <EdgeStrip>
           <EdgePill
             corner={
-              placeholder === undefined && (
-                <EdgeCorner onClick={handleClipboardCopy}>
-                  <ClipboardIcon />
-                </EdgeCorner>
-              )
+              placeholder === undefined && <CompactNumberCopy text={displayValue.toString()} />
             }
           >
             {showBitHover && hoveredBit !== null ? (
@@ -236,7 +227,7 @@ function CompactNumberViewComponent({
           colorLabel={colorLabel}
           colorPart={colorPart}
           colorCssValue={colorCssValue}
-          onClipboardCopy={handleClipboardCopy}
+          copyText={displayValue.toString()}
         />
       )}
     </div>
