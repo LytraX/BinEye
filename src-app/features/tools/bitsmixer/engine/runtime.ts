@@ -142,12 +142,39 @@ export function diffMonitorStatus(
   return best;
 }
 
-/** Forgets the status of every Diff on the sheet whose diffs aren't in `graph` */
-export function clearGoneDiffs(graph: BmGraph): void {
-  const gone = currentSheet()
-    .nodes.filter(n => n.kind === 'monitor.diff' && !diffRunIds(n.id).some(id => graph.nodes[id]))
-    .flatMap(n => [n.id, ...diffRunIds(n.id)]);
-  if (gone.length) useEngineStore.getState().clearStatus(gone);
+/** The graph's nodes the shown sheet's ids name: its own, or inside an instance the version shown's */
+export function shownNodes(
+  graph: BmGraph,
+  scope: Pick<EngineScope, 'prefix' | 'inner'>
+): Readonly<Record<string, unknown>> | undefined {
+  if (!scope.prefix) return graph.nodes;
+  return scope.inner ? graph.chains?.[scope.inner.hash]?.nodes : undefined;
+}
+
+/**
+ * Forgets the status of each of a Diff's diffs that left the graph (its mode changed, an input
+ * unwired mid-run): the node's status is then its remaining diffs' own, and goes when none is
+ * left. `nodes` are the graph's nodes under the shown sheet's ids (a definition's, inside an
+ * instance)
+ */
+export function clearGoneDiffs(nodes: Readonly<Record<string, unknown>>): void {
+  const store = useEngineStore.getState();
+  const gone: string[] = [];
+  const remaining: Record<string, BmNodeStatus> = {};
+  for (const n of currentSheet().nodes) {
+    if (n.kind !== 'monitor.diff') continue;
+    const ids = diffRunIds(n.id);
+    const left = ids.filter(id => !(id in nodes));
+    if (!left.length) continue;
+    if (left.length < ids.length && !left.some(id => id in store.status || id in store.cancelled))
+      continue;
+    gone.push(n.id, ...left);
+    const s = diffMonitorStatus(n.id, id => (left.includes(id) ? undefined : store.status[id]));
+    if (s) remaining[n.id] = s;
+  }
+  if (!gone.length) return;
+  store.clearStatus(gone);
+  if (Object.keys(remaining).length) store.mergeStatus(remaining, store.generation);
 }
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
@@ -498,9 +525,10 @@ class Runtime {
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
         lastGraph = graph;
         this.sync?.update(combined(graph), graph);
-        // A Diff whose diffs left the graph (an input unwired mid-run) isn't running any more
-        // (the sheet's own graph; a definition's nodes are inside its instances)
-        if (!this.scope.prefix) clearGoneDiffs(graph);
+        // A Diff's diffs that left the graph (an input unwired mid-run, its mode changed) aren't
+        // running any more: the sheet's own nodes, or inside an instance the version shown's
+        const shown = shownNodes(graph, this.scope);
+        if (shown) clearGoneDiffs(shown);
       } else if (this.scope.prefix) {
         // The engine's graph is the same, the shown sheet's nodes aren't (a node added inside)
         this.refreshAll();
