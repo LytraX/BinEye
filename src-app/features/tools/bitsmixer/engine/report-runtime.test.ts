@@ -1,4 +1,5 @@
 import { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmGraph, BmWindow } from '@shared/tools/bitsmixer/client/types';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -157,5 +158,54 @@ it('renders each instance from its own boundary inputs without mounting Report',
   expect(published.join('')).toContain('<p>7</p>');
   expect(published.join('')).toContain('<p>9</p>');
   expect(JSON.stringify(completed)).not.toContain('<!doctype html>');
+});
+
+it('waits for a generated encoding reader during a projection change', async () => {
+  jest.useFakeTimers();
+  const { runtime, request, stage, published } = setup();
+  const sheet: BmSheet = {
+    nodes: [report, { id: 'value', kind: 'input', ...position, source: 'source' }],
+    edges: [
+      {
+        from: { node: 'value', port: 'out' },
+        to: { node: report.id, port: reportPortId('score') },
+      },
+    ],
+  };
+  let helperReady = false;
+  const text = new TextEncoder();
+  request.mockImplementation((node: string, port: string) => {
+    const detector = node.endsWith('~detect');
+    const bytes = detector
+      ? port === 'found'
+        ? Uint8Array.of(1)
+        : text.encode('utf-8')
+      : text.encode('Testing');
+    const value: BmWindow = { bytes, offset: 0, size: bytes.length, state: 'done' };
+    const result =
+      detector && !helperReady
+        ? Promise.reject(
+            new BmError('op-error', 'Unknown node', { key: 'engine.errors.graphUnknownNode', node })
+          )
+        : Promise.resolve(value);
+    return { result, cancel: jest.fn() };
+  });
+  const project = () =>
+    runtime.project(
+      projectGraph(sheet, () => ({ text: 'Testing' })),
+      sheet,
+      {},
+      'tab',
+      '',
+      1
+    );
+  expect(value(project(), report.id)).toHaveProperty('pending');
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(99);
+  expect(stage).not.toHaveBeenCalled();
+  helperReady = true;
+  await jest.advanceTimersByTimeAsync(101);
+  expect(value(project(), report.id)).toHaveProperty('content');
+  expect(published[0]).toContain('<p>Testing</p>');
 });
 import '@i18n';

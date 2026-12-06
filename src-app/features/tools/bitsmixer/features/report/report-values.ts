@@ -170,6 +170,17 @@ export async function readReportSlot(
     signal.addEventListener('abort', abort, { once: true });
     try {
       return await request.result;
+    } catch (error) {
+      // A chain can expose its upstream value before the new instance's hidden reader has
+      // arrived. Wait for that projection instead of publishing an error for the slot.
+      if (
+        node !== source.resultId &&
+        error instanceof BmError &&
+        (error.key === 'engine.errors.graphUnknownNode' ||
+          error.key === 'engine.errors.inputMissing')
+      )
+        throw new BmError('stale', 'The Report reader is still being projected.', { node });
+      throw error;
     } finally {
       signal.removeEventListener('abort', abort);
     }
