@@ -97,11 +97,13 @@ function refused(
 /**
  * The text read in a syntax: its slots' names, each once, in the order of their first appearance,
  * and its pieces; or the first problem (a slot not closed, a name that isn't one, a brace that
- * closes no slot, a Mustache tag that isn't a slot)
+ * closes no slot, a Mustache tag that isn't a slot). When a caller already sits at a possible
+ * opening mark, `first` reads only the first piece.
  */
 export function readTextSlots(
   text: string,
-  syntax: SlotSyntax = 'dollar'
+  syntax: SlotSyntax = 'dollar',
+  first = false
 ): TextSlotReading | TextSlotProblem {
   const names = new Set<string>();
   const tokens: TextSlotToken[] = [];
@@ -202,8 +204,9 @@ export function readTextSlots(
       return { ...next, tokens };
     }
     i = next;
+    if (first) break;
   }
-  flush(text.length);
+  flush(i);
   return { names: [...names], tokens };
 }
 
