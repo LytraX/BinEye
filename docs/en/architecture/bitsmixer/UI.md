@@ -3723,7 +3723,10 @@ corner (at least 400 × 200).
   one chosen (the view reads the detections' `found`). While the next answer is read (an edit, the
   detections read again) the last one stays on screen with its mode, so the rows never blink; a
   failure, a side unwired or with no value, or a cancel drops it. A detection that can't be read
-  shows its failure, and the chip shows "…", never a mode guessed. The graph's shape never depends on a value, so a Diff gives the same outputs whether
+  shows its failure, and the chip shows "…", never a mode guessed. With a side unwired the chip
+  shows the node's own mode (Lines until one is picked). A mode picked shows at once; the diff Auto
+  had gated off isn't read under its gated key (its key changes only once the engine has the new
+  graph), so it says "Comparing…" until its own answer, never the gated one's. The graph's shape never depends on a value, so a Diff gives the same outputs whether
   it's shown or not: in a chain's definition, in an instance never opened. The line diff reads a
   side of bytes in its detected encoding, its own bytes (no decoded copy), and so does the view:
   each side's line index (`<id>~a~lines`) counts the lines in that encoding's unit, and its lines
@@ -3742,7 +3745,10 @@ corner (at least 400 × 200).
   its hidden diffs' (the runtime gives the monitor the status of the one at work,
   `diffMonitorStatus`), so its ring cancels it. Each of its diffs that leaves the graph (an input
   unwired mid-run, its mode changed) has its status cleared (`clearGoneDiffs`), so a refused Lines
-  never stays on the ring once Bytes answered; inside an instance, by the version shown's nodes. Cancelled says "Cancelled" as
+  never stays on the ring once Bytes answered; inside an instance, by the version shown's nodes. A
+  status asked before its diff left and answered after is dropped (`withDiffStatuses`), so the
+  ring doesn't come back. The view reads its answer again when its diff's status changes, so a
+  read made before the engine had the graph never stays as a failure. Cancelled says "Cancelled" as
   the other monitors do, and its reads are cancelled: Run is beside it only when the Diff itself was
   cancelled; a source's cancel (which cancels what waits on it, the Diff too) is run again from
   the source's strip. A read that gets no answer yet is asked again without end while a status
@@ -3807,8 +3813,9 @@ corner (at least 400 × 200).
   menu, Cancelled and Run for its own cancel only, a refusal as its outputs' values, the save's
   text kept when the sidebar's view closes, reads asked again only while a status says running,
   a side with no value read once, the engine's problem, the last answer kept while the next is
-  read); `engine/diff-status.test.ts` (its status from its diffs, each cleared when it leaves the
-  graph, inside an instance too); `chain-projection.test.ts` (a Diff in Auto in a
+  read, never a read under the gated key once a mode is picked, the chip's own mode with a side
+  unwired); `engine/diff-status.test.ts` (its status from its diffs, each cleared when it leaves the
+  graph, inside an instance too, a late status of one that left dropped); `chain-projection.test.ts` (a Diff in Auto in a
   definition, both diffs gated, its outputs the pick's).
 
 ### The Image view
