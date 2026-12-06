@@ -3277,10 +3277,12 @@ nothing of its own.
 - **the test** (`T`): Compare, Compare text, Equal (and Not for ≠), Within, Contains text, Contains
   bytes, Matches regex, Is number, Is valid UTF-8, Size or Count against a hidden 0 (*is empty*),
   the Query's count against 0 (*exists*, *is missing*), the kinds compared with a typed kind (*is of
-  type*); a bool against a typed true is the value itself, against false its Not, against another
-  bool Logic XOR (and Not for =); a record against another record Equal records (and Not for ≠);
-  a text against bytes, either way round, Equal on the text's UTF-8 bytes (the row says *as UTF-8*,
-  and Ignore case folds ASCII's letters there), only for = and ≠;
+  type*); a bool against a typed true is the Not of its Not (the row's own ops, so its result is a
+  strip the monitor reads whichever output the value comes from: a Diff's `same` among them),
+  against false its Not, against another bool Logic XOR (and Not for =, `x`: a strip too); a
+  record against another record Equal records (and Not for ≠); a text against bytes, either way
+  round, Equal on the text's UTF-8 bytes (the row says *as UTF-8*, and Ignore case folds ASCII's
+  letters there), only for = and ≠;
 - **the quantifier** on a list's items or a path's matches (the test runs per item by the lifting
   rule and gives a list of bools): All, Any, Any then Not (*none*), or Filter of the bools by
   themselves, Count and Compare with n (*exactly n*);
@@ -3319,8 +3321,8 @@ a node's inputs before the wires out of it. Graph scenario `graphs/load-order.js
 The Diff monitor (UI.md, "The Diff monitor"; `docs/local/plans/bitsmixer-diff.md`) compares two
 values by line or by byte. Both ops are **internal** (not in the picker): the monitor runs them
 hidden (`<monitor>~diff`, `projection/diff.ts`), with a Decode text on Detect when Lines reads a
-side of bytes, and each side's line index for the view. Its mode comes from the sides' types alone
-(Bytes for two of bytes, else Lines), so it's the same in a chain and with no view open.
+side of bytes, and each side's line index for the view. Its mode is Lines unless Bytes is picked,
+nothing detected first, so it's the same in a chain and with no view open.
 
 | Op | What it does |
 | --- | --- |
@@ -3340,7 +3342,7 @@ them and lands within one):**
 - **Memory:** before an array grows, what the diff would hold is checked against what the host
   gives (`OpContext::memoryAvailable`: on the web the heap's most less what's in use, kept 32 MiB
   short; natively unbounded). Past it, the rest of the values is counted (lines only, no keys) and
-  the op refuses: "Too many lines to compare here: 25,000,000 lines need about 1.1 GB"
+  the op refuses: "Too many lines to compare here: 25,000,000 lines need about 2.4 GB"
   (`tooManyLines`), never a failed allocation.
 - **The common start and end** are trimmed; then **the middle snake** of what's left, searched
   forward and backward up to half the budget. The path's length follows from where the snake is
@@ -3416,10 +3418,21 @@ it's mostly the arena (each distinct line's bytes once: the 100 MB cases' lines 
 with repeated lines (the JSON) the keys are few and a line costs its 4 bytes. The 25 million short
 lines cost their 4 bytes each, the V arrays and the table's slots: in the web's worker that's past
 what it gives, and it refuses (below).
-**In Chrome Beta's worker** (the files in OPFS, chosen in File nodes wired into a Diff; the time from
-B shown in its node to the Diff's count, which takes in each side's Auto and the diff):
-10 lines replaced 4.7 s, 10,000 replaced 5.5 s ("Over 10,000 changed lines"); the worker's memory
-grew from 32 MiB to 115 MiB (malloc's arena 14.6 to 94.6 MiB), under the 512 MiB.
+
+**In Chrome Beta's worker** (the files in OPFS, chosen in File nodes wired into a Diff in Auto, so
+Lines; the time from B shown in its node to the Diff's count, which takes in each side's decode and
+the diff; one run each, a fresh page each):
+
+| Case | Time | The worker's memory after (wasm memory / malloc's arena / the store's peak) |
+| --- | --- | --- |
+| Lines, 2 × 100 MB, 10 lines replaced: "10 changes" | 3.5 s | 473 / 471 / 319 MiB |
+| Lines, 2 × 100 MB, 10,000 replaced: "Over 10,000 changed lines" | 4.2 s | 473 / 471 / 295 MiB |
+| JSON, 89 MB a side, 100 names edited: "100 changes" | 3.2 s | 412 / 356 / 346 MiB |
+| 2 × 100 MB of 8-byte lines: refused, "25,000,000 lines need about 2.4 GB" | 4.0 s | 495 / 437 / 192 MiB |
+
+Each began at 32 MiB (arena 7.6 MiB). The store holds both values (its peak), the diff the rest;
+the wasm memory only grows, so it stays at its peak until the worker is replaced. The refusal
+comes from the check before an array grows, not a failed allocation.
 
 ## Encodings 2c (task 135)
 

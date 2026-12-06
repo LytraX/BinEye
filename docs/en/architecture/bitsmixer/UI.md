@@ -3716,9 +3716,8 @@ corner (at least 400 × 200).
   diff or the byte diff, hidden (`<id>~diff`). A side is a text as it is, a record as its JSON, bytes
   as they are; a list, a number or a bool isn't compared (the view says so).
 - **The mode** (a choice chip, `check/choice-chip.tsx`: Lines, Bytes): chosen for it until it's
-  picked, from the sides' types alone: Bytes when both are bytes, else Lines. Nothing a view finds
-  changes it, so a Diff gives the same outputs whether it's shown or not: in a chain's definition,
-  in an instance never opened. Lines reads a side of bytes through a hidden Decode text on Detect
+  picked: Lines (Auto), Bytes when picked. Nothing a view finds changes it, so a Diff gives the
+  same outputs whether it's shown or not: in a chain's definition, in an instance never opened. Lines reads a side of bytes through a hidden Decode text on Detect
   (`<id>~a~decode`, the engine's own pick of the encoding), so the diff and the view always read
   UTF-8; each side has a text line index (`<id>~a~lines`).
 - **The options** in a ⋯ menu (`ui/menu`, its button a toggle, no hover words): Ignore white space,
@@ -3731,9 +3730,11 @@ corner (at least 400 × 200).
   look), previous and next change (plain arrows, no hover words: the view's top goes to the change
   with 3 rows of context over it; next is greyed when the changes left are on screen already, the
   view at its end), the mode, ⋯, Copy and Save.
-- **Running, cancelled, failed:** "Comparing…" while the diff runs. Cancelled (the node, or a side's
-  source: `useEngineStore.cancelled`) says "Cancelled" as the other monitors do, and its reads are
-  cancelled; Run reads again. A read that still fails after its retries shows its failure; a line or
+- **Running, cancelled, failed:** "Comparing…" while the diff runs, and the node's ring and bar are
+  its hidden diff's (the runtime gives the monitor its diff's status), so its ring cancels it.
+  Cancelled (the node, or a side's source: `useEngineStore.cancelled`) says "Cancelled" as the other
+  monitors do, and its reads are cancelled; Run (beside it when the Diff itself was cancelled, on
+  the source's strip otherwise) reads again. A read that still fails after its retries shows its failure; a line or
   a row that can't be read shows its failure in its place.
 - **Lines** (`diff-model.ts`, `lineRows`): one column, A's and B's line numbers in the gutter, then
   `−` on red for a removed line and `+` on green for an added one (the theme's
