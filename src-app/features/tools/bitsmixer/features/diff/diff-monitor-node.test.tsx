@@ -375,6 +375,41 @@ describe('the Diff monitor’s reads', () => {
     expect(screen.queryByText('Comparing…')).toBeNull();
   });
 
+  it('never read a diff under the key it had gated off in Auto, once a mode is picked', async () => {
+    const asked: string[] = [];
+    CLIENT = {
+      request: (node: string, port: string) => {
+        asked.push(`${node}.${port}`);
+        return {
+          result:
+            port === 'found'
+              ? Promise.resolve({ bytes: new Uint8Array([1]) })
+              : port === 'encoding'
+                ? Promise.resolve({ bytes: new TextEncoder().encode('utf-8') })
+                : port === 'summary'
+                  ? Promise.resolve({ bytes: sameSummary(3) })
+                  : new Promise(() => undefined),
+        };
+      },
+    };
+    const { id, update } = wiredDiff();
+    // Auto: both sides text, Lines answers; the byte diff is gated off under its key
+    act(() => useEngineStore.setState(s => ({ keys: { ...s.keys, [`${id}~bytes`]: 'gated' } })));
+    update();
+    await screen.findByText('Same');
+    // Bytes picked: the sheet changes at once, the keys only with the engine's new graph
+    act(() => useSheetStore.getState().setDiffView(id, { mode: 'bytes' }));
+    update();
+    await act(() => new Promise(r => setTimeout(r, 200)));
+    expect(asked).not.toContain(`${id}~bytes.summary`);
+    expect(screen.queryByText('Same')).toBeNull();
+    // Its own key: read
+    act(() => useEngineStore.setState(s => ({ keys: { ...s.keys, [`${id}~bytes`]: 'own' } })));
+    update();
+    await act(() => new Promise(r => setTimeout(r, 200)));
+    expect(asked).toContain(`${id}~bytes.summary`);
+  });
+
   it('keep the last answer and its mode while the next is read, and drop it on a failure', async () => {
     let answer: 'same' | 'never' | 'fail' = 'same';
     CLIENT = {

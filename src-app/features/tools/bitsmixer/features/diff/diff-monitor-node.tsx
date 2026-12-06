@@ -356,6 +356,15 @@ export function DiffMonitorView({
       .join('|')
   );
   const detectionKey = `${detects}|${detectKey}|${endA}|${endB}`;
+  // The detections' states: a read that ended with no answer (the engine didn't have the op yet)
+  // is read again once an op's state changes
+  const detectStates = useEngineStore(s =>
+    detects
+      .split(',')
+      .filter(Boolean)
+      .map(x => s.status[diffDetectId(node.id, x as DiffSide)]?.state ?? '')
+      .join('|')
+  );
   const [detected, setDetected] = useState<{
     key: string;
     sides?: Partial<Record<DiffSide, SideText>>;
@@ -384,7 +393,7 @@ export function DiffMonitorView({
       gone = true;
       stop.abort();
     };
-  }, [client, detects, detectionKey, node.id, cancelled]);
+  }, [client, detects, detectionKey, detectStates, node.id, cancelled]);
   const detection = useMemo<Partial<Record<DiffSide, SideText>> | null>(
     () =>
       !detects ? {} : detected?.key === detectionKey && detected.sides ? detected.sides : null,
@@ -409,14 +418,27 @@ export function DiffMonitorView({
   // ---- the diff's answer
   const answerId = mode === 'bytes' ? diffBytesId(node.id) : diffNodeId(node.id);
   const epoch = useEngineStore(s => (mode ? s.keys[answerId] : undefined));
+  // In Auto the diff not chosen is gated off: its value (no ranges, no hunks) is never an answer.
+  // Its key is kept, so once a mode is picked that diff is read only under a key of its own: the
+  // sheet changes at once, the keys only when the engine has the new graph
+  const unchosenId = mode === 'bytes' ? diffNodeId(node.id) : diffBytesId(node.id);
+  const unchosenKey = useEngineStore(s =>
+    plan.run === 'auto' && mode && detects ? s.keys[unchosenId] : undefined
+  );
+  const [gatedKey, setGatedKey] = useState<{ id: string; key: string } | null>(null);
+  if (unchosenKey !== undefined && (gatedKey?.id !== unchosenId || gatedKey.key !== unchosenKey))
+    setGatedKey({ id: unchosenId, key: unchosenKey });
+  const gatedRead = gatedKey?.id === answerId && gatedKey.key === epoch;
   const [answer, setAnswer] = useState<{
     key: string;
     answer?: DiffAnswer;
     error?: unknown;
   } | null>(null);
   const answerKey = `${mode}|${epoch}|${endA}|${endB}`;
+  // The diff's state, for the same reason: its answer is read again once it changes
+  const answerState = useEngineStore(s => (mode ? (s.status[answerId]?.state ?? '') : ''));
   useEffect(() => {
-    if (!client || !mode || epoch === undefined || cancelled) return;
+    if (!client || !mode || epoch === undefined || gatedRead || cancelled) return;
     let gone = false;
     const stop = new AbortController();
     void untilAnswer(
@@ -431,7 +453,7 @@ export function DiffMonitorView({
       gone = true;
       stop.abort();
     };
-  }, [client, mode, epoch, node.id, answerId, answerKey, cancelled]);
+  }, [client, mode, epoch, node.id, answerId, answerKey, answerState, gatedRead, cancelled]);
   const current = answer?.key === answerKey ? answer : null;
   const liveResult = current?.answer && current.answer.mode === mode ? current.answer : null;
 
@@ -448,11 +470,15 @@ export function DiffMonitorView({
     cancelled ||
     !!current?.error ||
     detectionFailed;
-  const fresh = liveResult && liveReadings ? { result: liveResult, readings: liveReadings } : null;
+  const fresh =
+    liveResult && liveReadings
+      ? { result: liveResult, readings: liveReadings, run: plan.run }
+      : null;
   const [held, setHeld] = useState<typeof fresh>(null);
   if (fresh && (held?.result !== fresh.result || held.readings !== fresh.readings)) setHeld(fresh);
   else if (!fresh && blocked && held) setHeld(null);
-  const shown = fresh ?? (blocked ? null : held);
+  // A mode picked (the chip) shows at once: the last answer stays only under the same choice
+  const shown = fresh ?? (blocked || held?.run !== plan.run ? null : held);
   const result = shown?.result ?? null;
   const readings = shown?.readings ?? liveReadings;
   // The mode drawn: the answer's, else the one chosen; unknown while Auto's detections are read
