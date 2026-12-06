@@ -129,7 +129,7 @@ it.each(cases)('copies a %s row using the shared menu', async (item, bytes, valu
 
   fireEvent.click(screen.getByText('Copy value'));
   await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(value));
-  expect(await screen.findByText('Value copied')).toBeInTheDocument();
+  expect(await screen.findByText('Copied')).toBeInTheDocument();
   fireEvent.click(footer);
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
   expect(writeText).toHaveBeenLastCalledWith(value);
@@ -137,12 +137,12 @@ it.each(cases)('copies a %s row using the shared menu', async (item, bytes, valu
   await open();
   fireEvent.click(screen.getByText('Copy as JSON'));
   await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(json));
-  expect(await screen.findByText('JSON copied')).toBeInTheDocument();
+  expect(await screen.findByText('Copied')).toBeInTheDocument();
   await open();
   request.mockClear();
   fireEvent.click(screen.getByText('Copy path'));
-  expect(await screen.findByText('Path copied')).toBeInTheDocument();
-  expect(writeText.mock.calls).toEqual([[value], [value], [json], ['$[3]']]);
+  expect(await screen.findByText('Copied')).toBeInTheDocument();
+  await waitFor(() => expect(writeText.mock.calls).toEqual([[value], [value], [json], ['$[3]']]));
   expect(request).not.toHaveBeenCalled();
 });
 
@@ -158,7 +158,7 @@ it('disables copies that need to read an oversized item', async () => {
   }
   expect(writeText).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Copy path'));
-  expect(await screen.findByText('Path copied')).toBeInTheDocument();
+  expect(await screen.findByText('Copied')).toBeInTheDocument();
   expect(writeText.mock.calls).toEqual([['$[3]']]);
   expect(request).not.toHaveBeenCalled();
 });

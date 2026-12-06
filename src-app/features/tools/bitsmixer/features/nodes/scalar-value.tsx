@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuCheck, LuCopy } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { useClipboardRefusal, writeTextClipboard, type ClipboardStatus } from '@ui/clipboard';
 import {
   FALLBACK_CHAR_WIDTH_RATIO,
   measureCharWidthRatio,
@@ -213,7 +214,8 @@ export function ScalarCopy({
   bytes: Uint8Array | undefined;
 }) {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<ClipboardStatus | null>(null);
+  const refused = useClipboardRefusal(s => s.text);
   const text = scalarCopyText(t, type, bytes);
   return (
     <span className={styles.monitorTools}>
@@ -221,20 +223,26 @@ export function ScalarCopy({
         type="button"
         className={styles.monitorIcon}
         disabled={text === null}
+        aria-disabled={refused || undefined}
         aria-label={t('tools.bitsmixer.scalar.copy')}
         data-bm-scalar-copy
         onMouseDown={e => e.stopPropagation()}
         onClick={() => {
-          if (text === null) return;
-          void navigator.clipboard.writeText(text).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1200);
+          if (text === null || refused) return;
+          void writeTextClipboard(text).then(result => {
+            setStatus(result);
+            if (result === 'copied') setTimeout(() => setStatus(null), 1200);
           });
         }}
       >
-        {copied ? <LuCheck /> : <LuCopy />}
+        {status === 'copied' ? <LuCheck /> : <LuCopy />}
         <HoverHint hint={() => t('tools.bitsmixer.scalar.copy')} />
       </button>
+      {(refused || status) && (
+        <span role="status">
+          {t(`tools.bitsmixer.nodes.tree.copy.${refused ? 'refused' : status}`)}
+        </span>
+      )}
     </span>
   );
 }

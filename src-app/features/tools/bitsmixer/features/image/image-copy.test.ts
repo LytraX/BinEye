@@ -1,10 +1,5 @@
-import {
-  canWriteImage,
-  imageCopyBlock,
-  svgText,
-  useImageClipboardRefusal,
-  writeImage,
-} from './image-copy';
+import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
+import { useClipboardRefusal } from '@ui/clipboard';
 import type { ImageData } from './use-image-data';
 import type { ImageType } from './image-model';
 
@@ -33,7 +28,7 @@ const ready = (type: ImageType): Extract<ImageData, { state: 'ready' }> => ({
 });
 
 beforeEach(() => {
-  useImageClipboardRefusal.setState({ refused: false });
+  useClipboardRefusal.setState({ image: false, text: false });
   write.mockReset().mockResolvedValue(undefined);
   drawImage.mockClear();
   Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: Item });
@@ -103,7 +98,7 @@ it('reports a tainted canvas without disabling the next original PNG copy', asyn
     kind: 'encode',
     message: 'Tainted canvas',
   });
-  expect(useImageClipboardRefusal.getState().refused).toBe(false);
+  expect(useClipboardRefusal.getState().image).toBe(false);
   await expect(
     writeImage({ ...ready('png'), original: new Blob([PNG], { type: 'image/png' }) })
   ).resolves.toBeUndefined();
@@ -114,7 +109,7 @@ it('tells the user to click again if the clipboard lost focus', async () => {
   await expect(
     writeImage({ ...ready('png'), original: new Blob([PNG], { type: 'image/png' }) })
   ).rejects.toMatchObject({ kind: 'retry' });
-  expect(useImageClipboardRefusal.getState().refused).toBe(false);
+  expect(useClipboardRefusal.getState().image).toBe(false);
 });
 
 it('remembers a clipboard refusal that arrives after encoding starts', async () => {
@@ -127,7 +122,7 @@ it('remembers a clipboard refusal that arrives after encoding starts', async () 
   );
   await expect(writeImage(ready('jpeg'))).rejects.toMatchObject({ kind: 'refused' });
   expect(drawImage).toHaveBeenCalledWith(picture, 0, 0, 7, 3);
-  expect(useImageClipboardRefusal.getState().refused).toBe(true);
+  expect(useClipboardRefusal.getState().image).toBe(true);
 });
 
 it('checks capability and carries the view’s disabled reasons through to Copy', () => {

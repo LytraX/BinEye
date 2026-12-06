@@ -233,26 +233,23 @@ export function ListTree({
     }
   };
   const copy = (row: ListItem, what: CopyWhat, target: ReaderTarget) =>
-    rowCopy.copy(
-      target,
-      async () => {
-        if (what === 'path') return normalizedPath([{ index: row.index }]);
-        if (row.length > COPY_MAX) throw new RowValueError('tooLarge');
-        let text = itemText(info, await read(row.offset, row.length));
-        if (what === 'json') {
-          if (info.item === 'text' || info.item === 'bytes') {
-            text = JSON.stringify(text);
-          } else if (info.item === 'number' && (!text || /NaN|Infinity/.test(text))) {
-            throw new RowValueError('nonFinite');
-          }
+    rowCopy.copy(target, async () => {
+      if (what === 'path') return normalizedPath([{ index: row.index }]);
+      if (row.length > COPY_MAX) throw new RowValueError('tooLarge');
+      let text = itemText(info, await read(row.offset, row.length));
+      if (what === 'json') {
+        if (info.item === 'text' || info.item === 'bytes') {
+          text = JSON.stringify(text);
+        } else if (info.item === 'number' && (!text || /NaN|Infinity/.test(text))) {
+          throw new RowValueError('nonFinite');
         }
-        if (new TextEncoder().encode(text).length > COPY_MAX) throw new RowValueError('tooLarge');
-        return text;
-      },
-      t(`tools.bitsmixer.nodes.tree.copy.done.${what}`)
-    );
+      }
+      if (new TextEncoder().encode(text).length > COPY_MAX) throw new RowValueError('tooLarge');
+      return text;
+    });
   const focusTarget = (anchor: HTMLElement): ReaderTarget => ({
-    anchor,
+    anchor: scroller.current ?? anchor,
+    position: anchor.getBoundingClientRect(),
     restoreFocus: () =>
       (anchor.isConnected ? anchor : scroller.current)?.focus({ preventScroll: true }),
   });

@@ -193,10 +193,6 @@ export function lastName(path: string): string | null {
   return unescapeJson(new TextEncoder().encode(asJson), true);
 }
 
-export async function writeClipboard(text: string): Promise<void> {
-  await navigator.clipboard.writeText(text);
-}
-
 /**
  * A pin's output, its own bytes (its port's value), at most COPY_MAX; null when it has none
  */

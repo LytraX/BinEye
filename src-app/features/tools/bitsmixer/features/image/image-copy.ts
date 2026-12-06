@@ -1,19 +1,14 @@
 import type { ImageData } from './use-image-data';
-import { create } from 'zustand';
+import { canWriteClipboard, useClipboardRefusal, writeClipboard } from '@ui/clipboard';
 
 type Picture = Extract<ImageData, { state: 'ready' }>;
 
-interface ClipboardPolicy {
-  allowsFeature(feature: string): boolean;
-}
-
 // Bound the extra RGBA canvas to about 64 MiB. Encoding a canvas this size can take a second.
 export const MAX_COPY_PIXELS = 4096 * 4096;
-export const useImageClipboardRefusal = create<{ refused: boolean }>()(() => ({ refused: false }));
 
 export class ImageCopyError extends Error {
   constructor(
-    readonly kind: 'encode' | 'retry' | 'refused',
+    readonly kind: 'encode',
     cause: unknown
   ) {
     super(cause instanceof Error ? cause.message : String(cause));
@@ -21,14 +16,7 @@ export class ImageCopyError extends Error {
 }
 
 export function canWriteImage(): boolean {
-  if (typeof navigator.clipboard?.write !== 'function' || typeof ClipboardItem !== 'function')
-    return false;
-  if (ClipboardItem.supports?.('image/png') === false) return false;
-  const doc = document as Document & {
-    permissionsPolicy?: ClipboardPolicy;
-    featurePolicy?: ClipboardPolicy;
-  };
-  return (doc.permissionsPolicy ?? doc.featurePolicy)?.allowsFeature('clipboard-write') ?? true;
+  return canWriteClipboard('image');
 }
 
 export function imageCopyBlock(
@@ -77,32 +65,14 @@ export function svgText(parts: readonly Uint8Array[]): string {
 export async function writeImage(image: Picture): Promise<void> {
   const original = image.type === 'png' && image.original;
   const png = original || Promise.resolve().then(() => renderPng(image));
-  const encodingError = Promise.resolve(png).then(
-    () => null,
-    (error: unknown) => error
-  );
   const types: Record<string, Blob | Promise<Blob>> = { 'image/png': png };
-  if (image.svgParts)
+  if (image.svgParts && !useClipboardRefusal.getState().text)
     types['text/plain'] = new Blob(image.svgParts as BlobPart[], { type: 'text/plain' });
-  const active = navigator.userActivation?.isActive;
-  const focused = document.hasFocus();
-  // The write starts in the click and the clipboard item can wait for the encoding.
-  try {
-    await navigator.clipboard.write([new ClipboardItem(types)]);
-  } catch (error) {
-    const failed = await encodingError;
-    if (failed instanceof ImageCopyError) throw failed;
-    if (error instanceof DOMException) {
-      if (
-        error.name === 'NotAllowedError' &&
-        (!focused || active === false || /focus|activat|gesture/i.test(error.message))
-      )
-        throw new ImageCopyError('retry', error);
-      if (['NotAllowedError', 'SecurityError', 'NotSupportedError'].includes(error.name)) {
-        useImageClipboardRefusal.setState({ refused: true });
-        throw new ImageCopyError('refused', error);
-      }
-    }
-    throw error;
-  }
+  const pending = Promise.resolve(png);
+  void pending.catch(() => undefined);
+  await writeClipboard(
+    'image',
+    () => navigator.clipboard.write([new ClipboardItem(types)]),
+    pending
+  );
 }

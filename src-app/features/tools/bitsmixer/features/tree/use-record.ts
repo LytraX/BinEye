@@ -50,6 +50,8 @@ export interface RecordEnd {
 
 /** One value's reads */
 class Reads {
+  constructor(readonly valueKey?: string) {}
+
   trailer: RecordTrailer | null = null;
   size: number | null = null;
   pages = new Map<number, RecordItem[]>();
@@ -85,6 +87,7 @@ class Reads {
       const b = this.blocks.get(first);
       return b ? b.subarray(offset - first * BLOCK, offset - first * BLOCK + n) : undefined;
     }
+    for (let k = first; k <= last; k++) if (!this.blocks.has(k)) return undefined;
     const out = new Uint8Array(n);
     for (let k = first; k <= last; k++) {
       const b = this.blocks.get(k);
@@ -109,6 +112,8 @@ class Reads {
 }
 
 export interface RecordView {
+  /** The source key that owns the item offsets currently shown. */
+  valueKey?: string;
   /** The trailer of what's shown (the value now, or the stale layer) */
   trailer: RecordTrailer | null;
   /** The item, an alias followed (once its anchor's item is here) */
@@ -135,7 +140,7 @@ export interface RecordView {
 
 export function useRecord(end: RecordEnd | null): RecordView {
   // A new value is a new key of its node: an edit elsewhere keeps the reads
-  const valueKey = useValueKey(end?.node);
+  const valueKey = useValueKey(end?.node, end?.port);
   const fresh = useRef(new Reads());
   const shown = useRef<Reads | null>(null);
   const pending = useRef(new Map<string, BmRequest>());
@@ -159,7 +164,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
     for (const r of pending.current.values()) r.cancel();
     pending.current.clear();
     const old = fresh.current;
-    fresh.current = new Reads();
+    fresh.current = new Reads(valueKey);
     if (same && old.trailer) {
       shown.current = old;
       if (staleTimer.current) clearTimeout(staleTimer.current);
@@ -350,6 +355,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
   return useMemo<RecordView>(() => {
     const view = shown.current ?? fresh.current;
     return {
+      valueKey: view.valueKey,
       trailer: view.trailer,
       item: i => view.item(i),
       rawItem: i => view.rawItem(i),

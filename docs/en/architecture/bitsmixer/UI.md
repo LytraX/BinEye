@@ -2312,8 +2312,11 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   note ("Value copied", "Too large to copy") takes the bytes' place for a moment.
 - **Row actions and full values.** Use the ellipsis on a hovered or selected row, right-click,
   or press Shift+F10. **View full value** opens a selectable reader for the full key and typed
-  value. Long text is read on demand in pages, including text beyond the copy limit. Escape or
-  a click outside returns focus to the Tree with the row selected.
+  value. Long text is read on demand in pages, including text beyond the copy limit. The menu
+  and reader hold the row's source version so a later edit cannot reuse its byte offsets.
+  The selected row remains available to Shift+F10 and Ctrl+C when scrolled off screen. The reader
+  stays at its opening position during Tree scrolling. Escape or a click outside returns focus
+  to the Tree when no other control has taken it.
 - **Copying.** Ctrl+C (Cmd+C) copies the selected value. **Copy key and value** joins a member's
   full key or markup name, a newline, and the same text as **Copy value**. Line breaks in the
   value are kept. **Copy as JSON** or **Copy as written**, the path, and the Query group are
@@ -2322,6 +2325,11 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   container's items. NaN and infinity are reported when JSON cannot represent them. A blocked
   text clipboard is reported in the menu and the selectable reader remains available. When the
   initial gesture loses activation or focus, the prepared text offers a fresh Copy action.
+  All clipboard writers share the same refusal and retry rules, with separate text and image
+  capabilities.
+- **Icon hints.** An ellipsis for more actions, a close cross, and a fold chevron are clear
+  from their place and use accessible names without hover tooltips. Use an anchored hint when
+  an icon needs words, such as a sidebar pin that keeps a tab across sessions.
 - **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
   the rows' items are read, or 1 s (as the hex monitor's, 116 fix 2: no blank frame). What was open
   is opened again by position (`use-open-tree.ts`): the same shape opens the same rows.

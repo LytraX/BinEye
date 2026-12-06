@@ -1,7 +1,6 @@
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
-import { HoverHint } from '@ui/controls/hint-tooltip';
 import styles from './tree-view.module.scss';
 
 export function RowActions({
@@ -26,7 +25,6 @@ export function RowActions({
       }}
     >
       <LuEllipsis />
-      <HoverHint hint={() => label} />
     </button>
   );
 }

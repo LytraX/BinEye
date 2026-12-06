@@ -77,6 +77,7 @@ export interface AppMenuProps {
 }
 
 export interface ContextMenuProps extends Pick<PopperProps, 'anchorEl' | 'open' | 'placement'> {
+  zIndex?: number;
   onClose: () => void;
   children: ReactNode;
 }

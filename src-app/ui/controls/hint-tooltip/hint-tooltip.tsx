@@ -23,6 +23,7 @@ const OVERLAY_STYLE: CSSProperties = {
 
 interface HintOverlayProps {
   text: string;
+  anchor?: HTMLElement | null;
   placement?: TooltipProps['placement'];
   /** Where the anchor is in its positioned parent (default: all of it) */
   style?: CSSProperties;
@@ -33,7 +34,7 @@ interface HintOverlayProps {
  * only while the text shows, so the element it describes has no tooltip of its own to render
  * with every change of its value.
  */
-export function HintOverlay({ text, placement = 'top', style }: HintOverlayProps) {
+export function HintOverlay({ text, placement = 'top', style, anchor }: HintOverlayProps) {
   return (
     <Tooltip
       open
@@ -45,8 +46,14 @@ export function HintOverlay({ text, placement = 'top', style }: HintOverlayProps
       disableHoverListener
       disableFocusListener
       disableTouchListener
+      slotProps={anchor ? { root: { anchorEl: anchor, open: true } } : undefined}
     >
-      <span style={style ? { ...OVERLAY_STYLE, ...style } : OVERLAY_STYLE} aria-hidden />
+      <span
+        style={
+          anchor ? { display: 'none' } : style ? { ...OVERLAY_STYLE, ...style } : OVERLAY_STYLE
+        }
+        aria-hidden
+      />
     </Tooltip>
   );
 }
@@ -142,7 +149,9 @@ export function HoverHint({ hint, disabled = false, placement }: HoverHintProps)
   return (
     <>
       <span ref={marker} hidden />
-      {text && <HintOverlay text={text} placement={placement} />}
+      {text && (
+        <HintOverlay text={text} placement={placement} anchor={marker.current?.parentElement} />
+      )}
     </>
   );
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next';
 import { ValuePopover } from '@ui/popover/value-popover';
 import styles from '@ui/popover/value-popover.module.scss';
-import { useTextClipboard, writeTextClipboard, type TextWrite } from '@ui/popover/text-clipboard';
+import { useClipboardRefusal, writeTextClipboard, type ClipboardStatus } from '@ui/clipboard';
 import { NodeActionButton } from '../nodes/node-action-button';
 import { formatSize } from '../nodes/repeat-size';
 import { COPY_MAX } from './copy';
@@ -10,17 +10,18 @@ import { RowValueError, textPages, type ValuePage } from './row-value';
 
 export interface ReaderTarget {
   anchor: HTMLElement;
+  position?: DOMRectReadOnly;
   restoreFocus: () => void;
 }
 
 interface CopyPreview extends ReaderTarget {
   text: string;
-  status: TextWrite;
+  status: ClipboardStatus;
 }
 
-export function useRowCopy(note: (message: string) => void) {
+export function useRowCopy(note: (message: string, copied: boolean) => void) {
   const { t } = useTranslation();
-  const unavailable = useTextClipboard(s => s.unavailable);
+  const unavailable = useClipboardRefusal(s => s.text);
   const [prepared, setPrepared] = useState<CopyPreview | null>(null);
   const attempt = useRef(0);
   useEffect(
@@ -29,18 +30,18 @@ export function useRowCopy(note: (message: string) => void) {
     },
     []
   );
-  const copy = async (target: ReaderTarget, getText: () => Promise<string>, done: string) => {
+  const copy = async (target: ReaderTarget, getText: () => Promise<string> | string) => {
     const current = ++attempt.current;
     const payload = getText();
     const [read, result] = await Promise.allSettled([payload, writeTextClipboard(payload)]);
     if (current !== attempt.current) return;
     if (read.status === 'rejected') {
-      note(t(valueErrorKey(read.reason), { max: formatSize(COPY_MAX) }));
+      note(t(valueErrorKey(read.reason), { max: formatSize(COPY_MAX) }), false);
     } else if (result.status === 'fulfilled' && result.value === 'copied') {
-      note(done);
+      note(t('tools.bitsmixer.nodes.tree.copy.copied'), true);
     } else {
       const status = result.status === 'fulfilled' ? result.value : 'failed';
-      note(t(`tools.bitsmixer.nodes.tree.copy.${status}`));
+      note(t(`tools.bitsmixer.nodes.tree.copy.${status}`), false);
       if (target.anchor.isConnected) setPrepared({ ...target, text: read.value, status });
     }
   };
@@ -61,7 +62,7 @@ function valueErrorKey(error: unknown) {
 
 export function PreparedCopy({ target, onClose }: { target: CopyPreview; onClose: () => void }) {
   const { t } = useTranslation();
-  const unavailable = useTextClipboard(s => s.unavailable);
+  const unavailable = useClipboardRefusal(s => s.text);
   const [status, setStatus] = useState(target.status);
   const message = t(`tools.bitsmixer.nodes.tree.copy.${unavailable ? 'refused' : status}`);
   const pages = useCallback(() => textPages(target.text), [target.text]);

@@ -46,7 +46,7 @@ export function CutHint({ text, note, focused = false, placement = 'top' }: CutH
   return (
     <>
       <span ref={marker} hidden />
-      {shown && <HintOverlay text={shown} placement={placement} />}
+      {shown && <HintOverlay text={shown} placement={placement} anchor={element} />}
     </>
   );
 }

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
-import { HoverHint } from '@ui/controls/hint-tooltip';
 import { ValuePopover } from '@ui/popover/value-popover';
-import { useTextClipboard, writeTextClipboard, type TextWrite } from '@ui/popover/text-clipboard';
+import { useClipboardRefusal, writeTextClipboard, type ClipboardStatus } from '@ui/clipboard';
 import popup from '@ui/popover/value-popover.module.scss';
 import { NodeActionButton } from './node-action-button';
 import styles from './chain-number-disclosure.module.scss';
@@ -11,8 +10,8 @@ import styles from './chain-number-disclosure.module.scss';
 export function ChainNumberDisclosure({ text }: { text: string }) {
   const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const [status, setStatus] = useState<TextWrite | null>(null);
-  const unavailable = useTextClipboard(s => s.unavailable);
+  const [status, setStatus] = useState<ClipboardStatus | null>(null);
+  const unavailable = useClipboardRefusal(s => s.text);
   const label = t('tools.bitsmixer.nodes.tree.copy.view');
   const message =
     (unavailable || status) &&
@@ -33,7 +32,6 @@ export function ChainNumberDisclosure({ text }: { text: string }) {
         }}
       >
         <LuEllipsis />
-        <HoverHint hint={() => label} />
       </button>
       {anchor && (
         <ValuePopover

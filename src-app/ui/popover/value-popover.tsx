@@ -1,10 +1,13 @@
-import { useCallback, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { LuX } from 'react-icons/lu';
 import { Popover } from './popover';
 import styles from './value-popover.module.scss';
 
+export const VALUE_POPOVER_LAYER = 1600;
+
 export function ValuePopover({
   anchor,
+  position,
   title,
   closeLabel,
   onClose,
@@ -12,6 +15,7 @@ export function ValuePopover({
   children,
 }: {
   anchor: HTMLElement;
+  position?: DOMRectReadOnly;
   title: string;
   closeLabel: string;
   onClose: () => void;
@@ -20,6 +24,10 @@ export function ValuePopover({
 }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
+  const anchorEl = useMemo(
+    () => (position ? { contextElement: anchor, getBoundingClientRect: () => position } : anchor),
+    [anchor, position]
+  );
   const attach = useCallback((element: HTMLDivElement | null) => {
     box.current = element;
     element?.focus({ preventScroll: true });
@@ -27,6 +35,7 @@ export function ValuePopover({
   const close = () => {
     onClose();
     requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
       if (restoreFocus) restoreFocus();
       else if (anchor.isConnected) anchor.focus({ preventScroll: true });
     });
@@ -63,10 +72,10 @@ export function ValuePopover({
   return (
     <Popover
       open
-      anchorEl={anchor}
+      anchorEl={anchorEl}
       placement="bottom-end"
       onDismiss={onClose}
-      slotProps={{ root: { style: { zIndex: 1050 } } }}
+      slotProps={{ root: { style: { zIndex: VALUE_POPOVER_LAYER } } }}
     >
       <div
         ref={attach}

@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { MenuHeader } from '@ui/menu/menu-header';
+import { VALUE_POPOVER_LAYER } from '@ui/popover/value-popover';
 import { formatSize } from '../nodes/repeat-size';
 import { COPY_MAX } from './copy';
 import type { CopyWhat } from './copy';
@@ -143,6 +144,7 @@ export function CopyMenu({
       open
       anchorEl={virtualAt(at) as unknown as HTMLElement}
       placement="bottom-start"
+      zIndex={VALUE_POPOVER_LAYER}
       onClose={onClose}
     >
       {onView

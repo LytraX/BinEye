@@ -8,6 +8,7 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import { create } from 'zustand';
+import { writeTextClipboard, type ClipboardStatus } from '@ui/clipboard';
 import {
   LedColor,
   OperationFlag,
@@ -138,7 +139,7 @@ interface CalculatorStore extends CalculatorState {
   linkNumberNodeToBitsSheet: (nodeId: CalculatorNodeId, sheetId: SheetId) => void;
   /** A Number Link becomes a Number with the linked sheet's value (zero when it is missing) */
   unlinkNumberNode: (nodeId: CalculatorNodeId) => void;
-  clipboardCopyNumberNode: (node: CalculatorNode) => Promise<void>;
+  clipboardCopyNumberNode: (node: CalculatorNode) => Promise<ClipboardStatus | undefined>;
 
   // Interaction state
   setConnectionState: (state: ConnectionState | null) => void;
@@ -379,14 +380,8 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
         return;
       }
 
-      try {
-        const linked = node.refId !== null ? selectNumberSheet(documentStore(), node.refId) : null;
-        const stringValue = getNumberNodeIntValue(node, linked).toString();
-        await navigator.clipboard.writeText(stringValue);
-      } catch (error) {
-        console.error('Failed to copy to clipboard:', error);
-        // Silently fail - don't break the app
-      }
+      const linked = node.refId !== null ? selectNumberSheet(documentStore(), node.refId) : null;
+      return writeTextClipboard(getNumberNodeIntValue(node, linked).toString());
     },
 
     // Interaction state

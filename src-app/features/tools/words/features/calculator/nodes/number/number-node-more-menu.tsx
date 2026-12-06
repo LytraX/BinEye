@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
+import { useClipboardRefusal } from '@ui/clipboard';
+import { enqueueSnackbar } from 'notistack';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import { ConverterPicker } from '@/words/ui/num-converter-picker';
 import {
@@ -18,6 +20,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const { t } = useTranslation();
   const sheets = useNumberSheetList();
   const clipboardCopyNumberNode = useCalculatorStore(state => state.clipboardCopyNumberNode);
+  const clipboardRefused = useClipboardRefusal(state => state.text);
   const linkNumberNodeToBitsSheet = useCalculatorStore(state => state.linkNumberNodeToBitsSheet);
   const unlinkNumberNode = useCalculatorStore(state => state.unlinkNumberNode);
   const removeNode = useCalculatorStore(state => state.removeNode);
@@ -41,7 +44,9 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
 
   const handleCopyValue = () => {
     if (!node) return;
-    void clipboardCopyNumberNode(node);
+    void clipboardCopyNumberNode(node).then(status => {
+      if (status) enqueueSnackbar(t(`tools.bitsmixer.nodes.tree.copy.${status}`));
+    });
   };
 
   const handleRemoveNode = () => {
@@ -77,7 +82,12 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
 
   return (
     <ContextMenu anchorEl={anchorEl} open={isOpened} onClose={hideMoreMenu}>
-      <ContextMenu.Item label={t('ui.copyValue')} onAction={handleCopyValue} />
+      <ContextMenu.Item
+        label={t('ui.copyValue')}
+        disabled={clipboardRefused}
+        detail={clipboardRefused ? t('tools.bitsmixer.nodes.tree.copy.refused') : undefined}
+        onAction={handleCopyValue}
+      />
       <ContextMenu.Group show={numberNode !== null}>
         <ContextMenu.Divider />
         <ContextMenu.Surface

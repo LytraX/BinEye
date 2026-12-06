@@ -365,7 +365,6 @@ export function TabStrip({
                     }}
                   >
                     <LuX />
-                    <HoverHint hint={() => closeLabel ?? null} />
                   </span>
                 )}
                 <TabHint
@@ -436,7 +435,7 @@ function TabHint({ text }: { text: string }) {
   return (
     <>
       <span ref={marker} hidden />
-      {cut && !onOwn && <HintOverlay text={boundedHint(text)} placement="bottom" />}
+      {cut && !onOwn && <HintOverlay text={boundedHint(text)} placement="bottom" anchor={tab} />}
     </>
   );
 }

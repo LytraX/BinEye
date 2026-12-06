@@ -19,6 +19,7 @@ import { textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PreparedCopy, useRowCopy } from '../tree/row-reader';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { LuArrowDownToLine, LuArrowUpToLine, LuCopy, LuCheck, LuLocateFixed } from 'react-icons/lu';
@@ -201,6 +202,13 @@ export function TextMonitorView({
   const [pending, setPending] = useState<Pending>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
+  const copyButton = useRef<HTMLButtonElement>(null);
+  const textCopy = useRowCopy((message, ok) => {
+    setCopyNote(ok ? null : message);
+    setCopied(ok);
+    if (ok) setTimeout(() => setCopied(false), 1200);
+  });
   const goToRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
 
@@ -401,23 +409,27 @@ export function TextMonitorView({
 
   // Copy: the selection, or the whole value, read from the engine (never a stale window) and
   // decoded as shown
-  const copy = useCallback(async () => {
-    if (!source) return;
+  const copy = () => {
+    const anchor = copyButton.current;
+    if (!source || !enc.ready || !anchor || textCopy.unavailable) return;
     const from = selection ? Math.min(selection.from, selection.to) : 0;
     const to =
       selection && selection.from !== selection.to
         ? Math.max(selection.from, selection.to)
         : extent;
     if (to - from > COPY_MAX || to <= from) return;
-    const client = await runtime.ensureClient();
-    const w = await client.request(shownSource ?? source, undefined, from, to - from, {
-      priority: 10,
-    }).result;
-    if (!enc.ready) return;
-    await navigator.clipboard.writeText(replacedText(enc.decode(w.bytes)));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1200);
-  }, [source, shownSource, selection, extent, enc]);
+    return textCopy.copy(
+      { anchor, restoreFocus: () => anchor.focus({ preventScroll: true }) },
+      async () => {
+        const client = await runtime.ensureClient();
+        const w = await client.request(shownSource ?? source, undefined, from, to - from, {
+          priority: 10,
+        }).result;
+        if (w.bytes.length !== to - from) throw new Error('Incomplete value');
+        return replacedText(enc.decode(w.bytes));
+      }
+    );
+  };
 
   const selectAll = useCallback(() => setSelection({ from: 0, to: extent }), [extent]);
 
@@ -561,7 +573,10 @@ export function TextMonitorView({
             <button
               type="button"
               className={styles.monitorIcon}
+              ref={copyButton}
+              data-bm-text-copy
               disabled={!active || copyTooLarge || extent === 0}
+              aria-disabled={textCopy.unavailable || undefined}
               aria-label={t('tools.bitsmixer.nodes.text.copy')}
               onMouseDown={e => e.stopPropagation()}
               onClick={() => void copy()}
@@ -577,6 +592,13 @@ export function TextMonitorView({
                 }
               />
             </button>
+            {(textCopy.unavailable || copyNote || copied) && (
+              <span role="status" data-bm-copy-note>
+                {textCopy.unavailable
+                  ? t('tools.bitsmixer.nodes.tree.copy.refused')
+                  : (copyNote ?? t('tools.bitsmixer.nodes.tree.copy.copied'))}
+              </span>
+            )}
           </span>
           <MonitorSaveButton node={node.id} />
         </span>
@@ -623,6 +645,7 @@ export function TextMonitorView({
         />
       )}
       {cornerHandle}
+      {textCopy.prepared && <PreparedCopy target={textCopy.prepared} onClose={textCopy.clear} />}
     </div>
   );
 }

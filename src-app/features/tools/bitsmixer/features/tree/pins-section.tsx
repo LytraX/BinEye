@@ -23,6 +23,7 @@ import {
 } from 'react-icons/lu';
 import cc from 'classcat';
 import { Popover } from '@ui/popover/popover';
+import { VALUE_POPOVER_LAYER } from '@ui/popover/value-popover';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -38,7 +39,6 @@ import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemPreview, itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { usePathCheck } from './use-path-check';
 import {
-  COPY_MAX,
   jsonText,
   lastName,
   pinBuiltCopy,
@@ -46,11 +46,11 @@ import {
   pinOutputBytes,
   pinOutputText,
   valueText,
-  writeClipboard,
   type CopyWhat,
 } from './copy';
 import { CopyMenu, type CopyMenuAt } from './copy-menu';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { PreparedCopy, useRowCopy } from './row-reader';
+import { RowValueError } from './row-value';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { addQuery } from '@/bitsmixer/features/query/add-query';
 import { PIN_DRAG } from './pin-drag';
@@ -386,6 +386,7 @@ function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: stri
         anchorEl={chipRef.current}
         placement="bottom-end"
         className={styles.menuPopper}
+        slotProps={{ root: { style: { zIndex: VALUE_POPOVER_LAYER } } }}
         modifiers={[
           { name: 'offset', options: { offset: [0, 4] } },
           {
@@ -488,19 +489,19 @@ function PinRowComponent({
     if (noteTimer.current) clearTimeout(noteTimer.current);
     noteTimer.current = setTimeout(() => setNote(null), 2500);
   };
-  const copy = async (what: CopyWhat) => {
+  const rowCopy = useRowCopy(show);
+  const copyButton = useRef<HTMLButtonElement>(null);
+  const read = async (what: CopyWhat) => {
     let text: string | null;
     if (what === 'path') text = pin.path;
     else if (item) {
       // An item of a list: its value as its type reads, from the pin's own output
       const got = await pinOutputBytes(node);
       if (got === 'tooLarge') {
-        show(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }), false);
-        return;
+        throw new RowValueError('tooLarge');
       }
       if (got === null) {
-        show(t('tools.bitsmixer.nodes.tree.copy.nothing'), false);
-        return;
+        throw new RowValueError('nothing');
       }
       text =
         item === 'text'
@@ -515,12 +516,10 @@ function PinRowComponent({
       // A text pin's own value: the string read by its format (YAML's and TOML's too)
       const got = await pinOutputText(node);
       if (got === 'tooLarge') {
-        show(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }), false);
-        return;
+        throw new RowValueError('tooLarge');
       }
       if (got === null) {
-        show(t('tools.bitsmixer.nodes.tree.copy.nothing'), false);
-        return;
+        throw new RowValueError('nothing');
       }
       text = got;
     } else if (built && (what === 'json' || what === 'value')) {
@@ -528,38 +527,30 @@ function PinRowComponent({
       // items, as a row's copy writes it
       const got = await pinBuiltCopy(tree, pin.path, !!pin.first, what);
       if ('tooLarge' in got || 'nonFinite' in got) {
-        show(
-          'tooLarge' in got
-            ? t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) })
-            : t('tools.bitsmixer.nodes.tree.copy.nonFinite'),
-          false
-        );
-        return;
+        throw new RowValueError('tooLarge' in got ? 'tooLarge' : 'nonFinite');
       }
       if ('error' in got) {
-        show(t('tools.bitsmixer.nodes.tree.copy.nothing'), false);
-        return;
+        throw new RowValueError('nothing');
       }
       text = got.text;
     } else {
       const got = await pinItemBytes(tree, pin.path, !!pin.first);
       if ('tooLarge' in got) {
-        show(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }), false);
-        return;
+        throw new RowValueError('tooLarge');
       }
       if ('error' in got) {
-        show(t('tools.bitsmixer.nodes.tree.copy.nothing'), false);
-        return;
+        throw new RowValueError('nothing');
       }
       text = what === 'json' ? jsonText(got.bytes) : valueText(got.bytes);
     }
-    if (text === null) return;
-    await writeClipboard(text);
-    show(
-      t(
-        `tools.bitsmixer.nodes.tree.copy.done.${what === 'json' && asWritten ? 'asWritten' : what}`
-      ),
-      true
+    if (text === null) throw new RowValueError('nothing');
+    return text;
+  };
+  const copy = (what: CopyWhat) => {
+    const anchor = copyButton.current;
+    if (!anchor) return;
+    void rowCopy.copy({ anchor, restoreFocus: () => anchor.focus({ preventScroll: true }) }, () =>
+      what === 'path' ? pin.path : read(what)
     );
   };
   return (
@@ -633,18 +624,29 @@ function PinRowComponent({
         type="button"
         className={styles.copy}
         aria-label={t('tools.bitsmixer.nodes.tree.copy.button')}
+        ref={copyButton}
         data-bm-pin-copy={pin.id}
-        disabled={status.state !== 'value'}
+        disabled={status.state !== 'value' || rowCopy.unavailable}
         onMouseDown={e => e.stopPropagation()}
         onClick={() => void copy('value')}
       >
         {note?.done ? <LuCheck /> : <LuCopy />}
-        <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copy.button')} />
+        <HoverHint
+          hint={() =>
+            t(
+              rowCopy.unavailable
+                ? 'tools.bitsmixer.nodes.tree.copy.refused'
+                : 'tools.bitsmixer.nodes.tree.copy.button'
+            )
+          }
+        />
       </button>
+      {rowCopy.prepared && <PreparedCopy target={rowCopy.prepared} onClose={rowCopy.clear} />}
       {/* One cell of the section's columns, empty but for a pin that finds several values */}
       <span className={styles.actions}>
         <CopyMenu
           at={menu}
+          clipboardUnavailable={rowCopy.unavailable}
           hasKey={!xml && !item && lastName(pin.path) !== null}
           asWritten={asWritten}
           xml={xml}

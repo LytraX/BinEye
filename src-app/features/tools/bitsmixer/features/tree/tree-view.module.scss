@@ -282,7 +282,7 @@
 .row:hover .actions,
 .row:focus-within .actions,
 .selected .actions,
-.root:focus-visible .row:first-of-type .actions {
+.root:focus-visible :nth-child(1 of .row:not(.commentRow)) .actions {
   display: inline-flex;
 }
 

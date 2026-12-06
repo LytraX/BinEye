@@ -46,6 +46,7 @@ export function ContextMenu({
   open,
   onClose,
   placement = 'bottom-start',
+  zIndex = 1000,
   children,
 }: ContextMenuProps) {
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
@@ -209,7 +210,7 @@ export function ContextMenu({
       open={open}
       anchorEl={anchorEl}
       placement={placement}
-      slotProps={{ root: { style: { zIndex: 1000 } } }}
+      slotProps={{ root: { style: { zIndex } } }}
     >
       <ClickAwayListener onClickAway={onClose}>
         <div

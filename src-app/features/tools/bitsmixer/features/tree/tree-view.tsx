@@ -38,6 +38,7 @@ import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
 import { PIN_DRAG } from './pin-drag';
 import { RowActions } from './row-actions';
+import { isTyping } from '../sheets/bitsmixer-sheet/sheet-keys';
 import type { ReaderTarget } from './row-reader';
 import styles from './tree-view.module.scss';
 
@@ -296,8 +297,13 @@ function TreeViewComponent({
   // What the rows on screen need: their items, their parents' (a path's names), their bytes. A
   // drag of the corner shows what's held, and asks for the rows it uncovers once it settles
   const readShown = readHeight === undefined ? shown : treeRowsFor(readHeight);
+  const selectedRow = selected ? rowOf(root, selected) : null;
   useEffect(() => {
     const wanted = rows.slice(0, readShown);
+    if (selectedRow !== null && (selectedRow < first || selectedRow >= first + wanted.length)) {
+      const selectedItem = rowAt(root, selectedRow);
+      if (selectedItem) wanted.push(selectedItem);
+    }
     const items = wanted.filter(r => r.comment === undefined).map(r => r.item);
     const ranges: { offset: number; length: number }[] = [];
     for (const r of wanted) {
@@ -313,9 +319,7 @@ function TreeViewComponent({
     record.want(items, ranges);
     // record.version: a read came, so the ranges of the items it brought are known now
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [first, Math.min(shown, readShown), root, record.version, record.trailer]);
-
-  const selectedRow = selected ? rowOf(root, selected) : null;
+  }, [first, Math.min(shown, readShown), root, record.version, record.trailer, selectedRow]);
 
   // The selection stays on screen
   const reveal = useCallback(
@@ -342,8 +346,9 @@ function TreeViewComponent({
     reveal(rowOf(root, row.path) ?? r);
   };
 
-  const targetOf = (anchor: HTMLElement): ReaderTarget => ({
-    anchor,
+  const targetOf = (row: HTMLElement): ReaderTarget => ({
+    anchor: rootRef.current ?? row,
+    position: row.getBoundingClientRect(),
     restoreFocus: () => rootRef.current?.focus({ preventScroll: true }),
   });
   const openRowMenu = (
@@ -357,31 +362,23 @@ function TreeViewComponent({
       const bounds = anchor.getBoundingClientRect();
       at = { x: bounds.right, y: bounds.bottom };
     }
-    const target = targetOf(anchor);
-    if (row.comment !== undefined)
-      target.restoreFocus = () =>
-        (anchor.isConnected ? anchor : rootRef.current)?.focus({ preventScroll: true });
-    onRowMenu?.(row, item, at, target);
+    onRowMenu?.(row, item, at, targetOf(anchor));
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || isTyping(e.target) || !e.currentTarget.contains(e.target as Node))
+      return;
     if (!keyFocus) setKeyFocus(true);
     const at = selectedRow ?? first;
     const row = rowAt(root, at);
     const item = row ? record.item(row.item) : undefined;
-    const anchor = e.currentTarget.querySelector<HTMLElement>(`[data-bm-tree-row="${at}"]`);
-    if (
-      row &&
-      item &&
-      anchor &&
-      onRowMenu &&
-      ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu')
-    ) {
+    const anchor =
+      e.currentTarget.querySelector<HTMLElement>(`[data-bm-tree-row="${at}"]`) ?? e.currentTarget;
+    if (row && item && onRowMenu && ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu')) {
       e.preventDefault();
       e.stopPropagation();
       openRowMenu(row, item, anchor);
       return;
     }
-    if (e.target !== e.currentTarget) return;
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'c') {
       if (selectedRow !== null && row && item && anchor) onCopy?.(row, item, targetOf(anchor));
       e.preventDefault();
@@ -570,7 +567,16 @@ function TreeViewComponent({
               )}
               {onRowMenu && item && (
                 <RowActions
-                  tabIndex={r === (selectedRow ?? first) ? 0 : -1}
+                  tabIndex={
+                    r ===
+                    (selectedRow !== null &&
+                    selectedRow >= first &&
+                    selectedRow < first + rows.length
+                      ? selectedRow
+                      : first)
+                      ? 0
+                      : -1
+                  }
                   onClick={e => {
                     const button = e.currentTarget;
                     const anchor = button.parentElement ?? button;
@@ -651,7 +657,6 @@ function CommentRow({
       style={{ paddingLeft: 6 + row.depth * INDENT }}
       data-bm-tree-row={index}
       data-bm-tree-comment={row.comment}
-      tabIndex={onMenu && c ? 0 : undefined}
       title={
         c
           ? t('tools.bitsmixer.nodes.tree.commentRow', {
@@ -660,11 +665,11 @@ function CommentRow({
             })
           : undefined
       }
-      onMouseDown={e => e.stopPropagation()}
+      onMouseDown={e => e.preventDefault()}
       onContextMenu={e => {
         e.preventDefault();
         e.stopPropagation();
-        e.currentTarget.focus({ preventScroll: true });
+        e.currentTarget.closest<HTMLElement>('[data-bm-tree-view]')?.focus({ preventScroll: true });
         open(e.currentTarget, { x: e.clientX, y: e.clientY });
       }}
       onKeyDown={e => {

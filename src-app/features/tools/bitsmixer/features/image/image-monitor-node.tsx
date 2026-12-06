@@ -35,14 +35,8 @@ import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/
 import type { ImageCopyActions } from '@/bitsmixer/features/nodes/node-menu';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ImageCanvas } from './image-canvas';
-import {
-  canWriteImage,
-  imageCopyBlock,
-  ImageCopyError,
-  svgText,
-  useImageClipboardRefusal,
-  writeImage,
-} from './image-copy';
+import { canWriteImage, imageCopyBlock, ImageCopyError, svgText, writeImage } from './image-copy';
+import { clipboardStatus, useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
 import {
   fitScale,
   IMAGE_LABEL,
@@ -92,7 +86,8 @@ export function ImageMonitorView({
   const valueKey = useValueKey(engineSource, sourcePort);
   const active = !!engineSource && !noInput && !sourceCancelled && !sourceResult?.error;
   const data = useImageData(active ? engineSource : null, sourcePort, valueKey);
-  const clipboardRefused = useImageClipboardRefusal(s => s.refused);
+  const clipboardRefused = useClipboardRefusal(s => s.image);
+  const textRefused = useClipboardRefusal(s => s.text);
   const [copyNote, setCopyNote] = useState<{ text: string; ok: boolean } | null>(null);
   useEffect(() => {
     if (!copyNote) return;
@@ -173,7 +168,7 @@ export function ImageMonitorView({
         : '';
   const ready = data.state === 'ready';
   const copyLabel = t('tools.bitsmixer.nodes.image.copy');
-  const hostRefusal = t('tools.bitsmixer.nodes.image.clipboardUnavailable');
+  const hostRefusal = t('tools.bitsmixer.nodes.tree.copy.refused');
   const copyReason = imageCopyBlock(data, empty, !clipboardRefused && canWriteImage(), {
     unavailable: hostRefusal,
     tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
@@ -181,29 +176,28 @@ export function ImageMonitorView({
   });
   const svgParts = ready && empty === null ? data.svgParts : undefined;
   const copyText =
-    copyReason && svgParts && typeof navigator.clipboard?.writeText === 'function'
+    copyReason && svgParts && !textRefused && typeof navigator.clipboard?.writeText === 'function'
       ? () => {
-          void navigator.clipboard.writeText(svgText(svgParts)).then(
-            () => setCopyNote({ text: t('tools.bitsmixer.nodes.text.copied'), ok: true }),
-            () => setCopyNote({ text: t('tools.bitsmixer.nodes.image.textRefused'), ok: false })
+          void writeTextClipboard(svgText(svgParts)).then(status =>
+            setCopyNote({
+              text: t(`tools.bitsmixer.nodes.tree.copy.${status}`),
+              ok: status === 'copied',
+            })
           );
         }
       : undefined;
   const copy = () => {
     if (!ready || copyReason) return;
     void writeImage(data).then(
-      () => setCopyNote({ text: t('tools.bitsmixer.nodes.text.copied'), ok: true }),
+      () => setCopyNote({ text: t('tools.bitsmixer.nodes.tree.copy.copied'), ok: true }),
       (error: unknown) => {
-        const kind = error instanceof ImageCopyError ? error.kind : null;
         setCopyNote({
           text:
-            kind === 'retry'
-              ? t('tools.bitsmixer.nodes.image.copyAgain')
-              : kind === 'refused'
-                ? hostRefusal
-                : t('tools.bitsmixer.nodes.image.copyFailed', {
-                    why: error instanceof Error ? error.message : String(error),
-                  }),
+            error instanceof ImageCopyError
+              ? t('tools.bitsmixer.nodes.image.copyFailed', {
+                  why: error instanceof Error ? error.message : String(error),
+                })
+              : t(`tools.bitsmixer.nodes.tree.copy.${clipboardStatus(error)}`),
           ok: false,
         });
       }

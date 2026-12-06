@@ -1,18 +1,54 @@
 import '@i18n';
 import { render, screen, within } from '@testing-library/react';
 import {
+  FLAG,
   FORMAT,
   TRAILER_SCATTERED,
   type RecordItem,
   type RecordTrailer,
 } from '@shared/tools/bitsmixer/record/record';
-import { COPY_MAX } from './copy';
+import { COPY_MAX, itemValueText } from './copy';
 import { CopyMenu } from './copy-menu';
-import { copyRowText, rowHasKey, rowValuePages } from './row-value';
+import {
+  combinedCopyTooLarge,
+  copyRowText,
+  guardRowRead,
+  rowHasKey,
+  rowValuePages,
+} from './row-value';
+import scalarVectors from '@shared/tools/bitsmixer/record/scalar-text-vectors.json';
+import xmlVectors from '@shared/tools/bitsmixer/record/xml-text-vectors.json';
+import htmlVectors from '@shared/tools/bitsmixer/record/html-text-vectors.json';
 
 const encode = (text: string) => new TextEncoder().encode(text);
 const readFrom = (bytes: Uint8Array) => (offset: number, length: number) =>
   Promise.resolve(bytes.subarray(offset, offset + length));
+
+it('rejects a row offset whose source changed before or during a request', async () => {
+  let current = false;
+  const read = jest.fn(() => {
+    current = false;
+    return Promise.resolve(encode('new value'));
+  });
+  const guarded = guardRowRead(read, () => current);
+  await expect(guarded(17, 9)).rejects.toMatchObject({ problem: 'changed' });
+  expect(read).not.toHaveBeenCalled();
+  current = true;
+  await expect(guarded(17, 9)).rejects.toMatchObject({ problem: 'changed' });
+  expect(read).toHaveBeenCalledTimes(1);
+});
+
+it('preflights the combined size from a known key and unescaped string length', () => {
+  const key = encode('"name"');
+  const row = item(new Uint8Array(0), {
+    keyLength: key.length,
+    offset: key.length,
+    length: COPY_MAX - 2,
+  });
+  const bytes = (offset: number) => (offset === 0 ? key : undefined);
+  expect(combinedCopyTooLarge(row, trailer(), bytes)).toBe(true);
+  expect(combinedCopyTooLarge({ ...row, flags: FLAG.valueEscapes }, trailer(), bytes)).toBe(false);
+});
 
 function item(bytes: Uint8Array, fields: Partial<RecordItem> = {}): RecordItem {
   return {
@@ -50,6 +86,34 @@ function trailer(format: number = FORMAT.json, flags = 0): RecordTrailer {
 }
 
 const top = ['View full value', 'Copy key', 'Copy value', 'Copy key and value', 'Copy as JSON'];
+
+describe.each([
+  [FORMAT.yaml, scalarVectors.yaml.map(c => ({ ...c, count: c.indent ?? 0 }))],
+  [FORMAT.toml, scalarVectors.toml],
+  [FORMAT.xml, xmlVectors.cases],
+  [FORMAT.html, htmlVectors.cases.filter(c => !('name' in c) || !c.name)],
+] as const)('paged scalar format %i', (format, vectors) => {
+  it.each(vectors.map(c => [c.raw.slice(0, 40), c] as const))(
+    'matches Copy value for %s',
+    async (_, c) => {
+      const raw = encode(c.raw);
+      const row = item(raw, {
+        format,
+        style: c.style,
+        kind: 'kind' in c ? (c.kind as RecordItem['kind']) : 'string',
+        count: 'count' in c ? c.count : 0,
+        flags: 'flags' in c ? c.flags : 0,
+      });
+      const expected = itemValueText(row, raw);
+      for (const window of [1, 3, 7]) {
+        const actual = [];
+        for await (const part of rowValuePages(readFrom(raw), trailer(format), row, window))
+          actual.push(part.text);
+        expect(actual.join('')).toBe(expected);
+      }
+    }
+  );
+});
 it.each([
   ['member', { keyLength: 4 }, top],
   ['array item', {}, ['View full value', 'Copy value', 'Copy as JSON']],

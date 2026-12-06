@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
+import { useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
+import { enqueueSnackbar } from 'notistack';
 import {
   selectCalculatorSheet,
   useCalculatorNodeMoreMenu,
@@ -12,22 +14,13 @@ import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind } from '../../node-types/models';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 
-/** Write a node's "Copy all values" text; a clipboard error is logged, not shown */
-async function clipboardCopyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch (error) {
-    console.error('Failed to copy to clipboard:', error);
-    // Silently fail - don't break the app
-  }
-}
-
 /**
  * The more menu of the nodes that show values: the monitors and the Endianness Converter. Copy All
  * Values (for kinds with `copyText`), a Number monitor's formats, Remove.
  */
 export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
   const { t } = useTranslation();
+  const clipboardRefused = useClipboardRefusal(state => state.text);
   const removeNode = useCalculatorStore(state => state.removeNode);
   const updateMonitorNodeConverters = useCalculatorStore(
     state => state.updateMonitorNodeConverters
@@ -48,7 +41,9 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
 
   const handleCopyValues = () => {
     if (copyText == null) return;
-    void clipboardCopyText(copyText);
+    void writeTextClipboard(copyText).then(status =>
+      enqueueSnackbar(t(`tools.bitsmixer.nodes.tree.copy.${status}`))
+    );
   };
 
   const handleRemoveNode = () => {
@@ -79,7 +74,8 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
       <ContextMenu.Item
         label={t('ui.copyAllValues')}
         show={copyText !== undefined}
-        disabled={copyText === null}
+        disabled={copyText === null || clipboardRefused}
+        detail={clipboardRefused ? t('tools.bitsmixer.nodes.tree.copy.refused') : undefined}
         onAction={handleCopyValues}
       />
       <ContextMenu.Group show={numberMonitor !== null}>

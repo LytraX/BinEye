@@ -871,6 +871,7 @@ export default {
         page: 'Page {{n}}',
         lastPage: 'Page {{n}} · End of value',
         keyError: 'The key could not be read',
+        changed: 'The value changed: open the menu again',
         readFailed: 'The value could not be read',
         tooLarge: 'This container exceeds the {{max}} JSON reader limit',
         nonFinite: 'JSON has no number for NaN or infinity',
@@ -878,6 +879,7 @@ export default {
       },
       // Copying a row's or a pin's value
       copy: {
+        changed: 'The value changed: open the menu again',
         view: 'View full value',
         keyValue: 'Copy key and value',
         prepared: 'Text to copy',
