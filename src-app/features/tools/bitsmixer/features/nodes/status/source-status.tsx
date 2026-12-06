@@ -20,7 +20,8 @@ import type { TranslationKey } from '@i18n';
 import { engineHost } from '@/bitsmixer/engine/engine-client';
 import { isVSCode } from '@utils/system';
 import * as links from '@/bitsmixer/features/document/links';
-import { useClipboardNote, useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
+import { useClipboardRefusal } from '@ui/clipboard';
+import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { revealPath, type RevealFailure } from '@/bitsmixer/features/document/reveal';
 import {
@@ -218,7 +219,7 @@ function act(id: string, a: SourceAction): void {
 /** Where the file lives: its path (selectable) or name, its size and time, Copy path, Show in folder */
 function LocationBlock({ location }: { location: SourceLocation }) {
   const { t } = useTranslation();
-  const { feedback, note } = useClipboardNote();
+  const copy = useCopyText();
   const refused = useClipboardRefusal(s => s.text);
   const tt = t as unknown as Tt;
   const [failure, setFailure] = useState<RevealFailure | null>(null);
@@ -277,17 +278,9 @@ function LocationBlock({ location }: { location: SourceLocation }) {
               data-bm-source-action="copyPath"
               aria-disabled={refused || undefined}
               aria-description={refused ? t('ui.clipboard.refused') : undefined}
-              onClick={
-                refused
-                  ? undefined
-                  : () => {
-                      void writeTextClipboard(path).then(status =>
-                        note(t(`ui.clipboard.${status}`), status === 'copied')
-                      );
-                    }
-              }
+              onClick={refused ? undefined : event => copy(event.currentTarget, path)}
             >
-              {feedback?.copied ? feedback.message : t('tools.bitsmixer.sources.location.copyPath')}
+              <CopyIndicator>{t('tools.bitsmixer.sources.location.copyPath')}</CopyIndicator>
               {refused && <HoverHint hint={() => t('ui.clipboard.refused')} />}
             </button>
           )}
@@ -304,7 +297,6 @@ function LocationBlock({ location }: { location: SourceLocation }) {
           )}
         </div>
       )}
-      {feedback && !feedback.copied && <div role="status">{feedback.message}</div>}
       {failure?.kind === 'refused' && path && (
         <div data-bm-source-reveal-ask>
           <Answer

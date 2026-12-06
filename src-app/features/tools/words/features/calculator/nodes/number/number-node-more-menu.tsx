@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { useClipboardRefusal } from '@ui/clipboard';
-import { enqueueSnackbar } from 'notistack';
+import { useCopyFeedback } from '@ui/copy-feedback';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
 import { ConverterPicker } from '@/words/ui/num-converter-picker';
 import {
@@ -21,6 +21,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const sheets = useNumberSheetList();
   const clipboardCopyNumberNode = useCalculatorStore(state => state.clipboardCopyNumberNode);
   const clipboardRefused = useClipboardRefusal(state => state.text);
+  const feedback = useCopyFeedback();
   const linkNumberNodeToBitsSheet = useCalculatorStore(state => state.linkNumberNodeToBitsSheet);
   const unlinkNumberNode = useCalculatorStore(state => state.unlinkNumberNode);
   const removeNode = useCalculatorStore(state => state.removeNode);
@@ -45,7 +46,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const handleCopyValue = () => {
     if (!node) return;
     void clipboardCopyNumberNode(node).then(status => {
-      if (status) enqueueSnackbar(t(`ui.clipboard.${status}`));
+      if (status) feedback(anchorEl, status);
     });
   };
 

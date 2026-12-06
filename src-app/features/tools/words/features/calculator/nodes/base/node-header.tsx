@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsisVertical, LuX } from 'react-icons/lu';
+import { CopyIndicator } from '@ui/copy-feedback';
 import {
   NodeHeader as CanvasNodeHeader,
   NodeHeaderProps as CanvasNodeHeaderProps,
@@ -28,7 +29,11 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({ onMorePress, onDeletePre
               {
                 id: 'more',
                 hint: t('ui.more'),
-                icon: <LuEllipsisVertical />,
+                icon: (
+                  <CopyIndicator>
+                    <LuEllipsisVertical />
+                  </CopyIndicator>
+                ),
                 menuExpanded: moreMenuNode?.id === props.nodeId,
                 onClick: e => onMorePress(e, props.nodeId),
               },

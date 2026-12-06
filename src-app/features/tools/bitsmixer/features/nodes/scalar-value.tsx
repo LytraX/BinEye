@@ -6,9 +6,10 @@
  */
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { LuCheck, LuCopy } from 'react-icons/lu';
+import { LuCopy } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { useClipboardNote, useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
+import { useClipboardRefusal } from '@ui/clipboard';
+import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
 import {
   FALLBACK_CHAR_WIDTH_RATIO,
   measureCharWidthRatio,
@@ -213,7 +214,7 @@ export function ScalarCopy({
   bytes: Uint8Array | undefined;
 }) {
   const { t } = useTranslation();
-  const { feedback, note } = useClipboardNote();
+  const copy = useCopyText();
   const refused = useClipboardRefusal(s => s.text);
   const text = scalarCopyText(t, type, bytes);
   return (
@@ -227,23 +228,17 @@ export function ScalarCopy({
         aria-label={t('tools.bitsmixer.scalar.copy')}
         data-bm-scalar-copy
         onMouseDown={e => e.stopPropagation()}
-        onClick={() => {
-          if (text === null || refused) return;
-          void writeTextClipboard(text).then(status => {
-            note(t(`ui.clipboard.${status}`), status === 'copied');
-          });
+        onClick={event => {
+          if (text !== null && !refused) copy(event.currentTarget, text);
         }}
       >
-        {feedback?.copied ? <LuCheck /> : <LuCopy />}
+        <CopyIndicator>
+          <LuCopy />
+        </CopyIndicator>
         <HoverHint
           hint={() => t(refused ? 'ui.clipboard.refused' : 'tools.bitsmixer.scalar.copy')}
         />
       </button>
-      {feedback && (
-        <span role="status" data-bm-copy-note>
-          {feedback.message}
-        </span>
-      )}
     </span>
   );
 }

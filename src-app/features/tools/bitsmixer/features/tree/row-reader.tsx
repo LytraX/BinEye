@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { enqueueSnackbar } from 'notistack';
 import { ValuePopover } from '@ui/popover/value-popover';
 import styles from '@ui/popover/value-popover.module.scss';
-import {
-  useClipboardNote,
-  useClipboardRefusal,
-  writeTextClipboard,
-  type ClipboardStatus,
-} from '@ui/clipboard';
+import { useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
+import { CopyIndicator, useCopyFeedback, useCopyText } from '@ui/copy-feedback';
 import { NodeActionButton } from '../nodes/node-action-button';
 import { formatSize } from '../nodes/repeat-size';
 import { COPY_MAX } from './copy';
@@ -17,15 +14,16 @@ export interface ReaderTarget {
   anchor: HTMLElement;
   position?: () => DOMRectReadOnly | null;
   restoreFocus: () => void;
+  copyControl?: HTMLElement;
 }
 
 interface CopyPreview extends ReaderTarget {
   text: string;
-  status: ClipboardStatus;
 }
 
-export function useRowCopy(note: (message: string, copied: boolean) => void) {
+export function useRowCopy() {
   const { t } = useTranslation();
+  const feedback = useCopyFeedback();
   const unavailable = useClipboardRefusal(s => s.text);
   const [prepared, setPrepared] = useState<CopyPreview | null>(null);
   const attempt = useRef(0);
@@ -35,25 +33,28 @@ export function useRowCopy(note: (message: string, copied: boolean) => void) {
     },
     []
   );
-  const copy = async (target: ReaderTarget, getText: () => Promise<string> | string) => {
+  const copy = async (
+    target: ReaderTarget,
+    getText: () => Promise<string> | string,
+    control = target.copyControl
+  ) => {
     const current = ++attempt.current;
     let payload: ReturnType<typeof getText>;
     try {
       payload = getText();
     } catch (error) {
-      note(t(valueErrorKey(error), { max: formatSize(COPY_MAX) }), false);
+      enqueueSnackbar(t(valueErrorKey(error), { max: formatSize(COPY_MAX) }));
       return;
     }
     const [read, result] = await Promise.allSettled([payload, writeTextClipboard(payload)]);
     if (current !== attempt.current) return;
     if (read.status === 'rejected') {
-      note(t(valueErrorKey(read.reason), { max: formatSize(COPY_MAX) }), false);
-    } else if (result.status === 'fulfilled' && result.value === 'copied') {
-      note(t('ui.clipboard.copied'), true);
+      enqueueSnackbar(t(valueErrorKey(read.reason), { max: formatSize(COPY_MAX) }));
     } else {
       const status = result.status === 'fulfilled' ? result.value : 'failed';
-      note(t(`ui.clipboard.${status}`), false);
-      if (target.anchor.isConnected) setPrepared({ ...target, text: read.value, status });
+      feedback(control, status);
+      if (status !== 'copied' && target.anchor.isConnected)
+        setPrepared({ ...target, text: read.value });
     }
   };
   return {
@@ -74,10 +75,7 @@ function valueErrorKey(error: unknown) {
 export function PreparedCopy({ target, onClose }: { target: CopyPreview; onClose: () => void }) {
   const { t } = useTranslation();
   const unavailable = useClipboardRefusal(s => s.text);
-  const { feedback, note } = useClipboardNote();
-  useEffect(() => {
-    note(t(`ui.clipboard.${target.status}`), target.status === 'copied');
-  }, [note, t, target.status]);
+  const copy = useCopyText();
   const pages = useCallback(() => textPages(target.text), [target.text]);
   return (
     <RowReader
@@ -89,14 +87,10 @@ export function PreparedCopy({ target, onClose }: { target: CopyPreview; onClose
         <div className={styles.bar}>
           <NodeActionButton
             disabledReason={unavailable ? t('ui.clipboard.refused') : null}
-            onClick={async () => {
-              const status = await writeTextClipboard(target.text);
-              note(t(`ui.clipboard.${status}`), status === 'copied');
-            }}
+            onClick={event => copy(event.currentTarget, target.text)}
           >
-            {t('tools.bitsmixer.nodes.tree.reader.copy')}
+            <CopyIndicator>{t('tools.bitsmixer.nodes.tree.reader.copy')}</CopyIndicator>
           </NodeActionButton>
-          {feedback && <span role="status">{feedback.message}</span>}
         </div>
       }
     />

@@ -288,6 +288,13 @@
   pointer-events: none;
 }
 
+.actions[data-copy-complete] {
+  position: absolute;
+  inset-inline-end: 0;
+  display: inline-flex;
+  opacity: 1;
+}
+
 .row:hover .actions,
 .row:focus-within .actions,
 .selected .actions,

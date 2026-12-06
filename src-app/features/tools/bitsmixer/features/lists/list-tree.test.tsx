@@ -91,12 +91,13 @@ function show(item: ListInfo['item'], bytes: Uint8Array, length = bytes.length) 
   const row = container.querySelector('[data-bm-list-row="3"]');
   const footer = container.querySelector('button[data-bm-list-copy]');
   assert(row && footer);
+  const rowActions = () => row.querySelector('[data-bm-row-actions]');
   const open = async () => {
     await waitFor(() => expect(row.textContent).not.toBe('3…'));
     expect(fireEvent.contextMenu(row, { clientX: 40, clientY: 40 })).toBe(false);
     expect(sheetMenu).not.toHaveBeenCalled();
   };
-  return { open, footer };
+  return { open, footer, rowActions };
 }
 
 const text = 'line\n"quoted"';
@@ -114,7 +115,7 @@ const cases = [
 ] as const;
 
 it.each(cases)('copies a %s row using the shared menu', async (item, bytes, value, json) => {
-  const { open, footer } = show(item, bytes);
+  const { open, footer, rowActions } = show(item, bytes);
   await open();
   const menu = screen.getByText(entries[0]).parentElement?.parentElement;
   assert(menu);
@@ -130,25 +131,30 @@ it.each(cases)('copies a %s row using the shared menu', async (item, bytes, valu
 
   fireEvent.click(screen.getByText('Copy value'));
   await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(value));
-  expect(await screen.findByText('Copied')).toBeInTheDocument();
+  await waitFor(() => expect(rowActions()).toHaveAttribute('data-copy-complete'));
+  expect(footer).not.toHaveAttribute('data-copy-complete');
   fireEvent.click(footer);
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
   expect(writeText).toHaveBeenLastCalledWith(value);
+  await waitFor(() => expect(footer).toHaveAttribute('data-copy-complete'));
+  expect(screen.queryByText('Copied')).not.toBeInTheDocument();
 
   await open();
   fireEvent.click(screen.getByText('Copy as JSON'));
   await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(json));
-  expect(await screen.findByText('Copied')).toBeInTheDocument();
   await open();
   request.mockClear();
   fireEvent.click(screen.getByText('Copy path'));
-  expect(await screen.findByText('Copied')).toBeInTheDocument();
   await waitFor(() => expect(writeText.mock.calls).toEqual([[value], [value], [json], ['$[3]']]));
   expect(request).not.toHaveBeenCalled();
 });
 
 it('disables copies that need to read an oversized item', async () => {
-  const { open, footer } = show('text', new TextEncoder().encode('prefix'), COPY_MAX + 1);
+  const { open, footer, rowActions } = show(
+    'text',
+    new TextEncoder().encode('prefix'),
+    COPY_MAX + 1
+  );
   await open();
   request.mockClear();
   expect(footer).toBeDisabled();
@@ -159,7 +165,7 @@ it('disables copies that need to read an oversized item', async () => {
   }
   expect(writeText).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Copy path'));
-  expect(await screen.findByText('Copied')).toBeInTheDocument();
+  await waitFor(() => expect(rowActions()).toHaveAttribute('data-copy-complete'));
   expect(writeText.mock.calls).toEqual([['$[3]']]);
   expect(request).not.toHaveBeenCalled();
 });

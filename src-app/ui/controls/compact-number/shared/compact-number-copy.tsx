@@ -1,13 +1,14 @@
-import { enqueueSnackbar } from 'notistack';
 import { useTranslation } from 'react-i18next';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
-import { useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
+import { useClipboardRefusal } from '@ui/clipboard';
+import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
 import { EdgeCorner } from '../../edge-frame/edge-frame';
 import { HoverHint } from '../../hint-tooltip';
 
 export function CompactNumberCopy({ text, className }: { text: string; className?: string }) {
   const { t } = useTranslation();
   const refused = useClipboardRefusal(s => s.text);
+  const copy = useCopyText();
   const reason = refused ? t('ui.clipboard.refused') : undefined;
   return (
     <EdgeCorner
@@ -19,18 +20,11 @@ export function CompactNumberCopy({ text, className }: { text: string; className
       aria-label={t('ui.copyToClipboard')}
       aria-disabled={refused || undefined}
       aria-description={reason}
-      onClick={
-        refused
-          ? undefined
-          : () => {
-              void writeTextClipboard(text).then(status => {
-                if (status === 'retry' || status === 'refused')
-                  enqueueSnackbar(t(`ui.clipboard.${status}`));
-              });
-            }
-      }
+      onClick={refused ? undefined : event => copy(event.currentTarget, text)}
     >
-      <ClipboardIcon />
+      <CopyIndicator>
+        <ClipboardIcon />
+      </CopyIndicator>
       {reason && <HoverHint hint={() => reason} />}
     </EdgeCorner>
   );

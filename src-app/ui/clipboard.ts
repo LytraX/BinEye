@@ -3,7 +3,6 @@
  * the hosts supply no clipboard bridge. Text can also use the page's legacy Copy command.
  */
 import { create } from 'zustand';
-import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Capability = 'text' | 'image';
 export type ClipboardStatus = 'copied' | 'retry' | 'refused' | 'failed';
@@ -114,7 +113,6 @@ export async function writeTextClipboard(text: string | Promise<string>): Promis
         if (immediate ? !api?.writeText : !api?.write || typeof ClipboardItem !== 'function') {
           usedLegacy = true;
           if (legacyCopy(immediate ? text : await text)) return;
-          if (!immediate) throw new ClipboardError('retry');
           throw new Error('Text clipboard is unavailable');
         }
         if (immediate) return api.writeText(text);
@@ -135,24 +133,4 @@ export async function writeTextClipboard(text: string | Promise<string>): Promis
     }
     return status;
   }
-}
-
-/** Feedback belongs to the control that attempted the copy, for as long as its note is visible. */
-export function useClipboardNote() {
-  const [feedback, setFeedback] = useState<{ message: string; copied: boolean } | null>(null);
-  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const note = useCallback((message: string, copied: boolean) => {
-    if (timeout.current !== null) clearTimeout(timeout.current);
-    setFeedback({ message, copied });
-    timeout.current = setTimeout(() => setFeedback(null), copied ? 1200 : 2500);
-  }, []);
-  const cancel = useCallback(() => {
-    if (timeout.current !== null) clearTimeout(timeout.current);
-  }, []);
-  const clear = useCallback(() => {
-    cancel();
-    setFeedback(null);
-  }, [cancel]);
-  useEffect(() => cancel, [cancel]);
-  return { feedback, note, clear };
 }

@@ -24,7 +24,7 @@ import {
 import cc from 'classcat';
 import { Popover } from '@ui/popover/popover';
 import { layers } from '@ui/layers';
-import { useClipboardNote } from '@ui/clipboard';
+import { CopyIndicator } from '@ui/copy-feedback';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -477,8 +477,7 @@ function PinRowComponent({
   const [renaming, setRenaming] = useState(false);
   const missing = status.state === 'notFound';
   const [menu, setMenu] = useState<CopyMenuAt | null>(null);
-  const { feedback, note } = useClipboardNote();
-  const rowCopy = useRowCopy(note);
+  const rowCopy = useRowCopy();
   const copyButton = useRef<HTMLButtonElement>(null);
   const read = async (what: CopyWhat) => {
     let text: string | null;
@@ -538,8 +537,10 @@ function PinRowComponent({
   const copy = (what: CopyWhat) => {
     const anchor = copyButton.current;
     if (!anchor) return;
-    void rowCopy.copy({ anchor, restoreFocus: () => anchor.focus({ preventScroll: true }) }, () =>
-      what === 'path' ? pin.path : read(what)
+    void rowCopy.copy(
+      { anchor, restoreFocus: () => anchor.focus({ preventScroll: true }) },
+      () => (what === 'path' ? pin.path : read(what)),
+      anchor
     );
   };
   return (
@@ -596,14 +597,8 @@ function PinRowComponent({
         </span>
       )}
       {item ? <IndexField tree={tree} pin={pin} /> : <PathField tree={tree} pin={pin} xml={xml} />}
-      <span
-        className={cc([styles.preview, feedback && styles.previewNote])}
-        data-bm-pin-value={pin.id}
-        data-bm-copy-note={feedback ? '' : undefined}
-      >
-        {feedback ? (
-          feedback.message
-        ) : isList(shownType) ? (
+      <span className={styles.preview} data-bm-pin-value={pin.id}>
+        {isList(shownType) ? (
           <PinListPreview tree={tree} pin={pin} />
         ) : (
           pinPreview(shownType, result)
@@ -621,7 +616,9 @@ function PinRowComponent({
         onMouseDown={e => e.stopPropagation()}
         onClick={rowCopy.unavailable ? undefined : () => void copy('value')}
       >
-        {feedback?.copied ? <LuCheck /> : <LuCopy />}
+        <CopyIndicator>
+          <LuCopy />
+        </CopyIndicator>
         <HoverHint
           hint={() =>
             t(

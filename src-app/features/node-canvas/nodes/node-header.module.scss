@@ -64,6 +64,7 @@
 
   .root:hover &,
   &:focus-visible,
+  &[data-copy-complete],
   &[aria-expanded='true'],
   &[aria-pressed='true'] {
     opacity: 1;

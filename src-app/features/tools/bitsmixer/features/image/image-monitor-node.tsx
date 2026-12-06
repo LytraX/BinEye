@@ -11,7 +11,7 @@
 import React, { memo, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
-import { LuCheck, LuCopy, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
+import { LuCopy, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -35,14 +35,9 @@ import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/
 import type { ImageCopyActions } from '@/bitsmixer/features/nodes/node-menu';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ImageCanvas } from './image-canvas';
-import { canWriteImage, imageCopyBlock, ImageCopyError, svgText, writeImage } from './image-copy';
-import {
-  canWriteClipboard,
-  clipboardStatus,
-  useClipboardNote,
-  useClipboardRefusal,
-  writeTextClipboard,
-} from '@ui/clipboard';
+import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
+import { canWriteClipboard, clipboardStatus, useClipboardRefusal } from '@ui/clipboard';
+import { CopyIndicator, useCopyFeedback, useCopyText } from '@ui/copy-feedback';
 import {
   fitScale,
   IMAGE_LABEL,
@@ -94,7 +89,9 @@ export function ImageMonitorView({
   const data = useImageData(active ? engineSource : null, sourcePort, valueKey);
   const clipboardRefused = useClipboardRefusal(s => s.image);
   const textRefused = useClipboardRefusal(s => s.text);
-  const { feedback, note } = useClipboardNote();
+  const feedback = useCopyFeedback();
+  const copySvg = useCopyText();
+  const copyButton = useRef<HTMLButtonElement>(null);
 
   const number = useCallback((n: number) => n.toLocaleString(i18n.language), [i18n.language]);
   const viewWidth = corner.width - 2;
@@ -180,27 +177,14 @@ export function ImageMonitorView({
     copyReason && svgParts
       ? {
           reason: textRefused || !canWriteClipboard('text') ? hostRefusal : null,
-          run: () => {
-            void writeTextClipboard(svgText(svgParts)).then(status =>
-              note(t(`ui.clipboard.${status}`), status === 'copied')
-            );
-          },
+          run: (control: HTMLElement | null) => copySvg(control, svgText(svgParts)),
         }
       : undefined;
-  const copy = () => {
+  const copy = (control: HTMLElement | null = copyButton.current) => {
     if (!ready || copyReason) return;
     void writeImage(data).then(
-      () => note(t('ui.clipboard.copied'), true),
-      (error: unknown) => {
-        note(
-          error instanceof ImageCopyError
-            ? t('tools.bitsmixer.nodes.image.copyFailed', {
-                why: error instanceof Error ? error.message : String(error),
-              })
-            : t(`ui.clipboard.${clipboardStatus(error)}`),
-          false
-        );
-      }
+      () => feedback(control, 'copied'),
+      (error: unknown) => feedback(control, clipboardStatus(error))
     );
   };
   const zoomText = node.zoom === 'fit' ? t('tools.bitsmixer.nodes.image.fit') : `${node.zoom}×`;
@@ -288,10 +272,13 @@ export function ImageMonitorView({
             aria-disabled={copyReason ? true : undefined}
             aria-description={copyReason ?? undefined}
             data-bm-image-copy
+            ref={copyButton}
             onMouseDown={e => e.stopPropagation()}
-            onClick={copy}
+            onClick={event => copy(event.currentTarget)}
           >
-            {feedback?.copied ? <LuCheck /> : <LuCopy />}
+            <CopyIndicator>
+              <LuCopy />
+            </CopyIndicator>
             <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
           </button>
           <MonitorSaveButton node={node.id} />
@@ -311,14 +298,6 @@ export function ImageMonitorView({
           resetKey={`${valueKey ?? ''}|${String(node.zoom)}`}
         />
       )}
-      <span
-        className={
-          feedback && !feedback.copied ? styles.imageCopyNote : styles.imageCopyAnnouncement
-        }
-        role="status"
-      >
-        {feedback?.message}
-      </span>
       {cornerHandle}
     </div>
   );
@@ -340,7 +319,7 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
       get reason() {
         return copyActions.current?.reason ?? null;
       },
-      copy: () => copyActions.current?.copy(),
+      copy: control => copyActions.current?.copy(control),
       // An SVG's own text: offered only while the view has one
       get copyText() {
         return copyActions.current?.copyText;

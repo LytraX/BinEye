@@ -22,7 +22,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { PreparedCopy, useRowCopy } from '../tree/row-reader';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
-import { LuArrowDownToLine, LuArrowUpToLine, LuCopy, LuCheck, LuLocateFixed } from 'react-icons/lu';
+import { LuArrowDownToLine, LuArrowUpToLine, LuCopy, LuLocateFixed } from 'react-icons/lu';
 import {
   encodingOrDefault,
   replacedText,
@@ -31,7 +31,7 @@ import {
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
-import { useClipboardNote } from '@ui/clipboard';
+import { CopyIndicator } from '@ui/copy-feedback';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
@@ -202,9 +202,8 @@ export function TextMonitorView({
   const [anchor, setAnchor] = useReadingAnchor<Anchor>(viewKey, valueKey, { block: 0, row: 0 });
   const [pending, setPending] = useState<Pending>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const { feedback, note } = useClipboardNote();
   const copyButton = useRef<HTMLButtonElement>(null);
-  const textCopy = useRowCopy(note);
+  const textCopy = useRowCopy();
   const goToRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
 
@@ -423,7 +422,8 @@ export function TextMonitorView({
         }).result;
         if (w.bytes.length !== to - from) throw new Error('Incomplete value');
         return replacedText(enc.decode(w.bytes));
-      }
+      },
+      anchor
     );
   };
 
@@ -578,7 +578,9 @@ export function TextMonitorView({
               onMouseDown={e => e.stopPropagation()}
               onClick={() => void copy()}
             >
-              {feedback?.copied ? <LuCheck /> : <LuCopy />}
+              <CopyIndicator>
+                <LuCopy />
+              </CopyIndicator>
               <HoverHint
                 hint={() =>
                   textCopy.unavailable
@@ -591,11 +593,6 @@ export function TextMonitorView({
                 }
               />
             </button>
-            {feedback && (
-              <span role="status" data-bm-copy-note>
-                {feedback.message}
-              </span>
-            )}
           </span>
           <MonitorSaveButton node={node.id} />
         </span>

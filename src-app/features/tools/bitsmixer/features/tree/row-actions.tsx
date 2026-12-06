@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
+import { CopyIndicator } from '@ui/copy-feedback';
 import styles from './tree-view.module.scss';
 
 export function RowActions({
@@ -24,7 +25,9 @@ export function RowActions({
         onClick?.(e);
       }}
     >
-      <LuEllipsis />
+      <CopyIndicator>
+        <LuEllipsis />
+      </CopyIndicator>
     </button>
   );
 }

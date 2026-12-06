@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
 import { ValuePopover } from '@ui/popover/value-popover';
-import { useClipboardNote, useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
+import { useClipboardRefusal } from '@ui/clipboard';
+import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
 import popup from '@ui/popover/value-popover.module.scss';
 import { NodeActionButton } from './node-action-button';
 import styles from './chain-number-disclosure.module.scss';
@@ -10,7 +11,7 @@ import styles from './chain-number-disclosure.module.scss';
 export function ChainNumberDisclosure({ text }: { text: string }) {
   const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const { feedback, note, clear } = useClipboardNote();
+  const copy = useCopyText();
   const unavailable = useClipboardRefusal(s => s.text);
   const label = t('tools.bitsmixer.nodes.tree.copy.view');
 
@@ -23,10 +24,7 @@ export function ChainNumberDisclosure({ text }: { text: string }) {
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         onMouseDown={e => e.stopPropagation()}
-        onClick={e => {
-          clear();
-          setAnchor(e.currentTarget);
-        }}
+        onClick={e => setAnchor(e.currentTarget)}
       >
         <LuEllipsis />
       </button>
@@ -44,14 +42,10 @@ export function ChainNumberDisclosure({ text }: { text: string }) {
           <div className={popup.bar}>
             <NodeActionButton
               disabledReason={unavailable ? t('ui.clipboard.refused') : null}
-              onClick={async () => {
-                const status = await writeTextClipboard(text);
-                note(t(`ui.clipboard.${status}`), status === 'copied');
-              }}
+              onClick={event => copy(event.currentTarget, text)}
             >
-              {t('tools.bitsmixer.nodes.tree.reader.copy')}
+              <CopyIndicator>{t('tools.bitsmixer.nodes.tree.reader.copy')}</CopyIndicator>
             </NodeActionButton>
-            {feedback && <span role="status">{feedback.message}</span>}
           </div>
         </ValuePopover>
       )}

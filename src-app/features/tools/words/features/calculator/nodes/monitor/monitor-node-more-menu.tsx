@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
-import { useClipboardRefusal, writeTextClipboard } from '@ui/clipboard';
-import { enqueueSnackbar } from 'notistack';
+import { useClipboardRefusal } from '@ui/clipboard';
+import { useCopyText } from '@ui/copy-feedback';
 import {
   selectCalculatorSheet,
   useCalculatorNodeMoreMenu,
@@ -21,6 +21,7 @@ import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
   const { t } = useTranslation();
   const clipboardRefused = useClipboardRefusal(state => state.text);
+  const copy = useCopyText();
   const removeNode = useCalculatorStore(state => state.removeNode);
   const updateMonitorNodeConverters = useCalculatorStore(
     state => state.updateMonitorNodeConverters
@@ -41,7 +42,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
 
   const handleCopyValues = () => {
     if (copyText == null) return;
-    void writeTextClipboard(copyText).then(status => enqueueSnackbar(t(`ui.clipboard.${status}`)));
+    copy(anchorEl, copyText);
   };
 
   const handleRemoveNode = () => {

@@ -115,8 +115,8 @@ button.corner {
   }
 }
 
-// The corner shows while the pointer is over the host (the number input), or also while it has
-// the focus (a field typed into at length)
+// Keep the corner visible during the copy confirmation, even when the pointer leaves the host.
+.corner[data-copy-complete],
 .cornerOnHover:hover .corner,
 .cornerOnFocus:focus-within .corner {
   @include edge.corner-shown;

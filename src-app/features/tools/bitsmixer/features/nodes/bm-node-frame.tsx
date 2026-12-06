@@ -13,6 +13,7 @@ import cc from 'classcat';
 import { themeColor } from '@shared/theme/theme';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import { LuEllipsisVertical, LuX } from 'react-icons/lu';
+import { CopyIndicator } from '@ui/copy-feedback';
 import { NodeHeader, type NodeHeaderActions } from '@features/node-canvas/nodes/node-header';
 import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
@@ -191,7 +192,11 @@ export function BmNodeFrame({
                 ? [
                     {
                       id: 'more',
-                      icon: <LuEllipsisVertical />,
+                      icon: (
+                        <CopyIndicator>
+                          <LuEllipsisVertical />
+                        </CopyIndicator>
+                      ),
                       hint: t('tools.bitsmixer.nodes.header.more'),
                       menuExpanded: menuAt !== null,
                       onClick: (e: React.MouseEvent<HTMLButtonElement>) =>

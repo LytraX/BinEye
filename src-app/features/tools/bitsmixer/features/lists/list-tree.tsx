@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { LuCopy, LuPin } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { rowAnchor } from '@ui/popover/row-anchor';
-import { useClipboardNote } from '@ui/clipboard';
+import { CopyIndicator } from '@ui/copy-feedback';
 import { LIST_ENTRY, itemRange, type ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { normalizedPath } from '@shared/tools/bitsmixer/record/record';
 import { COPY_MAX, type CopyWhat, type ReadRecord } from '@/bitsmixer/features/tree/copy';
@@ -159,7 +159,6 @@ export function ListTree({
     target: ReaderTarget;
     pages: () => AsyncGenerator<ValuePage>;
   } | null>(null);
-  const { feedback, note } = useClipboardNote();
   const visible = Math.ceil(height / LIST_ROW_HEIGHT) + 1;
   const first = Math.max(0, Math.min(Math.floor(top / LIST_ROW_HEIGHT), info.count - 1));
   const rows = useRows(node, port, info, first, visible);
@@ -192,7 +191,7 @@ export function ListTree({
     [monitor]
   );
 
-  const rowCopy = useRowCopy(note);
+  const rowCopy = useRowCopy();
   useEffect(() => {
     setMenu(null);
     setReader(null);
@@ -244,6 +243,7 @@ export function ListTree({
       position: anchor === row ? undefined : rowAnchor(anchor, row),
       restoreFocus: () =>
         (row.isConnected ? row : scroller.current)?.focus({ preventScroll: true }),
+      copyControl: row.querySelector<HTMLElement>('[data-bm-row-actions]') ?? undefined,
     };
   };
   const openMenu = (index: number, anchor: HTMLElement, at?: CopyMenuAt) => {
@@ -351,11 +351,6 @@ export function ListTree({
             ? t('tools.bitsmixer.list.treeRow', { n: selected })
             : t('tools.bitsmixer.list.treeHint')}
         </span>
-        {feedback && (
-          <span className={styles.footerText} role="status" data-bm-copy-note>
-            {feedback.message}
-          </span>
-        )}
         <button
           type="button"
           className={styles.copy}
@@ -370,10 +365,13 @@ export function ListTree({
             const row = scroller.current?.querySelector<HTMLElement>(
               `[data-bm-list-row="${selectedRow.index}"]`
             );
-            void copy(selectedRow, 'value', focusTarget(row ?? e.currentTarget));
+            const target = focusTarget(row ?? e.currentTarget);
+            void copy(selectedRow, 'value', { ...target, copyControl: e.currentTarget });
           }}
         >
-          <LuCopy />
+          <CopyIndicator>
+            <LuCopy />
+          </CopyIndicator>
           <HoverHint
             hint={() =>
               t(

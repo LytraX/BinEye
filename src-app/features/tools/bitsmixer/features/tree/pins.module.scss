@@ -197,12 +197,6 @@
   color: var(--joy-palette-neutral-300);
 }
 
-// A copy note in place of the value's start for a moment
-.previewNote {
-  color: var(--joy-palette-text-tertiary);
-  font-family: inherit;
-}
-
 // The copy button beside the value: shown on the row's hover (and while it's focused)
 .copy {
   position: relative;
@@ -223,7 +217,8 @@
   opacity: 0;
 
   .row:hover &:not(:disabled),
-  &:focus-visible {
+  &:focus-visible,
+  &[data-copy-complete] {
     opacity: 1;
   }
 

@@ -1,0 +1,28 @@
+.indicator {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.content {
+  display: inline-flex;
+  align-items: center;
+}
+
+.check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+}
+
+[data-copy-complete] > .indicator {
+  .content {
+    opacity: 0;
+  }
+
+  .check {
+    visibility: visible;
+  }
+}

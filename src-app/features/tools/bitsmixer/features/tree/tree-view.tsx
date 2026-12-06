@@ -354,6 +354,7 @@ function TreeViewComponent({
       anchor,
       position: anchor === row ? undefined : rowAnchor(anchor, row),
       restoreFocus: () => rootRef.current?.focus({ preventScroll: true }),
+      copyControl: row.querySelector<HTMLElement>('[data-bm-row-actions]') ?? undefined,
     };
   };
   const openRowMenu = (row: TreeRow, item: RecordItem, anchor: HTMLElement, at?: CopyMenuAt) => {

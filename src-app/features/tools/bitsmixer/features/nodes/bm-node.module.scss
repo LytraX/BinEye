@@ -693,24 +693,6 @@
   font-weight: 600;
 }
 
-.imageCopyNote {
-  position: absolute;
-  inset: auto 16px 12px 12px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-text-primary);
-  font-size: 0.75rem;
-}
-
-.imageCopyAnnouncement {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 // A list in a Hex or Text view: "‹ 7 / 12 ›", the item shown
 .listStepper {
   display: inline-flex;

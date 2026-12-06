@@ -81,6 +81,13 @@ it('asks for a fresh gesture when the write loses focus', async () => {
   await expect(writeTextClipboard('second')).resolves.toBe('copied');
 });
 
+it('reports failure when promise clipboard items are unavailable and the legacy command fails', async () => {
+  Reflect.deleteProperty(window, 'ClipboardItem');
+  await expect(writeTextClipboard(Promise.resolve('tree'))).resolves.toBe('failed');
+  expect(exec).toHaveBeenCalledWith('copy');
+  expect(useClipboardRefusal.getState().text).toBe(false);
+});
+
 it('keeps a payload failure distinct from a browser refusal', async () => {
   const readError = new Error('Value changed');
   const payload = Promise.reject(readError);

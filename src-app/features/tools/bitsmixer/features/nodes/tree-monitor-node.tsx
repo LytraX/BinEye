@@ -18,7 +18,8 @@ import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
-import { LuCheck, LuCopy } from 'react-icons/lu';
+import { LuCopy } from 'react-icons/lu';
+import { enqueueSnackbar } from 'notistack';
 import {
   FLAG,
   FORMAT,
@@ -62,7 +63,7 @@ import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
 import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
 import { COPY_MAX, itemValueText, type CopyWhat } from '@/bitsmixer/features/tree/copy';
 import { CopyMenu, type CopyMenuAt, type QueryEntry } from '@/bitsmixer/features/tree/copy-menu';
-import { useClipboardNote, writeTextClipboard } from '@ui/clipboard';
+import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import {
   copyRowText,
@@ -421,14 +422,9 @@ export function TreeMonitorView({
     // A new pick only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pick?.seq]);
-  const copyPath = async () => {
-    if (!path) return;
-    const status = await writeTextClipboard(path);
-    note(t(`ui.clipboard.${status}`), status === 'copied');
-  };
+  const copyText = useCopyText();
 
   // ---- copying a row: its value, its JSON, its key, its path ----
-  const { feedback, note } = useClipboardNote();
   const [menu, setMenu] = useState<{
     at: CopyMenuAt;
     path: number[];
@@ -438,10 +434,10 @@ export function TreeMonitorView({
     valueKey: string | undefined;
     comment?: boolean;
   } | null>(null);
-  const rowCopy = useRowCopy(message => note(message, false));
+  const rowCopy = useRowCopy();
   const noteChanged = useCallback(
-    () => note(t('tools.bitsmixer.nodes.tree.copy.changed'), false),
-    [note, t]
+    () => enqueueSnackbar(t('tools.bitsmixer.nodes.tree.copy.changed')),
+    [t]
   );
   const isCurrentRowValue = useCallback(
     (key: string | undefined) => {
@@ -696,7 +692,7 @@ export function TreeMonitorView({
       return;
     }
     if (complexOnPath(record, tree.root, row.path)) {
-      note(t('tools.bitsmixer.nodes.tree.complexKeyPin'), false);
+      enqueueSnackbar(t('tools.bitsmixer.nodes.tree.complexKeyPin'));
       return;
     }
     const s = stepsOf(record, tree.root, row.path);
@@ -946,12 +942,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                 >
                   {path}
                 </span>
-                {feedback ? (
-                  <span className={treeStyles.range} role="status" data-bm-copy-note>
-                    {feedback.message}
-                  </span>
-                ) : (
-                  sel &&
+                {sel &&
                   (made ? (
                     <span className={treeStyles.range} data-bm-tree-range="made">
                       <HoverHint
@@ -968,8 +959,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                       />
                       {rangeText}
                     </span>
-                  ))
-                )}
+                  ))}
                 <button
                   type="button"
                   className={styles.monitorIcon}
@@ -977,9 +967,13 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                   aria-disabled={rowCopy.unavailable || undefined}
                   aria-description={rowCopy.unavailable ? t('ui.clipboard.refused') : undefined}
                   onMouseDown={e => e.stopPropagation()}
-                  onClick={() => !rowCopy.unavailable && void copyPath()}
+                  onClick={event => {
+                    if (!rowCopy.unavailable) copyText(event.currentTarget, path);
+                  }}
                 >
-                  {feedback?.copied ? <LuCheck /> : <LuCopy />}
+                  <CopyIndicator>
+                    <LuCopy />
+                  </CopyIndicator>
                   <HoverHint
                     hint={() =>
                       t(
@@ -991,10 +985,6 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                   />
                 </button>
               </>
-            ) : feedback ? (
-              <span className={treeStyles.range} role="status" data-bm-copy-note>
-                {feedback.message}
-              </span>
             ) : (
               <span className={treeStyles.quiet}>
                 {complexOnPath(record, tree.root, tree.selected)
