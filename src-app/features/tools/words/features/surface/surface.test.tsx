@@ -29,13 +29,17 @@ const gestures = {
   'middle click': (tab: HTMLElement) => fireEvent.mouseUp(tab, { button: 1 }),
 };
 
-function openSheets() {
+function openSheets(linkCount = 0) {
   const document = parseFixture('feature-calculator/document.words.bineye');
   document.sheets = [
     { ...createNumberSheet('value', 'Number with a value'), int: 1n },
     ...document.sheets.filter(sheet => sheet.type === 'calculator'),
     createNumberSheet('zero', 'Empty number'),
     createCalculatorSheet('canvas', 'Empty calculator'),
+    ...Array.from({ length: linkCount }, (_, index) => ({
+      ...createCalculatorSheet(`linked-${index}`, `Linked calculator ${index + 1}`),
+      nodes: [{ id: 'link', type: 'number' as const, x: 0, y: 0, refId: 'zero' }],
+    })),
   ];
   openDocument(document);
   render(
@@ -74,4 +78,30 @@ it.each(['Empty number', 'Empty calculator'])('closes %s immediately', name => {
   fireEvent.keyDown(screen.getByRole('tab', { name }), { key: 'Delete' });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByRole('tab', { name })).toBeNull();
+});
+
+it.each([
+  ['Delete', 1, 'This will break 1 Number Link.'],
+  ['middle click', 2, 'This will break 2 Number Links.'],
+] as const)('warns about links to a default zero sheet on %s', (gesture, count, warning) => {
+  openSheets(count);
+  const tab = screen.getByRole('tab', { name: 'Empty number' });
+  fireEvent.click(tab);
+  const sheetsBefore = useDocumentStore.getState().sheets;
+  expect(sheetsBefore.zero).toMatchObject({ int: 0n });
+
+  gestures[gesture](tab);
+  const dialog = screen.getByRole('dialog', { name: 'Close the sheet' });
+  expect(dialog).toHaveTextContent(`Close Empty number? ${warning}`);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  expect(useDocumentStore.getState().sheets).toBe(sheetsBefore);
+
+  gestures[gesture](tab);
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('tab', { name: 'Empty number' })).toBeNull();
+  for (let index = 0; index < count; index++) {
+    expect(useDocumentStore.getState().sheets[`linked-${index}`]).toBe(
+      sheetsBefore[`linked-${index}`]
+    );
+  }
 });

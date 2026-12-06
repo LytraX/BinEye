@@ -1,11 +1,12 @@
 .row {
   --tab-radius: 6px;
+  --tab-gap: 4px;
   --tab-max-width: 240px;
   --tab-surface: var(--tab-strip-surface, var(--joy-palette-background-level1));
   --tab-surface-text: var(--tab-strip-surface-text, var(--joy-palette-text-primary));
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--tab-gap);
   flex: none;
   width: 100%;
   min-width: 0;
@@ -29,10 +30,6 @@
     font-size: var(--joy-fontSize-sm, 0.875rem);
     font-weight: 400;
   }
-
-  .icon {
-    font-size: 16px;
-  }
 }
 
 .stripBox {
@@ -45,6 +42,8 @@
 
 .fit {
   flex: 0 1 auto;
+  // Let the add button start beside the tab while the scroll area still contains the flare.
+  margin-inline-end: calc(-1 * var(--tab-radius));
 }
 
 .strip {
@@ -52,7 +51,7 @@
   display: flex;
   align-items: stretch;
   flex: 1;
-  gap: 4px;
+  gap: var(--tab-gap);
   min-width: 0;
   height: 100%;
   overflow-x: auto;
@@ -93,16 +92,6 @@
     z-index: 1;
     color: var(--tab-surface-text);
     background-color: var(--tab-surface);
-
-    &.colored::before {
-      content: '';
-      position: absolute;
-      inset: 0 4px auto;
-      height: 2px;
-      border-radius: 2px;
-      background-color: var(--tab-accent);
-      pointer-events: none;
-    }
 
     // The scroll viewport clips the flare at its edge.
     &::after {
@@ -152,6 +141,26 @@
 
   &:focus-visible {
     box-shadow: inset 0 0 0 2px var(--joy-palette-focusVisible);
+  }
+}
+
+.accent {
+  &:is(:hover, :focus-visible) {
+    --tab-accent-strength: 0.9;
+  }
+
+  &.active {
+    --tab-accent-strength: 1;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border-top: 2px solid var(--tab-accent);
+    opacity: var(--tab-accent-strength, 0.8);
+    pointer-events: none;
   }
 }
 

@@ -9,6 +9,7 @@ import {
   createNumberSheet,
   DocumentV2,
   DOCUMENT_V2_VERSION,
+  isKnownNode,
   SheetV2,
 } from '@shared/format/words';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
@@ -42,6 +43,18 @@ export function toDocument({ sheets, sheetOrder }: DocumentData): DocumentV2 {
 /** The sheets in document order */
 export function sheetList({ sheets, sheetOrder }: DocumentData): SheetV2[] {
   return sheetOrder.map(id => sheets[id]);
+}
+
+/** Count Number Links to a sheet across the document's calculator sheets. */
+export function numberLinkCount(data: DocumentData, id: SheetId): number {
+  let count = 0;
+  for (const sheet of sheetList(data)) {
+    if (sheet.type !== 'calculator') continue;
+    for (const node of sheet.nodes) {
+      if (isKnownNode(node) && node.type === 'number' && node.refId === id) count++;
+    }
+  }
+  return count;
 }
 
 // The document format's new number sheet (also used by the VS Code extension's new documents)

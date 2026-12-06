@@ -5,6 +5,9 @@ export default {
   numberSheet: 'Number Sheet',
   calculatorSheet: 'Calculator Sheet',
   closeSheet: 'Close {{name}}? Its contents will be lost.',
+  closeSheetQuestion: 'Close {{name}}?',
+  closeSheetLinks_one: 'This will break {{count}} Number Link.',
+  closeSheetLinks_other: 'This will break {{count}} Number Links.',
   numberReferences: 'Number References',
   // The formats a number is shown in (stored as `converters`)
   converters: {

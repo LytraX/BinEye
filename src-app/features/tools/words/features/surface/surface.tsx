@@ -8,7 +8,7 @@ import { MainToolbar } from '@/words/features/main-toolbar';
 import { Welcome } from '@/words/features/welcome';
 import { NewSheetSelectionPopup } from './new-sheet-selection-popup';
 import { useSurfaceHandler } from './use-surface-handler';
-import { sheetAppearance } from './sheet-appearance';
+import { sheetAccent } from './sheet-appearance';
 import styles from './surface.module.css';
 
 function SurfaceComponent() {
@@ -36,17 +36,13 @@ function SurfaceComponent() {
     <ToolSurface className={styles.root}>
       {documentFile && <MainToolbar />}
       <TabStrip
-        tabs={sheets.map(sheet => {
-          const { Icon, color } = sheetAppearance[sheet.type];
-          return {
-            id: sheet.id,
-            title: sheet.displayName,
-            color,
-            icon: <Icon />,
-            data: { 'data-sheet-tab': sheet.id },
-            closeData: { 'data-sheet-tab-close': sheet.id },
-          };
-        })}
+        tabs={sheets.map(sheet => ({
+          id: sheet.id,
+          title: sheet.displayName,
+          color: sheetAccent[sheet.type],
+          data: { 'data-sheet-tab': sheet.id },
+          closeData: { 'data-sheet-tab-close': sheet.id },
+        }))}
         activeId={activeSheet?.id ?? null}
         onActivate={handleTabChange}
         size="regular"

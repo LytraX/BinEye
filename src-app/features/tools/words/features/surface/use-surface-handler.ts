@@ -13,6 +13,7 @@ import {
 } from '@/words/stores';
 import { selectSheet, useDocumentStore } from '@/words/stores/document-store';
 import { numberSheetHasContent } from '@/words/stores/document/number-sheet';
+import { numberLinkCount } from '@/words/stores/document/sheets';
 import { SheetRef } from '../sheets/types';
 
 export function useSurfaceHandler() {
@@ -52,12 +53,21 @@ export function useSurfaceHandler() {
   };
 
   const confirmClose = (id: string, proceed: () => void) => {
-    const sheet = selectSheet(useDocumentStore.getState(), id);
+    const document = useDocumentStore.getState();
+    const sheet = selectSheet(document, id);
     if (!sheet) return;
     const hasContent =
       sheet.type === 'number' ? numberSheetHasContent(sheet) : sheet.nodes.length > 0;
-    if (hasContent) promptClose(t('tools.words.closeSheet', { name: sheet.displayName }), proceed);
-    else proceed();
+    const count = sheet.type === 'number' ? numberLinkCount(document, id) : 0;
+    if (!hasContent && count === 0) {
+      proceed();
+      return;
+    }
+    let message = t(hasContent ? 'tools.words.closeSheet' : 'tools.words.closeSheetQuestion', {
+      name: sheet.displayName,
+    });
+    if (count > 0) message += ` ${t('tools.words.closeSheetLinks', { count })}`;
+    promptClose(message, proceed);
   };
 
   /** The strip checks the name (trimmed, not empty, changed) and its popper */

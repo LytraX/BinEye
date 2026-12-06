@@ -8,7 +8,6 @@
  * 1.6), on the sheet it shows first.
  */
 import { useState } from 'react';
-import { LuWorkflow } from 'react-icons/lu';
 import { ContextMenu } from '@ui/menu';
 import { collapseAll } from '@/bitsmixer/stores/chain-actions';
 import { useTranslation } from 'react-i18next';
@@ -67,7 +66,6 @@ export function SheetStrip() {
           id: tab.id,
           title: tab.displayName,
           color: ACCENT,
-          icon: <LuWorkflow />,
           data: { 'data-sheet-tab': tab.id },
           closeData: { 'data-sheet-tab-close': tab.id },
         }))}

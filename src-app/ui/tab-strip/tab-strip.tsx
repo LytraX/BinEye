@@ -139,7 +139,14 @@ export function TabStrip({
 
   useEffect(() => {
     const active = shown && activeId ? tabEl(activeId) : null;
-    if (active) scrollbarRef.current?.ensureVisible(active, { behavior: 'instant' });
+    const list = listRef.current;
+    if (!active || !list) return;
+    // Include the end padding when revealing the last tab so its flare stays in view.
+    if (active === list.lastElementChild && list.scrollWidth > list.clientWidth) {
+      scrollbarRef.current?.scrollToEnd('instant');
+    } else {
+      scrollbarRef.current?.ensureVisible(active, { behavior: 'instant' });
+    }
   }, [activeId, tabs.length, shown]);
 
   // Restore focus after the owner removes a tab that had focus, including after a confirmation.
@@ -254,7 +261,7 @@ export function TabStrip({
                   styles.tab,
                   active && styles.active,
                   tab.temporary && styles.temporary,
-                  tab.color && styles.colored,
+                  tab.color && styles.accent,
                 ])}
                 style={{ '--tab-accent': tab.color } as CSSProperties}
                 data-tab-id={tab.id}
