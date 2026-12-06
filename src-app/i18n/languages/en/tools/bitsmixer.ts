@@ -2192,10 +2192,8 @@ export default {
   },
   // The sheet tabs
   sheets: {
-    closeTitle: 'Close the sheet',
     close_other: 'Close {{name}}? Its {{count}} nodes go with it.',
     close_one: 'Close {{name}}? Its node goes with it.',
-    closeConfirm: 'Close',
   },
   // The chain library's files (bitsmixer-chains.md 2.6): why one can't be used. A file that
   // can't be read is listed with these words and never written over

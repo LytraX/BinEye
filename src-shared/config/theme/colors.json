@@ -58,8 +58,8 @@
         },
         "number": {
           "accent": {
-            "dark": "#2d0e5d",
-            "light": "#fff"
+            "dark": "#2dd4bf",
+            "light": "#08877a"
           }
         },
         "calculator": {
@@ -68,8 +68,8 @@
             "light": "#fff"
           },
           "accent": {
-            "dark": "#5d0e58",
-            "light": "#fff"
+            "dark": "#ffb454",
+            "light": "#a45b00"
           },
           "lines": {
             "normal": {
@@ -181,8 +181,8 @@
           "light": "#fff"
         },
         "accent": {
-          "dark": "#0e435d",
-          "light": "#fff"
+          "dark": "#64c4f6",
+          "light": "#0878ab"
         }
       },
       "nodes": {

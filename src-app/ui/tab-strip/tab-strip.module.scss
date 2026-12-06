@@ -1,4 +1,8 @@
 .row {
+  --tab-radius: 6px;
+  --tab-max-width: 240px;
+  --tab-surface: var(--tab-strip-surface, var(--joy-palette-background-level1));
+  --tab-surface-text: var(--tab-strip-surface-text, var(--joy-palette-text-primary));
   display: flex;
   align-items: center;
   gap: 4px;
@@ -17,8 +21,18 @@
 }
 
 .regular {
-  height: calc(36px + 1.2 * var(--joy-spacing, 8px));
+  --tab-max-width: 320px;
+  height: calc(32px + 1.2 * var(--joy-spacing, 8px));
   padding-top: calc(0.6 * var(--joy-spacing, 8px));
+
+  .tab {
+    font-size: var(--joy-fontSize-sm, 0.875rem);
+    font-weight: 400;
+  }
+
+  .icon {
+    font-size: 16px;
+  }
 }
 
 .stripBox {
@@ -34,6 +48,7 @@
 }
 
 .strip {
+  isolation: isolate;
   display: flex;
   align-items: stretch;
   flex: 1;
@@ -42,6 +57,7 @@
   height: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+  padding-inline-end: var(--tab-radius);
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -55,10 +71,10 @@
   align-items: center;
   gap: 5px;
   flex: none;
-  max-width: 200px;
+  max-width: var(--tab-max-width);
   padding: 0 8px 0 10px;
   box-sizing: border-box;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--tab-radius) var(--tab-radius) 0 0;
   color: var(--joy-palette-text-secondary);
   font-size: 12px;
   cursor: pointer;
@@ -68,18 +84,15 @@
     background-color 0.12s,
     color 0.12s;
 
-  &.colored {
-    --tab-marker: color-mix(in srgb, var(--tab-accent) 57%, var(--joy-palette-text-primary));
-  }
-
   &:hover:not(.active) {
     background-color: var(--joy-palette-neutral-plainHoverBg);
     color: var(--joy-palette-text-primary);
   }
 
   &.active {
-    color: var(--joy-palette-text-primary);
-    background-color: var(--tab-strip-surface, var(--joy-palette-background-level1));
+    z-index: 1;
+    color: var(--tab-surface-text);
+    background-color: var(--tab-surface);
 
     &.colored::before {
       content: '';
@@ -87,9 +100,46 @@
       inset: 0 4px auto;
       height: 2px;
       border-radius: 2px;
-      background-color: var(--tab-marker);
+      background-color: var(--tab-accent);
       pointer-events: none;
     }
+
+    // The scroll viewport clips the flare at its edge.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto calc(-1 * var(--tab-radius)) 0;
+      height: var(--tab-radius);
+      background:
+        radial-gradient(
+            circle var(--tab-radius) at 0 0,
+            transparent calc(100% - 0.5px),
+            var(--tab-surface) 100%
+          )
+          left,
+        radial-gradient(
+            circle var(--tab-radius) at 100% 0,
+            transparent calc(100% - 0.5px),
+            var(--tab-surface) 100%
+          )
+          right;
+      background-size: var(--tab-radius) var(--tab-radius);
+      background-repeat: no-repeat;
+      pointer-events: none;
+    }
+  }
+
+  // The preceding tab draws the separator in the gap between the pair.
+  &:not(:last-child, .active, :hover, :has(+ .tab:is(.active, :hover)))::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: -3px;
+    top: 50%;
+    width: 1px;
+    height: 1em;
+    transform: translateY(-50%);
+    background-color: color-mix(in srgb, var(--joy-palette-text-secondary) 22%, transparent);
+    pointer-events: none;
   }
 
   &:hover,
@@ -105,12 +155,11 @@
   }
 }
 
-.dot {
+.icon {
+  display: flex;
+  align-items: center;
   flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--tab-marker);
+  color: var(--tab-accent, currentColor);
 }
 
 .temporary .title {
@@ -156,10 +205,10 @@
   justify-content: center;
   position: relative;
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 16px;
   visibility: hidden;
   color: var(--joy-palette-text-tertiary);
 
@@ -169,8 +218,17 @@
   }
 }
 
-.pin {
-  font-size: 11px;
+.active {
+  .description,
+  .note,
+  .button {
+    color: color-mix(in srgb, var(--tab-surface-text) 68%, var(--tab-surface));
+  }
+
+  .button:hover {
+    background-color: color-mix(in srgb, var(--tab-surface-text) 14%, transparent);
+    color: var(--tab-surface-text);
+  }
 }
 
 // A pinned tab's pin: shown always, quieter than the title

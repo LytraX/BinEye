@@ -134,6 +134,24 @@ it('brings focus to the next active tab after close', () => {
   expect(screen.getByRole('tab', { name: 'Text, Gunzip' })).toHaveFocus();
 });
 
+it('leaves focus alone if a tab is removed after a cancelled close request', () => {
+  const props = {
+    label: 'Sheets',
+    onActivate: jest.fn(),
+    onClose: jest.fn(),
+    confirmClose: jest.fn(),
+  };
+  const { rerender } = render(<TabStrip {...props} tabs={tabs} activeId="b" />);
+  const current = screen.getByRole('tab', { name: 'Text, Base64 decode' });
+  act(() => current.focus());
+  fireEvent.keyDown(current, { key: 'Delete' });
+  expect(props.confirmClose).toHaveBeenCalledWith('b', expect.any(Function));
+  expect(props.onClose).not.toHaveBeenCalled();
+  act(() => current.blur());
+  rerender(<TabStrip {...props} tabs={tabs.slice(0, 1)} activeId="a" />);
+  expect(document.body).toHaveFocus();
+});
+
 it('supports colors, status, slots, data attributes, add and rename', () => {
   const onRename = jest.fn();
   const onAdd = jest.fn();

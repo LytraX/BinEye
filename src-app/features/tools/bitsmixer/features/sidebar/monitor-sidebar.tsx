@@ -44,6 +44,7 @@ import styles from './monitor-sidebar.module.scss';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
 const NODE_TEXT = themeColor('tools.bitsmixer.nodes.text');
+const MONITOR_TEXT = themeColor('tools.bitsmixer.nodes.monitorText');
 /** The size changes this long before a view's reads follow it (a drag of the panel's edge) */
 const SETTLE_MS = 150;
 /** The canvas's room the sidebar never takes, in CSS pixels */
@@ -159,6 +160,7 @@ export function MonitorSidebar() {
       unpinLabel={`${t('tools.bitsmixer.sidebar.unpin')}: ${t('tools.bitsmixer.sidebar.unpinHint')}`}
       controls={bodyId}
       surfaceColor={NODE_BACKGROUND}
+      surfaceTextColor={MONITOR_TEXT}
     />
   );
 

@@ -8,19 +8,19 @@
  * 1.6), on the sheet it shows first.
  */
 import { useState } from 'react';
+import { LuWorkflow } from 'react-icons/lu';
 import { ContextMenu } from '@ui/menu';
 import { collapseAll } from '@/bitsmixer/stores/chain-actions';
 import { useTranslation } from 'react-i18next';
-import { useDialogSystem } from '@shared/ui/dialog-system';
-import { themeColor } from '@shared/theme/theme';
-import { TabStrip, type TabMenuAnchor } from '@ui/tab-strip';
+import { themeCssColor } from '@shared/theme/theme';
+import { TabStrip, type TabMenuAnchor, useSheetClosePrompt } from '@ui/tab-strip';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { saveSheetChain } from './save-sheet-chain';
 import { BreadcrumbBar, BreadcrumbParts } from './breadcrumb';
 
-const ACCENT = themeColor('tools.bitsmixer.sheet.accent');
+const ACCENT = themeCssColor('tools.bitsmixer.sheet.accent');
 
 /** How many nodes a sheet has (the one shown: its store's) */
 function nodeCount(id: string): number {
@@ -37,7 +37,7 @@ function nodeCountOf(id: string): number {
 
 export function SheetStrip() {
   const { t } = useTranslation();
-  const { openDialog, closeDialog } = useDialogSystem();
+  const promptClose = useSheetClosePrompt();
   const tabs = useSheetsStore(s => s.tabs);
   const activeId = useSheetsStore(s => s.activeId);
   const [menu, setMenu] = useState<{ id: string; at: TabMenuAnchor } | null>(null);
@@ -46,25 +46,14 @@ export function SheetStrip() {
   // of them active
   const shown = open ? tabs.filter(tab => tab.id !== activeId) : tabs;
 
-  const close = (id: string) => {
+  const confirmClose = (id: string, proceed: () => void) => {
     const count = nodeCount(id);
     if (count === 0) {
-      useSheetsStore.getState().close(id);
+      proceed();
       return;
     }
     const name = tabs.find(tab => tab.id === id)?.displayName ?? '';
-    openDialog({
-      title: t('tools.bitsmixer.sheets.closeTitle'),
-      content: t('tools.bitsmixer.sheets.close', { name, count }),
-      icon: 'prompt',
-      confirmText: t('tools.bitsmixer.sheets.closeConfirm'),
-      confirmButtonProps: { color: 'danger' },
-      onConfirm: () => {
-        closeDialog();
-        useSheetsStore.getState().close(id);
-      },
-      onCancel: () => undefined,
-    });
+    promptClose(t('tools.bitsmixer.sheets.close', { name, count }), proceed);
   };
 
   const at = menu?.at;
@@ -78,22 +67,24 @@ export function SheetStrip() {
           id: tab.id,
           title: tab.displayName,
           color: ACCENT,
+          icon: <LuWorkflow />,
           data: { 'data-sheet-tab': tab.id },
           closeData: { 'data-sheet-tab-close': tab.id },
         }))}
         activeId={open ? null : activeId}
         onActivate={id => useSheetsStore.getState().select(id)}
         size="regular"
-        label="Sheets"
-        closeLabel="Close sheet"
+        label={t('ui.sheetTabs.label')}
+        closeLabel={t('ui.sheetTabs.close')}
         closable={tabs.length > 1}
-        onClose={close}
+        onClose={id => useSheetsStore.getState().close(id)}
+        confirmClose={confirmClose}
         onRename={(id, name) => useSheetsStore.getState().rename(id, name)}
-        emptyTitleError="Sheet name cannot be empty."
+        emptyTitleError={t('ui.sheetTabs.emptyTitle')}
         onMenu={(id, at) => setMenu({ id, at })}
         add={{
           onClick: () => useSheetsStore.getState().add(),
-          label: 'Add sheet',
+          label: t('ui.sheetTabs.add'),
           data: { 'data-sheet-tab-add': '' },
         }}
         data={{ 'data-bm-sheet-tabs': '' }}

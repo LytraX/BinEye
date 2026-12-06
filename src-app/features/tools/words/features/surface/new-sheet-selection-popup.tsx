@@ -1,13 +1,11 @@
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import Color from 'color';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import type { PopperProps } from '@mui/base/Popper';
 import { Popover } from '@ui/popover/popover';
-import { MenuItem, MenuList } from '@mui/joy';
+import { ListItemDecorator, MenuItem, MenuList } from '@mui/joy';
 import { SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
-import { themeColor } from '@shared/theme/theme';
 import { addSheet } from '@/words/stores';
+import { sheetAppearance } from './sheet-appearance';
 
 interface NewSheetSelectionPopupProps extends Pick<PopperProps, 'open' | 'anchorEl'> {
   onClose?: () => void;
@@ -15,23 +13,6 @@ interface NewSheetSelectionPopupProps extends Pick<PopperProps, 'open' | 'anchor
 
 export function NewSheetSelectionPopup({ open, anchorEl, onClose }: NewSheetSelectionPopupProps) {
   const { t } = useTranslation();
-  const color = useMemo(() => {
-    const numberColor = themeColor('tools.words.sheets.number.accent');
-    const calculatorColor = themeColor('tools.words.sheets.calculator.accent');
-    const BG_ALPHA = 0.3;
-    const HOVER_BG_ALPHA = 0.8;
-
-    return {
-      number: {
-        bg: Color(numberColor).alpha(BG_ALPHA).toString(),
-        hoverBg: Color(numberColor).alpha(HOVER_BG_ALPHA).toString(),
-      },
-      calculator: {
-        bg: Color(calculatorColor).alpha(BG_ALPHA).toString(),
-        hoverBg: Color(calculatorColor).alpha(HOVER_BG_ALPHA).toString(),
-      },
-    };
-  }, []);
 
   const handleSheetAddClick = (type: SheetType) => () => {
     addSheet(type);
@@ -53,24 +34,23 @@ export function NewSheetSelectionPopup({ open, anchorEl, onClose }: NewSheetSele
             gap: '0.3rem',
           }}
         >
-          <MenuItem
-            sx={{
-              '--variant-plainHoverBg': color.number.hoverBg,
-              backgroundColor: color.number.bg,
-            }}
-            onClick={handleSheetAddClick(SheetTypes.Number)}
-          >
-            {t('tools.words.numberSheet')}
-          </MenuItem>
-          <MenuItem
-            sx={{
-              '--variant-plainHoverBg': color.calculator.hoverBg,
-              backgroundColor: color.calculator.bg,
-            }}
-            onClick={handleSheetAddClick(SheetTypes.Calculator)}
-          >
-            {t('tools.words.calculatorSheet')}
-          </MenuItem>
+          {([SheetTypes.Number, SheetTypes.Calculator] as const).map(type => {
+            const { Icon, color } = sheetAppearance[type];
+            return (
+              <MenuItem key={type} onClick={handleSheetAddClick(type)}>
+                <ListItemDecorator aria-hidden sx={{ color }}>
+                  <Icon />
+                </ListItemDecorator>
+                <span>
+                  {t(
+                    type === SheetTypes.Number
+                      ? 'tools.words.numberSheet'
+                      : 'tools.words.calculatorSheet'
+                  )}
+                </span>
+              </MenuItem>
+            );
+          })}
         </MenuList>
       </ClickAwayListener>
     </Popover>

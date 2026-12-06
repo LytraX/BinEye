@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import cc from 'classcat';
-import { themeColor } from '@shared/theme/theme';
+import { useTranslation } from 'react-i18next';
 import { TabStrip } from '@ui/tab-strip';
 import { ToolSurface } from '@ui/tool-surface';
 import { BitsSheet, CalculatorSheet } from '@/words/features/sheets';
@@ -8,9 +8,11 @@ import { MainToolbar } from '@/words/features/main-toolbar';
 import { Welcome } from '@/words/features/welcome';
 import { NewSheetSelectionPopup } from './new-sheet-selection-popup';
 import { useSurfaceHandler } from './use-surface-handler';
+import { sheetAppearance } from './sheet-appearance';
 import styles from './surface.module.css';
 
 function SurfaceComponent() {
+  const { t } = useTranslation();
   const {
     isFirstRender,
     calculatorSheetRef,
@@ -24,42 +26,44 @@ function SurfaceComponent() {
     handleTabChange,
     handleAddSheet,
     handleRemoveSheet,
+    confirmClose,
     handleSheetRename,
     handleNewSheetPopupClose,
   } = useSurfaceHandler();
+  const activeNumber = activeSheet?.type === 'number';
 
   return (
     <ToolSurface className={styles.root}>
       {documentFile && <MainToolbar />}
       <TabStrip
-        tabs={sheets.map(sheet => ({
-          id: sheet.id,
-          title: sheet.displayName,
-          color: themeColor(
-            sheet.type === 'number'
-              ? 'tools.words.sheets.number.accent'
-              : 'tools.words.sheets.calculator.accent'
-          ),
-          data: { 'data-sheet-tab': sheet.id },
-          closeData: { 'data-sheet-tab-close': sheet.id },
-        }))}
+        tabs={sheets.map(sheet => {
+          const { Icon, color } = sheetAppearance[sheet.type];
+          return {
+            id: sheet.id,
+            title: sheet.displayName,
+            color,
+            icon: <Icon />,
+            data: { 'data-sheet-tab': sheet.id },
+            closeData: { 'data-sheet-tab-close': sheet.id },
+          };
+        })}
         activeId={activeSheet?.id ?? null}
         onActivate={handleTabChange}
         size="regular"
-        surfaceColor={
-          activeSheet?.type === 'number' ? 'var(--joy-palette-background-body)' : undefined
-        }
+        surfaceColor={activeNumber ? 'var(--tool-layout-background)' : undefined}
+        surfaceTextColor={activeNumber ? 'var(--joy-palette-neutral-100)' : undefined}
         shown={Boolean(documentFile)}
-        label="Sheets"
-        closeLabel="Close sheet"
+        label={t('ui.sheetTabs.label')}
+        closeLabel={t('ui.sheetTabs.close')}
         closable={sheets.length > 1 || canRemoveLastSheet}
         onClose={handleRemoveSheet}
+        confirmClose={confirmClose}
         onRename={handleSheetRename}
-        emptyTitleError="Sheet name cannot be empty."
+        emptyTitleError={t('ui.sheetTabs.emptyTitle')}
         add={{
           onClick: handleAddSheet,
           ref: addNewSheetButtonRef,
-          label: 'Add sheet',
+          label: t('ui.sheetTabs.add'),
           data: { 'data-sheet-tab-add': '' },
         }}
       />

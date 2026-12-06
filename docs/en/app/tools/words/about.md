@@ -9,8 +9,9 @@ A utility tool to view and manipulate variable integer resolutions and many basi
 - Calculator sheets: compute new values by wiring numbers through operations (logic gates from AND to XNOR, arithmetic, bits, compare, width and sign, and float arithmetic, compares and conversions), half adders, full adders and multiplexers, selectors, composers, converters and monitors; flip a bit on with a Switch and watch it on an LED monitor
 - Export a calculator sheet as SVG or PNG
 
-The sheet strip uses a colour dot for each sheet type and a matching accent above the active
+The sheet strip uses a coloured icon for each sheet type and a matching accent above the active
 sheet. Use **+** to add a Number or Calculator sheet, or double-click a title to rename it.
 Hover or focus a truncated title to read it in full. Left and Right, Home and End move focus.
 Enter or Space switches to the focused sheet, and Delete closes it when a close button is
-available. Use the wheel over the tabs to scroll sideways when they overflow.
+available. Closing a sheet with content asks for confirmation. Use the wheel over the tabs to
+scroll sideways when they overflow.

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSheetClosePrompt } from '@ui/tab-strip';
 import { isVSCode } from '@utils/system';
 import {
   removeSheet,
@@ -9,9 +11,13 @@ import {
   useDocumentFile,
   useSheetList,
 } from '@/words/stores';
+import { selectSheet, useDocumentStore } from '@/words/stores/document-store';
+import { numberSheetHasContent } from '@/words/stores/document/number-sheet';
 import { SheetRef } from '../sheets/types';
 
 export function useSurfaceHandler() {
+  const { t } = useTranslation();
+  const promptClose = useSheetClosePrompt();
   const calculatorSheetRef = useRef<SheetRef>(null);
   const addNewSheetButtonRef = useRef<HTMLButtonElement>(null);
   const sheets = useSheetList();
@@ -45,8 +51,13 @@ export function useSurfaceHandler() {
     setShowingNewSheetPopup(current => !current);
   };
 
-  const handleRemoveSheet = (sheetId: string) => {
-    removeSheet(sheetId);
+  const confirmClose = (id: string, proceed: () => void) => {
+    const sheet = selectSheet(useDocumentStore.getState(), id);
+    if (!sheet) return;
+    const hasContent =
+      sheet.type === 'number' ? numberSheetHasContent(sheet) : sheet.nodes.length > 0;
+    if (hasContent) promptClose(t('tools.words.closeSheet', { name: sheet.displayName }), proceed);
+    else proceed();
   };
 
   /** The strip checks the name (trimmed, not empty, changed) and its popper */
@@ -67,7 +78,8 @@ export function useSurfaceHandler() {
     hasSheets,
     handleTabChange: setActiveSheet,
     handleAddSheet,
-    handleRemoveSheet,
+    confirmClose,
+    handleRemoveSheet: removeSheet,
     handleSheetRename,
     handleNewSheetPopupClose,
   };

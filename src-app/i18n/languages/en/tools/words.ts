@@ -4,6 +4,7 @@ export default {
   getStarted: 'Create or open a document to get started.',
   numberSheet: 'Number Sheet',
   calculatorSheet: 'Calculator Sheet',
+  closeSheet: 'Close {{name}}? Its contents will be lost.',
   numberReferences: 'Number References',
   // The formats a number is shown in (stored as `converters`)
   converters: {

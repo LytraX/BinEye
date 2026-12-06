@@ -138,8 +138,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Changed
 
-- Words and BitsMixer use rounded sheet tabs with colour dots, full-title hints, keyboard
+- Words and BitsMixer use rounded sheet tabs with coloured type icons, full-title hints, keyboard
   navigation and a thin overlay scrollbar. BitsMixer's monitor sidebar uses the same tab style.
+- Words asks for confirmation before closing a sheet with content.
 
 - BitsMixer: the picker groups parsers under Parse, record builders and editors under Records,
   and text formatters under Format. A Tree in a chain detects bytes per value until you pick a rule.

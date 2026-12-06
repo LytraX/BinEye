@@ -313,7 +313,7 @@ A document holds several sheets, each a tab, as Words' documents do (DOCUMENT.md
 
 **The tabs** use `src-app/ui/tab-strip/`, shared by the Words sheet bar, the BitsMixer sheet bar
 (`features/surface/sheet-strip.tsx`) and the monitor sidebar. The rounded active tab joins the
-canvas toolbar and carries a thin top accent. Each sheet tab has a dot in BitsMixer's sheet colour
+canvas toolbar and carries a thin top accent. Each sheet tab has an icon in BitsMixer's sheet colour
 (`tools.bitsmixer.sheet.accent`).
 
 - A click shows a sheet; a double-click renames it in the edit popper (an empty name is refused);
@@ -321,8 +321,8 @@ canvas toolbar and carries a thin top accent. Each sheet tab has a dot in BitsMi
 - New names are "Sheet N": N counts from the number of sheets there are plus one, skipping a name
   taken (a document of "AES" and "Greek" adds "Sheet 3").
 - The `×` (on the active tab, and on a tab under the pointer) closes a sheet. A sheet with nodes
-  asks first, in the app's dialog ("Close Sheet 2° Its 3 nodes go with it."); Words' tabs don't
-  ask, so this is BitsMixer's own. An empty sheet closes at once. Closing the sheet shown shows
+  asks first, in the app's dialog ("Close Sheet 2? Its 3 nodes go with it."). Words uses the same
+  dialog for sheets with content. An empty sheet closes at once. Closing the sheet shown shows
   the one before it (after it, when it was the first).
 - The last sheet can't be closed: it has no `×`. The tabs aren't reordered by drag (Words' aren't).
 - Left and Right, Home and End move focus. Enter or Space activates the focused sheet, Delete

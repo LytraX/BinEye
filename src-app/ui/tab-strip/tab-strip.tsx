@@ -57,6 +57,8 @@ export interface TabStripProps {
   activeId: string | null;
   onActivate: (id: string) => void;
   onClose?: (id: string) => void;
+  /** Applies a close guard. Call proceed only when the tab may close. */
+  confirmClose?: (id: string, proceed: () => void) => void;
   closable?: boolean;
   onRename?: (id: string, title: string) => void;
   emptyTitleError?: string;
@@ -89,6 +91,7 @@ export interface TabStripProps {
   size?: 'compact' | 'regular';
   /** The surface immediately beneath the active tab */
   surfaceColor?: string;
+  surfaceTextColor?: string;
 }
 
 export function TabStrip({
@@ -96,6 +99,7 @@ export function TabStrip({
   activeId,
   onActivate,
   onClose,
+  confirmClose,
   closable = true,
   onRename,
   emptyTitleError = 'Name cannot be empty.',
@@ -116,6 +120,7 @@ export function TabStrip({
   shown = true,
   size = 'compact',
   surfaceColor,
+  surfaceTextColor,
 }: TabStripProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
@@ -150,8 +155,15 @@ export function TabStrip({
 
   const requestClose = (id: string) => {
     if (!close) return;
-    if (tabEl(id)?.contains(document.activeElement)) closingFocusedTab.current = id;
-    close(id);
+    const target = tabEl(id);
+    const hadFocus = target?.contains(document.activeElement);
+    const proceed = () => {
+      if (target !== tabEl(id)) return;
+      closingFocusedTab.current = hadFocus ? id : null;
+      close(id);
+    };
+    if (confirmClose) confirmClose(id, proceed);
+    else proceed();
   };
 
   const focusTab = (id: string) => {
@@ -208,7 +220,12 @@ export function TabStrip({
       {...data}
       hidden={!shown}
       className={cc([styles.row, size === 'regular' && styles.regular, className])}
-      style={{ '--tab-strip-surface': surfaceColor } as CSSProperties}
+      style={
+        {
+          '--tab-strip-surface': surfaceColor,
+          '--tab-strip-surface-text': surfaceTextColor,
+        } as CSSProperties
+      }
     >
       {lead}
       <div className={cc([styles.stripBox, add && styles.fit])}>
@@ -265,7 +282,6 @@ export function TabStrip({
                 }}
                 onKeyDown={e => onKeyDown(e, tab.id)}
               >
-                {tab.color && <span className={styles.dot} aria-hidden />}
                 {tab.icon && (
                   <span className={styles.icon} aria-hidden>
                     {tab.icon}
@@ -295,7 +311,7 @@ export function TabStrip({
                         role="button"
                         tabIndex={-1}
                         aria-label={unpinLabel}
-                        className={cc([styles.button, styles.pin, styles.shown])}
+                        className={cc([styles.button, styles.shown])}
                         data-tab-unpin
                         onMouseDown={e => e.stopPropagation()}
                         onDoubleClick={e => e.stopPropagation()}
@@ -313,7 +329,7 @@ export function TabStrip({
                         role="button"
                         tabIndex={-1}
                         aria-label={pinLabel}
-                        className={cc([styles.button, styles.pin])}
+                        className={styles.button}
                         data-tab-pin
                         onMouseDown={e => e.stopPropagation()}
                         onDoubleClick={e => e.stopPropagation()}

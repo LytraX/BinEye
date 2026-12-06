@@ -8,6 +8,7 @@ import {
   colorOf,
   isSigned,
   mergeLowBits,
+  numberSheetHasContent,
   setColor,
   setColorPart,
   setNumberDefinitions,
@@ -24,6 +25,16 @@ import {
 } from './number-sheet';
 
 const sheet = () => ({ ...createNumberSheet('a', 'Number A'), int: 0x1122334455667788n });
+
+it('recognizes number values and custom settings as sheet content', () => {
+  const empty = createNumberSheet('a', 'Number A');
+  expect(numberSheetHasContent(empty)).toBe(false);
+  expect(numberSheetHasContent(sheet())).toBe(true);
+  expect(numberSheetHasContent(setNumberResolution(empty, 32))).toBe(true);
+  expect(numberSheetHasContent(setNumberSigns(empty, { '0:64': true }))).toBe(true);
+  expect(numberSheetHasContent(setNumberFormats(empty, []))).toBe(true);
+  expect(numberSheetHasContent(setNumberDefinitionVisible(empty, 'integer', 8, false))).toBe(true);
+});
 
 /** A sheet at `resolution` with a value that has every kind of byte (top bits set too) */
 function sheetAt(resolution: Resolution, signMap: Record<string, boolean> = {}): NumberSheetV2 {

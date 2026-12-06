@@ -24,6 +24,13 @@ export default {
   reset: 'Reset',
   clear: 'Clear',
   none: 'None',
+  sheetTabs: {
+    label: 'Sheets',
+    close: 'Close sheet',
+    add: 'Add sheet',
+    closeTitle: 'Close the sheet',
+    emptyTitle: 'Sheet name cannot be empty.',
+  },
   // A node sheet's view controls (features/node-canvas/ui/view-controls.tsx)
   viewControls: {
     resetZoom: 'Reset Zoom',
