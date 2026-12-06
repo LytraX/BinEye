@@ -146,7 +146,7 @@ export function diffParams(node: DiffMonitorNode, mode: DiffMode): Record<string
         unit: 'byte',
         ignoreWhitespace: node.ignoreWhitespace,
         ignoreCase: node.ignoreCase,
-        ignoreLineEndings: node.ignoreLineEndings,
+        ignoreLineEndings: !node.compareLineEndings,
         budget: DIFF_BUDGET,
       }
     : {};

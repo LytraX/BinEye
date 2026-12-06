@@ -5,8 +5,9 @@
  * - **Lines:** the hunks (A's first line and count, B's first line and count) become rows: each
  *   hunk's removed lines, then its added lines; between hunks the unchanged lines, 3 of context
  *   on each side of a change and the rest folded into one row ("⋯ 214 unchanged lines") that a
- *   click unfolds. A removed line and the added line at the same place in its hunk are a pair:
- *   the view marks the characters that differ between them.
+ *   click unfolds. Within a hunk, a removed line is paired with the added line most like it, in
+ *   order (`alignPairs`); the view marks the characters that differ in a pair that's mostly
+ *   alike, and gives other lines their colour only.
  * - **Bytes:** the value's rows of 16 (or 8, or 4) bytes; a row holding a differing byte is shown
  *   twice, A's bytes over B's, and the rows between them folded the same way, with no context.
  *   A size difference is a note after the last row.
@@ -136,9 +137,12 @@ export class RowList<T> {
 
 export type LineRow =
   | { kind: 'same'; a: number; b: number }
-  /** A removed line; `pair`: the added line at its place in the hunk */
-  | { kind: 'del'; a: number; pair: number | null }
-  | { kind: 'add'; b: number; pair: number | null }
+  /**
+   * A removed line, the `k`-th of hunk `hunk`; `pair`: the added line it's paired with (null until
+   * the view has paired the hunk's lines, or none)
+   */
+  | { kind: 'del'; a: number; hunk: number; k: number; pair: number | null }
+  | { kind: 'add'; b: number; hunk: number; k: number; pair: number | null }
   /** Unchanged lines folded: A's [a, a + lines), B's [b, b + lines) */
   | { kind: 'fold'; a: number; b: number; lines: number }
   /** The budget stopped the diff here */
@@ -190,9 +194,8 @@ export function lineRows(
     pa = h.a;
     pb = h.b;
     changes.push(rows.count);
-    const pairs = Math.min(h.an, h.bn);
-    rows.push(h.an, k => ({ kind: 'del', a: h.a + k, pair: k < pairs ? h.b + k : null }));
-    rows.push(h.bn, k => ({ kind: 'add', b: h.b + k, pair: k < pairs ? h.a + k : null }));
+    rows.push(h.an, k => ({ kind: 'del', a: h.a + k, hunk: i, k, pair: null }));
+    rows.push(h.bn, k => ({ kind: 'add', b: h.b + k, hunk: i, k, pair: null }));
     pa = h.a + h.an;
     pb = h.b + h.bn;
   });
@@ -304,6 +307,112 @@ export function previousChange(changes: readonly number[], top: number): number 
   return null;
 }
 
+// ---- pairing a hunk's lines ---------------------------------------------------------------------
+
+/** A hunk's lines paired by likeness when it has at most this many lines in all */
+export const PAIR_LINES = 400;
+/** ... and at most this many removed × added */
+const PAIR_CELLS = 40000;
+/** The likeness (`likeness`) of lines that may pair */
+const PAIR_LIKENESS = 0.5;
+
+/** A hunk's pairs: for its k-th removed line, the added line's place in the hunk, or -1 */
+export interface HunkPairs {
+  del: Int32Array;
+  add: Int32Array;
+}
+
+/** Whether a hunk's lines are paired by likeness (`alignPairs`), else by place (`placePairs`) */
+export function pairsByLikeness(h: Hunk): boolean {
+  return h.an + h.bn <= PAIR_LINES && h.an * h.bn <= PAIR_CELLS;
+}
+
+function bigrams(line: readonly string[]): Map<string, number> {
+  const m = new Map<string, number>();
+  const n = Math.min(line.length, MARK_CHARS);
+  for (let i = 0; i + 1 < n; i++) {
+    const g = line[i] + '\u0000' + line[i + 1];
+    m.set(g, (m.get(g) ?? 0) + 1);
+  }
+  return m;
+}
+
+/**
+ * How alike two lines are, from 0 to 1: the share of their character pairs they have in common
+ * (Dice's coefficient). Lines under two characters: 1 when equal
+ */
+function likeness(
+  x: readonly string[],
+  y: readonly string[],
+  a: Map<string, number>,
+  b: Map<string, number>,
+  na: number,
+  nb: number
+) {
+  if (na < 2 || nb < 2) return na === nb && x.slice(0, na).every((c, i) => c === y[i]) ? 1 : 0;
+  let common = 0;
+  for (const [g, c] of a) common += Math.min(c, b.get(g) ?? 0);
+  return (2 * common) / (na - 1 + nb - 1);
+}
+
+/**
+ * A hunk's removed lines (`a`) paired with its added lines (`b`), as their characters: each pair
+ * the most alike, in order (no pairs cross), the total likeness the largest. Lines less alike
+ * than `PAIR_LIKENESS` stay unpaired
+ */
+export function alignPairs(a: readonly (readonly string[])[], b: readonly (readonly string[])[]) {
+  const n = a.length;
+  const m = b.length;
+  const ga = a.map(bigrams);
+  const gb = b.map(bigrams);
+  const la = a.map(l => Math.min(l.length, MARK_CHARS));
+  const lb = b.map(l => Math.min(l.length, MARK_CHARS));
+  const like = new Float64Array(n * m);
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < m; j++) {
+      const x = likeness(a[i], b[j], ga[i], gb[j], la[i], lb[j]);
+      like[i * m + j] = x >= PAIR_LIKENESS ? x : 0;
+    }
+  // best[i][j]: the most likeness pairing a[i..] with b[j..]
+  const w = m + 1;
+  const best = new Float64Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--) {
+      const x = like[i * m + j];
+      best[i * w + j] = Math.max(
+        best[(i + 1) * w + j],
+        best[i * w + j + 1],
+        x > 0 ? x + best[(i + 1) * w + j + 1] : 0
+      );
+    }
+  const pairs: HunkPairs = { del: new Int32Array(n).fill(-1), add: new Int32Array(m).fill(-1) };
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    const x = like[i * m + j];
+    if (x > 0 && best[i * w + j] === x + best[(i + 1) * w + j + 1]) {
+      pairs.del[i] = j;
+      pairs.add[j] = i;
+      i++;
+      j++;
+    } else if (best[i * w + j] === best[(i + 1) * w + j]) i++;
+    else j++;
+  }
+  return pairs;
+}
+
+/** A hunk too large to pair by likeness: by place, the marks then only where a pair is alike */
+export function placePairs(h: Hunk): HunkPairs {
+  const n = Math.min(h.an, h.bn);
+  const del = new Int32Array(h.an).fill(-1);
+  const add = new Int32Array(h.bn).fill(-1);
+  for (let k = 0; k < n; k++) {
+    del[k] = k;
+    add[k] = k;
+  }
+  return { del, add };
+}
+
 // ---- the changed characters in a pair ------------------------------------------------------------
 
 /** Ranges of a line's characters (its cells) [start, end) */
@@ -312,8 +421,9 @@ export type Marks = [number, number][];
 /**
  * The characters of a removed line (`a`) and its added line (`b`) that differ, by the longest
  * common subsequence of their characters (after their common start and end). Only the first
- * `MARK_CHARS` are compared; a middle too large to compare is marked whole. Lines with little in
- * common (less than a quarter of the shorter) get no marks: their rows' colours say enough
+ * `MARK_CHARS` are compared; a middle too large to compare is marked whole. Only a pair mostly
+ * alike is marked: at least half the longer line's characters in common; other pairs get their
+ * rows' colours only
  */
 export function charMarks(a: readonly string[], b: readonly string[]): { a: Marks; b: Marks } {
   const A = a.slice(0, MARK_CHARS);
@@ -325,12 +435,13 @@ export function charMarks(a: readonly string[], b: readonly string[]): { a: Mark
   const ma = A.slice(p, A.length - s);
   const mb = B.slice(p, B.length - s);
   if (!ma.length && !mb.length) return { a: [], b: [] };
+  const alike = (common: number) => 2 * common >= Math.max(A.length, B.length);
   const whole = () => ({
     a: ma.length ? ([[p, p + ma.length]] as Marks) : [],
     b: mb.length ? ([[p, p + mb.length]] as Marks) : [],
   });
   if (!ma.length || !mb.length || ma.length * mb.length > MARK_CELLS) {
-    return p + s >= Math.min(A.length, B.length) / 4 ? whole() : { a: [], b: [] };
+    return alike(p + s) ? whole() : { a: [], b: [] };
   }
   // The LCS table, from the end, so the walk below goes forward
   const w = mb.length + 1;
@@ -343,8 +454,7 @@ export function charMarks(a: readonly string[], b: readonly string[]): { a: Mark
           : Math.max(t[(i + 1) * w + j], t[i * w + j + 1]);
     }
   }
-  const common = p + s + t[0];
-  if (common < Math.min(A.length, B.length) / 4) return { a: [], b: [] };
+  if (!alike(p + s + t[0])) return { a: [], b: [] };
   const marksA: Marks = [];
   const marksB: Marks = [];
   const mark = (m: Marks, at: number) => {
@@ -450,6 +560,28 @@ export function endingsOnly(a: Uint8Array, b: Uint8Array): boolean {
   const x = splitEnding(a);
   const y = splitEnding(b);
   return x.ending !== y.ending && sameBytes(x.body, y.body);
+}
+
+/**
+ * The marks of a pair that differs only in its endings, on `cells` (the line's cells, its
+ * ending's pictures last): the pictures of `mine`'s ending that the other's doesn't end with
+ */
+export function endingMarks(
+  cells: readonly LineCell[],
+  mine: '' | '\n' | '\r\n',
+  other: '' | '\n' | '\r\n'
+): Marks {
+  const x = endingPictures(mine);
+  const y = endingPictures(other);
+  let common = 0;
+  while (
+    common < x.length &&
+    common < y.length &&
+    x[x.length - 1 - common] === y[y.length - 1 - common]
+  )
+    common++;
+  const marked = x.length - common;
+  return marked ? [[cells.length - x.length, cells.length - x.length + marked]] : [];
 }
 
 /** An ending drawn as its control pictures: ␍␊, ␊, or nothing */

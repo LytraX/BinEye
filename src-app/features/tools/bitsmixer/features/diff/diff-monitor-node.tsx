@@ -4,7 +4,7 @@
  * index), read here (diff-read.ts) and drawn as rows (diff-model.ts, diff-view.tsx).
  *
  * - **The bar:** the change count, previous and next change, the mode (Lines or Bytes, chosen for
- *   it until it's picked), the options (Lines: ignore white space, case, line endings) in a ⋯
+ *   it until it's picked), the options (Lines: ignore white space, case; compare line endings) in a ⋯
  *   menu, Copy and Save (the unified diff, or the differing ranges as text).
  * - **The sides:** A's and B's rows, each with its input's port on the left (and its twin on the
  *   top edge), and the outputs on the right: `same` beside A, `changes` beside B.
@@ -74,9 +74,14 @@ import { RowValueError } from '@/bitsmixer/features/tree/row-value';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import {
+  alignPairs,
   byteRows,
   charMarks,
+  pairsByLikeness,
+  placePairs,
+  type HunkPairs,
   endingCells,
+  endingMarks,
   endingsOnly,
   lengthDifference,
   lineCells,
@@ -107,7 +112,7 @@ const BAR_HEIGHT = 30;
 /** The sides' rows, their padding and rule included */
 const SIDES_HEIGHT = 2 * 22 + 7;
 const MODES: readonly DiffMode[] = ['lines', 'bytes'];
-const OPTIONS = ['ignoreWhitespace', 'ignoreCase', 'ignoreLineEndings'] as const;
+const OPTIONS = ['ignoreWhitespace', 'ignoreCase', 'compareLineEndings'] as const;
 
 /** What the page keeps of a side's Auto: its encoding, or "binary" when nothing reads it */
 function keptOf(auto: AutoEncoding): string {
@@ -159,6 +164,12 @@ function again(e: unknown): boolean {
       e.key === 'engine.errors.graphUnknownNode' ||
       e.key === 'engine.errors.inputMissing')
   );
+}
+
+/** A line's cells as drawn and compared: its bytes read as UTF-8, its ending left out */
+function cellsOf(raw: Uint8Array) {
+  const { body } = splitEnding(raw);
+  return lineCells(encodingOrDefault('utf-8').decode(body).segments, body);
 }
 
 const RETRIES = 40;
@@ -255,6 +266,33 @@ export function DiffMonitorView({
     [client, result, node.id, endA, endB]
   );
 
+  // Each side's line ending (its first line's): the bar shows them when they differ
+  const [endings, setEndings] = useState<{
+    readers: unknown;
+    a: string | null;
+    b: string | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!readers || result?.mode !== 'lines') return;
+    let gone = false;
+    void Promise.all([readers.a.firstEnding(), readers.b.firstEnding()]).then(
+      ([x, y]) => {
+        if (!gone) setEndings({ readers, a: x, b: y });
+      },
+      () => undefined
+    );
+    return () => {
+      gone = true;
+    };
+  }, [readers, result?.mode]);
+  const endingOf = (s: DiffSide): string | null => {
+    if (!endings || endings.readers !== readers || result?.mode !== 'lines') return null;
+    const x = endings.a;
+    const y = endings.b;
+    if (!x || !y || x === y) return null;
+    return (s === 'a' ? x : y) === '\r\n' ? 'CRLF' : 'LF';
+  };
+
   // ---- the rows
   const [unfolded, setUnfolded] = useState<ReadonlySet<number>>(new Set());
   const [top, setTop] = useState(0);
@@ -319,6 +357,7 @@ export function DiffMonitorView({
     (side: DiffSide, n: number) => fetch(`${side}:${n}`, r => r.line(n, VIEW_LINE), side),
     [fetch]
   );
+  const compareEndings = node.compareLineEndings;
   const drawLine = useCallback(
     (side: DiffSide, n: number, pair: number | null): DrawnLine | undefined => {
       const key = `${side}:${n}:${pair ?? ''}`;
@@ -328,31 +367,27 @@ export function DiffMonitorView({
       if (!mine) return undefined;
       const other = pair !== null ? rawLine(side === 'a' ? 'b' : 'a', pair) : null;
       if (pair !== null && !other) return undefined;
-      const utf8 = encodingOrDefault('utf-8');
-      const cellsOf = (raw: Uint8Array) => {
-        const { body } = splitEnding(raw);
-        return lineCells(utf8.decode(body).segments, body);
-      };
       let cells = cellsOf(mine.bytes);
       let marks: [number, number][] = [];
       if (other) {
-        let others = cellsOf(other.bytes);
-        // A pair that differs only in its endings: they're drawn, and marked
-        if (endingsOnly(mine.bytes, other.bytes)) {
-          cells = [...cells, ...endingCells(cells, splitEnding(mine.bytes).ending)];
-          others = [...others, ...endingCells(others, splitEnding(other.bytes).ending)];
+        const others = cellsOf(other.bytes);
+        // Endings compared, a pair that differs only there: they're drawn, and marked
+        if (compareEndings && endingsOnly(mine.bytes, other.bytes)) {
+          const ending = splitEnding(mine.bytes).ending;
+          cells = [...cells, ...endingCells(cells, ending)];
+          marks = endingMarks(cells, ending, splitEnding(other.bytes).ending);
+        } else {
+          marks = charMarks(
+            cells.map(c => c.key),
+            others.map(c => c.key)
+          ).a;
         }
-        const m = charMarks(
-          cells.map(c => c.key),
-          others.map(c => c.key)
-        );
-        marks = m.a;
       }
       const drawn = { cells, marks, cut: mine.cut };
       drawnCache.current.set(key, drawn);
       return drawn;
     },
-    [rawLine]
+    [rawLine, compareEndings]
   );
   const byteRow = useCallback(
     (side: DiffSide, row: number): Uint8Array | undefined => {
@@ -369,16 +404,59 @@ export function DiffMonitorView({
     },
     [fetch, sizes, layout.rowBytes]
   );
+  // Each hunk's pairs: by likeness once its lines are read, or by place for a large one
+  const pairsCache = useRef(new Map<number, HunkPairs>());
+  useEffect(() => {
+    pairsCache.current = new Map();
+  }, [readers]);
+  const pairsOf = useCallback(
+    (hunk: number): HunkPairs | null => {
+      if (result?.mode !== 'lines') return null;
+      const kept = pairsCache.current.get(hunk);
+      if (kept) return kept;
+      const h = result.hunks[hunk];
+      if (!h) return null;
+      if (!pairsByLikeness(h)) {
+        const p = placePairs(h);
+        pairsCache.current.set(hunk, p);
+        return p;
+      }
+      const keysOf = (side: DiffSide, first: number, n: number) => {
+        const out: string[][] = [];
+        for (let k = 0; k < n; k++) {
+          const raw = rawLine(side, first + k);
+          if (raw) out.push(cellsOf(raw.bytes).map(c => c.key));
+        }
+        return out.length === n ? out : null;
+      };
+      const linesA = keysOf('a', h.a, h.an);
+      const linesB = keysOf('b', h.b, h.bn);
+      if (!linesA || !linesB) return null;
+      const p = alignPairs(linesA, linesB);
+      pairsCache.current.set(hunk, p);
+      return p;
+    },
+    [result, rawLine]
+  );
   const linesProps = useMemo(
     () =>
       result?.mode === 'lines' && rows
         ? {
-            rowAt: (i: number) => (rows as Rows<LineRow>).rows.at(i),
+            rowAt: (i: number): LineRow | undefined => {
+              const row = (rows as Rows<LineRow>).rows.at(i);
+              if (!row || (row.kind !== 'del' && row.kind !== 'add')) return row;
+              const p = pairsOf(row.hunk);
+              const h = result.hunks[row.hunk];
+              if (!p || !h) return row;
+              const j = row.kind === 'del' ? p.del[row.k] : p.add[row.k];
+              if (j < 0) return row;
+              return { ...row, pair: row.kind === 'del' ? h.b + j : h.a + j };
+            },
             digits: String(Math.max(1, result.summary.linesA, result.summary.linesB)).length,
             line: drawLine,
           }
         : undefined,
-    [result, rows, drawLine]
+    [result, rows, drawLine, pairsOf]
   );
   const bytesProps = useMemo(
     () =>
@@ -648,7 +726,14 @@ export function DiffMonitorView({
                   <CutHint />
                 </span>
               )}
-              <span className={styles.sideFacts}>{facts}</span>
+              <span className={styles.sideFacts}>
+                {facts}
+                {endingOf(s) && (
+                  <span className={styles.ending} data-bm-diff-ending={s}>
+                    <MonitorSizeChip>{endingOf(s)}</MonitorSizeChip>
+                  </span>
+                )}
+              </span>
               <span className={styles.outputName}>
                 {t(`${K}.outputs.${output}` as TranslationKey)}
                 <HoverHint hint={() => t(`${K}.outputs.${output}Hint` as TranslationKey)} />

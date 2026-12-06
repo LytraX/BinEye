@@ -90,6 +90,8 @@ const KNOWN: Record<string, string[]> = {
     'mode',
     'ignoreWhitespace',
     'ignoreCase',
+    'compareLineEndings',
+    // Read and dropped: ignoring line endings is the default
     'ignoreLineEndings',
   ],
   monitorSave: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'title'],
@@ -359,7 +361,7 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
           ...(m.mode === 'lines' || m.mode === 'bytes' ? { mode: m.mode } : {}),
           ignoreWhitespace: m.ignoreWhitespace === true,
           ignoreCase: m.ignoreCase === true,
-          ignoreLineEndings: m.ignoreLineEndings === true,
+          compareLineEndings: m.compareLineEndings === true,
           ...(extra ? { extra } : {}),
         };
       }

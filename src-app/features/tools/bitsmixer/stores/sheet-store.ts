@@ -254,7 +254,7 @@ export interface SheetState extends BmSheet {
       mode?: DiffMode;
       ignoreWhitespace?: boolean;
       ignoreCase?: boolean;
-      ignoreLineEndings?: boolean;
+      compareLineEndings?: boolean;
     }
   ): void;
   /** The Image view's zoom: fit, or an integer scale from 1 to IMAGE_ZOOM_MAX */
@@ -853,7 +853,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
               ...(change.mode ? { mode: change.mode } : {}),
               ignoreWhitespace: change.ignoreWhitespace ?? n.ignoreWhitespace,
               ignoreCase: change.ignoreCase ?? n.ignoreCase,
-              ignoreLineEndings: change.ignoreLineEndings ?? n.ignoreLineEndings,
+              compareLineEndings: change.compareLineEndings ?? n.compareLineEndings,
             }
           : n
       ),
@@ -1499,7 +1499,7 @@ export function newNodeOf(
       ...DIFF_MONITOR_DEFAULT_SIZE,
       ignoreWhitespace: false,
       ignoreCase: false,
-      ignoreLineEndings: false,
+      compareLineEndings: false,
     };
   } else if (node.kind === 'monitor.save') {
     created = { id, x: at.x, y: at.y, kind: 'monitor.save' };

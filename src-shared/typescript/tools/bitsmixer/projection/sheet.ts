@@ -307,7 +307,8 @@ export const DIFF_CHANGES = 'changes';
  * The Diff monitor (UI.md, "The Diff monitor"): two values compared, by lines or by bytes, with
  * two outputs, *same* and *changes*. Its numbers are the engine's line diff or byte diff, hidden
  * (`<id>~diff`, projection/hidden-ids.ts). `mode` absent: chosen from the inputs (Lines when both
- * decode as text). The Lines options are its line diff's
+ * decode as text). The Lines options are its line diff's; line endings are ignored unless
+ * `compareLineEndings` is set
  */
 export interface DiffMonitorNode {
   id: string;
@@ -319,7 +320,7 @@ export interface DiffMonitorNode {
   mode?: DiffMode;
   ignoreWhitespace: boolean;
   ignoreCase: boolean;
-  ignoreLineEndings: boolean;
+  compareLineEndings: boolean;
   extra?: Record<string, unknown>;
 }
 

@@ -3720,7 +3720,11 @@ corner (at least 400 × 200).
   always read UTF-8; each side has a line index (`<id>~a~lines`: the text index on a text, the bytes
   index on bytes read as UTF-8).
 - **The options** in a ⋯ menu (`ui/menu`, its button a toggle, no hover words): Ignore white space,
-  Ignore case, Ignore line endings, ticked; Lines only (greyed in Bytes).
+  Ignore case, Compare line endings, ticked; Lines only (greyed in Bytes). Line endings decide
+  nothing unless Compare line endings is on: a CRLF file against its LF copy is "Same".
+- **Line endings:** when A's and B's differ (each side's first line ending, `SideLines.firstEnding`),
+  each side's row shows its own after its line count, "CRLF" or "LF" in the size chip's look, so the
+  difference is never hidden, whether it's compared or not.
 - **The bar:** the change count ("3 changes", "Same", "Over 10,000 changed lines"; the size chip's
   look), previous and next change (plain arrows, no hover words: the view's top goes to the change
   with 3 rows of context over it), the mode, ⋯, Copy and Save.
@@ -3730,12 +3734,18 @@ corner (at least 400 × 200).
   of context on each side of a change; the rest is one row, "⋯ 214 unchanged lines", that a click
   unfolds (a single line is shown, not folded). The rows are kept as runs, so a fold of a million
   lines opens into one run. Past the budget the last row says where the diff stopped.
-- **The changed characters of a pair** (a removed line and the added line at its place in the hunk):
-  marked brighter, by the longest common subsequence of their characters after their common start
-  and end, for the rows on screen only; the first 1,000 characters of a line; a middle too large to
-  compare (over 40,000 cells) is marked whole; lines with little in common (under a quarter of the
-  shorter) get no marks. A pair that differs only in its line endings draws them (␍␊, ␊) and marks
-  the difference, so CRLF against LF shows why.
+- **Pairs:** within a hunk, each removed line is paired with the added line most like it, in order,
+  no pairs crossing (`alignPairs`: likeness by the lines' shared character pairs, Dice's
+  coefficient, at least one half; the pairing with the most likeness in all). The hunk's lines are
+  read for it once one of its rows is on screen; a hunk of more than 400 lines, or more than 40,000
+  removed × added, pairs by place instead.
+- **The changed characters of a pair:** marked brighter, by the longest common subsequence of their
+  characters after their common start and end, for the rows on screen only; the first 1,000
+  characters of a line; a middle too large to compare (over 40,000 cells) is marked whole. Only a
+  pair mostly alike is marked (at least half the longer line's characters in common); other lines
+  get their row's colour only. With Compare line endings on, a pair that differs only in its endings
+  draws them (␍␊, ␊) and marks the ending's difference (`endingMarks`), so CRLF against LF shows
+  why.
 - **A line** is laid out as the Text view's cells (tabs, controls as pictures, wide characters,
   invalid bytes as `\xNN`) on one row, no wrapping: a long one scrolls sideways (Shift and the
   wheel, a sideways wheel, Left and Right). Lines are read by number through the side's line index

@@ -350,6 +350,8 @@ export const DiffMonitorNodeSchema = looseObject({
   mode: optional(zEnum(['lines', 'bytes'])),
   ignoreWhitespace: optional(boolean()),
   ignoreCase: optional(boolean()),
+  compareLineEndings: optional(boolean()),
+  // Read and dropped: line endings are ignored unless compareLineEndings is set
   ignoreLineEndings: optional(boolean()),
 });
 

@@ -19,7 +19,8 @@ own; their changes are listed under the release they lead to. Versions follow
   unchanged lines folded with 3 lines of context (a click unfolds them). In Bytes it shows each
   differing row of A over B's, with the differing bytes marked, and says when one value is longer.
   It picks Lines when both values read as text; a chip switches it, and a ⋯ menu can ignore white
-  space, case and line endings. Previous and next go from change to change; Copy and Save give the
+  space and case, or compare line endings, which are ignored by default (when A's and B's differ,
+  each side shows its own, CRLF or LF). Previous and next go from change to change; Copy and Save give the
   unified diff (or the differing ranges). Its outputs, same and changes, can feed a Check or a
   chain. Very different texts stop at 10,000 changed lines and say so.
 - BitsMixer: Tree rows on the canvas and in the sidebar have a Row actions menu with a paged full

@@ -407,12 +407,14 @@ the op's (below).
 
   ```jsonc
   { "id": "n11", "type": "monitor", "monitorType": "diff", "kindVersion": 1,
-    "x": 380, "y": 20, "width": 840, "height": 380, "mode": "lines", "ignoreLineEndings": true }
+    "x": 380, "y": 20, "width": 840, "height": 380, "mode": "lines", "compareLineEndings": true }
   ```
 
   - **`mode`** is `lines` or `bytes`; absent (or another value), the monitor chooses it (Lines when
-    both values read as text). **`ignoreWhitespace`**, **`ignoreCase`**, **`ignoreLineEndings`**:
-    `true` when on. Its wires go to its ports `a` and `b`, and from `same` and `changes`.
+    both values read as text). **`ignoreWhitespace`**, **`ignoreCase`**, **`compareLineEndings`**:
+    `true` when on; line endings are ignored unless `compareLineEndings` is. An
+    **`ignoreLineEndings`** written by a build before it (unreleased) is read and dropped: ignoring
+    is the default. Its wires go to its ports `a` and `b`, and from `same` and `changes`.
   - **The diff is never saved:** it's its hidden ops' (UI.md, "The Diff monitor").
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
     build doesn't know `monitorType: "diff"`, and keeps it the same way, its wires with it. A

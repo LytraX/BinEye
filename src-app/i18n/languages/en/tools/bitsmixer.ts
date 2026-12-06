@@ -571,7 +571,7 @@ export default {
       options: 'Options',
       ignoreWhitespace: 'Ignore white space',
       ignoreCase: 'Ignore case',
-      ignoreLineEndings: 'Ignore line endings',
+      compareLineEndings: 'Compare line endings',
       changes_one: '{{count}} change',
       changes_other: '{{count}} changes',
       changesStopped: 'Over {{budget}} changed lines',

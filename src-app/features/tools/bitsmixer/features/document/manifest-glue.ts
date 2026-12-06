@@ -240,7 +240,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         ...(n.mode ? { mode: n.mode } : {}),
         ...(n.ignoreWhitespace ? { ignoreWhitespace: true } : {}),
         ...(n.ignoreCase ? { ignoreCase: true } : {}),
-        ...(n.ignoreLineEndings ? { ignoreLineEndings: true } : {}),
+        ...(n.compareLineEndings ? { compareLineEndings: true } : {}),
         ...n.extra,
       };
     case 'monitor.image':

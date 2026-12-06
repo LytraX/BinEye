@@ -69,7 +69,7 @@ describe('the Diff monitor’s node', () => {
       height: 380,
       ignoreWhitespace: false,
       ignoreCase: false,
-      ignoreLineEndings: false,
+      compareLineEndings: false,
     });
     expect(n.mode).toBeUndefined();
   });
@@ -128,11 +128,11 @@ describe('the Diff monitor’s node', () => {
     expect(items.map(i => i.textContent)).toEqual([
       'Ignore white space',
       'Ignore case',
-      'Ignore line endings',
+      'Compare line endings',
     ]);
     expect(items.map(i => i.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false']);
     fireEvent.click(items[2]);
-    expect(model(id).ignoreLineEndings).toBe(true);
+    expect(model(id).compareLineEndings).toBe(true);
     update();
     fireEvent.click(more);
     expect(

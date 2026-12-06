@@ -29,6 +29,8 @@ const PRIORITY = 4;
 const KEPT_BLOCKS = 32;
 /** The longest line read whole (a copy's); the view reads at most `VIEW_LINE` of one */
 export const VIEW_LINE = 16 * 1024;
+/** Blocks read for a side's first line ending: a longer first line shows none */
+const ENDING_BLOCKS = 16;
 
 export type ReadWindow = (
   node: string,
@@ -148,6 +150,22 @@ export class SideLines {
     const line = joinBytes(parts, length);
     if (line.length > max) return { bytes: line.subarray(0, max), cut: true };
     return { bytes: line, cut: !whole };
+  }
+
+  /**
+   * The ending of the side's first line (CR LF, or LF), from its first `ENDING_BLOCKS` blocks;
+   * null when none of them holds a newline
+   */
+  async firstEnding(): Promise<'\r\n' | '\n' | null> {
+    let previous = 0;
+    for (let b = 0; b < ENDING_BLOCKS; b++) {
+      const bytes = await this.block(b);
+      const i = bytes.indexOf(0x0a);
+      if (i >= 0) return (i > 0 ? bytes[i - 1] : previous) === 0x0d ? '\r\n' : '\n';
+      if (bytes.length < BLOCK) return null;
+      previous = bytes[bytes.length - 1];
+    }
+    return null;
   }
 
   /** Bytes [start, end) of the side's value, a block at a time */

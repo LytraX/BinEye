@@ -29,6 +29,11 @@
   color: var(--joy-palette-text-tertiary);
 }
 
+// A side's line ending, beside its line count when A's and B's differ
+.ending {
+  margin-left: 6px;
+}
+
 .letter {
   font-family: var(--font-family-monospace, monospace);
   font-weight: 600;
