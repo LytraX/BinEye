@@ -641,7 +641,7 @@ private:
             throw LimitError(spec::errors::templateSize, {{"limit", byteCount(kMaxTemplateBytes)}});
         syntax_ = syntaxOf(p.syntax);
         try {
-            slots_ = record::parseTextSlots(p.template_, syntax_);
+            slots_ = record::parseTextSlots(p.template_, syntax_, true);
         } catch (const record::SlotError& e) {
             refuse(e, characterAt(p.template_, e.offset));
         }

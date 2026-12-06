@@ -12,6 +12,7 @@
  */
 import type { OpSpec } from '../op-spec';
 import {
+  keptSlotNames,
   readTextSlots,
   renameTextSlot,
   slotSyntaxOf,
@@ -91,7 +92,7 @@ export function templateProblem(
   // A UTF-16 unit is at most 3 UTF-8 bytes: only a text that could be past the limit is encoded
   if (text.length * 3 > TEMPLATE_TEXT_MAX && utf8.encode(text).length > TEMPLATE_TEXT_MAX)
     return { error: 'templateSize', values: { limit: '1 MiB' } };
-  const parsed = textSlots(text, syntax);
+  const parsed = textSlots(text, syntax, true);
   if ('error' in parsed)
     return { error: parsed.error, values: parsed.values, start: parsed.start, end: parsed.end };
   if (parsed.names.length > TEMPLATE_SLOTS_MAX)
@@ -101,7 +102,7 @@ export function templateProblem(
 
 /** The template's slot names, each once, in the order of first appearance; none when it's refused */
 export function templateNames(text: string, syntax: SlotSyntax = 'dollar'): string[] {
-  const parsed = textSlots(text, syntax);
+  const parsed = textSlots(text, syntax, true);
   return 'names' in parsed && parsed.names.length <= TEMPLATE_SLOTS_MAX ? parsed.names : [];
 }
 
@@ -209,21 +210,10 @@ export function templateEdit(
   const before = templateNamesOf(params);
   const after = templateNames(text, syntax);
   const stored = storedRules(params);
-  const kept = new Map<string, string>();
-  for (const name of after) if (before.includes(name)) kept.set(name, name);
+  const kept = keptSlotNames(before, after, !renamed && !syntaxChanged);
   if (renamed) {
     for (const [from, to] of renamed)
       if (before.includes(from) && after.includes(to) && !before.includes(to)) kept.set(to, from);
-  } else if (!syntaxChanged && before.length === after.length) {
-    // A syntax change keeps only the names still there: its slots aren't typed in place
-    const changed = after.flatMap((name, k) => (name !== before[k] ? [k] : []));
-    if (
-      changed.length === 1 &&
-      !after.includes(before[changed[0]]) &&
-      !before.includes(after[changed[0]])
-    ) {
-      kept.set(after[changed[0]], before[changed[0]]);
-    }
   }
   const rules = after.map(name => {
     const from = kept.get(name);

@@ -63,7 +63,16 @@ export interface TextSlotProblem {
 /** A piece of the text as read: text as it is, an escape, or a slot (its name's place too) */
 export type TextSlotToken =
   | { kind: 'text' | 'escape'; start: number; end: number }
-  | { kind: 'slot'; start: number; end: number; name: string; nameStart: number; nameEnd: number };
+  | {
+      kind: 'slot';
+      start: number;
+      end: number;
+      name: string;
+      nameStart: number;
+      nameEnd: number;
+      options?: string;
+      bare?: true;
+    };
 
 export interface TextSlotReading {
   names: string[];
@@ -103,7 +112,9 @@ function refused(
 export function readTextSlots(
   text: string,
   syntax: SlotSyntax = 'dollar',
-  first = false
+  first = false,
+  occurrenceOptions = true,
+  optionSeparator = '|'
 ): TextSlotReading | TextSlotProblem {
   const names = new Set<string>();
   const tokens: TextSlotToken[] = [];
@@ -119,7 +130,13 @@ export function readTextSlots(
     flush(at);
     tokens.push({ kind: 'escape', start: at, end: at + length });
   };
-  const slot = (start: number, end: number, name: string, nameAt: number) => {
+  const slot = (
+    start: number,
+    end: number,
+    name: string,
+    nameAt: number,
+    extra?: { options: string } | { bare: true }
+  ) => {
     flush(start);
     names.add(name);
     tokens.push({
@@ -129,11 +146,22 @@ export function readTextSlots(
       name,
       nameStart: nameAt,
       nameEnd: nameAt + name.length,
+      ...extra,
     });
   };
   // A slot whose name runs from `from` to the closing mark; the index past it, or a problem
   const closed = (start: number, from: number, close: string, trim: boolean) => {
-    const end = text.indexOf(close, from);
+    let end = text.indexOf(close, from);
+    const pipe = occurrenceOptions ? text.indexOf(optionSeparator, from) : -1;
+    if (close === '%' && pipe >= 0 && pipe < end) {
+      // In an option, 50% is a value when followed by a comma or the closing percent.
+      while (
+        end >= 0 &&
+        /(?:^|,)\s*(?:width|height)\s*=\s*\d+$/.test(text.slice(pipe + 1, end)) &&
+        /^[ \t]*[%,]/.test(text.slice(end + 1))
+      )
+        end = text.indexOf(close, end + 1);
+    }
     if (end < 0)
       return refused(
         text,
@@ -143,14 +171,21 @@ export function readTextSlots(
         start + MARKS[syntax].open.length
       );
     let a = from;
-    let b = end;
-    if (trim) {
+    const withOptions = pipe >= 0 && pipe < end && !/[\r\n]/.test(text.slice(from, end));
+    let b = withOptions ? pipe : end;
+    if (trim || withOptions) {
       while (a < b && (text[a] === ' ' || text[a] === '\t')) a++;
       while (b > a && (text[b - 1] === ' ' || text[b - 1] === '\t')) b--;
     }
     const name = text.slice(a, b);
     if (!identifier.test(name)) return refused(text, syntax, 'slotName', start, end + close.length);
-    slot(start, end + close.length, name, a);
+    slot(
+      start,
+      end + close.length,
+      name,
+      a,
+      withOptions ? { options: text.slice(pipe + 1, end) } : undefined
+    );
     return end + close.length;
   };
 
@@ -172,7 +207,7 @@ export function readTextSlots(
       else if (c === '$' && i + 1 < text.length && nameStart.test(text[i + 1])) {
         let end = i + 2;
         while (end < text.length && nameChar.test(text[end])) end++;
-        slot(i, end, text.slice(i + 1, end), i + 1);
+        slot(i, end, text.slice(i + 1, end), i + 1, { bare: true });
         next = end;
       } else plain(i);
     } else if (syntax === 'brace') {
@@ -216,9 +251,10 @@ export function readTextSlots(
  */
 export function textSlots(
   text: string,
-  syntax: SlotSyntax = 'dollar'
+  syntax: SlotSyntax = 'dollar',
+  occurrenceOptions = false
 ): { names: string[] } | TextSlotProblem {
-  const read = readTextSlots(text, syntax);
+  const read = readTextSlots(text, syntax, false, occurrenceOptions);
   if (!('error' in read)) return { names: read.names };
   const { tokens: _tokens, ...problem } = read;
   return problem;
@@ -244,4 +280,17 @@ export function renameTextSlot(
     at = t.nameEnd;
   }
   return out + text.slice(at);
+}
+
+/** Match an in-place replacement of one distinct name, without treating a reorder as a rename. */
+export function keptSlotNames(
+  before: readonly string[],
+  after: readonly string[],
+  allowRename: boolean
+): Map<string, string> {
+  const kept = new Map(after.filter(name => before.includes(name)).map(name => [name, name]));
+  if (!allowRename || before.length !== after.length || kept.size !== after.length - 1) return kept;
+  const at = after.findIndex(name => !kept.has(name));
+  if (after.every((name, i) => i === at || name === before[i])) kept.set(after[at], before[at]);
+  return kept;
 }

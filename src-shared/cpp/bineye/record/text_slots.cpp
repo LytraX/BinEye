@@ -29,7 +29,8 @@ std::string_view specials(SlotSyntax syntax) {
 
 class Reader {
 public:
-    Reader(std::string_view text, SlotSyntax syntax) : text_(text), syntax_(syntax) {}
+    Reader(std::string_view text, SlotSyntax syntax, bool occurrenceOptions)
+        : text_(text), syntax_(syntax), occurrenceOptions_(occurrenceOptions) {}
 
     TextSlots read() {
         size_t i = 0;
@@ -64,10 +65,28 @@ private:
 
     // A slot whose name runs from `from` up to the closing mark `close`; the index past it
     size_t closed(size_t start, size_t from, std::string_view close, bool trim) {
-        const size_t end = text_.find(close, from);
+        size_t end = text_.find(close, from);
+        const size_t pipe = occurrenceOptions_ ? text_.find('|', from) : std::string_view::npos;
+        if (close == "%" && pipe < end && pipe != std::string_view::npos) {
+            while (end != std::string_view::npos && text_[end - 1] >= '0' &&
+                   text_[end - 1] <= '9') {
+                const size_t next = text_.find_first_not_of(" \t", end + 1);
+                if (next == std::string_view::npos || (text_[next] != '%' && text_[next] != ','))
+                    break;
+                const size_t comma = text_.rfind(',', end);
+                const size_t key = text_.find_first_not_of(
+                    " \t", comma == std::string_view::npos || comma < pipe ? pipe + 1 : comma + 1);
+                if (key >= end) break;
+                const size_t keyEnd = text_.find_first_of(" \t=", key);
+                const auto option = text_.substr(key, keyEnd - key);
+                if (option != "width" && option != "height") break;
+                end = text_.find(close, end + 1);
+            }
+        }
         if (end == std::string_view::npos) throw SlotError{"slotUnclosed", start};
-        std::string_view name = text_.substr(from, end - from);
-        if (trim) {
+        const bool options = pipe < end && text_.find_first_of("\r\n", from) >= end;
+        std::string_view name = text_.substr(from, (options ? pipe : end) - from);
+        if (trim || options) {
             while (!name.empty() && (name.front() == ' ' || name.front() == '\t'))
                 name.remove_prefix(1);
             while (!name.empty() && (name.back() == ' ' || name.back() == '\t'))
@@ -139,6 +158,7 @@ private:
 
     std::string_view text_;
     SlotSyntax syntax_;
+    bool occurrenceOptions_;
     TextSlots out_;
     std::string lit_;
     // Each name's place, so a text of many slots is read in one pass
@@ -174,8 +194,8 @@ std::string slotWord(std::string_view name, SlotSyntax syntax) {
     return open + std::string(name) + std::string(slotMarks(syntax).close);
 }
 
-TextSlots parseTextSlots(std::string_view text, SlotSyntax syntax) {
-    return Reader(text, syntax).read();
+TextSlots parseTextSlots(std::string_view text, SlotSyntax syntax, bool occurrenceOptions) {
+    return Reader(text, syntax, occurrenceOptions).read();
 }
 
 std::string substituteSlots(const TextSlots& t, const std::vector<std::string>& values) {

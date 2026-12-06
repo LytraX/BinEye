@@ -66,7 +66,8 @@ SlotMarks slotMarks(SlotSyntax syntax);
 std::string slotWord(std::string_view name, SlotSyntax syntax);
 
 // Parses a text with slots; throws SlotError
-TextSlots parseTextSlots(std::string_view text, SlotSyntax syntax = SlotSyntax::Dollar);
+TextSlots parseTextSlots(std::string_view text, SlotSyntax syntax = SlotSyntax::Dollar,
+                         bool occurrenceOptions = false);
 
 // An identifier as a slot's name takes: [A-Za-z_][A-Za-z0-9_]*
 bool slotName(std::string_view name);
