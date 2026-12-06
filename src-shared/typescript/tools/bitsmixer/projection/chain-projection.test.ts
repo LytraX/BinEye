@@ -272,9 +272,10 @@ it('projects a Diff in Auto inside a definition, its outputs given with no view 
     );
     return projectDefinition(d as unknown as ChainDoc, readChains([]), id => specs.get(id));
   };
-  // Two values of bytes: the byte diff, at once
+  // Two values of bytes: the line diff, at once, each side decoded on Detect
   const bytes = twoSides('bytes', 'bytes');
-  expect(bytes.nodes['d~diff']).toMatchObject({ type: 'op', op: 'bytes.diff.ranges' });
+  expect(bytes.nodes['d~diff']).toMatchObject({ type: 'op', op: 'text.diff.lines' });
+  expect(bytes.nodes['d~b~decode']).toMatchObject({ params: { encoding: 'detect' } });
   expect(bytes.outputs).toEqual(
     expect.arrayContaining([
       { port: 'o2', from: 'd~diff.same', valueType: 'bool' },

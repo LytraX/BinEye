@@ -647,8 +647,8 @@ function sheet(over: Partial<DiffMonitorNode> = {}): BmSheet {
 }
 
 describe('the Diff monitor in the engine’s graph', () => {
-  it('runs the byte diff on two sides of bytes, with nothing to detect first', () => {
-    const g = projectGraph(sheet());
+  it('runs the byte diff when Bytes is chosen, with nothing to detect first', () => {
+    const g = projectGraph(sheet({ mode: 'bytes' }));
     expect(g.nodes['d~diff']).toMatchObject({ op: 'bytes.diff.ranges', params: {} });
     expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~diff.a' });
     expect(g.wires).toContainEqual({ from: 'g.out', to: 'd~diff.b' });
@@ -656,8 +656,8 @@ describe('the Diff monitor in the engine’s graph', () => {
     expect(Object.keys(g.nodes).some(id => id.includes('autoDetect'))).toBe(false);
   });
 
-  it('runs the line diff on bytes chosen as Lines, each side decoded on Detect, with a line index', () => {
-    const g = projectGraph(sheet({ mode: 'lines', ignoreCase: true }));
+  it('runs the line diff on bytes in Auto, each side decoded on Detect, with a line index', () => {
+    const g = projectGraph(sheet({ ignoreCase: true }));
     expect(g.nodes['d~diff']).toMatchObject({
       op: 'text.diff.lines',
       params: { unit: 'byte', ignoreCase: true, ignoreWhitespace: false, budget: 10000 },
@@ -672,12 +672,12 @@ describe('the Diff monitor in the engine’s graph', () => {
     expect(g.nodes['d~a~lines']).toMatchObject({ op: 'text.lines.index' });
   });
 
-  it('chooses the mode from the sides’ types alone: Bytes for two of bytes, else Lines', () => {
+  it('runs Lines in Auto whatever the sides are, nothing detected first; Bytes when chosen', () => {
     const of =
       (a: DiffSideInput['kind'], b: DiffSideInput['kind']) =>
       (s: 'a' | 'b'): DiffSideInput => ({ kind: s === 'a' ? a : b, end: `${s}.out` });
-    expect(diffPlan(node(), of('bytes', 'bytes')).mode).toBe('bytes');
     for (const [a, b] of [
+      ['bytes', 'bytes'],
       ['text', 'text'],
       ['bytes', 'text'],
       ['text', 'record'],
@@ -747,7 +747,9 @@ describe('the Diff monitor in the engine’s graph', () => {
         { from: { node: 'd', port: 'changes' }, to: { node: 'cmp', port: 'a' } },
       ],
     });
-    expect(g.wires).toContainEqual({ from: 'd~diff.same', to: `${summaryId('c1')}.row1` });
+    // The row reads `same` through its own Nots, whose result is the row's
+    expect(g.wires).toContainEqual({ from: 'd~diff.same', to: 'c1~row~r1~x.a' });
+    expect(g.wires).toContainEqual({ from: 'c1~row~r1~T.out', to: `${summaryId('c1')}.row1` });
     expect(g.wires).toContainEqual({ from: 'd~diff.changes', to: 'cmp.a' });
   });
 

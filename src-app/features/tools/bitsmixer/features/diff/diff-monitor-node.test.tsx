@@ -161,6 +161,8 @@ describe('the Diff monitor’s node', () => {
     for (const cancelled of [id, inputs[1]]) {
       act(() => useEngineStore.getState().setCancelled([cancelled], true));
       expect(screen.getByText('Cancelled')).toBeTruthy();
+      // Run beside it when it's the Diff's own cancel; a source's Run is on its strip
+      expect(!!screen.queryByRole('button', { name: 'Run' })).toBe(cancelled === id);
       act(() => useEngineStore.getState().setCancelled([cancelled], false));
       expect(screen.queryByText('Cancelled')).toBeNull();
     }

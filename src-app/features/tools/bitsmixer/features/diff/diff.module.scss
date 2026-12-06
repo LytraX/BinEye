@@ -99,3 +99,9 @@
     cursor: default;
   }
 }
+
+// Run beside "Cancelled": upright, as on a strip
+.emptyRun {
+  margin-left: 8px;
+  font-style: normal;
+}

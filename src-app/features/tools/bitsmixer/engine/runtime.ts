@@ -106,10 +106,13 @@ import {
 } from '@shared/tools/bitsmixer/projection/check';
 import { isProbeNode, pinNodeId, textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
-import { diffHiddenIds } from '@shared/tools/bitsmixer/projection/diff';
+import { diffHiddenIds, diffNodeId } from '@shared/tools/bitsmixer/projection/diff';
 import { valueKeys, windowValueKey } from './value-keys';
 import { errorText } from './ops';
 import { reportStartFailure } from '@ui/start-loader/start-status';
+
+/** The end of a Diff monitor's hidden diff's id (`diffNodeId`) */
+const DIFF_SUFFIX = diffNodeId('');
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
 export const STRIP_WINDOW = 64 * 1024;
@@ -681,7 +684,16 @@ class Runtime {
   /**
    * Merge status for this generation and refresh result strips whose cancellation just cleared.
    */
-  private mergeStatus(nodes: Record<string, BmNodeStatus>, generation: number): void {
+  private mergeStatus(given: Record<string, BmNodeStatus>, generation: number): void {
+    // A Diff monitor's run is its hidden diff's: its node shows it (the ring, Cancel, an error)
+    let nodes = given;
+    for (const [id, s] of Object.entries(given)) {
+      const monitor = id.endsWith(DIFF_SUFFIX) ? id.slice(0, -DIFF_SUFFIX.length) : null;
+      if (!monitor || given[monitor] || diffNodeId(monitor) !== id) continue;
+      if (!currentSheet().nodes.some(n => n.id === monitor && n.kind === 'monitor.diff')) continue;
+      if (nodes === given) nodes = { ...given };
+      nodes[monitor] = s;
+    }
     const engine = useEngineStore.getState();
     const before = engine.cancelled;
     engine.mergeStatus(nodes, generation);

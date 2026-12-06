@@ -6,9 +6,9 @@
  * - **A side** is the value wired into `a` or `b`: a text as it is (UTF-8), a record as its JSON
  *   (the hidden Format JSON a Text view shows), bytes as they are. A list, a number or a bool isn't
  *   compared: the view says so, and there are no ops.
- * - **The mode:** the node's, or Auto's from the sides' types alone: Bytes when both are bytes,
- *   else Lines. Nothing a view finds changes it, so a Diff gives the same outputs shown or not,
- *   in a chain's definition and in an instance never opened.
+ * - **The mode:** the node's, or Lines (Auto): nothing a view finds changes it, so a Diff gives
+ *   the same outputs shown or not, in a chain's definition and in an instance never opened. Bytes
+ *   is chosen by hand.
  * - **Lines** runs on UTF-8: a side of bytes gets a hidden Decode text on Detect
  *   (`<id>~a~decode`), the engine's own pick of its encoding; the diff (`<id>~diff`,
  *   text.diff.lines) and, for the view's line numbers, each side's line index (`<id>~a~lines`).
@@ -89,8 +89,7 @@ export function diffPlan(
   const ins = { a: input('a'), b: input('b') };
   if (DIFF_SIDES.some(s => ins[s].kind === 'other' && ins[s].end))
     return { mode: null, waiting: 'other', sides: {} };
-  const mode: DiffMode =
-    node.mode ?? (ins.a.kind === 'bytes' && ins.b.kind === 'bytes' ? 'bytes' : 'lines');
+  const mode: DiffMode = node.mode ?? 'lines';
   const sides: Partial<Record<DiffSide, DiffSidePlan>> = {};
   for (const s of DIFF_SIDES) {
     const i = ins[s];

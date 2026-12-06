@@ -64,6 +64,7 @@ import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
 import { RowValueError } from '@/bitsmixer/features/tree/row-value';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
+import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
 import {
   alignPairs,
   byteRows,
@@ -233,6 +234,7 @@ export function DiffMonitorView({
   } | null>(null);
   const answerKey = `${mode}|${epoch}|${endA}|${endB}`;
   // Cancelled (this node, or a side's source): its reads stop, and Run reads again
+  const cancelledHere = useEngineStore(s => s.cancelled[node.id] === true);
   const cancelled = useEngineStore(
     s =>
       s.cancelled[node.id] === true ||
@@ -768,6 +770,12 @@ export function DiffMonitorView({
       {empty !== null || !rows ? (
         <div className={nodeStyles.monitorEmpty} style={{ height: viewHeight }} data-bm-diff-empty>
           {empty ?? t(`${K}.running`)}
+          {cancelledHere && !result && (
+            // Cancelled on its own ring: Run is here (a source's is on its strip)
+            <NodeActionButton className={styles.emptyRun} onClick={() => runtime.run(node.id)}>
+              {t('tools.bitsmixer.strip.run')}
+            </NodeActionButton>
+          )}
         </div>
       ) : (
         <DiffView
