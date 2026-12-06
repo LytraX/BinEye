@@ -731,21 +731,26 @@ function OutputsSection({
   );
 }
 
-/** The summary's failures (its second output), read by its own window when its key changes */
-function useFailuresCount(check: string): string | null {
+/**
+ * The summary's failures (its second output), read by its own window when its key changes. A count
+ * is shown only beside the summary it was read for: while the next is read, `…`, never the last
+ * one next to a newer "passed"
+ */
+export function useFailuresCount(check: string): string | null {
   const id = summaryId(check);
   const key = useEngineStore(s => s.keys[id]);
   const sum = useEngineStore(s => s.results[id]);
-  const [n, setN] = useState<string | null>(null);
+  const [n, setN] = useState<{ key: unknown; sum: unknown; text: string | null } | null>(null);
   useEffect(() => {
     let gone = false;
     void import('@/bitsmixer/engine/runtime').then(({ runtime }) =>
       runtime.ensureClient().then(async client => {
         try {
           const w = await client.request(id, CHECK_FAILURES, 0, 16, { priority: 2 }).result;
-          if (!gone) setN(valueWords({ type: 'number', head: w.bytes, size: w.size }));
+          const text = valueWords({ type: 'number', head: w.bytes, size: w.size });
+          if (!gone) setN({ key, sum, text });
         } catch {
-          if (!gone) setN(null);
+          if (!gone) setN({ key, sum, text: null });
         }
       })
     );
@@ -753,7 +758,7 @@ function useFailuresCount(check: string): string | null {
       gone = true;
     };
   }, [id, key, sum]);
-  return n;
+  return n && n.key === key && n.sum === sum ? n.text : null;
 }
 
 // ---- a row ---------------------------------------------------------------------------------------

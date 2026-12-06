@@ -5,12 +5,13 @@
  * on the source shows "no value".
  */
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { registerOpTexts } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
-import { CheckMonitorNode } from './check-monitor-node';
+import { summaryId } from '@shared/tools/bitsmixer/projection/check';
+import { CheckMonitorNode, useFailuresCount } from './check-monitor-node';
 
 void i18n;
 
@@ -158,5 +159,39 @@ describe('the Check’s inputs', () => {
     expect(valueOf(container, 'a')).toBe('no value');
     // No window is asked of a node with an error
     expect(asked).not.toContain(`${enc}.secret`);
+  });
+});
+
+describe('the Check’s failures output', () => {
+  // A 32-bit unsigned number as the engine gives it
+  const count = (n: number) => Uint8Array.from([0, 0, 0x20, 0, n, 0, 0, 0]);
+  function Failures({ check }: { check: string }) {
+    return <span data-failures>{useFailuresCount(check) ?? '…'}</span>;
+  }
+  const shown = (c: HTMLElement) => c.querySelector('[data-failures]')?.textContent;
+
+  it('shows a count only beside the summary it was read for, never the last one', async () => {
+    const id = summaryId('c1');
+    const port = `${id}.failures`;
+    PORTS[port] = count(1);
+    useEngineStore.setState({
+      keys: { [id]: 'k1' },
+      results: { [id]: strip(Uint8Array.of(0), 1) },
+    });
+    const { container } = render(<Failures check="c1" />);
+    await waitFor(() => expect(shown(container)).toBe('1'));
+    // A new summary ("passed" now): its count isn't read yet, so none shows, not the 1 of before
+    delete PORTS[port];
+    act(() =>
+      useEngineStore.setState({
+        keys: { [id]: 'k2' },
+        results: { [id]: strip(Uint8Array.of(1), 1) },
+      })
+    );
+    expect(shown(container)).toBe('…');
+    // Its count read: 0
+    PORTS[port] = count(0);
+    act(() => useEngineStore.setState({ results: { [id]: strip(Uint8Array.of(1), 1) } }));
+    await waitFor(() => expect(shown(container)).toBe('0'));
   });
 });
