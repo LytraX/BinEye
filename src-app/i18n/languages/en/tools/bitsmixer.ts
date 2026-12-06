@@ -594,6 +594,7 @@ export default {
       more_other: '… {{count}} more bytes',
       noInput: 'Wire two values into A and B',
       oneInput: 'Wire a value into {{side}} too',
+      noValue: '{{side}} has no value',
       notCompared: 'A Diff compares texts, bytes and records: {{side}} is {{type}}',
       detecting: 'Reading…',
       running: 'Comparing…',

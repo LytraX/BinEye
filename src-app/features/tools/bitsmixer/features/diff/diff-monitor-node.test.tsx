@@ -92,6 +92,21 @@ describe('the Diff monitor’s node', () => {
     expect(screen.getByText('Wire a value into B too')).toBeTruthy();
   });
 
+  it('says which side has no value when its source has none', () => {
+    const id = addDiff();
+    const { update } = renderDiff(id);
+    // Two File nodes with no file chosen: wired, yet without a value
+    for (const side of ['a', 'b']) {
+      const file = useSheetStore.getState().addNode({ kind: 'file' }, { x: 0, y: 0 });
+      act(() => {
+        useSheetStore.getState().connect({ node: file, port: 'out' }, { node: id, port: side });
+      });
+    }
+    update();
+    expect(screen.getByText('A has no value')).toBeTruthy();
+    expect(screen.queryByText('Comparing…')).toBeNull();
+  });
+
   it('has previous and next as plain icons, no hover words, greyed with no changes', () => {
     renderDiff(addDiff());
     for (const name of ['Previous change', 'Next change', 'Options']) {

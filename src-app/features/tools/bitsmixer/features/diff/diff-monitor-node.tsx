@@ -47,7 +47,7 @@ import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { outputTypeOf } from '@/bitsmixer/stores/ports';
+import { missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import { DIFF_MONITOR_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
@@ -203,6 +203,8 @@ export function DiffMonitorView({
   // ---- the diff's answer
   const diffId = diffNodeId(node.id);
   const epoch = useEngineStore(s => s.keys[diffId]);
+  // A side wired from a source with no value (no file chosen, an input missing upstream)
+  const lacking = useSheetStore(s => missingInput(s, node.id));
   const upstreamA = useEngineStore(s => (a.source ? s.results[a.source]?.error : undefined));
   const upstreamB = useEngineStore(s => (b.source ? s.results[b.source]?.error : undefined));
   const [client, setClient] = useState<BmClient | null>(null);
@@ -501,6 +503,8 @@ export function DiffMonitorView({
         defaultValue: sides[other].type ?? '',
       }),
     });
+  else if (lacking === DIFF_A || lacking === DIFF_B)
+    empty = t(`${K}.noValue`, { side: sideName(lacking) });
   else if (upstreamA || upstreamB)
     empty = t('tools.bitsmixer.strip.upstream', { node: upstreamA ? a.title : b.title });
   else if (!mode) empty = t(`${K}.detecting`);
