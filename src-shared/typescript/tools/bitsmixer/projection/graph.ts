@@ -666,7 +666,7 @@ export function graphProjection(specOf: OpLookup) {
     if (node?.kind === 'monitor.tree') return { node: pinNodeId(node.id, cur.port), port: 'out' };
     // The Check monitor's outputs are its summary's
     if (node?.kind === 'monitor.check') return checkOutputEnd(node.id, cur.port);
-    // The Diff monitor's outputs are its diff's
+    // The Diff monitor's outputs are its pick's (the diff that ran)
     if (node?.kind === 'monitor.diff') return diffOutputEnd(node.id, cur.port);
     return cur;
   }

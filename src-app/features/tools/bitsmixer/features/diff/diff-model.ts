@@ -334,50 +334,89 @@ export function pairsByLikeness(h: Hunk): boolean {
   return h.an + h.bn <= PAIR_LINES && h.an * h.bn <= PAIR_CELLS;
 }
 
-function bigrams(line: readonly string[]): Map<string, number> {
-  const m = new Map<string, number>();
-  const n = Math.min(line.length, MARK_CHARS);
+/** Characters of a line its likeness reads: the pairing of a hunk at the limits stays quick */
+const LIKENESS_CHARS = 128;
+
+/** A line's character pairs, as sorted ids and their counts (ids shared by the hunk's lines) */
+interface Bigrams {
+  ids: Int32Array;
+  counts: Int32Array;
+  /** The characters read */
+  n: number;
+}
+
+function bigramsOf(line: readonly string[], idOf: Map<string, number>): Bigrams {
+  const n = Math.min(line.length, LIKENESS_CHARS);
+  const all: number[] = [];
   for (let i = 0; i + 1 < n; i++) {
     const g = line[i] + '\u0000' + line[i + 1];
-    m.set(g, (m.get(g) ?? 0) + 1);
+    let id = idOf.get(g);
+    if (id === undefined) {
+      id = idOf.size;
+      idOf.set(g, id);
+    }
+    all.push(id);
   }
-  return m;
+  all.sort((x, y) => x - y);
+  const ids: number[] = [];
+  const counts: number[] = [];
+  for (const id of all) {
+    if (ids.length && ids[ids.length - 1] === id) counts[counts.length - 1]++;
+    else {
+      ids.push(id);
+      counts.push(1);
+    }
+  }
+  return { ids: Int32Array.from(ids), counts: Int32Array.from(counts), n };
 }
 
 /**
  * How alike two lines are, from 0 to 1: the share of their character pairs they have in common
- * (Dice's coefficient). Lines under two characters: 1 when equal
+ * (Dice's coefficient), over their first `LIKENESS_CHARS` characters. Lines under two characters:
+ * 1 when equal
  */
-function likeness(
-  x: readonly string[],
-  y: readonly string[],
-  a: Map<string, number>,
-  b: Map<string, number>,
-  na: number,
-  nb: number
-) {
-  if (na < 2 || nb < 2) return na === nb && x.slice(0, na).every((c, i) => c === y[i]) ? 1 : 0;
+function likeness(x: readonly string[], y: readonly string[], a: Bigrams, b: Bigrams): number {
+  const na = a.n;
+  const nb = b.n;
+  if (na < 2 || nb < 2) {
+    if (na !== nb) return 0;
+    for (let i = 0; i < na; i++) if (x[i] !== y[i]) return 0;
+    return 1;
+  }
   let common = 0;
-  for (const [g, c] of a) common += Math.min(c, b.get(g) ?? 0);
+  let i = 0;
+  let j = 0;
+  while (i < a.ids.length && j < b.ids.length) {
+    const p = a.ids[i];
+    const q = b.ids[j];
+    if (p === q) {
+      common += Math.min(a.counts[i++], b.counts[j++]);
+    } else if (p < q) i++;
+    else j++;
+  }
   return (2 * common) / (na - 1 + nb - 1);
 }
 
 /**
  * A hunk's removed lines (`a`) paired with its added lines (`b`), as their characters: each pair
  * the most alike, in order (no pairs cross), the total likeness the largest. Lines less alike
- * than `PAIR_LIKENESS` stay unpaired
+ * than `PAIR_LIKENESS` stay unpaired; a pair whose lengths alone keep it under that isn't compared
  */
 export function alignPairs(a: readonly (readonly string[])[], b: readonly (readonly string[])[]) {
   const n = a.length;
   const m = b.length;
-  const ga = a.map(bigrams);
-  const gb = b.map(bigrams);
-  const la = a.map(l => Math.min(l.length, MARK_CHARS));
-  const lb = b.map(l => Math.min(l.length, MARK_CHARS));
+  const idOf = new Map<string, number>();
+  const ga = a.map(l => bigramsOf(l, idOf));
+  const gb = b.map(l => bigramsOf(l, idOf));
   const like = new Float64Array(n * m);
   for (let i = 0; i < n; i++)
     for (let j = 0; j < m; j++) {
-      const x = likeness(a[i], b[j], ga[i], gb[j], la[i], lb[j]);
+      const na = ga[i].n;
+      const nb = gb[j].n;
+      // At most the shorter line's pairs are common
+      if (na >= 2 && nb >= 2 && (2 * (Math.min(na, nb) - 1)) / (na - 1 + nb - 1) < PAIR_LIKENESS)
+        continue;
+      const x = likeness(a[i], b[j], ga[i], gb[j]);
       like[i * m + j] = x >= PAIR_LIKENESS ? x : 0;
     }
   // best[i][j]: the most likeness pairing a[i..] with b[j..]
@@ -503,7 +542,7 @@ const hex2 = (b: number) => b.toString(16).padStart(2, '0');
 /**
  * A line's cells, as the Text view lays a row out: a tab to the next multiple of `TAB` columns, a
  * control as its picture, a wide character in two columns, each invalid byte as `\xNN`.
- * `segments`: the line's bytes decoded (UTF-8), its ending left out
+ * `segments`: the line's bytes decoded (in its side's encoding), its ending left out
  */
 export function lineCells(segments: readonly DecodedSegment[], data: Uint8Array): LineCell[] {
   const cells: LineCell[] = [];
@@ -533,7 +572,7 @@ export function lineCells(segments: readonly DecodedSegment[], data: Uint8Array)
   return cells;
 }
 
-/** An ending's cells after a line's (a pair that differs only there): its pictures */
+/** An ending's cells after a line's (endings compared): its pictures */
 export function endingCells(cells: readonly LineCell[], ending: '' | '\n' | '\r\n'): LineCell[] {
   const last = cells[cells.length - 1];
   let col = last ? last.col + last.width : 0;
@@ -546,32 +585,50 @@ export function endingCells(cells: readonly LineCell[], ending: '' | '\n' | '\r\
   }));
 }
 
-/** A line's bytes without its ending (LF, or CR and LF), and its ending */
-export function splitEnding(line: Uint8Array): { body: Uint8Array; ending: '' | '\n' | '\r\n' } {
-  const n = line.length;
-  if (n && line[n - 1] === 0x0a) {
-    if (n > 1 && line[n - 2] === 0x0d) return { body: line.subarray(0, n - 2), ending: '\r\n' };
-    return { body: line.subarray(0, n - 1), ending: '\n' };
+/** The code unit a side's lines end in: a byte, or UTF-16's or UTF-32's unit in its order */
+export interface LineUnit {
+  width: 1 | 2 | 4;
+  littleEndian: boolean;
+}
+
+export const BYTE_UNIT: LineUnit = { width: 1, littleEndian: true };
+
+/** An encoding's line unit, from its kind */
+export function lineUnitOf(kind: string): LineUnit {
+  if (kind === 'utf-16le' || kind === 'utf-16be')
+    return { width: 2, littleEndian: kind === 'utf-16le' };
+  if (kind === 'utf-32le' || kind === 'utf-32be')
+    return { width: 4, littleEndian: kind === 'utf-32le' };
+  return BYTE_UNIT;
+}
+
+/** The code unit at byte `at` of `bytes` (whole: `at + width` is in it) */
+export function unitAt(bytes: Uint8Array, at: number, u: LineUnit): number {
+  if (u.width === 1) return bytes[at];
+  let v = 0;
+  for (let k = 0; k < u.width; k++)
+    v |= bytes[at + (u.littleEndian ? k : u.width - 1 - k)] << (8 * k);
+  return v >>> 0;
+}
+
+/** A line's bytes without its ending (LF, or CR and LF, in the side's unit), and its ending */
+export function splitEnding(
+  line: Uint8Array,
+  u: LineUnit = BYTE_UNIT
+): { body: Uint8Array; ending: '' | '\n' | '\r\n' } {
+  const w = u.width;
+  const n = line.length - (line.length % w);
+  if (n >= w && unitAt(line, n - w, u) === 0x0a) {
+    if (n >= 2 * w && unitAt(line, n - 2 * w, u) === 0x0d)
+      return { body: line.subarray(0, n - 2 * w), ending: '\r\n' };
+    return { body: line.subarray(0, n - w), ending: '\n' };
   }
   return { body: line, ending: '' };
 }
 
-const sameBytes = (x: Uint8Array, y: Uint8Array) => {
-  if (x.length !== y.length) return false;
-  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
-  return true;
-};
-
-/** A pair that differs only in its line endings: the view draws the endings, marked */
-export function endingsOnly(a: Uint8Array, b: Uint8Array): boolean {
-  const x = splitEnding(a);
-  const y = splitEnding(b);
-  return x.ending !== y.ending && sameBytes(x.body, y.body);
-}
-
 /**
- * The marks of a pair that differs only in its endings, on `cells` (the line's cells, its
- * ending's pictures last): the pictures of `mine`'s ending that the other's doesn't end with
+ * The marks of a pair's endings, on `cells` (the line's cells, its ending's pictures last): the
+ * pictures of `mine`'s ending that the other's doesn't end with
  */
 export function endingMarks(
   cells: readonly LineCell[],
@@ -594,4 +651,32 @@ export function endingMarks(
 /** An ending drawn as its control pictures: ␍␊, ␊, or nothing */
 export function endingPictures(ending: '' | '\n' | '\r\n'): string {
   return ending === '\r\n' ? '␍␊' : ending === '\n' ? '␊' : '';
+}
+
+/** A line's pair as `lineDrawing` compares it: its characters' keys and its ending */
+export interface PairLine {
+  keys: readonly string[];
+  ending: '' | '\n' | '\r\n';
+}
+
+/**
+ * A line's cells and marks as drawn: with endings compared, its ending's pictures after its
+ * characters, so every row shows its ending. Beside a pair (`other`), the characters that differ
+ * are marked (`charMarks`), and the ending when the pair's ending differs
+ */
+export function lineDrawing(
+  body: LineCell[],
+  ending: '' | '\n' | '\r\n',
+  other: PairLine | null,
+  compareEndings: boolean
+): { cells: LineCell[]; marks: Marks } {
+  const cells = compareEndings ? [...body, ...endingCells(body, ending)] : body;
+  if (!other) return { cells, marks: [] };
+  const marks = charMarks(
+    body.map(c => c.key),
+    other.keys
+  ).a;
+  if (compareEndings && ending !== other.ending)
+    marks.push(...endingMarks(cells, ending, other.ending));
+  return { cells, marks };
 }

@@ -1,9 +1,10 @@
 /**
- * The Diff monitor's reads from the engine: its diff's summary and hunks (or ranges), and a side's
- * lines by number. A line is found by its side's line index (`<id>~a~lines`, the newlines in each
- * 64 KiB block): the block holding the newline before it is read and scanned, so a line costs a
- * block's read, never the value's. The blocks read are kept (the last few), so the rows on screen
- * and the lines of a copy read each block once.
+ * The Diff monitor's reads from the engine: which diff answered, its summary and hunks (or
+ * ranges), each side's detected encoding, and a side's lines by number. A line is found by its
+ * side's line index (`<id>~a~lines`, the newlines in each 64 KiB block, in the side's code unit):
+ * the block holding the newline before it is read and scanned, so a line costs a block's read,
+ * never the value's. The blocks read are kept (the last few), so the rows on screen and the lines
+ * of a copy read each block once.
  *
  * Not React: the view, its copy and its save read through the same reader, one per monitor and
  * per value (`diffReader`).
@@ -11,8 +12,17 @@
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BLOCK } from '@/bitsmixer/features/text/text-layout';
 import { INDEX_CHUNK } from '@/bitsmixer/features/text/use-line-index';
-import { diffLinesId, diffNodeId, type DiffSide } from '@shared/tools/bitsmixer/projection/diff';
 import {
+  diffBytesId,
+  diffDetectId,
+  diffLinesId,
+  diffNodeId,
+  type DiffSide,
+} from '@shared/tools/bitsmixer/projection/diff';
+import {
+  BYTE_UNIT,
+  unitAt,
+  type LineUnit,
   parseBytesSummary,
   parseHunks,
   parseLinesSummary,
@@ -45,7 +55,7 @@ export function clientReads(client: BmClient, signal?: AbortSignal): ReadWindow 
     client.request(node, port, offset, length, { priority: PRIORITY, signal }).result;
 }
 
-/** A side's value as the diff read it: its line index and its blocks */
+/** A side's value as the diff read it: its line index and its blocks, its lines in `unit` */
 export class SideLines {
   private prefix: number[] | null = null;
   private loading: Promise<number[]> | null = null;
@@ -54,8 +64,21 @@ export class SideLines {
   constructor(
     private read: ReadWindow,
     private value: { node: string; port: string | undefined },
-    private index: string
+    private index: string,
+    readonly unit: LineUnit = BYTE_UNIT
   ) {}
+
+  /** The byte after the first newline in `bytes` at or after `from` (a unit's start), or -1 */
+  private afterNewline(bytes: Uint8Array, from: number): number {
+    const w = this.unit.width;
+    if (w === 1) {
+      const i = bytes.indexOf(0x0a, from);
+      return i < 0 ? -1 : i + 1;
+    }
+    for (let at = from; at + w <= bytes.length; at += w)
+      if (unitAt(bytes, at, this.unit) === 0x0a) return at + w;
+    return -1;
+  }
 
   /** Newlines before each block: prefix[b] */
   private counts(): Promise<number[]> {
@@ -117,12 +140,13 @@ export class SideLines {
       b = lo;
       skip = n - prefix[b];
     }
+    // A block's size is a multiple of every unit: units start at a block's start
     let bytes = await this.block(b);
     let at = 0;
     for (let k = 0; k < skip; k++) {
-      const i = bytes.indexOf(0x0a, at);
+      const i = this.afterNewline(bytes, at);
       if (i < 0) return { bytes: new Uint8Array(0), cut: false };
-      at = i + 1;
+      at = i;
     }
     const parts: Uint8Array[] = [];
     let length = 0;
@@ -138,8 +162,8 @@ export class SideLines {
         at = 0;
         continue;
       }
-      const i = bytes.indexOf(0x0a, at);
-      const end = i < 0 ? bytes.length : i + 1;
+      const i = this.afterNewline(bytes, at);
+      const end = i < 0 ? bytes.length : i;
       parts.push(bytes.subarray(at, end));
       length += end - at;
       at = end;
@@ -149,7 +173,9 @@ export class SideLines {
       }
     }
     const line = joinBytes(parts, length);
-    if (line.length > max) return { bytes: line.subarray(0, max), cut: true };
+    // Cut at a unit's start, so the bytes shown decode whole
+    const room = max - (max % this.unit.width);
+    if (line.length > room) return { bytes: line.subarray(0, room), cut: true };
     return { bytes: line, cut: !whole };
   }
 
@@ -158,13 +184,17 @@ export class SideLines {
    * null when none of them holds a newline
    */
   async firstEnding(): Promise<'\r\n' | '\n' | null> {
+    const w = this.unit.width;
     let previous = 0;
     for (let b = 0; b < ENDING_BLOCKS; b++) {
       const bytes = await this.block(b);
-      const i = bytes.indexOf(0x0a);
-      if (i >= 0) return (i > 0 ? bytes[i - 1] : previous) === 0x0d ? '\r\n' : '\n';
+      const i = this.afterNewline(bytes, 0);
+      if (i >= 0) {
+        const before = i - w > 0 ? unitAt(bytes, i - 2 * w, this.unit) : previous;
+        return before === 0x0d ? '\r\n' : '\n';
+      }
       if (bytes.length < BLOCK) return null;
-      previous = bytes[bytes.length - 1];
+      previous = unitAt(bytes, bytes.length - w, this.unit);
     }
     return null;
   }
@@ -202,13 +232,16 @@ export type DiffAnswer =
   | { mode: 'lines'; summary: LinesSummary; hunks: Hunk[] }
   | { mode: 'bytes'; summary: BytesSummary; ranges: ByteRange[]; cut: boolean };
 
-/** The diff's answer: its summary, then its hunks or ranges (as many as are shown) */
+/**
+ * The answer of the diff that ran (`mode`): its summary, then its hunks or ranges (as many as are
+ * shown)
+ */
 export async function readAnswer(
   read: ReadWindow,
   monitor: string,
   mode: 'lines' | 'bytes'
 ): Promise<DiffAnswer> {
-  const id = diffNodeId(monitor);
+  const id = mode === 'lines' ? diffNodeId(monitor) : diffBytesId(monitor);
   if (mode === 'lines') {
     const s = parseLinesSummary((await read(id, 'summary', 0, 64)).bytes);
     if (!s) throw new Error('No summary');
@@ -222,18 +255,42 @@ export async function readAnswer(
   return { mode, summary: s, ranges, cut: s.ranges > shown };
 }
 
-/** Each side's reader: the value the diff read (its Decode text in Lines), and its index */
+/** What a side's hidden Detect encoding found: whether it reads as text, and in what */
+export interface SideText {
+  found: boolean;
+  /** The encoding's id; empty: none named */
+  encoding: string;
+}
+
+const decoder = new TextDecoder();
+
+/** A side's detection (`<id>~a~detect`): its `found` and its `encoding` */
+export async function readDetection(
+  read: ReadWindow,
+  monitor: string,
+  side: DiffSide
+): Promise<SideText> {
+  const id = diffDetectId(monitor, side);
+  const [found, encoding] = await Promise.all([
+    read(id, 'found', 0, 1),
+    read(id, 'encoding', 0, 256),
+  ]);
+  return { found: found.bytes[0] === 1, encoding: decoder.decode(encoding.bytes) };
+}
+
+/** Each side's reader: the value the diff read, as it is, in its unit, and its line index */
 export function sideReaders(
   read: ReadWindow,
   monitor: string,
-  ends: Record<DiffSide, string | null>
+  ends: Record<DiffSide, string | null>,
+  units: Record<DiffSide, LineUnit> = { a: BYTE_UNIT, b: BYTE_UNIT }
 ): Record<DiffSide, SideLines> | null {
   const of = (side: DiffSide) => {
     const end = ends[side];
     if (!end) return null;
     const dot = end.lastIndexOf('.');
     const value = { node: end.slice(0, dot), port: end.slice(dot + 1) || undefined };
-    return new SideLines(read, value, diffLinesId(monitor, side));
+    return new SideLines(read, value, diffLinesId(monitor, side), units[side]);
   };
   const a = of('a');
   const b = of('b');

@@ -106,13 +106,49 @@ import {
 } from '@shared/tools/bitsmixer/projection/check';
 import { isProbeNode, pinNodeId, textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
-import { diffHiddenIds, diffNodeId } from '@shared/tools/bitsmixer/projection/diff';
+import { diffHiddenIds, diffRunIds } from '@shared/tools/bitsmixer/projection/diff';
 import { valueKeys, windowValueKey } from './value-keys';
 import { errorText } from './ops';
 import { reportStartFailure } from '@ui/start-loader/start-status';
 
-/** The end of a Diff monitor's hidden diff's id (`diffNodeId`) */
-const DIFF_SUFFIX = diffNodeId('');
+/** Which of a Diff monitor's diffs' states its node shows, first first: the one at work */
+const DIFF_STATE_ORDER: readonly string[] = [
+  'running',
+  'error',
+  'cancelled',
+  'waiting',
+  'partial',
+  'cut',
+  'done',
+];
+
+/**
+ * A Diff monitor's status: its diffs' (`diffRunIds`, the line diff and the byte diff, one of them
+ * gated off in Auto), the one at work first; null when none of them has one
+ */
+export function diffMonitorStatus(
+  monitor: string,
+  of: (id: string) => BmNodeStatus | undefined
+): BmNodeStatus | null {
+  let best: BmNodeStatus | null = null;
+  const rank = (s: BmNodeStatus) => {
+    const i = DIFF_STATE_ORDER.indexOf(s.state);
+    return i < 0 ? DIFF_STATE_ORDER.length : i;
+  };
+  for (const id of diffRunIds(monitor)) {
+    const s = of(id);
+    if (s && (!best || rank(s) < rank(best))) best = s;
+  }
+  return best;
+}
+
+/** Forgets the status of every Diff on the sheet whose diffs aren't in `graph` */
+export function clearGoneDiffs(graph: BmGraph): void {
+  const gone = currentSheet()
+    .nodes.filter(n => n.kind === 'monitor.diff' && !diffRunIds(n.id).some(id => graph.nodes[id]))
+    .flatMap(n => [n.id, ...diffRunIds(n.id)]);
+  if (gone.length) useEngineStore.getState().clearStatus(gone);
+}
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
 export const STRIP_WINDOW = 64 * 1024;
@@ -462,6 +498,9 @@ class Runtime {
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
         lastGraph = graph;
         this.sync?.update(combined(graph), graph);
+        // A Diff whose diffs left the graph (an input unwired mid-run) isn't running any more
+        // (the sheet's own graph; a definition's nodes are inside its instances)
+        if (!this.scope.prefix) clearGoneDiffs(graph);
       } else if (this.scope.prefix) {
         // The engine's graph is the same, the shown sheet's nodes aren't (a node added inside)
         this.refreshAll();
@@ -685,14 +724,16 @@ class Runtime {
    * Merge status for this generation and refresh result strips whose cancellation just cleared.
    */
   private mergeStatus(given: Record<string, BmNodeStatus>, generation: number): void {
-    // A Diff monitor's run is its hidden diff's: its node shows it (the ring, Cancel, an error)
+    // A Diff monitor's run is its hidden diffs': its node shows it (the ring, Cancel, an error)
     let nodes = given;
-    for (const [id, s] of Object.entries(given)) {
-      const monitor = id.endsWith(DIFF_SUFFIX) ? id.slice(0, -DIFF_SUFFIX.length) : null;
-      if (!monitor || given[monitor] || diffNodeId(monitor) !== id) continue;
-      if (!currentSheet().nodes.some(n => n.id === monitor && n.kind === 'monitor.diff')) continue;
+    const known = useEngineStore.getState().status;
+    for (const n of currentSheet().nodes) {
+      if (n.kind !== 'monitor.diff' || given[n.id]) continue;
+      if (!diffRunIds(n.id).some(id => given[id])) continue;
+      const s = diffMonitorStatus(n.id, id => given[id] ?? known[id]);
+      if (!s) continue;
       if (nodes === given) nodes = { ...given };
-      nodes[monitor] = s;
+      nodes[n.id] = s;
     }
     const engine = useEngineStore.getState();
     const before = engine.cancelled;

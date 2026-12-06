@@ -9,6 +9,8 @@ import {
   useMonitorTexts,
   type MonitorText,
 } from '@/bitsmixer/features/save/save-monitor';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { registerOpTexts } from '@/bitsmixer/engine/ops';
 import { DiffMonitorNode, DiffMonitorView } from './diff-monitor-node';
 
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
@@ -24,9 +26,21 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeLayout: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({}));
+// The engine's client, when a test gives one: else nothing ever answers
+let CLIENT: unknown = null;
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  runtime: new Proxy({}, { get: () => () => new Promise(() => undefined) }),
+  runtime: new Proxy(
+    {},
+    {
+      get: (_t, k) =>
+        k === 'ensureClient' && CLIENT
+          ? () => Promise.resolve(CLIENT)
+          : () => new Promise(() => undefined),
+    }
+  ),
 }));
+
+beforeAll(() => registerOpTexts());
 
 beforeEach(() => {
   window.matchMedia ??= ((query: string) => ({
@@ -38,6 +52,7 @@ beforeEach(() => {
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
+  CLIENT = null;
 });
 
 function addDiff(): string {
@@ -158,13 +173,47 @@ describe('the Diff monitor’s node', () => {
     });
     update();
     expect(screen.queryByText('Cancelled')).toBeNull();
-    for (const cancelled of [id, inputs[1]]) {
-      act(() => useEngineStore.getState().setCancelled([cancelled], true));
-      expect(screen.getByText('Cancelled')).toBeTruthy();
+    // Its own cancel, and a source's (which cancels what waits on it, the Diff too)
+    for (const cancelled of [[id], [inputs[1], id]]) {
+      act(() => useEngineStore.getState().setCancelled(cancelled, true));
+      // In its body, and as its outputs' values, quiet
+      expect(screen.getAllByText('Cancelled')).toHaveLength(3);
+      expect(
+        document
+          .querySelector('[data-bm-diff-output="same"]')
+          ?.getAttribute('data-bm-diff-output-failed')
+      ).toBe('quiet');
       // Run beside it when it's the Diff's own cancel; a source's Run is on its strip
-      expect(!!screen.queryByRole('button', { name: 'Run' })).toBe(cancelled === id);
-      act(() => useEngineStore.getState().setCancelled([cancelled], false));
+      expect(!!screen.queryByRole('button', { name: 'Run' })).toBe(cancelled.length === 1);
+      act(() => useEngineStore.getState().setCancelled(cancelled, false));
       expect(screen.queryByText('Cancelled')).toBeNull();
+    }
+  });
+
+  it('shows a refusal as its outputs’ values, in the error’s colour, as a failed node’s strip does', async () => {
+    const id = addDiff();
+    const refusal = new BmError('op-error', 'refused', {
+      key: 'text.diff.lines.errors.tooManyLines',
+      values: { lines: '2', size: '8.6 MB' },
+    });
+    CLIENT = {
+      request: () => ({ result: Promise.reject(refusal) }),
+    };
+    const { update } = renderDiff(id);
+    for (const side of ['a', 'b']) {
+      const input = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+      act(() => {
+        useSheetStore.getState().connect({ node: input, port: 'out' }, { node: id, port: side });
+      });
+    }
+    act(() => useEngineStore.setState({ keys: { [`${id}~diff`]: 'k1' } }));
+    update();
+    const words = 'Too many lines to compare here: 2 lines need about 8.6 MB';
+    await screen.findAllByText(words);
+    for (const output of ['same', 'changes']) {
+      const value = document.querySelector(`[data-bm-diff-output="${output}"]`);
+      expect(value?.textContent).toBe(words);
+      expect(value?.getAttribute('data-bm-diff-output-failed')).toBe('error');
     }
   });
 

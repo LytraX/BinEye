@@ -101,6 +101,8 @@ export interface EngineState {
   setSpilled(bytes: number): void;
   /** Forgets nodes the sheet no longer has */
   prune(ids: ReadonlySet<string>): void;
+  /** Forgets these nodes' statuses (a run that left the graph): not running, not cancelled */
+  clearStatus(ids: readonly string[]): void;
   /** Forgets every node (another sheet is shown: its node ids may be the same) */
   forgetNodes(): void;
   reset(): void;
@@ -311,6 +313,22 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
       cancelled: pick(s.cancelled, ids),
       runningSince: pick(s.runningSince, ids),
       runningSeen: pick(s.runningSeen, ids),
+    });
+  },
+
+  clearStatus(ids) {
+    const s = get();
+    if (!ids.some(id => id in s.status || id in s.cancelled || id in s.runningSince)) return;
+    const drop = <T>(r: Record<string, T>) => {
+      const next = { ...r };
+      for (const id of ids) delete next[id];
+      return next;
+    };
+    set({
+      status: drop(s.status),
+      cancelled: drop(s.cancelled),
+      runningSince: drop(s.runningSince),
+      runningSeen: drop(s.runningSeen),
     });
   },
 

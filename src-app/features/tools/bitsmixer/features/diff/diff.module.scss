@@ -60,6 +60,16 @@
   color: var(--joy-palette-neutral-100);
 }
 
+// An output's value beside a failure: the strip's words, cut to the row
+.outputWords {
+  max-width: 16em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
 .sideEmpty {
   font-style: italic;
   color: var(--joy-palette-text-tertiary);

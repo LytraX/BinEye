@@ -25,7 +25,8 @@ import {
   placePairs,
   endingCells,
   endingMarks,
-  endingsOnly,
+  lineDrawing,
+  lineUnitOf,
   lineCells,
   lineRows,
   nextChange,
@@ -276,20 +277,62 @@ describe('the changed characters of a pair', () => {
     ]);
   });
 
-  it('draws the endings of a pair that differs only there', () => {
-    const crlf = new TextEncoder().encode('one\r\n');
-    const lf = new TextEncoder().encode('one\n');
-    expect(endingsOnly(crlf, lf)).toBe(true);
-    expect(endingsOnly(crlf, new TextEncoder().encode('two\n'))).toBe(false);
-    expect(splitEnding(crlf).ending).toBe('\r\n');
-    const body = lineCells(
-      encodingOrDefault('utf-8').decode(splitEnding(crlf).body).segments,
-      crlf
-    );
-    expect(endingCells(body, '\r\n').map(c => [c.text, c.col])).toEqual([
+  it('draws every line’s ending when they’re compared, marked where its pair’s differs', () => {
+    const utf8 = encodingOrDefault('utf-8');
+    const cellsOf = (line: string) => {
+      const bytes = new TextEncoder().encode(line);
+      const { body, ending } = splitEnding(bytes);
+      return { cells: lineCells(utf8.decode(body).segments, body), ending };
+    };
+    const crlf = cellsOf('one\r\n');
+    const lf = cellsOf('one\n');
+    expect(crlf.ending).toBe('\r\n');
+    expect(endingCells(crlf.cells, '\r\n').map(c => [c.text, c.col])).toEqual([
       ['␍', 3],
       ['␊', 4],
     ]);
+    const keys = (x: typeof lf) => ({ keys: x.cells.map(c => c.key), ending: x.ending });
+    // A pair that differs only in its ending: drawn, the CR marked
+    const paired = lineDrawing(crlf.cells, crlf.ending, keys(lf), true);
+    expect(paired.cells.map(c => c.text).join('')).toBe('one␍␊');
+    expect(paired.marks).toEqual([[3, 4]]);
+    // Its characters and its ending both differ: both marked
+    const both = lineDrawing(cellsOf('onx\r\n').cells, '\r\n', keys(lf), true);
+    expect(both.marks).toEqual([
+      [2, 3],
+      [3, 4],
+    ]);
+    // An unpaired line and a context line draw their ending too, unmarked
+    const alone = lineDrawing(lf.cells, lf.ending, null, true);
+    expect(alone.cells.map(c => c.text).join('')).toBe('one␊');
+    expect(alone.marks).toEqual([]);
+    // Endings not compared: none drawn
+    expect(lineDrawing(crlf.cells, crlf.ending, keys(lf), false)).toEqual({
+      cells: crlf.cells,
+      marks: [],
+    });
+  });
+
+  it('finds a line’s ending in UTF-16 and UTF-32 units, either order', () => {
+    const units = (text: string, kind: string) => {
+      const enc = encodingOrDefault(kind);
+      const e = enc.encode(text);
+      if (!e.ok) throw new Error('unencodable');
+      return { bytes: e.bytes, unit: lineUnitOf(enc.kind) };
+    };
+    for (const kind of ['utf-16le', 'utf-16be', 'utf-32le', 'utf-32be']) {
+      const crlf = units('a\u010d\r\n', kind);
+      const width = crlf.unit.width;
+      expect(splitEnding(crlf.bytes, crlf.unit)).toEqual({
+        body: crlf.bytes.subarray(0, 2 * width),
+        ending: '\r\n',
+      });
+      const lf = units('\u0a0d\n', kind);
+      // U+0A0D holds the bytes 0A and 0D: no ending in a unit's half
+      expect(splitEnding(lf.bytes, lf.unit).ending).toBe('\n');
+      expect(splitEnding(lf.bytes.subarray(0, width), lf.unit).ending).toBe('');
+    }
+    expect(lineUnitOf('windows-1252')).toEqual({ width: 1, littleEndian: true });
   });
 });
 
@@ -647,56 +690,70 @@ function sheet(over: Partial<DiffMonitorNode> = {}): BmSheet {
 }
 
 describe('the Diff monitor in the engine’s graph', () => {
-  it('runs the byte diff when Bytes is chosen, with nothing to detect first', () => {
+  it('runs the byte diff alone when Bytes is chosen, nothing detected, its outputs the pick’s', () => {
     const g = projectGraph(sheet({ mode: 'bytes' }));
-    expect(g.nodes['d~diff']).toMatchObject({ op: 'bytes.diff.ranges', params: {} });
-    expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~diff.a' });
-    expect(g.wires).toContainEqual({ from: 'g.out', to: 'd~diff.b' });
-    expect(g.nodes['d~a~lines']).toBeUndefined();
-    expect(Object.keys(g.nodes).some(id => id.includes('autoDetect'))).toBe(false);
+    expect(g.nodes['d~bytes']).toMatchObject({ op: 'bytes.diff.ranges', params: {} });
+    expect(g.nodes['d~pick']).toMatchObject({ op: 'text.diff.pick' });
+    expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~bytes.a' });
+    expect(g.wires).toContainEqual({ from: 'g.out', to: 'd~bytes.b' });
+    expect(g.wires).toContainEqual({ from: 'd~bytes.same', to: 'd~pick.bytesSame' });
+    for (const id of ['d~diff', 'd~a~lines', 'd~a~detect']) expect(g.nodes[id]).toBeUndefined();
   });
 
-  it('runs the line diff on bytes in Auto, each side decoded on Detect, with a line index', () => {
+  it('in Auto on bytes, runs both diffs gated by each side’s detection, the line diff in its encoding', () => {
     const g = projectGraph(sheet({ ignoreCase: true }));
     expect(g.nodes['d~diff']).toMatchObject({
       op: 'text.diff.lines',
       params: { unit: 'byte', ignoreCase: true, ignoreWhitespace: false, budget: 10000 },
     });
-    expect(g.nodes['d~a~decode']).toMatchObject({
-      op: 'text.encoding.decode',
-      params: { encoding: 'detect' },
-    });
-    expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~a~decode.in' });
-    expect(g.wires).toContainEqual({ from: 'd~a~decode.out', to: 'd~diff.a' });
-    expect(g.wires).toContainEqual({ from: 'd~a~decode.out', to: 'd~a~lines.in' });
-    expect(g.nodes['d~a~lines']).toMatchObject({ op: 'text.lines.index' });
+    expect(g.nodes['d~bytes']).toMatchObject({ op: 'bytes.diff.ranges' });
+    expect(g.nodes['d~a~detect']).toMatchObject({ op: 'text.encoding.detect' });
+    // The line diff reads each side's own bytes, no decoded copy, in the encoding detected
+    expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~a~detect.in' });
+    expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~diff.a' });
+    expect(g.wires).toContainEqual({ from: 'd~a~detect.encoding', to: 'd~diff.encodingA' });
+    expect(
+      Object.values(g.nodes).some(n => n.type === 'op' && n.op === 'text.encoding.decode')
+    ).toBe(false);
+    // Its line index counts the lines in that encoding
+    expect(g.nodes['d~a~lines']).toMatchObject({ op: 'bytes.lines.index' });
+    expect(g.wires).toContainEqual({ from: 'd~a~detect.encoding', to: 'd~a~lines.encoding' });
+    // Each side's verdict gates both diffs and the pick
+    for (const to of ['d~diff.textA', 'd~bytes.textA', 'd~pick.textA', 'd~pick.textB'])
+      expect((g.wires ?? []).some(w => w.to === to && w.from.endsWith('~detect.found'))).toBe(true);
   });
 
-  it('runs Lines in Auto whatever the sides are, nothing detected first; Bytes when chosen', () => {
+  it('picks Lines for two texts at once, Auto for a side of bytes, and the chosen mode', () => {
     const of =
       (a: DiffSideInput['kind'], b: DiffSideInput['kind']) =>
       (s: 'a' | 'b'): DiffSideInput => ({ kind: s === 'a' ? a : b, end: `${s}.out` });
+    expect(diffPlan(node(), of('text', 'text')).run).toBe('lines');
+    expect(diffPlan(node(), of('text', 'record')).run).toBe('lines');
     for (const [a, b] of [
       ['bytes', 'bytes'],
-      ['text', 'text'],
       ['bytes', 'text'],
-      ['text', 'record'],
       ['record', 'bytes'],
     ] as const) {
       const plan = diffPlan(node(), of(a, b));
-      expect(plan.mode).toBe('lines');
-      // Only a side of bytes is decoded
-      expect(plan.sides.a?.decode).toBe(a === 'bytes');
-      expect(plan.sides.b?.decode).toBe(b === 'bytes');
+      expect(plan.run).toBe('auto');
+      // Only a side of bytes is detected
+      expect(plan.sides.a?.detect).toBe(a === 'bytes');
+      expect(plan.sides.b?.detect).toBe(b === 'bytes');
     }
-    expect(diffPlan(node({ mode: 'bytes' }), of('text', 'text')).mode).toBe('bytes');
-    expect(diffPlan(node({ mode: 'bytes' }), of('bytes', 'text')).sides.a?.decode).toBe(false);
+    expect(diffPlan(node({ mode: 'bytes' }), of('text', 'text')).run).toBe('bytes');
+    expect(diffPlan(node({ mode: 'bytes' }), of('bytes', 'text')).sides.a?.detect).toBe(false);
+    // Lines chosen on bytes: detected for its encoding, never gated
+    const lines = diffPlan(node({ mode: 'lines' }), of('bytes', 'bytes'));
+    expect(lines.run).toBe('lines');
+    const g = diffGraph(node({ mode: 'lines' }), lines, () => 1);
+    expect(g.nodes['d~bytes']).toBeUndefined();
+    expect(g.wires.some(w => w.to.endsWith('.textA') || w.to.endsWith('.textB'))).toBe(false);
   });
 
   it('compares neither a list nor a number, and waits for a missing side', () => {
     const input = (kind: DiffSideInput['kind'], end: string | null) => () => ({ kind, end });
     expect(diffPlan(node(), input('other', 'x.out'))).toEqual({
-      mode: null,
+      run: null,
       waiting: 'other',
       sides: {},
     });
@@ -704,14 +761,14 @@ describe('the Diff monitor in the engine’s graph', () => {
       diffPlan(node(), s =>
         s === 'a' ? { kind: 'text', end: 'x.out' } : { kind: 'text', end: null }
       )
-    ).toMatchObject({ mode: null, waiting: 'missing' });
-    // Two texts: Lines, nothing decoded
+    ).toMatchObject({ run: null, waiting: 'missing' });
+    // Two texts: Lines, nothing detected
     const texts = diffPlan(node(), input('text', 'x.out'));
-    expect(texts.mode).toBe('lines');
     expect(Object.keys(diffGraph(node(), texts, () => 1).nodes).sort()).toEqual([
       'd~a~lines',
       'd~b~lines',
       'd~diff',
+      'd~pick',
     ]);
   });
 
@@ -748,17 +805,19 @@ describe('the Diff monitor in the engine’s graph', () => {
       ],
     });
     // The row reads `same` through its own Nots, whose result is the row's
-    expect(g.wires).toContainEqual({ from: 'd~diff.same', to: 'c1~row~r1~x.a' });
+    expect(g.wires).toContainEqual({ from: 'd~pick.same', to: 'c1~row~r1~x.a' });
     expect(g.wires).toContainEqual({ from: 'c1~row~r1~T.out', to: `${summaryId('c1')}.row1` });
-    expect(g.wires).toContainEqual({ from: 'd~diff.changes', to: 'cmp.a' });
+    expect(g.wires).toContainEqual({ from: 'd~pick.changes', to: 'cmp.a' });
   });
 
   it('keeps its hidden ops’ results while it’s there', () => {
     expect(diffHiddenIds('d')).toEqual([
       'd~diff',
-      'd~a~decode',
+      'd~bytes',
+      'd~pick',
+      'd~a~detect',
       'd~a~lines',
-      'd~b~decode',
+      'd~b~detect',
       'd~b~lines',
     ]);
   });
@@ -798,8 +857,8 @@ describe('the Diff monitor in a document', () => {
   });
 
   it('ignores line endings unless told to compare them, an older field read as the default', () => {
-    expect(diffParams(node(), 'lines').ignoreLineEndings).toBe(true);
-    expect(diffParams(node({ compareLineEndings: true }), 'lines').ignoreLineEndings).toBe(false);
+    expect(diffParams(node()).ignoreLineEndings).toBe(true);
+    expect(diffParams(node({ compareLineEndings: true })).ignoreLineEndings).toBe(false);
     for (const old of [true, false]) {
       const doc = { ...(nodeToDoc(node()) as object), ignoreLineEndings: old };
       expect(nodeSchemaOf(doc)?.safeParse(doc).success).toBe(true);

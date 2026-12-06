@@ -272,28 +272,42 @@ it('projects a Diff in Auto inside a definition, its outputs given with no view 
     );
     return projectDefinition(d as unknown as ChainDoc, readChains([]), id => specs.get(id));
   };
-  // Two values of bytes: the line diff, at once, each side decoded on Detect
+  // Two values of bytes: Auto, both diffs gated by each side's Detect encoding, the outputs the
+  // pick's
   const bytes = twoSides('bytes', 'bytes');
   expect(bytes.nodes['d~diff']).toMatchObject({ type: 'op', op: 'text.diff.lines' });
-  expect(bytes.nodes['d~b~decode']).toMatchObject({ params: { encoding: 'detect' } });
-  expect(bytes.outputs).toEqual(
+  expect(bytes.nodes['d~bytes']).toMatchObject({ type: 'op', op: 'bytes.diff.ranges' });
+  expect(bytes.nodes['d~b~detect']).toMatchObject({ type: 'op', op: 'text.encoding.detect' });
+  expect(bytes.wires).toEqual(
     expect.arrayContaining([
-      { port: 'o2', from: 'd~diff.same', valueType: 'bool' },
-      { port: 'o3', from: 'd~diff.changes', valueType: 'number' },
+      { from: 'd~a~detect.found', to: 'd~diff.textA' },
+      { from: 'd~b~detect.found', to: 'd~bytes.textB' },
+      { from: 'd~a~detect.found', to: 'd~pick.textA' },
     ])
   );
-  // Bytes against a text: the line diff, the bytes decoded on Detect
+  expect(bytes.outputs).toEqual(
+    expect.arrayContaining([
+      { port: 'o2', from: 'd~pick.same', valueType: 'bool' },
+      { port: 'o3', from: 'd~pick.changes', valueType: 'number' },
+    ])
+  );
+  // Bytes against a text: only the bytes are detected, the line diff reads them in their encoding
   const mixed = twoSides('bytes', 'text');
-  expect(mixed.nodes['d~diff']).toMatchObject({ type: 'op', op: 'text.diff.lines' });
-  expect(mixed.nodes['d~a~decode']).toMatchObject({ params: { encoding: 'detect' } });
+  expect(mixed.nodes['d~a~detect']).toBeDefined();
+  expect(mixed.nodes['d~b~detect']).toBeUndefined();
   expect(mixed.wires).toEqual(
     expect.arrayContaining([
-      { from: 'in.out', to: 'd~a~decode.in' },
-      { from: 'd~a~decode.out', to: 'd~diff.a' },
+      { from: 'in.out', to: 'd~a~detect.in' },
+      { from: 'in.out', to: 'd~diff.a' },
+      { from: 'd~a~detect.encoding', to: 'd~diff.encodingA' },
       { from: 'in2.out', to: 'd~diff.b' },
     ])
   );
   expect(mixed.outputs).toEqual(
-    expect.arrayContaining([{ port: 'o3', from: 'd~diff.changes', valueType: 'number' }])
+    expect.arrayContaining([{ port: 'o3', from: 'd~pick.changes', valueType: 'number' }])
   );
+  // Two texts: Lines, nothing to detect or gate
+  const texts = twoSides('text', 'text');
+  expect(texts.nodes['d~bytes']).toBeUndefined();
+  expect(Object.keys(texts.nodes).some(id => id.endsWith('~detect'))).toBe(false);
 });
