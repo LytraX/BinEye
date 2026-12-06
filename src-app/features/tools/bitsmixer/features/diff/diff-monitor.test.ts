@@ -306,6 +306,10 @@ describe('the changed characters of a pair', () => {
     const alone = lineDrawing(lf.cells, lf.ending, null, true);
     expect(alone.cells.map(c => c.text).join('')).toBe('one␊');
     expect(alone.marks).toEqual([]);
+    // A line cut for the view has no ending read: its uncut pair's ending isn't marked, nor its own
+    const cut = cellsOf('one');
+    expect(lineDrawing(lf.cells, lf.ending, keys(cut), true, true).marks).toEqual([]);
+    expect(lineDrawing(cut.cells, cut.ending, keys(lf), true, true).marks).toEqual([]);
     // Endings not compared: none drawn
     expect(lineDrawing(crlf.cells, crlf.ending, keys(lf), false)).toEqual({
       cells: crlf.cells,

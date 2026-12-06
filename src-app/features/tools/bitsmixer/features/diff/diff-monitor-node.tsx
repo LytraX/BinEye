@@ -60,6 +60,7 @@ import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { portGlyph } from '@/bitsmixer/features/nodes/node-ports';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
+import { engineProblemWords } from '@/bitsmixer/features/sheets/bitsmixer-sheet/engine-notice';
 import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
 import { MonitorCopyButton, useMonitorCopy } from '@/bitsmixer/features/nodes/monitor-copy-button';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
@@ -163,15 +164,18 @@ function useSide(monitor: string, side: DiffSide): SideFacts {
   }, [key]);
 }
 
-/** An engine error that's no answer yet: asked again (the sync hasn't given it the op yet) */
+/**
+ * An engine error that's no answer yet: asked again (the sync hasn't given it the op yet, an edit
+ * made the read stale, the engine restarted and replays the graph). A side with no value
+ * (`inputMissing`) is an answer: the view says so and reads nothing
+ */
 function again(e: unknown): boolean {
   return (
     e instanceof BmError &&
     (e.code === 'stale' ||
       e.code === 'cancelled' ||
       e.code === 'engine-gone' ||
-      e.key === 'engine.errors.graphUnknownNode' ||
-      e.key === 'engine.errors.inputMissing')
+      e.key === 'engine.errors.graphUnknownNode')
   );
 }
 
@@ -234,16 +238,35 @@ function failureText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+/**
+ * The side a missing input names (`inputMissing`: the port, or the node wired into it), so the
+ * view says that side has no value; null when it names neither
+ */
+export function missingSideOf(
+  e: unknown,
+  sources: Readonly<Record<DiffSide, string | null>>
+): DiffSide | null {
+  if (!(e instanceof BmError) || e.key !== 'engine.errors.inputMissing') return null;
+  const name = String(e.values?.name ?? '');
+  for (const s of DIFF_SIDES) {
+    const source = sources[s];
+    if (name === s || (source && (name === source || e.node === source))) return s;
+  }
+  return null;
+}
+
 const RETRIES = 40;
 const RETRY_MS = 100;
 
-/** Whether one of these ops is still at work: pending (known, no status yet), waiting or running */
-function atWork(ids: readonly string[]): boolean {
+/**
+ * Whether one of these ops is still at work: its status says it runs (with its output so far, or
+ * not) or waits. No status, or idle, is no run: its reads end after `RETRIES` tries
+ */
+export function atWork(ids: readonly string[]): boolean {
   const s = useEngineStore.getState();
   return ids.some(id => {
     const state = s.status[id]?.state;
-    if (state === undefined) return id in s.keys;
-    return state === 'running' || state === 'waiting' || state === 'partial' || state === 'idle';
+    return state === 'running' || state === 'waiting' || state === 'partial';
   });
 }
 
@@ -251,7 +274,7 @@ function atWork(ids: readonly string[]): boolean {
  * `read`'s answer: an engine error that's no answer yet is asked again, without end while the op
  * is at work (a slow engine), else up to `RETRIES` times; any other error is the answer's
  */
-async function untilAnswer<T>(
+export async function untilAnswer<T>(
   read: () => Promise<T>,
   ids: readonly string[],
   gone: () => boolean
@@ -300,6 +323,8 @@ export function DiffMonitorView({
 
   // A side wired from a source with no value (no file chosen, an input missing upstream)
   const lacking = useSheetStore(s => missingInput(s, node.id));
+  // The engine's own problem (it stopped, two restarts in a row): a read it ended shows it
+  const problem = useEngineStore(s => s.problem);
   const upstreamA = useEngineStore(s => (a.source ? s.results[a.source]?.error : undefined));
   const upstreamB = useEngineStore(s => (b.source ? s.results[b.source]?.error : undefined));
   const [client, setClient] = useState<BmClient | null>(null);
@@ -371,7 +396,7 @@ export function DiffMonitorView({
   else if (plan.run === 'auto' && detection)
     mode = DIFF_SIDES.every(x => !plan.sides[x]?.detect || detection[x]?.found) ? 'lines' : 'bytes';
   // Each side's reading: a text's UTF-8, or the encoding its detection names
-  const readings = useMemo(() => {
+  const liveReadings = useMemo(() => {
     if (!detection) return null;
     const of = (x: DiffSide): SideReading => {
       const d = detection[x];
@@ -381,10 +406,6 @@ export function DiffMonitorView({
     };
     return { a: of('a'), b: of('b') };
   }, [detection, plan]);
-  // A CJK encoding's codec is a chunk of its own: nothing is drawn in it until it's here
-  const readyA = useEncodingReady(readings?.a.enc ?? UTF8_READING.enc);
-  const readyB = useEncodingReady(readings?.b.enc ?? UTF8_READING.enc);
-
   // ---- the diff's answer
   const answerId = mode === 'bytes' ? diffBytesId(node.id) : diffNodeId(node.id);
   const epoch = useEngineStore(s => (mode ? s.keys[answerId] : undefined));
@@ -412,7 +433,33 @@ export function DiffMonitorView({
     };
   }, [client, mode, epoch, node.id, answerId, answerKey, cancelled]);
   const current = answer?.key === answerKey ? answer : null;
-  const result = current?.answer && current.answer.mode === mode ? current.answer : null;
+  const liveResult = current?.answer && current.answer.mode === mode ? current.answer : null;
+
+  // ---- what's drawn: the answer and the readings it's read with. While the next one is under way
+  // (an edit, the detections read again) the last stays, with its mode, so the rows never blink;
+  // anything that ends the wait (a failure, a side unwired or with no value, a cancel) drops it
+  const detectionFailed = !!detects && detected?.key === detectionKey && !!detected.error;
+  const blocked =
+    DIFF_SIDES.some(x => !sides[x].wired || sides[x].kind === 'other') ||
+    lacking === DIFF_A ||
+    lacking === DIFF_B ||
+    !!upstreamA ||
+    !!upstreamB ||
+    cancelled ||
+    !!current?.error ||
+    detectionFailed;
+  const fresh = liveResult && liveReadings ? { result: liveResult, readings: liveReadings } : null;
+  const [held, setHeld] = useState<typeof fresh>(null);
+  if (fresh && (held?.result !== fresh.result || held.readings !== fresh.readings)) setHeld(fresh);
+  else if (!fresh && blocked && held) setHeld(null);
+  const shown = fresh ?? (blocked ? null : held);
+  const result = shown?.result ?? null;
+  const readings = shown?.readings ?? liveReadings;
+  // The mode drawn: the answer's, else the one chosen; unknown while Auto's detections are read
+  const shownMode: DiffMode | null = result?.mode ?? mode;
+  // A CJK encoding's codec is a chunk of its own: nothing is drawn in it until it's here
+  const readyA = useEncodingReady(readings?.a.enc ?? UTF8_READING.enc);
+  const readyB = useEncodingReady(readings?.b.enc ?? UTF8_READING.enc);
 
   const readers = useMemo(
     () =>
@@ -544,7 +591,8 @@ export function DiffMonitorView({
         own.cells,
         own.ending,
         theirs ? { keys: theirs.cells.map(c => c.key), ending: theirs.ending } : null,
-        compareEndings
+        compareEndings,
+        mine.cut || !!other?.cut
       );
       const drawn = { cells, marks, cut: mine.cut };
       caches.drawn.set(key, drawn);
@@ -729,7 +777,7 @@ export function DiffMonitorView({
   const saveName = suggestedName(
     null,
     `${names.a} - ${names.b}`,
-    mode === 'bytes' ? '.txt' : '.diff'
+    shownMode === 'bytes' ? '.txt' : '.diff'
   );
   const text = useMemo<MonitorText>(() => ({ name: saveName, pieces }), [saveName, pieces]);
   // This view's text, held while it's open (the node's and the sidebar's are both views)
@@ -749,6 +797,21 @@ export function DiffMonitorView({
   const goNext = rows ? nextChange(rows.changes, top, maxTop) : null;
   const goPrevious = rows ? previousChange(rows.changes, top) : null;
 
+  // ---- a read's failure in words: a side with no value says so (no failure), an engine that
+  // went its own problem, any other the error's words
+  const failureOf = (e: unknown): { text: string; error: boolean } => {
+    if (e instanceof BmError && e.key === 'engine.errors.inputMissing') {
+      const side = missingSideOf(e, { a: a.source, b: b.source });
+      return {
+        text: side ? t(`${K}.noValue`, { side: sideName(side) }) : failureText(e),
+        error: false,
+      };
+    }
+    if (e instanceof BmError && e.code === 'engine-gone')
+      return { text: problem ? engineProblemWords(t, problem) : failureText(e), error: true };
+    return { text: failureText(e), error: true };
+  };
+
   // ---- what the view shows instead of rows
   let empty: string | null = null;
   const missing = DIFF_SIDES.filter(s => !sides[s].wired);
@@ -767,8 +830,8 @@ export function DiffMonitorView({
   else if (upstreamA || upstreamB)
     empty = t('tools.bitsmixer.strip.upstream', { node: upstreamA ? a.title : b.title });
   else if (cancelled && !result) empty = t('tools.bitsmixer.strip.cancelled');
-  else if (current?.error) empty = failureText(current.error);
-  else if (detected?.key === detectionKey && detected.error) empty = failureText(detected.error);
+  else if (current?.error) empty = failureOf(current.error).text;
+  else if (detected?.key === detectionKey && detected.error) empty = failureOf(detected.error).text;
   else if (!result) empty = t(`${K}.running`);
 
   // ---- the outputs' values beside a failure: as a node's strip shows its own failure (the error,
@@ -782,9 +845,8 @@ export function DiffMonitorView({
         error: false,
       };
     else if (cancelled) failed = { text: t('tools.bitsmixer.strip.cancelled'), error: false };
-    else if (current?.error) failed = { text: failureText(current.error), error: true };
-    else if (detected?.key === detectionKey && detected.error)
-      failed = { text: failureText(detected.error), error: true };
+    else if (current?.error) failed = failureOf(current.error);
+    else if (detected?.key === detectionKey && detected.error) failed = failureOf(detected.error);
   }
 
   const onMenuToggle = () => setMenuOpen(o => !o);
@@ -794,7 +856,7 @@ export function DiffMonitorView({
       className={nodeStyles.monitorBody}
       style={{ height: corner.height }}
       data-bm-diff-monitor={node.id}
-      data-bm-diff-mode={mode ?? ''}
+      data-bm-diff-mode={shownMode ?? ''}
     >
       <div ref={barRef} className={nodeStyles.monitorBar} style={{ height: BAR_HEIGHT }}>
         <MonitorSizeChip>
@@ -830,9 +892,9 @@ export function DiffMonitorView({
           </button>
           <span className={styles.mode} onMouseDown={e => e.stopPropagation()}>
             <ChoiceChip<DiffMode>
-              label={mode ? t(`${K}.modes.${mode}`) : t(`${K}.modes.lines`)}
+              label={shownMode ? t(`${K}.modes.${shownMode}`) : '…'}
               choices={MODES.map(m => ({ value: m, label: t(`${K}.modes.${m}`) }))}
-              current={mode}
+              current={shownMode}
               tone="quiet"
               hint={t(`${K}.modeHint`)}
               data="diff-mode"
@@ -847,7 +909,7 @@ export function DiffMonitorView({
             aria-label={t(`${K}.options`)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            disabled={mode === 'bytes'}
+            disabled={shownMode === 'bytes'}
             data-bm-diff-options
             onMouseDown={e => e.stopPropagation()}
             onClick={onMenuToggle}

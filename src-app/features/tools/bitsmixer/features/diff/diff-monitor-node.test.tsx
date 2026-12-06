@@ -11,7 +11,7 @@ import {
 } from '@/bitsmixer/features/save/save-monitor';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { registerOpTexts } from '@/bitsmixer/engine/ops';
-import { DiffMonitorNode, DiffMonitorView } from './diff-monitor-node';
+import { DiffMonitorNode, DiffMonitorView, missingSideOf, untilAnswer } from './diff-monitor-node';
 
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
   BmNodeFrame: ({ children, title }: { children: ReactNode; title: string }) => (
@@ -264,5 +264,153 @@ describe('the Diff monitor’s node', () => {
     expect(monitorSaveBlocked('m1')).toBeNull();
     release('m1', nodeView);
     expect(useMonitorTexts.getState().texts.m1).toBeUndefined();
+  });
+});
+
+/** Two Input nodes wired into A and B, and the diff's value keyed */
+function wiredDiff(): { id: string; update: () => void } {
+  const id = addDiff();
+  const { update } = renderDiff(id);
+  for (const side of ['a', 'b']) {
+    const input = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+    act(() => {
+      useSheetStore.getState().connect({ node: input, port: 'out' }, { node: id, port: side });
+    });
+  }
+  act(() => useEngineStore.setState({ keys: { [`${id}~diff`]: 'k1' } }));
+  update();
+  return { id, update };
+}
+
+/** A line diff's summary: its lines and no hunk (the same) */
+function sameSummary(lines: number): Uint8Array {
+  const out = new Uint8Array(64);
+  const view = new DataView(out.buffer);
+  view.setBigUint64(0, BigInt(lines), true);
+  view.setBigUint64(8, BigInt(lines), true);
+  return out;
+}
+
+describe('the Diff monitor’s reads', () => {
+  afterEach(() => jest.useRealTimers());
+
+  const gone = new BmError('engine-gone', 'the engine went');
+  // The fake clock in steps: each lets the reads it ended start their next try
+  const settle = async (ms: number) => {
+    for (let at = 0; at < ms; at += 200)
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(200);
+      });
+  };
+
+  it('ask again only while a status says the diff runs or waits; idle or none ends them', async () => {
+    jest.useFakeTimers();
+    for (const state of [undefined, 'idle', 'done'] as const) {
+      useEngineStore.setState({ status: state ? { d: { state } } : {} });
+      let calls = 0;
+      const read = untilAnswer(
+        () => {
+          calls++;
+          return Promise.reject(gone);
+        },
+        ['d'],
+        () => false
+      );
+      const ended = read.catch((e: unknown) => e);
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(await ended).toBe(gone);
+      expect(calls).toBe(40);
+    }
+    // Running: asked again past the tries, until its status ends
+    useEngineStore.setState({ status: { d: { state: 'running' } } });
+    let calls = 0;
+    const ended = untilAnswer(
+      () => {
+        calls++;
+        return Promise.reject(gone);
+      },
+      ['d'],
+      () => false
+    ).catch((e: unknown) => e);
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(calls).toBeGreaterThan(90);
+    useEngineStore.setState({ status: { d: { state: 'done' } } });
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(await ended).toBe(gone);
+  });
+
+  it('take a side with no value as the answer: said so, read once', async () => {
+    const missing = new BmError('op-error', 'no input', {
+      key: 'engine.errors.inputMissing',
+      values: { name: 'b' },
+    });
+    let calls = 0;
+    CLIENT = {
+      request: () => {
+        calls++;
+        return { result: Promise.reject(missing) };
+      },
+    };
+    wiredDiff();
+    await screen.findAllByText('B has no value');
+    // One try (the detection's two reads), never asked again
+    const tried = calls;
+    await act(() => new Promise(r => setTimeout(r, 500)));
+    expect(calls).toBe(tried);
+    expect(tried).toBeLessThanOrEqual(2);
+    expect(missingSideOf(missing, { a: null, b: null })).toBe('b');
+    expect(screen.queryByText('Comparing…')).toBeNull();
+  });
+
+  it('show the engine’s own problem once a read it ended is over', async () => {
+    jest.useFakeTimers();
+    CLIENT = { request: () => ({ result: Promise.reject(gone) }) };
+    act(() => useEngineStore.getState().setProblem({ kind: 'failing', reason: 'restarts' }));
+    wiredDiff();
+    await settle(10_000);
+    expect(
+      screen.getAllByText('The engine stopped twice in a row. Results come back once it runs again')
+        .length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText('Comparing…')).toBeNull();
+  });
+
+  it('keep the last answer and its mode while the next is read, and drop it on a failure', async () => {
+    let answer: 'same' | 'never' | 'fail' = 'same';
+    CLIENT = {
+      request: (_node: string, port: string) => ({
+        result:
+          // Auto's detections: both sides text, in UTF-8
+          port === 'found'
+            ? Promise.resolve({ bytes: new Uint8Array([1]) })
+            : port === 'encoding'
+              ? Promise.resolve({ bytes: new TextEncoder().encode('utf-8') })
+              : answer === 'same' && port === 'summary'
+                ? Promise.resolve({ bytes: sameSummary(3) })
+                : answer === 'fail'
+                  ? Promise.reject(
+                      new BmError('op-error', 'refused', { key: 'engine.errors.ioError' })
+                    )
+                  : new Promise(() => undefined),
+      }),
+    };
+    const { id, update } = wiredDiff();
+    const count = () => document.querySelector('[data-bm-diff-count]')?.textContent;
+    const chip = () => document.querySelector('[data-bm-check-chip="diff-mode"]')?.textContent;
+    await screen.findByText('Same');
+    const before = count();
+    // An edit: a new value, its answer not read yet. The last one stays, with its mode
+    answer = 'never';
+    act(() => useEngineStore.setState({ keys: { [`${id}~diff`]: 'k2' } }));
+    update();
+    expect(count()).toBe(before);
+    expect(chip()).toBe('Lines');
+    expect(screen.queryByText('Comparing…')).toBeNull();
+    // The next answer fails: the last one goes, the failure shows
+    answer = 'fail';
+    act(() => useEngineStore.setState({ keys: { [`${id}~diff`]: 'k3' } }));
+    update();
+    await screen.findAllByText(/A read or write failed/);
+    expect(screen.queryByText('Same')).toBeNull();
   });
 });

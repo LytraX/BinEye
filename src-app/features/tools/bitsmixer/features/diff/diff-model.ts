@@ -681,7 +681,8 @@ export function lineDrawing(
   body: LineCell[],
   ending: '' | '\n' | '\r\n',
   other: PairLine | null,
-  compareEndings: boolean
+  compareEndings: boolean,
+  cut = false
 ): { cells: LineCell[]; marks: Marks } {
   const cells = compareEndings ? [...body, ...endingCells(body, ending)] : body;
   if (!other) return { cells, marks: [] };
@@ -689,7 +690,8 @@ export function lineDrawing(
     body.map(c => c.key),
     other.keys
   ).a;
-  if (compareEndings && ending !== other.ending)
+  // A line cut for the view (either of the pair) has no ending read: the endings aren't compared
+  if (compareEndings && !cut && ending !== other.ending)
     marks.push(...endingMarks(cells, ending, other.ending));
   return { cells, marks };
 }
