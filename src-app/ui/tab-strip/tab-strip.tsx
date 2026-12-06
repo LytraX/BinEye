@@ -1,24 +1,24 @@
 /**
  * A strip of tabs, as an editor's: a controlled component that knows only ids, titles and icons.
  * Its owner gives the tabs, the active one, and gets every request (activate, close, pin, menu).
- * - **Look:** the active tab is underlined; a temporary tab's title is in italics (and its name
+ * - **Look:** the active tab joins the surface below it. A temporary tab's title is in italics (and its name
  *   says it is temporary). A tab can have a quiet description after its title (what tells two
  *   tabs of one title apart) and a status of its owner's after them. Its hover text (after the
  *   hover delay, and on keyboard focus) is its title, description and note, bounded. Keyboard
- *   focus has its own ring, apart from the active underline.
+ *   focus has its own ring.
  * - **Buttons:** a tab that isn't pinned has its pin and close buttons, shown on hover and on the
  *   active tab; a pinned tab has a pin in place of its close button, always shown, that unpins it
  *   (it closes from its menu, a middle click or Delete).
- * - **Pointer:** a click activates, a double-click on the temporary tab pins it, a middle click
+ * - **Pointer:** a click activates, a double-click renames or pins a temporary tab, a middle click
  *   or the close button closes, a right-click opens the tab's menu (its owner draws it).
  * - **Keys** (a roving focus: one tab in the page's Tab order): Left and Right move between tabs,
  *   Home and End to the first and last, Enter or Space activate, Delete closes, Shift+F10 or the
  *   context menu key open the tab's menu.
  * - The active tab is scrolled into view when it changes.
  */
-import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import React, { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
-import { LuPin, LuX } from 'react-icons/lu';
+import { LuPin, LuPlus, LuX } from 'react-icons/lu';
 import {
   boundedHint,
   HintOverlay,
@@ -26,12 +26,19 @@ import {
   isCut,
   useHoverOpen,
 } from '@ui/controls/hint-tooltip';
-import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
+import { useEditPopper } from '@ui/edit-popper';
+import { FlexyScrollbar, type FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import styles from './tab-strip.module.scss';
+
+type DataAttributes = Record<`data-${string}`, string>;
+export type TabMenuAnchor = HTMLElement | { x: number; y: number };
 
 export interface TabStripItem {
   id: string;
   title: string;
+  color?: string;
+  data?: DataAttributes;
+  closeData?: DataAttributes;
   icon?: ReactNode;
   /** The one tab a new choice replaces: in italics */
   temporary?: boolean;
@@ -49,23 +56,39 @@ export interface TabStripProps {
   tabs: readonly TabStripItem[];
   activeId: string | null;
   onActivate: (id: string) => void;
-  onClose: (id: string) => void;
+  onClose?: (id: string) => void;
+  closable?: boolean;
+  onRename?: (id: string, title: string) => void;
+  emptyTitleError?: string;
+  add?: {
+    onClick: () => void;
+    label: string;
+    ref?: React.Ref<HTMLButtonElement>;
+    data?: DataAttributes;
+  };
   /** A double-click on the temporary tab, or a tab's pin button */
   onPin?: (id: string) => void;
   /** A pinned tab's pin button */
   onUnpin?: (id: string) => void;
   /** The tab's menu: at the tab (keys) or at the pointer (right-click) */
-  onMenu?: (id: string, at: HTMLElement | { x: number; y: number }) => void;
+  onMenu?: (id: string, at: TabMenuAnchor) => void;
   /** The strip's name for screen readers */
   label: string;
   /** Added to a temporary tab's name for screen readers */
-  temporaryLabel: string;
-  closeLabel: string;
+  temporaryLabel?: string;
+  closeLabel?: string;
   pinLabel?: string;
   unpinLabel?: string;
   /** The panel the tabs control (`aria-controls`) */
   controls?: string;
   className?: string;
+  data?: DataAttributes;
+  lead?: ReactNode;
+  trail?: ReactNode;
+  shown?: boolean;
+  size?: 'compact' | 'regular';
+  /** The surface immediately beneath the active tab */
+  surfaceColor?: string;
 }
 
 export function TabStrip({
@@ -73,6 +96,10 @@ export function TabStrip({
   activeId,
   onActivate,
   onClose,
+  closable = true,
+  onRename,
+  emptyTitleError = 'Name cannot be empty.',
+  add,
   onPin,
   onUnpin,
   onMenu,
@@ -83,8 +110,17 @@ export function TabStrip({
   unpinLabel,
   controls,
   className,
+  data,
+  lead,
+  trail,
+  shown = true,
+  size = 'compact',
+  surfaceColor,
 }: TabStripProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
+  const { openEditPopper, closeEditPopper } = useEditPopper();
+  const close = closable ? onClose : undefined;
   // The tab in the page's Tab order: the focused one, else the active one, else the first
   const [focusId, setFocusId] = useState<string | null>(null);
   const tabbable =
@@ -97,25 +133,50 @@ export function TabStrip({
     listRef.current?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(id)}"]`) ?? null;
 
   useEffect(() => {
-    if (!activeId) return;
-    tabEl(activeId)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [activeId, tabs.length]);
+    const active = shown && activeId ? tabEl(activeId) : null;
+    if (active) scrollbarRef.current?.ensureVisible(active, { behavior: 'instant' });
+  }, [activeId, tabs.length, shown]);
 
-  // A closed tab that had focus: focus goes to the tab now active, so the keys keep working
-  const hadFocus = useRef(false);
+  // Restore focus after the owner removes a tab that had focus, including after a confirmation.
+  const closingFocusedTab = useRef<string | null>(null);
   useEffect(() => {
-    if (!hadFocus.current) return;
-    if (listRef.current?.contains(document.activeElement)) return;
-    hadFocus.current = false;
-    if (activeId) tabEl(activeId)?.focus();
-  }, [tabs, activeId]);
+    const closing = closingFocusedTab.current;
+    if (closing === null || tabs.some(tab => tab.id === closing)) return;
+    closingFocusedTab.current = null;
+    if (shown && document.activeElement === document.body && tabbable !== null) {
+      tabEl(tabbable)?.focus();
+    }
+  }, [tabs, shown, tabbable]);
+
+  const requestClose = (id: string) => {
+    if (!close) return;
+    if (tabEl(id)?.contains(document.activeElement)) closingFocusedTab.current = id;
+    close(id);
+  };
 
   const focusTab = (id: string) => {
-    setFocusId(id);
-    tabEl(id)?.focus();
+    const tab = tabEl(id);
+    if (!tab) return;
+    tab.focus({ preventScroll: true });
+    scrollbarRef.current?.ensureVisible(tab, { behavior: 'instant' });
+  };
+
+  const rename = (tab: TabStripItem, anchorEl: HTMLElement) => {
+    if (!onRename) return;
+    openEditPopper({
+      anchorEl,
+      defaultValue: tab.title,
+      onConfirm: value => {
+        const title = value.trim();
+        if (!title) return { valid: false, error: emptyTitleError };
+        if (title !== tab.title) onRename(tab.id, title);
+      },
+      onClose: closeEditPopper,
+    });
   };
 
   const onKeyDown = (e: React.KeyboardEvent, id: string) => {
+    if (e.target !== e.currentTarget) return;
     const i = tabs.findIndex(t => t.id === id);
     if (i < 0) return;
     let handled = true;
@@ -129,11 +190,10 @@ export function TabStrip({
       focusTab(tabs[tabs.length - 1].id);
     } else if (e.key === 'Enter' || e.key === ' ') {
       onActivate(id);
-    } else if (e.key === 'Delete') {
-      hadFocus.current = true;
-      onClose(id);
-    } else if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
-      onMenu?.(id, e.currentTarget as HTMLElement);
+    } else if (e.key === 'Delete' && close) {
+      requestClose(id);
+    } else if (onMenu && ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu')) {
+      onMenu(id, e.currentTarget as HTMLElement);
     } else {
       handled = false;
     }
@@ -144,152 +204,180 @@ export function TabStrip({
   };
 
   return (
-    <div className={cc([styles.stripBox, className])}>
-      <div
-        ref={listRef}
-        role="tablist"
-        aria-label={label}
-        aria-orientation="horizontal"
-        className={styles.strip}
-        data-tab-strip
-      >
-        {tabs.map(tab => {
-          const active = tab.id === activeId;
-          return (
-            <div
-              key={tab.id}
-              role="tab"
-              tabIndex={tab.id === tabbable ? 0 : -1}
-              aria-selected={active}
-              aria-controls={controls}
-              aria-label={[tab.title, tab.description, tab.temporary ? temporaryLabel : undefined]
-                .filter(Boolean)
-                .join(', ')}
-              className={cc([
-                styles.tab,
-                active && styles.active,
-                tab.temporary && styles.temporary,
-                tab.pinned && styles.pinned,
-              ])}
-              data-tab-id={tab.id}
-              data-tab-temporary={tab.temporary ? '' : undefined}
-              data-side-panel-focus={active ? '' : undefined}
-              data-tab-pinned={tab.pinned ? '' : undefined}
-              onFocus={() => setFocusId(tab.id)}
-              onMouseDown={e => {
-                // The middle button closes; its press mustn't start the browser's autoscroll
-                if (e.button === 1) e.preventDefault();
-              }}
-              onMouseUp={e => {
-                if (e.button === 1) onClose(tab.id);
-              }}
-              onClick={e => {
-                if (e.button === 0) onActivate(tab.id);
-              }}
-              onDoubleClick={() => {
-                if (tab.temporary) onPin?.(tab.id);
-              }}
-              onContextMenu={e => {
-                if (!onMenu) return;
-                e.preventDefault();
-                onMenu(tab.id, { x: e.clientX, y: e.clientY });
-              }}
-              onKeyDown={e => onKeyDown(e, tab.id)}
-            >
-              {tab.icon && (
-                <span className={styles.icon} aria-hidden>
-                  {tab.icon}
+    <div
+      {...data}
+      hidden={!shown}
+      className={cc([styles.row, size === 'regular' && styles.regular, className])}
+      style={{ '--tab-strip-surface': surfaceColor } as CSSProperties}
+    >
+      {lead}
+      <div className={cc([styles.stripBox, add && styles.fit])}>
+        <div
+          ref={listRef}
+          role="tablist"
+          aria-label={label}
+          aria-orientation="horizontal"
+          className={styles.strip}
+          data-tab-strip
+        >
+          {tabs.map(tab => {
+            const active = tab.id === activeId;
+            return (
+              <div
+                key={tab.id}
+                {...tab.data}
+                role="tab"
+                tabIndex={tab.id === tabbable ? 0 : -1}
+                aria-selected={active}
+                aria-controls={controls}
+                aria-label={[tab.title, tab.description, tab.temporary ? temporaryLabel : undefined]
+                  .filter(Boolean)
+                  .join(', ')}
+                className={cc([
+                  styles.tab,
+                  active && styles.active,
+                  tab.temporary && styles.temporary,
+                  tab.color && styles.colored,
+                ])}
+                style={{ '--tab-accent': tab.color } as CSSProperties}
+                data-tab-id={tab.id}
+                data-tab-temporary={tab.temporary ? '' : undefined}
+                data-tab-pinned={tab.pinned ? '' : undefined}
+                onFocus={() => setFocusId(tab.id)}
+                onMouseDown={e => {
+                  // The middle button closes; its press mustn't start the browser's autoscroll
+                  if (e.button === 1 && close) e.preventDefault();
+                }}
+                onMouseUp={e => {
+                  if (e.button === 1) requestClose(tab.id);
+                }}
+                onClick={e => {
+                  if (e.button === 0) onActivate(tab.id);
+                }}
+                onDoubleClick={e => {
+                  if (tab.temporary && onPin) onPin(tab.id);
+                  else rename(tab, e.currentTarget);
+                }}
+                onContextMenu={e => {
+                  if (!onMenu) return;
+                  e.preventDefault();
+                  onMenu(tab.id, { x: e.clientX, y: e.clientY });
+                }}
+                onKeyDown={e => onKeyDown(e, tab.id)}
+              >
+                {tab.color && <span className={styles.dot} aria-hidden />}
+                {tab.icon && (
+                  <span className={styles.icon} aria-hidden>
+                    {tab.icon}
+                  </span>
+                )}
+                <span className={styles.title} data-tab-text>
+                  {tab.title}
                 </span>
-              )}
-              <span className={styles.title} data-tab-text>
-                {tab.title}
-              </span>
-              {tab.description && (
-                <span className={styles.description} data-tab-description data-tab-text>
-                  {tab.description}
-                </span>
-              )}
-              {tab.note && (
-                <span className={styles.note} data-tab-text>
-                  {tab.note}
-                </span>
-              )}
-              {tab.status && (
-                <span className={styles.status} data-tab-status>
-                  {tab.status}
-                </span>
-              )}
-              {tab.pinned
-                ? onUnpin && (
-                    <span
-                      role="button"
-                      tabIndex={-1}
-                      aria-label={unpinLabel}
-                      className={cc([styles.button, styles.pin, styles.shown])}
-                      data-tab-unpin
-                      onMouseDown={e => e.stopPropagation()}
-                      onDoubleClick={e => e.stopPropagation()}
-                      onClick={e => {
-                        e.stopPropagation();
-                        onUnpin(tab.id);
-                      }}
-                    >
-                      <LuPin />
-                      <HoverHint hint={() => unpinLabel ?? null} />
-                    </span>
-                  )
-                : onPin && (
-                    <span
-                      role="button"
-                      tabIndex={-1}
-                      aria-label={pinLabel}
-                      className={cc([styles.button, styles.pin])}
-                      data-tab-pin
-                      onMouseDown={e => e.stopPropagation()}
-                      onDoubleClick={e => e.stopPropagation()}
-                      onClick={e => {
-                        e.stopPropagation();
-                        onPin(tab.id);
-                      }}
-                    >
-                      <LuPin />
-                      <HoverHint hint={() => pinLabel ?? null} />
-                    </span>
-                  )}
-              {!tab.pinned && (
-                <span
-                  role="button"
-                  tabIndex={-1}
-                  aria-label={closeLabel}
-                  className={styles.button}
-                  data-tab-close
-                  onMouseDown={e => e.stopPropagation()}
-                  onDoubleClick={e => e.stopPropagation()}
-                  onClick={e => {
-                    e.stopPropagation();
-                    hadFocus.current = listRef.current?.contains(document.activeElement) ?? false;
-                    onClose(tab.id);
-                  }}
-                >
-                  <LuX />
-                  <HoverHint hint={() => closeLabel} />
-                </span>
-              )}
-              <TabHint text={[tab.title, tab.description, tab.note].filter(Boolean).join(' · ')} />
-            </div>
-          );
-        })}
+                {tab.description && (
+                  <span className={styles.description} data-tab-description data-tab-text>
+                    {tab.description}
+                  </span>
+                )}
+                {tab.note && (
+                  <span className={styles.note} data-tab-text>
+                    {tab.note}
+                  </span>
+                )}
+                {tab.status && (
+                  <span className={styles.status} data-tab-status>
+                    {tab.status}
+                  </span>
+                )}
+                {tab.pinned
+                  ? onUnpin && (
+                      <span
+                        role="button"
+                        tabIndex={-1}
+                        aria-label={unpinLabel}
+                        className={cc([styles.button, styles.pin, styles.shown])}
+                        data-tab-unpin
+                        onMouseDown={e => e.stopPropagation()}
+                        onDoubleClick={e => e.stopPropagation()}
+                        onClick={e => {
+                          e.stopPropagation();
+                          onUnpin(tab.id);
+                        }}
+                      >
+                        <LuPin />
+                        <HoverHint hint={() => unpinLabel ?? null} />
+                      </span>
+                    )
+                  : onPin && (
+                      <span
+                        role="button"
+                        tabIndex={-1}
+                        aria-label={pinLabel}
+                        className={cc([styles.button, styles.pin])}
+                        data-tab-pin
+                        onMouseDown={e => e.stopPropagation()}
+                        onDoubleClick={e => e.stopPropagation()}
+                        onClick={e => {
+                          e.stopPropagation();
+                          onPin(tab.id);
+                        }}
+                      >
+                        <LuPin />
+                        <HoverHint hint={() => pinLabel ?? null} />
+                      </span>
+                    )}
+                {!tab.pinned && close && (
+                  <span
+                    {...tab.closeData}
+                    role="button"
+                    tabIndex={-1}
+                    aria-label={closeLabel}
+                    className={styles.button}
+                    data-tab-close
+                    onMouseDown={e => e.stopPropagation()}
+                    onDoubleClick={e => e.stopPropagation()}
+                    onClick={e => {
+                      e.stopPropagation();
+                      requestClose(tab.id);
+                    }}
+                  >
+                    <LuX />
+                    <HoverHint hint={() => closeLabel ?? null} />
+                  </span>
+                )}
+                <TabHint
+                  text={[tab.title, tab.description, tab.note].filter(Boolean).join(' · ')}
+                />
+              </div>
+            );
+          })}
+        </div>
+        {/* A thin bar over the tabs' bottom edge, taking no height: on hover and while scrolling */}
+        <FlexyScrollbar
+          ref={scrollbarRef}
+          contentRef={listRef}
+          orientation="horizontal"
+          size={4}
+          visibleOnHover
+          visibleWhileScrolling
+          overlay
+          backgroundColor="transparent"
+        />
       </div>
-      {/* A thin bar over the tabs' bottom edge, taking no height: on hover and while scrolling */}
-      <FlexyScrollbar
-        contentRef={listRef}
-        orientation="horizontal"
-        size={4}
-        visibleOnHover
-        visibleWhileScrolling
-        overlay
-        backgroundColor="transparent"
-      />
+      {add && (
+        <button
+          {...add.data}
+          type="button"
+          className={styles.add}
+          ref={add.ref}
+          aria-label={add.label}
+          onClick={add.onClick}
+        >
+          <LuPlus />
+          <HoverHint hint={() => add.label} />
+        </button>
+      )}
+      {trail}
     </div>
   );
 }

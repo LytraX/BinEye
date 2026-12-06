@@ -311,9 +311,10 @@ their own entries.
 
 A document holds several sheets, each a tab, as Words' documents do (DOCUMENT.md, "The manifest").
 
-**The tabs** are Words' strip, shared: `src-app/ui/sheet-tabs/sheet-tabs.tsx` draws Words' tabs
-and BitsMixer's (`features/surface/sheet-strip.tsx`), as the file row is shared
-(`ui/file-toolbar`). BitsMixer's tabs are in its own colour (`tools.bitsmixer.sheet.accent`).
+**The tabs** use `src-app/ui/tab-strip/`, shared by the Words sheet bar, the BitsMixer sheet bar
+(`features/surface/sheet-strip.tsx`) and the monitor sidebar. The rounded active tab joins the
+canvas toolbar and carries a thin top accent. Each sheet tab has a dot in BitsMixer's sheet colour
+(`tools.bitsmixer.sheet.accent`).
 
 - A click shows a sheet; a double-click renames it in the edit popper (an empty name is refused);
   the `+` adds an empty sheet after the others and shows it.
@@ -324,6 +325,10 @@ and BitsMixer's (`features/surface/sheet-strip.tsx`), as the file row is shared
   ask, so this is BitsMixer's own. An empty sheet closes at once. Closing the sheet shown shows
   the one before it (after it, when it was the first).
 - The last sheet can't be closed: it has no `×`. The tabs aren't reordered by drag (Words' aren't).
+- Left and Right, Home and End move focus. Enter or Space activates the focused sheet, Delete
+  closes it when allowed, and Shift+F10 or the menu key opens its context menu. A truncated title
+  shows in full on hover or keyboard focus. The wheel and overlay scrollbar scroll the strip
+  sideways when tabs overflow.
 
 **The sheet states.** `sheet-store.ts` stays the sheet shown, and everything that draws or edits a
 node reads and changes it as before. `sheets-store.ts` holds the tabs in the document's order, the
@@ -1424,6 +1429,8 @@ Code's custom editor).
   & Fit and the minimap use the canvas that's left.
 - **Tabs.** `ui/tab-strip/` (`TabStrip`), the tabs of the sheet shown, kept by
   `features/sidebar/sidebar-store.ts` over the pure `tab-model.ts`:
+  - the active tab has rounded top corners and shares its background with the monitor bar.
+    Inactive tabs use quieter text and a soft hover fill;
   - selecting exactly one monitor activates its tab, or replaces the one **temporary** tab (its
     title in italics, always the last) with it. No selection, several, or a node that isn't a
     monitor leaves the tabs as they are; so does selecting Save to file, which the sidebar never
@@ -1450,10 +1457,8 @@ Code's custom editor).
     tab is brought into view. Its scrollbar is a thin overlay (`FlexyScrollbar`, horizontal, 4 px)
     over the tabs' bottom edge, taking no height, shown while the pointer is over the strip and for
     a moment after it scrolls. It follows the tabs as they come, go or change width (a new tab
-    overflows the strip at once). The bar never takes a press meant for a tab: its track lets the
-    pointer through (a click, a middle click or a right-click on the active tab's underline is the
-    tab's), and only its thumb, while shown, can be dragged (`FlexyScrollbar`'s `overlay`; its other
-    users, the sheet tabs, the picker, the sheet strip and Words' new sheet popup, are as before).
+    overflows the strip at once). Its track lets the pointer through to the tabs, and its thumb
+    can be dragged while shown (`FlexyScrollbar`'s `overlay`).
     The bar's parent is marked by an attribute (`data-flexy-scroll-container`: the track's place,
     and its hover shows the bar), not a class, which the parent's own render would rewrite;
   - a tab not pinned has a pin and a close button, shown on hover and on the active tab; a pinned
@@ -4523,7 +4528,7 @@ the title text's centre line by one rule, whatever glyph is inside (a monitor's 
 of an instance, a Chain input or a Chain output). No node sets an offset of its own.
 
 **The list scrolls inside the window** at every height (task 120 fix 1): the column's flex chain
-has `min-height: 0` down to the list (the sheet tabs' root, `ui/sheet-tabs`, didn't, and grew to the
+has `min-height: 0` down to the list (otherwise the sheet area can grow to the
 list's whole height, past the window), the app's `FlexyScrollbar` is shown while it overflows (the
 native one hidden), and a fade at its bottom says there's more below.
 

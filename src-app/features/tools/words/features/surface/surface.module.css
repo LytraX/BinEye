@@ -5,6 +5,22 @@
   height: 100%;
 }
 
+.content {
+  --Icon-color: var(--joy-palette-text-icon);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  font-family: var(--joy-fontFamily-body);
+  font-size: var(--joy-fontSize-md);
+  line-height: var(--joy-lineHeight-md);
+  color: var(--joy-palette-neutral-plainColor);
+}
+
+.root > [hidden] + .content {
+  margin-top: 1px;
+}
+
 .sheetContainer {
   position: relative;
   height: 100%;

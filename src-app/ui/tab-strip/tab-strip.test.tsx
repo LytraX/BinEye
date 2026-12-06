@@ -3,7 +3,8 @@
  * in place of its close button, that unpins, and it still closes by a middle click. A tab's
  * description is in its name.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
 import { TabStrip, type TabStripItem } from './tab-strip';
 
 // The strip's overlay scrollbar watches sizes; the test page has no layout to watch
@@ -26,6 +27,7 @@ function setup() {
     unpin: jest.fn(),
     close: jest.fn(),
     activate: jest.fn(),
+    menu: jest.fn(),
   };
   const { container } = render(
     <TabStrip
@@ -35,6 +37,7 @@ function setup() {
       onClose={calls.close}
       onPin={calls.pin}
       onUnpin={calls.unpin}
+      onMenu={calls.menu}
       label="Monitors"
       temporaryLabel="temporary"
       closeLabel="Close tab"
@@ -75,11 +78,156 @@ it('names a tab with its description, and shows the description after the title'
   expect(tab('b').querySelector('[data-tab-description]')?.textContent).toBe('Base64 decode');
 });
 
+it('moves focus independently of selection and handles activation, closing and both menu keys', () => {
+  const { calls, tab } = setup();
+  const a = tab('a');
+  const b = tab('b');
+  const key = (name: string, shiftKey = false) =>
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: name, shiftKey });
+
+  expect(b).toHaveAttribute('tabindex', '0');
+  act(() => b.focus());
+  key('ArrowLeft');
+  expect(a).toHaveFocus();
+  key('ArrowLeft');
+  expect(a).toHaveFocus();
+  expect(b).toHaveAttribute('aria-selected', 'true');
+  expect(calls.activate).not.toHaveBeenCalled();
+  key('Enter');
+  expect(calls.activate).toHaveBeenLastCalledWith('a');
+  key('ArrowRight');
+  expect(b).toHaveFocus();
+  key('ArrowRight');
+  expect(b).toHaveFocus();
+  key('Home');
+  expect(a).toHaveFocus();
+  key('Delete');
+  expect(calls.close).toHaveBeenCalledWith('a');
+  key('End');
+  expect(b).toHaveFocus();
+  key(' ');
+  expect(calls.activate).toHaveBeenLastCalledWith('b');
+  key('F10', true);
+  key('ContextMenu');
+  fireEvent.contextMenu(a, { clientX: 20, clientY: 40 });
+  expect(calls.menu.mock.calls).toEqual([
+    ['b', b],
+    ['b', b],
+    ['a', { x: 20, y: 40 }],
+  ]);
+});
+
+it('pins a temporary tab by double-click', () => {
+  const { calls, tab } = setup();
+  fireEvent.doubleClick(tab('b'));
+  expect(calls.pin).toHaveBeenCalledWith('b');
+});
+
+it('brings focus to the next active tab after close', () => {
+  const props = { label: 'Sheets', onActivate: jest.fn(), onClose: jest.fn() };
+  const { rerender } = render(<TabStrip {...props} tabs={tabs} activeId="b" />);
+  const current = screen.getByRole('tab', { name: 'Text, Base64 decode' });
+  act(() => current.focus());
+  fireEvent.keyDown(current, { key: 'Delete' });
+  expect(props.onClose).toHaveBeenCalledWith('b');
+  rerender(<TabStrip {...props} tabs={tabs.slice(0, 1)} activeId="a" />);
+  expect(screen.getByRole('tab', { name: 'Text, Gunzip' })).toHaveFocus();
+});
+
+it('supports colors, status, slots, data attributes, add and rename', () => {
+  const onRename = jest.fn();
+  const onAdd = jest.fn();
+  const onClose = jest.fn();
+  const { container } = render(
+    <TabStrip
+      tabs={[
+        {
+          id: 'a',
+          title: 'Number',
+          color: 'orange',
+          icon: <span>Icon</span>,
+          note: 'Ready',
+          status: <span>Status</span>,
+          data: { 'data-sheet-tab': 'a' },
+          closeData: { 'data-sheet-tab-close': 'a' },
+        },
+      ]}
+      activeId="a"
+      onActivate={jest.fn()}
+      onRename={onRename}
+      onClose={onClose}
+      closeLabel="Close sheet"
+      label="Sheets"
+      controls="sheet-body"
+      data={{ 'data-sheets': '' }}
+      lead={<span>Breadcrumb</span>}
+      trail={<span>Actions</span>}
+      add={{ label: 'Add sheet', onClick: onAdd, data: { 'data-sheet-tab-add': '' } }}
+    />
+  );
+  const tab = screen.getByRole('tab', { name: 'Number' });
+  expect(tab).toHaveAttribute('data-sheet-tab', 'a');
+  expect(tab).toHaveAttribute('aria-controls', 'sheet-body');
+  expect(tab.style.getPropertyValue('--tab-accent')).toBe('orange');
+  expect(tab.querySelector('[data-tab-status]')).toHaveTextContent('Status');
+  expect(tab).toHaveTextContent('IconNumberReady');
+  expect(container.querySelector('[data-sheets]')).toHaveTextContent('Breadcrumb');
+  expect(container.querySelector('[data-sheets]')).toHaveTextContent('Actions');
+  const add = screen.getByRole('button', { name: 'Add sheet' });
+  expect(add).toHaveAttribute('data-sheet-tab-add');
+  fireEvent.click(add);
+  expect(onAdd).toHaveBeenCalledTimes(1);
+  const close = screen.getByRole('button', { name: 'Close sheet' });
+  expect(close).toHaveAttribute('data-sheet-tab-close', 'a');
+  fireEvent.click(close);
+  expect(onClose).toHaveBeenCalledWith('a');
+
+  fireEvent.doubleClick(tab);
+  const edit = useEditPopperStore.getState();
+  expect(edit).toMatchObject({ open: true, anchorEl: tab, value: 'Number' });
+  expect(edit.onConfirm?.('  ')).toEqual({ valid: false, error: 'Name cannot be empty.' });
+  edit.onConfirm?.(' Number ');
+  expect(onRename).not.toHaveBeenCalled();
+  edit.onConfirm?.(' Number 2 ');
+  expect(onRename).toHaveBeenCalledWith('a', 'Number 2');
+  act(() => edit.onClose?.());
+});
+
+it('omits optional controls and ignores close and menu gestures when unavailable', () => {
+  const onClose = jest.fn();
+  const props = {
+    tabs: [{ id: 'a', title: 'Only tab' }],
+    activeId: 'a',
+    onActivate: jest.fn(),
+    onClose,
+    closable: false,
+    label: 'Sheets',
+  };
+  const { container, rerender } = render(<TabStrip {...props} />);
+  const tab = screen.getByRole('tab');
+  expect(tab.textContent).toBe('Only tab');
+  expect(tab.style.getPropertyValue('--tab-accent')).toBe('');
+  expect(tab).not.toHaveAttribute('aria-controls');
+  expect(container.querySelector('[data-tab-status], [data-tab-description]')).toBeNull();
+  expect(screen.queryByRole('button')).toBeNull();
+  expect(fireEvent.keyDown(tab, { key: 'Delete' })).toBe(true);
+  expect(fireEvent.keyDown(tab, { key: 'F10', shiftKey: true })).toBe(true);
+  expect(fireEvent.contextMenu(tab)).toBe(true);
+  fireEvent.mouseUp(tab, { button: 1 });
+  fireEvent.doubleClick(tab);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(useEditPopperStore.getState().open).toBe(false);
+  rerender(<TabStrip {...props} closable onClose={undefined} />);
+  expect(screen.queryByRole('button')).toBeNull();
+  rerender(<TabStrip {...props} shown={false} />);
+  expect(screen.queryByRole('tablist')).toBeNull();
+});
+
 it('shows a tab’s hover text only while its title is cut, never over its buttons', async () => {
   const { tab } = setup();
   const b = tab('b');
   fireEvent.mouseEnter(b);
-  await new Promise(r => setTimeout(r, 200));
+  await act(async () => new Promise(r => setTimeout(r, 200)));
   expect(screen.queryByRole('tooltip')).toBeNull();
   fireEvent.mouseLeave(b);
   // The title is wider than its room now

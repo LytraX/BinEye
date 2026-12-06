@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import cc from 'classcat';
 import { themeColor } from '@shared/theme/theme';
-import { SheetTabs, tabColor } from '@ui/sheet-tabs/sheet-tabs';
+import { TabStrip } from '@ui/tab-strip';
 import { ToolSurface } from '@ui/tool-surface';
 import { BitsSheet, CalculatorSheet } from '@/words/features/sheets';
 import { MainToolbar } from '@/words/features/main-toolbar';
@@ -14,11 +14,8 @@ function SurfaceComponent() {
   const {
     isFirstRender,
     calculatorSheetRef,
-    tabsRef,
     addNewSheetButtonRef,
-    scrollbarRef,
     sheets,
-    activeIndex,
     activeSheet,
     showingNewSheetPopup,
     canRemoveLastSheet,
@@ -34,30 +31,39 @@ function SurfaceComponent() {
   return (
     <ToolSurface className={styles.root}>
       {documentFile && <MainToolbar />}
-      <SheetTabs
-        tabs={sheets.map((sheet, index) => ({
+      <TabStrip
+        tabs={sheets.map(sheet => ({
           id: sheet.id,
-          displayName: sheet.displayName,
-          color: tabColor(
-            themeColor(
-              sheet.type === 'number'
-                ? 'tools.words.sheets.number.accent'
-                : 'tools.words.sheets.calculator.accent'
-            ),
-            index === activeIndex
+          title: sheet.displayName,
+          color: themeColor(
+            sheet.type === 'number'
+              ? 'tools.words.sheets.number.accent'
+              : 'tools.words.sheets.calculator.accent'
           ),
+          data: { 'data-sheet-tab': sheet.id },
+          closeData: { 'data-sheet-tab-close': sheet.id },
         }))}
-        activeIndex={activeIndex}
-        onSelect={handleTabChange}
+        activeId={activeSheet?.id ?? null}
+        onActivate={handleTabChange}
+        size="regular"
+        surfaceColor={
+          activeSheet?.type === 'number' ? 'var(--joy-palette-background-body)' : undefined
+        }
         shown={Boolean(documentFile)}
+        label="Sheets"
+        closeLabel="Close sheet"
         closable={sheets.length > 1 || canRemoveLastSheet}
         onClose={handleRemoveSheet}
         onRename={handleSheetRename}
-        onAdd={handleAddSheet}
-        tabsRef={tabsRef}
-        addButtonRef={addNewSheetButtonRef}
-        scrollbarRef={scrollbarRef}
-      >
+        emptyTitleError="Sheet name cannot be empty."
+        add={{
+          onClick: handleAddSheet,
+          ref: addNewSheetButtonRef,
+          label: 'Add sheet',
+          data: { 'data-sheet-tab-add': '' },
+        }}
+      />
+      <div className={styles.content}>
         {!hasSheets && <Welcome />}
         {!isFirstRender && hasSheets && (
           <div className={styles.sheetContainer}>
@@ -76,12 +82,11 @@ function SurfaceComponent() {
             </div>
           </div>
         )}
-      </SheetTabs>
+      </div>
       <NewSheetSelectionPopup
         anchorEl={addNewSheetButtonRef.current}
         open={showingNewSheetPopup}
         onClose={handleNewSheetPopupClose}
-        scrollbarRef={scrollbarRef}
       />
     </ToolSurface>
   );

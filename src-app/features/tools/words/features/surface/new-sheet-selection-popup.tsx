@@ -7,20 +7,13 @@ import { Popover } from '@ui/popover/popover';
 import { MenuItem, MenuList } from '@mui/joy';
 import { SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { themeColor } from '@shared/theme/theme';
-import { FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { addSheet } from '@/words/stores';
 
 interface NewSheetSelectionPopupProps extends Pick<PopperProps, 'open' | 'anchorEl'> {
   onClose?: () => void;
-  scrollbarRef?: React.RefObject<FlexyScrollbarHandle | null>;
 }
 
-export function NewSheetSelectionPopup({
-  open,
-  anchorEl,
-  onClose,
-  scrollbarRef,
-}: NewSheetSelectionPopupProps) {
+export function NewSheetSelectionPopup({ open, anchorEl, onClose }: NewSheetSelectionPopupProps) {
   const { t } = useTranslation();
   const color = useMemo(() => {
     const numberColor = themeColor('tools.words.sheets.number.accent');
@@ -43,11 +36,6 @@ export function NewSheetSelectionPopup({
   const handleSheetAddClick = (type: SheetType) => () => {
     addSheet(type);
     onClose?.();
-
-    // Scroll to the newly added sheet after DOM updates
-    requestAnimationFrame(() => {
-      scrollbarRef?.current?.scrollToEnd();
-    });
   };
 
   return (

@@ -15,13 +15,12 @@ export function Surface() {
   return (
     <div className={styles.column}>
       <DocBar />
-      <SheetStrip>
-        <div className={styles.root}>
-          <Picker />
-          <BitsMixerSheet />
-          <MonitorSidebar />
-        </div>
-      </SheetStrip>
+      <SheetStrip />
+      <div className={styles.root}>
+        <Picker />
+        <BitsMixerSheet />
+        <MonitorSidebar />
+      </div>
       <LibraryPlace />
     </div>
   );

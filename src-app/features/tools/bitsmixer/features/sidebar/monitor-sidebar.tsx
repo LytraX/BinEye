@@ -18,7 +18,7 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState
 import { useTranslation } from 'react-i18next';
 import { themeColor } from '@shared/theme/theme';
 import { SidePanel } from '@ui/side-panel';
-import { TabStrip } from '@ui/tab-strip';
+import { TabStrip, type TabMenuAnchor } from '@ui/tab-strip';
 import { ContextMenu } from '@ui/menu';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
@@ -108,7 +108,7 @@ export function MonitorSidebar() {
   const byId = new Map(nodes.map(n => [n.id, n]));
   const [menu, setMenu] = useState<{
     id: string;
-    at: HTMLElement | { x: number; y: number };
+    at: TabMenuAnchor;
   } | null>(null);
   const shownKey = shown ? `${shown.doc}\n${shown.sheet}\n${shown.level}` : '';
   const viewKey = (id: string) => `${shownKey}\n${id}`;
@@ -138,6 +138,7 @@ export function MonitorSidebar() {
       status: node ? <NodeStatus nodeId={id} title={title} /> : undefined,
       temporary: id === tabs.temporary,
       pinned: tabs.pinned.includes(id),
+      data: id === tabs.active ? { 'data-side-panel-focus': '' } : undefined,
     };
   });
   const active = tabs.active !== null ? byId.get(tabs.active) : undefined;
@@ -157,6 +158,7 @@ export function MonitorSidebar() {
       pinLabel={`${t('tools.bitsmixer.sidebar.pin')}: ${t('tools.bitsmixer.sidebar.pinHint')}`}
       unpinLabel={`${t('tools.bitsmixer.sidebar.unpin')}: ${t('tools.bitsmixer.sidebar.unpinHint')}`}
       controls={bodyId}
+      surfaceColor={NODE_BACKGROUND}
     />
   );
 

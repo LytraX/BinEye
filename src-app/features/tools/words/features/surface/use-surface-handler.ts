@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { isVSCode } from '@utils/system';
 import {
   removeSheet,
@@ -14,9 +13,7 @@ import { SheetRef } from '../sheets/types';
 
 export function useSurfaceHandler() {
   const calculatorSheetRef = useRef<SheetRef>(null);
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const addNewSheetButtonRef = useRef<HTMLDivElement>(null);
-  const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
+  const addNewSheetButtonRef = useRef<HTMLButtonElement>(null);
   const sheets = useSheetList();
   const activeSheetKey = useActiveSheetId();
   const documentFile = useDocumentFile();
@@ -40,16 +37,6 @@ export function useSurfaceHandler() {
     showActiveSheet();
   }, [activeSheetKey]);
 
-  const handleTabChange = (index: number) => {
-    const sheet = sheets[index];
-
-    if (!sheet) {
-      return;
-    }
-
-    setActiveSheet(sheet.id);
-  };
-
   const handleNewSheetPopupClose = () => {
     setShowingNewSheetPopup(false);
   };
@@ -70,18 +57,15 @@ export function useSurfaceHandler() {
   return {
     isFirstRender,
     calculatorSheetRef,
-    tabsRef,
     addNewSheetButtonRef,
-    scrollbarRef,
     sheets,
     activeSheetKey,
     documentFile,
-    activeIndex,
     activeSheet,
     showingNewSheetPopup,
     canRemoveLastSheet: !isVSCode,
     hasSheets,
-    handleTabChange,
+    handleTabChange: setActiveSheet,
     handleAddSheet,
     handleRemoveSheet,
     handleSheetRename,

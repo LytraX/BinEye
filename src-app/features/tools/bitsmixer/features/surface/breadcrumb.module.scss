@@ -1,4 +1,4 @@
-// The breadcrumb (breadcrumb.tsx): in the sheet tabs' row, on its dark ground (sheet-tabs.tsx),
+// The breadcrumb (breadcrumb.tsx): in the shared tab strip,
 // as the tabs are drawn there: its parts left, its bar right, one line, cut before it wraps
 
 .root {
@@ -68,7 +68,7 @@
   }
 }
 
-// The level shown: in its chain's colour, as an active tab is in its sheet's
+// The level shown uses the chain's colour.
 .root .current {
   color: rgba(0, 0, 0, 0.82);
   background: var(--part-colour, #9aa5b1);
