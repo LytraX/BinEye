@@ -12,7 +12,10 @@ import { isScalar } from '@/bitsmixer/utils/value-text';
 import { ListStepper, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import {
+  MonitorSaveButton,
+  useMonitorSaveBlocked,
+} from '@/bitsmixer/features/save/monitor-save-button';
 import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
@@ -48,10 +51,16 @@ import {
   MONITOR_IN,
   type HexMonitorNode as HexMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { formatSize, hexOffset, offsetDigits } from '@/bitsmixer/utils/format';
+import { formatSize, hexOffset, hexPairs, offsetDigits } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { nodeTitle } from './node-look';
 import { monitorHeader } from './monitor-header';
+import {
+  copyRange,
+  MonitorCopyButton,
+  useMonitorCopy,
+  type ByteRange,
+} from './monitor-copy-button';
 import { MonitorSizeChip } from './monitor-size-chip';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { useRecordFacts } from './record-facts';
@@ -199,15 +208,35 @@ export function HexMonitorView({
     engineSource && s.range?.values.includes(engineSource) ? s.range : null
   );
   const sliceOffset = isListValue ? (listView.slice?.offset ?? 0) : 0;
-  const highlight = useMemo(
+  const treeHighlight = useMemo(
     () =>
       range
         ? { start: range.offset - sliceOffset, end: range.offset - sliceOffset + range.length }
         : null,
     [range, sliceOffset]
   );
+  const [picked, setPicked] = useState<{ epoch: number; range: ByteRange } | null>(null);
+  const highlight = picked?.epoch === windows.epoch ? picked.range : treeHighlight;
+  const select = useCallback(
+    (range: ByteRange | null) => setPicked(range && { epoch: windows.epoch, range }),
+    [windows.epoch]
+  );
+  const copyBlocked = useMonitorSaveBlocked(node.id);
+  const size = listView.slice?.length ?? windows.size;
+  const { start, end } = copyRange(highlight, size ?? windows.extent);
+  const selected = !!highlight && highlight.start < end && highlight.end > start && end > start;
+  const byteCopy = useMonitorCopy({
+    source: copyBlocked ? null : engineSource,
+    port: listView.slice?.port ?? shownPort,
+    start: sliceOffset + start,
+    length: end - start,
+    wholeSizeUnknown: !selected && size === null,
+    charsPerByte: 3,
+    format: hexPairs,
+  });
   useEffect(() => {
     if (!range) return;
+    setPicked(null);
     const row = Math.floor(range.offset / rowBytes);
     if (row < shownFirst || row >= shownFirst + rows) jump(range.offset);
     // Only a new range moves the view
@@ -330,6 +359,14 @@ export function HexMonitorView({
               />
             </button>
           </span>
+          {!isRecord && !scalar && (
+            <MonitorCopyButton
+              kind="hex"
+              copy={byteCopy}
+              blocked={copyBlocked}
+              disabled={bytes === 0 || (isListValue && !listView.slice)}
+            />
+          )}
           <MonitorSaveButton node={node.id} />
         </span>
       </div>
@@ -364,10 +401,12 @@ export function HexMonitorView({
           onFirstRow={setFirstRow}
           onHover={setHovered}
           highlight={highlight}
+          onSelect={select}
           onPick={onPick}
         />
       )}
       {cornerHandle}
+      {byteCopy.prepared}
     </div>
   );
 }

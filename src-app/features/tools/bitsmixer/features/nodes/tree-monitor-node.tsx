@@ -17,7 +17,10 @@ import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import {
+  MonitorSaveButton,
+  useMonitorSaveBlocked,
+} from '@/bitsmixer/features/save/monitor-save-button';
 import { LuCopy } from 'react-icons/lu';
 import { enqueueSnackbar } from 'notistack';
 import {
@@ -28,6 +31,8 @@ import {
   isMarkup,
   jsonItems,
   normalizedPath,
+  TRAILER_UTF16BE,
+  TRAILER_UTF16LE,
   type PathStep,
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
@@ -107,6 +112,7 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { NodeActionButton } from './node-action-button';
 import { nodeTitle } from './node-look';
 import { monitorHeader } from './monitor-header';
+import { MonitorCopyButton, useMonitorCopy } from './monitor-copy-button';
 import { formatName } from './record-facts';
 import { useCornerResize, useSettled } from './use-corner-resize';
 import { CornerHandle, useReadingAnchor, type MonitorViewProps } from './monitor-view';
@@ -765,6 +771,23 @@ export function TreeMonitorView({
   };
 
   const trailer = record.trailer;
+  const copyBlocked = useMonitorSaveBlocked(node.id);
+  // A parser indexes the original text at the beginning of its record.
+  const parsedDocument = builtFacts?.parsedDocument;
+  const hasDocument = !isListValue && (!built || !!parsedDocument);
+  const documentLength =
+    !trailer || record.stale || !hasDocument ? 0 : (parsedDocument?.length ?? trailer.itemsOffset);
+  const flags = trailer?.flags ?? 0;
+  const documentEncoding =
+    parsedDocument?.encoding ??
+    (flags & TRAILER_UTF16LE ? 'utf-16le' : flags & TRAILER_UTF16BE ? 'utf-16be' : 'utf-8');
+  const documentCopy = useMonitorCopy({
+    source: documentLength && !copyBlocked ? endNode : null,
+    port: endPort,
+    start: 0,
+    length: documentLength,
+    format: bytes => new TextDecoder(documentEncoding).decode(bytes),
+  });
   // Parse YAML's Document: All (its root has no bytes of its own): every document is shown
   const rootItem = tree.root ? record.item(tree.root.item) : undefined;
   const allDocuments = !!rootItem && (rootItem.flags & FLAG.synthetic) !== 0;
@@ -852,6 +875,14 @@ export function TreeMonitorView({
               >
                 {t('tools.bitsmixer.nodes.tree.queryAction')}
               </NodeActionButton>
+            )}
+            {hasDocument && (
+              <MonitorCopyButton
+                kind="tree"
+                copy={documentCopy}
+                blocked={copyBlocked}
+                disabled={!documentLength}
+              />
             )}
             <MonitorSaveButton node={node.id} />
           </span>
@@ -1108,6 +1139,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         />
         {reader && <RowReader {...reader} onClose={settleReader} />}
         {rowCopy.prepared && <PreparedCopy target={rowCopy.prepared} onClose={rowCopy.clear} />}
+        {documentCopy.prepared}
         {cornerHandle}
       </div>
       <PinsSection

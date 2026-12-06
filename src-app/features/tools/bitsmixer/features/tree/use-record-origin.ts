@@ -29,6 +29,8 @@ export interface BuiltFacts {
   format: string | null;
   /** The input is text (Find all on a text), else bytes */
   inputText: boolean;
+  /** The source text of an XML property list. The record's value block follows it. */
+  parsedDocument?: { length: number; encoding: string };
   /** The record as JSON: its size (null while it isn't known, or no JSON is made of it) */
   jsonSize: number | null;
 }
@@ -82,11 +84,25 @@ export function useBuiltFacts(
     if (!format && (ARCHIVE_FOUND as readonly string[]).includes(word))
       format = t(`tools.bitsmixer.nodes.archive.formats.${word as (typeof ARCHIVE_FOUND)[number]}`);
   }
+  let parsedDocument: BuiltFacts['parsedDocument'];
+  if (origin?.op === 'parse.plist.parse' && input && input.size !== null) {
+    const head = input.head;
+    if (head.length >= 6 && decoder.decode(head.subarray(0, 6)) !== 'bplist') {
+      const encoding =
+        head[0] === 0xff && head[1] === 0xfe
+          ? 'utf-16le'
+          : head[0] === 0xfe && head[1] === 0xff
+            ? 'utf-16be'
+            : 'utf-8';
+      parsedDocument = { length: input.size, encoding };
+    }
+  }
   return {
     op: origin?.op ?? null,
     inputSize: input?.size ?? null,
     format,
     inputText: origin?.inputText ?? false,
+    parsedDocument,
     jsonSize: json.state === 'value' ? json.size : null,
   };
 }

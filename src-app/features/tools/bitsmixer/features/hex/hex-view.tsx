@@ -59,6 +59,7 @@ interface HexViewProps {
   onHover?: (offset: number | null) => void;
   /** Bytes marked for a Tree monitor's selected row: [start, end) */
   highlight?: { start: number; end: number } | null;
+  onSelect?: (range: { start: number; end: number } | null) => void;
   /** A byte clicked (a Tree monitor selects the row that holds it) */
   onPick?: (offset: number) => void;
 }
@@ -73,6 +74,7 @@ function HexViewComponent({
   onFirstRow,
   onHover,
   highlight,
+  onSelect,
   onPick,
 }: HexViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -84,6 +86,7 @@ function HexViewComponent({
   const digits = offsetDigits(bytes);
   const canvasWidth = Math.max(1, width - SCROLLBAR_WIDTH);
   const charWidth = useRef(7.2);
+  const drag = useRef<{ pointer: number; offset: number; moved: boolean } | null>(null);
 
   // Draw: every change of the view, the windows (version), the size and the scale
   useLayoutEffect(() => {
@@ -165,6 +168,11 @@ function HexViewComponent({
   }, []);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && onSelect) {
+      onSelect(null);
+      e.stopPropagation();
+      return;
+    }
     const by: Record<string, number> = {
       ArrowDown: 1,
       ArrowUp: -1,
@@ -181,26 +189,34 @@ function HexViewComponent({
     onFirstRow(clampFirstRow(target, rows, totalRows));
   };
 
-  // The byte under the pointer
-  const onMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const hitAt = (e: React.PointerEvent<HTMLCanvasElement>, nearest = false) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const sx = rect.width / canvasWidth;
     const x = (e.clientX - rect.left) / sx;
     const y = (e.clientY - rect.top) / sx;
-    const hit = hexHitTest(
+    return hexHitTest(
       x,
       y,
       { top: HEADER_HEIGHT, firstRow, rows, layout: hexLayout(digits, rowBytes), bytes },
       charWidth.current,
-      false
+      nearest
     );
-    const offset = hit ? hit.offset : null;
-    const shown = offset !== null && offset < bytes ? offset : null;
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const shown = hitAt(e)?.offset ?? null;
     (e.currentTarget as HexCanvas).bmHover = shown;
     if (shown !== hover) {
       setHover(shown);
       onHover?.(shown);
     }
+    const start = drag.current;
+    if (start?.pointer !== e.pointerId) return;
+    const hit = hitAt(e, true);
+    if (!hit) return;
+    const end = Math.min(hit.offset, bytes - 1);
+    if (end === start.offset && !start.moved) return;
+    start.moved = true;
+    onSelect?.({ start: Math.min(start.offset, end), end: Math.max(start.offset, end) + 1 });
   };
 
   // The scrollbar
@@ -254,10 +270,25 @@ function HexViewComponent({
         ref={canvasRef}
         data-bm-hex-canvas
         className={styles.canvas}
-        onMouseMove={onMouseMove}
-        onMouseLeave={leave}
-        onClick={() => {
-          if (hover !== null) onPick?.(hover);
+        onPointerMove={onPointerMove}
+        onPointerLeave={leave}
+        onPointerDown={e => {
+          if (e.button !== 0 || !e.isPrimary) return;
+          const hit = hitAt(e);
+          if (!hit) return;
+          drag.current = { pointer: e.pointerId, offset: hit.offset, moved: false };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerUp={e => {
+          const start = drag.current;
+          if (start?.pointer !== e.pointerId) return;
+          drag.current = null;
+          if (start.moved) return;
+          onSelect?.(null);
+          onPick?.(start.offset);
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null;
         }}
       />
       <div

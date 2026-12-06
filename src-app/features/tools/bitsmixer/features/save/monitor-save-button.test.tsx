@@ -1,6 +1,15 @@
 import '@i18n';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
+import {
+  DIALECT,
+  FORMAT,
+  ITEM_SIZE,
+  TRAILER_SIZE,
+  TRAILER_UTF16LE,
+} from '@shared/tools/bitsmixer/record/record';
+import { parseHexPaste } from '@/bitsmixer/features/input-editor/paste';
+import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node';
@@ -15,8 +24,13 @@ import { themeColor } from '@shared/theme/theme';
 import { SaveNode } from './save-node';
 import { saveNodeHost } from './save-node-host';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { saveMonitorDataFromMenu } from './save-monitor';
+
+const mockRequest = jest.fn();
+const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+const clipboardItem = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem');
 
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
   BmNodeFrame: ({
@@ -47,7 +61,15 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({}));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  runtime: new Proxy({}, { get: () => () => new Promise(() => undefined) }),
+  runtime: new Proxy(
+    {},
+    {
+      get: (_target, key) => () =>
+        key === 'ensureClient' && mockRequest.getMockImplementation()
+          ? Promise.resolve({ request: mockRequest })
+          : new Promise(() => undefined),
+    }
+  ),
 }));
 jest.mock('@/bitsmixer/features/nodes/bm-node.module.scss', () => ({
   __esModule: true,
@@ -76,6 +98,8 @@ beforeEach(() => {
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
+  useHighlight.getState().setRange(null);
+  mockRequest.mockReset();
   jest.clearAllMocks();
   jest.mocked(saveNodeHost).mockReturnValue({
     status: () => Promise.resolve({ kind: 'empty' }),
@@ -86,7 +110,13 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+  else Reflect.deleteProperty(navigator, 'clipboard');
+  if (clipboardItem) Object.defineProperty(globalThis, 'ClipboardItem', clipboardItem);
+  else Reflect.deleteProperty(globalThis, 'ClipboardItem');
+});
 
 const cases = [
   ['monitor.hex', HexMonitorNode],
@@ -213,7 +243,7 @@ it('shows the byte count first and updates it with the wired value', async () =>
 
 it.each(cases)('%s offers the shared Save action and its unavailable reasons', (kind, View) => {
   const sheet = useSheetStore.getState();
-  const upstream = sheet.addNode({ kind: 'input.number' }, { x: 0, y: 0 });
+  const upstream = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
   const id = sheet.addNode({ kind }, { x: 0, y: 0 });
   const node = useSheetStore.getState().nodes.find(n => n.id === id);
   const Monitor = View as unknown as ComponentType<{ node: typeof node }>;
@@ -224,7 +254,19 @@ it.each(cases)('%s offers the shared Save action and its unavailable reasons', (
   const actions = within(tools);
   const button = actions.getByRole('button', { name: 'Save the data as a file…' });
   const buttons = actions.getAllByRole('button');
+  const copy =
+    kind === 'monitor.tree' || kind === 'monitor.hex'
+      ? actions.getByRole('button', { name: 'Copy' })
+      : null;
+  const expectCopyBlocked = () => {
+    if (!copy) return;
+    expect(copy).toHaveAttribute('aria-disabled', 'true');
+    expect(copy).toHaveAttribute('aria-description', button.getAttribute('aria-description'));
+    fireEvent.click(copy);
+    expect(mockRequest).not.toHaveBeenCalled();
+  };
   expect(buttons.at(-1)).toBe(button);
+  if (copy) expect(buttons.at(-2)).toBe(copy);
   if (kind === 'monitor.image') {
     expect(buttons.at(-2)).toBe(actions.getByRole('button', { name: 'Copy image' }));
     expect(
@@ -245,6 +287,17 @@ it.each(cases)('%s offers the shared Save action and its unavailable reasons', (
   );
   fireEvent.click(button);
   expect(saveMonitorDataFromMenu).not.toHaveBeenCalled();
+  expectCopyBlocked();
+
+  if (copy) {
+    act(() => {
+      const input = sheet.addNode({ kind: 'op', op: 'bytes.range.slice' }, { x: 0, y: 0 });
+      useSheetStore.setState({
+        edges: [{ from: { node: input, port: 'out' }, to: { node: id, port: 'in' } }],
+      });
+    });
+    expectCopyBlocked();
+  }
 
   act(() => {
     useSheetStore.setState({
@@ -264,6 +317,7 @@ it.each(cases)('%s offers the shared Save action and its unavailable reasons', (
     'aria-description',
     'The value upstream was cancelled: run it again to save it.'
   );
+  expectCopyBlocked();
 
   act(() => {
     useEngineStore.getState().setCancelled([upstream], false);
@@ -279,11 +333,144 @@ it.each(cases)('%s offers the shared Save action and its unavailable reasons', (
     'aria-description',
     'The node upstream failed, so there are no bytes to save.'
   );
+  expectCopyBlocked();
 
   act(() => useEngineStore.getState().setResult(upstream, null));
   expect(button).not.toHaveAttribute('aria-disabled');
   fireEvent.click(button);
   expect(saveMonitorDataFromMenu).toHaveBeenCalledWith(id);
+});
+
+function engineValue(source: string, value: Uint8Array, size = value.length) {
+  mockRequest.mockImplementation((_node, _port, offset: number, length: number) => ({
+    result: Promise.resolve({ bytes: value.subarray(offset, offset + length), size }),
+    cancel: jest.fn(),
+  }));
+  useEngineStore.getState().setResult(source, {
+    head: value.subarray(0, 16),
+    size,
+    known: size,
+    state: 'done',
+  });
+}
+
+function wireForCopy(kind: 'monitor.hex' | 'monitor.tree', op: string) {
+  const sheet = useSheetStore.getState();
+  const source = sheet.addNode({ kind: 'op', op }, { x: 0, y: 0 });
+  const id = sheet.addNode({ kind }, { x: 0, y: 0 });
+  expect(sheet.connect({ node: source, port: 'out' }, { node: id, port: 'in' })).toBe(true);
+  const node = useSheetStore.getState().nodes.find(n => n.id === id);
+  const Monitor = monitorViews[kind] as unknown as ComponentType<{ node: typeof node }>;
+  return { source, monitor: <Monitor node={node} /> };
+}
+
+function stubCopy() {
+  const copied = jest.fn();
+  class PendingItem {
+    constructor(readonly data: Record<string, Promise<Blob>>) {}
+  }
+  Object.defineProperty(globalThis, 'ClipboardItem', {
+    configurable: true,
+    value: PendingItem,
+  });
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      async write([item]: PendingItem[]) {
+        const blob = await item.data['text/plain'];
+        const text = await new Promise(resolve => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsText(blob);
+        });
+        copied(text);
+      },
+    },
+  });
+  return copied;
+}
+
+function sourceRecord(text: string, format: number, flags: number) {
+  const source = flags ? Buffer.from(text, 'utf16le') : Buffer.from(text);
+  const end = source.length + ITEM_SIZE;
+  const result = new Uint8Array(end + TRAILER_SIZE);
+  result.set(source);
+  result[source.length] = 6;
+  const trailer = new DataView(result.buffer, end);
+  trailer.setUint16(4, 2, true);
+  trailer.setUint16(6, format, true);
+  trailer.setBigUint64(8, 1n, true);
+  trailer.setBigUint64(24, BigInt(source.length), true);
+  trailer.setUint32(36, flags, true);
+  if (format === FORMAT.json) trailer.setUint8(40, DIALECT.json5);
+  result.set(new TextEncoder().encode('BMR1'), end);
+  return result;
+}
+
+it.each([
+  ['parse.json.parse', FORMAT.json, 0, '// keep this comment\n{ name: "café", }\n'],
+  ['parse.csv.parse', FORMAT.csv, 0, 'city,note\r\n"Αθήνα","a,b"\r\n'],
+  ['parse.xml.parse', FORMAT.xml, TRAILER_UTF16LE, '\uFEFF<!-- note --><root>été</root>'],
+] as const)('copies the recorded source of %s as decoded text', async (op, format, flags, text) => {
+  const copied = stubCopy();
+  const { source, monitor } = wireForCopy('monitor.tree', op);
+  const input = useSheetStore
+    .getState()
+    .addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
+  expect(
+    useSheetStore.getState().connect({ node: input, port: 'out' }, { node: source, port: 'in' })
+  ).toBe(true);
+  const record = sourceRecord(text, format, flags);
+  engineValue(source, record);
+  render(monitor);
+  const button = screen.getByRole('button', { name: 'Copy' });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+  await waitFor(() => expect(copied).toHaveBeenCalledWith(text.replace(/^\uFEFF/, '')));
+  expect(mockRequest).toHaveBeenCalledWith(
+    source,
+    'out',
+    0,
+    record.length - TRAILER_SIZE - ITEM_SIZE,
+    {
+      priority: 10,
+    }
+  );
+});
+
+it('copies a whole Hex value and a marked range that both paste as the same bytes', async () => {
+  const copied = stubCopy();
+  const { source, monitor } = wireForCopy('monitor.hex', 'generate.fill.pattern');
+  const value = Uint8Array.of(0, 0x0a, 0xbe, 0xff);
+  engineValue(source, value);
+  render(monitor);
+  const button = screen.getByRole('button', { name: 'Copy' });
+  fireEvent.click(button);
+  await waitFor(() => expect(copied).toHaveBeenLastCalledWith('00 0a be ff'));
+  expect(parseHexPaste(copied.mock.lastCall[0])).toEqual(value);
+
+  act(() =>
+    useHighlight.getState().setRange({ values: [source], offset: 1, length: 2, tree: 'tree' })
+  );
+  fireEvent.click(button);
+  await waitFor(() => expect(copied).toHaveBeenLastCalledWith('0a be'));
+  expect(parseHexPaste(copied.mock.lastCall[0])).toEqual(value.subarray(1, 3));
+  expect(mockRequest).toHaveBeenLastCalledWith(source, undefined, 1, 2, { priority: 10 });
+});
+
+it.each([0, 1])('enforces the Hex output limit at the maximum byte count plus %i', async extra => {
+  const { source, monitor } = wireForCopy('monitor.hex', 'generate.fill.pattern');
+  engineValue(source, Uint8Array.of(0), Math.floor(COPY_MAX / 3) + extra);
+  render(monitor);
+  await act(() => Promise.resolve());
+  const button = screen.getByRole('button', { name: 'Copy' });
+  if (extra) {
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAttribute('aria-description', expect.stringContaining('16 MiB'));
+  } else {
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute('aria-disabled');
+  }
 });
 
 it('Check saves its first wired row and blocks a Tree pin that has no value', () => {

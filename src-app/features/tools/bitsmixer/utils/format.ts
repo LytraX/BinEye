@@ -17,13 +17,18 @@ export function formatSize(bytes: number): string {
 
 /** Bytes as hex pairs separated by spaces: `89 50 4e 47` */
 export function hexPairs(bytes: Uint8Array): string {
-  let s = '';
-  for (let i = 0; i < bytes.length; i++) {
-    if (i) s += ' ';
-    s += bytes[i].toString(16).padStart(2, '0');
+  const chunks: string[] = [];
+  const pairs: string[] = [];
+  for (let offset = 0; offset < bytes.length; offset += 4096) {
+    const count = Math.min(4096, bytes.length - offset);
+    for (let i = 0; i < count; i++) pairs[i] = HEX_PAIR[bytes[offset + i]];
+    pairs.length = count;
+    chunks.push(pairs.join(' '));
   }
-  return s;
+  return chunks.join(' ');
 }
+
+const HEX_PAIR = Array.from({ length: 256 }, (_, byte) => byte.toString(16).padStart(2, '0'));
 
 /** An offset as hex, at least `digits` digits */
 export function hexOffset(offset: number, digits: number): string {

@@ -19,10 +19,9 @@ import { textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PreparedCopy, useRowCopy } from '../tree/row-reader';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
-import { LuArrowDownToLine, LuArrowUpToLine, LuCopy, LuLocateFixed } from 'react-icons/lu';
+import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
 import {
   encodingOrDefault,
   replacedText,
@@ -31,11 +30,9 @@ import {
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
-import { CopyIndicator } from '@ui/copy-feedback';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
-import { runtime } from '@/bitsmixer/engine/runtime';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -79,6 +76,7 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { nodeTitle } from './node-look';
 import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
 import { monitorHeader } from './monitor-header';
+import { copyRange, MonitorCopyButton, useMonitorCopy } from './monitor-copy-button';
 import { MonitorSizeChip } from './monitor-size-chip';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { useRecordFacts } from './record-facts';
@@ -92,8 +90,6 @@ import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
 const BAR_HEIGHT = 30;
-/** The most a copy reads from the engine */
-const COPY_MAX = 16 * 1024 * 1024;
 
 let measured = 0;
 /** The width of a character of the view's monospace font */
@@ -202,8 +198,6 @@ export function TextMonitorView({
   const [anchor, setAnchor] = useReadingAnchor<Anchor>(viewKey, valueKey, { block: 0, row: 0 });
   const [pending, setPending] = useState<Pending>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const copyButton = useRef<HTMLButtonElement>(null);
-  const textCopy = useRowCopy();
   const goToRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
 
@@ -402,30 +396,23 @@ export function TextMonitorView({
     });
   };
 
-  // Copy: the selection, or the whole value, read from the engine (never a stale window) and
-  // decoded as shown
-  const copy = () => {
-    const anchor = copyButton.current;
-    if (!source || !enc.ready || !anchor || textCopy.unavailable) return;
-    const from = selection ? Math.min(selection.from, selection.to) : 0;
-    const to =
-      selection && selection.from !== selection.to
-        ? Math.max(selection.from, selection.to)
-        : extent;
-    if (to - from > COPY_MAX || to <= from) return;
-    return textCopy.copy(
-      { anchor, restoreFocus: () => anchor.focus({ preventScroll: true }) },
-      async () => {
-        const client = await runtime.ensureClient();
-        const w = await client.request(shownSource ?? source, undefined, from, to - from, {
-          priority: 10,
-        }).result;
-        if (w.bytes.length !== to - from) throw new Error('Incomplete value');
-        return replacedText(enc.decode(w.bytes));
-      },
-      anchor
-    );
-  };
+  const selected = selection !== null && selection.from !== selection.to;
+  const { start, end } = copyRange(
+    selected
+      ? {
+          start: Math.min(selection.from, selection.to),
+          end: Math.max(selection.from, selection.to),
+        }
+      : null,
+    extent
+  );
+  const textCopy = useMonitorCopy({
+    source: active && enc.ready ? shownSource : null,
+    port: shownPort,
+    start,
+    length: end - start,
+    format: bytes => replacedText(enc.decode(bytes)),
+  });
 
   const selectAll = useCallback(() => setSelection({ from: 0, to: extent }), [extent]);
 
@@ -475,10 +462,6 @@ export function TextMonitorView({
   else if (!sourceResult && (recordMode ? !facts : extent === 0 && size === null))
     empty = t('tools.bitsmixer.nodes.text.loading');
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
-
-  const selected = selection !== null && selection.from !== selection.to;
-  const copyLength = selected ? Math.abs(selection.to - selection.from) : extent;
-  const copyTooLarge = copyLength > COPY_MAX;
 
   return (
     <div
@@ -566,33 +549,12 @@ export function TextMonitorView({
               <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
               <HoverHint hint={() => t('tools.bitsmixer.nodes.text.end')} />
             </button>
-            <button
-              type="button"
-              className={styles.monitorIcon}
-              ref={copyButton}
-              data-bm-text-copy
-              disabled={!active || copyTooLarge || extent === 0}
-              aria-disabled={textCopy.unavailable || undefined}
-              aria-description={textCopy.unavailable ? t('ui.clipboard.refused') : undefined}
-              aria-label={t('tools.bitsmixer.nodes.text.copy')}
-              onMouseDown={e => e.stopPropagation()}
-              onClick={() => void copy()}
-            >
-              <CopyIndicator>
-                <LuCopy />
-              </CopyIndicator>
-              <HoverHint
-                hint={() =>
-                  textCopy.unavailable
-                    ? t('ui.clipboard.refused')
-                    : copyTooLarge
-                      ? t('tools.bitsmixer.nodes.text.copyTooLarge', { max: formatSize(COPY_MAX) })
-                      : selected
-                        ? t('tools.bitsmixer.nodes.text.copySelection')
-                        : t('tools.bitsmixer.nodes.text.copyAll')
-                }
-              />
-            </button>
+            <MonitorCopyButton
+              kind="text"
+              copy={textCopy}
+              disabled={!active || extent === 0}
+              selected={selected}
+            />
           </span>
           <MonitorSaveButton node={node.id} />
         </span>
@@ -634,12 +596,12 @@ export function TextMonitorView({
           onScroll={onScroll}
           onOffset={jumpToOffset}
           onSelection={setSelection}
-          onCopy={() => void copy()}
+          onCopy={textCopy.press}
           onSelectAll={selectAll}
         />
       )}
       {cornerHandle}
-      {textCopy.prepared && <PreparedCopy target={textCopy.prepared} onClose={textCopy.clear} />}
+      {textCopy.prepared}
     </div>
   );
 }
