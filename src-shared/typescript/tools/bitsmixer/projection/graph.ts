@@ -339,20 +339,16 @@ export function graphProjection(specOf: OpLookup) {
       wires.push(...g.wires);
       checks?.set(c.id, g);
     };
-    // The Diff monitors: each side's Auto, and the line diff or the byte diff on the two
-    // (projection/diff.ts); a record is compared as its JSON
+    // The Diff monitors: the line diff or the byte diff on the two sides (projection/diff.ts);
+    // a record is compared as its JSON
     const projectDiff = (n: DiffMonitorNode) => {
-      const plan = diffPlan(
-        n,
-        side => {
-          const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === side);
-          const from = e ? endOf(e.from) : null;
-          const kind = e ? diffValueKind(outputTypeOf(sheet, e.from)) : 'other';
-          if (!e || !from) return { kind, end: null };
-          return { kind, end: kind === 'record' ? `${recordJson(from)}.out` : from };
-        },
-        detected
-      );
+      const plan = diffPlan(n, side => {
+        const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === side);
+        const from = e ? endOf(e.from) : null;
+        const kind = e ? diffValueKind(outputTypeOf(sheet, e.from)) : 'other';
+        if (!e || !from) return { kind, end: null };
+        return { kind, end: kind === 'record' ? `${recordJson(from)}.out` : from };
+      });
       const g = diffGraph(n, plan, op => specOf(op)?.version);
       Object.assign(nodes, g.nodes);
       wires.push(...g.wires);

@@ -219,3 +219,80 @@ it('projects list defaults, explicit sources, reroutes, converters, normalized r
   ]);
   expect(result.params).toEqual([{ id: 'p1', targets: ['slice.start'] }]);
 });
+
+it('projects a Diff in Auto inside a definition, its outputs given with no view open', () => {
+  const twoSides = (valueType: string, b: string) => {
+    const d = passThrough(valueType, { form: valueType === 'text' ? 'text' : 'hex', value: '' });
+    d.sheet.nodes.push(
+      {
+        type: 'chainInput',
+        id: 'in2',
+        port: 'i2',
+        valueType: b,
+        order: 1,
+        name: 'Other',
+        default: { form: b === 'text' ? 'text' : 'hex', value: '' },
+        ...xy,
+      },
+      {
+        type: 'monitor',
+        id: 'd',
+        monitorType: 'diff',
+        kindVersion: 1,
+        width: 840,
+        height: 380,
+        ...xy,
+      } as never,
+      {
+        type: 'chainOutput',
+        id: 'same',
+        port: 'o2',
+        valueType: 'bool',
+        order: 1,
+        name: 'Same',
+        ...xy,
+      },
+      {
+        type: 'chainOutput',
+        id: 'changes',
+        port: 'o3',
+        valueType: 'number',
+        order: 2,
+        name: 'Changes',
+        ...xy,
+      }
+    );
+    d.inputs.push({ port: 'i2', node: 'in2' });
+    d.outputs.push({ port: 'o2', node: 'same' }, { port: 'o3', node: 'changes' });
+    d.sheet.edges.push(
+      wire('in', 'd', 'out', 'a'),
+      wire('in2', 'd', 'out', 'b'),
+      wire('d', 'same', 'same'),
+      wire('d', 'changes', 'changes')
+    );
+    return projectDefinition(d as unknown as ChainDoc, readChains([]), id => specs.get(id));
+  };
+  // Two values of bytes: the byte diff, at once
+  const bytes = twoSides('bytes', 'bytes');
+  expect(bytes.nodes['d~diff']).toMatchObject({ type: 'op', op: 'bytes.diff.ranges' });
+  expect(bytes.outputs).toEqual(
+    expect.arrayContaining([
+      { port: 'o2', from: 'd~diff.same', valueType: 'bool' },
+      { port: 'o3', from: 'd~diff.changes', valueType: 'number' },
+    ])
+  );
+  // Bytes against a text: the line diff, the bytes decoded on Detect
+  const mixed = twoSides('bytes', 'text');
+  expect(mixed.nodes['d~diff']).toMatchObject({ type: 'op', op: 'text.diff.lines' });
+  expect(mixed.nodes['d~a~decode']).toMatchObject({ params: { encoding: 'detect' } });
+  expect(mixed.wires).toEqual(
+    expect.arrayContaining([
+      { from: 'in.out', to: 'd~a~decode.in' },
+      { from: 'd~a~decode.out', to: 'd~diff.a' },
+      { from: 'in2.out', to: 'd~diff.b' },
+    ])
+  );
+  expect(mixed.outputs).toEqual(
+    expect.arrayContaining([{ port: 'o3', from: 'd~diff.changes', valueType: 'number' }])
+  );
+});
