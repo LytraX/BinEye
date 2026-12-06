@@ -4,8 +4,10 @@
  * description is in its name.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
-import { TabStrip, type TabStripItem } from './tab-strip';
+import { ContextMenu } from '@ui/menu';
+import { TabStrip, type TabMenuAnchor, type TabStripItem } from './tab-strip';
 
 // The strip's overlay scrollbar watches sizes; the test page has no layout to watch
 beforeAll(() => {
@@ -20,6 +22,52 @@ const tabs: TabStripItem[] = [
   { id: 'a', title: 'Text', description: 'Gunzip', pinned: true },
   { id: 'b', title: 'Text', description: 'Base64 decode', temporary: true },
 ];
+
+function ContextTabs() {
+  const [active, setActive] = useState('a');
+  const [at, setAt] = useState<TabMenuAnchor | null>(null);
+  return (
+    <>
+      <TabStrip
+        label="Monitors"
+        tabs={tabs}
+        activeId={active}
+        onActivate={setActive}
+        onMenu={(_id, position) => setAt(position)}
+      />
+      {at && (
+        <ContextMenu
+          open
+          anchorEl={'x' in at ? { getBoundingClientRect: () => new DOMRect(at.x, at.y) } : at}
+          onClose={() => setAt(null)}
+        >
+          <ContextMenu.Item label={'x' in at ? `Pointer at ${at.x}` : 'At tab'} />
+        </ContextMenu>
+      )}
+    </>
+  );
+}
+
+it('activates a tab on a click after its context menu is opened', async () => {
+  render(<ContextTabs />);
+  const tab = screen.getByRole('tab', { name: /Base64 decode/ });
+  fireEvent.contextMenu(tab, { clientX: 20 });
+  expect(screen.getByText('Pointer at 20')).toBeInTheDocument();
+  await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+  fireEvent.click(tab);
+  expect(tab).toHaveAttribute('aria-selected', 'true');
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('repositions an open tab context menu on a second right-click', () => {
+  render(<ContextTabs />);
+  const tab = screen.getByRole('tab', { name: /Base64 decode/ });
+  fireEvent.contextMenu(tab, { clientX: 20 });
+  expect(screen.getByText('Pointer at 20')).toBeInTheDocument();
+  fireEvent.contextMenu(tab, { clientX: 50 });
+  expect(screen.getByText('Pointer at 50')).toBeInTheDocument();
+  expect(tab).toHaveAttribute('aria-selected', 'false');
+});
 
 function setup() {
   const calls = {
@@ -113,7 +161,7 @@ it('moves focus independently of selection and handles activation, closing and b
   expect(calls.menu.mock.calls).toEqual([
     ['b', b],
     ['b', b],
-    ['a', { x: 20, y: 40, trigger: a }],
+    ['a', { x: 20, y: 40 }],
   ]);
 });
 

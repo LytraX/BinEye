@@ -1,3 +1,7 @@
+/**
+ * WebView2, WebKitGTK, WKWebView, the VS Code webview and the browser all use `navigator.clipboard`:
+ * the hosts supply no clipboard bridge. Text can also use the page's legacy Copy command.
+ */
 import { create } from 'zustand';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -18,16 +22,19 @@ export class ClipboardError extends Error {
   }
 }
 
-export function canWriteClipboard(capability: Capability): boolean {
-  if (capability === 'text' && typeof window.clipboardWriteText === 'function') return true;
+function policyDenied(): boolean {
   const doc = document as Document & {
     permissionsPolicy?: { allowsFeature(name: string): boolean };
     featurePolicy?: { allowsFeature(name: string): boolean };
   };
-  if ((doc.permissionsPolicy ?? doc.featurePolicy)?.allowsFeature('clipboard-write') === false)
-    return false;
+  return (doc.permissionsPolicy ?? doc.featurePolicy)?.allowsFeature('clipboard-write') === false;
+}
+
+export function canWriteClipboard(capability: Capability): boolean {
+  if (policyDenied()) return false;
   return capability === 'text'
-    ? typeof navigator.clipboard?.writeText === 'function'
+    ? typeof navigator.clipboard?.writeText === 'function' ||
+        typeof document.execCommand === 'function'
     : typeof navigator.clipboard?.write === 'function' &&
         typeof ClipboardItem === 'function' &&
         ClipboardItem.supports?.('image/png') !== false;
@@ -43,27 +50,20 @@ export async function writeClipboard(
     useClipboardRefusal.setState({ [capability]: true });
     return new ClipboardError('refused', cause);
   };
-  if (useClipboardRefusal.getState()[capability] || !canWriteClipboard(capability)) throw refuse();
+  if (useClipboardRefusal.getState()[capability] || policyDenied()) throw refuse();
 
   const active = navigator.userActivation?.isActive;
   const focused = document.hasFocus();
   try {
     await write();
   } catch (error) {
+    const lostGesture = !focused || active === false || !document.hasFocus();
     // Report the original reader or encoder failure, which the browser may wrap as permission loss.
     if (payload) await payload;
-    if (error instanceof ClipboardError && error.kind === 'refused') throw refuse(error);
-    if (error instanceof DOMException) {
-      if (
-        error.name === 'NotAllowedError' &&
-        (!focused ||
-          active === false ||
-          !document.hasFocus() ||
-          /focus|activat|gesture/i.test(error.message))
-      )
+    if (error instanceof DOMException && error.name === 'NotAllowedError') {
+      if (lostGesture || /focus|activat|gesture|user interaction/i.test(error.message))
         throw new ClipboardError('retry', error);
-      if (['NotAllowedError', 'SecurityError', 'NotSupportedError'].includes(error.name))
-        throw refuse(error);
+      throw refuse(error);
     }
     throw error;
   }
@@ -73,40 +73,67 @@ export function clipboardStatus(error: unknown): Exclude<ClipboardStatus, 'copie
   return error instanceof ClipboardError ? error.kind : 'failed';
 }
 
-export async function writeTextClipboard(text: string | Promise<string>): Promise<ClipboardStatus> {
+function legacyCopy(text: string): boolean {
+  if (typeof document.execCommand !== 'function') return false;
+  const active = document.activeElement;
+  const selection = document.getSelection();
+  const ranges = selection
+    ? Array.from({ length: selection.rangeCount }, (_, index) =>
+        selection.getRangeAt(index).cloneRange()
+      )
+    : [];
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;left:-9999px;top:0';
+  document.body.append(field);
   try {
-    const nativeWrite = window.clipboardWriteText;
-    if (typeof nativeWrite === 'function') {
-      await writeClipboard(
-        'text',
-        async () => {
-          const value = typeof text === 'string' ? text : await text;
-          const result = await nativeWrite.call(window, value);
-          if (!result.success) throw new ClipboardError('refused', result.error);
-        },
-        typeof text === 'string' ? undefined : text
-      );
-    } else if (typeof text === 'string') {
-      await writeClipboard('text', () => navigator.clipboard.writeText(text));
-    } else {
-      await writeClipboard(
-        'text',
-        () => {
-          if (
-            typeof navigator.clipboard.write !== 'function' ||
-            typeof ClipboardItem !== 'function'
-          )
-            throw new ClipboardError('retry');
-          const blob = text.then(value => new Blob([value], { type: 'text/plain' }));
-          void blob.catch(() => undefined);
-          return navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
-        },
-        text
-      );
+    field.focus({ preventScroll: true });
+    field.select();
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    if (active instanceof HTMLElement) active.focus({ preventScroll: true });
+    if (ranges.length && selection) {
+      selection.removeAllRanges();
+      for (const range of ranges) selection.addRange(range);
     }
+  }
+}
+
+export async function writeTextClipboard(text: string | Promise<string>): Promise<ClipboardStatus> {
+  const immediate = typeof text === 'string';
+  let usedLegacy = false;
+  try {
+    await writeClipboard(
+      'text',
+      async () => {
+        const api = navigator.clipboard;
+        if (immediate ? !api?.writeText : !api?.write || typeof ClipboardItem !== 'function') {
+          usedLegacy = true;
+          if (legacyCopy(immediate ? text : await text)) return;
+          if (!immediate) throw new ClipboardError('retry');
+          throw new Error('Text clipboard is unavailable');
+        }
+        if (immediate) return api.writeText(text);
+        const blob = text.then(value => new Blob([value], { type: 'text/plain' }));
+        void blob.catch(() => undefined);
+        return api.write([new ClipboardItem({ 'text/plain': blob })]);
+      },
+      immediate ? undefined : text
+    );
     return 'copied';
   } catch (error) {
-    return clipboardStatus(error);
+    const status = clipboardStatus(error);
+    if (status === 'refused' || usedLegacy) return status;
+    try {
+      if (legacyCopy(immediate ? text : await text)) return 'copied';
+    } catch {
+      return 'failed';
+    }
+    return status;
   }
 }
 
@@ -119,11 +146,13 @@ export function useClipboardNote() {
     setFeedback({ message, copied });
     timeout.current = setTimeout(() => setFeedback(null), copied ? 1200 : 2500);
   }, []);
-  useEffect(
-    () => () => {
-      if (timeout.current !== null) clearTimeout(timeout.current);
-    },
-    []
-  );
-  return { feedback, note };
+  const cancel = useCallback(() => {
+    if (timeout.current !== null) clearTimeout(timeout.current);
+  }, []);
+  const clear = useCallback(() => {
+    cancel();
+    setFeedback(null);
+  }, [cancel]);
+  useEffect(() => cancel, [cancel]);
+  return { feedback, note, clear };
 }

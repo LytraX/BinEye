@@ -31,7 +31,7 @@ import { FlexyScrollbar, type FlexyScrollbarHandle } from '@ui/flexy-scrollbar/f
 import styles from './tab-strip.module.scss';
 
 type DataAttributes = Record<`data-${string}`, string>;
-export type TabMenuAnchor = HTMLElement | { x: number; y: number; trigger: HTMLElement };
+export type TabMenuAnchor = HTMLElement | { x: number; y: number };
 
 export interface TabStripItem {
   id: string;
@@ -285,7 +285,7 @@ export function TabStrip({
                 onContextMenu={e => {
                   if (!onMenu) return;
                   e.preventDefault();
-                  onMenu(tab.id, { x: e.clientX, y: e.clientY, trigger: e.currentTarget });
+                  onMenu(tab.id, { x: e.clientX, y: e.clientY });
                 }}
                 onKeyDown={e => onKeyDown(e, tab.id)}
               >

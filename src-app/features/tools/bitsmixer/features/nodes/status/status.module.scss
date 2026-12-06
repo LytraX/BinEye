@@ -176,7 +176,8 @@
   }
 
   // Shown but not offered now (Allow in VS Code's Restricted Mode): the line above says why
-  &:disabled {
+  &:disabled,
+  &[aria-disabled='true'] {
     color: var(--joy-palette-text-tertiary);
     cursor: default;
 

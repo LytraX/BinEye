@@ -138,12 +138,13 @@
   color: var(--joy-palette-neutral-400);
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, [aria-disabled='true']) {
     background-color: var(--joy-palette-neutral-plainHoverBg);
     color: var(--joy-palette-text-primary);
   }
 
-  &:disabled {
+  &:disabled,
+  &[aria-disabled='true'] {
     cursor: default;
     opacity: 0.4;
   }

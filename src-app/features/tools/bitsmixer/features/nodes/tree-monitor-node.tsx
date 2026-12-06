@@ -62,10 +62,11 @@ import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
 import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
 import { COPY_MAX, itemValueText, type CopyWhat } from '@/bitsmixer/features/tree/copy';
 import { CopyMenu, type CopyMenuAt, type QueryEntry } from '@/bitsmixer/features/tree/copy-menu';
-import { writeTextClipboard } from '@ui/clipboard';
+import { useClipboardNote, writeTextClipboard } from '@ui/clipboard';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import {
   copyRowText,
+  cachedRowText,
   combinedCopyTooLarge,
   guardRowRead,
   readRowKey,
@@ -315,7 +316,6 @@ export function TreeMonitorView({
     const x = xmlPathOf(record, tree.root, rowPath);
     return x && 'xpath' in x ? x : null;
   };
-  const [copied, setCopied] = useState(false);
 
   const viewHeight = corner.height - BAR_HEIGHT - FOOTER_HEIGHT;
   // The rows read: the settled size's, so a drag doesn't ask per frame
@@ -424,29 +424,11 @@ export function TreeMonitorView({
   const copyPath = async () => {
     if (!path) return;
     const status = await writeTextClipboard(path);
-    if (status === 'copied') {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
-      note(t('ui.clipboard.copied'));
-    } else {
-      note(t(`ui.clipboard.${status}`));
-    }
+    note(t(`ui.clipboard.${status}`), status === 'copied');
   };
 
   // ---- copying a row: its value, its JSON, its key, its path ----
-  const [copyNote, setCopyNote] = useState<string | null>(null);
-  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const note = useCallback((text: string) => {
-    setCopyNote(text);
-    if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => setCopyNote(null), 2500);
-  }, []);
-  useEffect(
-    () => () => {
-      if (noteTimer.current) clearTimeout(noteTimer.current);
-    },
-    []
-  );
+  const { feedback, note } = useClipboardNote();
   const [menu, setMenu] = useState<{
     at: CopyMenuAt;
     path: number[];
@@ -456,9 +438,9 @@ export function TreeMonitorView({
     valueKey: string | undefined;
     comment?: boolean;
   } | null>(null);
-  const rowCopy = useRowCopy(note);
+  const rowCopy = useRowCopy(message => note(message, false));
   const noteChanged = useCallback(
-    () => note(t('tools.bitsmixer.nodes.tree.copy.changed')),
+    () => note(t('tools.bitsmixer.nodes.tree.copy.changed'), false),
     [note, t]
   );
   const isCurrentRowValue = useCallback(
@@ -589,7 +571,7 @@ export function TreeMonitorView({
       noteChanged();
       return;
     }
-    return rowCopy.copy(target, async () => {
+    return rowCopy.copy(target, () => {
       if (what === 'css' || what === 'path') {
         const x = xml ? xmlPath(rowPath) : null;
         const steps = !xml ? stepsOf(record, tree.root, rowPath) : null;
@@ -601,8 +583,15 @@ export function TreeMonitorView({
         return path;
       }
       if (!record.trailer) throw new RowValueError('changed');
-      try {
-        return await copyRowText(
+      const cached = cachedRowText(
+        (offset, n) => record.bytes(offset, n),
+        record.trailer,
+        item,
+        what
+      );
+      return (
+        cached ??
+        copyRowText(
           guardRowRead(
             (offset, n) => record.read(offset, n),
             () => isCurrentRowValue(key)
@@ -610,12 +599,12 @@ export function TreeMonitorView({
           record.trailer,
           item,
           what
-        );
-      } catch (error) {
-        if (what === 'keyValue' && error instanceof RowValueError && error.problem === 'tooLarge')
-          setCombinedLimit({ path: rowPath.join('/'), key });
-        throw error;
-      }
+        ).catch((error: unknown) => {
+          if (what === 'keyValue' && error instanceof RowValueError && error.problem === 'tooLarge')
+            setCombinedLimit({ path: rowPath.join('/'), key });
+          throw error;
+        })
+      );
     });
   };
 
@@ -707,7 +696,7 @@ export function TreeMonitorView({
       return;
     }
     if (complexOnPath(record, tree.root, row.path)) {
-      note(t('tools.bitsmixer.nodes.tree.complexKeyPin'));
+      note(t('tools.bitsmixer.nodes.tree.complexKeyPin'), false);
       return;
     }
     const s = stepsOf(record, tree.root, row.path);
@@ -957,9 +946,9 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                 >
                   {path}
                 </span>
-                {copyNote || rowCopy.unavailable ? (
+                {feedback ? (
                   <span className={treeStyles.range} role="status" data-bm-copy-note>
-                    {copyNote ?? t('ui.clipboard.refused')}
+                    {feedback.message}
                   </span>
                 ) : (
                   sel &&
@@ -986,16 +975,25 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                   className={styles.monitorIcon}
                   aria-label={t('tools.bitsmixer.nodes.tree.copyPath')}
                   aria-disabled={rowCopy.unavailable || undefined}
+                  aria-description={rowCopy.unavailable ? t('ui.clipboard.refused') : undefined}
                   onMouseDown={e => e.stopPropagation()}
                   onClick={() => !rowCopy.unavailable && void copyPath()}
                 >
-                  {copied ? <LuCheck /> : <LuCopy />}
-                  <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copyPath')} />
+                  {feedback?.copied ? <LuCheck /> : <LuCopy />}
+                  <HoverHint
+                    hint={() =>
+                      t(
+                        rowCopy.unavailable
+                          ? 'ui.clipboard.refused'
+                          : 'tools.bitsmixer.nodes.tree.copyPath'
+                      )
+                    }
+                  />
                 </button>
               </>
-            ) : copyNote ? (
+            ) : feedback ? (
               <span className={treeStyles.range} role="status" data-bm-copy-note>
-                {copyNote}
+                {feedback.message}
               </span>
             ) : (
               <span className={treeStyles.quiet}>

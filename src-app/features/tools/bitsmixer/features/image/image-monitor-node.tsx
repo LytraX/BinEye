@@ -8,7 +8,7 @@
  * 1:1, and a step out and in by whole numbers of screen pixels per image pixel. The zoom is saved
  * with the node; resized by its corner like the other views.
  */
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { LuCheck, LuCopy, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
@@ -39,6 +39,7 @@ import { canWriteImage, imageCopyBlock, ImageCopyError, svgText, writeImage } fr
 import {
   canWriteClipboard,
   clipboardStatus,
+  useClipboardNote,
   useClipboardRefusal,
   writeTextClipboard,
 } from '@ui/clipboard';
@@ -93,12 +94,7 @@ export function ImageMonitorView({
   const data = useImageData(active ? engineSource : null, sourcePort, valueKey);
   const clipboardRefused = useClipboardRefusal(s => s.image);
   const textRefused = useClipboardRefusal(s => s.text);
-  const [copyNote, setCopyNote] = useState<{ text: string; ok: boolean } | null>(null);
-  useEffect(() => {
-    if (!copyNote) return;
-    const timer = setTimeout(() => setCopyNote(null), copyNote.ok ? 1200 : 4000);
-    return () => clearTimeout(timer);
-  }, [copyNote]);
+  const { feedback, note } = useClipboardNote();
 
   const number = useCallback((n: number) => n.toLocaleString(i18n.language), [i18n.language]);
   const viewWidth = corner.width - 2;
@@ -180,33 +176,30 @@ export function ImageMonitorView({
     loading: t('tools.bitsmixer.nodes.image.loading'),
   });
   const svgParts = ready && empty === null ? data.svgParts : undefined;
-  const copyText = svgParts
-    ? {
-        reason: textRefused || !canWriteClipboard('text') ? hostRefusal : null,
-        run: () => {
-          void writeTextClipboard(svgText(svgParts)).then(status =>
-            setCopyNote({
-              text: t(`ui.clipboard.${status}`),
-              ok: status === 'copied',
-            })
-          );
-        },
-      }
-    : undefined;
+  const copyText =
+    copyReason && svgParts
+      ? {
+          reason: textRefused || !canWriteClipboard('text') ? hostRefusal : null,
+          run: () => {
+            void writeTextClipboard(svgText(svgParts)).then(status =>
+              note(t(`ui.clipboard.${status}`), status === 'copied')
+            );
+          },
+        }
+      : undefined;
   const copy = () => {
     if (!ready || copyReason) return;
     void writeImage(data).then(
-      () => setCopyNote({ text: t('ui.clipboard.copied'), ok: true }),
+      () => note(t('ui.clipboard.copied'), true),
       (error: unknown) => {
-        setCopyNote({
-          text:
-            error instanceof ImageCopyError
-              ? t('tools.bitsmixer.nodes.image.copyFailed', {
-                  why: error instanceof Error ? error.message : String(error),
-                })
-              : t(`ui.clipboard.${clipboardStatus(error)}`),
-          ok: false,
-        });
+        note(
+          error instanceof ImageCopyError
+            ? t('tools.bitsmixer.nodes.image.copyFailed', {
+                why: error instanceof Error ? error.message : String(error),
+              })
+            : t(`ui.clipboard.${clipboardStatus(error)}`),
+          false
+        );
       }
     );
   };
@@ -298,7 +291,7 @@ export function ImageMonitorView({
             onMouseDown={e => e.stopPropagation()}
             onClick={copy}
           >
-            {copyNote?.ok ? <LuCheck /> : <LuCopy />}
+            {feedback?.copied ? <LuCheck /> : <LuCopy />}
             <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
           </button>
           <MonitorSaveButton node={node.id} />
@@ -319,10 +312,12 @@ export function ImageMonitorView({
         />
       )}
       <span
-        className={copyNote && !copyNote.ok ? styles.imageCopyNote : styles.imageCopyAnnouncement}
+        className={
+          feedback && !feedback.copied ? styles.imageCopyNote : styles.imageCopyAnnouncement
+        }
         role="status"
       >
-        {copyNote?.text}
+        {feedback?.message}
       </span>
       {cornerHandle}
     </div>

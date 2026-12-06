@@ -1,9 +1,10 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { LuX } from 'react-icons/lu';
 import type { Instance } from '@popperjs/core';
-import { HintLayer, layers } from '@ui/layers';
+import { layers } from '@ui/layers';
 import { useMenuTrigger } from '@ui/menu/use-menu-trigger';
 import { Popover } from './popover';
+import { observeRowAnchor } from './row-anchor';
 import styles from './value-popover.module.scss';
 
 export function ValuePopover({
@@ -17,7 +18,7 @@ export function ValuePopover({
   children,
 }: {
   anchor: HTMLElement;
-  position?: () => DOMRectReadOnly;
+  position?: () => DOMRectReadOnly | null;
   triggerEl?: HTMLElement;
   title: string;
   closeLabel: string;
@@ -29,30 +30,15 @@ export function ValuePopover({
   const box = useRef<HTMLDivElement>(null);
   const popper = useRef<Instance>(null);
   const anchorEl = useMemo(
-    () => (position ? { contextElement: anchor, getBoundingClientRect: position } : anchor),
+    () =>
+      position
+        ? {
+            contextElement: anchor,
+            getBoundingClientRect: () => position() ?? anchor.getBoundingClientRect(),
+          }
+        : anchor,
     [anchor, position]
   );
-  useLayoutEffect(() => {
-    if (!position) return;
-    let frame = 0;
-    let previous = position();
-    // Canvas transforms and layout shifts can move an anchor without firing a scroll or resize.
-    const track = () => {
-      const current = position();
-      if (
-        current.x !== previous.x ||
-        current.y !== previous.y ||
-        current.width !== previous.width ||
-        current.height !== previous.height
-      ) {
-        previous = current;
-        void popper.current?.update();
-      }
-      frame = requestAnimationFrame(track);
-    };
-    frame = requestAnimationFrame(track);
-    return () => cancelAnimationFrame(frame);
-  }, [position]);
   const attach = useCallback((element: HTMLDivElement | null) => {
     box.current = element;
     element?.focus({ preventScroll: true });
@@ -70,6 +56,15 @@ export function ValuePopover({
   useLayoutEffect(() => {
     handlers.current = close;
   });
+  useLayoutEffect(() => {
+    if (!position) return;
+    const update = () => {
+      if (position()) void popper.current?.update();
+      else handlers.current();
+    };
+    update();
+    return observeRowAnchor(anchor, update);
+  }, [anchor, position]);
   useLayoutEffect(() => {
     let pressedOutside: PointerEvent | null = null;
     let dismissFrame = 0;
@@ -141,7 +136,7 @@ export function ValuePopover({
             <LuX />
           </button>
         </header>
-        <HintLayer.Provider value={layers.tooltip}>{children}</HintLayer.Provider>
+        {children}
       </div>
     </Popover>
   );

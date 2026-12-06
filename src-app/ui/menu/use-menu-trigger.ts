@@ -30,13 +30,11 @@ export function useMenuTrigger(trigger: HTMLElement | null | undefined, close: (
       if (event.target === trigger && event.key === ' ') dismiss(event);
     };
     window.addEventListener('click', dismiss, true);
-    window.addEventListener('contextmenu', dismiss, true);
     window.addEventListener('keydown', keyDown, true);
     window.addEventListener('keyup', keyUp, true);
     return () => {
       openTriggers.delete(trigger);
       window.removeEventListener('click', dismiss, true);
-      window.removeEventListener('contextmenu', dismiss, true);
       window.removeEventListener('keydown', keyDown, true);
       window.removeEventListener('keyup', keyUp, true);
     };

@@ -279,16 +279,31 @@
   font-size: 15px;
 }
 
+// Keep the first action in the Tab order while it is visually hidden.
+.actions:where([tabindex='0']) {
+  position: absolute;
+  inset-inline-end: 0;
+  display: inline-flex;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .row:hover .actions,
 .row:focus-within .actions,
 .selected .actions,
-.root:focus-within .actions[tabindex='0'] {
+.root:focus-visible .actions[tabindex='0'] {
+  position: static;
   display: inline-flex;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 @media (any-pointer: coarse) {
   .row .actions {
+    position: static;
     display: inline-flex;
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 

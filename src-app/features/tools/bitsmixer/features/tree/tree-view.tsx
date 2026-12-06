@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronRight, LuPin } from 'react-icons/lu';
 import cc from 'classcat';
 import { CutHint } from '@ui/controls/hint-tooltip';
-import { relativeAnchor } from '@ui/popover/relative-anchor';
+import { rowAnchor } from '@ui/popover/row-anchor';
 import {
   dateKind,
   FLAG,
@@ -352,7 +352,7 @@ function TreeViewComponent({
     const anchor = rootRef.current ?? row;
     return {
       anchor,
-      position: relativeAnchor(anchor, row),
+      position: anchor === row ? undefined : rowAnchor(anchor, row),
       restoreFocus: () => rootRef.current?.focus({ preventScroll: true }),
     };
   };

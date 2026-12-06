@@ -24,6 +24,7 @@ import {
 import cc from 'classcat';
 import { Popover } from '@ui/popover/popover';
 import { layers } from '@ui/layers';
+import { useClipboardNote } from '@ui/clipboard';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -476,20 +477,8 @@ function PinRowComponent({
   const [renaming, setRenaming] = useState(false);
   const missing = status.state === 'notFound';
   const [menu, setMenu] = useState<CopyMenuAt | null>(null);
-  const [note, setNote] = useState<{ text: string; done: boolean } | null>(null);
-  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (noteTimer.current) clearTimeout(noteTimer.current);
-    },
-    []
-  );
-  const show = (text: string, done: boolean) => {
-    setNote({ text, done });
-    if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => setNote(null), 2500);
-  };
-  const rowCopy = useRowCopy(show);
+  const { feedback, note } = useClipboardNote();
+  const rowCopy = useRowCopy(note);
   const copyButton = useRef<HTMLButtonElement>(null);
   const read = async (what: CopyWhat) => {
     let text: string | null;
@@ -608,12 +597,12 @@ function PinRowComponent({
       )}
       {item ? <IndexField tree={tree} pin={pin} /> : <PathField tree={tree} pin={pin} xml={xml} />}
       <span
-        className={cc([styles.preview, note && styles.previewNote])}
+        className={cc([styles.preview, feedback && styles.previewNote])}
         data-bm-pin-value={pin.id}
-        data-bm-copy-note={note ? '' : undefined}
+        data-bm-copy-note={feedback ? '' : undefined}
       >
-        {note ? (
-          note.text
+        {feedback ? (
+          feedback.message
         ) : isList(shownType) ? (
           <PinListPreview tree={tree} pin={pin} />
         ) : (
@@ -626,11 +615,13 @@ function PinRowComponent({
         aria-label={t('tools.bitsmixer.nodes.tree.copy.button')}
         ref={copyButton}
         data-bm-pin-copy={pin.id}
-        disabled={status.state !== 'value' || rowCopy.unavailable}
+        disabled={status.state !== 'value'}
+        aria-disabled={rowCopy.unavailable || undefined}
+        aria-description={rowCopy.unavailable ? t('ui.clipboard.refused') : undefined}
         onMouseDown={e => e.stopPropagation()}
-        onClick={() => void copy('value')}
+        onClick={rowCopy.unavailable ? undefined : () => void copy('value')}
       >
-        {note?.done ? <LuCheck /> : <LuCopy />}
+        {feedback?.copied ? <LuCheck /> : <LuCopy />}
         <HoverHint
           hint={() =>
             t(

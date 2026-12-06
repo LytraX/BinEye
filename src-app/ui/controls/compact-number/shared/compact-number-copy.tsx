@@ -12,6 +12,7 @@ export function CompactNumberCopy({ text, className }: { text: string; className
   return (
     <EdgeCorner
       as="button"
+      tabIndex={-1}
       className={className}
       data-export="skip"
       data-compact-number-copy
@@ -22,9 +23,10 @@ export function CompactNumberCopy({ text, className }: { text: string; className
         refused
           ? undefined
           : () => {
-              void writeTextClipboard(text).then(status =>
-                enqueueSnackbar(t(`ui.clipboard.${status}`))
-              );
+              void writeTextClipboard(text).then(status => {
+                if (status === 'retry' || status === 'refused')
+                  enqueueSnackbar(t(`ui.clipboard.${status}`));
+              });
             }
       }
     >

@@ -1,6 +1,7 @@
 import { useClipboardRefusal, writeClipboard, writeTextClipboard } from './clipboard';
 
 const textWrite = jest.fn<Promise<void>, [string]>();
+const exec = jest.fn<boolean, [string]>();
 function ClipboardItemStub() {
   return undefined;
 }
@@ -13,33 +14,56 @@ beforeEach(() => {
   Object.defineProperty(window, 'ClipboardItem', { configurable: true, value: ClipboardItemStub });
   jest.spyOn(document, 'hasFocus').mockReturnValue(true);
   textWrite.mockReset().mockResolvedValue(undefined);
+  exec.mockReset().mockReturnValue(false);
+  Object.defineProperty(document, 'execCommand', { configurable: true, value: exec });
 });
 afterEach(() => {
   jest.restoreAllMocks();
   Reflect.deleteProperty(navigator, 'clipboard');
   Reflect.deleteProperty(window, 'ClipboardItem');
-  Reflect.deleteProperty(window, 'clipboardWriteText');
+  Reflect.deleteProperty(document, 'execCommand');
 });
 
-it('uses the host binding for both immediate and prepared text and keeps its refusal', async () => {
-  window.clipboardWriteText = jest
-    .fn()
-    .mockResolvedValueOnce({ success: true })
-    .mockResolvedValueOnce({ success: false, error: 'Denied' });
+it('keeps a permissions-policy refusal without falling back to the legacy command', async () => {
   Object.defineProperty(document, 'permissionsPolicy', {
     configurable: true,
     value: { allowsFeature: () => false },
   });
   try {
-    await expect(writeTextClipboard(Promise.resolve('tree'))).resolves.toBe('copied');
+    await expect(writeTextClipboard(Promise.resolve('tree'))).resolves.toBe('refused');
     await expect(writeTextClipboard('number')).resolves.toBe('refused');
     await expect(writeTextClipboard('other')).resolves.toBe('refused');
     expect(textWrite).not.toHaveBeenCalled();
-    expect(window.clipboardWriteText).toHaveBeenNthCalledWith(1, 'tree');
-    expect(window.clipboardWriteText).toHaveBeenNthCalledWith(2, 'number');
+    expect(exec).not.toHaveBeenCalled();
   } finally {
     Reflect.deleteProperty(document, 'permissionsPolicy');
   }
+});
+
+it('uses the legacy command immediately when the browser Clipboard API is absent', async () => {
+  Reflect.deleteProperty(navigator, 'clipboard');
+  exec.mockImplementation(() => {
+    expect(document.activeElement).toHaveValue('number');
+    return true;
+  });
+  const button = document.createElement('button');
+  document.body.append(button);
+  button.focus();
+  const result = writeTextClipboard('number');
+  expect(exec).toHaveBeenCalledTimes(1);
+  expect(exec).toHaveBeenCalledWith('copy');
+  expect(button).toHaveFocus();
+  button.remove();
+  await expect(result).resolves.toBe('copied');
+});
+
+it('uses the legacy command after a transient browser failure and keeps the clipboard available', async () => {
+  textWrite.mockRejectedValueOnce(new DOMException('Write unavailable', 'NotSupportedError'));
+  exec.mockReturnValueOnce(true);
+  await expect(writeTextClipboard('first')).resolves.toBe('copied');
+  expect(exec).toHaveBeenCalledTimes(1);
+  await expect(writeTextClipboard('second')).resolves.toBe('copied');
+  expect(useClipboardRefusal.getState().text).toBe(false);
 });
 
 it('shares a refusal among text writers while leaving image available', async () => {
@@ -47,6 +71,7 @@ it('shares a refusal among text writers while leaving image available', async ()
   await expect(writeTextClipboard('first')).resolves.toBe('refused');
   await expect(writeTextClipboard('second')).resolves.toBe('refused');
   expect(textWrite).toHaveBeenCalledTimes(1);
+  expect(exec).not.toHaveBeenCalled();
   await expect(writeClipboard('image', () => Promise.resolve())).resolves.toBeUndefined();
 });
 

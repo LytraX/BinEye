@@ -1,5 +1,6 @@
 import { Popper, type PopperProps } from '@mui/base/Popper';
 import { createContext, useContext, useLayoutEffect, useMemo, useRef } from 'react';
+import { HintLayer, layers } from '@ui/layers';
 
 /** An open popover: its dismissal and the popover it is rendered inside, if any */
 interface Entry {
@@ -47,10 +48,14 @@ export function Popover({ open, onDismiss, children, ...props }: PopoverProps) {
   const content =
     typeof children === 'function' ? (
       (childProps: Parameters<typeof children>[0]) => (
-        <ParentContext.Provider value={entry}>{children(childProps)}</ParentContext.Provider>
+        <ParentContext.Provider value={entry}>
+          <HintLayer.Provider value={layers.tooltip}>{children(childProps)}</HintLayer.Provider>
+        </ParentContext.Provider>
       )
     ) : (
-      <ParentContext.Provider value={entry}>{children}</ParentContext.Provider>
+      <ParentContext.Provider value={entry}>
+        <HintLayer.Provider value={layers.tooltip}>{children}</HintLayer.Provider>
+      </ParentContext.Provider>
     );
   return (
     <Popper {...props} open={open}>

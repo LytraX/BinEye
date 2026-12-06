@@ -10,7 +10,8 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuCopy, LuPin } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { relativeAnchor } from '@ui/popover/relative-anchor';
+import { rowAnchor } from '@ui/popover/row-anchor';
+import { useClipboardNote } from '@ui/clipboard';
 import { LIST_ENTRY, itemRange, type ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { normalizedPath } from '@shared/tools/bitsmixer/record/record';
 import { COPY_MAX, type CopyWhat, type ReadRecord } from '@/bitsmixer/features/tree/copy';
@@ -158,8 +159,7 @@ export function ListTree({
     target: ReaderTarget;
     pages: () => AsyncGenerator<ValuePage>;
   } | null>(null);
-  const [copyNote, setCopyNote] = useState<string | null>(null);
-  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { feedback, note } = useClipboardNote();
   const visible = Math.ceil(height / LIST_ROW_HEIGHT) + 1;
   const first = Math.max(0, Math.min(Math.floor(top / LIST_ROW_HEIGHT), info.count - 1));
   const rows = useRows(node, port, info, first, visible);
@@ -192,17 +192,6 @@ export function ListTree({
     [monitor]
   );
 
-  useEffect(
-    () => () => {
-      if (noteTimer.current) clearTimeout(noteTimer.current);
-    },
-    []
-  );
-  const note = (text: string) => {
-    setCopyNote(text);
-    if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => setCopyNote(null), 2500);
-  };
   const rowCopy = useRowCopy(note);
   useEffect(() => {
     setMenu(null);
@@ -249,10 +238,10 @@ export function ListTree({
       return text;
     });
   const focusTarget = (row: HTMLElement): ReaderTarget => {
-    const anchor = scroller.current ?? row;
+    const anchor = scroller.current?.contains(row) ? scroller.current : row;
     return {
       anchor,
-      position: relativeAnchor(anchor, row),
+      position: anchor === row ? undefined : rowAnchor(anchor, row),
       restoreFocus: () =>
         (row.isConnected ? row : scroller.current)?.focus({ preventScroll: true }),
     };
@@ -362,24 +351,38 @@ export function ListTree({
             ? t('tools.bitsmixer.list.treeRow', { n: selected })
             : t('tools.bitsmixer.list.treeHint')}
         </span>
-        {(copyNote || rowCopy.unavailable) && (
+        {feedback && (
           <span className={styles.footerText} role="status" data-bm-copy-note>
-            {copyNote ?? t('ui.clipboard.refused')}
+            {feedback.message}
           </span>
         )}
         <button
           type="button"
           className={styles.copy}
-          disabled={!selectedRow || selectedRow.length > COPY_MAX || rowCopy.unavailable}
+          disabled={!selectedRow || selectedRow.length > COPY_MAX}
+          aria-disabled={rowCopy.unavailable || undefined}
+          aria-description={rowCopy.unavailable ? t('ui.clipboard.refused') : undefined}
           aria-label={t('tools.bitsmixer.nodes.tree.copy.button')}
           data-bm-list-copy
           onMouseDown={e => e.stopPropagation()}
-          onClick={e =>
-            selectedRow && void copy(selectedRow, 'value', focusTarget(e.currentTarget))
-          }
+          onClick={e => {
+            if (!selectedRow || rowCopy.unavailable) return;
+            const row = scroller.current?.querySelector<HTMLElement>(
+              `[data-bm-list-row="${selectedRow.index}"]`
+            );
+            void copy(selectedRow, 'value', focusTarget(row ?? e.currentTarget));
+          }}
         >
           <LuCopy />
-          <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copy.button')} />
+          <HoverHint
+            hint={() =>
+              t(
+                rowCopy.unavailable
+                  ? 'ui.clipboard.refused'
+                  : 'tools.bitsmixer.nodes.tree.copy.button'
+              )
+            }
+          />
         </button>
       </div>
       <CopyMenu

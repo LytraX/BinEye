@@ -119,6 +119,42 @@ export function combinedCopyTooLarge(
 
 const utf8Size = (text: string) => new TextEncoder().encode(text).length;
 
+function copyValueText(item: RecordItem, bytes: Uint8Array, what: RowValue) {
+  if (what !== 'json') return itemValueText(item, bytes);
+  return isMarkup(item.format) ? sourceText(item, bytes) : jsonText(bytes);
+}
+
+function checkedText(text: string) {
+  checkLimit(utf8Size(text));
+  return text;
+}
+
+/** A loaded scalar can start a plain text write in the original click. */
+export function cachedRowText(
+  bytes: (offset: number, length: number) => Uint8Array | undefined,
+  trailer: RecordTrailer,
+  item: RecordItem,
+  what: RowValue
+): string | undefined {
+  let key = '';
+  if (what === 'key' || what === 'keyValue') {
+    if (!rowHasKey(item) || item.keyLength > VALUE_PAGE) return;
+    const raw = bytes(item.keyOffset, item.keyLength);
+    if (raw?.length !== item.keyLength) return;
+    key = keyTextOf(item, raw, true);
+  }
+  if (what === 'key') return checkedText(key);
+  if (
+    item.length > VALUE_PAGE ||
+    (isBuiltRecord(trailer) && (what === 'json' || builtContainer(item)))
+  )
+    return;
+  const raw = bytes(item.offset, item.length);
+  if (raw?.length !== item.length) return;
+  const value = copyValueText(item, raw, what);
+  return checkedText(what === 'keyValue' ? key + '\n' + value : value);
+}
+
 export async function copyRowText(
   read: ReadRecord,
   trailer: RecordTrailer,
@@ -141,17 +177,11 @@ export async function copyRowText(
       checkLimit(item.length);
       const bytes = await read(item.offset, item.length);
       if (bytes.length !== item.length) throw new Error('Incomplete value');
-      value =
-        what === 'json'
-          ? item.format === FORMAT.xml || item.format === FORMAT.html
-            ? sourceText(item, bytes)
-            : jsonText(bytes)
-          : itemValueText(item, bytes);
+      value = copyValueText(item, bytes, what);
     }
     text = what === 'keyValue' ? key + '\n' + value : value;
   }
-  checkLimit(utf8Size(text));
-  return text;
+  return checkedText(text);
 }
 
 async function* bytePages(read: ReadRecord, offset: number, length: number, pageSize: number) {

@@ -231,6 +231,12 @@
     background-color: var(--joy-palette-neutral-800);
     color: var(--joy-palette-neutral-100);
   }
+
+  &[aria-disabled='true'] {
+    cursor: default;
+    color: var(--joy-palette-text-tertiary);
+    background: transparent;
+  }
 }
 
 .typeWrap {
