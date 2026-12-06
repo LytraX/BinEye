@@ -9,9 +9,10 @@
 // units, or when a side's encoding is read through its decoder. A line's ending (an LF, and a CR
 // before it: a CR is an ending only before an LF) is compared unless Ignore line endings is on,
 // whatever the other options: they're about the line's content. Each value is read once, a piece
-// at a time: each line is keyed as it's found, and each distinct key is kept, its bytes in one
-// arena and its number in a hash table, so a key is compared with the kept bytes, never read from
-// the value again. The diff runs on the numbers.
+// at a time: each line is keyed as it's found, and each distinct key is kept, its bytes in an
+// arena of blocks (a full block never moves, so growing never holds two copies) and its number in
+// a hash table, so a key is compared with the kept bytes, never read from the value again. The
+// diff runs on the numbers.
 //
 // A side's encoding (encodingA, encodingB, wired from a Detect encoding): a UTF is read in its
 // unit, after its BOM; any other encoding through its decoder, line by line. The gates (textA,
@@ -56,6 +57,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -145,11 +147,89 @@ struct Side {
     uint64_t lines() const { return ids.size(); }
 };
 
-// A distinct key: its hash, and its bytes in the arena
+// A distinct key: its hash, and its bytes in the arena (`KeyArena::at`)
 struct Key {
     uint64_t hash;
     uint64_t off;
     uint64_t len;
+};
+
+// The keys' bytes, in blocks. A key is written at the last block's end (the open key); kept, it
+// stays where it is for good, so the arena grows a block at a time and never copies what it holds.
+// Only the open key moves, to a new block, when the last one has no room for its next bytes
+class KeyArena {
+public:
+    // A block's size, unless a key needs more
+    static constexpr size_t kBlock = size_t{1} << 20;
+
+    uint64_t capacity() const { return capacity_; }
+    // The bytes kept and the open key's
+    uint64_t size() const { return size_; }
+    size_t openSize() const { return open_; }
+    const uint8_t* openData() const {
+        const Block& b = blocks_.back();
+        return b.data.get() + (b.used - open_);
+    }
+    const uint8_t* at(uint64_t off) const {
+        return blocks_[static_cast<size_t>(off >> kShift)].data.get() + (off & kMask);
+    }
+
+    // The new block `put` of n bytes needs (0: none): the open key and its next bytes, twice that
+    // for a key that outgrows blocks
+    size_t room(size_t n) const {
+        if (!blocks_.empty() && blocks_.back().used + n <= blocks_.back().size) return 0;
+        return std::max(kBlock, 2 * (open_ + n));
+    }
+    // A new last block of `size` bytes, the open key moved into it; the last block freed when it
+    // held only that key
+    void grow(size_t size) {
+        Block next{std::make_unique<uint8_t[]>(size), size, open_};
+        if (!blocks_.empty()) {
+            Block& last = blocks_.back();
+            if (open_) std::memcpy(next.data.get(), last.data.get() + (last.used - open_), open_);
+            last.used -= open_;
+            if (last.used == 0) {
+                capacity_ -= last.size;
+                blocks_.pop_back();
+            }
+        }
+        capacity_ += size;
+        blocks_.push_back(std::move(next));
+    }
+    // Bytes at the open key's end (room for them made)
+    void put(const uint8_t* p, size_t n) {
+        Block& b = blocks_.back();
+        if (n) std::memcpy(b.data.get() + b.used, p, n);
+        b.used += n;
+        open_ += n;
+        size_ += n;
+    }
+    // The open key kept: where it is
+    uint64_t keep() {
+        const Block& b = blocks_.back();
+        const uint64_t off =
+            (static_cast<uint64_t>(blocks_.size() - 1) << kShift) | (b.used - open_);
+        open_ = 0;
+        return off;
+    }
+    // The open key dropped (a key kept before)
+    void drop() {
+        blocks_.back().used -= open_;
+        size_ -= open_;
+        open_ = 0;
+    }
+
+private:
+    static constexpr unsigned kShift = 40;
+    static constexpr uint64_t kMask = (uint64_t{1} << kShift) - 1;
+    struct Block {
+        std::unique_ptr<uint8_t[]> data;
+        size_t size;
+        size_t used;
+    };
+    std::vector<Block> blocks_;
+    uint64_t capacity_ = 0, size_ = 0;
+    size_t open_ = 0;
 };
 
 // A sub-problem of the divide and conquer: a[a0, a1) against b[b0, b1)
@@ -589,7 +669,6 @@ private:
     // A code point of a key, at the arena's end: as UTF-8 (a surrogate too), one past U+10FFFF
     // (a UTF-32 unit) as FF and its four bytes, which no UTF-8 byte starts
     void putCodePoint(OpContext& ctx, uint32_t cp) {
-        ensure(ctx, arena_, 5);
         uint8_t buf[5];
         size_t n;
         if (cp > 0x10FFFF) {
@@ -599,7 +678,16 @@ private:
         } else {
             n = text::utf8Of(cp, buf);
         }
-        arena_.insert(arena_.end(), buf, buf + n);
+        arenaPut(ctx, buf, n);
+    }
+
+    // Bytes at the open key's end; a new block counted before it's taken
+    void arenaPut(OpContext& ctx, const uint8_t* p, size_t n) {
+        if (const size_t want = arena_.room(n)) {
+            if (held() + want > allowance_) refuse(ctx);
+            arena_.grow(want);
+        }
+        arena_.put(p, n);
     }
 
     // A code point of the line's content: dropped when it's white space and that's ignored,
@@ -614,7 +702,7 @@ private:
     // A line's key number. Its ending (an LF, and a CR before it; a CR with no LF after it is the
     // line's own) is compared unless line endings are ignored, whatever the other options: white
     // space and case are the content's. Byte for byte, the key is the line's bytes; as code
-    // points, it's written at the arena's end, UTF-8 as above, and kept there when it's new
+    // points, UTF-8 as above. Either is written as the arena's open key, kept there when it's new
     void key(OpContext& ctx, Side& s, const uint8_t* p, size_t n) {
         const unsigned w = s.unit.width;
         size_t ending = 0;
@@ -624,9 +712,8 @@ private:
         }
         uint32_t id;
         if (!normalized_) {
-            id = intern(ctx, p, ignoreEnds_ ? n - ending : n, false);
+            arenaPut(ctx, p, ignoreEnds_ ? n - ending : n);
         } else {
-            const size_t from = arena_.size();
             const size_t content = n - ending;
             if (s.decode) {
                 struct Sink {
@@ -648,41 +735,36 @@ private:
                 if (ending == 2 * w) putCodePoint(ctx, 0x0D);
                 putCodePoint(ctx, 0x0A);
             }
-            id = intern(ctx, arena_.data() + from, arena_.size() - from, true);
         }
+        id = intern(ctx);
         ensure(ctx, s.ids, 1);
         s.ids.push_back(id);
         if ((s.ids.size() & 4095) == 0) ctx.checkCancel();
     }
 
-    // The number of a key: the one it had when it came before, else the next. `atEnd`: the key's
-    // bytes are already the arena's last, kept when it's new and dropped when it isn't
-    uint32_t intern(OpContext& ctx, const uint8_t* p, size_t n, bool atEnd) {
+    // The number of the arena's open key: the one it had when it came before (the open bytes
+    // dropped), else the next (kept)
+    uint32_t intern(OpContext& ctx) {
         if (slots_.empty()) {
             ensure(ctx, slots_, 1u << 12);
             slots_.assign(1u << 12, 0);
         }
+        const uint8_t* p = arena_.openData();
+        const size_t n = arena_.openSize();
         const uint64_t h = keyHash(p, n);
         size_t mask = slots_.size() - 1;
         size_t i = static_cast<size_t>(h) & mask;
-        const size_t from = atEnd ? arena_.size() - n : 0;
         while (slots_[i]) {
             const Key& k = keys_[slots_[i] - 1];
-            if (k.hash == h && k.len == n && std::memcmp(arena_.data() + k.off, p, n) == 0) {
-                if (atEnd) arena_.resize(from);
+            if (k.hash == h && k.len == n && std::memcmp(arena_.at(k.off), p, n) == 0) {
+                arena_.drop();
                 return slots_[i] - 1;
             }
             i = (i + 1) & mask;
         }
         const uint32_t id = static_cast<uint32_t>(keys_.size());
         ensure(ctx, keys_, 1);
-        if (atEnd) {
-            keys_.push_back({h, static_cast<uint64_t>(from), static_cast<uint64_t>(n)});
-        } else {
-            ensure(ctx, arena_, n);
-            keys_.push_back({h, static_cast<uint64_t>(arena_.size()), static_cast<uint64_t>(n)});
-            arena_.insert(arena_.end(), p, p + n);
-        }
+        keys_.push_back({h, arena_.keep(), static_cast<uint64_t>(n)});
         slots_[i] = id + 1;
         // At half full the table doubles: every key placed again by its hash
         if (keys_.size() * 2 > slots_.size()) {
@@ -1022,7 +1104,7 @@ private:
     // The distinct keys: their records, their bytes, and the open-addressing table of their
     // numbers + 1 (0: empty)
     std::vector<Key> keys_;
-    std::vector<uint8_t> arena_;
+    KeyArena arena_;
     std::vector<uint32_t> slots_;
     std::vector<int64_t> v1_, v2_;
     Search search_;

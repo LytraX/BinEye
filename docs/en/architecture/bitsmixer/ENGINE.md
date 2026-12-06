@@ -3350,7 +3350,9 @@ them and lands within one):**
   white space, folded, written as UTF-8 straight into the arena's end (a value past U+10FFFF as
   0xFF and 4 bytes), no copy of the line; its ending (LF, or CR LF) after them unless *Ignore line
   endings* is on. A key already kept is taken off the arena's end again. Each distinct key is kept once:
-  its bytes in one arena, its number in an open-addressed table (a hash, then the kept bytes
+  its bytes in an arena of 1 MiB blocks (a full block never moves, so the arena grows a block at
+  a time and never holds two copies; only the key being written moves to a new block when the
+  last has no room), its number in an open-addressed table (a hash, then the kept bytes
   compared), so nothing is read from the value twice and the diff compares integers. A line keeps
   only its key's number (4 bytes); no offsets.
 - **Memory:** before any buffer grows (the lines' numbers, the keys, the table, the arena, the
