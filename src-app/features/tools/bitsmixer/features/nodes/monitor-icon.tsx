@@ -10,6 +10,7 @@ import {
   LuAlignLeft,
   LuChartColumn,
   LuDiff,
+  LuFileText,
   LuGrid3X3,
   LuImage,
   LuListChecks,
@@ -27,6 +28,7 @@ const ICONS: Record<MonitorKind, IconType> = {
   'monitor.check': LuListChecks,
   // The Diff monitor: two lines told apart
   'monitor.diff': LuDiff,
+  'monitor.report': LuFileText,
   // The Entropy view: bars
   'monitor.entropy': LuChartColumn,
   // The Image view: a picture

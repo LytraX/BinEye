@@ -49,6 +49,7 @@ import {
   type TemplateRule,
 } from '@shared/tools/bitsmixer/projection/template';
 import { slotSyntaxOf, type SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
+import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
 import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
 import {
@@ -76,6 +77,7 @@ import {
   type ListInputNode,
   type NumberInputNode,
   type RepeatMode,
+  type ReportNode,
   type TreePin,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import {
@@ -155,6 +157,7 @@ export type NewNode =
   | { kind: 'monitor.entropy' }
   // The Diff monitor
   | { kind: 'monitor.diff' }
+  | { kind: 'monitor.report' }
   // The Image view
   | { kind: 'monitor.image' }
   | { kind: 'monitor.save' }
@@ -217,6 +220,11 @@ export interface SheetState extends BmSheet {
    * refused or changes nothing
    */
   editTemplate(id: string, text: string): boolean;
+  editReport(
+    id: string,
+    patch: Partial<Pick<ReportNode, 'text' | 'syntax' | 'mode' | 'images'>>,
+    insert?: { name: string; from: PortRef }
+  ): boolean;
   /**
    * A Template's syntax: its text read again, a slot whose name is still there keeping its rules
    * and wire, the others' wires taken away (counted on the node). `text`, the editor's kept text
@@ -431,6 +439,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     });
     if (gone && (gone.kind === 'file' || gone.kind === 'input' || gone.kind === 'input.list'))
       dropUnread(gone.source);
+    if (gone?.kind === 'monitor.report') for (const image of gone.images) dropUnread(image.source);
   },
 
   moveNode(id, x, y) {
@@ -480,7 +489,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
                       width: Math.max(ENTROPY_MONITOR_MIN_SIZE.width, Math.round(width)),
                       height: Math.max(ENTROPY_MONITOR_MIN_SIZE.height, Math.round(height)),
                     }
-                  : n.kind === 'monitor.diff'
+                  : n.kind === 'monitor.diff' || n.kind === 'monitor.report'
                     ? {
                         ...n,
                         width: Math.max(DIFF_MONITOR_MIN_SIZE.width, Math.round(width)),
@@ -559,6 +568,45 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
       node.params
     );
     set({ nodes: mapNode(nodes, id, n => (n === node ? { ...node, params } : n)) });
+  },
+
+  editReport(id, patch, insert) {
+    const sheet = get();
+    const node = sheet.nodes.find(n => n.id === id);
+    if (node?.kind !== 'monitor.report' || !editable('setParam', id, 'report')) return false;
+    const next = { ...node, ...patch };
+    if (
+      !insert &&
+      next.text === node.text &&
+      next.syntax === node.syntax &&
+      next.mode === node.mode &&
+      next.images === node.images
+    )
+      return false;
+
+    let edges = sheet.edges;
+    if (next.text !== node.text || next.syntax !== node.syntax) {
+      const slots = reportMarkdown(next).names;
+      next.slots = slots.map(
+        name => node.slots.find(slot => slot.name === name) ?? { name, view: 'auto' }
+      );
+      const ports = new Set(slots.map(reportPortId));
+      const kept = edges.filter(e => e.to.node !== id || ports.has(e.to.port));
+      if (kept.length !== edges.length) edges = kept;
+    }
+    const nodes = mapNode(sheet.nodes, id, () => next);
+    if (insert) {
+      const to = { node: id, port: reportPortId(insert.name) };
+      if (!canConnect({ ...sheet, nodes, edges }, insert.from, to)) return false;
+      edges = connectEdge(edges, insert.from, to);
+    }
+    set({ nodes, edges });
+    if (next.images !== node.images) {
+      for (const image of node.images) {
+        if (!next.images.some(kept => kept.source === image.source)) dropUnread(image.source);
+      }
+    }
+    return true;
   },
 
   editTemplate(id, text) {
@@ -1235,8 +1283,10 @@ export function nextNodeId(nodes: readonly BmUiNode[]): number {
 
 /** Whether a node of these reads the source */
 export function readsSource(nodes: readonly BmUiNode[], source: string): boolean {
-  return nodes.some(
-    n => (n.kind === 'file' || n.kind === 'input' || n.kind === 'input.list') && n.source === source
+  return nodes.some(n =>
+    n.kind === 'monitor.report'
+      ? n.images.some(image => image.source === source)
+      : (n.kind === 'file' || n.kind === 'input' || n.kind === 'input.list') && n.source === source
   );
 }
 
@@ -1489,6 +1539,19 @@ export function newNodeOf(
       ...ENTROPY_MONITOR_DEFAULT_SIZE,
       blockSize: ENTROPY_BLOCK_DEFAULT,
       mode: 'entropy',
+    };
+  } else if (node.kind === 'monitor.report') {
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'monitor.report',
+      ...DIFF_MONITOR_DEFAULT_SIZE,
+      text: '',
+      syntax: 'dollar',
+      mode: 'split',
+      slots: [],
+      images: [],
     };
   } else if (node.kind === 'monitor.diff') {
     created = {

@@ -1,0 +1,235 @@
+import '@i18n';
+import { createRef } from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
+import { REPORT_HTML, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
+import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmWindow } from '@shared/tools/bitsmixer/client/types';
+import { projectGraph } from '@/bitsmixer/engine/graph-glue';
+import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { fromManifest, nodeToDoc } from '../document/manifest-glue';
+import { reportHtml, reportMarkdownExport } from './report-export';
+import { reportImageData } from './report-images';
+import { useReportOutput } from './report-output';
+import { ReportPreview, removeReportImage } from './report-preview';
+import { reportLink, renderReport, type ReportValue } from './report-render';
+import { REPORT_TEXT_MAX, reportWindow } from './report-values';
+
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle r="5"/></svg>';
+const url = 'https://images.example.test/chart.svg';
+const enc = new TextEncoder();
+const image = { url, size: enc.encode(svg).length, source: 'src-1' };
+const imageData = 'data:image/svg+xml;base64,' + btoa(svg);
+const base: ReportNode = {
+  id: 'report',
+  x: 0,
+  y: 0,
+  kind: 'monitor.report',
+  width: 840,
+  height: 380,
+  text: '',
+  syntax: 'dollar',
+  mode: 'split',
+  slots: [],
+  images: [],
+};
+const report = (text: string, values = new Map<string, ReportValue>(), images = base.images) =>
+  renderReport(
+    { ...base, text, images },
+    values,
+    new Map([[image.source, { kind: 'image', data: imageData }]])
+  );
+const windowOf = (bytes: Uint8Array, size = bytes.length): BmWindow => ({
+  bytes,
+  size,
+  offset: 0,
+  state: 'done',
+});
+
+it('draws GFM through React and displays disallowed HTML as text', () => {
+  const parts = report(
+    [
+      '# Section',
+      '',
+      '| A | B |',
+      '| - | - |',
+      '| **bold** | ~~old~~ |',
+      '',
+      '- [x] Done',
+      '',
+      '<kbd onclick="danger()">Key</kbd> <b title="fine">Bold</b> <u>under</u> <br>',
+      '<script>danger()</script><iframe src="https://bad.example"></iframe>',
+      '<details open style="color:red"><summary>More</summary><sub>2</sub><sup>3</sup></details>',
+      '[unsafe](javascript:alert%281%29) <a href="java&#115;cript:alert(1)">raw</a>',
+      '<!-- <img src="https://bad.example"> -->',
+    ].join('\n')
+  );
+  const preview = createRef<HTMLDivElement>();
+  const { container } = render(<ReportPreview node={base.id} parts={parts} preview={preview} />);
+  expect(screen.getByRole('heading', { name: 'Section' })).toHaveAttribute('id', 'section');
+  expect(screen.getByRole('table')).toHaveTextContent('bold');
+  expect(screen.getByRole('checkbox')).toBeDisabled();
+  expect(screen.getByRole('checkbox')).toBeChecked();
+  expect(container.querySelector('kbd')).toHaveTextContent('Key');
+  expect(container.querySelector('kbd')).not.toHaveAttribute('onclick');
+  expect(container.querySelector('details')).toHaveAttribute('open');
+  expect(container.querySelector('details')).not.toHaveAttribute('style');
+  expect(container.querySelector('script, iframe, a, img')).toBeNull();
+  expect(container).toHaveTextContent('<script>danger()</script>');
+  expect(container).toHaveTextContent('<img src="https://bad.example">');
+});
+
+it('scopes fragments to the preview and calls the desktop opener on a click', () => {
+  const open = jest.fn().mockResolvedValue(null);
+  const original = window.openExternalUrl;
+  window.openExternalUrl = open;
+  try {
+    const preview = createRef<HTMLDivElement>();
+    render(
+      <ReportPreview
+        node={base.id}
+        parts={report('[Go](#section) [Page](https://example.test/)\n\n## Section')}
+        preview={preview}
+      />
+    );
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'Go' })).toHaveAttribute('href', '#section');
+    fireEvent.click(screen.getByRole('link', { name: 'Go' }));
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('link', { name: 'Page' }));
+    expect(open).toHaveBeenCalledWith('https://example.test/');
+    for (const unsafe of [
+      'javascript:1',
+      'java\nscript:1',
+      'data:text/html,test',
+      'file:///C:/test',
+      'vbscript:1',
+    ])
+      expect(reportLink(unsafe)).toBeNull();
+  } finally {
+    window.openExternalUrl = original;
+  }
+});
+
+it('draws values in their own form and exports the same safe document', () => {
+  const value = 'a'.repeat(3 * 1024 ** 2);
+  const first = enc.encode(value.slice(0, REPORT_TEXT_MAX + 1));
+  const long = reportWindow('text', windowOf(first, value.length));
+  const values = new Map<string, ReportValue>([
+    ['number', reportWindow('number', windowOf(Uint8Array.of(0, 0, 8, 0, 42)))],
+    ['flag', reportWindow('bool', windowOf(Uint8Array.of(1)))],
+    ['short', { kind: 'inline', text: '*literal* <img src="x">' }],
+    ['long', long],
+    ['json', reportWindow('text', windowOf(enc.encode('{\n  "x": 1\n}')), 'json')],
+    ['yaml', reportWindow('text', windowOf(enc.encode('x: 1')), 'yaml')],
+    ['xml', reportWindow('text', windowOf(enc.encode('<x/>')), 'xml')],
+    ['toml', reportWindow('text', windowOf(enc.encode('x = 1')), 'toml')],
+    ['csv', reportWindow('text', windowOf(enc.encode('x,y\n1,2')), 'csv')],
+    ['bytes', reportWindow('bytes', windowOf(Uint8Array.of(0, 255, 171)))],
+    ['list', { kind: 'list', items: ['one', 'two'] }],
+    ['image', { kind: 'image', data: imageData }],
+    ['busy', { kind: 'waiting' }],
+    ['failed', { kind: 'error', text: 'Invalid input.' }],
+  ]);
+  const parts = report(
+    [...values.keys(), 'unwired'].map(name => '${' + name + '}').join('\n\n'),
+    values
+  );
+  const html = reportHtml(parts);
+  expect(html).toContain('>true</p>');
+  expect(html).toContain('*literal* &lt;img');
+  expect(html).toContain('first 64 KB of 3 MB');
+  expect(html).toContain('00 ff ab');
+  for (const format of ['json', 'yaml', 'xml', 'toml', 'csv'])
+    expect(html).toContain('class="language-' + format + '"');
+  expect(html).toContain('<ul><li>one</li><li>two</li></ul>');
+  expect(html).toContain(imageData);
+  expect(html).toContain('Waiting…');
+  expect(html).toContain('Invalid input.');
+  expect(html).toContain('>unwired</span>');
+  expect(html).not.toContain('<script');
+  const markdown = reportMarkdownExport(parts);
+  expect(markdown).toContain('```hex\n00 ff ab');
+  expect(markdown).toContain('- one\n- two');
+  expect(markdown).toContain(imageData);
+});
+
+it('uses an embedded address everywhere in the report and keeps missing images local', () => {
+  const source = `![Chart](${url}) and <img alt="Chart two" src="${url}">`;
+  const preview = createRef<HTMLDivElement>();
+  const { rerender } = render(
+    <ReportPreview node={base.id} parts={report(source)} preview={preview} />
+  );
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(screen.getAllByRole('button', { name: 'Embed' })).toHaveLength(2);
+  rerender(
+    <ReportPreview node={base.id} parts={report(source, new Map(), [image])} preview={preview} />
+  );
+  expect(screen.getByRole('img', { name: 'Chart' })).toHaveAttribute('src', imageData);
+  expect(screen.getByRole('img', { name: 'Chart two' })).toHaveAttribute('src', imageData);
+  expect(screen.queryByRole('button', { name: 'Embed' })).toBeNull();
+  expect(reportImageData(new Uint8Array(10 * 1024 ** 2 + 1))).toBeNull();
+  expect(within(preview.current as HTMLElement).getAllByRole('img')).toHaveLength(2);
+});
+
+it('round trips the Report and a sheet with older node kinds through the manifest', () => {
+  const node: ReportNode = {
+    ...base,
+    text: '# Chart\n\n%a%\n\n![Chart](' + url + ')',
+    syntax: 'percent',
+    mode: 'preview',
+    slots: [{ name: 'a', view: 'auto' }],
+    images: [image],
+  };
+  const manifest = createManifest('test-report');
+  manifest.sources.push({
+    id: image.source,
+    kind: 'data',
+    kindVersion: 1,
+    mode: 'embedded',
+    masking: null,
+    size: image.size,
+    entry: 'sources/src-1/1.bin',
+  });
+  const sheet = manifest.sheets[0];
+  const older = {
+    id: 'text',
+    type: 'monitor',
+    monitorType: 'text',
+    x: 10,
+    y: 10,
+    width: 560,
+    height: 320,
+  } as const;
+  sheet.nodes.push(older, nodeToDoc(node));
+  sheet.edges.push({
+    from: { node: node.id, port: REPORT_HTML },
+    to: { node: older.id, port: 'in' },
+  });
+  const parsed = parseManifest(serializeManifest(manifest));
+  if (!parsed.success) throw new Error(JSON.stringify(parsed.error));
+  const read = fromManifest(parsed.manifest).sheets[0];
+  expect(read.nodes[1]).toEqual(node);
+  expect(nodeToDoc(read.nodes[0])).toEqual(older);
+  expect(read.edges).toEqual(sheet.edges);
+});
+
+it('projects only the generated HTML into the engine and saves image removal in the sheet', () => {
+  const store = useSheetStore.getState;
+  store().reset();
+  const src = store().addNode({ kind: 'input.number' }, { x: 0, y: 0 });
+  const id = store().addNode({ kind: 'monitor.report' }, { x: 0, y: 0 });
+  const text = store().addNode({ kind: 'monitor.text' }, { x: 0, y: 0 });
+  store().editReport(id, { text: '${value}', images: [image] });
+  store().connect({ node: src, port: 'out' }, { node: id, port: reportPortId('value') });
+  store().connect({ node: id, port: REPORT_HTML }, { node: text, port: 'in' });
+  const node = store().nodes.find(n => n.id === id) as ReportNode;
+  const html = reportHtml(renderReport(node, new Map([['value', { kind: 'inline', text: '42' }]])));
+  useReportOutput.getState().publish(store().loads, id, html);
+  const graph = projectGraph(currentSheet());
+  expect(graph.nodes[id]).toEqual({ type: 'input', value: { text: html, valueType: 'text' } });
+  expect(graph.wires?.some(wire => wire.to.startsWith(id + '.'))).toBe(false);
+  expect(graph.wires?.some(wire => wire.from === id + '.out')).toBe(true);
+  removeReportImage(id, url);
+  expect(store().nodes.find(n => n.id === id)).toMatchObject({ images: [] });
+});

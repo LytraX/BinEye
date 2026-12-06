@@ -106,6 +106,7 @@ const sheetActions = [
   'connect',
   'disconnect',
   'duplicateCheckRow',
+  'editReport',
   'editTemplate',
   'editTree',
   'fillParams',

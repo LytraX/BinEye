@@ -1,4 +1,5 @@
 import '@i18n';
+import i18n from 'i18next';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -11,7 +12,13 @@ import {
 } from '@/bitsmixer/features/save/save-monitor';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { registerOpTexts } from '@/bitsmixer/engine/ops';
-import { DiffMonitorNode, DiffMonitorView, missingSideOf, untilAnswer } from './diff-monitor-node';
+import {
+  DiffMonitorNode,
+  DiffMonitorView,
+  diffFoldWords,
+  missingSideOf,
+  untilAnswer,
+} from './diff-monitor-node';
 
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
   BmNodeFrame: ({ children, title }: { children: ReactNode; title: string }) => (
@@ -41,6 +48,14 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 
 beforeAll(() => registerOpTexts());
+
+it('groups identical rows and unchanged lines while keeping the singular labels', () => {
+  const words = diffFoldWords(i18n.getFixedT('en'), count => count.toLocaleString('en'));
+  expect(words.identical(96114)).toBe('⋯ 96,114 identical rows');
+  expect(words.unchanged(1214)).toBe('⋯ 1,214 unchanged lines');
+  expect(words.identical(1)).toBe('⋯ 1 identical row');
+  expect(words.unchanged(1)).toBe('⋯ 1 unchanged line');
+});
 
 beforeEach(() => {
   window.matchMedia ??= ((query: string) => ({

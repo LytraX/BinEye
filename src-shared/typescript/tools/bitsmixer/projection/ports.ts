@@ -5,6 +5,7 @@ import { bypassRules } from './bypass';
 import { chainPorts, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
 import { nodeSpec, templateSlotOf, templateSlotWord } from './template';
+import { REPORT_HTML, reportMarkdown, reportPortId } from './report-markdown';
 import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
 import { convertedType, converterOpFor, converterRules, type ActiveConverter } from './converters';
 import {
@@ -156,6 +157,16 @@ export function portRules(specOf: OpLookup) {
           { id: 'out', direction: 'out', type: 'record' },
         ];
       }
+      case 'monitor.report':
+        return [
+          ...reportMarkdown(node).names.map(name => ({
+            id: reportPortId(name),
+            label: name,
+            direction: 'in' as const,
+            type: 'any',
+          })),
+          { id: REPORT_HTML, direction: 'out', type: 'text' },
+        ];
       case 'monitor.diff':
         // Two values in, compared; whether they're the same and how many changes out
         return [

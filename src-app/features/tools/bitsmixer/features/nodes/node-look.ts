@@ -89,6 +89,7 @@ export function nodeTitle(node: BmUiNode | undefined): string {
   if (node.kind === 'monitor.tree') return i18n.t('tools.bitsmixer.nodes.tree.title');
   if (node.kind === 'monitor.check') return i18n.t('tools.bitsmixer.nodes.check.title');
   if (node.kind === 'monitor.diff') return i18n.t('tools.bitsmixer.nodes.diff.title');
+  if (node.kind === 'monitor.report') return i18n.t('tools.bitsmixer.nodes.report.title');
   if (node.kind === 'monitor.entropy') return i18n.t('tools.bitsmixer.nodes.entropy.title');
   if (node.kind === 'monitor.image') return i18n.t('tools.bitsmixer.nodes.image.title');
   if (node.kind === 'monitor.save') return node.title || i18n.t('tools.bitsmixer.nodes.save.title');

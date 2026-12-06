@@ -3818,6 +3818,44 @@ corner (at least 400 × 200).
   graph, inside an instance too, a late status of one that left dropped); `chain-projection.test.ts` (a Diff in Auto in a
   definition, both diffs gated, its outputs the pick's).
 
+### The Report monitor
+
+Report follows Diff in the Monitors group. The node opens at the same width as Diff and resizes
+from its corner. **Edit**, **Split** and **Preview** choose the editor, both panes side by side,
+or the rendered report. **Show in sidebar** opens the same controls and document there.
+Editing either view updates both, including the preview and outgoing HTML.
+
+The editor uses the shared monospace text area. Its toolbar inserts Markdown around the
+selection or at the caret. Ctrl+B, Ctrl+I and Ctrl+K apply bold, italic and link. A toolbar action
+has its own undo step. The syntax chip offers Template's five syntaxes and escape rules.
+Patterns inside code spans or fenced blocks stay literal. A named slot has one input and a
+top-edge twin. **Insert slot** chooses a sheet output, writes the slot and connects it in one
+step. Deleting its last occurrence removes the port and its wire, and undo restores both.
+The slot's settings offer **Auto**.
+
+Auto renders scalar values inline, long text as paragraphs, records using the format operations,
+bytes as lowercase hex, lists as bullets and images as pictures. A slot shows when it is
+waiting, why its source failed, or its name before it is wired. Text and code are capped at
+64 KB, and images at 10 MB.
+
+The preview supports GitHub-flavored Markdown. It accepts a limited set of inline HTML tags,
+including `<details>` and `<summary>`, with only display and safe link or image attributes.
+Other tags appear as text. Web links open in a new tab when clicked, and desktop and VS Code
+links open in the system browser. Fragment links scroll within the preview.
+
+An external image shows its address and an **Embed** action. Embed requests that address once
+when clicked. **Choose a file…** and dropping a file on the placeholder save an image from the
+device. Subsequent occurrences of the address in the report use the stored image. The
+**Stored images** menu shows each address and size and lets you replace or remove it.
+PNG, JPEG, GIF, WebP and SVG are supported. SVG is displayed as an image. The sheet manifest
+keeps the Markdown, syntax, mode, slot settings and each image address with its source ID.
+Image bytes use the document's embedded source entries.
+
+Copy gives the original Markdown. The Save button offers standalone HTML, with embedded images
+and styles, and resolved Markdown. The `html` output and its bottom-edge twin give the same
+HTML as Save. The page reads slot values and builds the output, which projects into the engine
+as a text input for downstream nodes.
+
 ### The Image view
 
 `features/image/` (the node, its canvas, its data, its model). A monitor (kind `monitor.image`, the

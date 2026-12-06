@@ -108,6 +108,7 @@ export function estimatedSize(
       return 'width' in node
         ? { width: node.width, height: node.height + 24 }
         : { width: TREE_MONITOR_DEFAULT_SIZE.width, height: TREE_MONITOR_DEFAULT_SIZE.height + 24 };
+    case 'monitor.report':
     case 'monitor.diff':
       return 'width' in node
         ? { width: node.width, height: node.height + 24 }

@@ -317,6 +317,17 @@ export function useEntries(): Entry[] {
           kindSignature('out', 'number', ['number'], diffPortName(DIFF_CHANGES)),
         ],
       },
+      {
+        key: 'monitor.report',
+        title: t('tools.bitsmixer.nodes.report.title'),
+        aliases: ['markdown', 'report', 'document', 'slots', 'html'],
+        description: t('tools.bitsmixer.nodes.report.description'),
+        node: { kind: 'monitor.report' },
+        group: 'monitors',
+        color: categoryColor('monitor'),
+        inputs: [],
+        outputs: [kindSignature('out', 'text', ['text'], 'html')],
+      },
     ];
     const ops: Entry[] = allOps()
       .filter(spec => !spec.internal)

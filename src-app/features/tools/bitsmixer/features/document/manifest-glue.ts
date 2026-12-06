@@ -227,6 +227,25 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         y: n.y,
         ...(n.title ? { title: n.title } : {}),
       };
+    case 'monitor.report': {
+      const { id, x, y, width, height, text, syntax, slots, mode, images } = n;
+      return {
+        ...n.extra,
+        id,
+        type: 'monitor',
+        monitorType: 'report',
+        kindVersion: 1,
+        x,
+        y,
+        width,
+        height,
+        text,
+        syntax,
+        slots,
+        mode,
+        images,
+      };
+    }
     case 'monitor.diff':
       return {
         id: n.id,

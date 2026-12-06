@@ -36,6 +36,7 @@ import { ImageMonitorView } from '@/bitsmixer/features/image/image-monitor-node'
 import { EntropyMonitorView } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { CheckMonitorView } from '@/bitsmixer/features/check/check-monitor-node';
 import { DiffMonitorView } from '@/bitsmixer/features/diff/diff-monitor-node';
+import { ReportMonitorView } from '@/bitsmixer/features/report/report-monitor-node';
 import { startSidebarSync, sidebarTabs, useSidebar } from './sidebar';
 import { tabOrder } from './tab-model';
 import { tabDescriptions } from './tab-descriptions';
@@ -315,7 +316,9 @@ function SidebarMonitor({ node, viewKey }: { node: BmUiNode; viewKey: string }) 
   const { t } = useTranslation();
   const boxRef = useRef<HTMLDivElement>(null);
   const box = useBox(boxRef);
-  const wired = useSheetStore(s => s.edges.some(e => e.to.node === node.id));
+  const wired = useSheetStore(
+    s => node.kind === 'monitor.report' || s.edges.some(e => e.to.node === node.id)
+  );
   const drawn = !!box && box.width > 0 && box.height > 0;
   // The bar keeps its actions at any width of the panel: its information gives way (bar-fit.ts)
   useLayoutEffect(() => {
@@ -348,6 +351,9 @@ function SidebarMonitor({ node, viewKey }: { node: BmUiNode; viewKey: string }) 
         break;
       case 'monitor.diff':
         view = <DiffMonitorView node={node} {...props} />;
+        break;
+      case 'monitor.report':
+        view = <ReportMonitorView node={node} {...props} />;
         break;
     }
   }

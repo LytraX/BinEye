@@ -43,6 +43,7 @@ import {
   unknown as zUnknown,
 } from 'zod/mini';
 import { SafeIntSchema } from '../common/int-schema';
+import { SLOT_SYNTAXES } from '../../tools/bitsmixer/projection/text-slots';
 import { CATEGORIES, LIST_ITEM_TYPES, OP_ID } from '../../tools/bitsmixer/op-spec';
 import {
   TREE_BYTES,
@@ -370,6 +371,28 @@ export const ImageMonitorNodeSchema = looseObject({
   zoom: optional(number()),
 });
 
+export const ReportNodeSchema = looseObject({
+  id: Id,
+  type: literal('monitor'),
+  monitorType: literal('report'),
+  kindVersion: literal(1),
+  x: number(),
+  y: number(),
+  width: number(),
+  height: number(),
+  text: string(),
+  syntax: zEnum(SLOT_SYNTAXES),
+  mode: zEnum(['edit', 'split', 'preview']),
+  slots: array(looseObject({ name: string(), view: literal('auto') })),
+  images: array(
+    looseObject({
+      url: string(),
+      source: Id,
+      size: int().check(refine(n => n >= 0 && n <= 10 * 1024 ** 2)),
+    })
+  ),
+});
+
 export const SaveMonitorNodeSchema = looseObject({
   id: Id,
   type: literal('monitor'),
@@ -603,6 +626,7 @@ export type CheckMonitorNodeDoc = zInfer<typeof CheckMonitorNodeSchema>;
 export type CheckRowDoc = zInfer<typeof CheckRowSchema>;
 export type EntropyMonitorNodeDoc = zInfer<typeof EntropyMonitorNodeSchema>;
 export type DiffMonitorNodeDoc = zInfer<typeof DiffMonitorNodeSchema>;
+export type ReportNodeDoc = zInfer<typeof ReportNodeSchema>;
 export type ImageMonitorNodeDoc = zInfer<typeof ImageMonitorNodeSchema>;
 export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never };
 export type RerouteNodeDoc = zInfer<typeof RerouteNodeSchema>;
@@ -620,6 +644,7 @@ export type KnownNodeDoc =
   | CheckMonitorNodeDoc
   | EntropyMonitorNodeDoc
   | DiffMonitorNodeDoc
+  | ReportNodeDoc
   | ImageMonitorNodeDoc
   | zInfer<typeof SaveMonitorNodeSchema>
   | RerouteNodeDoc;
@@ -663,6 +688,7 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
         return node.kindVersion === 1 ? EntropyMonitorNodeSchema : null;
       // The Diff monitor: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'diff') return node.kindVersion === 1 ? DiffMonitorNodeSchema : null;
+      if (node.monitorType === 'report') return node.kindVersion === 1 ? ReportNodeSchema : null;
       // The Image view: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'image')
         return node.kindVersion === 1 ? ImageMonitorNodeSchema : null;

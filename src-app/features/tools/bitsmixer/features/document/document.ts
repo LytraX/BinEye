@@ -918,11 +918,17 @@ export class Documents {
       // An open chain definition's own constants are its own, never the document's
       if (isScopedSource(id)) continue;
       let ref = s.ref;
-      if (isEmbedded(ref) && !this.homes.has(ref.entry) && s.value && 'file' in s.value) {
-        if (this.pending.get(id)?.entry !== ref.entry)
+      if (isEmbedded(ref) && !this.homes.has(ref.entry) && s.value) {
+        const from =
+          'file' in s.value
+            ? { file: s.value.file }
+            : 'hex' in s.value
+              ? { hex: s.value.hex }
+              : null;
+        if (from && this.pending.get(id)?.entry !== ref.entry)
           this.pending.set(id, {
             entry: ref.entry,
-            from: { file: s.value.file },
+            from,
             mask: ref.masking?.seed ?? null,
           });
       }
@@ -1222,6 +1228,25 @@ export class Documents {
             masking: seed ? { seed } : null,
           };
     return { ref, state: 'ready', value: { file }, size, file };
+  }
+
+  /** Received bytes use the same embedded entry and masking rules as a picked file. */
+  embedBytes(id: string, name: string, bytes: Uint8Array): SourceRuntime {
+    const seed = this.maskEmbedded() ? randomSeed() : null;
+    const entry = this.nextEntry(id);
+    const hex = bytesToHex(bytes);
+    const size = bytes.length;
+    const ref: SourceDoc = {
+      id,
+      kind: 'data',
+      kindVersion: 1,
+      mode: 'embedded',
+      name,
+      size,
+      entry,
+      masking: seed ? { seed } : null,
+    };
+    return { ref, state: 'ready', value: { hex }, size };
   }
 
   /** Drops a waiting embed (the source was replaced before it was written) */

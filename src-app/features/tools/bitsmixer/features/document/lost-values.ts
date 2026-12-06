@@ -18,7 +18,7 @@ import { chainSourcesNamed, type ChainRead } from '@shared/format/bitsmixer/chai
 export interface LostValue {
   sheet: string;
   node: string;
-  kind: 'input' | 'file' | 'input.list';
+  kind: 'input' | 'file' | 'input.list' | 'monitor.report';
   source: string;
 }
 
@@ -30,6 +30,8 @@ export function sourcesNamed(
   for (const n of nodes) {
     if ((n.kind === 'input' || n.kind === 'file' || n.kind === 'input.list') && n.source)
       out.push({ node: n.id, kind: n.kind, source: n.source });
+    if (n.kind === 'monitor.report')
+      for (const image of n.images) out.push({ node: n.id, kind: n.kind, source: image.source });
   }
   return out;
 }

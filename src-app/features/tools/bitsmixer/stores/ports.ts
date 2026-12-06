@@ -386,6 +386,9 @@ export function wiredSource(
     // The Diff monitor's outputs are its pick's (the diff that ran)
     return { resultId: diffPickId(from.id), port: edge.from.port, first: false, type, pin: null };
   }
+  if (from?.kind === 'monitor.report') {
+    return { resultId: from.id, port: 'out', first: true, type: 'text', pin: null };
+  }
   if (from?.kind === 'monitor.tree') {
     return {
       resultId: pinNodeId(from.id, edge.from.port),

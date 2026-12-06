@@ -12,13 +12,16 @@ import type { BmEdge, BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterId, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { usePinDrafts, type VersionView } from '@/bitsmixer/stores/pin-drafts';
 import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { sourceValue } from '@/bitsmixer/stores/source-store';
+import { sourceValue, useSourceStore } from '@/bitsmixer/stores/source-store';
+import { isEmbedded } from '@shared/format/bitsmixer/schema';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
 import { converterOf, pinHasValue } from '@/bitsmixer/stores/ports';
 import { specOf } from './ops';
 import { inputDefault, listReadingParams } from '@shared/tools/bitsmixer/projection';
 import { addListProducer, LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
+import { useReportOutput } from '@/bitsmixer/features/report/report-output';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
 const projection = graphProjection(specOf);
 export const engineEndOf = projection.engineEndOf;
@@ -44,6 +47,8 @@ export function projectGraph(
   checks?: Map<string, CheckGraph>,
   detected: Record<string, string> = usePinDrafts.getState().detected
 ): BmGraph {
+  const report = useReportOutput.getState();
+  const current = useSheetStore.getState();
   return projection.projectGraph(sheet, valueOf, {
     drafts,
     probes,
@@ -53,6 +58,12 @@ export function projectGraph(
     checks,
     detected,
     pinHasValue,
+    reportHtml:
+      report.load === current.loads && sheet.nodes === current.nodes ? report.html : undefined,
+    reportImageOf: id => {
+      const source = useSourceStore.getState().sources[id];
+      return source?.ref.kind === 'data' && isEmbedded(source.ref) ? source.value : null;
+    },
   });
 }
 

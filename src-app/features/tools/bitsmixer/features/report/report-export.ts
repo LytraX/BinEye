@@ -1,0 +1,164 @@
+import { plainText, type ReportElement, type ReportPart } from './report-render';
+
+const noClose = new Set(['br', 'hr', 'img', 'input']);
+const escape = (text: string) =>
+  text.replace(
+    /[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c
+  );
+
+function htmlPart(part: ReportPart): string {
+  if (typeof part === 'string') return escape(part);
+  const { tag, attrs, children } = part;
+  const props = Object.entries(attrs)
+    .map(([key, value]) =>
+      typeof value === 'string' ? ` ${key}="${escape(value)}"` : value ? ' ' + key : ''
+    )
+    .join('');
+  const link =
+    tag === 'a' && typeof attrs.href === 'string' && !attrs.href.startsWith('#')
+      ? ' target="_blank" rel="noopener noreferrer"'
+      : '';
+  return `<${tag}${props}${link}>` + (noClose.has(tag) ? '' : htmlParts(children) + `</${tag}>`);
+}
+
+function htmlParts(parts: ReportPart[]): string {
+  return parts.map(htmlPart).join('');
+}
+
+export const reportReadingStyles = `
+  .report-reading { color: var(--report-fg, #252733); background: var(--report-bg, #fff);
+    font: 15px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+  .report-reading :is(p, pre, blockquote, table, ul, ol, details) { margin: 0 0 .85em; }
+  .report-reading :is(h1, h2, h3, h4, h5, h6) { line-height: 1.25; margin: .85em 0 .45em; }
+  .report-reading :first-child { margin-block-start: 0; }
+  .report-reading :is(h1, h2) { border-bottom: 1px solid var(--report-rule, #d6d9e3); padding-bottom: .3em; }
+  .report-reading blockquote { border-inline-start: 3px solid var(--report-rule, #d6d9e3);
+    padding-inline-start: 1em; }
+  .report-reading :is(pre, code, kbd) { font-family: var(--report-mono, ui-monospace), monospace; }
+  .report-reading :is(pre, code, kbd) { background: var(--report-soft, #f1f3f8); border-radius: 4px; }
+  .report-reading code, .report-reading kbd { padding: .12em .3em; }
+  .report-reading pre { padding: .7em .9em; overflow: auto; }
+  .report-reading pre code { padding: 0; }
+  .report-reading :is(ul, ol) { padding-inline-start: 1.5em; }
+  .report-reading table { border-collapse: collapse; display: block; overflow: auto; }
+  .report-reading :is(td, th) { border: 1px solid var(--report-rule, #d6d9e3); padding: .25em .6em; }
+  .report-reading th { background: var(--report-soft, #f1f3f8); }
+  .report-reading img { max-inline-size: 100%; max-block-size: 80vh; object-fit: contain; vertical-align: middle; }
+  .report-reading a { color: var(--report-link, #245da3); }
+  .report-reading .report-slot-text { white-space: pre-wrap; }
+  .report-reading .report-slot-note, .report-reading .report-slot-unwired,
+  .report-reading .report-slot-waiting { opacity: .7; }
+  .report-reading .report-slot-error { color: var(--report-error, #a52336); }
+  .report-reading .report-image-placeholder { padding: .25em .5em; border: 1px dashed var(--report-rule, #d6d9e3); }
+`;
+
+export function reportHtml(parts: ReportPart[]): string {
+  return (
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
+    '<title>Report</title><style>' +
+    reportReadingStyles +
+    'body{max-width:70rem;margin:2rem auto;padding:0 1.25rem}</style></head>' +
+    '<body class="report-reading">' +
+    htmlParts(parts) +
+    '</body></html>\n'
+  );
+}
+
+const mdText = (text: string) => text.replace(/[\\`*_{}[\]<>#!|~]/g, '\\$&');
+const mdLabel = (text: string) => mdText(text).replace(/\r?\n/g, ' ');
+
+function codeFence(text: string, minimum: number): string {
+  let longest = 0;
+  for (const match of text.matchAll(/`+/g)) longest = Math.max(longest, match[0].length);
+  return '`'.repeat(Math.max(minimum, longest + 1));
+}
+
+function markdownParts(parts: ReportPart[]): string {
+  return parts.map(part => (typeof part === 'string' ? mdText(part) : markdownPart(part))).join('');
+}
+
+function markdownPart(el: ReportElement): string {
+  const { tag, attrs, children } = el;
+  const body = () => markdownParts(children);
+  if (/^h[1-6]$/.test(tag)) return '#'.repeat(Number(tag[1])) + ' ' + body() + '\n\n';
+  switch (tag) {
+    case 'p':
+      return (attrs.class === 'report-slot-text' ? body().replace(/\n/g, '  \n') : body()) + '\n\n';
+    case 'br':
+      return '  \n';
+    case 'hr':
+      return '\n---\n\n';
+    case 'b':
+    case 'strong':
+      return '**' + body() + '**';
+    case 'i':
+    case 'em':
+      return '_' + body() + '_';
+    case 's':
+    case 'del':
+      return '~~' + body() + '~~';
+    case 'code': {
+      const text = plainText(children);
+      const fence = codeFence(text, 1);
+      return fence + ' ' + text + ' ' + fence;
+    }
+    case 'pre': {
+      const code = children[0];
+      const text = plainText(children);
+      const fence = codeFence(text, 3);
+      const lang =
+        code && typeof code !== 'string'
+          ? String(code.attrs.class ?? '').replace('language-', '')
+          : '';
+      return '\n' + fence + lang + '\n' + text + '\n' + fence + '\n\n';
+    }
+    case 'blockquote':
+      return (
+        body()
+          .trimEnd()
+          .split('\n')
+          .map(line => '> ' + line)
+          .join('\n') + '\n\n'
+      );
+    case 'ul':
+    case 'ol':
+      return (
+        children
+          .map((item, index) => {
+            const prefix = tag === 'ul' ? '- ' : `${Number(attrs.start ?? 1) + index}. `;
+            const line = typeof item === 'string' ? mdText(item) : markdownParts(item.children);
+            return prefix + line.trimEnd().replace(/\n/g, '\n' + ' '.repeat(prefix.length));
+          })
+          .join('\n') + '\n\n'
+      );
+    case 'input':
+      return attrs.checked ? '[x]' : '[ ]';
+    case 'a':
+      if (typeof attrs.href !== 'string') return body();
+      return '[' + body() + '](<' + attrs.href.replace(/[<>\s]/g, encodeURIComponent) + '>)';
+    case 'img':
+      return '![' + mdLabel(String(attrs.alt ?? '')) + '](' + String(attrs.src) + ')';
+    case 'table':
+      // HTML here preserves alignments and block values in cells.
+      return '\n' + htmlPart(el) + '\n\n';
+    case 'details':
+    case 'summary':
+    case 'kbd':
+    case 'mark':
+    case 'sub':
+    case 'sup':
+    case 'u':
+      return htmlPart(el);
+    case 'small':
+      return '\n\n' + body() + '\n\n';
+    default:
+      return body();
+  }
+}
+
+export function reportMarkdownExport(parts: ReportPart[]): string {
+  return markdownParts(parts).trimEnd() + '\n';
+}

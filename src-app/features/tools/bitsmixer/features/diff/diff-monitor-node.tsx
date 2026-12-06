@@ -122,6 +122,16 @@ import {
 import styles from './diff.module.scss';
 
 const K = 'tools.bitsmixer.nodes.diff';
+
+export function diffFoldWords(
+  t: ReturnType<typeof useTranslation>['t'],
+  format: (count: number) => string
+): Pick<DiffWords, 'unchanged' | 'identical'> {
+  return {
+    unchanged: count => t(`${K}.unchanged`, { count, formatted: format(count) }),
+    identical: count => t(`${K}.identical`, { count, formatted: format(count) }),
+  };
+}
 /** The bar over the sides, in CSS px */
 const BAR_HEIGHT = 30;
 /** The sides' rows, their padding and rule included */
@@ -732,8 +742,7 @@ export function DiffMonitorView({
   const words = useMemo<DiffWords>(() => {
     const longer = sizes ? lengthDifference(sizes) : null;
     return {
-      unchanged: n => t(`${K}.unchanged`, { count: n }),
-      identical: n => t(`${K}.identical`, { count: n }),
+      ...diffFoldWords(t, number),
       stopped: (x, y) =>
         t(`${K}.stopped`, { budget: number(DIFF_BUDGET), a: number(x), b: number(y) }),
       longer: longer

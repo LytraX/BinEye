@@ -35,6 +35,7 @@ import { chainActions } from '@/bitsmixer/features/library/chain-menu';
 import { asTr } from '@/bitsmixer/utils/tr';
 import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor';
 import { useMonitorSaveBlocked } from '@/bitsmixer/features/save/monitor-save-button';
+import { showInSidebar } from '@/bitsmixer/features/sidebar/sidebar';
 import { isMonitorNode } from './node-look';
 import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 
@@ -200,6 +201,15 @@ export function NodeMenu({
   if (isMonitorNode(node) && node.kind !== 'monitor.save') {
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        {node.kind === 'monitor.report' && (
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.sidebar.show')}
+            onAction={() => {
+              onClose();
+              showInSidebar(nodeId);
+            }}
+          />
+        )}
         <ContextMenu.Item
           label={t('tools.bitsmixer.sources.actions.saveDataAs')}
           disabled={blocked !== null}

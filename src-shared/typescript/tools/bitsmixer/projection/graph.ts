@@ -42,6 +42,17 @@ import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { TEMPLATE_OP, templateEnginePort, templateRules, templateSlotOf } from './template';
 import { TREE_ROWS_OP } from './tree-rows';
 import { treeProducer } from './tree-producer';
+import { REPORT_HTML } from './report-markdown';
+
+export const REPORT_FORMATS = ['json', 'yaml', 'xml', 'csv', 'toml'] as const;
+export type ReportFormat = (typeof REPORT_FORMATS)[number];
+export function reportFormatNode(node: string, port: string, format: ReportFormat): string {
+  return `${node}~report~${port}~${format}`;
+}
+
+export function reportImageNode(node: string, source: string): string {
+  return `${node}~report-image~${source}`;
+}
 
 /** Item at: a Text view's item of a list, a pin on a list's row */
 export const ITEM_AT_OP = 'list.shape.item-at';
@@ -83,6 +94,8 @@ interface ProjectionOptions {
   detected?: Record<string, string>;
   outputs?: BmChain['outputs'];
   pinHasValue?: (tree: string, pin: string) => boolean;
+  reportHtml?: ReadonlyMap<string, string>;
+  reportImageOf?: (source: string) => BmInputValue | null;
 }
 
 function usedDefinitions(
@@ -126,6 +139,8 @@ export function graphProjection(specOf: OpLookup) {
       detected = {},
       outputs,
       pinHasValue,
+      reportHtml,
+      reportImageOf,
     }: ProjectionOptions = {}
   ): BmGraph {
     const nodes: Record<string, BmNode> = {};
@@ -157,6 +172,15 @@ export function graphProjection(specOf: OpLookup) {
       } else if (n.kind === 'input.number') {
         // The Number input: its number value, typed
         nodes[n.id] = { type: 'input', value: { hex: numberInputHex(n), valueType: 'number' } };
+      } else if (n.kind === 'monitor.report') {
+        nodes[n.id] = {
+          type: 'input',
+          value: { text: reportHtml?.get(n.id) ?? '', valueType: 'text' },
+        };
+        for (const image of n.images) {
+          const value = reportImageOf?.(image.source);
+          if (value) nodes[reportImageNode(n.id, image.source)] = { type: 'input', value };
+        }
       } else if (n.kind === 'tree') {
         const { template, slots } = treeProducer(n.rows);
         const spec = specOf(TREE_ROWS_OP);
@@ -403,6 +427,27 @@ export function graphProjection(specOf: OpLookup) {
         continue;
       }
       if (!endOf(e.from) || !nodes[e.to.node]) continue;
+      const target = sheet.nodes.find(n => n.id === e.to.node);
+      if (target?.kind === 'monitor.report') {
+        // The Report reads its slots from the page. A record's formatted text is read from the
+        // corresponding formatter after the page reads the record's format.
+        if (outputTypeOf(sheet, e.from) !== 'record') continue;
+        const from = intoEnd(e);
+        if (!from) continue;
+        for (const format of REPORT_FORMATS) {
+          const id = reportFormatNode(target.id, e.to.port, format);
+          const op = `format.${format}.format`;
+          const spec = specOf(op);
+          nodes[id] = {
+            type: 'op',
+            op,
+            ...(spec ? { opVersion: spec.version } : {}),
+            params: format === 'json' ? { style: 'pretty', bytesItems: 'base64' } : {},
+          };
+          wires.push({ from, to: `${id}.in` });
+        }
+        continue;
+      }
       // A newer BinEye's converter: not this build's to run, so what it feeds waits as for
       // an unplugged input
       if (e.converter?.raw) continue;
@@ -413,7 +458,6 @@ export function graphProjection(specOf: OpLookup) {
         if (ty.error !== 'types' || ty.port === e.to.port) continue;
       }
       // Template: a wire goes to its slot's engine port, found from the name's place now
-      const target = sheet.nodes.find(n => n.id === e.to.node);
       const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
       const port = template ? templateEnginePort(template.params, e.to.port) : e.to.port;
       if (!port) continue;
@@ -668,6 +712,8 @@ export function graphProjection(specOf: OpLookup) {
     if (node?.kind === 'monitor.check') return checkOutputEnd(node.id, cur.port);
     // The Diff monitor's outputs are its pick's (the diff that ran)
     if (node?.kind === 'monitor.diff') return diffOutputEnd(node.id, cur.port);
+    if (node?.kind === 'monitor.report' && cur.port === REPORT_HTML)
+      return { node: node.id, port: 'out' };
     return cur;
   }
 

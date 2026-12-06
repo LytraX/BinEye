@@ -1,0 +1,189 @@
+import '@i18n';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { BmWindow } from '@shared/tools/bitsmixer/client/types';
+import { reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { decodeImage } from '../image/use-image-data';
+import { ReportMonitorView } from './report-monitor-node';
+import { storeReportImage, removeReportImage } from './report-preview';
+
+const mockRequest = jest.fn();
+const mockSave = jest.fn();
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  runtime: {
+    ensureClient: () => Promise.resolve({ request: mockRequest }),
+  },
+}));
+jest.mock('../image/use-image-data', () => ({ decodeImage: jest.fn() }));
+jest.mock('../document/links', () => ({
+  saveBytesAs: (...args: unknown[]) => mockSave(...args),
+}));
+
+const sheet = useSheetStore.getState;
+const size = { width: 840, height: 380, resizing: false };
+const scalar = (n: number): BmWindow => ({
+  bytes: Uint8Array.of(0, 0, 8, 0, n),
+  size: 5,
+  state: 'done',
+  offset: 0,
+});
+
+function views(id: string) {
+  function Views() {
+    const node = useSheetStore(s => s.nodes.find(n => n.id === id));
+    if (node?.kind !== 'monitor.report') return null;
+    return (
+      <>
+        <section aria-label="Canvas">
+          <ReportMonitorView node={node} place="node" size={size} />
+        </section>
+        <section aria-label="Sidebar">
+          <ReportMonitorView node={node} place="sidebar" size={size} />
+        </section>
+      </>
+    );
+  }
+  render(<Views />);
+  return {
+    canvas: within(screen.getByRole('region', { name: 'Canvas' })),
+    sidebar: within(screen.getByRole('region', { name: 'Sidebar' })),
+  };
+}
+
+beforeEach(() => {
+  sheet().reset();
+  useEngineStore.getState().reset();
+  mockRequest.mockReset();
+  mockSave.mockReset();
+});
+
+it('draws a changed upstream value in both views and drops the stale reply', async () => {
+  const id = sheet().addNode({ kind: 'monitor.report' }, { x: 0, y: 0 });
+  const src = sheet().addNode({ kind: 'input.number' }, { x: 0, y: 0 });
+  sheet().editReport(
+    id,
+    { text: 'Count: ${count}' },
+    { name: 'count', from: { node: src, port: 'out' } }
+  );
+  useEngineStore.getState().setKeys({ [src]: 'before' });
+  let answerOld: ((window: BmWindow) => void) | undefined;
+  const old = new Promise<BmWindow>(resolve => {
+    answerOld = resolve;
+  });
+  const cancel = jest.fn();
+  mockRequest
+    .mockReturnValueOnce({ result: old, cancel })
+    .mockReturnValue({ result: Promise.resolve(scalar(42)), cancel: jest.fn() });
+  const { canvas, sidebar } = views(id);
+  expect(canvas.getByText('Waiting…')).toBeTruthy();
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
+  act(() => useEngineStore.getState().setKeys({ [src]: 'after' }));
+  await canvas.findByText('Count: 42');
+  expect(sidebar.getByText('Count: 42')).toBeTruthy();
+  await act(async () => {
+    answerOld?.(scalar(24));
+    await old;
+  });
+  expect(cancel).toHaveBeenCalled();
+  expect(screen.queryByText('Count: 24')).toBeNull();
+  fireEvent.change(sidebar.getByRole('textbox'), { target: { value: 'Count: ${count} today' } });
+  expect(canvas.getByRole('textbox')).toHaveValue('Count: ${count} today');
+  expect(canvas.getByText('Count: 42 today')).toBeTruthy();
+  fireEvent.change(canvas.getByRole('textbox'), { target: { value: 'A new report' } });
+  expect(sidebar.getByRole('textbox')).toHaveValue('A new report');
+  expect(sheet().edges.some(edge => edge.to.port === reportPortId('count'))).toBe(false);
+});
+
+it('copies source with a check and writes resolved HTML and Markdown from one button', async () => {
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  const copies: string[] = [];
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      write: async ([item]: ClipboardItem[]) => {
+        copies.push(await (await item.getType('text/plain')).text());
+      },
+    },
+  });
+  const originalItem = globalThis.ClipboardItem;
+  globalThis.ClipboardItem = class {
+    constructor(private readonly types: Record<string, Promise<Blob>>) {}
+    getType(type: string) {
+      return this.types[type].then(blob => ({
+        text: () =>
+          new Promise<string>(resolve => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+            reader.readAsText(blob);
+          }),
+      }));
+    }
+  } as unknown as typeof ClipboardItem;
+  const saves = new Map<string, string>();
+  mockSave.mockImplementation(
+    async (name: string, fill: (client: unknown, file: string) => Promise<void>) => {
+      await fill(
+        {
+          fileWrite: (_file: string, _at: number, bytes: Uint8Array) =>
+            Promise.resolve(
+              saves.set(name, (saves.get(name) ?? '') + new TextDecoder().decode(bytes))
+            ),
+        },
+        'saved'
+      );
+      return null;
+    }
+  );
+  try {
+    const id = sheet().addNode({ kind: 'monitor.report' }, { x: 0, y: 0 });
+    const text = '# Title\n\n${empty}';
+    sheet().editReport(id, { text });
+    const { canvas } = views(id);
+    const copy = canvas.getByRole('button', { name: 'Copy' });
+    fireEvent.click(copy);
+    await waitFor(() => expect(copy).toHaveAttribute('data-copy-complete'));
+    expect(copies).toEqual([text]);
+    fireEvent.click(canvas.getByRole('button', { name: 'Save the data as a file…' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'HTML (.html)' }));
+    await waitFor(() => expect(saves.get('Report.html')).toContain('<h1 id="title">Title</h1>'));
+    fireEvent.click(canvas.getByRole('button', { name: 'Save the data as a file…' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Markdown (.md)' }));
+    await waitFor(() => expect(saves.get('Report.md')).toBe('# Title\n\nempty\n'));
+  } finally {
+    globalThis.ClipboardItem = originalItem;
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+    else Reflect.deleteProperty(navigator, 'clipboard');
+  }
+});
+
+it('embeds a chosen file as a document source, replaces by address, and removes the old entry', async () => {
+  const id = sheet().addNode({ kind: 'monitor.report' }, { x: 0, y: 0 });
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"/>';
+  const bytes = new TextEncoder().encode(svg);
+  const file = new Blob([bytes], { type: 'image/svg+xml' });
+  file.arrayBuffer = () => Promise.resolve(bytes.buffer);
+  jest.mocked(decodeImage).mockResolvedValue({
+    dims: { width: 12, height: 12 },
+    picture: document.createElement('img'),
+    release: jest.fn(),
+  });
+  const address = 'https://images.example.test/chart.svg';
+  const images = () => {
+    const node = sheet().nodes.find(n => n.id === id);
+    return node?.kind === 'monitor.report' ? node.images : [];
+  };
+  await storeReportImage(id, address, file);
+  const [first] = images();
+  expect(first).toMatchObject({ url: address, size: bytes.length });
+  expect(useSourceStore.getState().sources[first.source]?.ref).toMatchObject({
+    kind: 'data',
+    mode: 'embedded',
+  });
+  await storeReportImage(id, address, file);
+  expect(images()).toHaveLength(1);
+  expect(useSourceStore.getState().sources[first.source]).toBeUndefined();
+  removeReportImage(id, address);
+  expect(images()).toEqual([]);
+});

@@ -95,6 +95,21 @@ const KNOWN: Record<string, string[]> = {
     'ignoreLineEndings',
   ],
   monitorSave: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'title'],
+  monitorReport: [
+    'id',
+    'type',
+    'monitorType',
+    'kindVersion',
+    'x',
+    'y',
+    'width',
+    'height',
+    'text',
+    'syntax',
+    'slots',
+    'mode',
+    'images',
+  ],
   monitorCheck: [
     'id',
     'type',
@@ -345,6 +360,24 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
           y: m.y,
           kind: 'monitor.save',
           title: m.title,
+          ...(extra ? { extra } : {}),
+        };
+      }
+      if (m.monitorType === 'report') {
+        const { id, x, y, width, height, text, syntax, slots, mode, images } = m;
+        const extra = extraOf(raw, KNOWN.monitorReport);
+        return {
+          kind: 'monitor.report',
+          id,
+          x,
+          y,
+          width,
+          height,
+          text,
+          syntax,
+          slots,
+          mode,
+          images,
           ...(extra ? { extra } : {}),
         };
       }

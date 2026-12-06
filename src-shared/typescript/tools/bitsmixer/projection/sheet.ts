@@ -333,6 +333,28 @@ export interface DiffMonitorNode {
 export type ImageZoom = 'fit' | number;
 export const IMAGE_ZOOM_MAX = 16;
 
+export type ReportMode = 'edit' | 'split' | 'preview';
+export interface ReportImage {
+  url: string;
+  source: string;
+  size: number;
+}
+
+export interface ReportNode {
+  kind: 'monitor.report';
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  text: string;
+  syntax: import('./text-slots').SlotSyntax;
+  slots: { name: string; view: 'auto' }[];
+  mode: ReportMode;
+  images: ReportImage[];
+  extra?: Record<string, unknown>;
+}
+
 /**
  * The Image view (UI.md, "The Image view"): the value wired into it shown as an image (PNG, JPEG,
  * GIF, WebP, BMP, ICO or SVG), decoded by the page, never by the engine
@@ -407,6 +429,7 @@ export type BmUiNode =
   | CheckMonitorNode
   | EntropyMonitorNode
   | DiffMonitorNode
+  | ReportNode
   | ImageMonitorNode
   | SaveMonitorNode
   | OpaqueNode;

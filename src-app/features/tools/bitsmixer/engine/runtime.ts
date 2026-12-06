@@ -33,6 +33,7 @@ import {
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useReportOutput } from '@/bitsmixer/features/report/report-output';
 
 /** A linked source whose file failed a read: changed (the web's files throw once they change) */
 function linkReadFailed(nodeId: string): void {
@@ -569,6 +570,7 @@ class Runtime {
       }
     };
     this.probesChanged = () => this.sync?.update(combined(lastGraph), lastGraph);
+    useReportOutput.subscribe(changed);
     let loads = useSheetStore.getState().loads;
     let { activeId: activeTab, documentLoad } = useSheetsStore.getState();
     useSheetStore.subscribe(state => {
