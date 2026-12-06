@@ -335,6 +335,25 @@ export const EntropyMonitorNodeSchema = looseObject({
 });
 
 /**
+ * The Diff monitor: its mode (absent: chosen from the inputs) and its Lines options (absent:
+ * off). `kindVersion` 1
+ */
+export const DiffMonitorNodeSchema = looseObject({
+  id: Id,
+  type: literal('monitor'),
+  monitorType: literal('diff'),
+  kindVersion: literal(1),
+  x: number(),
+  y: number(),
+  width: number(),
+  height: number(),
+  mode: optional(zEnum(['lines', 'bytes'])),
+  ignoreWhitespace: optional(boolean()),
+  ignoreCase: optional(boolean()),
+  ignoreLineEndings: optional(boolean()),
+});
+
+/**
  * The Image view: its zoom (absent: fit; else an integer scale, 1 for 1:1). `kindVersion` 1
  */
 export const ImageMonitorNodeSchema = looseObject({
@@ -581,6 +600,7 @@ export type TreePinDoc = zInfer<typeof TreePinSchema>;
 export type CheckMonitorNodeDoc = zInfer<typeof CheckMonitorNodeSchema>;
 export type CheckRowDoc = zInfer<typeof CheckRowSchema>;
 export type EntropyMonitorNodeDoc = zInfer<typeof EntropyMonitorNodeSchema>;
+export type DiffMonitorNodeDoc = zInfer<typeof DiffMonitorNodeSchema>;
 export type ImageMonitorNodeDoc = zInfer<typeof ImageMonitorNodeSchema>;
 export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never };
 export type RerouteNodeDoc = zInfer<typeof RerouteNodeSchema>;
@@ -597,6 +617,7 @@ export type KnownNodeDoc =
   | zInfer<typeof TreeNodeSchema>
   | CheckMonitorNodeDoc
   | EntropyMonitorNodeDoc
+  | DiffMonitorNodeDoc
   | ImageMonitorNodeDoc
   | zInfer<typeof SaveMonitorNodeSchema>
   | RerouteNodeDoc;
@@ -638,6 +659,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       // The Entropy view: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'entropy')
         return node.kindVersion === 1 ? EntropyMonitorNodeSchema : null;
+      // The Diff monitor: a newer kindVersion is opaque, kept as it is
+      if (node.monitorType === 'diff') return node.kindVersion === 1 ? DiffMonitorNodeSchema : null;
       // The Image view: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'image')
         return node.kindVersion === 1 ? ImageMonitorNodeSchema : null;

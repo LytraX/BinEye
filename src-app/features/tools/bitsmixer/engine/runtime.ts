@@ -106,6 +106,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/check';
 import { isProbeNode, pinNodeId, textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { diffHiddenIds } from '@shared/tools/bitsmixer/projection/diff';
 import { valueKeys, windowValueKey } from './value-keys';
 import { errorText } from './ops';
 import { reportStartFailure } from '@ui/start-loader/start-status';
@@ -553,6 +554,8 @@ class Runtime {
           kept.add(entropyId(n.id));
           kept.add(frequencyId(n.id));
         }
+        // A Diff monitor's diff, and each side's Auto, Decode text and line index
+        if (n.kind === 'monitor.diff') for (const id of diffHiddenIds(n.id)) kept.add(id);
         // A Check monitor's summary and its rows' ops
         if (n.kind === 'monitor.check') {
           kept.add(summaryId(n.id));

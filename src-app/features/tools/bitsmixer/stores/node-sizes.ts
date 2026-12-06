@@ -19,6 +19,9 @@ export const TREE_MONITOR_DEFAULT_SIZE = { width: 460, height: 360 };
 export const TREE_MONITOR_MIN_SIZE = { width: 340, height: 200 };
 export const ENTROPY_MONITOR_DEFAULT_SIZE = { width: 560, height: 260 };
 export const ENTROPY_MONITOR_MIN_SIZE = { width: 360, height: 180 };
+/** The Diff monitor opens wider than the others (one column with both line numbers) */
+export const DIFF_MONITOR_DEFAULT_SIZE = { width: 840, height: 380 };
+export const DIFF_MONITOR_MIN_SIZE = { width: 400, height: 200 };
 export const IMAGE_MONITOR_DEFAULT_SIZE = { width: 360, height: 360 };
 export const IMAGE_MONITOR_MIN_SIZE = { width: 300, height: 160 };
 export const CHECK_MONITOR_DEFAULT_SIZE = { width: 560, height: 380 };
@@ -105,6 +108,13 @@ export function estimatedSize(
       return 'width' in node
         ? { width: node.width, height: node.height + 24 }
         : { width: TREE_MONITOR_DEFAULT_SIZE.width, height: TREE_MONITOR_DEFAULT_SIZE.height + 24 };
+    case 'monitor.diff':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : {
+            width: DIFF_MONITOR_DEFAULT_SIZE.width,
+            height: DIFF_MONITOR_DEFAULT_SIZE.height + 24,
+          };
     case 'monitor.check':
       return 'width' in node
         ? { width: node.width, height: node.height + 24 }

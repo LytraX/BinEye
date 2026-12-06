@@ -78,6 +78,20 @@ const KNOWN: Record<string, string[]> = {
     'mode',
   ],
   monitorImage: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'zoom'],
+  monitorDiff: [
+    'id',
+    'type',
+    'monitorType',
+    'kindVersion',
+    'x',
+    'y',
+    'width',
+    'height',
+    'mode',
+    'ignoreWhitespace',
+    'ignoreCase',
+    'ignoreLineEndings',
+  ],
   monitorSave: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'title'],
   monitorCheck: [
     'id',
@@ -329,6 +343,23 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
           y: m.y,
           kind: 'monitor.save',
           title: m.title,
+          ...(extra ? { extra } : {}),
+        };
+      }
+      if (m.monitorType === 'diff') {
+        // The Diff monitor: a mode it doesn't know is chosen from the inputs
+        const extra = extraOf(raw, KNOWN.monitorDiff);
+        return {
+          id: m.id,
+          x: m.x,
+          y: m.y,
+          kind: 'monitor.diff',
+          width: m.width,
+          height: m.height,
+          ...(m.mode === 'lines' || m.mode === 'bytes' ? { mode: m.mode } : {}),
+          ignoreWhitespace: m.ignoreWhitespace === true,
+          ignoreCase: m.ignoreCase === true,
+          ignoreLineEndings: m.ignoreLineEndings === true,
           ...(extra ? { extra } : {}),
         };
       }

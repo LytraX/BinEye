@@ -16,6 +16,7 @@ import { sourceValue } from './source-store';
 import { useEngineStore } from './engine-store';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
+import { diffNodeId } from '@shared/tools/bitsmixer/projection/diff';
 import {
   BmSheet,
   BmUiNode,
@@ -380,6 +381,10 @@ export function wiredSource(
       type,
       pin: null,
     };
+  }
+  if (from?.kind === 'monitor.diff') {
+    // The Diff monitor's outputs are its diff's
+    return { resultId: diffNodeId(from.id), port: edge.from.port, first: false, type, pin: null };
   }
   if (from?.kind === 'monitor.tree') {
     return {

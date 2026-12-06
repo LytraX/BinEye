@@ -127,6 +127,7 @@ const sheetActions = [
   'setBytesForm',
   'setConnectionState',
   'setConverterParam',
+  'setDiffView',
   'setEntropyView',
   'setHideSpeedNotes',
   'setHoveredPortKey',

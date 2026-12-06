@@ -227,6 +227,22 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         y: n.y,
         ...(n.title ? { title: n.title } : {}),
       };
+    case 'monitor.diff':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'diff',
+        kindVersion: 1,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.mode ? { mode: n.mode } : {}),
+        ...(n.ignoreWhitespace ? { ignoreWhitespace: true } : {}),
+        ...(n.ignoreCase ? { ignoreCase: true } : {}),
+        ...(n.ignoreLineEndings ? { ignoreLineEndings: true } : {}),
+        ...n.extra,
+      };
     case 'monitor.image':
       return {
         id: n.id,

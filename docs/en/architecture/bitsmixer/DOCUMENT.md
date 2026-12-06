@@ -402,6 +402,21 @@ the op's (below).
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; a build
     before task 140 doesn't know `monitorType: "entropy"`, and keeps it the same way, its wires with
     it.
+- **The Diff monitor** (task 206), `monitor` with `monitorType: "diff"`: its size, its mode when
+  it was picked, and each option that's on (the rest left out):
+
+  ```jsonc
+  { "id": "n11", "type": "monitor", "monitorType": "diff", "kindVersion": 1,
+    "x": 380, "y": 20, "width": 840, "height": 380, "mode": "lines", "ignoreLineEndings": true }
+  ```
+
+  - **`mode`** is `lines` or `bytes`; absent (or another value), the monitor chooses it (Lines when
+    both values read as text). **`ignoreWhitespace`**, **`ignoreCase`**, **`ignoreLineEndings`**:
+    `true` when on. Its wires go to its ports `a` and `b`, and from `same` and `changes`.
+  - **The diff is never saved:** it's its hidden ops' (UI.md, "The Diff monitor").
+  - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
+    build doesn't know `monitorType: "diff"`, and keeps it the same way, its wires with it. A
+    document without a Diff opens and saves as before.
 - **The Image view**, `monitor` with `monitorType: "image"`: its size and its zoom, left out at
   Fit:
 

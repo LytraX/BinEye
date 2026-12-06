@@ -4,7 +4,15 @@ import { isList, itemOf } from '../list-types';
 import { chainPorts } from './chain-interface';
 import { portRules, type OpLookup } from './ports';
 import { engineRepeat } from './repeat-form';
-import { MONITOR_IN, TEXT_AUTO, type BmEdge, type BmSheet, type TreeMonitorNode } from './sheet';
+import {
+  MONITOR_IN,
+  TEXT_AUTO,
+  type BmEdge,
+  type BmSheet,
+  type CheckMonitorNode,
+  type DiffMonitorNode,
+  type TreeMonitorNode,
+} from './sheet';
 import {
   archiveDetectId,
   detectId,
@@ -28,6 +36,7 @@ import {
 import { numberInputHex } from './number-input';
 import { listIndexOf } from './list-index';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
+import { diffGraph, diffOutputEnd, diffPlan, diffValueKind } from './diff';
 import { convertedType, converterId, passesThrough } from './converters';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { TEMPLATE_OP, templateEnginePort, templateRules, templateSlotOf } from './template';
@@ -281,10 +290,25 @@ export function graphProjection(specOf: OpLookup) {
         });
       }
     }
+    // A record's JSON: a hidden Format JSON (minified) on a record output, made once
+    const recordJson = (from: string): string => {
+      const dot = from.lastIndexOf('.');
+      const id = recordJsonId(from.slice(0, dot), from.slice(dot + 1));
+      if (!nodes[id]) {
+        const fmtSpec = specOf(FORMAT_JSON_OP);
+        nodes[id] = {
+          type: 'op',
+          op: FORMAT_JSON_OP,
+          ...(fmtSpec ? { opVersion: fmtSpec.version } : {}),
+          params: { style: 'minified', bytesItems: 'base64' },
+        };
+        wires.push({ from, to: `${id}.in` });
+      }
+      return id;
+    };
     // The Check monitors: each checkable row a chain of hidden ops, and the summary
     // whose outputs are the node's; rows that can't be checked are counted, with no ops
-    for (const c of sheet.nodes) {
-      if (c.kind !== 'monitor.check') continue;
+    const projectCheck = (c: CheckMonitorNode) => {
       const edgeOf = (letter: string) =>
         sheet.edges.find(x => x.to.node === c.id && x.to.port === letter);
       const g = checkGraph(
@@ -314,6 +338,49 @@ export function graphProjection(specOf: OpLookup) {
       Object.assign(nodes, g.nodes);
       wires.push(...g.wires);
       checks?.set(c.id, g);
+    };
+    // The Diff monitors: each side's Auto, and the line diff or the byte diff on the two
+    // (projection/diff.ts); a record is compared as its JSON
+    const projectDiff = (n: DiffMonitorNode) => {
+      const plan = diffPlan(
+        n,
+        side => {
+          const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === side);
+          const from = e ? endOf(e.from) : null;
+          const kind = e ? diffValueKind(outputTypeOf(sheet, e.from)) : 'other';
+          if (!e || !from) return { kind, end: null };
+          return { kind, end: kind === 'record' ? `${recordJson(from)}.out` : from };
+        },
+        detected
+      );
+      const g = diffGraph(n, plan, op => specOf(op)?.version);
+      Object.assign(nodes, g.nodes);
+      wires.push(...g.wires);
+    };
+    // A Check's or a Diff's outputs can feed another of them, and the wires below read their
+    // hidden ops: each is taken here, once the monitors its inputs come from are in the graph
+    const ownerOfEnd = new Map<string, string>();
+    for (const n of sheet.nodes) {
+      if (n.kind === 'monitor.check') ownerOfEnd.set(checkOutputEnd(n.id, '').node, n.id);
+      if (n.kind === 'monitor.diff') ownerOfEnd.set(diffOutputEnd(n.id, '').node, n.id);
+    }
+    const pending = new Set(ownerOfEnd.values());
+    const waits = (id: string) =>
+      sheet.edges.some(e => {
+        if (e.to.node !== id) return false;
+        const end = engineEndOf(sheet, e.from);
+        const owner = end ? ownerOfEnd.get(end.node) : undefined;
+        return owner !== undefined && owner !== id && pending.has(owner);
+      });
+    while (pending.size) {
+      // A loop of monitors can't be ordered: the first left is taken as it is
+      const ready = [...pending].filter(id => !waits(id));
+      for (const id of ready.length ? ready : [...pending].slice(0, 1)) {
+        pending.delete(id);
+        const n = sheet.nodes.find(x => x.id === id);
+        if (n?.kind === 'monitor.check') projectCheck(n);
+        if (n?.kind === 'monitor.diff') projectDiff(n);
+      }
     }
     // The engine parser validates draft paths without input data.
     const pathCheck = (id: string, d: PinDraft) => {
@@ -465,21 +532,6 @@ export function graphProjection(specOf: OpLookup) {
     // text, never the record's own bytes (its input, then its index). The engine runs it only when
     // one of them asks. XML and HTML have no single JSON form: there it refuses, and the strip and
     // the view say what the record is instead
-    const recordJson = (from: string): string => {
-      const dot = from.lastIndexOf('.');
-      const id = recordJsonId(from.slice(0, dot), from.slice(dot + 1));
-      if (!nodes[id]) {
-        const fmtSpec = specOf(FORMAT_JSON_OP);
-        nodes[id] = {
-          type: 'op',
-          op: FORMAT_JSON_OP,
-          ...(fmtSpec ? { opVersion: fmtSpec.version } : {}),
-          params: { style: 'minified', bytesItems: 'base64' },
-        };
-        wires.push({ from, to: `${id}.in` });
-      }
-      return id;
-    };
     for (const n of sheet.nodes) {
       const ports =
         n.kind === 'op'
@@ -618,6 +670,8 @@ export function graphProjection(specOf: OpLookup) {
     if (node?.kind === 'monitor.tree') return { node: pinNodeId(node.id, cur.port), port: 'out' };
     // The Check monitor's outputs are its summary's
     if (node?.kind === 'monitor.check') return checkOutputEnd(node.id, cur.port);
+    // The Diff monitor's outputs are its diff's
+    if (node?.kind === 'monitor.diff') return diffOutputEnd(node.id, cur.port);
     return cur;
   }
 

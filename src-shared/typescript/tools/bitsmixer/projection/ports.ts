@@ -8,6 +8,10 @@ import { nodeSpec, templateSlotOf, templateSlotWord } from './template';
 import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
 import { convertedType, converterOpFor, converterRules, type ActiveConverter } from './converters';
 import {
+  DIFF_A,
+  DIFF_B,
+  DIFF_CHANGES,
+  DIFF_SAME,
   FILE_OUT,
   MONITOR_IN,
   type BmUiNode,
@@ -152,6 +156,14 @@ export function portRules(specOf: OpLookup) {
           { id: 'out', direction: 'out', type: 'record' },
         ];
       }
+      case 'monitor.diff':
+        // Two values in, compared; whether they're the same and how many changes out
+        return [
+          { id: DIFF_A, direction: 'in', type: 'any' },
+          { id: DIFF_B, direction: 'in', type: 'any' },
+          { id: DIFF_SAME, direction: 'out', type: 'bool' },
+          { id: DIFF_CHANGES, direction: 'out', type: 'number' },
+        ];
       case 'monitor.check': {
         // Its letters (wired, or kept while a row uses them) and one empty port at the end; its two
         // outputs
@@ -392,24 +404,26 @@ export function portRules(specOf: OpLookup) {
     const inputs =
       node.kind === 'monitor.check' && checkInput !== undefined
         ? [checkInput]
-        : node.kind === 'monitor.hex' ||
-            node.kind === 'monitor.text' ||
-            node.kind === 'monitor.tree' ||
-            node.kind === 'monitor.entropy' ||
-            node.kind === 'monitor.image' ||
-            node.kind === 'monitor.save'
-          ? [MONITOR_IN]
-          : pair
-            ? [pair.from]
-            : node.kind === 'chain'
-              ? chainPorts(node.definition)
-                  .inputs.filter(
-                    p => !p.default || edgeTo(sheet.edges, { node: nodeId, port: p.port })
-                  )
-                  .map(p => p.port)
-              : node.kind === 'op'
-                ? (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id)
-                : [];
+        : node.kind === 'monitor.diff'
+          ? [DIFF_A, DIFF_B]
+          : node.kind === 'monitor.hex' ||
+              node.kind === 'monitor.text' ||
+              node.kind === 'monitor.tree' ||
+              node.kind === 'monitor.entropy' ||
+              node.kind === 'monitor.image' ||
+              node.kind === 'monitor.save'
+            ? [MONITOR_IN]
+            : pair
+              ? [pair.from]
+              : node.kind === 'chain'
+                ? chainPorts(node.definition)
+                    .inputs.filter(
+                      p => !p.default || edgeTo(sheet.edges, { node: nodeId, port: p.port })
+                    )
+                    .map(p => p.port)
+                : node.kind === 'op'
+                  ? (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id)
+                  : [];
     for (const port of inputs) {
       const edge = edgeTo(sheet.edges, { node: nodeId, port });
       if (!edge) return port;

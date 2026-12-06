@@ -294,6 +294,35 @@ export interface EntropyMonitorNode {
   extra?: Record<string, unknown>;
 }
 
+/** The Diff monitor's two modes: a line diff, or bytes compared at the same offset */
+export type DiffMode = 'lines' | 'bytes';
+
+/** The Diff monitor's ports: its two inputs, and its outputs */
+export const DIFF_A = 'a';
+export const DIFF_B = 'b';
+export const DIFF_SAME = 'same';
+export const DIFF_CHANGES = 'changes';
+
+/**
+ * The Diff monitor (UI.md, "The Diff monitor"): two values compared, by lines or by bytes, with
+ * two outputs, *same* and *changes*. Its numbers are the engine's line diff or byte diff, hidden
+ * (`<id>~diff`, projection/hidden-ids.ts). `mode` absent: chosen from the inputs (Lines when both
+ * decode as text). The Lines options are its line diff's
+ */
+export interface DiffMonitorNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'monitor.diff';
+  width: number;
+  height: number;
+  mode?: DiffMode;
+  ignoreWhitespace: boolean;
+  ignoreCase: boolean;
+  ignoreLineEndings: boolean;
+  extra?: Record<string, unknown>;
+}
+
 /**
  * The Image view's zoom: `fit` (the whole image in the view: a larger image shrunk to the
  * fraction that fits, smoothed; a smaller one enlarged by the largest whole number that fits, at
@@ -376,6 +405,7 @@ export type BmUiNode =
   | TreeNode
   | CheckMonitorNode
   | EntropyMonitorNode
+  | DiffMonitorNode
   | ImageMonitorNode
   | SaveMonitorNode
   | OpaqueNode;
