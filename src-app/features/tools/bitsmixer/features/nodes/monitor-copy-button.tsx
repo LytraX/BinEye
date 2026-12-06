@@ -22,7 +22,7 @@ export function copyRange(selection: ByteRange | null, extent: number): ByteRang
   return start < end ? { start, end } : { start: 0, end: extent };
 }
 
-interface CopyValue {
+interface CopyRange {
   source: string | null;
   port?: string;
   start: number;
@@ -32,7 +32,9 @@ interface CopyValue {
   charsPerByte?: number;
 }
 
-export function useMonitorCopy({
+type CopyValue = CopyRange | { read: (() => Promise<string>) | null; tooLarge?: boolean };
+
+function rangeReader({
   source,
   port,
   start,
@@ -40,39 +42,44 @@ export function useMonitorCopy({
   wholeSizeUnknown,
   format,
   charsPerByte = 1,
-}: CopyValue) {
-  const button = useRef<HTMLButtonElement>(null);
-  const { copy, prepared, clear, unavailable } = useRowCopy();
+}: CopyRange) {
   const maxBytes = Math.floor(COPY_MAX / charsPerByte);
   const tooLarge = length > maxBytes;
+  const read =
+    source && length > 0
+      ? async () => {
+          const client = await runtime.ensureClient();
+          const window = await client.request(
+            source,
+            port,
+            start,
+            wholeSizeUnknown ? maxBytes + 1 : length,
+            { priority: 10 }
+          ).result;
+          if (window.bytes.length > maxBytes || (wholeSizeUnknown && (window.size ?? 0) > maxBytes))
+            throw new RowValueError('tooLarge');
+          if (!wholeSizeUnknown && window.bytes.length !== length)
+            throw new Error('Incomplete value');
+          return format(window.bytes);
+        }
+      : null;
+  return { read, tooLarge };
+}
+
+export function useMonitorCopy(value: CopyValue) {
+  const button = useRef<HTMLButtonElement>(null);
+  const { copy, prepared, clear, unavailable } = useRowCopy();
+  const { read, tooLarge } = 'read' in value ? value : rangeReader(value);
   const press = () => {
     const anchor = button.current;
-    if (!source || !anchor || unavailable || tooLarge || length === 0) return;
-    void copy(
-      { anchor, restoreFocus: () => anchor.focus({ preventScroll: true }) },
-      async () => {
-        const client = await runtime.ensureClient();
-        const window = await client.request(
-          source,
-          port,
-          start,
-          wholeSizeUnknown ? maxBytes + 1 : length,
-          {
-            priority: 10,
-          }
-        ).result;
-        if (window.bytes.length > maxBytes) throw new RowValueError('tooLarge');
-        if (!wholeSizeUnknown && window.bytes.length !== length)
-          throw new Error('Incomplete value');
-        return format(window.bytes);
-      },
-      anchor
-    );
+    if (!read || !anchor || unavailable || tooLarge) return;
+    void copy({ anchor, restoreFocus: () => anchor.focus({ preventScroll: true }) }, read, anchor);
   };
   return {
     button,
     press,
     prepared: prepared && <PreparedCopy target={prepared} onClose={clear} />,
+    ready: read !== null,
     tooLarge,
     unavailable,
   };

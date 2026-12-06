@@ -13,6 +13,7 @@
  */
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListTree } from '@/bitsmixer/features/lists/list-tree';
+import { readListCopy } from '@/bitsmixer/features/lists/list-copy';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -51,6 +52,7 @@ import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText, opTitle } from '@/bitsmixer/engine/ops';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import { isBuiltRecord, madeByOp } from '@/bitsmixer/features/tree/record-origin';
 import { useBuiltFacts } from '@/bitsmixer/features/tree/use-record-origin';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
@@ -120,6 +122,7 @@ import { useTreeShown } from '@/bitsmixer/features/tree/tree-folds';
 import styles from './bm-node.module.scss';
 
 const BAR_HEIGHT = 30;
+const copyEncoder = new TextEncoder();
 
 /** The choice a pin inside an array asks for: by position, or by a key */
 interface Ask {
@@ -210,10 +213,10 @@ function BuiltBar({ facts }: { facts: ReturnType<typeof useBuiltFacts> }) {
         {op ?? t(`${K}.record`)}
         <HoverHint hint={() => (op ? t(`${K}.chipHint`, { op }) : t(`${K}.chipHintNone`))} />
       </span>
-      {facts?.jsonSize != null && (
+      {facts?.json?.size != null && (
         <span className={styles.monitorSize} style={{ position: 'relative' }} data-bm-tree-size>
-          {formatSize(facts.jsonSize)}
-          <HoverHint hint={() => t(`${K}.size`, { size: formatSize(facts.jsonSize ?? 0) })} />
+          {formatSize(facts.json.size)}
+          <HoverHint hint={() => t(`${K}.size`, { size: formatSize(facts.json?.size ?? 0) })} />
         </span>
       )}
       {from && (
@@ -772,22 +775,43 @@ export function TreeMonitorView({
 
   const trailer = record.trailer;
   const copyBlocked = useMonitorSaveBlocked(node.id);
+  const listInfo = isListValue && listFacts.state === 'value' ? listFacts.facts.info : null;
   // A parser indexes the original text at the beginning of its record.
   const parsedDocument = builtFacts?.parsedDocument;
-  const hasDocument = !isListValue && (!built || !!parsedDocument);
-  const documentLength =
-    !trailer || record.stale || !hasDocument ? 0 : (parsedDocument?.length ?? trailer.itemsOffset);
+  const hasDocument = !!trailer && (!built || !!parsedDocument);
+  const json = hasDocument || builtFacts?.plistPending ? undefined : builtFacts?.json;
   const flags = trailer?.flags ?? 0;
   const documentEncoding =
     parsedDocument?.encoding ??
     (flags & TRAILER_UTF16LE ? 'utf-16le' : flags & TRAILER_UTF16BE ? 'utf-16be' : 'utf-8');
-  const documentCopy = useMonitorCopy({
-    source: documentLength && !copyBlocked ? endNode : null,
-    port: endPort,
-    start: 0,
-    length: documentLength,
-    format: bytes => new TextDecoder(documentEncoding).decode(bytes),
-  });
+  const copy = useMonitorCopy(
+    isListValue
+      ? {
+          read:
+            listInfo && endNode && !copyBlocked
+              ? async () => readListCopy(await runtime.ensureClient(), endNode, listPort)
+              : null,
+          tooLarge: !!listInfo && listInfo.count - 1 > COPY_MAX,
+        }
+      : {
+          source: !record.stale && !copyBlocked ? (json?.node ?? endNode) : null,
+          port: json ? 'out' : endPort,
+          start: 0,
+          length: json
+            ? (json.size ?? json.known)
+            : hasDocument
+              ? (parsedDocument?.length ?? trailer.itemsOffset)
+              : 0,
+          wholeSizeUnknown: !!json && json.size === null,
+          format: bytes => {
+            const text = new TextDecoder(json ? 'utf-8' : documentEncoding).decode(bytes);
+            if (!json && copyEncoder.encode(text).length > COPY_MAX) {
+              throw new RowValueError('tooLarge');
+            }
+            return text;
+          },
+        }
+  );
   // Parse YAML's Document: All (its root has no bytes of its own): every document is shown
   const rootItem = tree.root ? record.item(tree.root.item) : undefined;
   const allDocuments = !!rootItem && (rootItem.flags & FLAG.synthetic) !== 0;
@@ -804,7 +828,6 @@ export function TreeMonitorView({
     else if (listFacts.facts.info.count === 0) empty = t('tools.bitsmixer.list.noItems');
   } else if (record.notRecord) empty = t('tools.bitsmixer.nodes.tree.notRecord');
   else if (!trailer || !tree.root) empty = t('tools.bitsmixer.nodes.tree.loading');
-  const listInfo = isListValue && listFacts.state === 'value' ? listFacts.facts.info : null;
 
   return (
     <>
@@ -876,14 +899,12 @@ export function TreeMonitorView({
                 {t('tools.bitsmixer.nodes.tree.queryAction')}
               </NodeActionButton>
             )}
-            {hasDocument && (
-              <MonitorCopyButton
-                kind="tree"
-                copy={documentCopy}
-                blocked={copyBlocked}
-                disabled={!documentLength}
-              />
-            )}
+            <MonitorCopyButton
+              kind="tree"
+              copy={copy}
+              blocked={copyBlocked}
+              disabled={!copy.ready}
+            />
             <MonitorSaveButton node={node.id} />
           </span>
         </div>
@@ -1139,7 +1160,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         />
         {reader && <RowReader {...reader} onClose={settleReader} />}
         {rowCopy.prepared && <PreparedCopy target={rowCopy.prepared} onClose={rowCopy.clear} />}
-        {documentCopy.prepared}
+        {copy.prepared}
         {cornerHandle}
       </div>
       <PinsSection

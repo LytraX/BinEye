@@ -494,10 +494,9 @@ export function graphProjection(specOf: OpLookup) {
         if (from) recordJson(from);
       }
     }
-    // A text monitor's line index (UI.md, "The text monitor's line index"): a hidden op reading the
-    // value wired into the monitor
+    // Both monitors can read the JSON of a record pin. Text also indexes the value it shows.
     for (const n of sheet.nodes) {
-      if (n.kind !== 'monitor.text') continue;
+      if (n.kind !== 'monitor.text' && n.kind !== 'monitor.tree') continue;
       const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === MONITOR_IN);
       const fromNode = e && sheet.nodes.find(x => x.id === e.from.node);
       const from = e ? endOf(e.from) : null;
@@ -509,6 +508,7 @@ export function graphProjection(specOf: OpLookup) {
         indexed = `${recordJson(from)}.out`;
         type = 'text';
       }
+      if (n.kind === 'monitor.tree') continue;
       const item = itemOf(type);
       if (item) {
         // A list: the view shows one item, a hidden Item at on the list, and indexes it

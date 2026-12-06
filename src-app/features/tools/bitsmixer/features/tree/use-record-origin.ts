@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { archiveDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { archiveDetectId, recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { ARCHIVE_FOUND } from '@/bitsmixer/features/nodes/archive-note';
 import { useRecordJson } from '@/bitsmixer/features/nodes/record-json';
 import { usePortHead } from '@/bitsmixer/features/nodes/use-wired-source';
@@ -31,8 +31,9 @@ export interface BuiltFacts {
   inputText: boolean;
   /** The source text of an XML property list. The record's value block follows it. */
   parsedDocument?: { length: number; encoding: string };
-  /** The record as JSON: its size (null while it isn't known, or no JSON is made of it) */
-  jsonSize: number | null;
+  plistPending: boolean;
+  /** The engine's JSON output, also used to show the record's size. */
+  json?: { node: string; size: number | null; known: number };
 }
 
 const decoder = new TextDecoder();
@@ -103,6 +104,10 @@ export function useBuiltFacts(
     format,
     inputText: origin?.inputText ?? false,
     parsedDocument,
-    jsonSize: json.state === 'value' ? json.size : null,
+    plistPending: origin?.op === 'parse.plist.parse' && input?.size == null,
+    json:
+      json.state === 'value' && end?.port
+        ? { node: recordJsonId(end.node, end.port), size: json.size, known: json.known }
+        : undefined,
   };
 }

@@ -6,8 +6,13 @@ import {
   FORMAT,
   ITEM_SIZE,
   TRAILER_SIZE,
+  TRAILER_SCATTERED,
   TRAILER_UTF16LE,
 } from '@shared/tools/bitsmixer/record/record';
+import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { LIST_ENTRY, LIST_TRAILER, type ListItemType } from '@shared/tools/bitsmixer/list-value';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { readListCopy } from '@/bitsmixer/features/lists/list-copy';
 import { parseHexPaste } from '@/bitsmixer/features/input-editor/paste';
 import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
@@ -61,6 +66,7 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({}));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
+  HEAD_BYTES: 64,
   runtime: new Proxy(
     {},
     {
@@ -354,11 +360,16 @@ function engineValue(source: string, value: Uint8Array, size = value.length) {
   });
 }
 
-function wireForCopy(kind: 'monitor.hex' | 'monitor.tree', op: string) {
+function wireForCopy(
+  kind: 'monitor.hex' | 'monitor.tree',
+  op: string,
+  port = 'out',
+  params?: Record<string, string>
+) {
   const sheet = useSheetStore.getState();
-  const source = sheet.addNode({ kind: 'op', op }, { x: 0, y: 0 });
+  const source = sheet.addNode({ kind: 'op', op, params }, { x: 0, y: 0 });
   const id = sheet.addNode({ kind }, { x: 0, y: 0 });
-  expect(sheet.connect({ node: source, port: 'out' }, { node: id, port: 'in' })).toBe(true);
+  expect(sheet.connect({ node: source, port }, { node: id, port: 'in' })).toBe(true);
   const node = useSheetStore.getState().nodes.find(n => n.id === id);
   const Monitor = monitorViews[kind] as unknown as ComponentType<{ node: typeof node }>;
   return { source, monitor: <Monitor node={node} /> };
@@ -391,7 +402,7 @@ function stubCopy() {
 }
 
 function sourceRecord(text: string, format: number, flags: number) {
-  const source = flags ? Buffer.from(text, 'utf16le') : Buffer.from(text);
+  const source = Buffer.from(text, flags & TRAILER_UTF16LE ? 'utf16le' : 'utf8');
   const end = source.length + ITEM_SIZE;
   const result = new Uint8Array(end + TRAILER_SIZE);
   result.set(source);
@@ -436,6 +447,97 @@ it.each([
       priority: 10,
     }
   );
+});
+
+function wireTextSource(dest: string) {
+  const sheet = useSheetStore.getState();
+  const input = sheet.addNode({ kind: 'op', op: 'text.template.fill' }, { x: 0, y: 0 });
+  expect(sheet.connect({ node: input, port: 'out' }, { node: dest, port: 'in' })).toBe(true);
+}
+
+function listValue(type: ListItemType, entries: readonly Uint8Array[]) {
+  const total = entries.reduce((sum, entry) => sum + entry.length, 0);
+  const end = total + entries.length * LIST_ENTRY;
+  const bytes = new Uint8Array(end + LIST_TRAILER);
+  const view = new DataView(bytes.buffer);
+  let offset = 0;
+  entries.forEach((value, i) => {
+    bytes.set(value, offset);
+    view.setBigUint64(total + i * LIST_ENTRY, BigInt(offset), true);
+    view.setBigUint64(total + i * LIST_ENTRY + 8, BigInt(value.length), true);
+    offset += value.length;
+  });
+  bytes.set(new TextEncoder().encode('BML1'), end);
+  view.setUint16(end + 4, 1, true);
+  bytes[end + 6] = { bytes: 1, text: 2, number: 3, bool: 4 }[type];
+  view.setBigUint64(end + 8, BigInt(entries.length), true);
+  view.setBigUint64(end + 16, BigInt(total), true);
+  return bytes;
+}
+
+const textBytes = (...items: string[]) => items.map(item => new TextEncoder().encode(item));
+const wide = new Uint8Array(20);
+wide.set([0, 0, 128, 0]);
+const wideBody = new DataView(wide.buffer, 4);
+wideBody.setBigUint64(0, 1n, true);
+wideBody.setBigUint64(8, 1n, true);
+
+it.each([
+  ['text', textBytes('Index', 'Customer Id'), 'Index\nCustomer Id'],
+  ['text', textBytes('one', 'line\r\n"quoted"'), '["one","line\\r\\n\\"quoted\\""]'],
+  ['number', [wide, wide], '18446744073709551617\n18446744073709551617'],
+  ['bytes', [Uint8Array.of(0xab, 0x00), Uint8Array.of(0xff)], 'ab 00\nff'],
+  ['bool', [Uint8Array.of(0), Uint8Array.of(1)], 'false\ntrue'],
+] as const)('copies all %s items from the Tree header', async (type, entries, expected) => {
+  const copied = stubCopy();
+  const { source, monitor } = wireForCopy('monitor.tree', 'list.make.lines', 'out', {
+    itemType: type,
+  });
+  wireTextSource(source);
+  engineValue(source, listValue(type, entries));
+  render(monitor);
+  const button = screen.getByRole('button', { name: 'Copy' });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+  await waitFor(() => expect(copied).toHaveBeenCalledWith(expected));
+  expect(mockRequest).toHaveBeenCalledWith(source, undefined, 0, 1, { priority: 10 });
+});
+
+it('counts UTF-8 bytes and line separators against the list copy limit', async () => {
+  engineValue('list', listValue('text', textBytes('α', 'β')));
+  const client = { request: mockRequest } as unknown as BmClient;
+  await expect(readListCopy(client, 'list', undefined, 5)).resolves.toBe('α\nβ');
+  await expect(readListCopy(client, 'list', undefined, 4)).rejects.toMatchObject({
+    problem: 'tooLarge',
+  });
+});
+
+it('copies a built record from the JSON output counted by the Tree header', async () => {
+  const copied = stubCopy();
+  const { source, monitor } = wireForCopy('monitor.tree', 'text.regex.find', 'matches');
+  wireTextSource(source);
+  const jsonId = recordJsonId(source, 'matches');
+  const json = '{"match":"needle"}';
+  const jsonBytes = textBytes(json)[0];
+  const record = sourceRecord('needle in the input', FORMAT.json, TRAILER_SCATTERED);
+  engineValue(source, record);
+  mockRequest.mockImplementation((node: string, _port, offset: number, length: number) => {
+    const bytes = node === jsonId ? jsonBytes : record;
+    return {
+      result: Promise.resolve({
+        bytes: bytes.subarray(offset, offset + length),
+        size: bytes.length,
+      }),
+      cancel: jest.fn(),
+    };
+  });
+  useEngineStore.getState().setKeys({ [jsonId]: 'json' });
+  render(monitor);
+  const button = screen.getByRole('button', { name: 'Copy' });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+  await waitFor(() => expect(copied).toHaveBeenCalledWith(json));
+  expect(mockRequest).toHaveBeenCalledWith(jsonId, 'out', 0, jsonBytes.length, { priority: 10 });
 });
 
 it('copies a whole Hex value and a marked range that both paste as the same bytes', async () => {

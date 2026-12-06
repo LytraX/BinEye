@@ -372,6 +372,7 @@ describe('a Tree monitor’s pins', () => {
     expect(g.nodes['t2~pin~p1']).toMatchObject({ op: 'record.path.number' });
     expect(g.wires).toContainEqual({ from: 'p.out', to: 't~pin~p1.in' });
     expect(g.wires).toContainEqual({ from: 't~pin~p2.out', to: 't2~pin~p1.in' });
+    expect(g.wires).toContainEqual({ from: 't~pin~p2.out', to: 't~pin~p2~json~out.in' });
     expect(g.wires).toContainEqual({ from: 't~pin~p1.out', to: 'enc.in' });
     // A text monitor on a pin: its line index reads the pin's op
     expect(g.wires).toContainEqual({ from: 't~pin~p1.out', to: 'tv~lines.in' });

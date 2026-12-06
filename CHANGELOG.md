@@ -17,7 +17,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer: Tree rows on the canvas and in the sidebar have a Row actions menu with a paged full
   value reader and Copy key and value. Clipped integer constants on Chain inputs have a selectable
   full-number disclosure with Copy. Their editor scrolls horizontally.
-- BitsMixer: the Tree monitor can copy the source document, including comments and formatting.
+- BitsMixer: every Tree monitor can copy what it shows, including the original text of a parsed
+  document, a built record as JSON, or a list's items.
   The Hex monitor can copy its bytes as space-separated hex pairs, with drag to select a range.
 - BitsMixer: a monitor sidebar beside the canvas shows a monitor at reading size while its node
   stays where it is. It opens from the rail on the right and resizes from its edge. Selecting a
