@@ -182,6 +182,10 @@ uint32_t processId() {
     return static_cast<uint32_t>(GetCurrentProcessId());
 }
 
+uint64_t memoryForOps() {
+    return UINT64_MAX;
+}
+
 uint8_t* chunkAlloc(size_t n) {
     // A short chunk (an item's value in a chain run per item) from the heap: a page of the OS's
     // each, its system calls and its first touch, cost more than the work on it

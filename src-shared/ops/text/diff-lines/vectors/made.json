@@ -399,6 +399,90 @@
       }
     },
     {
+      "name": "ignoring line endings, a last CR with no LF after it is the line's own",
+      "params": {
+        "ignoreLineEndings": true
+      },
+      "in": {
+        "a": {
+          "text": "a\nb\r"
+        },
+        "b": {
+          "text": "a\nb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0100000000000000010000000000000001000000000000000100000000000000"
+        },
+        "summary": {
+          "hex": "02000000000000000200000000000000010000000000000001000000000000000100000000000000000000000000000002000000000000000200000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "ignoring line endings, a last CR LF is an ending",
+      "params": {
+        "ignoreLineEndings": true
+      },
+      "in": {
+        "a": {
+          "text": "a\nb\r\n"
+        },
+        "b": {
+          "text": "a\nb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "summary": {
+          "hex": "02000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000200000000000000"
+        },
+        "same": {
+          "hex": "01"
+        },
+        "changes": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "ignoring line endings, a CR before a CR LF is the line's own",
+      "params": {
+        "ignoreLineEndings": true
+      },
+      "in": {
+        "a": {
+          "text": "a\r\r\nb\n"
+        },
+        "b": {
+          "text": "a\nb\n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000000000000000010000000000000000000000000000000100000000000000"
+        },
+        "summary": {
+          "hex": "02000000000000000200000000000000010000000000000001000000000000000100000000000000000000000000000002000000000000000200000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
       "name": "white space differs",
       "params": {},
       "in": {

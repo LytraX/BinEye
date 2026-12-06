@@ -88,6 +88,9 @@ void runMediaTests(Tally& t, const std::string& opsDir);
 void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t mib);
 // The Check's comparing ops with Ignore case off and on (tests/check_bench.cpp)
 void runCheckBench(const std::string& path, uint64_t mib);
+// The line diff run in steps: the same answer, and a cancel between two steps of a search
+// (tests/diff_tests.cpp)
+void runDiffStepTests(Tally& t);
 // The Diff monitor's ops on 100 MB texts and 2 GiB of bytes, one case a run (tests/diff_bench.cpp)
 int runDiffBench(const std::string& path, const std::string& name, uint64_t (*peakRssBytes)());
 // The regex engine (regex_tests.cpp): the templates, I-Regexp, replacement templates

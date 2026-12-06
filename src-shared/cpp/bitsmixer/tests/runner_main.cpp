@@ -876,6 +876,7 @@ int main(int argc, char** argv) {
             item("core/formats", [&] { runFormatTests(t); });
             item("core/trees", [&] { runTreeTests(t, spillRoot); });
             item("core/templates", [&] { runTemplateTests(t, spillRoot); });
+            item("core/diff-steps", [&] { runDiffStepTests(t); });
             item("core/format-corpus",
                  [&] { runFormatCorpus(t, opsDir + "/analyse/format-detect/corpus.tsv", false); });
         }

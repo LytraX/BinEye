@@ -25,6 +25,8 @@
 #include "platform.h"
 
 #include <emscripten/emscripten.h>
+#include <emscripten/heap.h>
+#include <malloc.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -384,6 +386,13 @@ uint64_t webChunkBytes() {
 }
 uint64_t webPoolBytes() {
     return static_cast<uint64_t>(g_pool.size()) * g_poolSize;
+}
+
+uint64_t memoryForOps() {
+    struct mallinfo mi = mallinfo();
+    const uint64_t max = emscripten_get_heap_max();
+    const uint64_t used = static_cast<uint64_t>(mi.uordblks);
+    return (max > used ? max - used : 0) + webPoolBytes();
 }
 
 } // namespace bineye::plat

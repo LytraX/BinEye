@@ -4,6 +4,7 @@
 // the test runner drives with every way of cutting the input.
 #include "op.h"
 
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -29,6 +30,10 @@ struct RunOptions {
     // The inputs' types, by port: an output whose type follows an input's (typeOf)
     // follows these; absent, the port's own type
     std::map<std::string, VType> inputTypes;
+    // A whole op run in steps of this many bytes (ENGINE.md "Slices"), as the web worker runs
+    // it, `afterStep` called between them; 0: run() whole
+    uint64_t stepBytes = 0;
+    std::function<void()> afterStep;
 };
 
 // An output's type for inputs of these types (typeOf) and these parameters (itemParam), when the

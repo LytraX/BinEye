@@ -1,6 +1,7 @@
 #include "run.h"
 
 #include "core/number.h"
+#include "core/platform.h"
 
 #include <algorithm>
 #include <chrono>
@@ -23,6 +24,10 @@ void CancelToken::checkDeadline() const {
     if (std::chrono::duration_cast<std::chrono::nanoseconds>(now).count() > deadlineNs_) {
         throw LimitError(engine_errors::limitTime, {{"limit", std::to_string(limitMs_)}});
     }
+}
+
+uint64_t OpContext::memoryAvailable() const {
+    return plat::memoryForOps();
 }
 
 Store& OpContext::store() const {
@@ -294,7 +299,14 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
         auto* whole = dynamic_cast<WholeOp*>(op.get());
         if (!whole) throw std::logic_error(spec.id + ": a whole op must be a WholeOp");
         ctx.checkCancel();
-        whole->run(ctx);
+        if (options.stepBytes) {
+            while (!whole->step(ctx, options.stepBytes)) {
+                if (options.afterStep) options.afterStep();
+                ctx.checkCancel();
+            }
+        } else {
+            whole->run(ctx);
+        }
     } else if (spec.shape == Shape::Streaming) {
         auto* streaming = dynamic_cast<StreamingOp*>(op.get());
         if (!streaming) throw std::logic_error(spec.id + ": a streaming op must be a StreamingOp");

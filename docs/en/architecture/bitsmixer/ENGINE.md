@@ -3318,28 +3318,40 @@ a node's inputs before the wires out of it. Graph scenario `graphs/load-order.js
 
 The Diff monitor (UI.md, "The Diff monitor"; `docs/local/plans/bitsmixer-diff.md`) compares two
 values by line or by byte. Both ops are **internal** (not in the picker): the monitor runs them
-hidden (`<monitor>~diff`, `projection/diff.ts`), with each side's Auto (Detect encoding), its
-Decode text when Lines reads bytes in another encoding, and its line index for the view.
+hidden (`<monitor>~diff`, `projection/diff.ts`), with a Decode text on Detect when Lines reads a
+side of bytes, and each side's line index for the view. Its mode comes from the sides' types alone
+(Bytes for two of bytes, else Lines), so it's the same in a chain and with no view open.
 
 | Op | What it does |
 | --- | --- |
-| **Line diff** (`text.diff.lines`) | The fewest lines to remove from A and add to make B: Myers' O(ND) algorithm, linear space (the middle snake, divide and conquer). A line ends after each LF in *Newline*'s unit (`byte`, `utf16le`, `utf16be`, `utf32le`, `utf32be`; the monitor always runs it on UTF-8). Options, all off: *Ignore white space* (Unicode's White_Space, anywhere in the line), *Ignore case* (simple case folding), *Ignore line endings* (a final LF, and a CR before it, aren't compared, so CRLF matches LF and a last line without one matches). *Budget*: the most changed lines it finds (10,000 by default, 1 to 1,000,000). |
+| **Line diff** (`text.diff.lines`) | The fewest lines to remove from A and add to make B: Myers' O(ND) algorithm, linear space (the middle snake, divide and conquer). A line ends after each LF in *Newline*'s unit (`byte`, `utf16le`, `utf16be`, `utf32le`, `utf32be`; the monitor always runs it on UTF-8). Options, all off: *Ignore white space* (Unicode's White_Space, anywhere in the line), *Ignore case* (simple case folding), *Ignore line endings* (a final LF, and a CR before it, aren't compared, so CRLF matches LF and a last line without one matches; a CR is an ending only before an LF, as the line index has it, so a last line ending in a lone CR keeps it). *Budget*: the most changed lines it finds (10,000 by default, 1 to 1,000,000). |
 | **Byte diff** (`bytes.diff.ranges`) | Where two values differ byte by byte at the same offset, no insertions: read side by side a span at a time, compared 64 bytes at a time, any size, memory flat. Only the common length is compared. |
 
-**Line diff's work, in phases (each a step, so the web's one thread stays free; a cancel is checked
-in each):**
-- **Scan:** each side's lines, by `memchr` for LF (a wider unit: the unit compared), as offsets.
-- **Keys:** a line's key is its bytes, or with an option on its code points (UTF-8 by
-  `unicode::decode`, each invalid byte as U+DC00 + the byte; UTF-16 and UTF-32 by unit, a cut unit's
-  bytes as U+DC00 + the byte) without white space, folded, as 4 bytes each; the line's ending is
-  dropped first with *Ignore line endings*. Keys are interned (a hash, checked against the line it
-  stands for), so the diff compares integers.
+**Line diff's work, in steps (so the web's one thread stays free; a cancel is checked between
+them and lands within one):**
+- **One read of each side:** a piece a step; each line, found by `memchr` for LF (a wider unit:
+  the unit compared), is keyed as it's found. A line's key is its bytes, or with an option on its
+  code points (UTF-8 by `unicode::decode`, each invalid byte as U+DC00 + the byte; UTF-16 and UTF-32
+  by unit, a cut unit's bytes as U+DC00 + the byte) without white space, folded, as 4 bytes each;
+  the line's ending is dropped first with *Ignore line endings*. Each distinct key is kept once:
+  its bytes in one arena, its number in an open-addressed table (a hash, then the kept bytes
+  compared), so nothing is read from the value twice and the diff compares integers. A line keeps
+  only its key's number (4 bytes); no offsets.
+- **Memory:** before an array grows, what the diff would hold is checked against what the host
+  gives (`OpContext::memoryAvailable`: on the web the heap's most less what's in use, kept 32 MiB
+  short; natively unbounded). Past it, the rest of the values is counted (lines only, no keys) and
+  the op refuses: "Too many lines to compare here: 25,000,000 lines need about 1.1 GB"
+  (`tooManyLines`), never a failed allocation.
 - **The common start and end** are trimmed; then **the middle snake** of what's left, searched
   forward and backward up to half the budget. The path's length follows from where the snake is
   found (2d − 1 forward, 2d backward). Found within the budget: divide and conquer on each side of
   it (an explicit stack, not recursion), which gives the fewest edits. Not found, or longer than the
   budget: it **stops**. A greedy forward pass to D = budget finds the furthest point a path of that
   many edits reaches, and the hunks up to it are the answer, the summary saying where it stopped.
+  Every search keeps its place between steps (d, the diagonal, the V arrays) and does a bounded
+  amount of work a step (the step's bytes, as diagonals walked), so a search over millions of
+  units of work spans many steps (`core/diff-steps`: the same answer stepped as whole, and a
+  cancel between two steps of one search ends the run at the next).
   Points as far along tie when few lines match (with none, every diagonal does): the one nearest
   the line from the range's start to its end wins, so two texts that differ everywhere stop with
   lines removed and added in proportion to their lengths (12,000 lines each: 5,000 and 5,000),
@@ -3352,14 +3364,16 @@ in each):**
 - `summary` (internal): A's lines, B's lines, the hunks, the lines removed, the lines added, whether
   it stopped, and the lines of A and B the hunks cover when it stopped: eight u64 LE.
 - `same` (bool): no hunk, and it didn't stop.
-- `changes` (number): the hunks; when it stopped, the hunks up to there. It never fails, so the op
-  runs per item by the lifting rule (an output that failed past the budget would stop a run per item
-  at its first long pair); the page says it stopped from the summary.
+- `changes` (number): the hunks; when it stopped, the hunks up to there. The budget never fails it,
+  so the op runs per item by the lifting rule (an output that failed past the budget would stop a
+  run per item at its first long pair); the page says it stopped from the summary. It fails only
+  on too many lines for the memory (`failsOnInput`).
 - The byte diff's `out` (Ranges): each differing range's start and end, two u64 LE; differing bytes
   fewer than 16 bytes apart are one range. Its `summary` (internal): A's size, B's size, the ranges,
   the differing bytes. `same`: the same size and bytes. `changes`: the ranges, and one more when the
   sizes differ.
-- Neither op has an error of its own (`errors: {}`); a value upstream that fails fails them as any.
+- The byte diff has no error of its own (`errors: {}`); the line diff only `tooManyLines`. A value
+  upstream that fails fails them as any.
 
 **The oracle** (`scripts/bitsmixer/diff-oracle.py`, the standard library only, its own Myers, not
 `difflib`): the middle snake, trim, greedy reach and the stop as the C++ has them, and a proof of
@@ -3381,25 +3395,27 @@ committed.
 **Fuzz:** the per-op targets (`tests/fuzz_op.cpp`, `bm-fuzz-text_diff_lines`,
 `bm-fuzz-bytes_diff_ranges`): the parameters, the cut and both inputs from the fuzzer's bytes.
 
-**Reads:** each side holds the piece of its value it read last, one for its own lines and one for
-the lines its keys are checked against, between the op's steps. On the web a step is 256 KiB and a
-piece nobody pins is dropped ("Slices"), so a local pin a step read each 1 MiB piece of a file four
-times, and a read a line called the host once a line. Holding them took the 100 MB case below
-in Chrome's worker from 12.5 s to 4.7 s.
+**Reads:** each side is read once, front to back, a piece a step, and the piece being read is held
+between steps; a key is checked against the arena's copy, never the value. (Before, the lines were
+scanned first and keyed in a second pass that re-read each line's piece, a held pin a side making
+that bearable: 12.5 s to 4.7 s for the 100 MB case in Chrome's worker.)
 
 **Measured** (each once; `bm-engine-tests --bench-diff <out.json> --bench-diff-case <case>
 --peak-rss`, `tests/diff_bench.cpp`, one case a process; this PC, Windows, a Release build):
 
 | Case | Native | Op's own peak (native) |
 | --- | --- | --- |
-| Lines, 2 × 100 MB (a million lines of about 100 bytes), 10 lines replaced | 1,079 ms | 97 MiB |
-| Lines, the same with 10,000 lines replaced (20,000 changed lines: it stops at the budget, at line 500,050) | 1,408 ms | 98 MiB |
-| Lines, the same with a budget of 20,000 (10,000 hunks, to the end) | 1,798 ms | 99 MiB |
+| Lines, 2 × 100 MB (a million lines of about 100 bytes), 10 lines replaced | 630 ms | 151 MiB |
+| Lines, the same with 10,000 lines replaced (20,000 changed lines: it stops at the budget, at line 500,050) | 1,100 ms | 151 MiB |
+| Lines, a pretty-printed JSON of 89 MB a side (440,000 records, 6.6 million lines, most repeated), 100 names edited | 806 ms | 101 MiB |
+| Lines, 2 × 100 MB of 8-byte lines (25 million lines in all), 10 replaced | 3,803 ms | 542 MiB |
 | Bytes, 2 × 2 GiB (32 rounds of 64 MiB shared, 3 rounds changed: 198 bytes in 9 ranges) | 331 ms | none over the inputs (flat) |
 
-The op's own peak is the process's peak less what it was with the inputs made: about 100 bytes a
-line, the lines' offsets, keys and the interning table. The 10-line case in the WebAssembly test
-runner under Node: 1,393 ms, 65 MiB of its own (before the held pieces).
+The op's own peak is the process's peak less what it was with the inputs made. With distinct lines
+it's mostly the arena (each distinct line's bytes once: the 100 MB cases' lines are all distinct);
+with repeated lines (the JSON) the keys are few and a line costs its 4 bytes. The 25 million short
+lines cost their 4 bytes each, the V arrays and the table's slots: in the web's worker that's past
+what it gives, and it refuses (below).
 **In Chrome Beta's worker** (the files in OPFS, chosen in File nodes wired into a Diff; the time from
 B shown in its node to the Diff's count, which takes in each side's Auto and the diff):
 10 lines replaced 4.7 s, 10,000 replaced 5.5 s ("Over 10,000 changed lines"); the worker's memory

@@ -15,7 +15,7 @@
     "same": { "label": "Same", "tooltip": "True when no line differs" },
     "changes": {
       "label": "Changes",
-      "tooltip": "The hunks: runs of removed and added lines; past the budget, the hunks up to where it stopped"
+      "tooltip": "The hunks: each run of removed and added lines counts one, however many lines it has; past the budget, the hunks up to where it stopped"
     }
   },
   "params": {
@@ -40,12 +40,14 @@
     },
     "ignoreLineEndings": {
       "label": "Ignore line endings",
-      "tooltip": "On: a line's ending (LF, or CR and LF) isn't compared, so CRLF matches LF and a last line without one matches"
+      "tooltip": "On: a line's ending (LF, or CR and LF) isn't compared, so CRLF matches LF and a last line without one matches. A CR is an ending only before an LF"
     },
     "budget": {
       "label": "Budget",
       "tooltip": "The most changed lines (removed and added) it finds before it stops"
     }
   },
-  "errors": {}
+  "errors": {
+    "tooManyLines": "Too many lines to compare here: {{lines}} lines need about {{size}}"
+  }
 }

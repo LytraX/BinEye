@@ -125,11 +125,12 @@ def code_points(b, unit):
 def line_key(line, unit, opts):
     w = UNITS[unit][0]
     k = bytes(line)
+    # The ending: an LF, and a CR before it; a CR with no LF after it is the line's own
     if opts.get("ignoreLineEndings") and len(k) % w == 0:
         if len(k) >= w and unit_is(k[-w:], unit, 0x0A):
             k = k[:-w]
-        if len(k) >= w and unit_is(k[-w:], unit, 0x0D):
-            k = k[:-w]
+            if len(k) >= w and unit_is(k[-w:], unit, 0x0D):
+                k = k[:-w]
     if not opts.get("ignoreWhitespace") and not opts.get("ignoreCase"):
         return k
     out = []
@@ -449,6 +450,12 @@ def lines_cases():
     c.append(lines_case("CRLF against LF, ignoring line endings, one line changed",
                         t("a\r\nb\r\nc\r\n"), t("a\nB\nc\n"), ignoreLineEndings=True))
     c.append(lines_case("a lone CR isn't a newline", t("a\rb\nc\n"), t("a\nb\nc\n")))
+    c.append(lines_case("ignoring line endings, a last CR with no LF after it is the line's own",
+                        t("a\nb\r"), t("a\nb"), ignoreLineEndings=True))
+    c.append(lines_case("ignoring line endings, a last CR LF is an ending",
+                        t("a\nb\r\n"), t("a\nb"), ignoreLineEndings=True))
+    c.append(lines_case("ignoring line endings, a CR before a CR LF is the line's own",
+                        t("a\r\r\nb\n"), t("a\nb\n"), ignoreLineEndings=True))
     c.append(lines_case("white space differs", t("if (x) {\n  y();\n}\n"), t("if(x){\n\ty();\n}\n")))
     c.append(lines_case("white space ignored", t("if (x) {\n  y();\n}\n"), t("if(x){\n\ty();\n}\n"),
                         ignoreWhitespace=True))

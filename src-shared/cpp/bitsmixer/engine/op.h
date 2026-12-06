@@ -109,6 +109,9 @@ public:
     void checkCancel() const { cancel.check(); }
     // The store, for a list's index (list::Builder); throws when the run has none
     Store& store() const;
+    // The memory the op may still take for its own work (arrays, tables), in bytes: an op that
+    // needs more than this refuses with its own words rather than fail to allocate
+    uint64_t memoryAvailable() const;
     // One output's own error: that output fails with it, the others keep their values
     // (Query's Values when an item doesn't fit its type: its matches and count stay)
     struct OutputFailure {
