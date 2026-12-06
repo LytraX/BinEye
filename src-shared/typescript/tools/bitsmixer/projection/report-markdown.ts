@@ -85,7 +85,10 @@ function tableSlotPipes(text: string, syntax: SlotSyntax): { text: string; separ
     if (token.kind === 'slot' && token.options !== undefined) {
       pieces.push(
         text.slice(at, start),
-        text.slice(start, start + token.end).replaceAll('|', separator)
+        text
+          .slice(start, start + token.end)
+          .split('|')
+          .join(separator)
       );
       at = start + token.end;
     }
@@ -108,12 +111,12 @@ export function reportMarkdown(document: { text: string; syntax: SlotSyntax }): 
     if (separator !== '|') {
       for (const key of ['raw', 'text', 'options'] as const) {
         const fields = token as Record<string, unknown>;
-        if (typeof fields[key] === 'string') fields[key] = fields[key].replaceAll(separator, '|');
+        if (typeof fields[key] === 'string') fields[key] = fields[key].split(separator).join('|');
       }
       if (token.type === 'table') {
         const { header, rows } = token as Tokens.Table;
         for (const cell of [...header, ...rows.flat()])
-          cell.text = cell.text.replaceAll(separator, '|');
+          cell.text = cell.text.split(separator).join('|');
       }
     }
     if (token.type === 'reportSlot') names.add((token as ReportSlotToken).name);

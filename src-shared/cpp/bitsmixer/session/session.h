@@ -23,6 +23,7 @@
 //
 // Thread-safe: commands, requests and cancels come from any thread.
 #include "engine/container.h"
+#include "core/chunk_sink.h"
 #include "engine/evaluator.h"
 #include "engine/patch.h"
 #include "session/graph_form.h"
@@ -159,6 +160,13 @@ private:
     };
     mutable std::mutex filesMu_;
     std::map<std::string, FileEntry> files_;
+    struct ContentEntry {
+        std::string hash;
+        std::unique_ptr<ChunkSink> sink;
+        std::shared_ptr<const InputValue> value;
+    };
+    std::mutex contentMu_;
+    std::map<std::string, ContentEntry> content_;
     mutable std::mutex docsMu_;
     std::map<std::string, std::shared_ptr<DocRef>> docs_;
     std::map<std::string, std::string> tokens_; // (doc, name) -> an entry's identity

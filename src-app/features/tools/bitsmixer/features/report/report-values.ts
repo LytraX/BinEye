@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
 import i18n from 'i18next';
 import { errorText, specOf } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
-import { wiredSource, type WiredSource } from '@/bitsmixer/stores/ports';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { isEmbedded } from '@shared/format/bitsmixer/schema';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import {
+  captureSource,
+  isRuntimeSource,
+  type SourceRuntime,
+} from '@/bitsmixer/stores/source-store';
 import { hexPairs } from '@/bitsmixer/utils/format';
+import { loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import { boolShown, numberValueShown } from '@/bitsmixer/utils/value-text';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmWindow } from '@shared/tools/bitsmixer/client/types';
@@ -15,21 +16,20 @@ import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { FORMAT, TRAILER_SIZE, decodeTrailer } from '@shared/tools/bitsmixer/record/record';
 import {
   REPORT_FORMATS,
+  reportDetectNode,
   reportFormatNode,
-  reportImageNode,
   type ReportFormat,
 } from '@shared/tools/bitsmixer/projection/graph';
-import { reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
-import type { ReportImage } from '@shared/tools/bitsmixer/projection/sheet';
 import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readListInfo, readListItem } from '../lists/use-list';
 import { detectImageType } from '../image/image-model';
 import { REPORT_IMAGE_MAX, reportImageData } from './report-images';
-import type { ReportValue } from './report-render';
+import { reportHex, type ReportValue } from './report-render';
+import { hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 
 export const REPORT_TEXT_MAX = 64 * 1024;
 const dec = new TextDecoder();
-const wait: ReportValue = { kind: 'waiting' };
 const unavailable: ReportValue = { kind: 'error', text: 'Stored image is unavailable.' };
 const unitSize = (n: number) => {
   const [factor, unit] = n >= 1024 ** 2 ? [1024 ** 2, 'MB'] : n >= 1024 ? [1024, 'KB'] : [1, 'B'];
@@ -42,7 +42,12 @@ function clipped(bytes: Uint8Array, size: number | null): string | undefined {
   return undefined;
 }
 
-export function reportWindow(type: string, value: BmWindow, format?: ReportFormat): ReportValue {
+export function reportWindow(
+  type: string,
+  value: BmWindow,
+  format?: ReportFormat | 'markdown',
+  decoded?: string
+): ReportValue {
   const { bytes, size } = value;
   const note = clipped(bytes, size);
   const part = bytes.subarray(0, REPORT_TEXT_MAX);
@@ -50,19 +55,25 @@ export function reportWindow(type: string, value: BmWindow, format?: ReportForma
     const text = type === 'number' ? numberValueShown(bytes) : boolShown(bytes);
     return text === null
       ? { kind: 'error', text: 'Invalid scalar value.' }
-      : { kind: 'inline', text };
+      : { kind: type === 'number' ? 'number' : 'inline', text };
   }
-  if (format) return { kind: 'code', language: format, text: dec.decode(part), note };
-  if (type === 'bytes' || type === 'image') {
-    const rows: string[] = [];
-    for (let at = 0; at < part.length; at += 16) rows.push(hexPairs(part.subarray(at, at + 16)));
-    return { kind: 'code', language: 'hex', text: rows.join('\n'), note };
-  }
-  const text = dec.decode(part);
+  if (format)
+    return { kind: 'code', language: format, text: decoded ?? dec.decode(part), note, bytes: part };
+  if ((type === 'bytes' || type === 'image') && decoded === undefined)
+    return {
+      kind: 'code',
+      language: 'hex',
+      text: reportHex(part),
+      decoded: dec.decode(part),
+      note,
+      bytes: part,
+    };
+  const text = decoded ?? dec.decode(part);
   return {
     kind: note || text.length > 120 || text.includes('\n') ? 'paragraph' : 'inline',
     text,
     note,
+    bytes: part,
   };
 }
 
@@ -74,6 +85,13 @@ function detectedFormat(window: BmWindow): ReportFormat | undefined {
   return REPORT_FORMATS.find(format =>
     window.formats?.matches.some(match => match.id === format || match.id.endsWith('.' + format))
   );
+}
+
+function namedFormat(name: string | undefined): ReportFormat | 'markdown' | undefined {
+  const ext = name?.split('.').at(-1)?.toLowerCase();
+  if (ext === 'md' || ext === 'markdown') return 'markdown';
+  if (ext === 'yml') return 'yaml';
+  return REPORT_FORMATS.find(format => format === ext);
 }
 
 let probeSequence = 0;
@@ -125,13 +143,20 @@ async function formatText(
   }
 }
 
-async function readSlot(
+export interface ReportSlotSource {
+  resultId: string;
+  port: string;
+  type: string;
+  name?: string;
+}
+
+export async function readReportSlot(
+  client: BmClient,
   id: string,
   port: string,
-  source: WiredSource,
+  source: ReportSlotSource,
   signal: AbortSignal
 ): Promise<ReportValue> {
-  const client = await runtime.ensureClient();
   const read = async (
     offset: number,
     length: number,
@@ -214,125 +239,64 @@ async function readSlot(
     if (!image) throw new Error('The image exceeds the display limits.');
     return { kind: 'image', data: image.data };
   }
-  const format = detectedFormat(head);
-  if (format && !scalar) {
+  if (scalar) return reportWindow(type, head);
+  let decoded: string | undefined;
+  if (type === 'bytes') {
+    const detector = reportDetectNode(id, port);
+    const [found, encoding] = await Promise.all([
+      read(0, 1, detector, 'found'),
+      read(0, 256, detector, 'encoding'),
+    ]);
+    if (found.bytes[0] === 1) {
+      const codec = await loadEncoding(dec.decode(encoding.bytes));
+      decoded = (
+        codec?.decode(head.bytes.subarray(0, REPORT_TEXT_MAX)).text ?? dec.decode(head.bytes)
+      ).replace(/^\uFEFF/, '');
+    }
+  }
+  const text = decoded ?? dec.decode(head.bytes.subarray(0, REPORT_TEXT_MAX));
+  const looksMarkdown = /^ {0,3}(?:#{1,6}[ \t]+\S|(?:```|~~~)[\w+-]*[ \t]*$)/m.test(text);
+  const format =
+    namedFormat(source.name) ?? detectedFormat(head) ?? (looksMarkdown ? 'markdown' : undefined);
+  if (format && (type !== 'bytes' || decoded !== undefined)) {
+    if (format === 'markdown') return reportWindow(type, head, format, text);
     if (head.size !== null && head.size <= REPORT_TEXT_MAX) {
       try {
-        return reportWindow(
-          'text',
-          await formatText(dec.decode(head.bytes), format, signal),
-          format
-        );
+        const formatted = reportWindow('text', await formatText(text, format, signal), format);
+        return formatted.kind === 'code'
+          ? { ...formatted, bytes: head.bytes, decoded: text }
+          : formatted;
       } catch {
         signal.throwIfAborted();
       }
     }
-    return reportWindow('text', head, format);
+    return reportWindow(type, head, format, text);
   }
-  return reportWindow(type, head);
+  return reportWindow(type, head, undefined, decoded);
 }
 
-/** Ignore windows belonging to a replaced wire or an earlier value key. */
-export function useReportSlot(id: string, name: string): ReportValue | undefined {
-  const port = reportPortId(name);
-  const raw = useSheetStore(s => JSON.stringify(wiredSource(s, { node: id, port })));
-  const load = useSheetStore(s => s.loads);
-  const source = useMemo(() => JSON.parse(raw) as WiredSource | null, [raw]);
-  const valueKey = useValueKey(source?.resultId, source?.port);
-  const recordReady = useValueKey(
-    source?.type === 'record' ? reportFormatNode(id, port, 'json') : null
-  );
-  const failure = useEngineStore(s => (source ? s.results[source.resultId]?.error : undefined));
-  const [read, setRead] = useState<{ key: string; value: ReportValue }>();
-  const key = JSON.stringify([load, raw, valueKey, recordReady]);
-  useEffect(() => {
-    if (!source || !valueKey || failure || (source.type === 'record' && !recordReady)) return;
-    const stop = new AbortController();
-    let retry: ReturnType<typeof setTimeout>;
-    const run = () => {
-      void readSlot(id, port, source, stop.signal).then(
-        value => {
-          if (!stop.signal.aborted) setRead({ key, value });
-        },
-        (error: unknown) => {
-          if (stop.signal.aborted) return;
-          if (
-            error instanceof BmError &&
-            (error.code === 'stale' || error.code === 'engine-gone')
-          ) {
-            retry = setTimeout(run, 100);
-            return;
-          }
-          const text =
-            error instanceof BmError && error.key
-              ? errorText({ key: error.key, values: error.values ?? {}, node: error.node })
-              : error instanceof Error
-                ? error.message
-                : i18n.t('tools.bitsmixer.nodes.report.readFailed');
-          setRead({ key, value: { kind: 'error', text } });
-        }
-      );
-    };
-    run();
-    return () => {
-      stop.abort();
-      clearTimeout(retry);
-    };
-  }, [source, id, port, key, valueKey, recordReady, failure]);
-  if (!source) return undefined;
-  if (failure) return { kind: 'error', text: errorText(failure) };
-  return read?.key === key ? read.value : wait;
+export function reportReadError(error: unknown): ReportValue {
+  const text =
+    error instanceof BmError && error.key
+      ? errorText({ key: error.key, values: error.values ?? {}, node: error.node })
+      : error instanceof Error
+        ? error.message
+        : i18n.t('tools.bitsmixer.nodes.report.readFailed');
+  return { kind: 'error', text };
 }
 
-export function reportImageKey(source: string): string {
-  return 'image:' + source;
-}
-
-export function useStoredReportImage(id: string, image: ReportImage): ReportValue {
-  const node = reportImageNode(id, image.source);
-  const load = useSheetStore(s => s.loads);
-  const ready = useSourceStore(s => {
-    const source = s.sources[image.source];
-    return source?.state === 'ready' && source.ref.kind === 'data' && isEmbedded(source.ref);
-  });
-  const engineKey = useValueKey(node);
-  const key = JSON.stringify([load, engineKey, image.size]);
-  const [read, setRead] = useState<{ key: string; value: ReportValue }>();
-  const size = image.size;
-  useEffect(() => {
-    if (!engineKey || size > REPORT_IMAGE_MAX) return;
-    let active = true;
-    let cancel: (() => void) | undefined;
-    const readImage = async () => {
-      const client = await runtime.ensureClient();
-      const bytes = new Uint8Array(size);
-      for (let at = 0; active && at < size; ) {
-        const request = client.request(node, 'out', at, Math.min(REPORT_TEXT_MAX, size - at), {
-          priority: 2,
-        });
-        cancel = () => request.cancel();
-        const part = await request.result;
-        if (!part.bytes.length || part.bytes.length > size - at)
-          throw new Error('Stored image is incomplete.');
-        bytes.set(part.bytes, at);
-        at += part.bytes.length;
-      }
-      if (!active) return;
-      const picture = reportImageData(bytes);
-      if (!picture) throw new Error('Stored image is unavailable.');
-      setRead({ key, value: { kind: 'image', data: picture.data } });
-    };
-    void readImage().catch((error: unknown) => {
-      if (active)
-        setRead({
-          key,
-          value: { kind: 'error', text: error instanceof Error ? error.message : String(error) },
-        });
-    });
-    return () => {
-      active = false;
-      cancel?.();
-    };
-  }, [node, size, key, engineKey]);
-  return read?.key === key ? read.value : ready ? wait : unavailable;
+export async function readReportImage(
+  client: BmClient,
+  source: SourceRuntime | InlineDataDoc | undefined,
+  size: number,
+  signal: AbortSignal
+): Promise<ReportValue> {
+  if (!source || size > REPORT_IMAGE_MAX) return unavailable;
+  if (!isRuntimeSource(source)) {
+    const picture = source.form === 'hex' && reportImageData(hexToBytes(source.value));
+    return picture ? { kind: 'image', data: picture.data } : unavailable;
+  }
+  const bytes = await captureSource(client, source, size, signal);
+  const picture = bytes && reportImageData(bytes);
+  return picture ? { kind: 'image', data: picture.data } : unavailable;
 }

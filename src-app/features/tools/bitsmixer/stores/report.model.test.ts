@@ -5,6 +5,7 @@ import { reportCommand } from '../features/report/report-commands';
 import { applyHistory, flushHistory, resetHistory } from './history';
 import { portsOf } from './ports';
 import { useSheetStore } from './sheet-store';
+import { TEMPLATE_OP } from '@shared/tools/bitsmixer/projection/template';
 
 it('keeps canvas and sidebar edits, toolbar actions, ports and wires in the same history', () => {
   const sheet = useSheetStore.getState;
@@ -67,4 +68,37 @@ it('keeps canvas and sidebar edits, toolbar actions, ports and wires in the same
         .map(edge => edge.to.port)
     ).toEqual(expected.wires);
   }
+});
+
+it.each(['report', 'template'] as const)('keeps the %s wire during typing and undo', kind => {
+  const sheet = useSheetStore.getState;
+  sheet().reset();
+  const src = sheet().addNode({ kind: 'input.number' }, { x: 0, y: 0 });
+  const node = sheet().addNode(
+    kind === 'report' ? { kind: 'monitor.report' } : { kind: 'op', op: TEMPLATE_OP },
+    { x: 0, y: 0 }
+  );
+  const edit = (name: string, options = '') => {
+    const text = '${' + name + options + '}';
+    if (kind === 'report') sheet().editReport(node, { text });
+    else sheet().editTemplate(node, text);
+  };
+  edit('name');
+  sheet().connect({ node: src, port: 'out' }, { node, port: 'slot:name' });
+  resetHistory();
+  for (const name of ['n', 'ne', 'new']) {
+    edit(name);
+    flushHistory();
+    expect(sheet().edges).toMatchObject([
+      { from: { node: src, port: 'out' }, to: { node, port: 'slot:' + name } },
+    ]);
+  }
+  for (const options of [' |', ' | a', ' | as=', ' | as=hex']) {
+    edit('new', options);
+    expect(sheet().edges[0].to.port).toBe('slot:new');
+  }
+  flushHistory();
+  expect(applyHistory('undo')).toBe(true);
+  expect(applyHistory('undo')).toBe(true);
+  expect(sheet().edges[0].to.port).toBe('slot:ne');
 });

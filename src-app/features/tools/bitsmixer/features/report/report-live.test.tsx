@@ -8,6 +8,16 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { decodeImage } from '../image/use-image-data';
 import { ReportMonitorView } from './report-monitor-node';
 import { storeReportImage, removeReportImage } from './report-preview';
+import { ReportRuntime } from '@/bitsmixer/engine/report-runtime';
+import { projectGraph } from '@/bitsmixer/engine/graph-glue';
+import { currentSheet } from '@/bitsmixer/stores/sheet-store';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { collapse } from '@/bitsmixer/stores/chain-actions';
+import { goTo, isScopedSource } from '@/bitsmixer/stores/open-chain';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { createManifest } from '@shared/format/bitsmixer';
+import { fromManifest } from '../document/manifest-glue';
 
 const mockRequest = jest.fn();
 const mockSave = jest.fn();
@@ -53,6 +63,7 @@ function views(id: string) {
 }
 
 beforeEach(() => {
+  goTo(0);
   sheet().reset();
   useEngineStore.getState().reset();
   mockRequest.mockReset();
@@ -67,7 +78,6 @@ it('draws a changed upstream value in both views and drops the stale reply', asy
     { text: 'Count: ${count}' },
     { name: 'count', from: { node: src, port: 'out' } }
   );
-  useEngineStore.getState().setKeys({ [src]: 'before' });
   let answerOld: ((window: BmWindow) => void) | undefined;
   const old = new Promise<BmWindow>(resolve => {
     answerOld = resolve;
@@ -76,10 +86,32 @@ it('draws a changed upstream value in both views and drops the stale reply', asy
   mockRequest
     .mockReturnValueOnce({ result: old, cancel })
     .mockReturnValue({ result: Promise.resolve(scalar(42)), cancel: jest.fn() });
+  const client = {
+    request: mockRequest,
+    stageText: () =>
+      Promise.resolve({ content: { id: 'report-test', hash: 'test' }, valueType: 'text' }),
+  } as unknown as BmClient;
+  const producer = new ReportRuntime(
+    () => Promise.resolve(client),
+    () => undefined
+  );
+  const sync = () => {
+    const graphSheet = currentSheet();
+    producer.project(projectGraph(graphSheet), graphSheet, {}, 'test', '', sheet().loads);
+    producer.synced();
+  };
   const { canvas, sidebar } = views(id);
-  expect(canvas.getByText('Waiting…')).toBeTruthy();
+  act(sync);
+  await canvas.findByText('Waiting…');
   await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
-  act(() => useEngineStore.getState().setKeys({ [src]: 'after' }));
+  act(() => {
+    useSheetStore.setState(s => ({
+      nodes: s.nodes.map(node =>
+        node.kind === 'input.number' && node.id === src ? { ...node, text: '42' } : node
+      ),
+    }));
+    sync();
+  });
   await canvas.findByText('Count: 42');
   expect(sidebar.getByText('Count: 42')).toBeTruthy();
   await act(async () => {
@@ -138,7 +170,7 @@ it('copies source with a check and writes resolved HTML and Markdown from one bu
   );
   try {
     const id = sheet().addNode({ kind: 'monitor.report' }, { x: 0, y: 0 });
-    const text = '# Title\n\n${empty}';
+    const text = '# Title\n\n${empty | as=text}';
     sheet().editReport(id, { text });
     const { canvas } = views(id);
     const copy = canvas.getByRole('button', { name: 'Copy' });
@@ -186,4 +218,76 @@ it('embeds a chosen file as a document source, replaces by address, and removes 
   expect(useSourceStore.getState().sources[first.source]).toBeUndefined();
   removeReportImage(id, address);
   expect(images()).toEqual([]);
+});
+
+it('keeps moved and newly embedded Report images in the definition and its instance', async () => {
+  const manifest = fromManifest(createManifest());
+  useSheetsStore.getState().loadAll(manifest.sheets, manifest.activeSheet);
+  const id = sheet().addNode({ kind: 'monitor.report' }, { x: 0, y: 0 });
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"/>';
+  const bytes = new TextEncoder().encode(svg);
+  const file = new Blob([bytes], { type: 'image/svg+xml' });
+  file.arrayBuffer = () => Promise.resolve(bytes.buffer);
+  jest.mocked(decodeImage).mockResolvedValue({
+    dims: { width: 12, height: 12 },
+    picture: document.createElement('img'),
+    release: jest.fn(),
+  });
+  const urls = ['http://localhost:5600/moved.svg', 'http://localhost:5600/definition.svg'];
+  const text = urls.map((url, i) => `![Image ${i}](${url})`).join('\n\n');
+  sheet().editReport(id, { text });
+  await storeReportImage(id, urls[0], file);
+  expect(collapse([id])).toBe(true);
+  await storeReportImage(id, urls[1], file);
+  const report = sheet().nodes.find(node => node.id === id);
+  if (report?.kind !== 'monitor.report') throw new Error('Report missing');
+  expect(report.images.map(image => image.url)).toEqual(urls);
+  for (const image of report.images) expect(isScopedSource(image.source)).toBe(true);
+  const graphSheet = currentSheet();
+  const client = {
+    stageText: () =>
+      Promise.resolve({ content: { id: 'report-test', hash: 'test' }, valueType: 'text' }),
+  } as unknown as BmClient;
+  const producer = new ReportRuntime(
+    () => Promise.resolve(client),
+    () => undefined
+  );
+  producer.project(
+    projectGraph(graphSheet),
+    graphSheet,
+    useSourceStore.getState().sources,
+    'definition',
+    '',
+    sheet().loads
+  );
+  producer.synced();
+  const { canvas } = views(id);
+  await canvas.findByAltText('Image 1');
+  act(() => goTo(0));
+  const instance = sheet().nodes.find(node => node.kind === 'chain');
+  if (instance?.kind !== 'chain') throw new Error('Instance missing');
+  const chain = useChainsStore
+    .getState()
+    .versions.find(version => version.hash === instance.definition.hash);
+  expect(chain?.sources).toHaveLength(2);
+  expect(chain?.sources.every(source => source.form === 'hex')).toBe(true);
+  expect(report.images.every(image => !useSourceStore.getState().sources[image.source])).toBe(true);
+});
+
+it('drops an image source when its only sheet closes', () => {
+  const manifest = fromManifest(createManifest());
+  useSheetsStore.getState().loadAll(manifest.sheets, manifest.activeSheet);
+  const tab = useSheetsStore.getState().add();
+  const id = sheet().addNode({ kind: 'monitor.report' }, { x: 0, y: 0 });
+  const sources = useSourceStore.getState();
+  const source = sources.newId();
+  sources.put(source, {
+    ref: { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form: 'hex', value: '00' },
+    state: 'ready',
+    size: 1,
+    value: { hex: '00' },
+  });
+  sheet().editReport(id, { images: [{ url: 'http://localhost:5600/only.png', source, size: 1 }] });
+  useSheetsStore.getState().close(tab);
+  expect(useSourceStore.getState().sources[source]).toBeUndefined();
 });

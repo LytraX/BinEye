@@ -2,6 +2,7 @@
 
 #include "engine/errors.h"
 #include "core/number.h"
+#include "core/chunk_sink.h"
 
 #include <algorithm>
 #include <thread>
@@ -34,6 +35,18 @@ std::vector<uint8_t> hexValue(const std::string& s) {
         b.push_back(static_cast<uint8_t>(d(s[i]) << 4 | d(s[i + 1])));
     }
     return b;
+}
+
+constexpr size_t kContentPiece = 64 * 1024;
+
+std::string asHex(const std::vector<uint8_t>& bytes) {
+    std::string result(bytes.size() * 2, '0');
+    constexpr char digits[] = "0123456789abcdef";
+    for (size_t i = 0; i < bytes.size(); ++i) {
+        result[i * 2] = digits[bytes[i] >> 4];
+        result[i * 2 + 1] = digits[bytes[i] & 15];
+    }
+    return result;
 }
 
 } // namespace
@@ -104,6 +117,28 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
         } else if (t != "bytes") {
             throw FormError("unsupported input valueType");
         }
+    }
+    if (v.contains("pending")) {
+        const auto key = v.at("pending").get<std::string>();
+        if (type != ValueType::Text || key.empty() || key.size() > 128)
+            throw FormError("pending input needs a short text key and type text");
+        auto value = std::make_shared<InputValue>();
+        KeyHasher h;
+        value->key = h.add(std::string("bm.input.pending")).add(key).finish();
+        value->type = type;
+        value->pending = true;
+        return value;
+    }
+    if (v.contains("content")) {
+        const auto& ref = v.at("content");
+        const auto id = ref.at("id").get<std::string>();
+        const auto hash = ref.at("hash").get<std::string>();
+        std::lock_guard<std::mutex> l(contentMu_);
+        auto it = content_.find(id);
+        if (type != ValueType::Text || it == content_.end() || it->second.hash != hash ||
+            !it->second.value)
+            throw FormError("staged input content is unavailable");
+        return it->second.value;
     }
     if ((type == ValueType::Number || type == ValueType::Bool) &&
         (v.contains("file") || v.contains("entry")))
@@ -205,6 +240,51 @@ json Session::command(const json& cmd) {
     }
     auto name = cmd["cmd"].get<std::string>();
     auto inputs = [this](const json& v) { return resolveInput(v); };
+    if (name == "stageInput") {
+        const auto id = cmd.at("id").get<std::string>();
+        const auto hash = cmd.at("hash").get<std::string>();
+        const auto at = cmd.at("at").get<uint64_t>();
+        const auto hex = cmd.at("hex").get<std::string>();
+        const auto last = cmd.at("last").get<bool>();
+        if (hash.size() != 64 || hash.find_first_not_of("0123456789abcdef") != std::string::npos ||
+            id != "report-" + hash || hex.size() > 2 * kContentPiece)
+            throw FormError("invalid staged input piece");
+        auto bytes = hexValue(hex);
+        std::lock_guard<std::mutex> l(contentMu_);
+        auto& current = content_[id];
+        if (current.value) return json::object();
+        if (at == 0) {
+            current.hash = hash;
+            current.sink = std::make_unique<ChunkSink>(*store_);
+        }
+        if (!current.sink || current.hash != hash || current.sink->written() != at)
+            throw FormError("staged input pieces must arrive in order");
+        current.sink->write(bytes.data(), bytes.size());
+        if (last) {
+            current.value = InputValue::ofRope(current.sink->finish(), ValueType::Text);
+            current.sink.reset();
+        }
+        return json::object();
+    }
+    if (name == "releaseInput") {
+        std::lock_guard<std::mutex> l(contentMu_);
+        content_.erase(cmd.at("id").get<std::string>());
+        return json::object();
+    }
+    if (name == "readInputBytes") {
+        const auto& value = cmd.at("value");
+        const auto at = cmd.at("at").get<uint64_t>();
+        const auto length = cmd.at("length").get<size_t>();
+        if ((!value.contains("file") && !value.contains("entry")) || length > kContentPiece)
+            throw FormError("readInputBytes needs a bounded file or entry window");
+        std::string identity;
+        auto source = baseSource(value, identity);
+        if (at > source->size()) throw FormError("input window starts beyond its source");
+        std::vector<uint8_t> bytes(std::min<uint64_t>(length, source->size() - at));
+        if (!bytes.empty() && !source->readAt(at, bytes.data(), bytes.size()))
+            throw FormError("input window could not be read");
+        return json{{"hex", asHex(bytes)}};
+    }
     if (name == "load") {
         if (!cmd.contains("graph")) throw FormError("load needs a graph");
         Graph g = readGraph(cmd["graph"], inputs);

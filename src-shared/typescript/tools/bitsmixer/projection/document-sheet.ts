@@ -375,7 +375,7 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
           height,
           text,
           syntax,
-          slots,
+          slots: slots.map(slot => ({ ...slot, view: 'auto' as const })),
           mode,
           images,
           ...(extra ? { extra } : {}),

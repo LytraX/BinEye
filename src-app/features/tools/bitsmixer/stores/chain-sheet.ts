@@ -17,6 +17,7 @@ import type {
 import type { ChainRead } from '@shared/format/bitsmixer/chains';
 import { withLastPorts } from '@shared/tools/bitsmixer/chain-edit';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { mapNodeSources, nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { sheetFromDoc, sheetToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import type { LoadedSheet, Viewport } from './sheet-store';
 
@@ -34,11 +35,7 @@ export function definitionSheet(
     pan: definition.view.pan,
   } as SheetDoc;
   const sheet = sheetFromDoc(doc, read, true);
-  const nodes = sheet.nodes.map(n =>
-    (n.kind === 'input' || n.kind === 'input.list') && sourceIds.has(n.source)
-      ? { ...n, source: sourceIds.get(n.source) as string }
-      : n
-  );
+  const nodes = sheet.nodes.map(n => mapNodeSources(n, id => sourceIds.get(id) ?? id));
   return {
     nodes,
     edges: sheet.edges,
@@ -61,11 +58,7 @@ export function definitionBody(
   localIds: ReadonlyMap<string, string> = new Map()
 ): ChainDoc {
   const local = (id: string) => localIds.get(id) ?? id;
-  const nodes = sheet.nodes.map(n =>
-    (n.kind === 'input' || n.kind === 'input.list') && n.source
-      ? { ...n, source: local(n.source) }
-      : n
-  );
+  const nodes = sheet.nodes.map(n => mapNodeSources(n, local));
   const doc = sheetToDoc(
     {
       id: definition.id,
@@ -110,11 +103,7 @@ export function definitionBody(
     kinds.get(definition.pair.from) === kinds.get(definition.pair.to)
       ? definition.pair
       : null;
-  const named = new Set(
-    nodes.flatMap(n =>
-      (n.kind === 'input' || n.kind === 'input.list') && n.source ? [n.source] : []
-    )
-  );
+  const named = new Set(nodes.flatMap(nodeSources));
   const own = sources
     .filter(s => named.has(local(s.id)))
     .map(s => ({ ...s, id: local(s.id) }) as InlineDataDoc);

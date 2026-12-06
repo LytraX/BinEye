@@ -1,0 +1,555 @@
+import { create } from 'zustand';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmChain, BmGraph, BmInputValue, BmNode } from '@shared/tools/bitsmixer/client/types';
+import { definitionOfProjection } from '@shared/tools/bitsmixer/projection';
+import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
+import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
+import { wiredSource } from '@/bitsmixer/stores/ports';
+import { isRuntimeSource, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { reportHtml } from '@/bitsmixer/features/report/report-export';
+import {
+  renderReport,
+  type ReportValue,
+  type ReportValues,
+} from '@/bitsmixer/features/report/report-render';
+import {
+  readReportImage,
+  readReportSlot,
+  reportReadError,
+  type ReportSlotSource,
+} from '@/bitsmixer/features/report/report-values';
+import { graphValueHash } from './value-keys';
+
+type Ref = Extract<BmInputValue, { content: unknown }>;
+interface Scope {
+  path: string;
+  sheet: BmSheet;
+  nodes: BmChain['nodes'];
+  wires: NonNullable<BmGraph['wires']>;
+  sources: ReadonlyMap<string, SourceRuntime | InlineDataDoc>;
+  parent?: { scope: Scope; id: string; instance: Extract<BmNode, { type: 'chain' }> };
+  children: Map<
+    string,
+    { scope: Scope; chain: BmChain; instance: Extract<BmNode, { type: 'chain' }> }
+  >;
+  reports: Map<string, Entry>;
+  incoming: Map<string, NonNullable<BmGraph['wires']>>;
+  grouped?: boolean;
+}
+
+interface Cell {
+  key: string;
+  value: ReportValue;
+  read: (client: BmClient, signal: AbortSignal) => Promise<ReportValue>;
+  controller?: AbortController;
+}
+
+interface Entry {
+  node: ReportNode;
+  path: string;
+  key: string;
+  cells: Map<string, Cell>;
+  images: Map<string, Cell>;
+  pending: string;
+  deadline: number;
+  ref?: Ref;
+  previousRef?: Ref;
+  timer?: ReturnType<typeof setTimeout>;
+  publishing?: string;
+  groupSlots?: boolean;
+}
+
+interface ReportSnapshot {
+  values: ReportValues;
+  images: ReportValues;
+}
+
+const waiting: ReportValue = { kind: 'waiting' };
+const empty: ReportSnapshot = { values: new Map(), images: new Map() };
+const utf8 = new TextEncoder();
+const IDLE = 150;
+const MAX_DEPTH = 16;
+
+const snapshots = create<{ viewLoad: number; reports: ReadonlyMap<string, ReportSnapshot> }>(
+  () => ({ viewLoad: -1, reports: new Map() })
+);
+
+export function useRuntimeReport(id: string, viewLoad: number): ReportSnapshot {
+  return snapshots(
+    state => (state.viewLoad === viewLoad ? state.reports.get(id) : undefined) ?? empty
+  );
+}
+
+const split = (end: string) => {
+  const at = end.lastIndexOf('.');
+  return { node: end.slice(0, at), port: end.slice(at + 1) };
+};
+
+function scopeOf(
+  path: string,
+  sheet: BmSheet,
+  nodes: Scope['nodes'],
+  wires: Scope['wires'],
+  sources: Scope['sources']
+): Scope {
+  const incoming: Scope['incoming'] = new Map();
+  for (const wire of wires) {
+    const id = split(wire.to).node;
+    const found = incoming.get(id);
+    if (found) found.push(wire);
+    else incoming.set(id, [wire]);
+  }
+  return { path, sheet, nodes, wires, sources, incoming, children: new Map(), reports: new Map() };
+}
+
+function boundary(scope: Scope, id: string) {
+  const node = scope.nodes[id];
+  if (!scope.parent || node?.type !== 'chainInput') return null;
+  const { scope: outer, id: caller } = scope.parent;
+  const wire = outer.incoming.get(caller)?.find(wire => wire.to === caller + '.' + node.port);
+  if (wire) return { scope: outer, ...split(wire.from) };
+  if (node.defaultFrom) return { scope, ...split(node.defaultFrom) };
+  return null;
+}
+
+function address(
+  scope: Scope,
+  node: string,
+  port: string
+): { scope: Scope; node: string; port: string } {
+  const start = boundary(scope, node);
+  return start ? address(start.scope, start.node, start.port) : { scope, node, port };
+}
+
+function pictureMap(entry: Entry, bySource = false): ReportValues {
+  return new Map(
+    entry.node.images.flatMap(image => {
+      const read = entry.images.get(image.url);
+      return read ? [[bySource ? image.source : image.url, read.value] as const] : [];
+    })
+  );
+}
+
+function slotMap(entry: Entry): ReportValues {
+  return new Map([...entry.cells].map(([name, cell]) => [name, cell.value]));
+}
+
+/** Evaluates page-owned Report values for every instance of the active projection. */
+export class ReportRuntime {
+  private entries = new Map<string, Entry>();
+  private active = new Map<string, Entry>();
+  private sequence = 0;
+  private sourceIds = new WeakMap<object, number>();
+  private context = '';
+  private shownPrefix = '';
+  private queued = false;
+  private load = -1;
+  private viewLoad = -1;
+
+  constructor(
+    private readonly client: () => Promise<BmClient>,
+    private readonly changed: () => void
+  ) {}
+
+  private sourceKey(source: object | undefined) {
+    if (!source) return 0;
+    let id = this.sourceIds.get(source);
+    if (id === undefined) {
+      id = ++this.sequence;
+      this.sourceIds.set(source, id);
+    }
+    return id;
+  }
+
+  project(
+    graph: BmGraph,
+    sheet: BmSheet,
+    sources: Readonly<Record<string, SourceRuntime>>,
+    context: string,
+    shownPrefix: string,
+    load: number,
+    viewLoad = load,
+    draft?: { hash: string; nodes: BmSheet['nodes'] }
+  ): BmGraph {
+    if (load !== this.load) {
+      for (const entry of this.entries.values()) this.retire(entry);
+      this.entries.clear();
+      this.load = load;
+    }
+    this.context = context;
+    this.shownPrefix = shownPrefix;
+    this.viewLoad = viewLoad;
+    const root = scopeOf(
+      '',
+      sheet,
+      graph.nodes,
+      graph.wires ?? [],
+      new Map(Object.entries(sources))
+    );
+    const active = new Map<string, Entry>();
+    const levels = new Set<Scope>();
+    const populate = (scope: Scope, depth: number) => {
+      for (const node of scope.sheet.nodes) if (node.kind === 'monitor.report') levels.add(scope);
+      if (depth >= MAX_DEPTH) return;
+      for (const [id, instance] of Object.entries(scope.nodes)) {
+        if (instance.type !== 'chain') continue;
+        const chain = graph.chains?.[instance.chain];
+        const projection = chain && definitionOfProjection(chain);
+        if (!chain || !projection) continue;
+        const draftNodes =
+          instance.chain === draft?.hash
+            ? new Map(
+                draft.nodes.flatMap(node =>
+                  node.kind === 'monitor.report' ? [[node.id, node] as const] : []
+                )
+              )
+            : undefined;
+        const childSheet = draftNodes
+          ? {
+              ...projection.sheet,
+              nodes: projection.sheet.nodes.map(node => {
+                const edit = draftNodes.get(node.id);
+                return edit &&
+                  node.kind === 'monitor.report' &&
+                  edit.syntax === node.syntax &&
+                  reportMarkdown(edit).names.join('\0') === reportMarkdown(node).names.join('\0')
+                  ? { ...node, text: edit.text }
+                  : node;
+              }),
+            }
+          : projection.sheet;
+        const child = scopeOf(
+          scope.path + id + '/',
+          childSheet,
+          chain.nodes,
+          chain.wires,
+          new Map(projection.definition.sources.map(source => [source.id, source]))
+        );
+        child.parent = { scope, id, instance };
+        child.grouped = !!(
+          scope.grouped ||
+          instance.repeat ||
+          Object.values(chain.nodes).some(
+            node =>
+              node.type === 'chainInput' &&
+              !node.valueType.startsWith('list<') &&
+              wiredSource(scope.sheet, { node: id, port: node.port })?.type.startsWith('list<')
+          )
+        );
+        scope.children.set(id, { scope: child, chain, instance });
+        populate(child, depth + 1);
+      }
+    };
+    populate(root, 0);
+    const dependencies = new Map<string, string>();
+    const locating = new Map<string, Entry | null>();
+    const nodeKey = (scope: Scope, id: string, port: string): string => {
+      const end = address(scope, id, port);
+      const path = end.scope.path + end.node + '.' + end.port;
+      const known = dependencies.get(path);
+      if (known !== undefined) return known;
+      dependencies.set(path, 'cycle');
+      const candidate = end.scope.sheet.nodes.find(node => node.id === end.node);
+      const projected = end.scope.nodes[end.node];
+      let key: string;
+      if (candidate?.kind === 'monitor.report') {
+        const entry = plan(end.scope, candidate);
+        key = entry?.ref?.content.hash ?? entry?.pending ?? 'cycle';
+      } else {
+        const child = end.scope.children.get(end.node);
+        const out = child?.chain.outputs.find(output => output.port === end.port)?.from;
+        const inner = out && child ? split(out) : undefined;
+        const outside = (end.scope.incoming.get(end.node) ?? []).map(wire => {
+          const from = split(wire.from);
+          return [wire.to, nodeKey(end.scope, from.node, from.port), wire.chip];
+        });
+        const context = end.scope.parent?.instance;
+        const local = projected?.type === 'chain' ? { ...projected, chain: '' } : projected;
+        key = graphValueHash(
+          JSON.stringify([
+            local,
+            outside,
+            context?.params,
+            context?.limits,
+            inner && child ? nodeKey(child.scope, inner.node, inner.port) : null,
+          ])
+        );
+      }
+      dependencies.set(path, key);
+      return key;
+    };
+    const plan = (scope: Scope, node: ReportNode): Entry | null => {
+      const path = scope.path + node.id;
+      if (locating.has(path)) return locating.get(path) ?? null;
+      locating.set(path, null);
+      const storageKey = context + '\0' + path;
+      const previous = this.entries.get(storageKey);
+      const cells = new Map<string, Cell>();
+      const images = new Map<string, Cell>();
+      for (const name of reportMarkdown(node).names) {
+        const port = reportPortId(name);
+        const wired = wiredSource(scope.sheet, { node: node.id, port });
+        if (!wired) continue;
+        const end = address(scope, wired.resultId, wired.port);
+        const from = end.scope.sheet.nodes.find(candidate => candidate.id === end.node);
+        const projected = end.scope.nodes[end.node];
+        if (
+          from?.kind === 'chainInput' &&
+          (!projected ||
+            (projected.type === 'chainInput' && !projected.default && !projected.defaultFrom))
+        )
+          continue;
+        const source =
+          from?.kind === 'file' && from.source ? end.scope.sources.get(from.source) : undefined;
+        const sourceName = source && (isRuntimeSource(source) ? source.ref.name : source.name);
+        const reading: ReportSlotSource = {
+          ...wired,
+          resultId: end.scope.path + end.node,
+          port: end.port,
+          name: typeof sourceName === 'string' ? sourceName : undefined,
+        };
+        const key = JSON.stringify([reading, nodeKey(scope, wired.resultId, wired.port)]);
+        const old = previous?.groupSlots === !!scope.grouped ? previous.cells.get(name) : undefined;
+        const cell: Cell =
+          old?.key === key
+            ? old
+            : {
+                key,
+                value: waiting,
+                read: (client, signal) => readReportSlot(client, path, port, reading, signal),
+              };
+        cells.set(name, cell);
+      }
+      for (const image of node.images) {
+        const source = scope.sources.get(image.source);
+        const key = `${this.sourceKey(source)}:${image.size}`;
+        const old = previous?.images.get(image.url);
+        images.set(
+          image.url,
+          old?.key === key
+            ? old
+            : {
+                key,
+                value: waiting,
+                read: (client, signal) => readReportImage(client, source, image.size, signal),
+              }
+        );
+      }
+      const groupSlots = !!(scope.grouped && cells.size);
+      const key = JSON.stringify([
+        node.text,
+        node.syntax,
+        groupSlots,
+        [...cells].map(([name, cell]) => [name, cell.key]),
+        [...images].map(([url, cell]) => [url, cell.key]),
+      ]);
+      const updated = !previous || previous.key !== key;
+      const entry: Entry = updated
+        ? {
+            node,
+            path,
+            cells,
+            images,
+            key,
+            groupSlots,
+            pending: previous && !previous.ref ? previous.pending : 'report-' + ++this.sequence,
+            deadline:
+              !previous || node.text !== previous.node.text
+                ? performance.now() + IDLE
+                : previous.deadline,
+            previousRef: previous?.ref ?? previous?.previousRef,
+          }
+        : previous;
+      if (updated && previous)
+        this.retire(previous, new Set([...cells.values(), ...images.values()]));
+      this.entries.set(storageKey, entry);
+      locating.set(path, entry);
+      active.set(path, entry);
+      scope.reports.set(node.id, entry);
+      return entry;
+    };
+    for (const level of levels) {
+      for (const node of level.sheet.nodes) if (node.kind === 'monitor.report') plan(level, node);
+    }
+    for (const [path, entry] of this.active) {
+      if (active.get(path) === entry) continue;
+      if (this.entries.get(context + '\0' + path) !== entry || !active.has(path))
+        this.retire(
+          entry,
+          new Set([
+            ...(active.get(path)?.cells.values() ?? []),
+            ...(active.get(path)?.images.values() ?? []),
+          ])
+        );
+    }
+    if (context === this.runningContext) {
+      for (const storageKey of this.entries.keys()) {
+        if (
+          storageKey.startsWith(context + '\0') &&
+          !active.has(storageKey.slice(context.length + 1))
+        )
+          this.entries.delete(storageKey);
+      }
+    }
+    this.runningContext = context;
+    this.active = active;
+    this.publishSnapshots();
+    if (!active.size) return graph;
+
+    const chains = { ...graph.chains };
+    const instantiate = (scope: Scope): Scope['nodes'] => {
+      let nodes = scope.nodes;
+      const assign = (id: string, value: Scope['nodes'][string]) => {
+        if (nodes === scope.nodes) nodes = { ...scope.nodes };
+        nodes[id] = value;
+      };
+      for (const [id, entry] of scope.reports) {
+        assign(id, {
+          type: 'input',
+          value: entry.ref ?? { pending: entry.pending, valueType: 'text' },
+        });
+      }
+      for (const [id, child] of scope.children) {
+        const computed = instantiate(child.scope);
+        if (computed === child.scope.nodes) continue;
+        const { instance } = child;
+        const alias = instance.chain + '~report~' + child.scope.path;
+        assign(id, { ...instance, chain: alias });
+        chains[alias] = { ...child.chain, nodes: computed };
+      }
+      return nodes;
+    };
+    return { ...graph, nodes: instantiate(root) as BmGraph['nodes'], chains };
+  }
+
+  private runningContext = '';
+
+  /** After the engine accepts this projection, its upstream values can be read. */
+  synced(): void {
+    for (const entry of this.active.values()) {
+      for (const cell of entry.images.values()) this.read(entry, cell);
+      if (!entry.groupSlots) for (const cell of entry.cells.values()) this.read(entry, cell);
+      this.schedule(entry);
+    }
+  }
+
+  contentInUse(): Set<string> {
+    return new Set(
+      [...this.entries.values()].flatMap(entry =>
+        [entry.ref?.content.id, entry.previousRef?.content.id].filter((id): id is string => !!id)
+      )
+    );
+  }
+
+  private retire(entry: Entry, keep?: ReadonlySet<Cell>) {
+    clearTimeout(entry.timer);
+    entry.timer = undefined;
+    for (const cell of [...entry.cells.values(), ...entry.images.values()]) {
+      if (keep?.has(cell)) continue;
+      cell.controller?.abort();
+      cell.controller = undefined;
+    }
+  }
+
+  private read(entry: Entry, cell: Cell) {
+    if (cell.value !== waiting || cell.controller) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    cell.controller = controller;
+    const finish = (value: ReportValue) => {
+      if (signal.aborted) return;
+      cell.controller = undefined;
+      cell.value = value;
+      const live = this.active.get(entry.path);
+      if (!live || ![...live.cells.values(), ...live.images.values()].includes(cell)) return;
+      this.publishSnapshots();
+      this.schedule(live);
+    };
+    void this.client()
+      .then(client => cell.read(client, signal))
+      .then(finish, (error: unknown) => {
+        if (signal.aborted) return;
+        if (error instanceof BmError && (error.code === 'stale' || error.code === 'engine-gone')) {
+          cell.controller = undefined;
+          setTimeout(() => {
+            const live = this.active.get(entry.path);
+            if (live && [...live.cells.values(), ...live.images.values()].includes(cell))
+              this.read(live, cell);
+          }, 100);
+        } else finish(reportReadError(error));
+      });
+  }
+
+  private schedule(entry: Entry) {
+    if (
+      entry.groupSlots ||
+      entry.ref ||
+      entry.timer ||
+      entry.publishing ||
+      [...entry.cells.values(), ...entry.images.values()].some(cell => cell.value === waiting)
+    )
+      return;
+    const context = this.context;
+    entry.timer = setTimeout(
+      () => {
+        entry.timer = undefined;
+        if (context !== this.context || this.active.get(entry.path) !== entry) return;
+        const shot = entry.key;
+        entry.publishing = shot;
+        const parts = renderReport(entry.node, slotMap(entry), pictureMap(entry, true));
+        const bytes = utf8.encode(reportHtml(parts));
+        void this.client()
+          .then(client => client.stageText(bytes))
+          .then(
+            ref => {
+              if (this.entries.get(context + '\0' + entry.path) !== entry) return;
+              entry.ref = ref;
+              entry.publishing = undefined;
+              entry.previousRef = undefined;
+              if (this.context === context) this.changed();
+            },
+            () => {
+              entry.publishing = undefined;
+              if (this.active.get(entry.path) === entry) {
+                entry.deadline = performance.now() + 1000;
+                this.schedule(entry);
+              }
+            }
+          );
+      },
+      Math.max(0, entry.deadline - performance.now())
+    );
+  }
+
+  private publishSnapshots() {
+    if (this.queued) return;
+    this.queued = true;
+    queueMicrotask(() => {
+      this.queued = false;
+      const { viewLoad, reports: previous } = snapshots.getState();
+      const reports = new Map<string, ReportSnapshot>();
+      for (const [path, entry] of this.active) {
+        if (!path.startsWith(this.shownPrefix)) continue;
+        const id = path.slice(this.shownPrefix.length);
+        if (id.includes('/')) continue;
+        const values = slotMap(entry);
+        const images = pictureMap(entry);
+        const old = previous.get(id);
+        const same = (left: ReportValues, right: ReportValues) =>
+          left.size === right.size && [...left].every(([key, value]) => right.get(key) === value);
+        reports.set(
+          id,
+          old && same(old.values, values) && same(old.images, images) ? old : { values, images }
+        );
+      }
+      if (
+        viewLoad !== this.viewLoad ||
+        reports.size !== previous.size ||
+        [...reports].some(([id, value]) => previous.get(id) !== value)
+      )
+        snapshots.setState({ viewLoad: this.viewLoad, reports });
+    });
+  }
+}

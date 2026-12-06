@@ -9,7 +9,7 @@
 import type { BmGraph, BmWire } from '@shared/tools/bitsmixer/client/types';
 
 /** A 53-bit string hash (cyrb53), as 14 hex digits */
-function hash(text: string): string {
+export function graphValueHash(text: string): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
   for (let i = 0; i < text.length; i++) {
@@ -45,7 +45,7 @@ export function valueKeys(graph: BmGraph): Record<string, string> {
     const nested = Object.values(definition.nodes).flatMap(n =>
       n.type === 'chain' ? [definitionKey(n.chain)] : []
     );
-    const key = hash(JSON.stringify([definition, nested]));
+    const key = graphValueHash(JSON.stringify([definition, nested]));
     definitionKeys.set(id, key);
     return key;
   };
@@ -69,7 +69,7 @@ export function valueKeys(graph: BmGraph): Record<string, string> {
       })
       .sort();
     visiting.delete(id);
-    const key = hash(
+    const key = graphValueHash(
       JSON.stringify(node) +
         '\n' +
         wires.join('\n') +
@@ -92,5 +92,5 @@ export function windowValueKey(
   const root = slash < 0 ? node : node.slice(0, slash);
   const key = keys[root];
   if (key === undefined) return undefined;
-  return slash < 0 && !port ? key : hash(JSON.stringify([key, node, port]));
+  return slash < 0 && !port ? key : graphValueHash(JSON.stringify([key, node, port]));
 }

@@ -383,7 +383,12 @@ export const ReportNodeSchema = looseObject({
   text: string(),
   syntax: zEnum(SLOT_SYNTAXES),
   mode: zEnum(['edit', 'split', 'preview']),
-  slots: array(looseObject({ name: string(), view: literal('auto') })),
+  slots: array(
+    looseObject({
+      name: string(),
+      view: zUnknown(),
+    })
+  ),
   images: array(
     looseObject({
       url: string(),

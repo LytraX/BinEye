@@ -21,16 +21,24 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { showSnack } from '@shared/ui/snack';
 import { wouldCreateLoop, type PortRef } from '@features/node-canvas/graph/edges';
-import { reportMarkdown } from '@shared/tools/bitsmixer/projection/report-markdown';
-import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
+import {
+  reportMarkdown,
+  reportPortId,
+  type ReportSlotToken,
+} from '@shared/tools/bitsmixer/projection/report-markdown';
+import { slotMarks, slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
 import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { flushHistory } from '@/bitsmixer/stores/history';
-import { portsOf } from '@/bitsmixer/stores/ports';
+import { portsOf, wiredSource } from '@/bitsmixer/stores/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { EditorTextArea } from '../input-editor/text-area';
 import { nodeTitle } from '../nodes/node-look';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { reportCommand, type ReportCommand } from './report-commands';
+import { readOptions, reportOptions, writeOption } from './report-options';
+import { reportValueType, type ReportValues } from './report-render';
+import { Popover } from '@ui/popover/popover';
+import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import styles from './report.module.scss';
 
 const K = 'tools.bitsmixer.nodes.report';
@@ -65,9 +73,10 @@ interface Mark {
   start: number;
   end: number;
   kind: string;
+  slot?: ReportSlotToken;
 }
 
-function highlights(node: ReportNode) {
+function marksOf(node: ReportNode) {
   const marks: Mark[] = [];
   function walk(tokens: Token[], cursor: number, limit: number): number {
     for (const token of tokens) {
@@ -87,7 +96,13 @@ function highlights(node: ReportNode) {
                 : markdown.has(token.type)
                   ? 'markdown'
                   : null;
-        if (kind) marks.push({ start, end, kind });
+        if (kind)
+          marks.push({
+            start,
+            end,
+            kind,
+            slot: token.type === 'reportSlot' ? (token as ReportSlotToken) : undefined,
+          });
       }
       if (token.type === 'list') {
         let next = start;
@@ -107,7 +122,21 @@ function highlights(node: ReportNode) {
     return cursor;
   }
   walk(reportMarkdown(node).tokens, 0, node.text.length);
+  return marks;
+}
 
+export function jumpToReportSlot(node: ReportNode, area: HTMLTextAreaElement, name: string) {
+  const mark = marksOf(node).find(mark => mark.slot?.name === name);
+  if (!mark) return;
+  area.focus({ preventScroll: true });
+  area.setSelectionRange(mark.start, mark.end);
+  const span = area.parentElement?.querySelector<HTMLElement>(
+    `[data-report-slot-start="${mark.start}"]`
+  );
+  if (span) area.scrollTop = Math.max(0, span.offsetTop - area.clientHeight / 3);
+}
+
+function highlights(node: ReportNode, marks: Mark[], typeOf: (name: string) => string | undefined) {
   const boundaries = new Map<number, { open: Mark[]; close: Mark[] }>();
   const at = (index: number) => {
     let boundary = boundaries.get(index);
@@ -124,11 +153,14 @@ function highlights(node: ReportNode) {
   return [...boundaries]
     .sort(([a], [b]) => a - b)
     .map(([end, { open, close }]) => {
+      const key = start;
       const text = node.text.slice(start, end);
-      const current = [...active].at(-1)?.kind;
+      const mark = [...active].at(-1);
+      const current = mark?.kind;
       for (const mark of close) active.delete(mark);
       for (const mark of open) active.add(mark);
       start = end;
+      if (!text.length) return null;
       const className =
         current === 'slot'
           ? `${nodeStyles.templateSlot} ${styles.slotMark}`
@@ -139,8 +171,17 @@ function highlights(node: ReportNode) {
               : current === 'markdown'
                 ? styles.markdownMark
                 : undefined;
+      const warning =
+        mark?.slot &&
+        readOptions(mark.slot.options, reportOptions(typeOf(mark.slot.name))).warnings.join('\n');
       return (
-        <span key={end} className={className} data-bm-report-mark={current}>
+        <span
+          key={key}
+          className={className}
+          data-bm-report-mark={current}
+          data-report-slot-start={mark?.slot ? mark.start : undefined}
+          data-warning={warning || undefined}
+        >
           {text}
         </span>
       );
@@ -180,30 +221,44 @@ export function ReportEditor({
   area,
   preview,
   readOnly,
+  values,
 }: {
   node: ReportNode;
   area: RefObject<HTMLTextAreaElement | null>;
   preview: RefObject<HTMLDivElement | null>;
   readOnly: boolean;
+  values: ReportValues;
 }) {
   const { t } = useTranslation();
   const [focus, setFocus] = useState(false);
   const [menu, setMenu] = useState<{ anchor: HTMLButtonElement; outputs: Output[] }>();
-  const layer = useMemo(() => highlights(node), [node]);
+  const [picked, setPicked] = useState<{ start: number; anchor: HTMLElement }>();
+  const marks = useMemo(() => marksOf(node), [node]);
+  const sheet = useSheetStore.getState();
+  const typeOf = (name: string) => {
+    const type = wiredSource(sheet, { node: node.id, port: reportPortId(name) })?.type;
+    return reportValueType(values.get(name)) ?? (type?.startsWith('list<') ? 'list' : type);
+  };
+  const layer = highlights(node, marks, typeOf);
+  const occurrence = picked && marks.find(mark => mark.start === picked.start)?.slot;
+  const fields = occurrence ? reportOptions(typeOf(occurrence.name)) : [];
+  const settings = readOptions(occurrence?.options, fields);
   function change(
     text: string,
     start: number,
     end: number,
-    insert?: { name: string; from: PortRef }
+    insert?: { name: string; from: PortRef },
+    focusArea = true
   ) {
     flushHistory();
     const changed = useSheetStore.getState().editReport(node.id, { text }, insert);
     if (changed) {
       flushHistory();
-      requestAnimationFrame(() => {
-        area.current?.focus({ preventScroll: true });
-        area.current?.setSelectionRange(start, end);
-      });
+      if (focusArea)
+        requestAnimationFrame(() => {
+          area.current?.focus({ preventScroll: true });
+          area.current?.setSelectionRange(start, end);
+        });
     }
     return changed;
   }
@@ -213,6 +268,19 @@ export function ReportEditor({
     const result = reportCommand(command, node.text, start, end);
     change(result.text, result.start, result.end);
   };
+  function setOption(key: string, value: string) {
+    if (!occurrence || !picked || occurrence.bare || readOnly) return;
+    const word = writeOption(occurrence, slotMarks(node.syntax).close, key, value);
+    change(
+      node.text.slice(0, picked.start) +
+        word +
+        node.text.slice(picked.start + occurrence.raw.length),
+      picked.start,
+      picked.start + word.length,
+      undefined,
+      false
+    );
+  }
   const keys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (readOnly || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
     const command = ({ b: 'bold', i: 'italic', k: 'link' } as const)[
@@ -223,6 +291,19 @@ export function ReportEditor({
     event.stopPropagation();
     applyCommand(command);
   };
+  function chooseOccurrence(area: HTMLTextAreaElement) {
+    const mark =
+      area.selectionStart === area.selectionEnd &&
+      marks.find(
+        mark => mark.slot && mark.start <= area.selectionStart && area.selectionStart <= mark.end
+      );
+    const anchor =
+      mark &&
+      area.parentElement?.querySelector<HTMLElement>(`[data-report-slot-start="${mark.start}"]`);
+    setPicked(
+      anchor && mark && picked?.start !== mark.start ? { start: mark.start, anchor } : undefined
+    );
+  }
   function insert(output: Output) {
     setMenu(undefined);
     const used = new Set(reportMarkdown(node).names);
@@ -298,6 +379,80 @@ export function ReportEditor({
           )}
         </ContextMenu>
       )}
+      {picked && occurrence && (
+        <Popover
+          open
+          anchorEl={picked.anchor}
+          placement="bottom-start"
+          onDismiss={() => setPicked(undefined)}
+          style={{ zIndex: 1300 }}
+        >
+          <ClickAwayListener
+            onClickAway={event => {
+              if (event.target !== area.current) setPicked(undefined);
+            }}
+          >
+            <div
+              className={styles.slotOptions}
+              role="dialog"
+              aria-label={`Options for ${occurrence.name}`}
+              onKeyDown={event => {
+                event.stopPropagation();
+                if (event.key === 'Escape') setPicked(undefined);
+              }}
+            >
+              <header>
+                {occurrence.name}
+                <button
+                  type="button"
+                  aria-label="Close slot options"
+                  onClick={() => setPicked(undefined)}
+                >
+                  ×
+                </button>
+              </header>
+              {occurrence.bare && <p>Use braces around this slot to set options.</p>}
+              {!fields.length && !occurrence.bare && <p>No display options for this value.</p>}
+              {fields.map(field => (
+                <label key={field.key}>
+                  {field.label}
+                  {field.choices ? (
+                    <select
+                      disabled={readOnly || occurrence.bare}
+                      value={settings.entries.get(field.key) ?? ''}
+                      onChange={event => setOption(field.key, event.currentTarget.value)}
+                    >
+                      <option value="">Default</option>
+                      {field.choices.map(value => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      key={field.key + (settings.entries.get(field.key) ?? '')}
+                      disabled={readOnly || occurrence.bare}
+                      defaultValue={settings.entries.get(field.key) ?? ''}
+                      onBlur={event => {
+                        const value = event.currentTarget.value.trim();
+                        if (value === '' || field.accepts(value)) setOption(field.key, value);
+                        else event.currentTarget.value = settings.entries.get(field.key) ?? '';
+                      }}
+                      onKeyDown={event => {
+                        if (event.key === 'Enter') event.currentTarget.blur();
+                      }}
+                    />
+                  )}
+                </label>
+              ))}
+              {settings.warnings.map((warning, index) => (
+                <p key={index}>{warning}</p>
+              ))}
+            </div>
+          </ClickAwayListener>
+        </Popover>
+      )}
       <EdgeFrame className={styles.editorFrame} editing={focus} hoverable>
         <EditorTextArea
           areaRef={area}
@@ -312,9 +467,33 @@ export function ReportEditor({
           onBlur={() => setFocus(false)}
           onEscape={() => area.current?.blur()}
           onChange={event => {
+            setPicked(undefined);
             useSheetStore.getState().editReport(node.id, { text: event.currentTarget.value });
           }}
-          onKeyDown={keys}
+          onClick={event => chooseOccurrence(event.currentTarget)}
+          onMouseMove={event => {
+            const area = event.currentTarget;
+            const { clientX, clientY } = event;
+            const marks = [
+              ...(area.parentElement?.querySelectorAll<HTMLElement>('[data-warning]') ?? []),
+            ];
+            const mark = marks.find(span =>
+              [...span.getClientRects()].some(
+                rect =>
+                  clientX >= rect.left &&
+                  clientX <= rect.right &&
+                  clientY >= rect.top &&
+                  clientY <= rect.bottom
+              )
+            );
+            area.title = mark?.dataset.warning ?? '';
+          }}
+          onKeyDown={event => {
+            if (event.altKey && event.key === 'Enter') {
+              event.preventDefault();
+              chooseOccurrence(event.currentTarget);
+            } else keys(event);
+          }}
           onScroll={from => {
             const to = preview.current;
             if (!to) return;

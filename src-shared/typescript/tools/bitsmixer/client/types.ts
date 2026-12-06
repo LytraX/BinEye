@@ -30,6 +30,8 @@ export interface BmPatchPiece {
  * (read in place: an edit is the patch, not the value written again), or a small value inline
  */
 export type BmInputValue =
+  | { pending: string; valueType: 'text' }
+  | { content: { id: string; hash: string }; valueType: 'text' }
   | { file: string; patch?: BmPatchPiece[]; valueType?: 'bytes' | 'text' }
   | {
       entry: { doc: string; name: string; mask?: string | null };

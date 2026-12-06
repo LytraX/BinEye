@@ -651,6 +651,48 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return r;
     }
 
+    RunPtr waitingInput(const ValueKey& key, const NodeId& node) {
+        if (auto it = runs.find(key); it != runs.end()) return it->second;
+        auto r = std::make_shared<Run>();
+        r->serial = nextRun++;
+        r->key = key;
+        r->node = node;
+        r->input = true;
+        runs.emplace(key, r);
+        return r;
+    }
+
+    // Inside a grouped chain a generated input is a constant slot. Examine the slots needed by
+    // the requested output before the runner can mistake an unpublished constant for empty bytes.
+    bool pendingGroupSlot(const GroupProgram& program, int output) const {
+        std::vector<char> seen(program.slots.size());
+        std::vector<int> work{output};
+        while (!work.empty()) {
+            const int index = work.back();
+            work.pop_back();
+            if (index < 0 || seen[static_cast<size_t>(index)]) continue;
+            seen[static_cast<size_t>(index)] = 1;
+            const auto& slot = program.slots[static_cast<size_t>(index)];
+            if (slot.kind == GroupProgram::Slot::Kind::Const && slot.value->pending) return true;
+            if (slot.kind != GroupProgram::Slot::Kind::Out) continue;
+            const auto& step = program.steps[slot.step];
+            if (step.sub && slot.out < step.sub->outputs.size() &&
+                pendingGroupSlot(*step.sub, step.sub->outputs[slot.out].second))
+                return true;
+            for (const auto& [port, dependency] : step.ins) work.push_back(dependency);
+        }
+        return false;
+    }
+
+    bool pendingGroupProbe(const GroupProgram& program, const NodeId& path, size_t port) const {
+        if (auto found = program.probeOutputs.find(path); found != program.probeOutputs.end())
+            return port < found->second.size() &&
+                   pendingGroupSlot(program, found->second[port].second);
+        for (const auto& step : program.steps)
+            if (step.sub && pendingGroupProbe(*step.sub, path, port)) return true;
+        return false;
+    }
+
     // An op output's size before anything runs, when its spec says it up front (1.4)
     std::optional<uint64_t> staticSize(const NodeId& id, size_t port, int depth = 0) {
         if (depth > 64) return std::nullopt;
@@ -659,7 +701,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (!resolve(node, p, nullptr)) return std::nullopt;
         const Node& n = *graph.node(node);
         if (n.kind == Node::Kind::Input) {
-            if (!n.value) return std::nullopt;
+            if (!n.value || n.value->pending) return std::nullopt;
             return n.value->rope.size();
         }
         if (n.kind == Node::Kind::Chain) return std::nullopt; // a group node's value is whole
@@ -742,10 +784,17 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return failedRun(h.finish(), node,
                                  {"engine.errors.inputMissing", {{"name", node}}, node});
             }
+            if (n.value->pending) return waitingInput(*vk, node);
             auto r = completeRun(*vk, node, 0, n.value->rope);
             r->input = true;
             r->formats = n.value->formats;
             return r;
+        }
+        if (keptChain(n)) {
+            auto program = programOf(node);
+            if (p < program->outputs.size() &&
+                pendingGroupSlot(*program, program->outputs[p].second))
+                return waitingInput(*vk, node);
         }
         if (auto it = runs.find(*vk); it != runs.end()) {
             // A run whose job is cancelled, but still in its slice, ends without a value: a new
@@ -2225,6 +2274,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         auto recipes = groupProbeRecipes(g, *prog, passKey);
         ValueKey key = probeKey(rk, item, rq.node, port, recipes.at(rq.node).at(port));
+        if (pendingGroupProbe(*prog, rq.node, port)) {
+            attachRun(t, waitingInput(key, rq.node));
+            return;
+        }
         RunPtr run;
         if (auto it = runs.find(key);
             it != runs.end() && (!it->second->job || !it->second->job->cancel.cancelled())) {
@@ -4274,6 +4327,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const Request& rq = t->req_;
         ticketRuns[t->id_] = run;
         run->tickets.push_back(t->id_);
+        if (run->input && !run->complete) {
+            t->status_.state = NodeState::Waiting;
+            t->status_.waitingOn = run->node;
+        }
         if (run->failed) {
             failTickets(*run, &run->failure, false);
             return;
@@ -4566,8 +4623,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto k = valueKey(id, 0);
         if (!k) return s;
         if (n->kind == Node::Kind::Input) {
-            s.state = NodeState::Done;
+            s.state = n->value && n->value->pending ? NodeState::Waiting : NodeState::Done;
             return s;
+        }
+        if (keptChain(*n)) {
+            auto program = programOf(id);
+            if (!program->outputs.empty() &&
+                pendingGroupSlot(*program, program->outputs.front().second)) {
+                s.state = NodeState::Waiting;
+                return s;
+            }
         }
         if (auto it = runs.find(*k); it != runs.end()) {
             Run& r = *it->second;

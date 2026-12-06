@@ -19,6 +19,7 @@ import {
 } from './schema';
 import { isPairedHex } from './chain-constants';
 import { sha256 } from './sha256';
+import { REPORT_IMAGE_MAX, sourceReferences } from './source-references';
 
 export const CHAIN_MAX_DEPTH = 16;
 export const CHAIN_CONSTANT_MAX_BYTES = 64 * 1024;
@@ -220,19 +221,15 @@ function constantBytes(form: string, value: unknown): number {
 }
 
 export function chainSourcesNamed(
-  nodes: readonly { id: string; type: string; source?: unknown }[]
+  nodes: readonly {
+    id: string;
+    type: string;
+    source?: unknown;
+    monitorType?: unknown;
+    images?: unknown;
+  }[]
 ) {
-  return nodes.flatMap(node =>
-    (node.type === 'input' || node.type === 'listInput') && typeof node.source === 'string'
-      ? [
-          {
-            node: node.id,
-            kind: node.type === 'input' ? ('input' as const) : ('input.list' as const),
-            source: node.source,
-          },
-        ]
-      : []
-  );
+  return nodes.flatMap(node => sourceReferences(node).map(ref => ({ ...ref, node: node.id })));
 }
 
 function localChain(
@@ -344,6 +341,9 @@ function localChain(
 
   const sources: ChainDoc['sources'] = [];
   const sourceIds = new Set<string>();
+  const named = chainSourcesNamed(nodes);
+  const images = new Set(named.filter(ref => ref.kind === 'monitor.report').map(ref => ref.source));
+  for (const ref of named) if (ref.kind !== 'monitor.report') images.delete(ref.source);
   for (const source of chain.sources) {
     if (source.kind !== 'data' || source.mode !== 'inline')
       return notice('inline', name, { source: String(source.id) });
@@ -354,12 +354,17 @@ function localChain(
     if (sourceIds.has(data.id)) return invalid(`source id ${data.id} must be unique`);
     if (data.form !== 'text' && (data.form !== 'hex' || !isPairedHex(data.value)))
       return invalid(`source ${data.id} must contain text or paired hex digits`);
-    const limit = count(data.id, constantBytes(data.form, data.value));
+    const bytes = constantBytes(data.form, data.value);
+    const limit = images.has(data.id)
+      ? bytes > REPORT_IMAGE_MAX
+        ? notice('constant', name, { label: data.id, bytes })
+        : undefined
+      : count(data.id, bytes);
     if (limit) return limit;
     sourceIds.add(data.id);
     sources.push(data);
   }
-  for (const { node, source } of chainSourcesNamed(nodes)) {
+  for (const { node, source } of named) {
     if (!sourceIds.has(source)) return notice('missingSource', name, { node, source });
   }
   if (total > CHAIN_CONSTANTS_MAX_BYTES) return notice('constants', name, { bytes: total });

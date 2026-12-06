@@ -27,6 +27,7 @@ import {
 import { EMPTY_DRAFTS, useParamDrafts, type DraftsSnapshot } from './param-drafts';
 import { setSourceIdNamed, useSourceStore } from './source-store';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 
 /** A sheet of the document: its id, its name, and what it holds */
 export interface DocSheet extends LoadedSheet {
@@ -270,10 +271,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
 
 /** The sources these nodes read that no sheet reads now go from the document */
 function dropSourcesOf(nodes: readonly BmUiNode[]): void {
-  const sources = new Set<string>();
-  for (const n of nodes)
-    if ((n.kind === 'file' || n.kind === 'input' || n.kind === 'input.list') && n.source)
-      sources.add(n.source);
+  const sources = new Set(nodes.flatMap(nodeSources));
   for (const source of sources) {
     if (readsSource(useSheetStore.getState().nodes, source) || heldRead(source)) continue;
     useSourceStore.getState().remove(source);

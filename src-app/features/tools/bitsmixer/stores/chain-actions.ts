@@ -44,7 +44,8 @@ import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
 import { useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
-import { useSourceStore } from './source-store';
+import { sourceForChain, useSourceStore, type SourceRuntime } from './source-store';
+import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { useChainsStore, versionOf } from './chains';
 import { definitionBody, definitionSheet } from './chain-sheet';
 import { outputTypeOf, portsOf } from './ports';
@@ -110,8 +111,9 @@ function promotedTargets(): Map<string, string> {
 export function newDefinition(
   inner: { nodes: BmUiNode[]; edges: BmEdge[] },
   name: string,
-  sources: Readonly<Record<string, { ref: SourceDoc } | undefined>> = useSourceStore.getState()
-    .sources,
+  sources: Readonly<
+    Record<string, (Pick<SourceRuntime, 'ref'> & Partial<Pick<SourceRuntime, 'value'>>) | undefined>
+  > = useSourceStore.getState().sources,
   localIds: ReadonlyMap<string, string> = new Map(),
   id: string = newChainId()
 ): ChainDoc {
@@ -132,10 +134,9 @@ export function newDefinition(
     view: { zoom: 1, pan: { x, y } },
   } as unknown as ChainDoc;
   const refs: SourceDoc[] = [];
-  for (const n of inner.nodes) {
-    if (n.kind !== 'input' && n.kind !== 'input.list') continue;
-    const source = n.source ? sources[n.source] : undefined;
-    if (source) refs.push(source.ref);
+  for (const id of new Set(inner.nodes.flatMap(nodeSources))) {
+    const source = sources[id];
+    if (source) refs.push(sourceForChain(source));
   }
   const body = definitionBody(template, { ...inner, viewport: { x, y, zoom: 1 } }, refs, localIds);
   return { ...body, hash: hashChain(body), history: [] };
@@ -205,7 +206,7 @@ function prepareCollapse(
         return bytes ? { form: 'hex', value: bytesToHex(bytes) } : null;
       },
       outputPorts: node =>
-        node.kind === 'op' || node.kind === 'chain'
+        node.kind === 'op' || node.kind === 'chain' || node.kind === 'monitor.report'
           ? portsOf(node)
               .filter(p => p.direction === 'out')
               .map(p => p.id)
@@ -312,12 +313,8 @@ function dropMovedSources(moved: readonly BmUiNode[]): void {
     ...useOpenChain.getState().above.map(h => h.nodes),
   ];
   const store = useSourceStore.getState();
-  for (const n of moved) {
-    if ((n.kind !== 'input' && n.kind !== 'input.list') || !n.source) continue;
-    const id = n.source;
-    const read = sheets.some(nodes =>
-      nodes.some(m => (m.kind === 'input' || m.kind === 'input.list') && m.source === id)
-    );
+  for (const id of new Set(moved.flatMap(nodeSources))) {
+    const read = sheets.some(nodes => nodes.some(node => nodeSources(node).includes(id)));
     if (!read && store.sources[id]) store.remove(id);
   }
 }
@@ -327,12 +324,12 @@ function putSourceRef(ref: Omit<InlineDataDoc, 'id'>): string {
   const store = useSourceStore.getState();
   const id = store.newId();
   const own = { ...ref, id } as InlineDataDoc;
-  const bytes = inlineBytes(own) ?? new Uint8Array(0);
+  const hex = own.form === 'hex' ? own.value : bytesToHex(inlineBytes(own) ?? new Uint8Array(0));
   store.put(id, {
     ref: own as SourceDoc,
     state: 'ready',
-    value: { hex: bytesToHex(bytes) },
-    size: bytes.length,
+    value: { hex },
+    size: hex.length / 2,
   });
   return id;
 }

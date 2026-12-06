@@ -405,6 +405,48 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
         t.check(!s.cancel(11), "session " + mode + ": a finished request can't be cancelled");
         t.check(s.removeFile("big") && !s.removeFile("big"), "session " + mode + ": remove a file");
 
+        {
+            const auto body = json::parse(R"({
+              "nodes": {
+                "report": {"type":"input","value":{"pending":"report-output","valueType":"text"}},
+                "size": {"type":"op","op":"bytes.measure.size"}
+              },
+              "wires":[{"from":"report.out","to":"size.in"}]
+            })");
+            s.command({{"cmd", "load"}, {"graph", body}});
+            Request page;
+            page.node = "report";
+            page.length = 64;
+            s.request(700, page, 0);
+            Request measured = page;
+            measured.node = "size";
+            s.request(701, measured, 0);
+            t.check(s.evaluator().status("report").state == NodeState::Waiting &&
+                        !waitFor(s, 700, c, 10) &&
+                        s.evaluator().status("size").state != NodeState::Done,
+                    "session " + mode + ": a pending text input has no completed window");
+            const auto hex = "3c703e34323c2f703e";
+            const auto hash = std::string(64, 'a');
+            const auto id = "report-" + hash;
+            s.command({{"cmd", "stageInput"},
+                       {"id", id},
+                       {"hash", hash},
+                       {"at", 0},
+                       {"hex", hex},
+                       {"last", true}});
+            const json ref = {{"content", {{"id", id}, {"hash", hash}}}, {"valueType", "text"}};
+            s.command(
+                {{"cmd", "edit"}, {"edit", {{"setInput", {{"node", "report"}, {"value", ref}}}}}});
+            s.request(702, page, 0);
+            t.check(waitFor(s, 702, c, 5000) && c.outcome == Ticket::Outcome::Value &&
+                        text(c.window) == "<p>42</p>",
+                    "session " + mode + ": a staged input resolves through its content reference");
+            s.command({{"cmd", "releaseInput"}, {"id", id}});
+            s.request(703, page, 0);
+            t.check(waitFor(s, 703, c, 5000) && text(c.window) == "<p>42</p>",
+                    "session " + mode + ": the graph retains accepted content");
+        }
+
         // Chains: an instance's status follows the inner node that runs, an error names its inner
         // node, cancelNode cancels what's asked inside, and an edit of a definition is one
         // generation

@@ -7,7 +7,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { create } from 'zustand';
 import { useTranslation } from 'react-i18next';
 import { LuImages } from 'react-icons/lu';
 import { ContextMenu } from '@ui/menu';
@@ -18,7 +17,7 @@ import {
   reportMarkdown,
   reportPortId,
 } from '@shared/tools/bitsmixer/projection/report-markdown';
-import type { ReportImage, ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { SLOT_SYNTAXES, slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
 import { formatSize } from '@/bitsmixer/utils/format';
@@ -35,67 +34,22 @@ import { useCornerResize } from '../nodes/use-corner-resize';
 import { MonitorSaveButton } from '../save/monitor-save-button';
 import { saveMonitorText, settleSave, useMonitorTexts } from '../save/save-monitor';
 import nodeStyles from '../nodes/bm-node.module.scss';
-import { ReportEditor } from './report-editor';
+import { jumpToReportSlot, ReportEditor } from './report-editor';
 import { reportHtml, reportMarkdownExport, reportReadingStyles } from './report-export';
-import { useReportOutput } from './report-output';
+import { useRuntimeReport } from '@/bitsmixer/engine/report-runtime';
 import { removeReportImage, ReportPreview, storeReportImage } from './report-preview';
-import { renderReport, type ReportValue, type ReportValues } from './report-render';
-import { reportImageKey, useReportSlot, useStoredReportImage } from './report-values';
+import { renderReport, type ReportPart, type ReportRenderCache } from './report-render';
 import styles from './report.module.scss';
 
 const K = 'tools.bitsmixer.nodes.report';
 const MODES = ['edit', 'split', 'preview'] as const;
-const empty: ReportValues = new Map();
-const useSlotValues = create<{ reports: ReadonlyMap<string, ReportValues> }>(() => ({
-  reports: new Map(),
-}));
-
-function slotValue(report: string, name: string, value: ReportValue | undefined) {
-  useSlotValues.setState(state => {
-    const previous = state.reports.get(report);
-    if (previous?.get(name) === value) return state;
-    const next = new Map(previous);
-    if (value) next.set(name, value);
-    else next.delete(name);
-    const reports = new Map(state.reports);
-    if (next.size) reports.set(report, next);
-    else reports.delete(report);
-    return { reports };
-  });
-}
-
-function ReportSlotReader({ report, id, name }: { report: string; id: string; name: string }) {
-  const value = useReportSlot(id, name);
-  useReportValue(report, name, value);
-  return null;
-}
-
-function useReportValue(report: string, name: string, value: ReportValue | undefined) {
-  useLayoutEffect(() => slotValue(report, name, value), [report, name, value]);
-  useLayoutEffect(() => () => slotValue(report, name, undefined), [report, name]);
-}
-
-function ReportImageReader({
-  report,
-  id,
-  image,
-}: {
-  report: string;
-  id: string;
-  image: ReportImage;
-}) {
-  const value = useStoredReportImage(id, image);
-  useReportValue(report, reportImageKey(image.source), value);
-  return null;
-}
-
 function SlotSettings({
   names,
-  node,
+  jump,
   anchors,
 }: {
   names: string[];
-  node: ReportNode;
+  jump: (name: string) => void;
   anchors?: Map<string, React.RefObject<HTMLElement | null>>;
 }) {
   const { t } = useTranslation();
@@ -107,14 +61,14 @@ function SlotSettings({
           ref={anchors?.get(reportPortId(name)) as React.Ref<HTMLDivElement> | undefined}
           className={styles.slotSetting}
         >
-          <ChoiceChip
-            label={name}
-            tone="quiet"
-            current={node.slots.find(slot => slot.name === name)?.view ?? 'auto'}
-            data="report-slot"
-            choices={[{ value: 'auto', label: t(`${K}.auto`) }]}
-            onPick={() => undefined}
-          />
+          <button
+            type="button"
+            className={styles.slotJump}
+            data-bm-report-slot={name}
+            onClick={() => jump(name)}
+          >
+            {name}
+          </button>
         </div>
       ))}
     </div>
@@ -196,42 +150,53 @@ export function ReportMonitorView({
   anchors,
 }: MonitorViewProps<ReportNode> & { anchors?: Map<string, React.RefObject<HTMLElement | null>> }) {
   const { t } = useTranslation();
-  const loads = useSheetStore(s => s.loads);
   const readOnly = useOpenChain(s => {
     const level = s.levels.at(-1);
     return !!level && isBuiltInChainId(level.chain.id);
   });
-  const report = `${loads}/${node.id}`;
   const area = useRef<HTMLTextAreaElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const view = useRef({});
-  const values = useSlotValues(s => s.reports.get(report) ?? empty);
+  const load = useSheetStore(s => s.loads);
+  const { values, images } = useRuntimeReport(node.id, load);
+  const cache = useRef<ReportRenderCache>({});
   const { names } = reportMarkdown(node);
   const parts = useMemo(() => {
     const stored = new Map(
       node.images.flatMap(image => {
-        const value = values.get(reportImageKey(image.source));
+        const value = images.get(image.url);
         return value ? [[image.source, value] as const] : [];
       })
     );
-    return renderReport(node, values, stored);
-  }, [node, values]);
-  const html = useMemo(() => reportHtml(parts), [parts]);
-  const htmlSave = useMemo(() => monitorText('Report.html', () => html), [html]);
+    return renderReport(node, values, stored, cache.current);
+  }, [node, values, images]);
+  const latestParts = useRef<ReportPart[]>([]);
+  useLayoutEffect(() => {
+    latestParts.current = parts;
+  }, [parts]);
+  const htmlSave = useMemo(
+    () => monitorText('Report.html', () => reportHtml(latestParts.current)),
+    []
+  );
+  const waiting = [...values.values(), ...images.values()].some(value => value.kind === 'waiting');
   const copy = useMonitorCopy({ read: () => Promise.resolve(node.text) });
   const mode = node.mode;
   const setMode = (mode: ReportMode) => useSheetStore.getState().editReport(node.id, { mode });
-  useLayoutEffect(() => {
-    if (place === 'node') useReportOutput.getState().publish(loads, node.id, html);
-  }, [loads, node.id, place, html]);
+  const jump = (name: string) => {
+    if (mode === 'preview') setMode('split');
+    requestAnimationFrame(() => {
+      if (area.current) jumpToReportSlot(node, area.current, name);
+    });
+  };
   useEffect(() => {
     const holder = view.current;
     return () => useMonitorTexts.getState().release(node.id, holder);
   }, [node.id]);
-  useLayoutEffect(
-    () => useMonitorTexts.getState().hold(node.id, view.current, htmlSave),
-    [node.id, htmlSave]
-  );
+  useLayoutEffect(() => {
+    const texts = useMonitorTexts.getState();
+    if (waiting) texts.release(node.id, view.current);
+    else texts.hold(node.id, view.current, htmlSave);
+  }, [node.id, htmlSave, waiting]);
   return (
     <div
       className={styles.report}
@@ -241,12 +206,6 @@ export function ReportMonitorView({
       data-bm-report-place={place}
       onMouseDown={event => event.stopPropagation()}
     >
-      {place === 'node' &&
-        names.map(name => <ReportSlotReader key={name} report={report} id={node.id} name={name} />)}
-      {place === 'node' &&
-        node.images.map(image => (
-          <ReportImageReader key={image.source} report={report} id={node.id} image={image} />
-        ))}
       <style>{reportReadingStyles}</style>
       <div className={`${nodeStyles.monitorBar} ${styles.bar}`}>
         <ChoiceChip
@@ -279,9 +238,14 @@ export function ReportMonitorView({
           <MonitorSaveButton
             node={node.id}
             formats={[
-              { label: t(`${K}.saveHtml`), save: () => settleSave(saveMonitorText(htmlSave)) },
+              {
+                label: t(`${K}.saveHtml`),
+                disabled: waiting,
+                save: () => settleSave(saveMonitorText(htmlSave)),
+              },
               {
                 label: t(`${K}.saveMarkdown`),
+                disabled: waiting,
                 save: () =>
                   settleSave(
                     saveMonitorText(monitorText('Report.md', () => reportMarkdownExport(parts)))
@@ -299,12 +263,18 @@ export function ReportMonitorView({
           </span>
         )}
       </div>
-      {place === 'sidebar' && !!names.length && <SlotSettings names={names} node={node} />}
+      {place === 'sidebar' && !!names.length && <SlotSettings names={names} jump={jump} />}
       <div className={styles.content}>
-        {anchors && !!names.length && <SlotSettings names={names} node={node} anchors={anchors} />}
+        {anchors && !!names.length && <SlotSettings names={names} jump={jump} anchors={anchors} />}
         <div className={styles.panes} data-mode={mode}>
           {mode !== 'preview' && (
-            <ReportEditor node={node} area={area} preview={preview} readOnly={readOnly} />
+            <ReportEditor
+              node={node}
+              area={area}
+              preview={preview}
+              readOnly={readOnly}
+              values={values}
+            />
           )}
           {mode !== 'edit' && <ReportPreview node={node.id} parts={parts} preview={preview} />}
         </div>

@@ -10,7 +10,6 @@ import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { fromManifest, nodeToDoc } from '../document/manifest-glue';
 import { reportHtml, reportMarkdownExport } from './report-export';
 import { reportImageData } from './report-images';
-import { useReportOutput } from './report-output';
 import { ReportPreview, removeReportImage } from './report-preview';
 import { reportLink, renderReport, type ReportValue } from './report-render';
 import { REPORT_TEXT_MAX, reportWindow } from './report-values';
@@ -206,7 +205,9 @@ it('round trips the Report and a sheet with older node kinds through the manifes
     from: { node: node.id, port: REPORT_HTML },
     to: { node: older.id, port: 'in' },
   });
-  const parsed = parseManifest(serializeManifest(manifest));
+  const saved = serializeManifest(manifest).replace(/"view"\s*:\s*"auto"/, '"view":"future"');
+  expect(saved).toContain('"view":"future"');
+  const parsed = parseManifest(saved);
   if (!parsed.success) throw new Error(JSON.stringify(parsed.error));
   const read = fromManifest(parsed.manifest).sheets[0];
   expect(read.nodes[1]).toEqual(node);
@@ -223,13 +224,77 @@ it('projects only the generated HTML into the engine and saves image removal in 
   store().editReport(id, { text: '${value}', images: [image] });
   store().connect({ node: src, port: 'out' }, { node: id, port: reportPortId('value') });
   store().connect({ node: id, port: REPORT_HTML }, { node: text, port: 'in' });
-  const node = store().nodes.find(n => n.id === id) as ReportNode;
-  const html = reportHtml(renderReport(node, new Map([['value', { kind: 'inline', text: '42' }]])));
-  useReportOutput.getState().publish(store().loads, id, html);
   const graph = projectGraph(currentSheet());
-  expect(graph.nodes[id]).toEqual({ type: 'input', value: { text: html, valueType: 'text' } });
+  expect(graph.nodes[id]).toEqual({
+    type: 'input',
+    value: { pending: 'report', valueType: 'text' },
+  });
   expect(graph.wires?.some(wire => wire.to.startsWith(id + '.'))).toBe(false);
   expect(graph.wires?.some(wire => wire.from === id + '.out')).toBe(true);
   removeReportImage(id, url);
   expect(store().nodes.find(n => n.id === id)).toMatchObject({ images: [] });
+});
+
+it('draws and exports each occurrence with its own options', () => {
+  const picture = { kind: 'image', data: imageData } as const;
+  const values = new Map<string, ReportValue>([
+    ['image', picture],
+    ['number', { kind: 'number', text: '12345' }],
+    ['list', { kind: 'list', items: ['One', 'Two'] }],
+    ['text', reportWindow('bytes', windowOf(enc.encode('Testing')), undefined, 'Testing')],
+  ]);
+  const text = [
+    '${image | width=240, height=50%, align=center}',
+    '${number | base=16}',
+    '${number | group=on}',
+    '${list | as=numbered}',
+    '${list | as=table}',
+    '${text}',
+    '${text | as=hex}',
+    '${text | as=quote}',
+    '${text | as=code, lang=xml}',
+    '${text | as=unknown}',
+  ].join('\n\n');
+  const parts = report(text, values);
+  const html = reportHtml(parts);
+  expect(html).toContain('width:240px;height:50%;display:block;margin-inline:auto');
+  expect(html).toContain('<p>3039</p>');
+  expect(html).toContain('<p>12,345</p>');
+  expect(html).toContain('<ol><li>One</li><li>Two</li></ol>');
+  expect(html).toContain('<table><tbody><tr><td>One</td></tr>');
+  expect(html).toContain('<p>Testing</p>');
+  expect(html).toContain('54 65 73 74 69 6e 67');
+  expect(html).toContain('<blockquote class="report-slot-text">Testing</blockquote>');
+  expect(html).toContain('<code class="language-xml">Testing</code>');
+  const md = reportMarkdownExport(parts);
+  expect(md).toContain('width="240px" height="50%" align="center"');
+  expect(md).toContain('1. One\n2. Two');
+  expect(md).toContain('```xml\nTesting\n```');
+  expect(reportHtml(report(md))).toContain('width:240px;height:50%');
+});
+
+it('reopens hostile and delimiter-like Markdown export values as data', () => {
+  const hostile = 'a\n\n![t](https://evil.example/p.png)\n\n[Link](https://evil.example/)';
+  const plain = '- dash\n+ plus\n1. ordered\n=\n---\n    indent\n&lt;b&gt;\nhttps://evil.example/';
+  const parts = report(
+    '| One |\n| --- |\n| ${cell} |\n\n${plain}\n\n`&lt;b&gt;`',
+    new Map([
+      ['cell', { kind: 'paragraph', text: hostile }],
+      ['plain', { kind: 'paragraph', text: plain }],
+    ])
+  );
+  const md = reportMarkdownExport(parts);
+  expect(md).toContain('a&#10;&#10;![t]');
+  const reopened = report(md);
+  render(<ReportPreview node="reopened" parts={reopened} preview={createRef()} />);
+  const preview = document.querySelector('[data-bm-report-preview]');
+  expect(preview?.querySelector('td')?.textContent).toBe(hostile);
+  expect(preview?.querySelector('code')?.textContent).toBe('&lt;b&gt;');
+  expect(
+    preview?.querySelectorAll('img,a,[data-bm-report-image-placeholder],ol,ul,hr')
+  ).toHaveLength(0);
+  expect(preview?.textContent).toContain('- dash');
+  expect(preview?.textContent).toContain('1. ordered');
+  expect(preview?.textContent).toContain('    indent');
+  expect(preview?.textContent).toContain('&lt;b&gt;');
 });

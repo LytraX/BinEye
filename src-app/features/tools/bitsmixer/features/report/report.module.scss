@@ -113,6 +113,60 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
 }
 
+.slotMark[data-warning] {
+  text-decoration: underline dotted var(--joy-palette-warning-400);
+}
+
+.slotJump {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 2px 6px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.slotJump:hover {
+  background: var(--joy-palette-neutral-softHoverBg);
+}
+
+.slotOptions {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  min-width: 180px;
+  max-width: 300px;
+  background: var(--joy-palette-background-popup);
+  color: var(--joy-palette-text-primary);
+  border: 1px solid var(--joy-palette-divider);
+  border-radius: 6px;
+  box-shadow: var(--joy-shadow-md);
+  font-size: 0.8rem;
+
+  header,
+  label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  input,
+  select {
+    max-width: 110px;
+    font: inherit;
+    color: inherit;
+    background: var(--joy-palette-background-surface);
+    border: 1px solid var(--joy-palette-divider);
+    border-radius: 4px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--joy-palette-text-secondary);
+  }
+}
+
 .markdownMark {
   color: var(--joy-palette-primary-300);
 }

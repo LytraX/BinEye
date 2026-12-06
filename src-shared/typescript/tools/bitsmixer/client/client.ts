@@ -16,6 +16,8 @@
  */
 import { BmError, errorOfReply } from './errors';
 import { splitWindow } from './framing';
+import { sha256 } from '../../../format/bitsmixer/sha256';
+import { bytesToHex, hexToBytes } from '../projection/inline-data';
 import type {
   BmClientEvent,
   BmDocInfo,
@@ -28,6 +30,7 @@ import type {
   BmFileSource,
   BmGoneReason,
   BmGraph,
+  BmInputValue,
   BmNodeState,
   BmNodeStatus,
   BmOpenOptions,
@@ -43,6 +46,15 @@ interface Pending {
 
 /** Each byte's two hex digits, for the commands that carry bytes as hex */
 const HEX = Array.from({ length: 256 }, (_, b) => b.toString(16).padStart(2, '0'));
+const CONTENT_PIECE = 64 * 1024;
+type ContentRef = Extract<BmInputValue, { content: unknown }>;
+
+interface StagedInput {
+  reference: ContentRef;
+  bytes: Uint8Array;
+  uploading?: Promise<void>;
+  recent: number;
+}
 
 function concat(parts: Uint8Array[]): Uint8Array {
   if (parts.length === 1) return parts[0];
@@ -72,6 +84,7 @@ export class BmClient {
   private disposed = false;
   /** The documents open in the engine: opened again, in order, before a replayed graph */
   private readonly docs = new Map<string, { file: string; writable: boolean }>();
+  private readonly content = new Map<string, StagedInput>();
 
   constructor(transport: BmTransport) {
     this.transport = transport;
@@ -141,6 +154,100 @@ export class BmClient {
   async stats(): Promise<Record<string, unknown>> {
     await this.ready();
     return this.command({ cmd: 'stats' });
+  }
+
+  /** Stage generated text outside the graph. The engine's store owns its chunked copy. */
+  async stageText(bytes: Uint8Array): Promise<ContentRef> {
+    const digest = globalThis.crypto?.subtle
+      ? new Uint8Array(
+          await globalThis.crypto.subtle.digest(
+            'SHA-256',
+            bytes.buffer instanceof ArrayBuffer
+              ? (bytes as Uint8Array<ArrayBuffer>)
+              : new Uint8Array(bytes)
+          )
+        )
+      : null;
+    const hash = digest ? Array.from(digest, byte => HEX[byte]).join('') : sha256(bytes);
+    const id = 'report-' + hash;
+    await this.ready();
+    const existing = this.content.get(id);
+    if (existing) {
+      existing.recent = Date.now();
+      await existing.uploading;
+      return existing.reference;
+    }
+    const reference: ContentRef = { content: { id, hash }, valueType: 'text' };
+    const item = {
+      reference,
+      bytes,
+      uploading: this.uploadContent(reference, bytes),
+      recent: Date.now(),
+    };
+    this.content.set(id, item);
+    try {
+      await item.uploading;
+      item.recent = Date.now();
+      return reference;
+    } catch (error) {
+      this.content.delete(id);
+      throw error;
+    }
+  }
+
+  private async uploadContent(reference: ContentRef, bytes: Uint8Array) {
+    let at = 0;
+    do {
+      const end = Math.min(bytes.length, at + CONTENT_PIECE);
+      const hex = bytesToHex(bytes.subarray(at, end));
+      await this.command({
+        cmd: 'stageInput',
+        ...reference.content,
+        at,
+        hex,
+        last: end === bytes.length,
+      });
+      at = end;
+    } while (at < bytes.length);
+  }
+
+  /** The current graph supersedes the older replay log. Retain its staged input bytes for replay. */
+  checkpoint(graph: BmGraph, waiting: ReadonlySet<string>): void {
+    if (!this.content.size) return;
+    this.graph = graph;
+    this.edits = [];
+    const used = new Set(waiting);
+    for (const nodes of [
+      graph.nodes,
+      ...Object.values(graph.chains ?? {}).map(chain => chain.nodes),
+    ]) {
+      for (const node of Object.values(nodes))
+        if (node.type === 'input' && 'content' in node.value) used.add(node.value.content.id);
+    }
+    for (const [id, item] of this.content) {
+      if (used.has(id)) continue;
+      // The upload can be in flight while an unrelated graph edit settles.
+      void item.uploading?.then(
+        () => {
+          if (this.content.get(id) !== item || Date.now() - item.recent < 2500) return;
+          this.content.delete(id);
+          void this.command({ cmd: 'releaseInput', id }).catch(() => undefined);
+        },
+        () => undefined
+      );
+    }
+  }
+
+  /** A small window of an already authorized file or document source, without a graph input. */
+  async readInputBytes(
+    value: Extract<BmInputValue, { file: string } | { entry: unknown }>,
+    at: number,
+    length: number
+  ): Promise<Uint8Array> {
+    await this.ready();
+    const result = await this.command({ cmd: 'readInputBytes', value, at, length });
+    if (typeof result.hex !== 'string') throw new BmError('bad-command', 'No input bytes');
+    return hexToBytes(result.hex);
   }
 
   /**
@@ -420,6 +527,8 @@ export class BmClient {
       for (const [doc, d] of this.docs) {
         await this.command({ cmd: 'docOpen', doc, file: d.file, writable: d.writable });
       }
+      for (const { reference, bytes } of this.content.values())
+        await this.uploadContent(reference, bytes);
       if (!this.graph) return;
       let r = await this.command({ cmd: 'load', graph: this.graph });
       for (const edit of this.edits) r = await this.command({ cmd: 'edit', edit });

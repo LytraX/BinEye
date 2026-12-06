@@ -69,7 +69,11 @@ import {
   useSheetsStore,
   type DocSheet,
 } from '@/bitsmixer/stores/sheets-store';
-import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { captureSource, useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import {
+  REPORT_IMAGE_MAX,
+  sourceReferences,
+} from '@shared/tools/bitsmixer/projection/node-sources';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { lookOf, patchOfRef, refWithPatch } from '@/bitsmixer/features/input-editor/input-value';
 import {
@@ -717,6 +721,22 @@ export class Documents {
 
   private async showOpened(manifest: ManifestDoc) {
     await this.pruneSaveDestinations(manifest);
+    // A Report can be moved into a chain as soon as the document opens. Its embedded entry
+    // has to be available as a portable chain source even if the Report view was never shown.
+    const images = new Set(
+      manifest.sheets.flatMap(sheet =>
+        sheet.nodes.flatMap(node =>
+          sourceReferences(node).flatMap(ref => (ref.kind === 'monitor.report' ? [ref.source] : []))
+        )
+      )
+    );
+    if (images.size) {
+      const client = await this.client();
+      for (const ref of manifest.sources) {
+        if (images.has(ref.id) && isEmbedded(ref) && ref.size <= REPORT_IMAGE_MAX)
+          await captureSource(client, this.runtimeOf(ref), ref.size).catch(() => null);
+      }
+    }
     this.show(manifest);
   }
 

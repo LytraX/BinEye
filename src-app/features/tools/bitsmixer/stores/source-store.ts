@@ -13,7 +13,9 @@
  */
 import { create } from 'zustand';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
-import type { SourceDoc } from '@shared/format/bitsmixer/schema';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { bytesToHex, hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { isEmbedded, type InlineDataDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
 
 /** A source's state (bitsmixer-sources.md 1.3) */
 export type SourceState =
@@ -46,6 +48,64 @@ export interface SourceRuntime {
   network?: boolean;
   /** For `changed`: what the file is now */
   now?: { size: number; mtime?: string | null };
+}
+
+const captured = new WeakMap<SourceDoc, Uint8Array>();
+
+export function isRuntimeSource(source: SourceRuntime | InlineDataDoc): source is SourceRuntime {
+  return (
+    'ref' in source && 'state' in source && typeof source.ref === 'object' && source.ref !== null
+  );
+}
+
+/** Read a bounded source without creating an engine node for its bytes. */
+export async function captureSource(
+  client: BmClient,
+  source: SourceRuntime,
+  size: number,
+  signal?: AbortSignal
+): Promise<Uint8Array | null> {
+  const cached = captured.get(source.ref);
+  if (cached?.length === size) return cached;
+  const { value } = source;
+  if (!value) return null;
+  if ('hex' in value) {
+    const bytes = hexToBytes(value.hex);
+    if (bytes.length !== size) return null;
+    captured.set(source.ref, bytes);
+    return bytes;
+  }
+  if (!('file' in value || 'entry' in value)) return null;
+  const bytes = new Uint8Array(size);
+  for (let at = 0; at < size; ) {
+    signal?.throwIfAborted();
+    const part = await client.readInputBytes(value, at, Math.min(64 * 1024, size - at));
+    if (!part.length || part.length > size - at) return null;
+    bytes.set(part, at);
+    at += part.length;
+  }
+  captured.set(source.ref, bytes);
+  return bytes;
+}
+
+/** A captured image already in memory can travel as a chain's own inline source. */
+export function sourceForChain(
+  source: Pick<SourceRuntime, 'ref'> & Partial<Pick<SourceRuntime, 'value'>>
+): SourceDoc {
+  const { ref, value } = source;
+  const bytes = captured.get(ref);
+  const hex = value && 'hex' in value ? value.hex : bytes && bytesToHex(bytes);
+  return ref.kind === 'data' && isEmbedded(ref) && hex !== undefined
+    ? {
+        id: ref.id,
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'hex',
+        value: hex,
+        name: ref.name,
+      }
+    : ref;
 }
 
 export interface SourceStoreState {

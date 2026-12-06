@@ -115,6 +115,7 @@ const COMPUTES = new Set<BmUiNode['kind']>([
   'input',
   'input.number',
   'input.list',
+  'monitor.report',
   'opaque',
 ]);
 
@@ -150,7 +151,7 @@ function feedsComputation(
     for (const to of wires.get(key) ?? []) {
       const kind = byId.get(to.node)?.kind;
       if (kind === 'reroute') pending.push({ node: to.node, port: 'out' });
-      else if (kind && !kind.startsWith('monitor.')) return true;
+      else if (kind && COMPUTES.has(kind)) return true;
     }
   }
   return false;

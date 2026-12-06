@@ -1,7 +1,8 @@
 import { detectImageType, headerDimensions, overLimit, type ImageType } from '../image/image-model';
 import { decodeImage } from '../image/use-image-data';
+import { REPORT_IMAGE_MAX } from '@shared/tools/bitsmixer/projection/node-sources';
 
-export const REPORT_IMAGE_MAX = 10 * 1024 ** 2;
+export { REPORT_IMAGE_MAX };
 const mime: Record<ImageType, string> = {
   png: 'image/png',
   jpeg: 'image/jpeg',
@@ -15,6 +16,8 @@ const dataPattern =
   /^data:(image\/(?:png|jpeg|gif|webp|bmp|x-icon|vnd\.microsoft\.icon|svg\+xml))(;base64)?,(.*)$/is;
 
 function dataFor(bytes: Uint8Array, type: ImageType): string {
+  const native = (bytes as Uint8Array & { toBase64?: () => string }).toBase64;
+  if (native) return `data:${mime[type]};base64,${native.call(bytes)}`;
   let binary = '';
   for (let at = 0; at < bytes.length; at += 8192) {
     binary += String.fromCharCode(...bytes.subarray(at, at + 8192));
@@ -33,7 +36,7 @@ const normalized = new Map<string, string | null>();
 
 /** Recheck data from an opened document as well as data typed in Markdown. */
 export function safeImageData(value: string): string | null {
-  if (!value.toLowerCase().startsWith('data:')) return null;
+  if (value.slice(0, 5).toLowerCase() !== 'data:') return null;
   if (normalized.has(value)) return normalized.get(value) ?? null;
   const result = normalizeData(value);
   if (value.length < REPORT_IMAGE_MAX * 1.4) {

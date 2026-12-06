@@ -74,7 +74,8 @@ import {
   useSheetsStore,
   type HeldSheet,
 } from './sheets-store';
-import { useSourceStore, type SourceRuntime } from './source-store';
+import { sourceForChain, useSourceStore, type SourceRuntime } from './source-store';
+import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { EMPTY_DRAFTS } from './param-drafts';
 import { moveVersionViews, versionViewKey } from './pin-drafts';
 import { catalogueOf, useChainsStore, versionOf } from './chains';
@@ -140,16 +141,12 @@ function markCommitted(): void {
   before = null;
 }
 
-function isValueNode(n: BmUiNode): n is Extract<BmUiNode, { kind: 'input' | 'input.list' }> {
-  return n.kind === 'input' || n.kind === 'input.list';
-}
-
 /** The shown definition as it is now, for a refused edit to go back to */
 function snapshot(): NonNullable<typeof committed> {
   const { nodes, edges } = useSheetStore.getState();
   const all = useSourceStore.getState().sources;
   const sources: Record<string, SourceRuntime | undefined> = {};
-  for (const n of nodes) if (isValueNode(n) && n.source) sources[n.source] = all[n.source];
+  for (const id of nodes.flatMap(nodeSources)) sources[id] = all[id];
   return { nodes, edges, sources };
 }
 
@@ -220,15 +217,18 @@ export function dropScratch(id: string): void {
   scratch.delete(id);
 }
 
+/** A temporary source now belongs to a node of the shown definition. */
+export function adoptScratch(id: string): void {
+  scratch.delete(id);
+}
+
 /** Whether a source of the store is an open definition's own (never the document's) */
 export function isScopedSource(id: string): boolean {
   if (scratch.has(id)) return true;
   const { levels } = useOpenChain.getState();
   if (levels.some(l => [...l.sourceIds.values()].includes(id))) return true;
   // An Input added inside the definition shown
-  return (
-    levels.length > 0 && useSheetStore.getState().nodes.some(n => isValueNode(n) && n.source === id)
-  );
+  return levels.length > 0 && useSheetStore.getState().nodes.some(n => nodeSources(n).includes(id));
 }
 
 function putSources(definition: ChainDoc): Map<string, string> {
@@ -236,12 +236,13 @@ function putSources(definition: ChainDoc): Map<string, string> {
   const ids = new Map<string, string>();
   for (const source of definition.sources) {
     const id = store.newId();
-    const bytes = inlineBytes(source) ?? new Uint8Array(0);
+    const hex =
+      source.form === 'hex' ? source.value : bytesToHex(inlineBytes(source) ?? new Uint8Array(0));
     store.put(id, {
       ref: { ...source, id } as SourceDoc,
       state: 'ready',
-      value: { hex: bytesToHex(bytes) },
-      size: bytes.length,
+      value: { hex },
+      size: hex.length / 2,
     });
     ids.set(source.id, id);
   }
@@ -252,7 +253,7 @@ function dropSources(level: OpenLevel, nodes: readonly BmUiNode[]): void {
   const store = useSourceStore.getState();
   const ids = new Set(level.sourceIds.values());
   // An Input added inside the definition: its source is the definition's too
-  for (const n of nodes) if (isValueNode(n) && n.source) ids.add(n.source);
+  for (const id of nodes.flatMap(nodeSources)) ids.add(id);
   // The level is left already: its sources stay scoped while they go, so what watches the store
   // never takes their removal for a change of the document's
   for (const id of ids) scratch.add(id);
@@ -268,12 +269,12 @@ function localIdsOf(level: OpenLevel, definition: ChainDoc): Map<string, string>
   const local = new Map<string, string>();
   for (const [own, store] of level.sourceIds) local.set(store, own);
   const taken = new Set(definition.sources.map(s => s.id));
-  for (const n of useSheetStore.getState().nodes) {
-    if (!isValueNode(n) || !n.source || local.has(n.source)) continue;
-    let id = n.source;
-    for (let k = 2; taken.has(id); k++) id = `${n.source}-${k}`;
+  for (const source of useSheetStore.getState().nodes.flatMap(nodeSources)) {
+    if (local.has(source)) continue;
+    let id = source;
+    for (let k = 2; taken.has(id); k++) id = `${source}-${k}`;
     taken.add(id);
-    local.set(n.source, id);
+    local.set(source, id);
   }
   return local;
 }
@@ -624,9 +625,8 @@ function revert(): void {
     useSheetStore.setState(state);
     const store = useSourceStore.getState();
     // A source only the refused edit named (a file loaded into a new one) goes
-    for (const n of refused)
-      if (isValueNode(n) && n.source && !(n.source in back.sources) && store.sources[n.source])
-        store.remove(n.source);
+    for (const id of refused.flatMap(nodeSources))
+      if (!(id in back.sources) && store.sources[id]) store.remove(id);
     for (const [id, source] of Object.entries(back.sources))
       if (source && store.sources[id] !== source) store.put(id, source);
   });
@@ -678,7 +678,9 @@ function shownBody(level: OpenLevel, definition: ChainDoc): ChainDoc {
   const sheet = useSheetStore.getState();
   const sources = useSourceStore.getState().sources;
   const localIds = localIdsOf(level, definition);
-  const refs = [...localIds.keys()].flatMap(id => (sources[id] ? [sources[id].ref] : []));
+  const refs = [...localIds.keys()].flatMap(id =>
+    sources[id] ? [sourceForChain(sources[id])] : []
+  );
   return definitionBody(definition, sheet, refs, localIds);
 }
 
@@ -892,6 +894,7 @@ export function applyQuietly<T>(fn: () => T): T {
  * (`commitPendingTyping`, the document's input flush)
  */
 const TYPING_COMMIT_MS = 500;
+const REPORT_TYPING_COMMIT_MS = 150;
 let typingTimer: ReturnType<typeof setTimeout> | null = null;
 let committingPositions = false;
 
@@ -916,6 +919,37 @@ useSheetStore.subscribe((s, prev) => {
     return;
   }
   if (s.nodes === prev.nodes && s.edges === prev.edges && s.viewport === prev.viewport) return;
+  const reportTyping =
+    s.edges === prev.edges &&
+    s.viewport === prev.viewport &&
+    s.nodes.length === prev.nodes.length &&
+    s.nodes.every((node, at) => {
+      const old = prev.nodes[at];
+      return (
+        old === node ||
+        (node.kind === 'monitor.report' &&
+          old.kind === 'monitor.report' &&
+          node.id === old.id &&
+          node.text !== old.text &&
+          node.syntax === old.syntax &&
+          node.mode === old.mode &&
+          node.images === old.images &&
+          node.x === old.x &&
+          node.y === old.y &&
+          node.width === old.width &&
+          node.height === old.height)
+      );
+    }) &&
+    s.nodes.some((node, at) => node !== prev.nodes[at]);
+  if (reportTyping) {
+    holdBefore(prev);
+    clearTimeout(typingTimer ?? undefined);
+    typingTimer = setTimeout(() => {
+      typingTimer = null;
+      commitShown();
+    }, REPORT_TYPING_COMMIT_MS);
+    return;
+  }
   if (typingTimer) {
     // What was typed commits on its own first, on the sheet as it was before this change: a
     // refusal of the change then puts back the sheet, never the typing
@@ -942,7 +976,7 @@ useSourceStore.subscribe((s, prev) => {
   const level = shownLevel();
   if (!level) return;
   const own = new Set(level.sourceIds.values());
-  for (const n of useSheetStore.getState().nodes) if (isValueNode(n) && n.source) own.add(n.source);
+  for (const id of useSheetStore.getState().nodes.flatMap(nodeSources)) own.add(id);
   for (const id of own) {
     if (s.sources[id]?.ref === prev.sources[id]?.ref) continue;
     // A built-in chain's constant typed into: the value goes back

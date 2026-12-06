@@ -18,6 +18,9 @@ own; their changes are listed under the release they lead to. Versions follow
   Edit on the canvas or in the sidebar, preview typed values, and embed images by request or
   from a file. Copy the source, save resolved HTML or Markdown, or wire the HTML into another
   node.
+- BitsMixer: Report detects text in byte slots, supports display options per occurrence, and
+  supplies its HTML to downstream nodes without an open preview. Report images stay with their
+  chain definition, and renaming a Report or Template slot keeps its wire.
 - BitsMixer: a Diff monitor compares two values, A and B. In Lines it shows the lines removed and
   added in one column, both line numbers in the gutter, the changed characters marked, and the
   unchanged lines folded with 3 lines of context (a click unfolds them). In Bytes it shows each

@@ -7,23 +7,62 @@ const escape = (text: string) =>
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c
   );
 
-function htmlPart(part: ReportPart): string {
-  if (typeof part === 'string') return escape(part);
+function htmlPart(part: ReportPart, inMarkdown = false): string {
+  const escaped = (text: string) => {
+    const result = escape(text);
+    return inMarkdown ? result.replace(/\r\n|\r|\n/g, '&#10;') : result;
+  };
+  if (typeof part === 'string') return escaped(part);
   const { tag, attrs, children } = part;
+  const layout = part.layout;
+  const image = layout
+    ? inMarkdown
+      ? [
+          ['width', layout.width],
+          ['height', layout.height],
+          [
+            'align',
+            layout.marginInline === 'auto'
+              ? 'center'
+              : layout.marginInline === '0 auto'
+                ? 'left'
+                : layout.marginInline
+                  ? 'right'
+                  : undefined,
+          ],
+        ]
+          .flatMap(([key, value]) => (value ? [` ${key}="${value}"`] : []))
+          .join('')
+      : ' style="' +
+        [
+          ['width', layout.width],
+          ['height', layout.height],
+          ['display', layout.display],
+          ['margin-inline', layout.marginInline],
+        ]
+          .flatMap(([key, value]) => (value ? [key + ':' + value] : []))
+          .join(';') +
+        '"'
+    : '';
   const props = Object.entries(attrs)
     .map(([key, value]) =>
-      typeof value === 'string' ? ` ${key}="${escape(value)}"` : value ? ' ' + key : ''
+      typeof value === 'string' ? ` ${key}="${escaped(value)}"` : value ? ' ' + key : ''
     )
     .join('');
   const link =
     tag === 'a' && typeof attrs.href === 'string' && !attrs.href.startsWith('#')
       ? ' target="_blank" rel="noopener noreferrer"'
       : '';
-  return `<${tag}${props}${link}>` + (noClose.has(tag) ? '' : htmlParts(children) + `</${tag}>`);
+  const body = () => children.map(child => htmlPart(child, inMarkdown)).join('');
+  const resolvedTable = inMarkdown && tag === 'table' ? ' data-bm-report-table' : '';
+  return (
+    `<${tag}${props}${image}${link}${resolvedTable}>` +
+    (noClose.has(tag) ? '' : body() + `</${tag}>`)
+  );
 }
 
 function htmlParts(parts: ReportPart[]): string {
-  return parts.map(htmlPart).join('');
+  return parts.map(part => htmlPart(part)).join('');
 }
 
 export const reportReadingStyles = `
@@ -67,7 +106,13 @@ export function reportHtml(parts: ReportPart[]): string {
   );
 }
 
-const mdText = (text: string) => text.replace(/[\\`*_{}[\]<>#!|~]/g, '\\$&');
+const mdText = (text: string) =>
+  text
+    .replace(/[\\`*_{}[\]<>#!|~&=+$%-]/g, '\\$&')
+    .replace(/^( {4,}|\t+)|(^\s*\d+)\./gm, (match, indent: string, number: string) =>
+      indent ? indent.replace(/ /g, '&#32;').replace(/\t/g, '&#9;') : number + '\\.'
+    )
+    .replace(/(?<=\w):(?=\/\/)|\.(?=\w)|@(?=\w)/g, '\\$&');
 const mdLabel = (text: string) => mdText(text).replace(/\r?\n/g, ' ');
 
 function codeFence(text: string, minimum: number): string {
@@ -101,9 +146,10 @@ function markdownPart(el: ReportElement): string {
     case 'del':
       return '~~' + body() + '~~';
     case 'code': {
-      const text = plainText(children);
+      const text = plainText(children).replace(/\r\n|\r|\n/g, ' ');
       const fence = codeFence(text, 1);
-      return fence + ' ' + text + ' ' + fence;
+      const pad = /[`]/.test(text) || (/^ .* $/.test(text) && /\S/.test(text)) ? ' ' : '';
+      return fence + pad + text + pad + fence;
     }
     case 'pre': {
       const code = children[0];
@@ -140,10 +186,11 @@ function markdownPart(el: ReportElement): string {
       if (typeof attrs.href !== 'string') return body();
       return '[' + body() + '](<' + attrs.href.replace(/[<>\s]/g, encodeURIComponent) + '>)';
     case 'img':
+      if (el.layout) return htmlPart(el, true);
       return '![' + mdLabel(String(attrs.alt ?? '')) + '](' + String(attrs.src) + ')';
     case 'table':
       // HTML here preserves alignments and block values in cells.
-      return '\n' + htmlPart(el) + '\n\n';
+      return '\n' + htmlPart(el, true) + '\n\n';
     case 'details':
     case 'summary':
     case 'kbd':
@@ -151,7 +198,7 @@ function markdownPart(el: ReportElement): string {
     case 'sub':
     case 'sup':
     case 'u':
-      return htmlPart(el);
+      return htmlPart(el, true);
     case 'small':
       return '\n\n' + body() + '\n\n';
     default:

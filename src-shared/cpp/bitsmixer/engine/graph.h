@@ -50,6 +50,7 @@ struct InputValue {
     Rope rope;
     ValueKey key;
     VType type; // bytes, text, or (the tests') a list
+    bool pending = false;
     std::shared_ptr<FormatMemo> formats = std::make_shared<FormatMemo>();
 
     static std::shared_ptr<const InputValue> bytes(Store& store, const uint8_t* p, size_t n,

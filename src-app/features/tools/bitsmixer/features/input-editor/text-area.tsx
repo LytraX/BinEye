@@ -34,6 +34,8 @@ export interface EditorTextAreaProps {
   onFocus?: () => void;
   onBlur?: () => void;
   onContextMenu?: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
+  onClick?: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
+  onMouseMove?: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
 }
 
 export function EditorTextArea({
@@ -53,6 +55,8 @@ export function EditorTextArea({
   onFocus,
   onBlur,
   onContextMenu,
+  onClick,
+  onMouseMove,
 }: EditorTextAreaProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = areaRef ?? own;
@@ -97,6 +101,8 @@ export function EditorTextArea({
       onFocus={onFocus}
       onBlur={onBlur}
       onContextMenu={onContextMenu}
+      onClick={onClick}
+      onMouseMove={onMouseMove}
       onScroll={e => {
         if (layerRef.current) layerRef.current.scrollTop = e.currentTarget.scrollTop;
         onScroll?.(e.currentTarget);

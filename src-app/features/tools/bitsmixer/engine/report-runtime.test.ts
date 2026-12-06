@@ -1,0 +1,161 @@
+import { BmClient } from '@shared/tools/bitsmixer/client/client';
+import type { BmGraph, BmWindow } from '@shared/tools/bitsmixer/client/types';
+import { projectDefinition } from '@shared/tools/bitsmixer/projection';
+import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
+import { reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { ReportRuntime } from './report-runtime';
+import { projectGraph } from './graph-glue';
+import { specOf } from './ops';
+import { collapse } from '../stores/chain-actions';
+import { useDocStore } from '../stores/doc-store';
+import { useSheetStore } from '../stores/sheet-store';
+
+const position = { x: 0, y: 0 };
+const scalar = (n: number): BmWindow => ({
+  bytes: Uint8Array.of(0, 0, 8, 0, n),
+  offset: 0,
+  size: 5,
+  state: 'done',
+});
+const report: ReportNode = {
+  id: 'report',
+  kind: 'monitor.report',
+  ...position,
+  text: '# Score\n\n${score}',
+  syntax: 'dollar',
+  width: 840,
+  height: 380,
+  mode: 'split',
+  slots: [{ name: 'score', view: 'auto' }],
+  images: [],
+};
+const value = (graph: BmGraph, id: string, instance?: string) => {
+  const caller = instance ? graph.nodes[instance] : null;
+  const node = caller?.type === 'chain' ? graph.chains?.[caller.chain]?.nodes[id] : graph.nodes[id];
+  return node?.type === 'input' ? node.value : undefined;
+};
+
+function setup() {
+  const published: string[] = [];
+  const request = jest.fn();
+  const stage = jest.fn((bytes: Uint8Array) => {
+    const html = new TextDecoder().decode(bytes);
+    let index = published.indexOf(html);
+    if (index < 0) index = published.push(html) - 1;
+    return Promise.resolve({
+      content: { id: 'page-' + index, hash: String(index) },
+      valueType: 'text',
+    });
+  });
+  const client = { request, stageText: stage } as unknown as BmClient;
+  const changed = jest.fn();
+  const runtime = new ReportRuntime(() => Promise.resolve(client), changed);
+  return { runtime, request, stage, changed, published };
+}
+
+afterEach(() => jest.useRealTimers());
+
+it('waits headlessly for slots, debounces text, and restores the current reference on a tab switch', async () => {
+  jest.useFakeTimers();
+  const { runtime, request, stage, published } = setup();
+  let answer!: (window: BmWindow) => void;
+  request.mockReturnValue({
+    result: new Promise<BmWindow>(resolve => (answer = resolve)),
+    cancel: jest.fn(),
+  });
+  const sheet: BmSheet = {
+    nodes: [
+      report,
+      { id: 'number', kind: 'input.number', ...position, text: '42', bits: 8, signed: false },
+    ],
+    edges: [
+      {
+        from: { node: 'number', port: 'out' },
+        to: { node: report.id, port: reportPortId('score') },
+      },
+    ],
+  };
+  const project = (context = 'tab-a', load = 1) =>
+    runtime.project(projectGraph(sheet), sheet, {}, context, '', load);
+  expect(value(project(), report.id)).toMatchObject({ pending: expect.any(String) });
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(200);
+  expect(stage).not.toHaveBeenCalled();
+  answer(scalar(42));
+  await jest.advanceTimersByTimeAsync(0);
+  await jest.advanceTimersByTimeAsync(1);
+  expect(value(project(), report.id)).toHaveProperty('content');
+  expect(published[0]).toContain('<p>42</p>');
+  sheet.nodes[0] = { ...report, text: report.text + '\n\nChanged' };
+  expect(value(project(), report.id)).toHaveProperty('pending');
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(100);
+  sheet.nodes[0] = { ...report, text: report.text + '\n\nFinal' };
+  project();
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(149);
+  expect(stage).toHaveBeenCalledTimes(1);
+  await jest.advanceTimersByTimeAsync(1);
+  expect(published[1]).toContain('<p>Final</p>');
+  expect(request).toHaveBeenCalledTimes(1);
+  const ready = value(project(), report.id);
+  expect(value(project('tab-b'), report.id)).toHaveProperty('pending');
+  expect(value(project(), report.id)).toEqual(ready);
+  expect(value(project('tab-a', 2), report.id)).toHaveProperty('pending');
+});
+
+it('renders each instance from its own boundary inputs without mounting Report', async () => {
+  jest.useFakeTimers();
+  const store = useSheetStore.getState;
+  store().reset();
+  const src = store().addNode({ kind: 'input.number' }, position);
+  const id = store().addNode({ kind: 'monitor.report' }, position);
+  store().editReport(
+    id,
+    { text: report.text },
+    { name: 'score', from: { node: src, port: 'out' } }
+  );
+  const test = store().addNode({ kind: 'monitor.text' }, position);
+  store().connect({ node: id, port: 'html' }, { node: test, port: 'in' });
+  if (!collapse([id]))
+    throw new Error(useDocStore.getState().message?.text ?? 'Collapse was refused');
+  const chainModule = await import('../stores/chains');
+  const definition = chainModule.useChainsStore.getState().versions.at(-1) as ChainDoc;
+  const read = chainReadOf([definition], []);
+  const body = projectDefinition(definition, read, specOf);
+  expect(body.outputs[0].from).toBe(id + '.out');
+  const instance = { type: 'chain' as const, chain: definition.hash, params: {} };
+  const graph: BmGraph = {
+    nodes: {
+      apple: { type: 'input', value: { hex: '0000080007', valueType: 'number' } },
+      pear: { type: 'input', value: { hex: '0000080009', valueType: 'number' } },
+      one: instance,
+      two: instance,
+    },
+    chains: { [definition.hash]: body },
+    wires: [
+      { from: 'apple.out', to: 'one.' + definition.inputs[0].port },
+      { from: 'pear.out', to: 'two.' + definition.inputs[0].port },
+    ],
+  };
+  const { runtime, request, published } = setup();
+  request.mockImplementation((node: string) => ({
+    result: Promise.resolve(scalar(node === 'apple' ? 7 : 9)),
+    cancel: jest.fn(),
+  }));
+  const project = () => runtime.project(graph, { nodes: [], edges: [] }, {}, 'tab', '', 1);
+  const pending = project();
+  expect(value(pending, id, 'one')).toHaveProperty('pending');
+  expect(value(pending, id, 'two')).toHaveProperty('pending');
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(150);
+  const completed = project();
+  expect(value(completed, id, 'one')).toHaveProperty('content');
+  expect(value(completed, id, 'two')).toHaveProperty('content');
+  expect(published.join('')).toContain('<p>7</p>');
+  expect(published.join('')).toContain('<p>9</p>');
+  expect(JSON.stringify(completed)).not.toContain('<!doctype html>');
+});
+import '@i18n';

@@ -3,6 +3,7 @@ import { numberConstantText } from '../../../format/bitsmixer/chain-constants';
 import type { ChainDoc, ChainInputNodeDoc, SheetDoc } from '../../../format/bitsmixer/schema';
 import type { ChainRead } from '../../../format/bitsmixer/chains';
 import type { BmChain, BmInputValue, BmParam } from '../client/types';
+import type { BmSheet } from './sheet';
 import { itemOf } from '../list-types';
 import { documentSheetReader } from './document-sheet';
 import { graphProjection } from './graph';
@@ -10,6 +11,13 @@ import { listDefaultId, type CopyProbe } from './hidden-ids';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { bytesToHex, inlineBytes } from './inline-data';
 import type { OpLookup } from './ports';
+
+const projectedDefinitions = new WeakMap<BmChain, { definition: ChainDoc; sheet: BmSheet }>();
+
+/** Canvas data for page-owned producers, kept outside the engine graph. */
+export function definitionOfProjection(chain: BmChain) {
+  return projectedDefinitions.get(chain);
+}
 
 /** The form for a scalar default. List defaults are projected as a producer in the body. */
 export function inputDefault(node: ChainInputNodeDoc): BmInputValue | undefined {
@@ -97,12 +105,13 @@ export function projectDefinition(
     chains,
     true
   );
-  const inline = new Map(definition.sources.map(source => [source.id, inlineBytes(source)]));
+  const inline = new Map(definition.sources.map(source => [source.id, source]));
   const outputs: BmChain['outputs'] = [];
   const graph = projectGraph(
     sheet,
     id => {
-      const bytes = id ? inline.get(id) : null;
+      const source = id ? inline.get(id) : undefined;
+      const bytes = source && inlineBytes(source);
       return bytes ? { hex: bytesToHex(bytes) } : null;
     },
     { outputs, ...view }
@@ -132,7 +141,7 @@ export function projectDefinition(
     }
     nodes[id] = boundary;
   }
-  return {
+  const chain: BmChain = {
     id: definition.id,
     nodes,
     wires,
@@ -143,4 +152,6 @@ export function projectDefinition(
     })),
     ...(definition.pair ? { pair: definition.pair } : {}),
   };
+  projectedDefinitions.set(chain, { definition, sheet });
+  return chain;
 }

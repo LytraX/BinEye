@@ -124,6 +124,10 @@ export class GraphSync {
     return this.sent;
   }
 
+  get syncing(): boolean {
+    return this.running;
+  }
+
   /** The probe nodes with an edit the engine refused, kept while the same edit is wanted */
   refusedProbeNodes(): Set<string> {
     const out = new Set<string>();

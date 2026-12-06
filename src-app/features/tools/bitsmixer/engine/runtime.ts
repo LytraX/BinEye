@@ -33,7 +33,7 @@ import {
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { useReportOutput } from '@/bitsmixer/features/report/report-output';
+import { ReportRuntime } from './report-runtime';
 
 /** A linked source whose file failed a read: changed (the web's files throw once they change) */
 function linkReadFailed(nodeId: string): void {
@@ -486,14 +486,40 @@ class Runtime {
 
   private cancelledByLevel = new Map<string, Record<string, string>>();
 
+  private reportsChanged: (() => void) | null = null;
+  private reports: ReportRuntime | null = null;
+
+  private projectReports(graph: BmGraph): BmGraph {
+    const tabs = useSheetsStore.getState();
+    const shown = useSheetStore.getState();
+    const inner = this.scope.inner;
+    return (
+      this.reports?.project(
+        graph,
+        this.scope.sheet,
+        useSourceStore.getState().sources,
+        this.scope.base ? 'definition:' + this.scope.base.id : 'sheet:' + tabs.activeId,
+        this.scope.prefix,
+        tabs.documentLoad,
+        shown.loads,
+        inner ? { hash: inner.hash, nodes: shown.nodes } : undefined
+      ) ?? graph
+    );
+  }
+
   start(): void {
     if (this.started) return;
     this.started = true;
+    const reports = (this.reports = new ReportRuntime(
+      () => this.rawClient(),
+      () => this.reportsChanged?.()
+    ));
     this.sync = new GraphSync(() => this.rawClient(), {
       synced: () => {
         const store = useEngineStore.getState();
         if (store.problem?.kind === 'load') store.setProblem(null);
         for (const check of [...this.sentWaiters]) check();
+        reports.synced();
         this.refreshAll();
       },
       refused: (edit, error) => {
@@ -503,6 +529,8 @@ class Runtime {
         (isProbeNode(target) ? this.probeRefusals : this.batchRefusals).set(target, why);
       },
       settled: () => {
+        const graph = this.sync?.engineGraph;
+        if (graph) this.client?.checkpoint(graph, reports.contentInUse());
         const standing = this.sync?.refusedProbeNodes() ?? new Set<string>();
         for (const id of [...this.probeRefusals.keys()])
           if (!standing.has(id)) this.probeRefusals.delete(id);
@@ -527,19 +555,21 @@ class Runtime {
     });
     let last = currentSheet();
     this.scope = engineScope();
-    let lastGraph = scopeGraph(this.scope);
+    let lastBase = scopeGraph(this.scope);
+    let lastGraph = this.projectReports(lastBase);
     this.graph = lastGraph;
     let lastWork = scopeGraph(this.scope, false);
     const combined = (graph: BmGraph) =>
       this.probes.size ? withProbes(graph, this.probes.values()) : graph;
     this.sync.update(combined(lastGraph), lastGraph);
     // The graph follows the sheet and its sources' values (a file embedded, a link resolved)
-    const changed = () => {
+    const changed = (reuseProjection = false) => {
       const prevScope = this.scope;
       this.scope = engineScope();
-      const graph = scopeGraph(this.scope);
-      const work = scopeGraph(this.scope, false);
-      if (JSON.stringify(work) !== JSON.stringify(lastWork)) {
+      if (!reuseProjection) lastBase = scopeGraph(this.scope);
+      const graph = this.projectReports(lastBase);
+      const work = reuseProjection ? lastWork : scopeGraph(this.scope, false);
+      if (work !== lastWork && JSON.stringify(work) !== JSON.stringify(lastWork)) {
         const before = cancellationKeys(lastWork, prevScope.prefix);
         const after = cancellationKeys(work, this.scope.prefix);
         const base = `${this.scope.base?.hash ?? ''}:`;
@@ -564,13 +594,14 @@ class Runtime {
         // running any more: the sheet's own nodes, or inside an instance the version shown's
         const shown = shownNodes(graph, this.scope);
         if (shown) clearGoneDiffs(shown);
-      } else if (this.scope.prefix) {
+      } else if (this.scope.prefix && !reuseProjection) {
         // The engine's graph is the same, the shown sheet's nodes aren't (a node added inside)
         this.refreshAll();
       }
+      if (this.sync?.engineGraph && !this.sync.syncing) reports.synced();
     };
     this.probesChanged = () => this.sync?.update(combined(lastGraph), lastGraph);
-    useReportOutput.subscribe(changed);
+    this.reportsChanged = () => changed(true);
     let loads = useSheetStore.getState().loads;
     let { activeId: activeTab, documentLoad } = useSheetsStore.getState();
     useSheetStore.subscribe(state => {
@@ -581,7 +612,8 @@ class Runtime {
         last = currentSheet();
         const previous = this.scope;
         this.scope = engineScope();
-        const graph = scopeGraph(this.scope);
+        lastBase = scopeGraph(this.scope);
+        const graph = this.projectReports(lastBase);
         const tab = useSheetsStore.getState();
         const newDocument = tab.documentLoad !== documentLoad;
         if (
@@ -621,6 +653,7 @@ class Runtime {
         // A definition opened from an instance: the engine keeps the same graph, its values
         // are read under the instance's path
         if (sameGraph) {
+          reports.synced();
           this.refreshAll();
           // Back on the tab: its nodes' statuses, asked once (the events say only what changes)
           if (!this.scope.prefix) void this.tabStatus();
@@ -647,6 +680,23 @@ class Runtime {
           movedPositionsOnly(last.nodes, previous.nodes))
       )
         return;
+      // Report source text and stored images are outside the base graph. If the wired ports
+      // stayed the same, only the runtime's generated value needs to be considered.
+      if (
+        last.edges === previous.edges &&
+        last.chains === previous.chains &&
+        last.nodes.length === previous.nodes.length &&
+        last.nodes.every((node, at) => {
+          const old = previous.nodes[at];
+          return (
+            node === old ||
+            (node.kind === 'monitor.report' && old.kind === 'monitor.report' && node.id === old.id)
+          );
+        })
+      ) {
+        changed(true);
+        return;
+      }
       // A pin's hidden op keeps its result while its pin is there
       const kept = new Set(last.nodes.map(n => n.id));
       for (const n of last.nodes) {

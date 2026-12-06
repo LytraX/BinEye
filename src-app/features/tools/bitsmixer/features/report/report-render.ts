@@ -6,12 +6,22 @@ import {
 } from '@shared/tools/bitsmixer/projection/report-markdown';
 import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { safeImageData } from './report-images';
+import { reportOptions, readOptions } from './report-options';
+import { hexPairs } from '@/bitsmixer/utils/format';
 
 export type ReportValue =
   | { kind: 'waiting' }
   | { kind: 'error'; text: string }
-  | { kind: 'inline' | 'paragraph'; text: string; note?: string }
-  | { kind: 'code'; text: string; language?: string; note?: string }
+  | { kind: 'inline' | 'paragraph'; text: string; note?: string; bytes?: Uint8Array }
+  | {
+      kind: 'code';
+      text: string;
+      language?: string;
+      note?: string;
+      bytes?: Uint8Array;
+      decoded?: string;
+    }
+  | { kind: 'number'; text: string }
   | { kind: 'image'; data: string }
   | { kind: 'list'; items: string[]; note?: string };
 
@@ -23,6 +33,54 @@ export interface ReportElement {
   attrs: Record<string, Attr>;
   children: ReportPart[];
   imageAddress?: string;
+  layout?: { width?: string; height?: string; display?: 'block'; marginInline?: string };
+}
+
+interface ReportBlock {
+  raw: string;
+  type: string;
+  parts: ReportPart[];
+  slots: Map<string, ReportValue | undefined>;
+  images: Map<string, ReportValue | undefined>;
+  headings: string[];
+  previousHeadings: string;
+}
+
+export interface ReportRenderCache {
+  blocks?: ReportBlock[];
+  links?: string;
+}
+
+const utf8 = new TextEncoder();
+const integer = /^-?\d+$/;
+
+export function reportValueType(value: ReportValue | undefined): string | undefined {
+  if (!value || value.kind === 'waiting' || value.kind === 'error') return undefined;
+  return value.kind === 'image' || value.kind === 'list' || value.kind === 'number'
+    ? value.kind
+    : 'text';
+}
+
+export function reportHex(bytes: Uint8Array): string {
+  const rows: string[] = [];
+  for (let at = 0; at < bytes.length; at += 16) rows.push(hexPairs(bytes.subarray(at, at + 16)));
+  return rows.join('\n');
+}
+
+function imageLayout(entries: ReadonlyMap<string, string>): ReportElement['layout'] {
+  if (entries.size === 0) return undefined;
+  const size = (value: string | undefined) => value && (/^\d+$/.test(value) ? value + 'px' : value);
+  const align = entries.get('align');
+  return {
+    width: size(entries.get('width')),
+    height: size(entries.get('height')),
+    ...(align
+      ? {
+          display: 'block',
+          marginInline: align === 'center' ? 'auto' : align === 'left' ? '0 auto' : 'auto 0',
+        }
+      : {}),
+  };
 }
 
 const allowed = new Set([
@@ -44,6 +102,21 @@ const allowed = new Set([
   'a',
 ]);
 const voids = new Set(['br', 'hr', 'img', 'input']);
+const tableParts = new Set([
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'pre',
+  'p',
+  'blockquote',
+  'ol',
+  'ul',
+  'li',
+  'del',
+  'small',
+]);
 const block = new Set(['p', 'pre', 'ul', 'ol', 'table', 'details', 'blockquote']);
 const names: Record<string, string> = {
   amp: '&',
@@ -101,13 +174,18 @@ const attributes = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
 export function renderReport(
   node: ReportNode,
   values: ReportValues,
-  stored: ReadonlyMap<string, ReportValue> = new Map()
+  stored: ReadonlyMap<string, ReportValue> = new Map(),
+  cache?: ReportRenderCache
 ): ReportPart[] {
   const images = new Map(node.images.map(image => [image.url, stored.get(image.source)]));
   const headings = new Set<string>();
+  const parsed = reportMarkdown(node);
+  let slotReads: ReportBlock['slots'] | undefined;
+  let imageReads: ReportBlock['images'] | undefined;
 
   function image(address: string, alt: string, title?: string): ReportElement {
     const saved = images.get(address);
+    imageReads?.set(address, saved);
     const data = safeImageData(saved?.kind === 'image' ? saved.data : address);
     const attrs = { alt, ...(title ? { title } : {}) };
     if (data) return element('img', [], { ...attrs, src: data });
@@ -129,33 +207,74 @@ export function renderReport(
     };
   }
 
-  function slot(name: string): ReportPart[] {
+  function slot(token: ReportSlotToken): ReportPart[] {
+    const { name } = token;
     const value = values.get(name);
+    slotReads?.set(name, value);
     if (!value) return [element('span', [name], { class: 'report-slot-unwired' })];
     if (value.kind === 'waiting')
       return [element('span', ['Waiting…'], { class: 'report-slot-waiting' })];
     if (value.kind === 'error')
       return [element('span', [value.text], { class: 'report-slot-error' })];
-    if (value.kind === 'image') return [image(value.data, name)];
+    const { entries } = readOptions(token.options, reportOptions(reportValueType(value)));
+    if (value.kind === 'image') {
+      const picture = image(value.data, name);
+      return [{ ...picture, layout: imageLayout(entries) }];
+    }
+    if (value.kind === 'number') {
+      const base = Number(entries.get('base') ?? 10);
+      const text = integer.test(value.text)
+        ? BigInt(value.text).toString(base)
+        : base !== 10 && Number.isFinite(Number(value.text))
+          ? Number(value.text).toString(base)
+          : value.text;
+      const separator = base === 10 ? ',' : ' ';
+      const group = base === 10 ? /\B(?=(?:\d{3})+(?!\d))/g : /\B(?=(?:[\da-f]{4})+(?![\da-f]))/g;
+      return [
+        entries.get('group') === 'on' && integer.test(value.text)
+          ? text.replace(group, separator)
+          : text,
+      ];
+    }
+    const as = entries.get('as');
     let drawn: ReportPart;
     if (value.kind === 'list') {
-      drawn = element(
-        'ul',
-        value.items.map(item => element('li', [item]))
-      );
-    } else if (value.kind === 'code') {
+      drawn =
+        as === 'table'
+          ? element('table', [
+              element(
+                'tbody',
+                value.items.map(item => element('tr', [element('td', [item])]))
+              ),
+            ])
+          : element(
+              as === 'numbered' ? 'ol' : 'ul',
+              value.items.map(item => element('li', [item]))
+            );
+    } else if (as === 'hex' || as === 'code' || (value.kind === 'code' && (!as || as === 'auto'))) {
+      const format = value.kind === 'code' ? value.language : undefined;
+      const language =
+        as === 'hex'
+          ? 'hex'
+          : (entries.get('lang') ?? (as === 'code' && format === 'hex' ? undefined : format));
+      const text =
+        as === 'hex'
+          ? reportHex(value.bytes ?? utf8.encode(value.text))
+          : as === 'code' && value.kind === 'code' && format === 'hex'
+            ? (value.decoded ?? value.text)
+            : value.text;
       drawn = element('pre', [
-        element(
-          'code',
-          [value.text],
-          value.language ? { class: 'language-' + value.language } : {}
-        ),
+        element('code', [text], language ? { class: 'language-' + language } : {}),
       ]);
     } else {
-      drawn =
-        value.kind === 'paragraph'
-          ? element('p', [value.text], { class: 'report-slot-text' })
-          : value.text;
+      const text = (value.kind === 'code' ? value.decoded : undefined) ?? value.text;
+      const tag =
+        as === 'quote'
+          ? 'blockquote'
+          : value.kind === 'paragraph' || text.includes('\n')
+            ? 'p'
+            : null;
+      drawn = tag ? element(tag, [text], { class: 'report-slot-text' }) : text;
     }
     return value.note
       ? [drawn, element('small', [value.note], { class: 'report-slot-note' })]
@@ -172,7 +291,7 @@ export function renderReport(
       for (const match of text.matchAll(tagPattern)) {
         const start = match.index;
         const tag = match[0];
-        add(text.slice(end, start));
+        add(stack.length ? decode(text.slice(end, start)) : text.slice(end, start));
         end = start + tag.length;
         if (tag.startsWith('<!--')) {
           add(tag);
@@ -185,7 +304,13 @@ export function renderReport(
         }
         const [, closing, tagName, tail] = read;
         const name = tagName.toLowerCase();
-        if (!allowed.has(name)) {
+        const exportedTable = name === 'table' && /(?:^|\s)data-bm-report-table(?:\s|$)/.test(tail);
+        const inTable = stack.some(item => item.name === 'table');
+        if (
+          !allowed.has(name) &&
+          !exportedTable &&
+          !(inTable && (tableParts.has(name) || name === 'table'))
+        ) {
           add(tag);
           continue;
         }
@@ -202,19 +327,38 @@ export function renderReport(
         }
         const title = attrs.get('title');
         if (name === 'img') {
-          add(image(attrs.get('src') ?? '', attrs.get('alt') ?? '', title));
+          const picture = image(attrs.get('src') ?? '', attrs.get('alt') ?? '', title);
+          const options = ['width', 'height', 'align'].flatMap(key =>
+            attrs.has(key) ? [`${key}=${attrs.get(key)}`] : []
+          );
+          if (options.length)
+            picture.layout = imageLayout(
+              readOptions(options.join(','), reportOptions('image')).entries
+            );
+          add(picture);
           continue;
         }
         const href = name === 'a' ? reportLink(attrs.get('href') ?? '') : null;
+        const align = attrs.get('align');
+        const language = attrs.get('class');
         const el = element(name === 'a' && !href ? 'span' : name, [], {
           ...(href ? { href } : {}),
           ...(title ? { title } : {}),
           ...(name === 'details' && attrs.has('open') ? { open: true } : {}),
+          ...(inTable &&
+          (name === 'td' || name === 'th') &&
+          align &&
+          /^(left|center|right)$/.test(align)
+            ? { align }
+            : {}),
+          ...(inTable && name === 'code' && language && /^language-[\w+-]+$/.test(language)
+            ? { class: language }
+            : {}),
         });
         add(el);
         if (!voids.has(name) && !tail.endsWith('/')) stack.push({ name, content: el.children });
       }
-      if (end < text.length) add(text.slice(end));
+      if (end < text.length) add(stack.length ? decode(text.slice(end)) : text.slice(end));
     }
 
     for (const token of tokens) {
@@ -222,7 +366,7 @@ export function renderReport(
         case 'space':
           break;
         case 'reportSlot':
-          add(...slot((token as ReportSlotToken).name));
+          add(...slot(token as ReportSlotToken));
           break;
         case 'reportEscape':
           add((token as ReportEscapeToken).text);
@@ -265,7 +409,7 @@ export function renderReport(
           add(element(token.type, render((token as Tokens.Strong).tokens)));
           break;
         case 'codespan':
-          add(element('code', [decode((token as Tokens.Codespan).text)]));
+          add(element('code', [(token as Tokens.Codespan).text]));
           break;
         case 'code': {
           const { text, lang } = token as Tokens.Code;
@@ -348,7 +492,50 @@ export function renderReport(
     }
     return root;
   }
-  return render(reportMarkdown(node).tokens);
+  if (!cache) return render(parsed.tokens);
+  const links = JSON.stringify([
+    node.syntax,
+    parsed.tokens.links,
+    node.images.map(image => image.url),
+  ]);
+  const before = new Map<string, ReportBlock[]>();
+  if (cache.links === links) {
+    for (const old of cache.blocks ?? []) {
+      const key = old.type + '\0' + old.raw;
+      const same = before.get(key);
+      if (same) same.push(old);
+      else before.set(key, [old]);
+    }
+  }
+  const blocks = parsed.tokens.map((token): ReportBlock => {
+    const old = before.get(token.type + '\0' + token.raw)?.shift();
+    const previousHeadings = [...headings].join('\0');
+    if (
+      old &&
+      (old.headings.length === 0 || old.previousHeadings === previousHeadings) &&
+      [...old.slots].every(([name, value]) => values.get(name) === value) &&
+      [...old.images].every(([address, value]) => images.get(address) === value)
+    ) {
+      for (const name of old.headings) headings.add(name);
+      return old;
+    }
+    slotReads = new Map();
+    imageReads = new Map();
+    const prior = new Set(headings);
+    const parts = render([token]);
+    return {
+      raw: token.raw,
+      type: token.type,
+      parts,
+      slots: slotReads,
+      images: imageReads,
+      previousHeadings,
+      headings: [...headings].filter(name => !prior.has(name)),
+    };
+  });
+  cache.links = links;
+  cache.blocks = blocks;
+  return blocks.flatMap(block => block.parts);
 }
 
 function paragraph(parts: ReportPart[], tag = 'p', attrs: Record<string, Attr> = {}): ReportPart[] {

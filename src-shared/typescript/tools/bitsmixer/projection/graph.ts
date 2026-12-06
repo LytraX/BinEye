@@ -50,8 +50,8 @@ export function reportFormatNode(node: string, port: string, format: ReportForma
   return `${node}~report~${port}~${format}`;
 }
 
-export function reportImageNode(node: string, source: string): string {
-  return `${node}~report-image~${source}`;
+export function reportDetectNode(node: string, port: string): string {
+  return `${node}~report~${port}~detect`;
 }
 
 /** Item at: a Text view's item of a list, a pin on a list's row */
@@ -94,8 +94,6 @@ interface ProjectionOptions {
   detected?: Record<string, string>;
   outputs?: BmChain['outputs'];
   pinHasValue?: (tree: string, pin: string) => boolean;
-  reportHtml?: ReadonlyMap<string, string>;
-  reportImageOf?: (source: string) => BmInputValue | null;
 }
 
 function usedDefinitions(
@@ -139,8 +137,6 @@ export function graphProjection(specOf: OpLookup) {
       detected = {},
       outputs,
       pinHasValue,
-      reportHtml,
-      reportImageOf,
     }: ProjectionOptions = {}
   ): BmGraph {
     const nodes: Record<string, BmNode> = {};
@@ -173,14 +169,7 @@ export function graphProjection(specOf: OpLookup) {
         // The Number input: its number value, typed
         nodes[n.id] = { type: 'input', value: { hex: numberInputHex(n), valueType: 'number' } };
       } else if (n.kind === 'monitor.report') {
-        nodes[n.id] = {
-          type: 'input',
-          value: { text: reportHtml?.get(n.id) ?? '', valueType: 'text' },
-        };
-        for (const image of n.images) {
-          const value = reportImageOf?.(image.source);
-          if (value) nodes[reportImageNode(n.id, image.source)] = { type: 'input', value };
-        }
+        nodes[n.id] = { type: 'input', value: { pending: 'report', valueType: 'text' } };
       } else if (n.kind === 'tree') {
         const { template, slots } = treeProducer(n.rows);
         const spec = specOf(TREE_ROWS_OP);
@@ -431,9 +420,21 @@ export function graphProjection(specOf: OpLookup) {
       if (target?.kind === 'monitor.report') {
         // The Report reads its slots from the page. A record's formatted text is read from the
         // corresponding formatter after the page reads the record's format.
-        if (outputTypeOf(sheet, e.from) !== 'record') continue;
         const from = intoEnd(e);
         if (!from) continue;
+        const carried = outputTypeOf(sheet, e.from);
+        const converter = converterOf(sheet, e);
+        const type =
+          converter && !passesThrough(converter) ? convertedType(carried, converter.op) : carried;
+        if (type === 'bytes') {
+          const detect = specOf(DETECT_OP);
+          if (detect) {
+            const id = reportDetectNode(target.id, e.to.port);
+            nodes[id] = { type: 'op', op: DETECT_OP, opVersion: detect.version, params: {} };
+            wires.push({ from, to: id + '.in' });
+          }
+        }
+        if (type !== 'record') continue;
         for (const format of REPORT_FORMATS) {
           const id = reportFormatNode(target.id, e.to.port, format);
           const op = `format.${format}.format`;

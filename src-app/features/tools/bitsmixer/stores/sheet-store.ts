@@ -48,8 +48,13 @@ import {
   templateTextOf,
   type TemplateRule,
 } from '@shared/tools/bitsmixer/projection/template';
-import { slotSyntaxOf, type SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
+import {
+  keptSlotNames,
+  slotSyntaxOf,
+  type SlotSyntax,
+} from '@shared/tools/bitsmixer/projection/text-slots';
 import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
+import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
 import { constantFits } from '@shared/format/bitsmixer/schema';
 import {
@@ -587,12 +592,20 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     let edges = sheet.edges;
     if (next.text !== node.text || next.syntax !== node.syntax) {
       const slots = reportMarkdown(next).names;
-      next.slots = slots.map(
-        name => node.slots.find(slot => slot.name === name) ?? { name, view: 'auto' }
-      );
-      const ports = new Set(slots.map(reportPortId));
-      const kept = edges.filter(e => e.to.node !== id || ports.has(e.to.port));
-      if (kept.length !== edges.length) edges = kept;
+      const kept = keptSlotNames(reportMarkdown(node).names, slots, next.syntax === node.syntax);
+      next.slots = slots.map(name => ({
+        view: node.slots.find(slot => slot.name === kept.get(name))?.view ?? 'auto',
+        name,
+      }));
+      const ports = new Map([...kept].map(([to, from]) => [reportPortId(from), reportPortId(to)]));
+      const updated = edges.flatMap(edge => {
+        if (edge.to.node !== id) return [edge];
+        const port = ports.get(edge.to.port);
+        if (!port) return [];
+        return port === edge.to.port ? [edge] : [{ ...edge, to: { ...edge.to, port } }];
+      });
+      if (updated.length !== edges.length || updated.some((edge, i) => edge !== edges[i]))
+        edges = updated;
     }
     const nodes = mapNode(sheet.nodes, id, () => next);
     if (insert) {
@@ -1283,11 +1296,7 @@ export function nextNodeId(nodes: readonly BmUiNode[]): number {
 
 /** Whether a node of these reads the source */
 export function readsSource(nodes: readonly BmUiNode[], source: string): boolean {
-  return nodes.some(n =>
-    n.kind === 'monitor.report'
-      ? n.images.some(image => image.source === source)
-      : (n.kind === 'file' || n.kind === 'input' || n.kind === 'input.list') && n.source === source
-  );
+  return nodes.some(node => nodeSources(node).includes(source));
 }
 
 /** Run before a sheet replaces the one shown (the canvas commits its viewport) */

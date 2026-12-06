@@ -13,6 +13,7 @@ import i18n from 'i18next';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainSourcesNamed, type ChainRead } from '@shared/format/bitsmixer/chains';
+import { sourceReferences } from '@shared/tools/bitsmixer/projection/node-sources';
 
 /** A node that reads a source, and the source it names */
 export interface LostValue {
@@ -26,14 +27,7 @@ export interface LostValue {
 export function sourcesNamed(
   nodes: readonly BmUiNode[]
 ): { node: string; kind: LostValue['kind']; source: string }[] {
-  const out: { node: string; kind: LostValue['kind']; source: string }[] = [];
-  for (const n of nodes) {
-    if ((n.kind === 'input' || n.kind === 'file' || n.kind === 'input.list') && n.source)
-      out.push({ node: n.id, kind: n.kind, source: n.source });
-    if (n.kind === 'monitor.report')
-      for (const image of n.images) out.push({ node: n.id, kind: n.kind, source: image.source });
-  }
-  return out;
+  return nodes.flatMap(node => sourceReferences(node).map(ref => ({ ...ref, node: node.id })));
 }
 
 /**

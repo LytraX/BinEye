@@ -19,6 +19,7 @@ export function useMonitorSaveBlocked(node: string) {
 interface SaveFormat {
   label: string;
   save: () => void;
+  disabled?: boolean;
 }
 
 export function MonitorSaveButton({
@@ -60,6 +61,7 @@ export function MonitorSaveButton({
             <ContextMenu.Item
               key={format.label}
               label={format.label}
+              disabled={format.disabled}
               onAction={() => {
                 setAnchor(null);
                 format.save();

@@ -3830,13 +3830,21 @@ selection or at the caret. Ctrl+B, Ctrl+I and Ctrl+K apply bold, italic and link
 has its own undo step. The syntax chip offers Template's five syntaxes and escape rules.
 Patterns inside code spans or fenced blocks stay literal. A named slot has one input and a
 top-edge twin. **Insert slot** chooses a sheet output, writes the slot and connects it in one
-step. Deleting its last occurrence removes the port and its wire, and undo restores both.
-The slot's settings offer **Auto**.
+step. Renaming a slot in place keeps its wire. Deleting its last occurrence removes the port
+and its wire, and undo restores both. Select a name in the slot bar to jump to its first
+occurrence.
 
 Auto renders scalar values inline, long text as paragraphs, records using the format operations,
-bytes as lowercase hex, lists as bullets and images as pictures. A slot shows when it is
-waiting, why its source failed, or its name before it is wired. Text and code are capped at
-64 KB, and images at 10 MB.
+and lists as bullets. Images are drawn as pictures. Byte slots use the same encoding detection
+as Diff. Recognized text formats are shown as code, readable bytes as text, and other bytes
+as lowercase hex. A slot shows when it is waiting, why its source failed, or its name before
+it is wired. Text and code are capped at 64 KB, and images at 10 MB.
+
+Click an occurrence in the editor to change how it is drawn. For example, an image can use
+`${chart | width=240, align=center}` and a byte slot can use `${data | as=hex}`. Options can
+also be typed directly. They belong to the occurrence, so editing them keeps the slot's port
+and wire. Invalid options have a hint and fall back to the default. Shell slots written without
+braces need braces to take options.
 
 The preview supports GitHub-flavored Markdown. It accepts a limited set of inline HTML tags,
 including `<details>` and `<summary>`, with only display and safe link or image attributes.
@@ -3849,12 +3857,16 @@ device. Subsequent occurrences of the address in the report use the stored image
 **Stored images** menu shows each address and size and lets you replace or remove it.
 PNG, JPEG, GIF, WebP and SVG are supported. SVG is displayed as an image. The sheet manifest
 keeps the Markdown, syntax, mode, slot settings and each image address with its source ID.
-Image bytes use the document's embedded source entries.
+Sheet images use the document's embedded source entries. A chain definition keeps its own
+Report image sources and passes them to its instances.
 
 Copy gives the original Markdown. The Save button offers standalone HTML, with embedded images
 and styles, and resolved Markdown. The `html` output and its bottom-edge twin give the same
-HTML as Save. The page reads slot values and builds the output, which projects into the engine
-as a text input for downstream nodes.
+HTML as Save. The runtime reads slots for sheets and chain instances even with the editor closed.
+The output waits while its slots are computing. Once edits settle, the runtime stages the rendered
+text in the engine's chunk store and supplies its content reference to the graph.
+Wired Reports in Repeat or run-per-item instances stay waiting because those slots need a value
+for each pass or item.
 
 ### The Image view
 
