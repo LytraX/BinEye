@@ -206,7 +206,9 @@ def trim(A, B, r):
 
 
 def greedy_reach(A, B, r, budget):
-    """The furthest point (x + y largest) of the d-paths at d = budget from the range's start"""
+    """The furthest point (x + y largest) of the d-paths at d = budget from the range's start;
+    of points as far along, the one nearest the line from the start to the range's end
+    (|x*M - y*N| smallest), the first in diagonal order when they're as near"""
     a0, a1, b0, b1 = r
     N, M = a1 - a0, b1 - b0
     off = budget + 1
@@ -233,7 +235,14 @@ def greedy_reach(A, B, r, budget):
                 x += 1
                 y += 1
             v[off + k] = x
-            if reach is None or x + y > reach[0] + reach[1]:
+            if (
+                reach is None
+                or x + y > reach[0] + reach[1]
+                or (
+                    x + y == reach[0] + reach[1]
+                    and abs(x * M - y * N) < abs(reach[0] * M - reach[1] * N)
+                )
+            ):
                 reach = (x, y)
         if reach is not None:
             best = reach

@@ -35,6 +35,7 @@
 #include "text/unicode.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <string>
 #include <unordered_map>
@@ -472,7 +473,10 @@ private:
     }
 
     // Past the budget: the greedy forward pass to d = budget, from the range's start; the point
-    // furthest along (x + y largest) is where the diff stops
+    // furthest along (x + y largest) is where the diff stops. Points as far along tie when few
+    // lines match (none: every diagonal is), and the one nearest the line from the start to the
+    // range's end wins, so the stop takes from A and B in proportion to their lengths rather than
+    // only adding B's lines
     void over(OpContext& ctx, const Range& r) {
         stopped_ = true;
         const uint32_t* A = sides_[0].ids.data() + r.a0;
@@ -482,6 +486,12 @@ private:
         const int64_t off = D + 1;
         std::vector<int64_t> v(static_cast<size_t>(2 * D + 3), -1);
         int64_t bestX = 0, bestY = 0;
+        // How far a point is off the line from (0, 0) to (N, M), scaled by N + M: |x·M − y·N|, in
+        // doubles (the products can pass 64 bits)
+        auto offLine = [&](int64_t x, int64_t y) {
+            return std::fabs(static_cast<double>(x) * static_cast<double>(M) -
+                             static_cast<double>(y) * static_cast<double>(N));
+        };
         for (int64_t d = 0; d <= D; ++d) {
             if ((d & 63) == 0) ctx.checkCancel();
             int64_t reachX = -1, reachY = -1;
@@ -502,7 +512,9 @@ private:
                 int64_t y = x - k;
                 while (x < N && y < M && A[x] == B[y]) ++x, ++y;
                 v[static_cast<size_t>(off + k)] = x;
-                if (x + y > reachX + reachY) reachX = x, reachY = y;
+                if (x + y > reachX + reachY ||
+                    (x + y == reachX + reachY && offLine(x, y) < offLine(reachX, reachY)))
+                    reachX = x, reachY = y;
             }
             if (reachX >= 0) bestX = reachX, bestY = reachY;
         }

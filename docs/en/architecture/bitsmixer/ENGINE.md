@@ -3340,6 +3340,10 @@ in each):**
   it (an explicit stack, not recursion), which gives the fewest edits. Not found, or longer than the
   budget: it **stops**. A greedy forward pass to D = budget finds the furthest point a path of that
   many edits reaches, and the hunks up to it are the answer, the summary saying where it stopped.
+  Points as far along tie when few lines match (with none, every diagonal does): the one nearest
+  the line from the range's start to its end wins, so two texts that differ everywhere stop with
+  lines removed and added in proportion to their lengths (12,000 lines each: 5,000 and 5,000),
+  not with B's lines added alone.
 - **Hunks:** adjacent edits merged into runs of removed and added lines.
 
 **Outputs:**
