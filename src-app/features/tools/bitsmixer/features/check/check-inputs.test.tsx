@@ -11,7 +11,7 @@ import { registerOpTexts } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { summaryId } from '@shared/tools/bitsmixer/projection/check';
-import { CheckMonitorNode, useFailuresCount } from './check-monitor-node';
+import { CheckMonitorNode, sameResult, useFailuresCount } from './check-monitor-node';
 
 void i18n;
 
@@ -211,5 +211,15 @@ describe('the Check’s failures output', () => {
     await act(() => Promise.resolve());
     expect(shown(container)).toBe('0');
     expect(asked.length).toBe(reads);
+  });
+
+  it('compares two results by their bytes, state, size and error', () => {
+    const x = strip(Uint8Array.of(1, 2), 2);
+    expect(sameResult(x, strip(Uint8Array.of(1, 2), 2))).toBe(true);
+    expect(sameResult(x, strip(Uint8Array.of(1, 3), 2))).toBe(false);
+    expect(sameResult(x, strip(Uint8Array.of(1), 2))).toBe(false);
+    expect(sameResult(x, { ...x, state: 'running' })).toBe(false);
+    expect(sameResult(x, undefined)).toBe(false);
+    expect(sameResult(undefined, undefined)).toBe(true);
   });
 });

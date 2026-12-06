@@ -740,8 +740,15 @@ function OutputsSection({
 export function useFailuresCount(check: string): string | null {
   const id = summaryId(check);
   const key = useEngineStore(s => s.keys[id]);
-  const value = useEngineStore(s => resultValue(s.results[id]));
-  const [n, setN] = useState<{ key: unknown; value: string; text: string | null } | null>(null);
+  // The summary's result, kept as the same object while a refresh brings an equal one
+  const fresh = useEngineStore(s => s.results[id]);
+  const [value, setValue] = useState(fresh);
+  if (fresh !== value && !sameResult(fresh, value)) setValue(fresh);
+  const [n, setN] = useState<{
+    key: unknown;
+    value: StripResult | undefined;
+    text: string | null;
+  } | null>(null);
   useEffect(() => {
     let gone = false;
     void import('@/bitsmixer/engine/runtime').then(({ runtime }) =>
@@ -762,11 +769,13 @@ export function useFailuresCount(check: string): string | null {
   return n && n.key === key && n.value === value ? n.text : null;
 }
 
-/** A strip's result as words to compare: its state, its size, its error, its first bytes */
-function resultValue(r: StripResult | undefined): string {
-  if (!r) return '';
-  const head = Array.from(r.head, b => b.toString(16).padStart(2, '0')).join('');
-  return `${r.state}|${r.size}|${r.error?.key ?? ''}|${head}`;
+/** Whether two strip results say the same: their state, size, error and first bytes */
+export function sameResult(x: StripResult | undefined, y: StripResult | undefined): boolean {
+  if (!x || !y) return x === y;
+  if (x.state !== y.state || x.size !== y.size || x.error?.key !== y.error?.key) return false;
+  if (x.head.length !== y.head.length) return false;
+  for (let i = 0; i < x.head.length; i++) if (x.head[i] !== y.head[i]) return false;
+  return true;
 }
 
 // ---- a row ---------------------------------------------------------------------------------------
