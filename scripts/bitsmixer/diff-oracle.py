@@ -26,7 +26,8 @@ library only.
 
 The committed vectors are hand-written cases. `--generated` makes cases at test time (random lines
 from a small vocabulary, shuffles, repeats, CRLF and LF mixed, empty values, one side empty, no
-last newline, UTF-16 and UTF-32, budgets) into a scratch ops folder of the two ops alone and runs
+last newline, UTF-16 and UTF-32, each side in its own UTF encoding with or without its BOM,
+budgets) into a scratch ops folder of the two ops alone and runs
 the engine's test runner on it (`--runner`: bm-engine-tests.exe, or bm-engine-tests.js with
 `--node`), so they're never committed.
 """
@@ -63,6 +64,15 @@ FOLD = {ord(k): ord(v) for k, v in TEXT.FOLD.items()}
 # unit: (width, the byte of LF's 0A in it, big-endian)
 UNITS = {"byte": (1, 0, False), "utf16le": (2, 0, False), "utf16be": (2, 1, True),
          "utf32le": (4, 0, False), "utf32be": (4, 3, True)}
+# A side's encoding (encodingA, encodingB: Detect encoding's names, the UTFs here): its unit, and
+# the BOM it's read after when it has one
+ENCODINGS = {"utf-8": "byte", "utf-16le": "utf16le", "utf-16be": "utf16be",
+             "utf-32le": "utf32le", "utf-32be": "utf32be"}
+BOMS = {"byte": bytes([0xEF, 0xBB, 0xBF]), "utf16le": bytes([0xFF, 0xFE]),
+        "utf16be": bytes([0xFE, 0xFF]), "utf32le": bytes([0xFF, 0xFE, 0, 0]),
+        "utf32be": bytes([0, 0, 0xFE, 0xFF])}
+CODECS = {"byte": "utf-8", "utf16le": "utf-16-le", "utf16be": "utf-16-be",
+          "utf32le": "utf-32-le", "utf32be": "utf-32-be"}
 
 
 # ---- values --------------------------------------------------------------------------------------
@@ -122,7 +132,7 @@ def code_points(b, unit):
     return out
 
 
-def line_key(line, unit, opts):
+def line_key(line, unit, opts, normalized):
     w = UNITS[unit][0]
     k = bytes(line)
     # The ending: an LF, and a CR before it; a CR with no LF after it is the line's own. It's
@@ -133,7 +143,7 @@ def line_key(line, unit, opts):
         if len(k) >= 2 * w and unit_is(k[-2 * w:-w], unit, 0x0D):
             ending = k[-2 * w:]
     content = k[:len(k) - len(ending)]
-    if not opts.get("ignoreWhitespace") and not opts.get("ignoreCase"):
+    if not normalized:
         return content if opts.get("ignoreLineEndings") else k
     out = []
     for cp in code_points(content, unit):
@@ -356,17 +366,34 @@ def prove(a_lines, b_lines, ka, kb, hunks, stop, budget, raw):
         assert fewest(ka, kb, budget) is None, "stopped within the budget"
 
 
-def diff_lines(a, b, params):
+def side(data, params, which):
+    """A side's unit and the bytes its lines are in: after its encoding's BOM, when it has one"""
     unit = params.get("unit", "byte")
+    enc = params.get("encoding" + which, "")
+    if not enc:
+        return unit, data
+    unit = ENCODINGS[enc]
+    if data.startswith(BOMS[unit]):
+        data = data[len(BOMS[unit]):]
+    return unit, data
+
+
+def diff_lines(a, b, params):
+    ua, a = side(a, params, "A")
+    ub, b = side(b, params, "B")
     budget = params.get("budget", BUDGET)
-    a_lines, b_lines = split_lines(a, unit), split_lines(b, unit)
-    ka = [line_key(x, unit, params) for x in a_lines]
-    kb = [line_key(x, unit, params) for x in b_lines]
+    # Keys as code points when the sides can't be compared byte for byte: white space or case
+    # ignored, or two different units
+    normalized = bool(params.get("ignoreWhitespace") or params.get("ignoreCase") or ua != ub)
+    a_lines, b_lines = split_lines(a, ua), split_lines(b, ub)
+    ka = [line_key(x, ua, params, normalized) for x in a_lines]
+    kb = [line_key(x, ub, params, normalized) for x in b_lines]
     ids = {}
     A = [ids.setdefault(k, len(ids)) for k in ka]
     B = [ids.setdefault(k, len(ids)) for k in kb]
     hunks, stop = myers(A, B, budget)
-    raw = not any(params.get(o) for o in ("ignoreWhitespace", "ignoreCase", "ignoreLineEndings"))
+    raw = ua == ub and not any(
+        params.get(o) for o in ("ignoreWhitespace", "ignoreCase", "ignoreLineEndings"))
     prove(a_lines, b_lines, ka, kb, hunks, stop, budget, raw)
     removed = sum(h[1] for h in hunks)
     added = sum(h[3] for h in hunks)
@@ -415,14 +442,49 @@ def value(b):
     return {"hex": b.hex()}
 
 
-def lines_case(name, a, b, **params):
-    return {"name": name, "params": params, "in": {"a": value(a), "b": value(b)},
-            "out": diff_lines(a, b, params)}
+# Auto's gates (textA, textB: the detections' verdicts). A verdict is text when its first byte isn't
+# 0; an empty one is not text. The line diff reads nothing when a wired gate isn't text; the byte
+# diff reads nothing when one is wired and every wired one is text
+def gate_text(v):
+    return len(v) > 0 and v[0] != 0
 
 
-def bytes_case(name, a, b):
-    return {"name": name, "params": {}, "in": {"a": value(a), "b": value(b)},
-            "out": diff_bytes(a, b)}
+def lines_gated(gates):
+    return any(not gate_text(v) for v in gates.values())
+
+
+def bytes_gated(gates):
+    return bool(gates) and all(gate_text(v) for v in gates.values())
+
+
+def gated_lines_out():
+    return {"out": hexv(b""), "summary": hexv(u64s(*[0] * 8)), "same": hexv(bytes(1)),
+            "changes": hexv(int_value(0))}
+
+
+def gated_bytes_out():
+    return {"out": hexv(b""), "summary": hexv(u64s(0, 0, 0, 0)), "same": hexv(bytes(1)),
+            "changes": hexv(int_value(0))}
+
+
+def with_gates(ins, gates):
+    for k, v in gates.items():
+        ins[k] = {"hex": v.hex()}
+    return ins
+
+
+def lines_case(name, a, b, gates=None, **params):
+    gates = gates or {}
+    out = gated_lines_out() if lines_gated(gates) else diff_lines(a, b, params)
+    return {"name": name, "params": params, "in": with_gates({"a": value(a), "b": value(b)}, gates),
+            "out": out}
+
+
+def bytes_case(name, a, b, gates=None):
+    gates = gates or {}
+    out = gated_bytes_out() if bytes_gated(gates) else diff_bytes(a, b)
+    return {"name": name, "params": {}, "in": with_gates({"a": value(a), "b": value(b)}, gates),
+            "out": out}
 
 
 def numbered(n, prefix="line"):
@@ -520,6 +582,14 @@ def lines_cases():
     big_b = big_a.replace("line 700\n", "line 700!\n").replace("line 2999\n", "")
     c.append(lines_case("3,000 lines, past the runner's pieces: one changed, one removed",
                         t(big_a), t(big_b)))
+    c.append(lines_case("a blank first line, white space ignored: an empty key", t("\nend\n  \n"),
+                        t("\nEND\n"), ignoreWhitespace=True, ignoreLineEndings=True))
+    one, zero, empty = bytes([1]), bytes([0]), b""
+    c.append(lines_case("gates both text: compared", t("a\nb\n"), t("a\nc\n"),
+                        gates={"textA": one, "textB": one}))
+    c.append(lines_case("gate B empty (not text): reads nothing", t("a\nb\n"), t("a\nc\n"),
+                        gates={"textA": one, "textB": empty}))
+    c.append(lines_case("gate A false: reads nothing", t("a\n"), t("b\n"), gates={"textA": zero}))
     return c
 
 
@@ -540,6 +610,11 @@ def bytes_cases():
                         bytes(60) + b"\x01" * 8 + bytes(132)))
     c.append(bytes_case("differences in many blocks", bytes(range(256)) * 4,
                         bytes((x ^ (1 if x % 50 == 0 else 0)) for x in range(256)) * 4))
+    one, empty = bytes([1]), b""
+    c.append(bytes_case("gates both text: reads nothing", b"abc", b"abd",
+                        gates={"textA": one, "textB": one}))
+    c.append(bytes_case("gate B empty (not text): compared", b"abc", b"abd",
+                        gates={"textA": one, "textB": empty}))
     return c
 
 
@@ -642,7 +717,16 @@ def generated_cases(count, seed):
         unit = "byte"
         if shape == 6:
             unit = rng.choice(["utf16le", "utf16be", "utf32le", "utf32be"])
-        if unit == "byte":
+        if shape == 7:
+            # Each side in its own encoding (Detect encoding's), with or without its BOM
+            sides = []
+            for which, text in (("A", ta), ("B", tb)):
+                enc = rng.choice(sorted(ENCODINGS))
+                params["encoding" + which] = enc
+                u = ENCODINGS[enc]
+                sides.append((BOMS[u] if rng.random() < 0.5 else b"") + text.encode(CODECS[u]))
+            ba, bb = sides
+        elif unit == "byte":
             ba, bb = ta.encode("utf-8"), tb.encode("utf-8")
         else:
             codec = {"utf16le": "utf-16-le", "utf16be": "utf-16-be", "utf32le": "utf-32-le",

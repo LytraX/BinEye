@@ -222,7 +222,7 @@ void runDiffStepTests(Tally& t) {
         try {
             runOp(store, op, params, in, small);
         } catch (const InputError& e) {
-            if (e.id().name == std::string("tooManyLines")) {
+            if (e.id().name == std::string("tooLarge")) {
                 lines = e.value("lines");
                 size = e.value("size");
             }

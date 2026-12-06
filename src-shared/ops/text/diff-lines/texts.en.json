@@ -64,6 +64,6 @@
     }
   },
   "errors": {
-    "tooManyLines": "Too many lines to compare here: {{lines}} lines need about {{size}}"
+    "tooLarge": "Too large to compare as lines here: {{lines}} lines need about {{size}}"
   }
 }

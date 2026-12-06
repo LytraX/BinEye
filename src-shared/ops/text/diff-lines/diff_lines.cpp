@@ -23,7 +23,7 @@
 // and its table slots; the line being read is held whole until its end. Before any of these grows,
 // what the diff would hold is checked against what the host gives (OpContext::memoryAvailable: a
 // web worker's memory less what's in use); past it, it refuses with the lines counted to the end
-// and what the diff of all of them would hold (tooManyLines), never a failed allocation.
+// and what the diff of all of them would hold (tooLarge), never a failed allocation.
 //
 // The budget: past `budget` changed lines (removed plus added) the diff stops rather than run on
 // (its cost grows with the square of the changes). The middle snake of the whole is searched only
@@ -323,10 +323,11 @@ private:
         ignoreCase_ = p.ignoreCase;
         ignoreEnds_ = p.ignoreLineEndings;
         budget_ = static_cast<uint64_t>(p.budget);
-        // A gate wired and false: the other diff (the byte diff) answers, this one reads nothing
+        // A gate wired and false (an empty verdict is not text): the other diff (the byte diff)
+        // answers, this one reads nothing
         for (size_t gate : {spec::inputs::textA, spec::inputs::textB}) {
             const Value& g = ctx.input(gate);
-            uint8_t on = 1;
+            uint8_t on = 0;
             if (g.present() && g.size()) g.read(0, 1, &on);
             if (g.present() && !on) gated_ = true;
         }
@@ -457,7 +458,7 @@ private:
             open += s.carry.size();
         }
         throw InputError(
-            spec::errors::tooManyLines,
+            spec::errors::tooLarge,
             {{"lines", grouped(lines)}, {"size", sizeWords(needFor(lines, total, read, open))}});
     }
 
@@ -716,6 +717,9 @@ private:
     // space and case are the content's. Byte for byte, the key is the line's bytes; as code
     // points, UTF-8 as above. Either is written as the arena's open key, kept there when it's new
     void key(OpContext& ctx, Side& s, const uint8_t* p, size_t n) {
+        // The arena's first block before the first key: an empty key (a blank line, or one of
+        // white space ignored) writes no bytes, and is kept in a block like any other
+        if (!arena_.capacity()) arenaPut(ctx, nullptr, 0);
         const unsigned w = s.unit.width;
         size_t ending = 0;
         if (n % w == 0 && n >= w && s.unit.is(p + n - w, 0x0A)) {

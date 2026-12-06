@@ -102,6 +102,41 @@
       }
     },
     {
+      "name": "A's verdict empty (not text): the byte diff",
+      "params": {},
+      "in": {
+        "textA": {
+          "hex": ""
+        },
+        "textB": {
+          "hex": "01"
+        },
+        "linesSame": {
+          "hex": "00"
+        },
+        "linesChanges": {
+          "hex": "0000080002"
+        },
+        "bytesSame": {
+          "hex": "00"
+        },
+        "bytesChanges": {
+          "hex": "0000080015"
+        }
+      },
+      "out": {
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080015"
+        },
+        "lines": {
+          "hex": "00"
+        }
+      }
+    },
+    {
       "name": "B not text, A a text (not wired): the byte diff",
       "params": {},
       "in": {

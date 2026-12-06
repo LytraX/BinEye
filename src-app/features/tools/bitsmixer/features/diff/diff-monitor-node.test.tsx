@@ -193,7 +193,7 @@ describe('the Diff monitor’s node', () => {
   it('shows a refusal as its outputs’ values, in the error’s colour, as a failed node’s strip does', async () => {
     const id = addDiff();
     const refusal = new BmError('op-error', 'refused', {
-      key: 'text.diff.lines.errors.tooManyLines',
+      key: 'text.diff.lines.errors.tooLarge',
       values: { lines: '2', size: '8.6 MB' },
     });
     CLIENT = {
@@ -208,7 +208,7 @@ describe('the Diff monitor’s node', () => {
     }
     act(() => useEngineStore.setState({ keys: { [`${id}~diff`]: 'k1' } }));
     update();
-    const words = 'Too many lines to compare here: 2 lines need about 8.6 MB';
+    const words = 'Too large to compare as lines here: 2 lines need about 8.6 MB';
     await screen.findAllByText(words);
     for (const output of ['same', 'changes']) {
       const value = document.querySelector(`[data-bm-diff-output="${output}"]`);
