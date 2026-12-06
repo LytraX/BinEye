@@ -3708,17 +3708,19 @@ corner (at least 400 × 200).
   the outputs on the right with their bottom twins, as Check's: `same` (bool) and `changes`
   (number). They sit on two rows under the bar, A's row holding `same`, B's `changes`, each with its
   source's title and its lines or size. The outputs are the hidden diff's (`wiredSource`,
-  `engineEndOf`), so a Diff feeds a Check or a chain.
+  `engineEndOf`), so a Diff feeds a Check or a chain. **`changes` counts hunks**, in both modes:
+  each run of removed and added lines counts one however many lines it has, each range of differing
+  bytes one (and one more when the sizes differ); past the line diff's budget, the hunks found up to
+  where it stopped.
 - **Its diff is the engine's** (`projection/diff.ts`, ENGINE.md "The Diff monitor's ops"): the line
   diff or the byte diff, hidden (`<id>~diff`). A side is a text as it is, a record as its JSON, bytes
   as they are; a list, a number or a bool isn't compared (the view says so).
 - **The mode** (a choice chip, `check/choice-chip.tsx`: Lines, Bytes): chosen for it until it's
-  picked. A side of bytes gets the Text view's Auto (a hidden Detect encoding, `<id>~a~autoDetect`,
-  `useAutoEncoding` with what's kept: its encoding, or `binary` when nothing reads it); both sides
-  text: Lines, else Bytes. While a side's Auto hasn't answered there are no other ops. Lines reads
-  bytes in another encoding through a hidden Decode text (`<id>~a~decode`), so the diff and the view
-  always read UTF-8; each side has a line index (`<id>~a~lines`: the text index on a text, the bytes
-  index on bytes read as UTF-8).
+  picked, from the sides' types alone: Bytes when both are bytes, else Lines. Nothing a view finds
+  changes it, so a Diff gives the same outputs whether it's shown or not: in a chain's definition,
+  in an instance never opened. Lines reads a side of bytes through a hidden Decode text on Detect
+  (`<id>~a~decode`, the engine's own pick of the encoding), so the diff and the view always read
+  UTF-8; each side has a text line index (`<id>~a~lines`).
 - **The options** in a ⋯ menu (`ui/menu`, its button a toggle, no hover words): Ignore white space,
   Ignore case, Compare line endings, ticked; Lines only (greyed in Bytes). Line endings decide
   nothing unless Compare line endings is on: a CRLF file against its LF copy is "Same".
@@ -3727,7 +3729,12 @@ corner (at least 400 × 200).
   difference is never hidden, whether it's compared or not.
 - **The bar:** the change count ("3 changes", "Same", "Over 10,000 changed lines"; the size chip's
   look), previous and next change (plain arrows, no hover words: the view's top goes to the change
-  with 3 rows of context over it), the mode, ⋯, Copy and Save.
+  with 3 rows of context over it; next is greyed when the changes left are on screen already, the
+  view at its end), the mode, ⋯, Copy and Save.
+- **Running, cancelled, failed:** "Comparing…" while the diff runs. Cancelled (the node, or a side's
+  source: `useEngineStore.cancelled`) says "Cancelled" as the other monitors do, and its reads are
+  cancelled; Run reads again. A read that still fails after its retries shows its failure; a line or
+  a row that can't be read shows its failure in its place.
 - **Lines** (`diff-model.ts`, `lineRows`): one column, A's and B's line numbers in the gutter, then
   `−` on red for a removed line and `+` on green for an added one (the theme's
   `tools.bitsmixer.diff`); a hunk's removed lines, then its added ones. Unchanged runs keep 3 lines
@@ -3753,16 +3760,18 @@ corner (at least 400 × 200).
   16 KiB of one for the view.
 - **Bytes** (`byteRows`): the Hex view's columns (`hex-render.ts`'s layout, 16, 8 or 4 bytes a row
   by the width): a row holding a differing byte is shown twice, A's bytes over B's, the differing
-  bytes marked; identical rows folded ("⋯ 111 identical rows"), no context; the size difference
-  after the last row ("B is 12 bytes longer"). The first 65,536 ranges are read and shown; past
-  them a row says so (`changes` counts them all).
+  bytes marked once both sides' rows are read; identical rows folded ("⋯ 111 identical rows"), no
+  context; the size difference after the last row ("B is 12 bytes longer"). Bytes and offsets in
+  lowercase, as the Hex view and its copy write them (`hexPairs`, `hexOffset`). The first 65,536
+  ranges are read and shown; past them a row says so (`changes` counts them all).
 - **Copy and Save** (`diff-text.ts`): in Lines the unified diff (`--- A`, `+++ B`, `@@ -a,n +b,n @@`
   groups with 3 lines of context, `\ No newline at end of file`, as `diff -u` writes it; the budget's
   note at the end when it stopped); in Bytes each range's offsets and its bytes, `-` A's over `+` B's,
   16 a line, at most 256 of a range, then the size difference. Copy shows only its ✓ and is capped at
   16 MiB as every monitor's; Save writes the text into the file a chunk at a time (`saveMonitorText`,
-  `useMonitorTexts`: the view gives the node menu's and the button's save its text), suggesting
-  `<A> - <B>.diff` (or `.txt`).
+  `useMonitorTexts`: each open view, the node's and the sidebar's, holds its text, and the node
+  menu's and the button's save use the one held last of those still open, so closing the sidebar
+  leaves the node's), suggesting `<A> - <B>.diff` (or `.txt`).
 - **In the sidebar** as any monitor (`DiffMonitorView`, the shared body; pins and the temporary tab).
 - **Saved** with the document (DOCUMENT.md, "The Diff monitor"): its size, its mode when picked,
   and the options that are on. The diff is never saved.
@@ -3770,7 +3779,8 @@ corner (at least 400 × 200).
   the byte rows and their notes, previous and next, the marks, a line's cells and endings, the copy
   and save texts against `diff -u`'s form, the graph for each mode and side, the ports, the
   document); `diff-monitor-node.test.tsx` (its size and options, the sides and outputs, the plain
-  arrows, the ⋯ menu, the save's text).
+  arrows, the ⋯ menu, Cancelled and Run, the save's text kept when the sidebar's view closes);
+  `chain-projection.test.ts` (a Diff in Auto in a definition, its outputs given).
 
 ### The Image view
 

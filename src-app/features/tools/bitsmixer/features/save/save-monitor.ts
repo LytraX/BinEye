@@ -197,20 +197,64 @@ export function settleSave(saving: Promise<unknown>, value: () => readonly unkno
 
 /**
  * A monitor whose save is a text it makes, not the value wired into it (the Diff monitor's unified
- * diff): set by its view, by monitor id; `pieces` null while it has nothing to save
+ * diff): by monitor id; `pieces` null while it has nothing to save
  */
 export interface MonitorText {
   name: string;
   pieces: (() => AsyncGenerator<Uint8Array>) | null;
 }
 
+/**
+ * Each view of a monitor (its node, the sidebar's) holds its own text; the monitor's is the one
+ * held last of those still open, so closing one view leaves the other's
+ */
 export const useMonitorTexts = create<{
   texts: Record<string, MonitorText | undefined>;
-  setText: (monitor: string, text: MonitorText | undefined) => void;
-}>()(set => ({
-  texts: {},
-  setText: (monitor, text) => set(s => ({ texts: { ...s.texts, [monitor]: text } })),
-}));
+  held: Record<string, readonly { view: object; text: MonitorText }[]>;
+  hold: (monitor: string, view: object, text: MonitorText) => void;
+  release: (monitor: string, view: object) => void;
+}>()(set => {
+  const withHeld = (
+    s: {
+      texts: Record<string, MonitorText | undefined>;
+      held: Record<string, readonly { view: object; text: MonitorText }[]>;
+    },
+    monitor: string,
+    list: readonly { view: object; text: MonitorText }[]
+  ) => {
+    const held = { ...s.held };
+    const texts = { ...s.texts };
+    if (list.length) {
+      held[monitor] = list;
+      texts[monitor] = list[list.length - 1].text;
+    } else {
+      delete held[monitor];
+      delete texts[monitor];
+    }
+    return { held, texts };
+  };
+  return {
+    texts: {},
+    held: {},
+    hold: (monitor, view, text) =>
+      set(s => {
+        const list = s.held[monitor] ?? [];
+        const at = list.findIndex(h => h.view === view);
+        // A view's new text keeps its place; a view opened since holds the newer one
+        const next =
+          at >= 0 ? list.map((h, i) => (i === at ? { view, text } : h)) : [...list, { view, text }];
+        return withHeld(s, monitor, next);
+      }),
+    release: (monitor, view) =>
+      set(s =>
+        withHeld(
+          s,
+          monitor,
+          (s.held[monitor] ?? []).filter(h => h.view !== view)
+        )
+      ),
+  };
+});
 
 /** A text written into the file the host opened, a chunk at a time */
 export function saveMonitorText(text: MonitorText): Promise<string | null> {

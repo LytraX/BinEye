@@ -15,7 +15,7 @@
     "same": { "label": "Same", "tooltip": "True when A and B have the same size and bytes" },
     "changes": {
       "label": "Changes",
-      "tooltip": "The differing ranges, and one more when the sizes differ"
+      "tooltip": "The hunks: each range of differing bytes counts one, however long it is, and one more when the sizes differ"
     }
   },
   "params": {},

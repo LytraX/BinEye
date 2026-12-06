@@ -222,6 +222,16 @@ describe('moving between changes', () => {
     expect(previousChange(changes, 87)).toBe(40);
     expect(previousChange(changes, 1)).toBeNull();
   });
+
+  it('has no next change when the ones left are on screen: the view can’t move down to them', () => {
+    const changes = [4, 40, 90];
+    // 100 rows, 20 shown: the view's top is at most 80
+    expect(nextChange(changes, 1, 80)).toBe(40);
+    expect(nextChange(changes, 37, 80)).toBe(90);
+    expect(nextChange(changes, 80, 80)).toBeNull();
+    // A short value, all on screen: no next at all
+    expect(nextChange(changes, 0, 0)).toBeNull();
+  });
 });
 
 describe('the changed characters of a pair', () => {
@@ -583,6 +593,29 @@ describe('the Diff monitor’s copy and save text', () => {
     );
   });
 
+  it('writes the bytes and the offsets in lowercase, as the Hex view and its copy do', async () => {
+    const a = new Uint8Array(0x1c).fill(0xab);
+    const b = a.slice();
+    b[0x1b] = 0xcd;
+    const src = (x: Uint8Array): SideSource => ({
+      line: () => Promise.resolve({ bytes: x, cut: false }),
+      bytes: (s, e) => Promise.resolve(x.subarray(s, e)),
+    });
+    const out = await text(
+      rangesText(
+        [{ start: 0x1b, end: 0x1c }],
+        { sizeA: 0x1c, sizeB: 0x1c, ranges: 1, differing: 1 },
+        false,
+        { a: src(a), b: src(b) },
+        { a: 'A', b: 'B' },
+        words
+      )
+    );
+    expect(out).toBe(
+      '--- A\n+++ B\n@@ 0x0000001b-0x0000001b (1) @@\n-0x0000001b  ab\n+0x0000001b  cd\n'
+    );
+  });
+
   it('refuses a copy past its limit', async () => {
     const big = unifiedText(
       [{ a: 0, an: 1, b: 0, bn: 1 }],
@@ -596,8 +629,8 @@ describe('the Diff monitor’s copy and save text', () => {
 });
 
 const VALUES: Record<string, BmInputValue> = { s1: { file: 'f1' }, s2: { file: 'f2' } };
-const projectGraph = (s: BmSheet, detected: Record<string, string> = {}) =>
-  project(s, id => (id ? (VALUES[id] ?? null) : null), {}, {}, {}, {}, {}, undefined, detected);
+const projectGraph = (s: BmSheet) =>
+  project(s, id => (id ? (VALUES[id] ?? null) : null), {}, {}, {}, {}, {}, undefined, {});
 
 function sheet(over: Partial<DiffMonitorNode> = {}): BmSheet {
   return {
@@ -614,60 +647,66 @@ function sheet(over: Partial<DiffMonitorNode> = {}): BmSheet {
 }
 
 describe('the Diff monitor in the engine’s graph', () => {
-  it('detects each side of bytes first, and runs no diff until both have answered', () => {
+  it('runs the byte diff on two sides of bytes, with nothing to detect first', () => {
     const g = projectGraph(sheet());
-    expect(g.nodes['d~a~autoDetect']).toMatchObject({ op: 'text.encoding.detect' });
-    expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~a~autoDetect.in' });
-    expect(g.nodes['d~diff']).toBeUndefined();
-    expect(g.nodes.d).toBeUndefined();
+    expect(g.nodes['d~diff']).toMatchObject({ op: 'bytes.diff.ranges', params: {} });
+    expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~diff.a' });
+    expect(g.wires).toContainEqual({ from: 'g.out', to: 'd~diff.b' });
+    expect(g.nodes['d~a~lines']).toBeUndefined();
+    expect(Object.keys(g.nodes).some(id => id.includes('autoDetect'))).toBe(false);
   });
 
-  it('runs the line diff when both sides read as text, with a line index each', () => {
-    const g = projectGraph(sheet({ ignoreCase: true }), { 'd~a': 'utf-8', 'd~b': 'utf-8' });
+  it('runs the line diff on bytes chosen as Lines, each side decoded on Detect, with a line index', () => {
+    const g = projectGraph(sheet({ mode: 'lines', ignoreCase: true }));
     expect(g.nodes['d~diff']).toMatchObject({
       op: 'text.diff.lines',
       params: { unit: 'byte', ignoreCase: true, ignoreWhitespace: false, budget: 10000 },
     });
-    expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~diff.a' });
-    expect(g.wires).toContainEqual({ from: 'g.out', to: 'd~diff.b' });
-    // Bytes read as UTF-8: the bytes' line index (the text one takes a text)
-    expect(g.nodes['d~a~lines']).toMatchObject({ op: 'bytes.lines.index' });
-  });
-
-  it('decodes a side in another encoding into UTF-8 for the line diff', () => {
-    const g = projectGraph(sheet(), { 'd~a': 'utf-16le', 'd~b': 'utf-8' });
     expect(g.nodes['d~a~decode']).toMatchObject({
       op: 'text.encoding.decode',
-      params: { encoding: 'utf-16le' },
+      params: { encoding: 'detect' },
     });
+    expect(g.wires).toContainEqual({ from: 'f.out', to: 'd~a~decode.in' });
     expect(g.wires).toContainEqual({ from: 'd~a~decode.out', to: 'd~diff.a' });
+    expect(g.wires).toContainEqual({ from: 'd~a~decode.out', to: 'd~a~lines.in' });
     expect(g.nodes['d~a~lines']).toMatchObject({ op: 'text.lines.index' });
   });
 
-  it('runs the byte diff when a side isn’t text, or when Bytes is chosen', () => {
-    const g = projectGraph(sheet(), { 'd~a': 'binary', 'd~b': 'utf-8' });
-    expect(g.nodes['d~diff']).toMatchObject({ op: 'bytes.diff.ranges', params: {} });
-    expect(g.nodes['d~a~lines']).toBeUndefined();
-    const chosen = projectGraph(sheet({ mode: 'bytes' }));
-    expect(chosen.nodes['d~diff']).toMatchObject({ op: 'bytes.diff.ranges' });
+  it('chooses the mode from the sides’ types alone: Bytes for two of bytes, else Lines', () => {
+    const of =
+      (a: DiffSideInput['kind'], b: DiffSideInput['kind']) =>
+      (s: 'a' | 'b'): DiffSideInput => ({ kind: s === 'a' ? a : b, end: `${s}.out` });
+    expect(diffPlan(node(), of('bytes', 'bytes')).mode).toBe('bytes');
+    for (const [a, b] of [
+      ['text', 'text'],
+      ['bytes', 'text'],
+      ['text', 'record'],
+      ['record', 'bytes'],
+    ] as const) {
+      const plan = diffPlan(node(), of(a, b));
+      expect(plan.mode).toBe('lines');
+      // Only a side of bytes is decoded
+      expect(plan.sides.a?.decode).toBe(a === 'bytes');
+      expect(plan.sides.b?.decode).toBe(b === 'bytes');
+    }
+    expect(diffPlan(node({ mode: 'bytes' }), of('text', 'text')).mode).toBe('bytes');
+    expect(diffPlan(node({ mode: 'bytes' }), of('bytes', 'text')).sides.a?.decode).toBe(false);
   });
 
   it('compares neither a list nor a number, and waits for a missing side', () => {
     const input = (kind: DiffSideInput['kind'], end: string | null) => () => ({ kind, end });
-    expect(diffPlan(node(), input('other', 'x.out'), {})).toEqual({
+    expect(diffPlan(node(), input('other', 'x.out'))).toEqual({
       mode: null,
       waiting: 'other',
       sides: {},
     });
     expect(
-      diffPlan(
-        node(),
-        s => (s === 'a' ? { kind: 'text', end: 'x.out' } : { kind: 'text', end: null }),
-        {}
+      diffPlan(node(), s =>
+        s === 'a' ? { kind: 'text', end: 'x.out' } : { kind: 'text', end: null }
       )
     ).toMatchObject({ mode: null, waiting: 'missing' });
-    // Two texts: Lines at once, no Detect
-    const texts = diffPlan(node(), input('text', 'x.out'), {});
+    // Two texts: Lines, nothing decoded
+    const texts = diffPlan(node(), input('text', 'x.out'));
     expect(texts.mode).toBe('lines');
     expect(Object.keys(diffGraph(node(), texts, () => 1).nodes).sort()).toEqual([
       'd~a~lines',
@@ -695,22 +734,19 @@ describe('the Diff monitor in the engine’s graph', () => {
         },
       ],
     };
-    const g = projectGraph(
-      {
-        // The Check first: the sheet's order isn't the graph's
-        nodes: [
-          check,
-          ...base.nodes,
-          { id: 'cmp', x: 0, y: 0, kind: 'op', op: 'math.compare.compare', params: {} },
-        ],
-        edges: [
-          ...base.edges,
-          { from: { node: 'd', port: 'same' }, to: { node: 'c1', port: 'A' } },
-          { from: { node: 'd', port: 'changes' }, to: { node: 'cmp', port: 'a' } },
-        ],
-      },
-      { 'd~a': 'utf-8', 'd~b': 'utf-8' }
-    );
+    const g = projectGraph({
+      // The Check first: the sheet's order isn't the graph's
+      nodes: [
+        check,
+        ...base.nodes,
+        { id: 'cmp', x: 0, y: 0, kind: 'op', op: 'math.compare.compare', params: {} },
+      ],
+      edges: [
+        ...base.edges,
+        { from: { node: 'd', port: 'same' }, to: { node: 'c1', port: 'A' } },
+        { from: { node: 'd', port: 'changes' }, to: { node: 'cmp', port: 'a' } },
+      ],
+    });
     expect(g.wires).toContainEqual({ from: 'd~diff.same', to: `${summaryId('c1')}.row1` });
     expect(g.wires).toContainEqual({ from: 'd~diff.changes', to: 'cmp.a' });
   });
@@ -718,10 +754,8 @@ describe('the Diff monitor in the engine’s graph', () => {
   it('keeps its hidden ops’ results while it’s there', () => {
     expect(diffHiddenIds('d')).toEqual([
       'd~diff',
-      'd~a~autoDetect',
       'd~a~decode',
       'd~a~lines',
-      'd~b~autoDetect',
       'd~b~decode',
       'd~b~lines',
     ]);

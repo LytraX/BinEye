@@ -23,6 +23,7 @@ import {
   type HexLayout,
 } from '@/bitsmixer/features/hex/hex-render';
 import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
+import { asciiOf, hexOffset, hexPairs } from '@/bitsmixer/utils/format';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import type { ByteRow, LineCell, LineRow, Marks } from './diff-model';
 
@@ -92,13 +93,14 @@ interface DiffViewProps {
     rowAt: (i: number) => LineRow | undefined;
     /** Line numbers' digits */
     digits: number;
-    line: (side: 'a' | 'b', n: number, pair: number | null) => DrawnLine | undefined;
+    /** A line as drawn, its read's failure, or undefined while it's read */
+    line: (side: 'a' | 'b', n: number, pair: number | null) => DrawnLine | string | undefined;
   };
   bytes?: {
     rowAt: (i: number) => ByteRow | undefined;
     layout: HexLayout;
-    /** A row's bytes of a side, or undefined while they're read */
-    row: (side: 'a' | 'b', row: number) => Uint8Array | undefined;
+    /** A row's bytes of a side, its read's failure, or undefined while they're read */
+    row: (side: 'a' | 'b', row: number) => Uint8Array | string | undefined;
   };
 }
 
@@ -106,9 +108,6 @@ interface DiffViewProps {
 export function diffRowsFor(height: number): number {
   return Math.max(1, Math.floor((height - PAD_TOP) / ROW_HEIGHT));
 }
-
-const hex2 = (b: number) => b.toString(16).toUpperCase().padStart(2, '0');
-const printable = (b: number) => (b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '.');
 
 function DiffViewComponent({
   width,
@@ -206,6 +205,11 @@ function DiffViewComponent({
         if (!line) {
           ctx.fillStyle = DIFF_COLORS.pending;
           ctx.fillText('··', textX, mid);
+        } else if (typeof line === 'string') {
+          // The line couldn't be read: its failure in its place
+          text = line;
+          ctx.fillStyle = DIFF_COLORS.removed;
+          ctx.fillText(line, textX, mid);
         } else {
           ctx.save();
           ctx.beginPath();
@@ -258,19 +262,27 @@ function DiffViewComponent({
         const l = bytes.layout;
         const offset = row.row * l.rowBytes;
         const side = row.kind === 'b' ? 'b' : 'a';
-        const mine = bytes.row(side, row.row);
-        const other = row.kind === 'same' ? mine : bytes.row(side === 'a' ? 'b' : 'a', row.row);
+        const read = bytes.row(side, row.row);
+        const otherRead = row.kind === 'same' ? read : bytes.row(side === 'a' ? 'b' : 'a', row.row);
+        const mine = typeof read === 'string' ? undefined : read;
+        // The other side's bytes, once read: no byte is marked before both sides are
+        const other = typeof otherRead === 'string' ? undefined : otherRead;
         if (row.kind !== 'same') {
           ground(row.kind === 'a' ? DIFF_COLORS.removedGround : DIFF_COLORS.addedGround, y);
           ctx.fillStyle = row.kind === 'a' ? DIFF_COLORS.removed : DIFF_COLORS.added;
           ctx.fillText(row.kind === 'a' ? 'A' : 'B', PAD_X, mid);
         }
         ctx.fillStyle = DIFF_COLORS.number;
-        const off = offset
-          .toString(16)
-          .toUpperCase()
-          .padStart(l.hex - 2, '0');
-        ctx.fillText(off, PAD_X + cw * 2, mid);
+        ctx.fillText(hexOffset(offset, l.hex - 2), PAD_X + cw * 2, mid);
+        if (typeof read === 'string') {
+          // The row couldn't be read: its failure in its place
+          ctx.fillStyle = DIFF_COLORS.removed;
+          ctx.fillText(read, xHexOf(l, cw, 0) + cw * 2, mid);
+          drawn.push({ kind: row.kind, a: row.row, b: row.row, text: read, marked: '' });
+          continue;
+        }
+        // As the Hex view writes them: lowercase pairs
+        const pairs = mine ? hexPairs(mine).split(' ') : [];
         const markColor = row.kind === 'a' ? DIFF_COLORS.removedMark : DIFF_COLORS.addedMark;
         let text = '';
         let marked = '';
@@ -284,26 +296,26 @@ function DiffViewComponent({
           }
           if (k >= mine.length) {
             // Past this side's end, while the other side goes on: marked empty
-            if (other && k < other.length && row.kind !== 'same') {
+            if (other && mine && k < other.length && row.kind !== 'same') {
               ctx.fillStyle = markColor;
               ctx.fillRect(xh - cw / 4, y + 1, cw * 2.5, ROW_HEIGHT - 2);
             }
             continue;
           }
           const v = mine[k];
-          const differs = row.kind !== 'same' && (!other || k >= other.length || other[k] !== v);
+          const differs = row.kind !== 'same' && !!other && (k >= other.length || other[k] !== v);
           if (differs) {
             ctx.fillStyle = markColor;
             ctx.fillRect(xh - cw / 4, y + 1, cw * 2.5, ROW_HEIGHT - 2);
             ctx.fillRect(xa, y + 1, cw, ROW_HEIGHT - 2);
-            marked += hex2(v);
+            marked += pairs[k];
           }
           // A marked zero in the text's colour: the zero's dim one doesn't show on the mark
           ctx.fillStyle = v === 0 && !differs ? HEX_COLORS.zero : DIFF_COLORS.text;
-          ctx.fillText(hex2(v), xh, mid);
+          ctx.fillText(pairs[k], xh, mid);
           ctx.fillStyle = HEX_COLORS.ascii;
-          ctx.fillText(printable(v), xa, mid);
-          text += hex2(v);
+          ctx.fillText(asciiOf(v), xa, mid);
+          text += pairs[k];
         }
         drawn.push({ kind: row.kind, a: row.row, b: row.row, text, marked });
       }

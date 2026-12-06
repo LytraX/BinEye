@@ -560,7 +560,7 @@ export default {
         sameHint: 'True when A and B are the same (in Lines, with the options on)',
         changes: 'changes',
         changesHint:
-          'How many changes: runs of removed and added lines, or ranges of differing bytes (and one more when the sizes differ)',
+          'How many changes: each run of removed and added lines counts one, or each range of differing bytes (and one more when the sizes differ); when the line diff stops at its budget, the runs found up to there',
       },
       modes: {
         lines: 'Lines',
@@ -596,7 +596,6 @@ export default {
       oneInput: 'Wire a value into {{side}} too',
       noValue: '{{side}} has no value',
       notCompared: 'A Diff compares texts, bytes and records: {{side}} is {{type}}',
-      detecting: 'Reading…',
       running: 'Comparing…',
       resize: 'Drag to resize',
     },

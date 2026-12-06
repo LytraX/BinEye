@@ -6,6 +6,7 @@
  * differ. Written as UTF-8 bytes, a piece at a time: a Save streams them into its file, a Copy
  * joins them (up to its limit).
  */
+import { hexOffset, hexPairs } from '@/bitsmixer/utils/format';
 import {
   CONTEXT,
   type ByteRange,
@@ -95,11 +96,9 @@ export async function* unifiedText(
     yield encoder.encode(`${words.stopped(summary.stopA + 1, summary.stopB + 1)}\n`);
 }
 
-const hex2 = (b: number) => b.toString(16).toUpperCase().padStart(2, '0');
-
 /** An offset as the Hex view writes it */
 export function offsetText(n: number, digits = 8): string {
-  return `0x${n.toString(16).toUpperCase().padStart(digits, '0')}`;
+  return `0x${hexOffset(n, digits)}`;
 }
 
 export async function* rangesText(
@@ -122,7 +121,7 @@ export async function* rangesText(
     const b = await sides.b.bytes(r.start, r.start + shown);
     let out = '';
     for (let at = 0; at < shown; at += 16) {
-      const row = (x: Uint8Array) => Array.from(x.subarray(at, at + 16), hex2).join(' ');
+      const row = (x: Uint8Array) => hexPairs(x.subarray(at, at + 16));
       out += `-${offsetText(r.start + at, digits)}  ${row(a)}\n`;
       out += `+${offsetText(r.start + at, digits)}  ${row(b)}\n`;
     }

@@ -295,9 +295,16 @@ export function topFor(row: number): number {
   return Math.max(0, row - LEAD_ROWS);
 }
 
-/** The change after the one the view shows at `top`, or null */
-export function nextChange(changes: readonly number[], top: number): number | null {
-  for (const c of changes) if (topFor(c) > top) return c;
+/**
+ * The change after the one the view shows at `top`, or null; null too when the view can't move
+ * down to it (its top at most `maxTop`: the changes left are on screen already)
+ */
+export function nextChange(
+  changes: readonly number[],
+  top: number,
+  maxTop = Number.POSITIVE_INFINITY
+): number | null {
+  for (const c of changes) if (Math.min(topFor(c), maxTop) > top) return c;
   return null;
 }
 

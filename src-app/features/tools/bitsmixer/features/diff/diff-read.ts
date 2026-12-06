@@ -39,9 +39,10 @@ export type ReadWindow = (
   length: number
 ) => Promise<{ bytes: Uint8Array; size: number | null }>;
 
-export function clientReads(client: BmClient): ReadWindow {
+/** Reads through the engine; `signal` cancels the ones still waiting (the diff's own run among them) */
+export function clientReads(client: BmClient, signal?: AbortSignal): ReadWindow {
   return (node, port, offset, length) =>
-    client.request(node, port, offset, length, { priority: PRIORITY }).result;
+    client.request(node, port, offset, length, { priority: PRIORITY, signal }).result;
 }
 
 /** A side's value as the diff read it: its line index and its blocks */

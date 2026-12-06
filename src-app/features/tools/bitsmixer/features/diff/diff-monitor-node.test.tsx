@@ -4,8 +4,12 @@ import type { ReactNode } from 'react';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { DiffMonitorNode as DiffModel } from '@shared/tools/bitsmixer/projection/sheet';
-import { useMonitorTexts } from '@/bitsmixer/features/save/save-monitor';
-import { DiffMonitorNode } from './diff-monitor-node';
+import {
+  monitorSaveBlocked,
+  useMonitorTexts,
+  type MonitorText,
+} from '@/bitsmixer/features/save/save-monitor';
+import { DiffMonitorNode, DiffMonitorView } from './diff-monitor-node';
 
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
   BmNodeFrame: ({ children, title }: { children: ReactNode; title: string }) => (
@@ -142,6 +146,26 @@ describe('the Diff monitor’s node', () => {
     expect(screen.queryAllByRole('menuitemcheckbox')).toHaveLength(0);
   });
 
+  it('says Cancelled when it or a side’s source is cancelled, and stops saying it on Run', () => {
+    const id = addDiff();
+    const { update } = renderDiff(id);
+    const inputs = ['a', 'b'].map(side => {
+      const input = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+      act(() => {
+        useSheetStore.getState().connect({ node: input, port: 'out' }, { node: id, port: side });
+      });
+      return input;
+    });
+    update();
+    expect(screen.queryByText('Cancelled')).toBeNull();
+    for (const cancelled of [id, inputs[1]]) {
+      act(() => useEngineStore.getState().setCancelled([cancelled], true));
+      expect(screen.getByText('Cancelled')).toBeTruthy();
+      act(() => useEngineStore.getState().setCancelled([cancelled], false));
+      expect(screen.queryByText('Cancelled')).toBeNull();
+    }
+  });
+
   it('keeps nothing to save while it has no diff, and lets go of it when it goes', () => {
     const id = addDiff();
     const { unmount } = renderDiff(id);
@@ -149,5 +173,45 @@ describe('the Diff monitor’s node', () => {
     expect(useMonitorTexts.getState().texts[id]?.name).toMatch(/\.diff$/);
     unmount();
     expect(useMonitorTexts.getState().texts[id]).toBeUndefined();
+  });
+
+  it('keeps the node’s text when the sidebar’s view of it closes', () => {
+    const id = addDiff();
+    const node = renderDiff(id);
+    const nodeText = useMonitorTexts.getState().texts[id];
+    expect(nodeText).toBeDefined();
+    const sidebar = render(
+      <DiffMonitorView
+        node={model(id)}
+        place="sidebar"
+        size={{ width: 840, height: 380, resizing: false }}
+      />
+    );
+    expect(useMonitorTexts.getState().held[id]).toHaveLength(2);
+    sidebar.unmount();
+    expect(useMonitorTexts.getState().texts[id]).toBe(nodeText);
+    node.unmount();
+    expect(useMonitorTexts.getState().texts[id]).toBeUndefined();
+    expect(useMonitorTexts.getState().held[id]).toBeUndefined();
+  });
+
+  it('still saves from the node once a second view holding a text of its own has closed', () => {
+    const pieces = async function* () {
+      yield await Promise.resolve(new Uint8Array([0x2d]));
+    };
+    const nodeView = {};
+    const sidebarView = {};
+    const ofNode: MonitorText = { name: 'a - b.diff', pieces };
+    const { hold, release } = useMonitorTexts.getState();
+    hold('m1', nodeView, ofNode);
+    hold('m1', sidebarView, { name: 'a - b.diff', pieces });
+    // A new text from the node keeps its place: the sidebar's, opened since, is shown
+    hold('m1', nodeView, ofNode);
+    expect(useMonitorTexts.getState().texts.m1).not.toBe(ofNode);
+    release('m1', sidebarView);
+    expect(useMonitorTexts.getState().texts.m1).toBe(ofNode);
+    expect(monitorSaveBlocked('m1')).toBeNull();
+    release('m1', nodeView);
+    expect(useMonitorTexts.getState().texts.m1).toBeUndefined();
   });
 });

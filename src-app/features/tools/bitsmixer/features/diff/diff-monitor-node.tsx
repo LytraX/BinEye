@@ -31,13 +31,11 @@ import {
   type DiffMonitorNode as DiffMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import {
-  DIFF_BINARY,
   DIFF_BUDGET,
   DIFF_SIDES,
   diffNodeId,
   diffPlan,
   diffSideEnd,
-  diffSideKey,
   diffValueKind,
   type DiffSide,
   type DiffValueKind,
@@ -48,8 +46,6 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
-import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
-import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import { DIFF_MONITOR_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
@@ -64,11 +60,6 @@ import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button
 import { useMonitorTexts, type MonitorText } from '@/bitsmixer/features/save/save-monitor';
 import { suggestedName } from '@/bitsmixer/features/save/save-value';
 import { hexCharWidth, fitHexLayout } from '@/bitsmixer/features/hex/hex-render';
-import {
-  autoEncodingId,
-  useAutoEncoding,
-  type AutoEncoding,
-} from '@/bitsmixer/features/text/use-auto-encoding';
 import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
 import { RowValueError } from '@/bitsmixer/features/tree/row-value';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
@@ -103,7 +94,13 @@ import {
   type SideLines,
 } from './diff-read';
 import { joinText, rangesText, unifiedText, type DiffTextWords } from './diff-text';
-import { DiffView, SCROLLBAR_WIDTH, type DiffWords, type DrawnLine } from './diff-view';
+import {
+  DiffView,
+  diffRowsFor,
+  SCROLLBAR_WIDTH,
+  type DiffWords,
+  type DrawnLine,
+} from './diff-view';
 import styles from './diff.module.scss';
 
 const K = 'tools.bitsmixer.nodes.diff';
@@ -113,11 +110,6 @@ const BAR_HEIGHT = 30;
 const SIDES_HEIGHT = 2 * 22 + 7;
 const MODES: readonly DiffMode[] = ['lines', 'bytes'];
 const OPTIONS = ['ignoreWhitespace', 'ignoreCase', 'compareLineEndings'] as const;
-
-/** What the page keeps of a side's Auto: its encoding, or "binary" when nothing reads it */
-function keptOf(auto: AutoEncoding): string {
-  return auto.state === 'nothing' ? DIFF_BINARY : autoEncodingId(auto);
-}
 
 interface SideFacts {
   wired: boolean;
@@ -172,6 +164,19 @@ function cellsOf(raw: Uint8Array) {
   return lineCells(encodingOrDefault('utf-8').decode(body).segments, body);
 }
 
+/** A line's or a row's bytes as read */
+interface Bytes {
+  bytes: Uint8Array;
+  cut: boolean;
+}
+type Read = Bytes | { error: string };
+
+/** A failure's words: the engine's error, or the error's message */
+function failureText(e: unknown): string {
+  if (e instanceof BmError && e.key) return errorText({ key: e.key, values: e.values ?? {} });
+  return e instanceof Error ? e.message : String(e);
+}
+
 const RETRIES = 40;
 const RETRY_MS = 100;
 
@@ -196,17 +201,10 @@ export function DiffMonitorView({
   const a = useSide(node.id, 'a');
   const b = useSide(node.id, 'b');
   const sides = useMemo(() => ({ a, b }), [a, b]);
-  // Each side of bytes: its Auto, kept for the projection (an encoding, or binary)
-  useAutoEncoding(diffSideKey(node.id, 'a'), a.kind === 'bytes', keptOf);
-  useAutoEncoding(diffSideKey(node.id, 'b'), b.kind === 'bytes', keptOf);
-  const foundA = usePinDrafts(s => s.detected[pageStateKey(diffSideKey(node.id, 'a'))]);
-  const foundB = usePinDrafts(s => s.detected[pageStateKey(diffSideKey(node.id, 'b'))]);
-  const plan = useMemo(() => {
-    const detected: Record<string, string> = {};
-    if (foundA !== undefined) detected[diffSideKey(node.id, 'a')] = foundA;
-    if (foundB !== undefined) detected[diffSideKey(node.id, 'b')] = foundB;
-    return diffPlan(node, s => ({ kind: sides[s].kind, end: sides[s].end }), detected);
-  }, [node, sides, foundA, foundB]);
+  const plan = useMemo(
+    () => diffPlan(node, s => ({ kind: sides[s].kind, end: sides[s].end })),
+    [node, sides]
+  );
   const mode = plan.mode;
   const endA = diffSideEnd(node.id, 'a', plan);
   const endB = diffSideEnd(node.id, 'b', plan);
@@ -234,17 +232,27 @@ export function DiffMonitorView({
     error?: unknown;
   } | null>(null);
   const answerKey = `${mode}|${epoch}|${endA}|${endB}`;
+  // Cancelled (this node, or a side's source): its reads stop, and Run reads again
+  const cancelled = useEngineStore(
+    s =>
+      s.cancelled[node.id] === true ||
+      (!!a.source && s.cancelled[a.source] === true) ||
+      (!!b.source && s.cancelled[b.source] === true)
+  );
   useEffect(() => {
-    if (!client || !mode || epoch === undefined) return;
+    if (!client || !mode || epoch === undefined || cancelled) return;
     let gone = false;
+    const stop = new AbortController();
     void (async () => {
+      let last: unknown = null;
       for (let tries = 0; tries < RETRIES && !gone; tries++) {
         try {
-          const got = await readAnswer(clientReads(client), node.id, mode);
+          const got = await readAnswer(clientReads(client, stop.signal), node.id, mode);
           if (!gone) setAnswer({ key: answerKey, answer: got });
           return;
         } catch (e) {
           if (again(e)) {
+            last = e;
             await new Promise(r => setTimeout(r, RETRY_MS));
             continue;
           }
@@ -252,11 +260,14 @@ export function DiffMonitorView({
           return;
         }
       }
+      // Still no answer after every retry: the last failure is shown, never a wait without end
+      if (!gone) setAnswer({ key: answerKey, error: last });
     })();
     return () => {
       gone = true;
+      stop.abort();
     };
-  }, [client, mode, epoch, node.id, answerKey]);
+  }, [client, mode, epoch, node.id, answerKey, cancelled]);
   const current = answer?.key === answerKey ? answer : null;
   const result = current?.answer && current.answer.mode === mode ? current.answer : null;
 
@@ -320,7 +331,8 @@ export function DiffMonitorView({
 
   // Lines and rows read for the view, kept while the value is the same
   const [version, setVersion] = useState(0);
-  const cache = useRef(new Map<string, { bytes: Uint8Array; cut: boolean } | null>());
+  // A read's bytes, its failure (shown in its row), or null while it's read
+  const cache = useRef(new Map<string, Read | null>());
   const drawnCache = useRef(new Map<string, DrawnLine>());
   useEffect(() => {
     cache.current = new Map();
@@ -328,11 +340,7 @@ export function DiffMonitorView({
     setVersion(v => v + 1);
   }, [readers, layout.rowBytes]);
   const fetch = useCallback(
-    (
-      key: string,
-      read: (r: SideLines) => Promise<{ bytes: Uint8Array; cut: boolean }>,
-      side: DiffSide
-    ) => {
+    (key: string, read: (r: SideLines) => Promise<Bytes>, side: DiffSide): Read | undefined => {
       const map = cache.current;
       if (map.has(key)) return map.get(key) ?? undefined;
       map.set(key, null);
@@ -344,8 +352,10 @@ export function DiffMonitorView({
             map.set(key, got);
             setVersion(v => v + 1);
           },
-          () => {
-            if (cache.current === map) map.delete(key);
+          (e: unknown) => {
+            if (cache.current !== map) return;
+            map.set(key, { error: failureText(e) });
+            setVersion(v => v + 1);
           }
         );
       }
@@ -359,14 +369,17 @@ export function DiffMonitorView({
   );
   const compareEndings = node.compareLineEndings;
   const drawLine = useCallback(
-    (side: DiffSide, n: number, pair: number | null): DrawnLine | undefined => {
+    (side: DiffSide, n: number, pair: number | null): DrawnLine | string | undefined => {
       const key = `${side}:${n}:${pair ?? ''}`;
       const kept = drawnCache.current.get(key);
       if (kept) return kept;
       const mine = rawLine(side, n);
       if (!mine) return undefined;
-      const other = pair !== null ? rawLine(side === 'a' ? 'b' : 'a', pair) : null;
-      if (pair !== null && !other) return undefined;
+      if ('error' in mine) return mine.error;
+      const read = pair !== null ? rawLine(side === 'a' ? 'b' : 'a', pair) : null;
+      if (pair !== null && !read) return undefined;
+      // The pair's line failed: this one is drawn without marks
+      const other = read && !('error' in read) ? read : null;
       let cells = cellsOf(mine.bytes);
       let marks: [number, number][] = [];
       if (other) {
@@ -390,17 +403,18 @@ export function DiffMonitorView({
     [rawLine, compareEndings]
   );
   const byteRow = useCallback(
-    (side: DiffSide, row: number): Uint8Array | undefined => {
+    (side: DiffSide, row: number): Uint8Array | string | undefined => {
       if (!sizes) return undefined;
       const size = side === 'a' ? sizes.sizeA : sizes.sizeB;
       const start = row * layout.rowBytes;
       const end = Math.min(size, start + layout.rowBytes);
       if (end <= start) return new Uint8Array(0);
-      return fetch(
+      const got = fetch(
         `${side}@${row}`,
         r => r.bytes(start, end).then(bytes => ({ bytes, cut: false })),
         side
-      )?.bytes;
+      );
+      return got && 'error' in got ? got.error : got?.bytes;
     },
     [fetch, sizes, layout.rowBytes]
   );
@@ -425,12 +439,20 @@ export function DiffMonitorView({
         const out: string[][] = [];
         for (let k = 0; k < n; k++) {
           const raw = rawLine(side, first + k);
-          if (raw) out.push(cellsOf(raw.bytes).map(c => c.key));
+          if (!raw) return null;
+          if ('error' in raw) return 'failed';
+          out.push(cellsOf(raw.bytes).map(c => c.key));
         }
-        return out.length === n ? out : null;
+        return out;
       };
       const linesA = keysOf('a', h.a, h.an);
       const linesB = keysOf('b', h.b, h.bn);
+      // A line that can't be read: the hunk's lines are paired by place
+      if (linesA === 'failed' || linesB === 'failed') {
+        const p = placePairs(h);
+        pairsCache.current.set(hunk, p);
+        return p;
+      }
       if (!linesA || !linesB) return null;
       const p = alignPairs(linesA, linesB);
       pairsCache.current.set(hunk, p);
@@ -555,17 +577,21 @@ export function DiffMonitorView({
     mode === 'bytes' ? '.txt' : '.diff'
   );
   const text = useMemo<MonitorText>(() => ({ name: saveName, pieces }), [saveName, pieces]);
+  // This view's text, held while it's open (the node's and the sidebar's are both views)
+  const view = useRef({});
   useEffect(() => {
-    useMonitorTexts.getState().setText(node.id, text);
-    return () => {
-      const texts = useMonitorTexts.getState();
-      if (texts.texts[node.id] === text) texts.setText(node.id, undefined);
-    };
+    useMonitorTexts.getState().hold(node.id, view.current, text);
   }, [node.id, text]);
+  useEffect(() => {
+    const id = node.id;
+    const me = view.current;
+    return () => useMonitorTexts.getState().release(id, me);
+  }, [node.id]);
 
   // ---- previous and next
   const count = rows?.rows.count ?? 0;
-  const goNext = rows ? nextChange(rows.changes, top) : null;
+  const maxTop = Math.max(0, count - diffRowsFor(viewHeight));
+  const goNext = rows ? nextChange(rows.changes, top, maxTop) : null;
   const goPrevious = rows ? previousChange(rows.changes, top) : null;
 
   // ---- what the view shows instead of rows
@@ -585,14 +611,8 @@ export function DiffMonitorView({
     empty = t(`${K}.noValue`, { side: sideName(lacking) });
   else if (upstreamA || upstreamB)
     empty = t('tools.bitsmixer.strip.upstream', { node: upstreamA ? a.title : b.title });
-  else if (!mode) empty = t(`${K}.detecting`);
-  else if (current?.error)
-    empty =
-      current.error instanceof BmError && current.error.key
-        ? errorText({ key: current.error.key, values: current.error.values ?? {} })
-        : current.error instanceof Error
-          ? current.error.message
-          : t(`${K}.running`);
+  else if (cancelled && !result) empty = t('tools.bitsmixer.strip.cancelled');
+  else if (current?.error) empty = failureText(current.error);
   else if (!result) empty = t(`${K}.running`);
 
   const onMenuToggle = () => setMenuOpen(o => !o);
@@ -632,7 +652,7 @@ export function DiffMonitorView({
             aria-label={t(`${K}.next`)}
             data-bm-diff-next
             onMouseDown={e => e.stopPropagation()}
-            onClick={() => goNext !== null && setTop(topFor(goNext))}
+            onClick={() => goNext !== null && setTop(Math.min(topFor(goNext), maxTop))}
           >
             <LuArrowDown />
           </button>
