@@ -16,6 +16,7 @@ import { readListCopy } from '@/bitsmixer/features/lists/list-copy';
 import { parseHexPaste } from '@/bitsmixer/features/input-editor/paste';
 import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
+import { DiffMonitorNode } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
@@ -139,6 +140,7 @@ const monitorViews = {
   'monitor.tree': TreeMonitorNode,
   'monitor.entropy': EntropyMonitorNode,
   'monitor.check': CheckMonitorNode,
+  'monitor.diff': DiffMonitorNode,
   'monitor.image': ImageMonitorNode,
   'monitor.save': SaveNode,
 } satisfies Record<MonitorKind, ComponentType<never>>;

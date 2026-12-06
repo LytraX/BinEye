@@ -9,6 +9,7 @@ import type { IconType } from 'react-icons';
 import {
   LuAlignLeft,
   LuChartColumn,
+  LuDiff,
   LuGrid3X3,
   LuImage,
   LuListChecks,
@@ -24,6 +25,8 @@ const ICONS: Record<MonitorKind, IconType> = {
   'monitor.tree': LuListTree,
   // The Check monitor: a list of checks
   'monitor.check': LuListChecks,
+  // The Diff monitor: two lines told apart
+  'monitor.diff': LuDiff,
   // The Entropy view: bars
   'monitor.entropy': LuChartColumn,
   // The Image view: a picture

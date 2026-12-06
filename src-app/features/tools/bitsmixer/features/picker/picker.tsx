@@ -54,12 +54,14 @@ import { categoryColor } from '@/bitsmixer/features/nodes/node-look';
 import { portGlyph } from '../nodes/node-ports';
 import {
   checkOutputName,
+  diffPortName,
   kindSignature,
   opSignature,
   type SignaturePort,
 } from '@/bitsmixer/features/nodes/port-hover';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
 import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
+import { DIFF_A, DIFF_B, DIFF_CHANGES, DIFF_SAME } from '@shared/tools/bitsmixer/projection/sheet';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
@@ -295,6 +297,24 @@ export function useEntries(): Entry[] {
         outputs: [
           kindSignature('out', 'bool', ['bool'], checkOutputName(CHECK_PASSED)),
           kindSignature('out', 'number', ['number'], checkOutputName(CHECK_FAILURES)),
+        ],
+      },
+      {
+        // The Diff monitor
+        key: 'monitor.diff',
+        title: t('tools.bitsmixer.nodes.diff.title'),
+        aliases: ['diff', 'compare', 'difference', 'changes', 'delta', 'patch', 'same', 'equal'],
+        description: t('tools.bitsmixer.nodes.diff.description'),
+        node: { kind: 'monitor.diff' },
+        group: 'monitors',
+        color: categoryColor('monitor'),
+        inputs: [
+          kindSignature('in', 'any', undefined, diffPortName(DIFF_A)),
+          kindSignature('in', 'any', undefined, diffPortName(DIFF_B)),
+        ],
+        outputs: [
+          kindSignature('out', 'bool', ['bool'], diffPortName(DIFF_SAME)),
+          kindSignature('out', 'number', ['number'], diffPortName(DIFF_CHANGES)),
         ],
       },
     ];

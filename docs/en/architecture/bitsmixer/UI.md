@@ -3697,6 +3697,71 @@ wired into it, or of its byte frequency.
   entropy equal to the page's own Math.log2 count, a hover, a click marking the block in a Hex
   view, the Frequency mode and its hover's count.
 
+### The Diff monitor
+
+`features/diff/` (the node, its view, its model, its reads, its text). A monitor (kind
+`monitor.diff`, the picker's _Monitors_ after Check, `LuDiff`) on two values, **A** and **B**,
+compared by line or by byte. It opens wider than other monitors (840 × 380) and resizes from its
+corner (at least 400 × 200).
+
+- **Ports:** A and B on the left edge (each with its top-edge twin, as every monitor's input), and
+  the outputs on the right with their bottom twins, as Check's: `same` (bool) and `changes`
+  (number). They sit on two rows under the bar, A's row holding `same`, B's `changes`, each with its
+  source's title and its lines or size. The outputs are the hidden diff's (`wiredSource`,
+  `engineEndOf`), so a Diff feeds a Check or a chain.
+- **Its diff is the engine's** (`projection/diff.ts`, ENGINE.md "The Diff monitor's ops"): the line
+  diff or the byte diff, hidden (`<id>~diff`). A side is a text as it is, a record as its JSON, bytes
+  as they are; a list, a number or a bool isn't compared (the view says so).
+- **The mode** (a choice chip, `check/choice-chip.tsx`: Lines, Bytes): chosen for it until it's
+  picked. A side of bytes gets the Text view's Auto (a hidden Detect encoding, `<id>~a~autoDetect`,
+  `useAutoEncoding` with what's kept: its encoding, or `binary` when nothing reads it); both sides
+  text: Lines, else Bytes. While a side's Auto hasn't answered there are no other ops. Lines reads
+  bytes in another encoding through a hidden Decode text (`<id>~a~decode`), so the diff and the view
+  always read UTF-8; each side has a line index (`<id>~a~lines`: the text index on a text, the bytes
+  index on bytes read as UTF-8).
+- **The options** in a ⋯ menu (`ui/menu`, its button a toggle, no hover words): Ignore white space,
+  Ignore case, Ignore line endings, ticked; Lines only (greyed in Bytes).
+- **The bar:** the change count ("3 changes", "Same", "Over 10,000 changed lines"; the size chip's
+  look), previous and next change (plain arrows, no hover words: the view's top goes to the change
+  with 3 rows of context over it), the mode, ⋯, Copy and Save.
+- **Lines** (`diff-model.ts`, `lineRows`): one column, A's and B's line numbers in the gutter, then
+  `−` on red for a removed line and `+` on green for an added one (the theme's
+  `tools.bitsmixer.diff`); a hunk's removed lines, then its added ones. Unchanged runs keep 3 lines
+  of context on each side of a change; the rest is one row, "⋯ 214 unchanged lines", that a click
+  unfolds (a single line is shown, not folded). The rows are kept as runs, so a fold of a million
+  lines opens into one run. Past the budget the last row says where the diff stopped.
+- **The changed characters of a pair** (a removed line and the added line at its place in the hunk):
+  marked brighter, by the longest common subsequence of their characters after their common start
+  and end, for the rows on screen only; the first 1,000 characters of a line; a middle too large to
+  compare (over 40,000 cells) is marked whole; lines with little in common (under a quarter of the
+  shorter) get no marks. A pair that differs only in its line endings draws them (␍␊, ␊) and marks
+  the difference, so CRLF against LF shows why.
+- **A line** is laid out as the Text view's cells (tabs, controls as pictures, wide characters,
+  invalid bytes as `\xNN`) on one row, no wrapping: a long one scrolls sideways (Shift and the
+  wheel, a sideways wheel, Left and Right). Lines are read by number through the side's line index
+  (`diff-read.ts`: the 64 KiB block holding the newline before it, the last 32 blocks kept), at most
+  16 KiB of one for the view.
+- **Bytes** (`byteRows`): the Hex view's columns (`hex-render.ts`'s layout, 16, 8 or 4 bytes a row
+  by the width): a row holding a differing byte is shown twice, A's bytes over B's, the differing
+  bytes marked; identical rows folded ("⋯ 111 identical rows"), no context; the size difference
+  after the last row ("B is 12 bytes longer"). The first 65,536 ranges are read and shown; past
+  them a row says so (`changes` counts them all).
+- **Copy and Save** (`diff-text.ts`): in Lines the unified diff (`--- A`, `+++ B`, `@@ -a,n +b,n @@`
+  groups with 3 lines of context, `\ No newline at end of file`, as `diff -u` writes it; the budget's
+  note at the end when it stopped); in Bytes each range's offsets and its bytes, `-` A's over `+` B's,
+  16 a line, at most 256 of a range, then the size difference. Copy shows only its ✓ and is capped at
+  16 MiB as every monitor's; Save writes the text into the file a chunk at a time (`saveMonitorText`,
+  `useMonitorTexts`: the view gives the node menu's and the button's save its text), suggesting
+  `<A> - <B>.diff` (or `.txt`).
+- **In the sidebar** as any monitor (`DiffMonitorView`, the shared body; pins and the temporary tab).
+- **Saved** with the document (DOCUMENT.md, "The Diff monitor"): its size, its mode when picked,
+  and the options that are on. The diff is never saved.
+- **Tests:** `diff-monitor.test.ts` (the rows, folding and context, unfolding, the stop, the pairs,
+  the byte rows and their notes, previous and next, the marks, a line's cells and endings, the copy
+  and save texts against `diff -u`'s form, the graph for each mode and side, the ports, the
+  document); `diff-monitor-node.test.tsx` (its size and options, the sides and outputs, the plain
+  arrows, the ⋯ menu, the save's text).
+
 ### The Image view
 
 `features/image/` (the node, its canvas, its data, its model). A monitor (kind `monitor.image`, the

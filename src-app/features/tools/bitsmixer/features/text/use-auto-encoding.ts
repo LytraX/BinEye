@@ -69,8 +69,15 @@ function again(e: BmError): boolean {
  */
 const viewsOf = new Map<string, number>();
 
-/** `on`: the view is on Auto and shows bytes */
-export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
+/**
+ * `on`: the view is on Auto and shows bytes. `kept`: what the page keeps for the projection (the
+ * encoding its hidden ops read in; the Diff monitor keeps "binary" when nothing reads the bytes)
+ */
+export function useAutoEncoding(
+  monitor: string,
+  on: boolean,
+  kept: (auto: AutoEncoding) => string = autoEncodingId
+): AutoEncoding {
   const id = textDetectId(monitor);
   const key = useEngineStore(s => (on ? s.keys[id] : undefined));
   const [auto, setAuto] = useState<AutoEncoding>({ state: 'pending' });
@@ -128,8 +135,8 @@ export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
   useEffect(() => {
     // A second view of the monitor still asking leaves the first one's answer in place
     if (on && auto.state === 'pending' && (viewsOf.get(stateKey) ?? 0) > 1) return;
-    writeDetected(monitor, on, auto);
-  }, [monitor, stateKey, on, auto]);
+    writeDetected(monitor, on, auto, kept);
+  }, [monitor, stateKey, on, auto, kept]);
 
   return auto;
 }
@@ -138,10 +145,13 @@ export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
  * The encoding Auto found, kept for the monitor's line index. Its key is read when it's written:
  * an edit just made moved the view to the version that edit made, and the detection goes there
  */
-export function writeDetected(monitor: string, on: boolean, auto: AutoEncoding): void {
+export function writeDetected(
+  monitor: string,
+  on: boolean,
+  auto: AutoEncoding,
+  kept: (auto: AutoEncoding) => string = autoEncodingId
+): void {
   const key = pageStateKey(monitor);
   if (isVersionViewKey(key) && on && auto.state === 'pending') return;
-  usePinDrafts
-    .getState()
-    .setDetected(key, on && auto.state !== 'pending' ? autoEncodingId(auto) : null);
+  usePinDrafts.getState().setDetected(key, on && auto.state !== 'pending' ? kept(auto) : null);
 }

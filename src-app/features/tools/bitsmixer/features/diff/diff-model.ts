@@ -1,0 +1,458 @@
+/**
+ * The Diff monitor's rows (UI.md, "The Diff monitor"): what its view draws, from the engine's
+ * answer. Pure, so Jest tests it whole; the view reads the lines and bytes the rows name.
+ *
+ * - **Lines:** the hunks (A's first line and count, B's first line and count) become rows: each
+ *   hunk's removed lines, then its added lines; between hunks the unchanged lines, 3 of context
+ *   on each side of a change and the rest folded into one row ("⋯ 214 unchanged lines") that a
+ *   click unfolds. A removed line and the added line at the same place in its hunk are a pair:
+ *   the view marks the characters that differ between them.
+ * - **Bytes:** the value's rows of 16 (or 8, or 4) bytes; a row holding a differing byte is shown
+ *   twice, A's bytes over B's, and the rows between them folded the same way, with no context.
+ *   A size difference is a note after the last row.
+ *
+ * The rows are kept as runs (`RowList`), so a fold of a million lines unfolds into one run, not a
+ * million objects.
+ */
+import type { DecodedSegment } from '@shared/tools/bitsmixer/encodings/encodings';
+import { isWide, TAB } from '@/bitsmixer/features/text/text-layout';
+
+/** A change in the line diff: A's lines [a, a + an) became B's lines [b, b + bn) (from 0) */
+export interface Hunk {
+  a: number;
+  an: number;
+  b: number;
+  bn: number;
+}
+
+export interface LinesSummary {
+  linesA: number;
+  linesB: number;
+  hunks: number;
+  removed: number;
+  added: number;
+  /** The budget stopped it: lines from `stopA` of A and `stopB` of B aren't compared */
+  stopped: boolean;
+  stopA: number;
+  stopB: number;
+}
+
+/** A differing range of bytes, [start, end) */
+export interface ByteRange {
+  start: number;
+  end: number;
+}
+
+export interface BytesSummary {
+  sizeA: number;
+  sizeB: number;
+  ranges: number;
+  /** Bytes that differ in the common length */
+  differing: number;
+}
+
+/** Lines of context around a change */
+export const CONTEXT = 3;
+/** Differing ranges the view reads and shows: past them it says so (`changes` counts them all) */
+export const RANGES_SHOWN = 65536;
+/** A pair's characters compared for the marks, from the line's start */
+export const MARK_CHARS = 1000;
+/** The largest pair (its differing middles' lengths multiplied) compared character by character */
+const MARK_CELLS = 40000;
+
+function u64s(bytes: Uint8Array, count: number): number[] {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out: number[] = [];
+  for (let i = 0; i < count && (i + 1) * 8 <= bytes.byteLength; i++) {
+    out.push(Number(v.getBigUint64(i * 8, true)));
+  }
+  return out;
+}
+
+export function parseHunks(bytes: Uint8Array): Hunk[] {
+  const n = Math.floor(bytes.byteLength / 32);
+  const all = u64s(bytes, n * 4);
+  const out: Hunk[] = [];
+  for (let i = 0; i < n; i++) {
+    out.push({ a: all[i * 4], an: all[i * 4 + 1], b: all[i * 4 + 2], bn: all[i * 4 + 3] });
+  }
+  return out;
+}
+
+export function parseLinesSummary(bytes: Uint8Array): LinesSummary | null {
+  if (bytes.byteLength < 64) return null;
+  const [linesA, linesB, hunks, removed, added, stopped, stopA, stopB] = u64s(bytes, 8);
+  return { linesA, linesB, hunks, removed, added, stopped: stopped !== 0, stopA, stopB };
+}
+
+export function parseRanges(bytes: Uint8Array): ByteRange[] {
+  const n = Math.floor(bytes.byteLength / 16);
+  const all = u64s(bytes, n * 2);
+  const out: ByteRange[] = [];
+  for (let i = 0; i < n; i++) out.push({ start: all[i * 2], end: all[i * 2 + 1] });
+  return out;
+}
+
+export function parseBytesSummary(bytes: Uint8Array): BytesSummary | null {
+  if (bytes.byteLength < 32) return null;
+  const [sizeA, sizeB, ranges, differing] = u64s(bytes, 4);
+  return { sizeA, sizeB, ranges, differing };
+}
+
+// ---- runs of rows --------------------------------------------------------------------------------
+
+interface Run<T> {
+  first: number;
+  n: number;
+  row: (k: number) => T;
+}
+
+/** Rows kept as runs: `at(i)` finds a row's run by a binary search */
+export class RowList<T> {
+  private runs: Run<T>[] = [];
+  count = 0;
+
+  push(n: number, row: (k: number) => T): void {
+    if (n <= 0) return;
+    this.runs.push({ first: this.count, n, row });
+    this.count += n;
+  }
+
+  at(i: number): T | undefined {
+    if (i < 0 || i >= this.count) return undefined;
+    let lo = 0;
+    let hi = this.runs.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (this.runs[mid].first <= i) lo = mid;
+      else hi = mid - 1;
+    }
+    const r = this.runs[lo];
+    return r.row(i - r.first);
+  }
+}
+
+// ---- lines ---------------------------------------------------------------------------------------
+
+export type LineRow =
+  | { kind: 'same'; a: number; b: number }
+  /** A removed line; `pair`: the added line at its place in the hunk */
+  | { kind: 'del'; a: number; pair: number | null }
+  | { kind: 'add'; b: number; pair: number | null }
+  /** Unchanged lines folded: A's [a, a + lines), B's [b, b + lines) */
+  | { kind: 'fold'; a: number; b: number; lines: number }
+  /** The budget stopped the diff here */
+  | { kind: 'stop'; a: number; b: number };
+
+export interface Rows<T> {
+  rows: RowList<T>;
+  /** The row each change starts at, in order: previous and next go there */
+  changes: number[];
+}
+
+/**
+ * The unified rows of a line diff. `unfolded`: the folds opened, by their first line of A.
+ * Unchanged runs keep `context` lines on each side of a change; the rest is one fold row (a single
+ * line is shown, not folded: its row would be the fold's)
+ */
+export function lineRows(
+  hunks: readonly Hunk[],
+  summary: LinesSummary,
+  unfolded: ReadonlySet<number>,
+  context = CONTEXT
+): Rows<LineRow> {
+  const rows = new RowList<LineRow>();
+  const changes: number[] = [];
+  const endA = summary.stopped ? summary.stopA : summary.linesA;
+  const endB = summary.stopped ? summary.stopB : summary.linesB;
+  const same = (a: number, b: number, n: number) =>
+    rows.push(n, k => ({ kind: 'same', a: a + k, b: b + k }));
+  let pa = 0;
+  let pb = 0;
+  const gap = (toA: number, before: boolean, after: boolean) => {
+    const n = toA - pa;
+    if (n <= 0) return;
+    const lead = before ? Math.min(context, n) : 0;
+    const trail = after ? Math.min(context, n - lead) : 0;
+    const hidden = n - lead - trail;
+    const at = pa + lead;
+    if (hidden <= 1 || unfolded.has(at)) {
+      same(pa, pb, n);
+      return;
+    }
+    same(pa, pb, lead);
+    const fold: LineRow = { kind: 'fold', a: at, b: pb + lead, lines: hidden };
+    rows.push(1, () => fold);
+    same(at + hidden, pb + lead + hidden, trail);
+  };
+  hunks.forEach((h, i) => {
+    gap(h.a, i > 0, true);
+    pa = h.a;
+    pb = h.b;
+    changes.push(rows.count);
+    const pairs = Math.min(h.an, h.bn);
+    rows.push(h.an, k => ({ kind: 'del', a: h.a + k, pair: k < pairs ? h.b + k : null }));
+    rows.push(h.bn, k => ({ kind: 'add', b: h.b + k, pair: k < pairs ? h.a + k : null }));
+    pa = h.a + h.an;
+    pb = h.b + h.bn;
+  });
+  gap(endA, hunks.length > 0, false);
+  if (summary.stopped) {
+    const stop: LineRow = { kind: 'stop', a: endA, b: endB };
+    rows.push(1, () => stop);
+  }
+  return { rows, changes };
+}
+
+// ---- bytes ---------------------------------------------------------------------------------------
+
+export type ByteRow =
+  /** A row of the value where A and B differ: `side`'s bytes */
+  | { kind: 'a' | 'b'; row: number }
+  /** A row the same in both */
+  | { kind: 'same'; row: number }
+  /** Identical rows folded: [row, row + rows) */
+  | { kind: 'fold'; row: number; rows: number }
+  /** After the last row: the sizes differ, or more ranges than are shown */
+  | { kind: 'note'; note: 'longer' | 'cut' };
+
+/**
+ * The rows of a byte diff, `rowBytes` a row. `unfolded`: the folds opened, by their first row.
+ * `cut`: more ranges than were read
+ */
+export function byteRows(
+  ranges: readonly ByteRange[],
+  summary: BytesSummary,
+  rowBytes: number,
+  unfolded: ReadonlySet<number>,
+  cut = false
+): Rows<ByteRow> {
+  const rows = new RowList<ByteRow>();
+  const changes: number[] = [];
+  const common = Math.min(summary.sizeA, summary.sizeB);
+  const total = Math.ceil(common / rowBytes);
+  let next = 0;
+  const gap = (to: number) => {
+    const n = to - next;
+    if (n <= 0) return;
+    if (n === 1 || unfolded.has(next)) {
+      const from = next;
+      rows.push(n, k => ({ kind: 'same', row: from + k }));
+      return;
+    }
+    const fold: ByteRow = { kind: 'fold', row: next, rows: n };
+    rows.push(1, () => fold);
+  };
+  let i = 0;
+  while (i < ranges.length) {
+    // The rows the next ranges cover, joined while they touch
+    const first = Math.floor(ranges[i].start / rowBytes);
+    let last = Math.floor((ranges[i].end - 1) / rowBytes);
+    i++;
+    while (i < ranges.length && Math.floor(ranges[i].start / rowBytes) <= last + 1) {
+      last = Math.max(last, Math.floor((ranges[i].end - 1) / rowBytes));
+      i++;
+    }
+    gap(first);
+    changes.push(rows.count);
+    rows.push((last - first + 1) * 2, k => ({
+      kind: k % 2 === 0 ? 'a' : 'b',
+      row: first + (k >> 1),
+    }));
+    next = last + 1;
+  }
+  if (!cut) gap(total);
+  if (cut) {
+    const note: ByteRow = { kind: 'note', note: 'cut' };
+    rows.push(1, () => note);
+  }
+  if (summary.sizeA !== summary.sizeB) {
+    const note: ByteRow = { kind: 'note', note: 'longer' };
+    changes.push(rows.count);
+    rows.push(1, () => note);
+  }
+  return { rows, changes };
+}
+
+/** Which side is longer, and by how much; null for the same size */
+export function lengthDifference(s: BytesSummary): { side: 'a' | 'b'; by: number } | null {
+  if (s.sizeA === s.sizeB) return null;
+  return s.sizeA > s.sizeB
+    ? { side: 'a', by: s.sizeA - s.sizeB }
+    : { side: 'b', by: s.sizeB - s.sizeA };
+}
+
+// ---- moving between changes ----------------------------------------------------------------------
+
+/** Rows over a change when previous or next brings it into view: its context shows */
+export const LEAD_ROWS = 3;
+
+/** The top row that shows a change at `row` */
+export function topFor(row: number): number {
+  return Math.max(0, row - LEAD_ROWS);
+}
+
+/** The change after the one the view shows at `top`, or null */
+export function nextChange(changes: readonly number[], top: number): number | null {
+  for (const c of changes) if (topFor(c) > top) return c;
+  return null;
+}
+
+/** The change before the one the view shows at `top`, or null */
+export function previousChange(changes: readonly number[], top: number): number | null {
+  for (let i = changes.length - 1; i >= 0; i--) if (topFor(changes[i]) < top) return changes[i];
+  return null;
+}
+
+// ---- the changed characters in a pair ------------------------------------------------------------
+
+/** Ranges of a line's characters (its cells) [start, end) */
+export type Marks = [number, number][];
+
+/**
+ * The characters of a removed line (`a`) and its added line (`b`) that differ, by the longest
+ * common subsequence of their characters (after their common start and end). Only the first
+ * `MARK_CHARS` are compared; a middle too large to compare is marked whole. Lines with little in
+ * common (less than a quarter of the shorter) get no marks: their rows' colours say enough
+ */
+export function charMarks(a: readonly string[], b: readonly string[]): { a: Marks; b: Marks } {
+  const A = a.slice(0, MARK_CHARS);
+  const B = b.slice(0, MARK_CHARS);
+  let p = 0;
+  while (p < A.length && p < B.length && A[p] === B[p]) p++;
+  let s = 0;
+  while (s < A.length - p && s < B.length - p && A[A.length - 1 - s] === B[B.length - 1 - s]) s++;
+  const ma = A.slice(p, A.length - s);
+  const mb = B.slice(p, B.length - s);
+  if (!ma.length && !mb.length) return { a: [], b: [] };
+  const whole = () => ({
+    a: ma.length ? ([[p, p + ma.length]] as Marks) : [],
+    b: mb.length ? ([[p, p + mb.length]] as Marks) : [],
+  });
+  if (!ma.length || !mb.length || ma.length * mb.length > MARK_CELLS) {
+    return p + s >= Math.min(A.length, B.length) / 4 ? whole() : { a: [], b: [] };
+  }
+  // The LCS table, from the end, so the walk below goes forward
+  const w = mb.length + 1;
+  const t = new Uint16Array((ma.length + 1) * w);
+  for (let i = ma.length - 1; i >= 0; i--) {
+    for (let j = mb.length - 1; j >= 0; j--) {
+      t[i * w + j] =
+        ma[i] === mb[j]
+          ? t[(i + 1) * w + j + 1] + 1
+          : Math.max(t[(i + 1) * w + j], t[i * w + j + 1]);
+    }
+  }
+  const common = p + s + t[0];
+  if (common < Math.min(A.length, B.length) / 4) return { a: [], b: [] };
+  const marksA: Marks = [];
+  const marksB: Marks = [];
+  const mark = (m: Marks, at: number) => {
+    const last = m[m.length - 1];
+    if (last && last[1] === at) last[1] = at + 1;
+    else m.push([at, at + 1]);
+  };
+  let i = 0;
+  let j = 0;
+  while (i < ma.length || j < mb.length) {
+    if (i < ma.length && j < mb.length && ma[i] === mb[j]) {
+      i++;
+      j++;
+    } else if (j >= mb.length || (i < ma.length && t[(i + 1) * w + j] >= t[i * w + j + 1])) {
+      mark(marksA, p + i++);
+    } else {
+      mark(marksB, p + j++);
+    }
+  }
+  return { a: marksA, b: marksB };
+}
+
+// ---- a line's text -------------------------------------------------------------------------------
+
+/** A character of a line as drawn: the Text view's cells, on one row (no wrapping) */
+export interface LineCell {
+  /** What is drawn: the character, its picture, or `\xNN` */
+  text: string;
+  col: number;
+  width: number;
+  /** What the marks compare: the character, or the invalid byte */
+  key: string;
+  control?: boolean;
+  bad?: boolean;
+}
+
+const hex2 = (b: number) => b.toString(16).padStart(2, '0');
+
+/**
+ * A line's cells, as the Text view lays a row out: a tab to the next multiple of `TAB` columns, a
+ * control as its picture, a wide character in two columns, each invalid byte as `\xNN`.
+ * `segments`: the line's bytes decoded (UTF-8), its ending left out
+ */
+export function lineCells(segments: readonly DecodedSegment[], data: Uint8Array): LineCell[] {
+  const cells: LineCell[] = [];
+  let col = 0;
+  for (const s of segments) {
+    if (s.kind === 'bad') {
+      for (let i = s.start; i < s.end; i++) {
+        const text = `\\x${hex2(data[i])}`;
+        cells.push({ text, col, width: 4, key: text, bad: true });
+        col += 4;
+      }
+      continue;
+    }
+    for (const ch of s.text) {
+      const cp = ch.codePointAt(0) ?? 0;
+      if (cp === 0x09) {
+        cells.push({ text: '', col, width: TAB - (col % TAB), key: ch });
+      } else if (cp < 0x20 || cp === 0x7f) {
+        const text = String.fromCodePoint(cp === 0x7f ? 0x2421 : 0x2400 + cp);
+        cells.push({ text, col, width: 1, key: ch, control: true });
+      } else {
+        cells.push({ text: ch, col, width: isWide(cp) ? 2 : 1, key: ch });
+      }
+      col += cells[cells.length - 1].width;
+    }
+  }
+  return cells;
+}
+
+/** An ending's cells after a line's (a pair that differs only there): its pictures */
+export function endingCells(cells: readonly LineCell[], ending: '' | '\n' | '\r\n'): LineCell[] {
+  const last = cells[cells.length - 1];
+  let col = last ? last.col + last.width : 0;
+  return Array.from(endingPictures(ending), text => ({
+    text,
+    col: col++,
+    width: 1,
+    key: text,
+    control: true,
+  }));
+}
+
+/** A line's bytes without its ending (LF, or CR and LF), and its ending */
+export function splitEnding(line: Uint8Array): { body: Uint8Array; ending: '' | '\n' | '\r\n' } {
+  const n = line.length;
+  if (n && line[n - 1] === 0x0a) {
+    if (n > 1 && line[n - 2] === 0x0d) return { body: line.subarray(0, n - 2), ending: '\r\n' };
+    return { body: line.subarray(0, n - 1), ending: '\n' };
+  }
+  return { body: line, ending: '' };
+}
+
+const sameBytes = (x: Uint8Array, y: Uint8Array) => {
+  if (x.length !== y.length) return false;
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+};
+
+/** A pair that differs only in its line endings: the view draws the endings, marked */
+export function endingsOnly(a: Uint8Array, b: Uint8Array): boolean {
+  const x = splitEnding(a);
+  const y = splitEnding(b);
+  return x.ending !== y.ending && sameBytes(x.body, y.body);
+}
+
+/** An ending drawn as its control pictures: ␍␊, ␊, or nothing */
+export function endingPictures(ending: '' | '\n' | '\r\n'): string {
+  return ending === '\r\n' ? '␍␊' : ending === '\n' ? '␊' : '';
+}

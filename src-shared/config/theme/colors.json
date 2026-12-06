@@ -389,6 +389,40 @@
           "light": "#fff"
         }
       },
+      "diff": {
+        "removed": {
+          "dark": "#fca5a5",
+          "light": "#fff"
+        },
+        "removedGround": {
+          "dark": "rgba(248, 113, 113, 0.13)",
+          "light": "#fff"
+        },
+        "removedMark": {
+          "dark": "rgba(248, 113, 113, 0.38)",
+          "light": "#fff"
+        },
+        "added": {
+          "dark": "#86efac",
+          "light": "#fff"
+        },
+        "addedGround": {
+          "dark": "rgba(74, 222, 128, 0.11)",
+          "light": "#fff"
+        },
+        "addedMark": {
+          "dark": "rgba(74, 222, 128, 0.34)",
+          "light": "#fff"
+        },
+        "fold": {
+          "dark": "#64748b",
+          "light": "#fff"
+        },
+        "foldGround": {
+          "dark": "rgba(100, 116, 139, 0.12)",
+          "light": "#fff"
+        }
+      },
       "entropy": {
         "bar": {
           "dark": "#c084fc",

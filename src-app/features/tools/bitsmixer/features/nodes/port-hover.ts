@@ -18,6 +18,7 @@ import { nodeSpec, templateSlotOf } from '@shared/tools/bitsmixer/projection/tem
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
 import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
+import { DIFF_A, DIFF_B, DIFF_CHANGES, DIFF_SAME } from '@shared/tools/bitsmixer/projection/sheet';
 import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeTitle } from './node-look';
 
@@ -120,8 +121,18 @@ function portLabel(node: BmUiNode, port: BmPort): string | undefined {
     if (port.id === CHECK_PASSED || port.id === CHECK_FAILURES) return checkOutputName(port.id);
     return port.id;
   }
+  if (node.kind === 'monitor.diff') return diffPortName(port.id);
   if (node.kind === 'monitor.tree' && port.id !== MONITOR_IN)
     return node.pins.find(p => p.id === port.id)?.name;
+  return undefined;
+}
+
+/** The Diff's port's name, as on its node ("A", "Same") */
+export function diffPortName(id: string): string | undefined {
+  if (id === DIFF_A || id === DIFF_B)
+    return i18n.t(`tools.bitsmixer.nodes.diff.inputs.${id}` as TranslationKey);
+  if (id === DIFF_SAME || id === DIFF_CHANGES)
+    return sentence(i18n.t(`tools.bitsmixer.nodes.diff.outputs.${id}` as TranslationKey));
   return undefined;
 }
 

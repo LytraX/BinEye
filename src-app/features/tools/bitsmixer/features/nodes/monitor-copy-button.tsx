@@ -87,7 +87,7 @@ export function useMonitorCopy(value: CopyValue) {
 
 interface MonitorCopyButtonProps {
   copy: ReturnType<typeof useMonitorCopy>;
-  kind: 'text' | 'tree' | 'hex';
+  kind: 'text' | 'tree' | 'hex' | 'diff';
   blocked?: SaveBlocked;
   disabled?: boolean;
   selected?: boolean;

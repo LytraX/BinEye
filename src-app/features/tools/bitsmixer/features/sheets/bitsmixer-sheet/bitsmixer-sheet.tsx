@@ -53,6 +53,7 @@ import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
+import { DiffMonitorNode } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { TreeNode } from '@/bitsmixer/features/tree-builder/tree-node';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node';
@@ -716,6 +717,8 @@ export function BitsMixerSheet() {
         return <TreeMonitorNode key={key} {...common} node={node} />;
       case 'monitor.check':
         return <CheckMonitorNode key={key} {...common} node={node} />;
+      case 'monitor.diff':
+        return <DiffMonitorNode key={key} {...common} node={node} />;
       case 'tree':
         return <TreeNode key={key} {...common} node={node} />;
       case 'monitor.entropy':

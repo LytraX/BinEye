@@ -35,6 +35,7 @@ import { TreeMonitorView } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { ImageMonitorView } from '@/bitsmixer/features/image/image-monitor-node';
 import { EntropyMonitorView } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { CheckMonitorView } from '@/bitsmixer/features/check/check-monitor-node';
+import { DiffMonitorView } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { startSidebarSync, sidebarTabs, useSidebar } from './sidebar';
 import { tabOrder } from './tab-model';
 import { tabDescriptions } from './tab-descriptions';
@@ -344,6 +345,9 @@ function SidebarMonitor({ node, viewKey }: { node: BmUiNode; viewKey: string }) 
         break;
       case 'monitor.check':
         view = <CheckMonitorView node={node} {...props} />;
+        break;
+      case 'monitor.diff':
+        view = <DiffMonitorView node={node} {...props} />;
         break;
     }
   }

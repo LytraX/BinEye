@@ -543,6 +543,62 @@ export default {
       resize: 'Drag to resize',
       loading: 'Measuring…',
     },
+    // The Diff monitor
+    diff: {
+      title: 'Diff',
+      description:
+        'Compares two values, A and B: the lines removed and added, or the bytes that differ. Gives out whether they’re the same and how many changes there are',
+      viewOnly: 'Compares the values wired into it: it changes nothing, and gives out its results',
+      inputs: {
+        a: 'A',
+        b: 'B',
+        aHint: 'The first value: a text, bytes or a record (its JSON)',
+        bHint: 'The second value, compared with A',
+      },
+      outputs: {
+        same: 'same',
+        sameHint: 'True when A and B are the same (in Lines, with the options on)',
+        changes: 'changes',
+        changesHint:
+          'How many changes: runs of removed and added lines, or ranges of differing bytes (and one more when the sizes differ)',
+      },
+      modes: {
+        lines: 'Lines',
+        bytes: 'Bytes',
+      },
+      modeHint:
+        'Lines: the lines removed from A and added in B. Bytes: the bytes that differ at the same offset',
+      options: 'Options',
+      ignoreWhitespace: 'Ignore white space',
+      ignoreCase: 'Ignore case',
+      ignoreLineEndings: 'Ignore line endings',
+      changes_one: '{{count}} change',
+      changes_other: '{{count}} changes',
+      changesStopped: 'Over {{budget}} changed lines',
+      same: 'Same',
+      previous: 'Previous change',
+      next: 'Next change',
+      unchanged_one: '⋯ {{count}} unchanged line',
+      unchanged_other: '⋯ {{count}} unchanged lines',
+      identical_one: '⋯ {{count}} identical row',
+      identical_other: '⋯ {{count}} identical rows',
+      unfoldHint: 'Click to show them',
+      stopped:
+        'More than {{budget}} changed lines: the diff stops here, at line {{a}} of A and {{b}} of B',
+      stoppedText:
+        'The diff stopped at its budget of changed lines: from line {{a}} of A and {{b}} of B, the lines aren’t compared',
+      cut: 'Showing the first {{shown}} of {{all}} differing ranges',
+      longer_one: '{{side}} is {{count}} byte longer',
+      longer_other: '{{side}} is {{count}} bytes longer',
+      more_one: '… {{count}} more byte',
+      more_other: '… {{count}} more bytes',
+      noInput: 'Wire two values into A and B',
+      oneInput: 'Wire a value into {{side}} too',
+      notCompared: 'A Diff compares texts, bytes and records: {{side}} is {{type}}',
+      detecting: 'Reading…',
+      running: 'Comparing…',
+      resize: 'Drag to resize',
+    },
     // The Image view
     image: {
       title: 'Image view',
@@ -1796,6 +1852,7 @@ export default {
       setBytesForm: 'Change input format',
       setEntropyView: 'Edit entropy view',
       setImageZoom: 'Zoom image view',
+      setDiffView: 'Edit diff',
       setSaveTitle: 'Rename Save to file node',
       setHideSpeedNotes: 'Toggle speed notes',
       setInputFields: 'Edit input',

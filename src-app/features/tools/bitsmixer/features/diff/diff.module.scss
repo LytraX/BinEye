@@ -1,0 +1,96 @@
+// The Diff monitor's sides: A's and B's rows under the bar, each with its input's port on the
+// left and one of the outputs on the right (Check's rows' look, check.module.scss)
+.sides {
+  flex: none;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--joy-palette-neutral-800);
+}
+
+.side {
+  display: grid;
+  // The letter, the source's title, its facts, the output's name and value
+  grid-template-columns: 14px fit-content(45%) minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+  height: 22px;
+  padding: 0 18px 0 14px;
+  font-size: 0.75rem;
+  color: var(--joy-palette-neutral-200);
+  min-width: 0;
+}
+
+.sideFacts {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.letter {
+  font-family: var(--font-family-monospace, monospace);
+  font-weight: 600;
+  color: var(--joy-palette-neutral-100);
+}
+
+.sideTitle {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outputName {
+  position: relative;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.outputValue {
+  min-width: 3em;
+  text-align: right;
+  font-family: var(--font-family-monospace, monospace);
+  color: var(--joy-palette-neutral-100);
+}
+
+.sideEmpty {
+  font-style: italic;
+  color: var(--joy-palette-text-tertiary);
+}
+
+// The bar's mode chip and options: Check's choice chip, and the row menu's ⋯
+.mode {
+  display: inline-flex;
+  flex: none;
+}
+
+.more {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background-color: var(--joy-palette-neutral-800);
+    color: var(--joy-palette-neutral-100);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}

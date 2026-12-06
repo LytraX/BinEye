@@ -195,8 +195,60 @@ export function settleSave(saving: Promise<unknown>, value: () => readonly unkno
   });
 }
 
+/**
+ * A monitor whose save is a text it makes, not the value wired into it (the Diff monitor's unified
+ * diff): set by its view, by monitor id; `pieces` null while it has nothing to save
+ */
+export interface MonitorText {
+  name: string;
+  pieces: (() => AsyncGenerator<Uint8Array>) | null;
+}
+
+export const useMonitorTexts = create<{
+  texts: Record<string, MonitorText | undefined>;
+  setText: (monitor: string, text: MonitorText | undefined) => void;
+}>()(set => ({
+  texts: {},
+  setText: (monitor, text) => set(s => ({ texts: { ...s.texts, [monitor]: text } })),
+}));
+
+/** A text written into the file the host opened, a chunk at a time */
+export function saveMonitorText(text: MonitorText): Promise<string | null> {
+  const pieces = text.pieces;
+  if (!pieces) return Promise.resolve(null);
+  return saveBytesAs(text.name, async (c, file) => {
+    let at = 0;
+    let chunk = new Uint8Array(SAVE_CHUNK);
+    let used = 0;
+    const flush = async (last: boolean) => {
+      await retrying(() => c.fileWrite(file, at, chunk.subarray(0, used), last));
+      at += used;
+      used = 0;
+    };
+    for await (const p of pieces()) {
+      let from = 0;
+      while (from < p.length) {
+        const n = Math.min(p.length - from, SAVE_CHUNK - used);
+        chunk.set(p.subarray(from, from + n), used);
+        used += n;
+        from += n;
+        if (used === SAVE_CHUNK) {
+          await flush(false);
+          chunk = new Uint8Array(SAVE_CHUNK);
+        }
+      }
+    }
+    await flush(true);
+  });
+}
+
 /** The menu's entry: the save, its failure shown rather than lost; its offer the value's */
 export function saveMonitorDataFromMenu(monitor: string): void {
+  const text = useMonitorTexts.getState().texts[monitor];
+  if (text) {
+    if (text.pieces) settleSave(saveMonitorText(text));
+    return;
+  }
   settleSave(saveMonitorData(monitor), () => {
     const v = valueOf(monitor);
     return [v ? windowValueKey(useEngineStore.getState().keys, v.node, v.port) : null];
@@ -242,6 +294,8 @@ function valueOf(monitor: string): MonitorValue | null {
 
 /** Why the monitor's save is greyed now, or null */
 export function monitorSaveBlocked(monitor: string): SaveBlocked {
+  const text = useMonitorTexts.getState().texts[monitor];
+  if (text) return text.pieces ? null : 'noValue';
   const v = valueOf(monitor);
   const engine = useEngineStore.getState();
   return saveBlocked({

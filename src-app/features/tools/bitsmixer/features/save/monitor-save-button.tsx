@@ -5,11 +5,12 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
-import { monitorSaveBlocked, saveMonitorDataFromMenu } from './save-monitor';
+import { monitorSaveBlocked, saveMonitorDataFromMenu, useMonitorTexts } from './save-monitor';
 
 export function useMonitorSaveBlocked(node: string) {
   useSheetStore(() => monitorSaveBlocked(node));
   useSourceStore(() => monitorSaveBlocked(node));
+  useMonitorTexts(() => monitorSaveBlocked(node));
   return useEngineStore(() => monitorSaveBlocked(node));
 }
 
