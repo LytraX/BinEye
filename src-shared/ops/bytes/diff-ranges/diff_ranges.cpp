@@ -15,6 +15,9 @@
 // whole, and a range is written as soon as it ends, so the page reads range k at 16k while the
 // rest is still compared. A whole op in steps of about `bytes` a step; memory doesn't grow with
 // the values. The vectors are made by scripts/bitsmixer/diff-oracle.py.
+//
+// The gates (textA, textB: a Diff in Auto, the detections' verdicts): wired and all true, both
+// values read as text and the line diff answers; this one reads nothing and gives no ranges.
 #include "bm_ops_gen.h"
 #include "core/number.h"
 #include "engine/op.h"
@@ -50,6 +53,23 @@ public:
     }
 
     bool step(OpContext& ctx, uint64_t bytes) override {
+        if (!checked_) {
+            checked_ = true;
+            bool wired = false, text = true;
+            for (size_t gate : {spec::inputs::textA, spec::inputs::textB}) {
+                const Value& g = ctx.input(gate);
+                if (!g.present()) continue;
+                wired = true;
+                uint8_t on = 0;
+                if (g.size()) g.read(0, 1, &on);
+                if (!on) text = false;
+            }
+            gated_ = wired && text;
+        }
+        if (gated_) {
+            finish(ctx, 0, 0);
+            return true;
+        }
         const Value& a = ctx.input(spec::inputs::a);
         const Value& b = ctx.input(spec::inputs::b);
         uint64_t common = std::min(a.size(), b.size());
@@ -124,11 +144,12 @@ private:
             putU64(s, bytes_);
             s.flush();
         }
-        ctx.out(spec::outputs::same).put(sizeA == sizeB && ranges_ == 0 ? 1 : 0);
+        ctx.out(spec::outputs::same).put(!gated_ && sizeA == sizeB && ranges_ == 0 ? 1 : 0);
         writeNumber(ctx.out(spec::outputs::changes), ranges_ + (sizeA != sizeB ? 1 : 0));
     }
 
     uint64_t pos_ = 0;
+    bool checked_ = false, gated_ = false;
     bool open_ = false;
     uint64_t start_ = 0, end_ = 0, ranges_ = 0, bytes_ = 0;
 };

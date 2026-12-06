@@ -27,7 +27,7 @@ void CancelToken::checkDeadline() const {
 }
 
 uint64_t OpContext::memoryAvailable() const {
-    return plat::memoryForOps();
+    return std::min(plat::memoryForOps(), memoryLimit);
 }
 
 Store& OpContext::store() const {
@@ -299,6 +299,7 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
         auto* whole = dynamic_cast<WholeOp*>(op.get());
         if (!whole) throw std::logic_error(spec.id + ": a whole op must be a WholeOp");
         ctx.checkCancel();
+        if (options.memoryLimit) ctx.memoryLimit = options.memoryLimit;
         if (options.stepBytes) {
             while (!whole->step(ctx, options.stepBytes)) {
                 if (options.afterStep) options.afterStep();

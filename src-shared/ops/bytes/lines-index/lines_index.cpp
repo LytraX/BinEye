@@ -2,10 +2,14 @@
 // newlines in each 64 KiB block of its input, a u32 LE per block. Internal: the page adds it for a
 // text monitor, it isn't in the picker. Made, no standard: LF in the value's encoding.
 //
+// Encoding (wired from a Detect encoding, the Diff monitor's): a UTF-16 or UTF-32 encoding gives
+// its unit, any other the byte, whatever Newline says; empty, Newline's.
+//
 // Streaming and seekable: output bytes [4b, 4b + 4) are block b, input [65536b, 65536b + 65536),
 // so a window of counts starts at its first block's input.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
+#include "text/encodings.h"
 #include "text/line_index.h"
 
 namespace bineye::bitsmixer {
@@ -41,6 +45,15 @@ public:
         case spec::Unit::utf32be:
             u = text::LineUnit::Utf32be;
             break;
+        }
+        if (!p.encoding.empty()) {
+            const text::Encoding* e = text::findEncoding(p.encoding);
+            const text::Kind k = e ? e->kind : text::Kind::Utf8;
+            u = k == text::Kind::Utf16le   ? text::LineUnit::Utf16le
+                : k == text::Kind::Utf16be ? text::LineUnit::Utf16be
+                : k == text::Kind::Utf32le ? text::LineUnit::Utf32le
+                : k == text::Kind::Utf32be ? text::LineUnit::Utf32be
+                                           : text::LineUnit::Byte;
         }
         counter_ = text::LineCounter(u);
     }

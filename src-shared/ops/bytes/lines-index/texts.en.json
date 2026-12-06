@@ -16,6 +16,10 @@
         "utf32le": "0A 00 00 00 (UTF-32 LE)",
         "utf32be": "00 00 00 0A (UTF-32 BE)"
       }
+    },
+    "encoding": {
+      "label": "Encoding",
+      "tooltip": "The value's encoding (a Detect encoding's, wired): a UTF-16 or UTF-32 one gives its newline, any other the byte 0A. Empty: as Newline says"
     }
   },
   "errors": {}

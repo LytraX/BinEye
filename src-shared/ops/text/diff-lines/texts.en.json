@@ -4,6 +4,14 @@
   "ports": {
     "a": { "label": "A", "tooltip": "Bytes, or a text" },
     "b": { "label": "B", "tooltip": "Bytes, or a text" },
+    "textA": {
+      "label": "A is text",
+      "tooltip": "A Diff in Auto: Detect encoding's verdict on A. Wired and false (or B's), this diff reads nothing"
+    },
+    "textB": {
+      "label": "B is text",
+      "tooltip": "A Diff in Auto: Detect encoding's verdict on B. Wired and false (or A's), this diff reads nothing"
+    },
     "out": {
       "label": "Hunks",
       "tooltip": "Each change in order: A's first line and line count, B's first line and line count, four little-endian 64-bit numbers (lines from 0)"
@@ -30,9 +38,17 @@
         "utf32be": "00 00 00 0A (UTF-32 BE)"
       }
     },
+    "encodingA": {
+      "label": "A's encoding",
+      "tooltip": "A's encoding (Detect encoding's): a UTF is read in its unit after its BOM, any other through its decoder. Empty: as Newline says"
+    },
+    "encodingB": {
+      "label": "B's encoding",
+      "tooltip": "B's encoding (Detect encoding's): a UTF is read in its unit after its BOM, any other through its decoder. Empty: as Newline says"
+    },
     "ignoreWhitespace": {
       "label": "Ignore white space",
-      "tooltip": "On: lines are compared without their white space (Unicode's White_Space), anywhere in the line"
+      "tooltip": "On: lines are compared without their white space (Unicode's White_Space), anywhere in the line; the line's ending is Ignore line endings' alone"
     },
     "ignoreCase": {
       "label": "Ignore case",

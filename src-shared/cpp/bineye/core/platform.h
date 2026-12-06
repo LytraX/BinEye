@@ -66,7 +66,8 @@ uint8_t* chunkAlloc(size_t n);
 void chunkFree(uint8_t* p, size_t n);
 
 // The memory an op may still take for its own work, in bytes: in a web worker its memory's
-// maximum less what's in use (the chunks' buffers included, pooled ones counted free); natively
+// maximum less what's in use (the chunks' buffers included, pooled ones too: they're the
+// store's); natively
 // unbounded (UINT64_MAX), the system's own to refuse
 uint64_t memoryForOps();
 

@@ -9,7 +9,9 @@
   "since": "4.3.0",
   "inputs": [
     { "id": "a", "type": "bytes" },
-    { "id": "b", "type": "bytes" }
+    { "id": "b", "type": "bytes" },
+    { "id": "textA", "type": "bool", "optional": true },
+    { "id": "textB", "type": "bool", "optional": true }
   ],
   "outputs": [
     { "id": "out", "type": "bytes" },
@@ -24,6 +26,20 @@
       "values": ["byte", "utf16le", "utf16be", "utf32le", "utf32be"],
       "default": "byte",
       "control": "choice"
+    },
+    {
+      "id": "encodingA",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "port": { "type": "text" }
+    },
+    {
+      "id": "encodingB",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "port": { "type": "text" }
     },
     { "id": "ignoreWhitespace", "type": "bool", "default": false, "control": "toggle" },
     { "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" },

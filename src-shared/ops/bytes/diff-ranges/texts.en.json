@@ -4,6 +4,14 @@
   "ports": {
     "a": { "label": "A", "tooltip": "Bytes, or a text" },
     "b": { "label": "B", "tooltip": "Bytes, or a text" },
+    "textA": {
+      "label": "A is text",
+      "tooltip": "A Diff in Auto: Detect encoding's verdict on A. Every one wired true (a text on each side), the line diff answers and this one reads nothing"
+    },
+    "textB": {
+      "label": "B is text",
+      "tooltip": "A Diff in Auto: Detect encoding's verdict on B. Every one wired true (a text on each side), the line diff answers and this one reads nothing"
+    },
     "out": {
       "label": "Ranges",
       "tooltip": "The differing ranges in order: start and end, two little-endian 64-bit numbers each"

@@ -34,6 +34,8 @@ struct RunOptions {
     // it, `afterStep` called between them; 0: run() whole
     uint64_t stepBytes = 0;
     std::function<void()> afterStep;
+    // A whole op's memory for its own work at most (OpContext::memoryLimit); 0: the host's
+    uint64_t memoryLimit = 0;
 };
 
 // An output's type for inputs of these types (typeOf) and these parameters (itemParam), when the

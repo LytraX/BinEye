@@ -4,17 +4,25 @@
 // snake, divide and conquer). Lines are split where the text monitor's line index splits them
 // (text/line_index.h): after each LF in the value's encoding, the unit; a line holds its newline.
 //
-// The lines are compared as keys: a line's bytes, or with an option its code points, ignoring
-// white space (Unicode's White_Space), case (simple case folding) or the line ending (an LF, and a
-// CR before it: a CR is an ending only before an LF). Each value is read once, a piece at a time:
-// each line is keyed as it's found, and each distinct key is kept, its bytes in one arena and its
-// number in a hash table, so a key is compared with the kept bytes, never read from the value
-// again. The diff runs on the numbers.
+// The lines are compared as keys: a line's bytes, or its code points when white space (Unicode's
+// White_Space) or case (simple case folding) is ignored, when the two sides are in different
+// units, or when a side's encoding is read through its decoder. A line's ending (an LF, and a CR
+// before it: a CR is an ending only before an LF) is compared unless Ignore line endings is on,
+// whatever the other options: they're about the line's content. Each value is read once, a piece
+// at a time: each line is keyed as it's found, and each distinct key is kept, its bytes in one
+// arena and its number in a hash table, so a key is compared with the kept bytes, never read from
+// the value again. The diff runs on the numbers.
+//
+// A side's encoding (encodingA, encodingB, wired from a Detect encoding): a UTF is read in its
+// unit, after its BOM; any other encoding through its decoder, line by line. The gates (textA,
+// textB, the detections' verdicts): when one is wired and false, the byte diff answers instead and
+// this op reads nothing.
 //
 // Memory: a line takes 4 bytes (its key's number); a distinct key its bytes, 24 bytes of record
-// and its table slots. When what the diff needs passes what the host gives (OpContext::
-// memoryAvailable: a web worker's memory less what's in use), it refuses before allocating more,
-// with the lines counted to the end and what they'd need (tooManyLines).
+// and its table slots; the line being read is held whole until its end. Before any of these grows,
+// what the diff would hold is checked against what the host gives (OpContext::memoryAvailable: a
+// web worker's memory less what's in use); past it, it refuses with the lines counted to the end
+// and what the diff of all of them would hold (tooManyLines), never a failed allocation.
 //
 // The budget: past `budget` changed lines (removed plus added) the diff stops rather than run on
 // (its cost grows with the square of the changes). The middle snake of the whole is searched only
@@ -40,12 +48,15 @@
 #include "bm_ops_gen.h"
 #include "core/number.h"
 #include "engine/op.h"
+#include "text/codec.h"
+#include "text/encodings.h"
 #include "text/unicode.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -126,6 +137,11 @@ struct Side {
     std::string carry;
     bool done = false;
     SpanPin pin;
+    // How it's read: its newline's unit, and for an encoding that isn't a UTF its decoder (the
+    // lines found by the byte LF, which every other encoding in the table keeps as itself)
+    Unit unit;
+    const text::Encoding* enc = nullptr;
+    bool decode = false;
     uint64_t lines() const { return ids.size(); }
 };
 
@@ -193,31 +209,108 @@ private:
 
     void start(OpContext& ctx) {
         auto p = spec::readParams(ctx.params);
+        Unit given;
         switch (p.unit) {
         case spec::Unit::byte:
-            unit_ = {1, 0, false};
+            given = {1, 0, false};
             break;
         case spec::Unit::utf16le:
-            unit_ = {2, 0, false};
+            given = {2, 0, false};
             break;
         case spec::Unit::utf16be:
-            unit_ = {2, 1, true};
+            given = {2, 1, true};
             break;
         case spec::Unit::utf32le:
-            unit_ = {4, 0, false};
+            given = {4, 0, false};
             break;
         case spec::Unit::utf32be:
-            unit_ = {4, 3, true};
+            given = {4, 3, true};
             break;
         }
         ignoreSpace_ = p.ignoreWhitespace;
         ignoreCase_ = p.ignoreCase;
         ignoreEnds_ = p.ignoreLineEndings;
         budget_ = static_cast<uint64_t>(p.budget);
+        // A gate wired and false: the other diff (the byte diff) answers, this one reads nothing
+        for (size_t gate : {spec::inputs::textA, spec::inputs::textB}) {
+            const Value& g = ctx.input(gate);
+            uint8_t on = 1;
+            if (g.present() && g.size()) g.read(0, 1, &on);
+            if (g.present() && !on) gated_ = true;
+        }
+        if (gated_) {
+            phase_ = Phase::Done;
+            return;
+        }
+        const std::string encodings[2] = {p.encodingA, p.encodingB};
+        for (int which = 0; which < 2; ++which) {
+            Side& s = sides_[which];
+            s.unit = given;
+            if (encodings[which].empty()) continue;
+            const text::Encoding* e = text::findEncoding(encodings[which]);
+            if (!e) continue; // not one this build has: read as the unit says
+            s.enc = e;
+            switch (e->kind) {
+            case text::Kind::Utf8:
+                s.unit = {1, 0, false};
+                break;
+            case text::Kind::Utf16le:
+                s.unit = {2, 0, false};
+                break;
+            case text::Kind::Utf16be:
+                s.unit = {2, 1, true};
+                break;
+            case text::Kind::Utf32le:
+                s.unit = {4, 0, false};
+                break;
+            case text::Kind::Utf32be:
+                s.unit = {4, 3, true};
+                break;
+            default:
+                s.unit = {1, 0, false};
+                s.decode = true;
+                break;
+            }
+            skipBom(ctx.input(which == 0 ? spec::inputs::a : spec::inputs::b), s);
+        }
+        // Keys as code points when the sides can't be compared byte for byte: white space or
+        // case ignored, two different units, or an encoding read through its decoder
+        normalized_ = ignoreSpace_ || ignoreCase_ || sides_[0].decode || sides_[1].decode ||
+                      sides_[0].unit.width != sides_[1].unit.width ||
+                      sides_[0].unit.big != sides_[1].unit.big;
         // What the host gives, less a margin for the inputs' pieces and the outputs
         const uint64_t avail = ctx.memoryAvailable();
         allowance_ = avail > kMargin ? avail - kMargin : 0;
         phase_ = Phase::Read;
+    }
+
+    // A side read in a detected UTF starts after its BOM, as Decode text reads it
+    static void skipBom(const Value& v, Side& s) {
+        if (!s.enc || !text::isUtf(*s.enc)) return;
+        uint8_t head[4] = {};
+        const uint64_t n = std::min<uint64_t>(v.size(), 4);
+        if (n) v.read(0, static_cast<size_t>(n), head);
+        uint64_t bom = 0;
+        switch (s.enc->kind) {
+        case text::Kind::Utf8:
+            if (n >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF) bom = 3;
+            break;
+        case text::Kind::Utf16le:
+            if (n >= 2 && head[0] == 0xFF && head[1] == 0xFE) bom = 2;
+            break;
+        case text::Kind::Utf16be:
+            if (n >= 2 && head[0] == 0xFE && head[1] == 0xFF) bom = 2;
+            break;
+        case text::Kind::Utf32le:
+            if (n >= 4 && head[0] == 0xFF && head[1] == 0xFE && !head[2] && !head[3]) bom = 4;
+            break;
+        case text::Kind::Utf32be:
+            if (n >= 4 && !head[0] && !head[1] && head[2] == 0xFE && head[3] == 0xFF) bom = 4;
+            break;
+        default:
+            break;
+        }
+        s.pos = s.mark = bom;
     }
 
     // ---- Memory --------------------------------------------------------------------------------
@@ -229,45 +322,72 @@ private:
     // pass's one, of the whole budget
     uint64_t searchBytes() const { return (2 * budget_ + 8) * sizeof(int64_t); }
 
-    // What the diff holds now
+    // What the diff holds now: every buffer of its own, the line being read included
     uint64_t held() const {
-        return (sides_[0].ids.capacity() + sides_[1].ids.capacity()) * sizeof(uint32_t) +
-               keys_.capacity() * sizeof(Key) + slots_.capacity() * sizeof(uint32_t) +
-               arena_.capacity() + searchBytes();
+        uint64_t n = keys_.capacity() * sizeof(Key) + slots_.capacity() * sizeof(uint32_t) +
+                     arena_.capacity() + hunks_.capacity() * sizeof(Hunk) +
+                     stack_.capacity() * sizeof(Range) + searchBytes();
+        for (const Side& s : sides_) n += s.ids.capacity() * sizeof(uint32_t) + s.carry.capacity();
+        return n;
     }
 
-    // Room for `extra` more of a vector's items: grown to twice, after checking what that takes
-    // beside what's held (the old block lives until the new one is filled)
+    // A buffer's next capacity for `want` items: twice what it has when that fits beside what's
+    // held (the old block lives until the new one is filled), else an eighth more than wanted;
+    // neither fitting, the diff refuses
+    uint64_t grown(OpContext& ctx, uint64_t have, uint64_t want, uint64_t item) {
+        const uint64_t base = held();
+        const uint64_t twice = std::max<uint64_t>({want, have * 2, 4096});
+        if (base + twice * item <= allowance_) return twice;
+        const uint64_t some = want + want / 8;
+        if (base + some * item <= allowance_) return some;
+        refuse(ctx);
+    }
+
+    // Room for `extra` more of a vector's items
     template <class V>
     void ensure(OpContext& ctx, V& v, size_t extra) {
         if (v.size() + extra <= v.capacity()) return;
-        size_t cap = std::max<size_t>({v.size() + extra, v.capacity() * 2, 4096});
-        uint64_t grow = static_cast<uint64_t>(cap) * sizeof(typename V::value_type);
-        if (held() + grow > allowance_) refuse(ctx, held() + grow);
-        v.reserve(cap);
+        v.reserve(static_cast<size_t>(
+            grown(ctx, v.capacity(), v.size() + extra, sizeof(typename V::value_type))));
     }
 
-    // Past what the host gives: the lines counted to the end (no more memory taken), and what all
-    // of them would need, in proportion to what the lines read so far took
-    [[noreturn]] void refuse(OpContext& ctx, uint64_t need) {
-        const uint64_t seen = sides_[0].lines() + sides_[1].lines();
-        uint64_t lines = seen;
+    // Past what the host gives: the lines counted to the end (no more memory taken), and what the
+    // diff of all of them would hold, from what the bytes read so far took
+    [[noreturn]] void refuse(OpContext& ctx) {
+        uint64_t lines = sides_[0].lines() + sides_[1].lines();
+        uint64_t total = 0, read = 0, open = 0;
         for (int which = 0; which < 2; ++which) {
             const Value& v = ctx.input(which == 0 ? spec::inputs::a : spec::inputs::b);
-            lines += countRest(ctx, v, sides_[which]);
+            const Side& s = sides_[which];
+            lines += countRest(ctx, v, s);
+            total += v.size();
+            read += s.done ? v.size() : s.pos;
+            open += s.carry.size();
         }
-        uint64_t all = seen ? static_cast<uint64_t>(static_cast<double>(need) *
-                                                    (static_cast<double>(lines) / seen))
-                            : need;
-        throw InputError(spec::errors::tooManyLines,
-                         {{"lines", grouped(lines)}, {"size", sizeWords(all)}});
+        throw InputError(
+            spec::errors::tooManyLines,
+            {{"lines", grouped(lines)}, {"size", sizeWords(needFor(lines, total, read, open))}});
+    }
+
+    // What the diff of `lines` lines holds: 4 bytes a line, and each distinct key's record, slots
+    // and bytes in proportion to the bytes read (`read` of `total`, `open` of them in the line
+    // being read), the searches' arrays besides; no buffer's spare room
+    uint64_t needFor(uint64_t lines, uint64_t total, uint64_t read, uint64_t open) const {
+        const double scale = read ? static_cast<double>(total) / static_cast<double>(read) : 1.0;
+        const double keys = std::min(static_cast<double>(lines),
+                                     static_cast<double>(keys_.size() + (open ? 1 : 0)) * scale);
+        const double bytes = static_cast<double>(arena_.size() + open) * scale;
+        uint64_t slots = 4096;
+        while (static_cast<double>(slots) < 2 * keys) slots *= 2;
+        return lines * sizeof(uint32_t) + static_cast<uint64_t>(keys * sizeof(Key) + bytes) +
+               slots * sizeof(uint32_t) + searchBytes();
     }
 
     // The lines of `v` not keyed yet (from the one being read), counted without keeping anything
     uint64_t countRest(OpContext& ctx, const Value& v, const Side& s) const {
         if (s.done) return 0;
         const uint64_t size = v.size();
-        const unsigned w = unit_.width;
+        const unsigned w = s.unit.width;
         const uint64_t end = size - size % w;
         uint64_t n = 0, at = s.mark;
         bool open = false;
@@ -299,7 +419,7 @@ private:
                     u = tmp;
                 }
                 at += w;
-                if (unit_.is(u, 0x0A)) {
+                if (s.unit.is(u, 0x0A)) {
                     ++n;
                     open = false;
                 } else {
@@ -313,9 +433,17 @@ private:
 
     // ---- Reading: each line found and keyed in one pass -------------------------------------
 
+    // Room in the side's carry for `extra` more bytes, counted with the rest
+    void ensureCarry(OpContext& ctx, Side& s, uint64_t extra) {
+        const uint64_t want = s.carry.size() + extra;
+        if (want <= s.carry.capacity()) return;
+        s.carry.reserve(static_cast<size_t>(grown(ctx, s.carry.capacity(), want, 1)));
+    }
+
     // Appends bytes [from, to) of the value to the side's carry: what the piece holds of them,
     // then the rest read (a unit cut by the piece's end)
-    void carry(const Value& v, Side& s, uint64_t from, uint64_t to) {
+    void carry(OpContext& ctx, const Value& v, Side& s, uint64_t from, uint64_t to) {
+        ensureCarry(ctx, s, to - from);
         const SpanPin& p = s.pin;
         const uint64_t pinEnd = p.start() + p.size();
         if (from < pinEnd) {
@@ -338,7 +466,7 @@ private:
         if (s.carry.empty() && to <= p.start() + p.size()) {
             key(ctx, s, p.data() + (from - p.start()), static_cast<size_t>(to - from));
         } else {
-            carry(v, s, from, to);
+            carry(ctx, v, s, from, to);
             key(ctx, s, reinterpret_cast<const uint8_t*>(s.carry.data()), s.carry.size());
             s.carry.clear();
         }
@@ -351,7 +479,7 @@ private:
         Side& s = sides_[which];
         if (s.done) return true;
         const uint64_t size = v.size();
-        const unsigned w = unit_.width;
+        const unsigned w = s.unit.width;
         // Whole units only: a last, partial unit belongs to the last line
         const uint64_t end = size - size % w;
         while (s.pos < end) {
@@ -361,7 +489,9 @@ private:
                 s.pin = v.span(s.pos);
             const uint8_t* base = s.pin.data() - s.pin.start();
             const uint64_t spanEnd = std::min<uint64_t>(s.pin.start() + s.pin.size(), end);
-            const uint64_t stop = std::min<uint64_t>(spanEnd, s.pos + std::max<uint64_t>(left, w));
+            // `left` may be UINT64_MAX (a run whole): never added to the position
+            const uint64_t room = std::max<uint64_t>(left, w);
+            const uint64_t stop = room >= spanEnd - s.pos ? spanEnd : s.pos + room;
             uint64_t from = s.pos, at = s.pos;
             if (w == 1) {
                 while (at < stop) {
@@ -382,18 +512,19 @@ private:
                         u = tmp;
                     }
                     at += w;
-                    if (unit_.is(u, 0x0A)) {
+                    if (s.unit.is(u, 0x0A)) {
                         line(ctx, v, s, from, at);
                         from = at;
                     }
                 }
             }
-            if (at > from) carry(v, s, from, at);
+            if (at > from) carry(ctx, v, s, from, at);
             left -= std::min(left, at - s.pos);
             s.pos = at;
         }
         // The last line: what's carried, and a partial unit after the whole ones
-        if (size > end) {
+        if (size > end && end >= s.pos) {
+            ensureCarry(ctx, s, size - end);
             const size_t at = s.carry.size();
             s.carry.resize(at + static_cast<size_t>(size - end));
             v.read(end, static_cast<size_t>(size - end),
@@ -411,31 +542,31 @@ private:
 
     // ---- The keys ----------------------------------------------------------------------------
 
-    // Code points of a line's bytes in the unit: UTF-8 with each byte of an invalid sequence as
-    // U+DC00 + the byte (Python's surrogateescape), UTF-16 with its pairs joined and a lone
+    // Each code point of a line's bytes in the unit: UTF-8 with each byte of an invalid sequence
+    // as U+DC00 + the byte (Python's surrogateescape), UTF-16 with its pairs joined and a lone
     // surrogate as itself, UTF-32 as its units; a cut unit's bytes as U+DC00 + byte
-    void codePoints(const uint8_t* p, size_t n, std::vector<uint32_t>& out) const {
-        out.clear();
+    template <class F>
+    static void eachCodePoint(const Unit& unit, const uint8_t* p, size_t n, F&& f) {
         size_t i = 0;
-        if (unit_.width == 1) {
+        if (unit.width == 1) {
             while (i < n) {
                 auto d = unicode::decode(p + i, n - i);
                 if (d.valid) {
-                    out.push_back(d.cp);
+                    f(d.cp);
                     i += static_cast<size_t>(d.len);
                 } else {
-                    out.push_back(0xDC00u + p[i]);
+                    f(0xDC00u + p[i]);
                     ++i;
                 }
             }
             return;
         }
-        const unsigned w = unit_.width;
+        const unsigned w = unit.width;
         auto unitAt = [&](size_t k) {
             uint32_t u = 0;
             for (unsigned j = 0; j < w; ++j) {
                 uint32_t byte = p[k + j];
-                u |= unit_.big ? byte << (8 * (w - 1 - j)) : byte << (8 * j);
+                u |= unit.big ? byte << (8 * (w - 1 - j)) : byte << (8 * j);
             }
             return u;
         };
@@ -445,44 +576,88 @@ private:
             if (w == 2 && u >= 0xD800 && u <= 0xDBFF && i + 2 <= n) {
                 uint32_t lo = unitAt(i);
                 if (lo >= 0xDC00 && lo <= 0xDFFF) {
-                    out.push_back(0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00));
+                    f(0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00));
                     i += 2;
                     continue;
                 }
             }
-            out.push_back(u);
+            f(u);
         }
-        for (; i < n; ++i) out.push_back(0xDC00u + p[i]);
+        for (; i < n; ++i) f(0xDC00u + p[i]);
     }
 
-    // A line's key number: its bytes, without the ending when that's ignored (an LF, and a CR
-    // before it; a CR with no LF after it is the line's own); with white space or case ignored,
-    // its code points (4 bytes each), folded, white space dropped
-    void key(OpContext& ctx, Side& s, const uint8_t* p, size_t n) {
-        const unsigned w = unit_.width;
-        if (ignoreEnds_ && n % w == 0 && n >= w && unit_.is(p + n - w, 0x0A)) {
-            n -= w;
-            if (n >= w && unit_.is(p + n - w, 0x0D)) n -= w;
+    // A code point of a key, at the arena's end: as UTF-8 (a surrogate too), one past U+10FFFF
+    // (a UTF-32 unit) as FF and its four bytes, which no UTF-8 byte starts
+    void putCodePoint(OpContext& ctx, uint32_t cp) {
+        ensure(ctx, arena_, 5);
+        uint8_t buf[5];
+        size_t n;
+        if (cp > 0x10FFFF) {
+            buf[0] = 0xFF;
+            for (int k = 0; k < 4; ++k) buf[1 + k] = static_cast<uint8_t>(cp >> (8 * k));
+            n = 5;
+        } else {
+            n = text::utf8Of(cp, buf);
         }
-        if (ignoreSpace_ || ignoreCase_) {
-            codePoints(p, n, cps_);
-            key_.clear();
-            for (uint32_t cp : cps_) {
-                bool real = cp <= 0x10FFFF;
-                if (ignoreSpace_ && real && unicode::whiteSpace(cp)) continue;
-                if (ignoreCase_ && real) cp = unicode::fold(cp);
-                for (int k = 0; k < 4; ++k) key_.push_back(static_cast<char>(cp >> (8 * k)));
+        arena_.insert(arena_.end(), buf, buf + n);
+    }
+
+    // A code point of the line's content: dropped when it's white space and that's ignored,
+    // folded when case is
+    void contentPoint(OpContext& ctx, uint32_t cp) {
+        const bool real = cp <= 0x10FFFF;
+        if (ignoreSpace_ && real && unicode::whiteSpace(cp)) return;
+        if (ignoreCase_ && real) cp = unicode::fold(cp);
+        putCodePoint(ctx, cp);
+    }
+
+    // A line's key number. Its ending (an LF, and a CR before it; a CR with no LF after it is the
+    // line's own) is compared unless line endings are ignored, whatever the other options: white
+    // space and case are the content's. Byte for byte, the key is the line's bytes; as code
+    // points, it's written at the arena's end, UTF-8 as above, and kept there when it's new
+    void key(OpContext& ctx, Side& s, const uint8_t* p, size_t n) {
+        const unsigned w = s.unit.width;
+        size_t ending = 0;
+        if (n % w == 0 && n >= w && s.unit.is(p + n - w, 0x0A)) {
+            ending = w;
+            if (n >= 2 * w && s.unit.is(p + n - 2 * w, 0x0D)) ending = 2 * w;
+        }
+        uint32_t id;
+        if (!normalized_) {
+            id = intern(ctx, p, ignoreEnds_ ? n - ending : n, false);
+        } else {
+            const size_t from = arena_.size();
+            const size_t content = n - ending;
+            if (s.decode) {
+                struct Sink {
+                    DiffLines* op;
+                    OpContext* ctx;
+                    void codePoint(uint32_t cp) { op->contentPoint(*ctx, cp); }
+                    void invalid(const uint8_t* q, size_t len, uint64_t) {
+                        for (size_t k = 0; k < len; ++k) op->putCodePoint(*ctx, 0xDC00u + q[k]);
+                    }
+                } sink{this, &ctx};
+                // Each line decoded on its own: a sequence a line's end cuts is its errors
+                text::Decoder dec(*s.enc);
+                dec.push(p, content, sink);
+                dec.end(sink);
+            } else {
+                eachCodePoint(s.unit, p, content, [&](uint32_t cp) { contentPoint(ctx, cp); });
             }
-            p = reinterpret_cast<const uint8_t*>(key_.data());
-            n = key_.size();
+            if (!ignoreEnds_ && ending) {
+                if (ending == 2 * w) putCodePoint(ctx, 0x0D);
+                putCodePoint(ctx, 0x0A);
+            }
+            id = intern(ctx, arena_.data() + from, arena_.size() - from, true);
         }
         ensure(ctx, s.ids, 1);
-        s.ids.push_back(intern(ctx, p, n));
+        s.ids.push_back(id);
         if ((s.ids.size() & 4095) == 0) ctx.checkCancel();
     }
 
-    // The number of a key: the one it had when it came before, else the next
-    uint32_t intern(OpContext& ctx, const uint8_t* p, size_t n) {
+    // The number of a key: the one it had when it came before, else the next. `atEnd`: the key's
+    // bytes are already the arena's last, kept when it's new and dropped when it isn't
+    uint32_t intern(OpContext& ctx, const uint8_t* p, size_t n, bool atEnd) {
         if (slots_.empty()) {
             ensure(ctx, slots_, 1u << 12);
             slots_.assign(1u << 12, 0);
@@ -490,25 +665,31 @@ private:
         const uint64_t h = keyHash(p, n);
         size_t mask = slots_.size() - 1;
         size_t i = static_cast<size_t>(h) & mask;
+        const size_t from = atEnd ? arena_.size() - n : 0;
         while (slots_[i]) {
             const Key& k = keys_[slots_[i] - 1];
-            if (k.hash == h && k.len == n && std::memcmp(arena_.data() + k.off, p, n) == 0)
+            if (k.hash == h && k.len == n && std::memcmp(arena_.data() + k.off, p, n) == 0) {
+                if (atEnd) arena_.resize(from);
                 return slots_[i] - 1;
+            }
             i = (i + 1) & mask;
         }
         const uint32_t id = static_cast<uint32_t>(keys_.size());
         ensure(ctx, keys_, 1);
-        ensure(ctx, arena_, n);
-        keys_.push_back({h, static_cast<uint64_t>(arena_.size()), static_cast<uint64_t>(n)});
-        arena_.insert(arena_.end(), p, p + n);
+        if (atEnd) {
+            keys_.push_back({h, static_cast<uint64_t>(from), static_cast<uint64_t>(n)});
+        } else {
+            ensure(ctx, arena_, n);
+            keys_.push_back({h, static_cast<uint64_t>(arena_.size()), static_cast<uint64_t>(n)});
+            arena_.insert(arena_.end(), p, p + n);
+        }
         slots_[i] = id + 1;
         // At half full the table doubles: every key placed again by its hash
         if (keys_.size() * 2 > slots_.size()) {
-            const size_t grown = slots_.size() * 2;
-            const uint64_t grow = static_cast<uint64_t>(grown) * sizeof(uint32_t);
-            if (held() + grow > allowance_) refuse(ctx, held() + grow);
-            std::vector<uint32_t> next(grown, 0);
-            mask = grown - 1;
+            const size_t grownSlots = slots_.size() * 2;
+            if (held() + grownSlots * sizeof(uint32_t) > allowance_) refuse(ctx);
+            std::vector<uint32_t> next(grownSlots, 0);
+            mask = grownSlots - 1;
             for (uint32_t k = 0; k < keys_.size(); ++k) {
                 size_t j = static_cast<size_t>(keys_[k].hash) & mask;
                 while (next[j]) j = (j + 1) & mask;
@@ -639,7 +820,7 @@ private:
 
     // Lines a[a0, a1) removed and b[b0, b1) added, at the same place: joined to the hunk before
     // when nothing unchanged is between them
-    void edit(const Range& r) {
+    void edit(OpContext& ctx, const Range& r) {
         if (r.a0 == r.a1 && r.b0 == r.b1) return;
         removed_ += r.a1 - r.a0;
         added_ += r.b1 - r.b0;
@@ -652,6 +833,7 @@ private:
                 return;
             }
         }
+        ensure(ctx, hunks_, 1);
         hunks_.push_back({static_cast<uint64_t>(r.a0), static_cast<uint64_t>(r.a1 - r.a0),
                           static_cast<uint64_t>(r.b0), static_cast<uint64_t>(r.b1 - r.b0)});
     }
@@ -729,6 +911,7 @@ private:
         stopped_ = true;
         stopA_ = static_cast<uint64_t>(s.r.a0 + s.bestX);
         stopB_ = static_cast<uint64_t>(s.r.b0 + s.bestY);
+        ensure(ctx, stack_, 1);
         stack_.push_back({s.r.a0, s.r.a0 + s.bestX, s.r.b0, s.r.b0 + s.bestY});
         s.kind = Search::Kind::None;
         v1_.clear();
@@ -753,7 +936,7 @@ private:
                         if (static_cast<uint64_t>((r.a1 - r.a0) + (r.b1 - r.b0)) > budget_)
                             beginOver(r);
                         else
-                            edit(r);
+                            edit(ctx, r);
                         continue;
                     }
                     // Found within half the budget is not yet within the budget: the path's own
@@ -766,7 +949,7 @@ private:
                     trim(r);
                     ++work;
                     if (r.a0 == r.a1 || r.b0 == r.b1) {
-                        edit(r);
+                        edit(ctx, r);
                         if (work >= limit) return false;
                         continue;
                     }
@@ -791,8 +974,9 @@ private:
                 continue;
             }
             if (found != Snake::Found) {
-                edit(r);
+                edit(ctx, r);
             } else {
+                ensure(ctx, stack_, 2);
                 stack_.push_back({r.a0 + sx, r.a1, r.b0 + sy, r.b1});
                 stack_.push_back({r.a0, r.a0 + sx, r.b0, r.b0 + sy});
             }
@@ -824,12 +1008,13 @@ private:
             putU64(s, stopped_ ? stopB_ : linesB);
             s.flush();
         }
-        ctx.out(spec::outputs::same).put(hunks_.empty() && !stopped_ ? 1 : 0);
+        ctx.out(spec::outputs::same).put(!gated_ && hunks_.empty() && !stopped_ ? 1 : 0);
         writeNumber(ctx.out(spec::outputs::changes), hunks_.size());
     }
 
     Phase phase_ = Phase::Start;
-    Unit unit_;
+    bool gated_ = false;
+    bool normalized_ = false;
     bool ignoreSpace_ = false, ignoreCase_ = false, ignoreEnds_ = false;
     uint64_t budget_ = 0;
     uint64_t allowance_ = UINT64_MAX;
@@ -839,8 +1024,6 @@ private:
     std::vector<Key> keys_;
     std::vector<uint8_t> arena_;
     std::vector<uint32_t> slots_;
-    std::string key_;
-    std::vector<uint32_t> cps_;
     std::vector<int64_t> v1_, v2_;
     Search search_;
     bool began_ = false;

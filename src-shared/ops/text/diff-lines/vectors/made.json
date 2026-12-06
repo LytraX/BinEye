@@ -537,6 +537,90 @@
       }
     },
     {
+      "name": "white space ignored, endings compared: CRLF against LF differ",
+      "params": {
+        "ignoreWhitespace": true
+      },
+      "in": {
+        "a": {
+          "text": "a b\r\nc\n"
+        },
+        "b": {
+          "text": "ab\nc\n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000000000000000010000000000000000000000000000000100000000000000"
+        },
+        "summary": {
+          "hex": "02000000000000000200000000000000010000000000000001000000000000000100000000000000000000000000000002000000000000000200000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "white space ignored, endings compared: a lone CR is the line's white space",
+      "params": {
+        "ignoreWhitespace": true
+      },
+      "in": {
+        "a": {
+          "text": "a\rb\nc\n"
+        },
+        "b": {
+          "text": "ab\nc\n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "summary": {
+          "hex": "02000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000200000000000000"
+        },
+        "same": {
+          "hex": "01"
+        },
+        "changes": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "case ignored, endings compared: CRLF against LF differ",
+      "params": {
+        "ignoreCase": true
+      },
+      "in": {
+        "a": {
+          "text": "A\r\nb\n"
+        },
+        "b": {
+          "text": "a\nb\n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000000000000000010000000000000000000000000000000100000000000000"
+        },
+        "summary": {
+          "hex": "02000000000000000200000000000000010000000000000001000000000000000100000000000000000000000000000002000000000000000200000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
       "name": "white space ignored: U+3000 and NBSP are White_Space",
       "params": {
         "ignoreWhitespace": true

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "bytes.lines.index",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "bytes",
   "internal": true,
@@ -16,6 +16,13 @@
       "values": ["byte", "utf16le", "utf16be", "utf32le", "utf32be"],
       "default": "byte",
       "control": "choice"
+    },
+    {
+      "id": "encoding",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "port": { "type": "text" }
     }
   ],
   "shape": "streaming",

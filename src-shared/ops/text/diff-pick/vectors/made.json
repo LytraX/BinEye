@@ -1,0 +1,192 @@
+{
+  "source": "Made: hand-written cases; the rule written out (the line diff's outputs when they're wired and every wired gate is true, else the byte diff's)",
+  "made": true,
+  "cases": [
+    {
+      "name": "no gate wired: both texts, the line diff",
+      "params": {},
+      "in": {
+        "linesSame": {
+          "hex": "00"
+        },
+        "linesChanges": {
+          "hex": "0000080002"
+        },
+        "bytesSame": {
+          "hex": "00"
+        },
+        "bytesChanges": {
+          "hex": "0000080015"
+        }
+      },
+      "out": {
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080002"
+        },
+        "lines": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "both read as text: the line diff",
+      "params": {},
+      "in": {
+        "textA": {
+          "hex": "01"
+        },
+        "textB": {
+          "hex": "01"
+        },
+        "linesSame": {
+          "hex": "00"
+        },
+        "linesChanges": {
+          "hex": "0000080002"
+        },
+        "bytesSame": {
+          "hex": "00"
+        },
+        "bytesChanges": {
+          "hex": "0000080015"
+        }
+      },
+      "out": {
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080002"
+        },
+        "lines": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "A not text: the byte diff",
+      "params": {},
+      "in": {
+        "textA": {
+          "hex": "00"
+        },
+        "textB": {
+          "hex": "01"
+        },
+        "linesSame": {
+          "hex": "00"
+        },
+        "linesChanges": {
+          "hex": "0000080002"
+        },
+        "bytesSame": {
+          "hex": "00"
+        },
+        "bytesChanges": {
+          "hex": "0000080015"
+        }
+      },
+      "out": {
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080015"
+        },
+        "lines": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "B not text, A a text (not wired): the byte diff",
+      "params": {},
+      "in": {
+        "textB": {
+          "hex": "00"
+        },
+        "linesSame": {
+          "hex": "00"
+        },
+        "linesChanges": {
+          "hex": "0000080002"
+        },
+        "bytesSame": {
+          "hex": "00"
+        },
+        "bytesChanges": {
+          "hex": "0000080015"
+        }
+      },
+      "out": {
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080015"
+        },
+        "lines": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "the line diff says same",
+      "params": {},
+      "in": {
+        "textA": {
+          "hex": "01"
+        },
+        "linesSame": {
+          "hex": "01"
+        },
+        "linesChanges": {
+          "hex": "0000080000"
+        },
+        "bytesSame": {
+          "hex": "00"
+        },
+        "bytesChanges": {
+          "hex": "0000080015"
+        }
+      },
+      "out": {
+        "same": {
+          "hex": "01"
+        },
+        "changes": {
+          "hex": "0000080000"
+        },
+        "lines": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "only the byte diff wired (Bytes): its outputs",
+      "params": {},
+      "in": {
+        "bytesSame": {
+          "hex": "01"
+        },
+        "bytesChanges": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "same": {
+          "hex": "01"
+        },
+        "changes": {
+          "hex": "0000080000"
+        },
+        "lines": {
+          "hex": "00"
+        }
+      }
+    }
+  ]
+}

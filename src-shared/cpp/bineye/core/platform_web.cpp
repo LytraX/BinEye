@@ -388,11 +388,15 @@ uint64_t webPoolBytes() {
     return static_cast<uint64_t>(g_pool.size()) * g_poolSize;
 }
 
+// What malloc can still give: the heap's maximum less what's allocated. The chunk pool's buffers
+// are allocated (malloc counts them as used) and stay the store's: they go back to malloc only
+// when a chunk can't be had otherwise (chunkAlloc), so an op's `new` can't reach them and they
+// aren't counted as free
 uint64_t memoryForOps() {
     struct mallinfo mi = mallinfo();
     const uint64_t max = emscripten_get_heap_max();
     const uint64_t used = static_cast<uint64_t>(mi.uordblks);
-    return (max > used ? max - used : 0) + webPoolBytes();
+    return max > used ? max - used : 0;
 }
 
 } // namespace bineye::plat

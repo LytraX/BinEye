@@ -9,7 +9,9 @@
   "since": "4.3.0",
   "inputs": [
     { "id": "a", "type": "bytes" },
-    { "id": "b", "type": "bytes" }
+    { "id": "b", "type": "bytes" },
+    { "id": "textA", "type": "bool", "optional": true },
+    { "id": "textB", "type": "bool", "optional": true }
   ],
   "outputs": [
     { "id": "out", "type": "bytes" },

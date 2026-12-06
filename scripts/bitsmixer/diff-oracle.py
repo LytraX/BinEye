@@ -125,22 +125,26 @@ def code_points(b, unit):
 def line_key(line, unit, opts):
     w = UNITS[unit][0]
     k = bytes(line)
-    # The ending: an LF, and a CR before it; a CR with no LF after it is the line's own
-    if opts.get("ignoreLineEndings") and len(k) % w == 0:
-        if len(k) >= w and unit_is(k[-w:], unit, 0x0A):
-            k = k[:-w]
-            if len(k) >= w and unit_is(k[-w:], unit, 0x0D):
-                k = k[:-w]
+    # The ending: an LF, and a CR before it; a CR with no LF after it is the line's own. It's
+    # compared unless line endings are ignored, whatever the other options (they're the content's)
+    ending = b""
+    if len(k) % w == 0 and len(k) >= w and unit_is(k[-w:], unit, 0x0A):
+        ending = k[-w:]
+        if len(k) >= 2 * w and unit_is(k[-2 * w:-w], unit, 0x0D):
+            ending = k[-2 * w:]
+    content = k[:len(k) - len(ending)]
     if not opts.get("ignoreWhitespace") and not opts.get("ignoreCase"):
-        return k
+        return content if opts.get("ignoreLineEndings") else k
     out = []
-    for cp in code_points(k, unit):
+    for cp in code_points(content, unit):
         real = cp <= 0x10FFFF
         if opts.get("ignoreWhitespace") and real and cp in WS:
             continue
         if opts.get("ignoreCase") and real:
             cp = FOLD.get(cp, cp)
         out.append(cp)
+    if not opts.get("ignoreLineEndings") and ending:
+        out += [0x0D, 0x0A] if len(ending) == 2 * w else [0x0A]
     return tuple(out)
 
 
@@ -459,6 +463,12 @@ def lines_cases():
     c.append(lines_case("white space differs", t("if (x) {\n  y();\n}\n"), t("if(x){\n\ty();\n}\n")))
     c.append(lines_case("white space ignored", t("if (x) {\n  y();\n}\n"), t("if(x){\n\ty();\n}\n"),
                         ignoreWhitespace=True))
+    c.append(lines_case("white space ignored, endings compared: CRLF against LF differ",
+                        t("a b\r\nc\n"), t("ab\nc\n"), ignoreWhitespace=True))
+    c.append(lines_case("white space ignored, endings compared: a lone CR is the line's white space",
+                        t("a\rb\nc\n"), t("ab\nc\n"), ignoreWhitespace=True))
+    c.append(lines_case("case ignored, endings compared: CRLF against LF differ",
+                        t("A\r\nb\n"), t("a\nb\n"), ignoreCase=True))
     c.append(lines_case("white space ignored: U+3000 and NBSP are White_Space",
                         t("a　b\nc d\n"), t("ab\ncd\n"), ignoreWhitespace=True))
     c.append(lines_case("case differs", t("Hello\nWorld\n"), t("hello\nWORLD\n")))
