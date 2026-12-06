@@ -26,10 +26,7 @@ import {
   isContainer,
   isMarkup,
   jsonItems,
-  keyRange,
-  keyTextOf,
   normalizedPath,
-  sourceText,
   type PathStep,
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
@@ -63,15 +60,18 @@ import {
 import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
 import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
-import {
-  builtJson,
-  COPY_MAX,
-  itemValueText,
-  jsonText,
-  writeClipboard,
-  type CopyWhat,
-} from '@/bitsmixer/features/tree/copy';
+import { COPY_MAX, itemValueText, type CopyWhat } from '@/bitsmixer/features/tree/copy';
 import { CopyMenu, type CopyMenuAt, type QueryEntry } from '@/bitsmixer/features/tree/copy-menu';
+import { writeTextClipboard } from '@ui/popover/text-clipboard';
+import {
+  copyRowText,
+  readRowKey,
+  rowHasKey,
+  rowValuePages,
+  RowValueError,
+  type ValuePage,
+} from '../tree/row-value';
+import { PreparedCopy, RowReader, useRowCopy, type ReaderTarget } from '../tree/row-reader';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { literalOf, rowQueries } from '@/bitsmixer/features/query/row-queries';
 import { addQuery, queryTarget } from '@/bitsmixer/features/query/add-query';
@@ -288,6 +288,8 @@ export function TreeMonitorView({
   const tree = useOpenTree(record, !showSpace, showComments, foldsKey);
   // A sidebar tab's first row, kept while it stays open on the same value
   const valueKey = useValueKey(endNode, endPort);
+  const latestValueKey = useRef(valueKey);
+  latestValueKey.current = valueKey;
   const [keptTop, setKeptTop] = useReadingAnchor<number | null>(viewKey, valueKey, null);
   const restoredTop = useRef(keptTop === null);
   useEffect(() => {
@@ -416,12 +418,15 @@ export function TreeMonitorView({
     // A new pick only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pick?.seq]);
-  const copyPath = () => {
+  const copyPath = async () => {
     if (!path) return;
-    void navigator.clipboard.writeText(path).then(() => {
+    const status = await writeTextClipboard(path);
+    if (status === 'copied') {
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
-    });
+    } else {
+      note(t(`tools.bitsmixer.nodes.tree.copy.${status}`));
+    }
   };
 
   // ---- copying a row: its value, its JSON, its key, its path ----
@@ -438,15 +443,36 @@ export function TreeMonitorView({
     },
     []
   );
-  const [menu, setMenu] = useState<{ at: CopyMenuAt; path: number[]; item: RecordItem } | null>(
-    null
-  );
+  const [menu, setMenu] = useState<{
+    at: CopyMenuAt;
+    path: number[];
+    item: RecordItem;
+    target: ReaderTarget;
+    comment?: boolean;
+  } | null>(null);
+  const rowCopy = useRowCopy(note);
+  const [combinedLimit, setCombinedLimit] = useState<{ path: string; key?: string } | null>(null);
+  const [reader, setReader] = useState<{
+    target: ReaderTarget;
+    loadKey: () => Promise<string | null>;
+    pages: () => AsyncGenerator<ValuePage>;
+  } | null>(null);
+  const settleReader = () => {
+    setReader(null);
+    rowCopy.clear();
+  };
+  useEffect(() => {
+    setMenu(null);
+    settleReader();
+    // Close the reader when the monitor is rewired.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [end]);
   // The menu's hidden queries are this view's own: the other view's menu closing keeps them
   const queryOwner = place === 'node' ? NODE_VIEW : 'sidebar';
   // ---- queries from the row (): the menu's Query group, each with its count ----
   const canvas = useNodeCanvasEngine();
   const menuQueries = useMemo(() => {
-    if (!menu) return [];
+    if (!menu || menu.comment) return [];
     if (xml) {
       const x = xmlPathOf(record, tree.root, menu.path);
       if (!x || !('xpath' in x)) return [];
@@ -522,62 +548,48 @@ export function TreeMonitorView({
     };
   });
 
-  const copyRow = async (rowPath: readonly number[], item: RecordItem, what: CopyWhat) => {
-    let text: string | null = null;
-    if (what === 'css') {
-      const x = xmlPath(rowPath);
-      text = x ? cssSelectorOf(x) : null;
-    } else if (what === 'path') {
-      if (xml) {
-        text = xmlPath(rowPath)?.xpath ?? null;
-      } else {
-        const s = stepsOf(record, tree.root, rowPath);
-        text = s ? normalizedPath(s.steps) : null;
-      }
-    } else if (what === 'key') {
-      const k = keyRange(item);
-      if (!k) return;
-      if (k.length > COPY_MAX) {
-        note(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }));
-        return;
-      }
-      text = keyTextOf(item, await record.read(k.offset, k.length), true);
-    } else if (
-      record.trailer &&
-      isBuiltRecord(record.trailer) &&
-      (what === 'json' || item.kind === 'array' || item.kind === 'object')
-    ) {
-      // A built record's container covers input bytes (or none): its JSON is written from its
-      // items, and a scalar's is its text in the record's block
-      const got = await builtJson((o, n) => record.read(o, n), record.trailer, item);
-      if (got === 'tooLarge' || got === 'nonFinite') {
-        note(
-          got === 'tooLarge'
-            ? t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) })
-            : t('tools.bitsmixer.nodes.tree.copy.nonFinite')
-        );
-        return;
-      }
-      // Copy value of a container is its JSON too
-      text = got;
-    } else {
-      if (item.length > COPY_MAX) {
-        note(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }));
-        return;
-      }
-      const bytes = await record.read(item.offset, item.length);
-      text =
-        what === 'json'
-          ? xml
-            ? sourceText(item, bytes)
-            : jsonText(bytes)
-          : itemValueText(item, bytes);
-    }
-    if (text === null) return;
-    await writeClipboard(text);
+  const copyRow = (
+    rowPath: readonly number[],
+    item: RecordItem,
+    target: ReaderTarget,
+    what: CopyWhat | 'keyValue'
+  ) => {
     const done =
-      what === 'json' && record.trailer && !jsonItems(record.trailer.format) ? 'asWritten' : what;
-    note(t(`tools.bitsmixer.nodes.tree.copy.done.${done}`));
+      what === 'json' &&
+      record.trailer &&
+      (!jsonItems(record.trailer.format) ||
+        (item.kind === 'comment' && item.format === FORMAT.json))
+        ? 'asWritten'
+        : what;
+    return rowCopy.copy(
+      target,
+      async () => {
+        if (what === 'css' || what === 'path') {
+          const x = xml ? xmlPath(rowPath) : null;
+          const steps = !xml ? stepsOf(record, tree.root, rowPath) : null;
+          const path =
+            what === 'css'
+              ? x && cssSelectorOf(x)
+              : (x?.xpath ?? (steps && normalizedPath(steps.steps)));
+          if (path === null) throw new RowValueError('nothing');
+          return path;
+        }
+        if (!record.trailer || record.stale) throw new Error('Value changed');
+        try {
+          return await copyRowText(
+            (offset, n) => record.read(offset, n),
+            record.trailer,
+            item,
+            what
+          );
+        } catch (error) {
+          if (what === 'keyValue' && error instanceof RowValueError && error.problem === 'tooLarge')
+            setCombinedLimit({ path: rowPath.join('/'), key: latestValueKey.current });
+          throw error;
+        }
+      },
+      t(`tools.bitsmixer.nodes.tree.copy.done.${done}`)
+    );
   };
 
   // ---- pins ----
@@ -863,8 +875,10 @@ export function TreeMonitorView({
             onToggle={tree.toggleRow}
             onPin={onPin}
             onDropPin={onDropPin}
-            onCopy={(row, item) => void copyRow(row.path, item, 'value')}
-            onRowMenu={(row, item, at) => setMenu({ at, path: row.path, item })}
+            onCopy={(row, item, target) => void copyRow(row.path, item, target, 'value')}
+            onRowMenu={(row, item, at, target) =>
+              setMenu({ at, path: row.path, item, target, comment: row.comment !== undefined })
+            }
           >
             {missing.length > 0 && (
               <div className={pinStyles.missing} data-bm-tree-missing>
@@ -902,9 +916,9 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                 >
                   {path}
                 </span>
-                {copyNote ? (
-                  <span className={treeStyles.range} data-bm-copy-note>
-                    {copyNote}
+                {copyNote || rowCopy.unavailable ? (
+                  <span className={treeStyles.range} role="status" data-bm-copy-note>
+                    {copyNote ?? t('tools.bitsmixer.nodes.tree.copy.refused')}
                   </span>
                 ) : (
                   sel &&
@@ -930,8 +944,9 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                   type="button"
                   className={styles.monitorIcon}
                   aria-label={t('tools.bitsmixer.nodes.tree.copyPath')}
+                  aria-disabled={rowCopy.unavailable || undefined}
                   onMouseDown={e => e.stopPropagation()}
-                  onClick={copyPath}
+                  onClick={() => !rowCopy.unavailable && void copyPath()}
                 >
                   {copied ? <LuCheck /> : <LuCopy />}
                   <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copyPath')} />
@@ -1000,8 +1015,42 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         )}
         <CopyMenu
           at={menu?.at ?? null}
-          hasKey={!!menu && menu.item.keyLength > 0}
-          asWritten={!!trailer && !jsonItems(trailer.format)}
+          hasKey={!!menu && rowHasKey(menu.item)}
+          hasPath={!menu?.comment}
+          clipboardUnavailable={rowCopy.unavailable}
+          keyTooLarge={!!menu && menu.item.keyLength > COPY_MAX}
+          keyValueTooLarge={
+            !!menu && combinedLimit?.path === menu.path.join('/') && combinedLimit.key === valueKey
+          }
+          valueTooLarge={
+            !!menu && !(built && isContainer(menu.item)) && menu.item.length > COPY_MAX
+          }
+          onView={() => {
+            if (!menu || !record.trailer) return;
+            const { item, target } = menu;
+            const { trailer } = record;
+            let firstKey: string | undefined;
+            const read = async (offset: number, length: number) => {
+              if (firstKey !== undefined && firstKey !== latestValueKey.current)
+                throw new Error('Value changed');
+              const bytes = await record.read(offset, length);
+              firstKey ??= latestValueKey.current;
+              if (firstKey !== latestValueKey.current) throw new Error('Value changed');
+              return bytes;
+            };
+            settleReader();
+            setReader({
+              target,
+              loadKey: () => readRowKey(read, item),
+              pages: () => rowValuePages(read, trailer, item),
+            });
+            setMenu(null);
+          }}
+          onCopyKeyValue={() => {
+            if (menu) void copyRow(menu.path, menu.item, menu.target, 'keyValue');
+            setMenu(null);
+          }}
+          asWritten={menu?.comment || (!!trailer && !jsonItems(trailer.format))}
           xml={xml}
           html={html}
           showSpace={showSpace}
@@ -1017,12 +1066,14 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
           }}
           onClose={() => setMenu(null)}
           onPick={what => {
-            if (menu) void copyRow(menu.path, menu.item, what);
+            if (menu) void copyRow(menu.path, menu.item, menu.target, what);
             setMenu(null);
           }}
           queries={queryEntries}
           queryTitle={queryTitle}
         />
+        {reader && <RowReader {...reader} onClose={settleReader} />}
+        {rowCopy.prepared && <PreparedCopy target={rowCopy.prepared} onClose={rowCopy.clear} />}
         {cornerHandle}
       </div>
       <PinsSection

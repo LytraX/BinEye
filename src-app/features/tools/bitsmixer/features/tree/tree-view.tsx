@@ -37,6 +37,8 @@ import { htmlKeyText, htmlNamespace } from '@shared/tools/bitsmixer/record/html-
 import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
 import { PIN_DRAG } from './pin-drag';
+import { RowActions } from './row-actions';
+import type { ReaderTarget } from './row-reader';
 import styles from './tree-view.module.scss';
 
 export const TREE_ROW_HEIGHT = 20;
@@ -243,9 +245,14 @@ export interface TreeViewProps {
   /** A pin dragged onto a row (Pins: retargeting): its id, and the row */
   onDropPin?: (pin: string, row: TreeRow) => void;
   /** Ctrl+C (Cmd+C) on the selected row: copy its value */
-  onCopy?: (row: TreeRow, item: RecordItem) => void;
+  onCopy?: (row: TreeRow, item: RecordItem, target: ReaderTarget) => void;
   /** A right-click on a row (selected first): its copy menu, at the pointer */
-  onRowMenu?: (row: TreeRow, item: RecordItem, at: { x: number; y: number }) => void;
+  onRowMenu?: (
+    row: TreeRow,
+    item: RecordItem,
+    at: { x: number; y: number },
+    target: ReaderTarget
+  ) => void;
   /** Extra rows over the tree's: the missing pins (Pins) */
   children?: React.ReactNode;
 }
@@ -335,13 +342,48 @@ function TreeViewComponent({
     reveal(rowOf(root, row.path) ?? r);
   };
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
+  const targetOf = (anchor: HTMLElement): ReaderTarget => ({
+    anchor,
+    restoreFocus: () => rootRef.current?.focus({ preventScroll: true }),
+  });
+  const openRowMenu = (
+    row: TreeRow,
+    item: RecordItem,
+    anchor: HTMLElement,
+    at?: { x: number; y: number }
+  ) => {
+    if (row.comment === undefined) onSelect(row.path);
+    if (!at) {
+      const bounds = anchor.getBoundingClientRect();
+      at = { x: bounds.right, y: bounds.bottom };
+    }
+    const target = targetOf(anchor);
+    if (row.comment !== undefined)
+      target.restoreFocus = () =>
+        (anchor.isConnected ? anchor : rootRef.current)?.focus({ preventScroll: true });
+    onRowMenu?.(row, item, at, target);
+  };
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!keyFocus) setKeyFocus(true);
     const at = selectedRow ?? first;
     const row = rowAt(root, at);
     const item = row ? record.item(row.item) : undefined;
+    const anchor = e.currentTarget.querySelector<HTMLElement>(`[data-bm-tree-row="${at}"]`);
+    if (
+      row &&
+      item &&
+      anchor &&
+      onRowMenu &&
+      ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu')
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      openRowMenu(row, item, anchor);
+      return;
+    }
+    if (e.target !== e.currentTarget) return;
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'c') {
-      if (selectedRow !== null && row && item) onCopy?.(row, item);
+      if (selectedRow !== null && row && item && anchor) onCopy?.(row, item, targetOf(anchor));
       e.preventDefault();
       e.stopPropagation();
       return;
@@ -451,7 +493,15 @@ function TreeViewComponent({
         {rows.map((row, i) => {
           const r = first + i;
           if (row.comment !== undefined) {
-            return <CommentRow key={row.path.join('/')} row={row} index={r} record={record} />;
+            return (
+              <CommentRow
+                key={row.path.join('/')}
+                row={row}
+                index={r}
+                record={record}
+                onMenu={onRowMenu && ((item, anchor, at) => openRowMenu(row, item, anchor, at))}
+              />
+            );
           }
           const item = record.item(row.item);
           const isSel = selectedRow === r;
@@ -475,9 +525,8 @@ function TreeViewComponent({
                 e.preventDefault();
                 e.stopPropagation();
                 if (!item || !onRowMenu) return;
-                onSelect(row.path);
                 rootRef.current?.focus({ preventScroll: true });
-                onRowMenu(row, item, { x: e.clientX, y: e.clientY });
+                openRowMenu(row, item, e.currentTarget, { x: e.clientX, y: e.clientY });
               }}
               onDragOver={e => {
                 if (!onDropPin || !e.dataTransfer.types.includes(PIN_DRAG)) return;
@@ -519,6 +568,17 @@ function TreeViewComponent({
                   <LuPin />
                 </button>
               )}
+              {onRowMenu && item && (
+                <RowActions
+                  tabIndex={r === (selectedRow ?? first) ? 0 : -1}
+                  onClick={e => {
+                    const button = e.currentTarget;
+                    const anchor = button.parentElement ?? button;
+                    const { right, bottom } = button.getBoundingClientRect();
+                    openRowMenu(row, item, anchor, { x: right, y: bottom });
+                  }}
+                />
+              )}
             </div>
           );
         })}
@@ -544,7 +604,17 @@ const COMMENT_READ = 240;
  * A comment row: the comment as written, quiet, at its place in the file. Not an item:
  * no path, no pin, no selection; its range on hover
  */
-function CommentRow({ row, index, record }: { row: TreeRow; index: number; record: RecordView }) {
+function CommentRow({
+  row,
+  index,
+  record,
+  onMenu,
+}: {
+  row: TreeRow;
+  index: number;
+  record: RecordView;
+  onMenu?: (item: RecordItem, anchor: HTMLElement, at?: { x: number; y: number }) => void;
+}) {
   const { t } = useTranslation();
   const c = row.comment !== undefined ? record.comments?.[row.comment] : undefined;
   const raw = c ? record.bytes(c.offset, Math.min(c.length, COMMENT_READ)) : undefined;
@@ -554,12 +624,34 @@ function CommentRow({ row, index, record }: { row: TreeRow; index: number; recor
     if (br >= 0 || (c && c.length > COMMENT_READ))
       text = (br >= 0 ? text.slice(0, br) : text) + ' …';
   }
+  const open = (anchor: HTMLElement, at?: { x: number; y: number }) => {
+    if (!c) return;
+    onMenu?.(
+      {
+        offset: c.offset,
+        length: c.length,
+        kind: 'comment',
+        format: FORMAT.json,
+        flags: 0,
+        style: 0,
+        count: 0,
+        first: 0,
+        keyDelta: 0,
+        keyLength: 0,
+        keyOffset: 0,
+        attrs: 0,
+      },
+      anchor,
+      at
+    );
+  };
   return (
     <div
       className={cc([styles.row, styles.commentRow])}
       style={{ paddingLeft: 6 + row.depth * INDENT }}
       data-bm-tree-row={index}
       data-bm-tree-comment={row.comment}
+      tabIndex={onMenu && c ? 0 : undefined}
       title={
         c
           ? t('tools.bitsmixer.nodes.tree.commentRow', {
@@ -569,8 +661,26 @@ function CommentRow({ row, index, record }: { row: TreeRow; index: number; recor
           : undefined
       }
       onMouseDown={e => e.stopPropagation()}
+      onContextMenu={e => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.focus({ preventScroll: true });
+        open(e.currentTarget, { x: e.clientX, y: e.clientY });
+      }}
+      onKeyDown={e => {
+        if (!(e.shiftKey && e.key === 'F10') && e.key !== 'ContextMenu') return;
+        e.preventDefault();
+        e.stopPropagation();
+        open(e.currentTarget);
+      }}
     >
       <span className={styles.comment}>{text ?? t('tools.bitsmixer.nodes.tree.row')}</span>
+      {onMenu && c && (
+        <RowActions
+          tabIndex={-1}
+          onClick={e => open(e.currentTarget.parentElement ?? e.currentTarget)}
+        />
+      )}
     </div>
   );
 }

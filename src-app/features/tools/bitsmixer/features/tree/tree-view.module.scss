@@ -253,7 +253,8 @@
 }
 
 // The row's pin button: on hover and on the selected row (Pins)
-.pin {
+.pin,
+.actions {
   flex: none;
   display: none;
   align-items: center;
@@ -271,6 +272,23 @@
   &:hover {
     color: #fbbf24;
     background-color: rgba(251, 191, 36, 0.12);
+  }
+}
+
+.actions {
+  font-size: 15px;
+}
+
+.row:hover .actions,
+.row:focus-within .actions,
+.selected .actions,
+.root:focus-visible .row:first-of-type .actions {
+  display: inline-flex;
+}
+
+@media (any-pointer: coarse) {
+  .row .actions {
+    display: inline-flex;
   }
 }
 

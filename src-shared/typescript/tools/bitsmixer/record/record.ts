@@ -524,6 +524,11 @@ export function unescapeJson(raw: Uint8Array, whole = true): string {
   let s = utf8.decode(raw);
   if (s.startsWith('"')) s = s.slice(1);
   if (whole && s.endsWith('"')) s = s.slice(0, -1);
+  return unescapeJsonBody(s);
+}
+
+/** JSON string contents with complete escapes and surrogate pairs at the window boundaries. */
+export function unescapeJsonBody(s: string): string {
   let out = '';
   for (let i = 0; i < s.length; i++) {
     const c = s[i];

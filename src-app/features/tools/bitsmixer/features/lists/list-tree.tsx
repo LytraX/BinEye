@@ -12,8 +12,21 @@ import { LuCopy, LuPin } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { LIST_ENTRY, itemRange, type ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { normalizedPath } from '@shared/tools/bitsmixer/record/record';
-import { COPY_MAX, writeClipboard, type CopyWhat } from '@/bitsmixer/features/tree/copy';
+import { COPY_MAX, type CopyWhat, type ReadRecord } from '@/bitsmixer/features/tree/copy';
 import { CopyMenu, type CopyMenuAt } from '@/bitsmixer/features/tree/copy-menu';
+import { RowActions } from '@/bitsmixer/features/tree/row-actions';
+import {
+  PreparedCopy,
+  RowReader,
+  useRowCopy,
+  type ReaderTarget,
+} from '@/bitsmixer/features/tree/row-reader';
+import {
+  RowValueError,
+  sourcePages,
+  VALUE_PAGE,
+  type ValuePage,
+} from '@/bitsmixer/features/tree/row-value';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -137,7 +150,13 @@ export function ListTree({
   const scroller = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
-  const [menu, setMenu] = useState<{ at: CopyMenuAt; index: number } | null>(null);
+  const [menu, setMenu] = useState<{ at: CopyMenuAt; index: number; target: ReaderTarget } | null>(
+    null
+  );
+  const [reader, setReader] = useState<{
+    target: ReaderTarget;
+    pages: () => AsyncGenerator<ValuePage>;
+  } | null>(null);
   const [copyNote, setCopyNote] = useState<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const visible = Math.ceil(height / LIST_ROW_HEIGHT) + 1;
@@ -183,32 +202,67 @@ export function ListTree({
     if (noteTimer.current) clearTimeout(noteTimer.current);
     noteTimer.current = setTimeout(() => setCopyNote(null), 2500);
   };
-  const copy = async (row: ListItem, what: CopyWhat) => {
-    let text: string;
-    if (what === 'path') {
-      text = normalizedPath([{ index: row.index }]);
-    } else if (what === 'value' || what === 'json') {
-      if (row.length > COPY_MAX) return;
-      const client = await runtime.ensureClient();
-      const bytes =
-        row.length === 0
-          ? new Uint8Array(0)
-          : (await client.request(node, port, row.offset, row.length, { priority: 10 }).result)
-              .bytes;
-      text = itemText(info, bytes);
-      if (what === 'json') {
-        if (info.item === 'text' || info.item === 'bytes') {
-          text = JSON.stringify(text);
-        } else if (info.item === 'number' && (!text || /NaN|Infinity/.test(text))) {
-          note(t('tools.bitsmixer.nodes.tree.copy.nonFinite'));
-          return;
-        }
-      }
+  const rowCopy = useRowCopy(note);
+  useEffect(() => {
+    setMenu(null);
+    setReader(null);
+    rowCopy.clear();
+    // Discard any range captured for the previous list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [node, port, info]);
+  const read: ReadRecord = async (offset, length) => {
+    if (!length) return new Uint8Array(0);
+    const client = await runtime.ensureClient();
+    const { bytes } = await client.request(node, port, offset, length, { priority: 10 }).result;
+    if (bytes.length !== length) throw new Error('Incomplete value');
+    return bytes;
+  };
+  const pages = async function* (row: ListItem): AsyncGenerator<ValuePage> {
+    if (info.item === 'text') {
+      yield* sourcePages(read, row.offset, row.length);
     } else {
-      return;
+      const step = VALUE_PAGE / 2;
+      for (let from = 0; from < row.length; from += step) {
+        const n = Math.min(step, row.length - from);
+        yield {
+          text: itemText(info, await read(row.offset + from, n)),
+          last: from + n === row.length,
+        };
+      }
+      if (!row.length) yield { text: '', last: true };
     }
-    await writeClipboard(text);
-    note(t(`tools.bitsmixer.nodes.tree.copy.done.${what}`));
+  };
+  const copy = (row: ListItem, what: CopyWhat, target: ReaderTarget) =>
+    rowCopy.copy(
+      target,
+      async () => {
+        if (what === 'path') return normalizedPath([{ index: row.index }]);
+        if (row.length > COPY_MAX) throw new RowValueError('tooLarge');
+        let text = itemText(info, await read(row.offset, row.length));
+        if (what === 'json') {
+          if (info.item === 'text' || info.item === 'bytes') {
+            text = JSON.stringify(text);
+          } else if (info.item === 'number' && (!text || /NaN|Infinity/.test(text))) {
+            throw new RowValueError('nonFinite');
+          }
+        }
+        if (new TextEncoder().encode(text).length > COPY_MAX) throw new RowValueError('tooLarge');
+        return text;
+      },
+      t(`tools.bitsmixer.nodes.tree.copy.done.${what}`)
+    );
+  const focusTarget = (anchor: HTMLElement): ReaderTarget => ({
+    anchor,
+    restoreFocus: () =>
+      (anchor.isConnected ? anchor : scroller.current)?.focus({ preventScroll: true }),
+  });
+  const openMenu = (index: number, anchor: HTMLElement, at?: CopyMenuAt) => {
+    pick(index);
+    if (!at) {
+      const { right, bottom } = anchor.getBoundingClientRect();
+      at = { x: right, y: bottom };
+    }
+    setMenu({ at, index, target: focusTarget(anchor) });
   };
 
   const shown = useMemo(() => {
@@ -222,6 +276,7 @@ export function ListTree({
     <div className={styles.root} style={{ width, height }} data-bm-list-tree={monitor}>
       <div
         ref={scroller}
+        tabIndex={-1}
         className={styles.scroller}
         style={{ height: height - LIST_ROW_HEIGHT }}
         onScroll={e => setTop((e.target as HTMLDivElement).scrollTop)}
@@ -242,12 +297,22 @@ export function ListTree({
                 ])}
                 style={{ top: i * LIST_ROW_HEIGHT, height: LIST_ROW_HEIGHT }}
                 data-bm-list-row={i}
+                tabIndex={i === (selected ?? first) ? 0 : -1}
                 onClick={() => pick(i)}
+                onKeyDown={e => {
+                  if (row && ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openMenu(i, e.currentTarget);
+                  }
+                }}
                 onContextMenu={e => {
                   e.preventDefault();
                   e.stopPropagation();
-                  pick(i);
-                  setMenu(row ? { at: { x: e.clientX, y: e.clientY }, index: i } : null);
+                  if (row) {
+                    e.currentTarget.focus({ preventScroll: true });
+                    openMenu(i, e.currentTarget, { x: e.clientX, y: e.clientY });
+                  }
                 }}
               >
                 <span className={styles.index} style={{ minWidth: `${digits + 1}ch` }}>
@@ -271,6 +336,16 @@ export function ListTree({
                     <LuPin />
                   </button>
                 )}
+                {row && (
+                  <RowActions
+                    tabIndex={i === (selected ?? first) ? 0 : -1}
+                    onClick={e => {
+                      const button = e.currentTarget;
+                      const { right, bottom } = button.getBoundingClientRect();
+                      openMenu(i, button.parentElement ?? button, { x: right, y: bottom });
+                    }}
+                  />
+                )}
               </div>
             );
           })}
@@ -282,19 +357,21 @@ export function ListTree({
             ? t('tools.bitsmixer.list.treeRow', { n: selected })
             : t('tools.bitsmixer.list.treeHint')}
         </span>
-        {copyNote && (
-          <span className={styles.footerText} data-bm-copy-note>
-            {copyNote}
+        {(copyNote || rowCopy.unavailable) && (
+          <span className={styles.footerText} role="status" data-bm-copy-note>
+            {copyNote ?? t('tools.bitsmixer.nodes.tree.copy.refused')}
           </span>
         )}
         <button
           type="button"
           className={styles.copy}
-          disabled={!selectedRow || selectedRow.length > COPY_MAX}
+          disabled={!selectedRow || selectedRow.length > COPY_MAX || rowCopy.unavailable}
           aria-label={t('tools.bitsmixer.nodes.tree.copy.button')}
           data-bm-list-copy
           onMouseDown={e => e.stopPropagation()}
-          onClick={() => selectedRow && void copy(selectedRow, 'value')}
+          onClick={e =>
+            selectedRow && void copy(selectedRow, 'value', focusTarget(e.currentTarget))
+          }
         >
           <LuCopy />
           <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.copy.button')} />
@@ -303,12 +380,22 @@ export function ListTree({
       <CopyMenu
         at={menuRow ? (menu?.at ?? null) : null}
         hasKey={false}
+        clipboardUnavailable={rowCopy.unavailable}
         valueTooLarge={!!menuRow && menuRow.length > COPY_MAX}
+        onView={() => {
+          if (menu && menuRow) {
+            rowCopy.clear();
+            setReader({ target: menu.target, pages: () => pages(menuRow) });
+            setMenu(null);
+          }
+        }}
         onClose={() => setMenu(null)}
         onPick={what => {
-          if (menuRow) void copy(menuRow, what);
+          if (menu && menuRow) void copy(menuRow, what, menu.target);
         }}
       />
+      {reader && <RowReader {...reader} onClose={() => setReader(null)} />}
+      {rowCopy.prepared && <PreparedCopy target={rowCopy.prepared} onClose={rowCopy.clear} />}
     </div>
   );
 }

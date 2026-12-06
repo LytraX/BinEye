@@ -8,6 +8,8 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { MenuHeader } from '@ui/menu/menu-header';
+import { formatSize } from '../nodes/repeat-size';
+import { COPY_MAX } from './copy';
 import type { CopyWhat } from './copy';
 import styles from './tree-view.module.scss';
 
@@ -21,6 +23,12 @@ export interface QueryEntry {
 export interface CopyMenuAt {
   x: number;
   y: number;
+}
+
+type RowAction = CopyWhat | 'keyValue' | 'view';
+
+export function rowMenuActions(hasKey: boolean): RowAction[] {
+  return hasKey ? ['view', 'key', 'value', 'keyValue', 'json'] : ['view', 'value', 'json'];
 }
 
 /**
@@ -56,7 +64,13 @@ function virtualAt(at: CopyMenuAt) {
 export function CopyMenu({
   at,
   hasKey,
+  hasPath = true,
   valueTooLarge,
+  keyTooLarge,
+  keyValueTooLarge,
+  clipboardUnavailable,
+  onView,
+  onCopyKeyValue,
   asWritten,
   onPick,
   onClose,
@@ -72,7 +86,13 @@ export function CopyMenu({
 }: {
   at: CopyMenuAt | null;
   hasKey: boolean;
+  hasPath?: boolean;
   valueTooLarge?: boolean;
+  keyTooLarge?: boolean;
+  keyValueTooLarge?: boolean;
+  clipboardUnavailable?: boolean;
+  onView?: () => void;
+  onCopyKeyValue?: () => void;
   /** A YAML or TOML tree's: the item's own text is copied as written, not as JSON */
   asWritten?: boolean;
   onPick: (what: CopyWhat) => void;
@@ -93,8 +113,15 @@ export function CopyMenu({
 }) {
   const { t } = useTranslation();
   if (!at) return null;
-  const item = (what: CopyWhat, disabled = false) => (
+  const reason = (tooLarge: boolean | undefined) =>
+    tooLarge
+      ? t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) })
+      : clipboardUnavailable
+        ? t('tools.bitsmixer.nodes.tree.copy.refused')
+        : undefined;
+  const item = (what: RowAction, disabled = false, why?: string) => (
     <ContextMenu.Item
+      key={what}
       label={t(
         what === 'json' && asWritten
           ? 'tools.bitsmixer.nodes.tree.copy.asWritten'
@@ -104,8 +131,11 @@ export function CopyMenu({
               ? 'tools.bitsmixer.nodes.tree.copy.name'
               : `tools.bitsmixer.nodes.tree.copy.${what}`
       )}
-      disabled={disabled}
-      onAction={() => onPick(what)}
+      disabled={disabled || !!why}
+      detail={why}
+      onAction={() =>
+        what === 'view' ? onView?.() : what === 'keyValue' ? onCopyKeyValue?.() : onPick(what)
+      }
     />
   );
   return (
@@ -115,12 +145,26 @@ export function CopyMenu({
       placement="bottom-start"
       onClose={onClose}
     >
-      {item('value', valueTooLarge)}
-      {item('json', valueTooLarge)}
-      {item('key', !hasKey)}
-      <ContextMenu.Divider />
-      {item('path')}
-      {html && item('css')}
+      {onView
+        ? rowMenuActions(hasKey).map(what =>
+            item(
+              what,
+              false,
+              what === 'view'
+                ? undefined
+                : reason(
+                    what === 'key'
+                      ? keyTooLarge
+                      : what === 'keyValue'
+                        ? keyTooLarge || valueTooLarge || keyValueTooLarge
+                        : valueTooLarge
+                  )
+            )
+          )
+        : [item('value', valueTooLarge), item('json', valueTooLarge), item('key', !hasKey)]}
+      {hasPath && <ContextMenu.Divider />}
+      {hasPath && item('path', false, reason(false))}
+      {hasPath && html && item('css', false, reason(false))}
       {xml && onShowSpace && <ContextMenu.Divider />}
       {xml && onShowSpace && (
         <ContextMenu.Item

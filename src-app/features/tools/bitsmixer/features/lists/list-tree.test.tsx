@@ -15,20 +15,46 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 const i18n = createInstance();
 const writeText = jest.fn().mockResolvedValue(undefined);
 const request = jest.fn();
-const entries = ['Copy value', 'Copy as JSON', 'Copy key', 'Copy path'];
+const entries = ['View full value', 'Copy value', 'Copy as JSON', 'Copy path'];
 const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+const ClipboardConstructor = Object.getOwnPropertyDescriptor(window, 'ClipboardItem');
+
+class ClipboardItemStub {
+  constructor(readonly parts: Record<string, Promise<Blob>>) {}
+}
 
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
     resources: { en: { translation: { tools: { bitsmixer: english } } } },
   });
-  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  Object.defineProperty(window, 'ClipboardItem', { configurable: true, value: ClipboardItemStub });
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText,
+      async write([item]: ClipboardItemStub[]) {
+        const blob = await item.parts['text/plain'];
+        const text = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') resolve(reader.result);
+            else reject(new Error('Clipboard item did not contain text'));
+          };
+          reader.onerror = reject;
+          reader.readAsText(blob);
+        });
+        await writeText(text);
+      },
+    },
+  });
 });
 
 afterAll(() => {
   if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
   else Reflect.deleteProperty(navigator, 'clipboard');
+  if (ClipboardConstructor) Object.defineProperty(window, 'ClipboardItem', ClipboardConstructor);
+  else Reflect.deleteProperty(window, 'ClipboardItem');
 });
 
 beforeEach(() => {
@@ -96,9 +122,8 @@ it.each(cases)('copies a %s row using the shared menu', async (item, bytes, valu
       .map(el => el.textContent)
       .filter(Boolean)
   ).toEqual(entries);
-  const key = screen.getByText('Copy key').parentElement;
-  expect(key).toHaveAttribute('aria-disabled', 'true');
-  fireEvent.click(screen.getByText('Copy key'));
+  expect(screen.queryByText('Copy key')).not.toBeInTheDocument();
+  expect(screen.queryByText('Copy key and value')).not.toBeInTheDocument();
   expect(writeText).not.toHaveBeenCalled();
   expect(screen.getByText('[3]')).toBeInTheDocument();
 
@@ -126,7 +151,7 @@ it('disables copies that need to read an oversized item', async () => {
   await open();
   request.mockClear();
   expect(footer).toBeDisabled();
-  for (const label of entries.slice(0, 3)) {
+  for (const label of entries.slice(1, 3)) {
     const item = screen.getByText(label);
     expect(item.parentElement).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(item);

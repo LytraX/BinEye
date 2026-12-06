@@ -1,9 +1,10 @@
-import { memo, useCallback, useRef } from 'react';
+import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import { EdgeCorner, EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
 import { isFieldReplacement } from '../../field-replacement';
+import { isCut } from '../../hint-tooltip/cut-hint';
 import styles from '../shared/compact-number-input.module.scss';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
@@ -45,6 +46,7 @@ function CompactNumberInputComponent({
   onSignChange,
   onBaseChange,
   invalid = false,
+  clippedAction,
   ...props
 }: CompactNumberInputProps) {
   const { t } = useTranslation();
@@ -79,6 +81,18 @@ function CompactNumberInputComponent({
     stepBy,
     sizeChip,
   } = useCompactNumberInputHandler({ ...props, onBaseChange });
+
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const view = viewRef.current;
+    if (!clippedAction || !view || isEditing) return;
+    const measure = () => setCut(isCut(view));
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, [clippedAction, displayValue, fontSize, isEditing, viewRef]);
 
   // Spin (off without `spin`): the wheel while typed (the keys are the handler's);
   // nothing drawn
@@ -137,10 +151,12 @@ function CompactNumberInputComponent({
           className={cc([
             styles.input,
             { [styles.inputNoWrap]: noWrap },
+            { [styles.scrollInput]: !!clippedAction },
             { [styles.inputError]: !isValid },
           ])}
           style={{ fontSize: `${fontSize}rem` }}
           rows={1}
+          wrap={clippedAction ? 'off' : undefined}
         />
       ) : (
         <div
@@ -157,6 +173,7 @@ function CompactNumberInputComponent({
           {displayValue}
         </div>
       )}
+      {!isEditing && cut && clippedAction?.()}
       {showAnalysis && (
         <EdgeStrip editing={isEditing}>
           <EdgePill

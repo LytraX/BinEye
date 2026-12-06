@@ -14,6 +14,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Tree rows on the canvas and in the sidebar have a Row actions menu with a paged full
+  value reader and Copy key and value. Clipped integer constants on Chain inputs have a selectable
+  full-number disclosure with Copy. Their editor scrolls horizontally.
 - BitsMixer: a monitor sidebar beside the canvas shows a monitor at reading size while its node
   stays where it is. It opens from the rail on the right and resizes from its edge. Selecting a
   monitor shows it in a temporary tab (in italics) that the next one replaces; pin a tab (a

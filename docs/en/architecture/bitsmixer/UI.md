@@ -619,7 +619,9 @@ definition as it edits a tab.
   _More options_. A closed fold can show _Default · Test_. Open bytes and text fields widen the
   node to fit the offset, eight hex bytes, and the text column. Each type uses its own editor:
   - the Input node's field (bytes, text);
-  - Words' number input, at the Number input's widths (up to 1024 bits, signed or not, its chips);
+  - Words' number input, at the Number input's widths (up to 1024 bits, signed or not, its chips).
+    Long integers scroll horizontally while editing. When the readout clips, its ellipsis opens
+    a selectable value with Copy. The number keeps its current radix and mathematical sign.
   - a segmented control (bool);
   - the List input's lines field (`ListLinesField`), the refused line marked. A numeric list's saved
     decimal mark, grouping and number mode apply when a line is checked and when it runs. The
@@ -2308,21 +2310,18 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   escapes as 2.7 says) with Copy, and its bytes: length and offset in the parsed value (a value an
   op wrote into a built record says it isn't in the input instead: "A built record", below). A copy's
   note ("Value copied", "Too large to copy") takes the bytes' place for a moment.
-- **Copying** (task 120 fix 1; `features/tree/copy.ts`, `copy-menu.tsx`): Ctrl+C (Cmd+C) copies
-  the selected row's value; a right-click selects the row and opens the app's `ContextMenu` (as the
-  node statuses use it) at the pointer: **Copy value** (a string unescaped, as the text pin gives
-  it, a lone surrogate as U+FFFD; a number as written; true, false, null; an object or an array as
-  its JSON), **Copy as JSON** (the item's exact source bytes), **Copy key** (a member's name,
-  unescaped; off for an array's item) and **Copy path** (the footer's). The bytes are read from
-  the engine when asked, the item's alone, at most 16 MiB (the text monitor's limit): past it the
-  note says so and the clipboard keeps what it had. In a built record (Parse P-list's, Parse
-  media's, a match record's), a container's range is input bytes (a binary P-list's, an image's)
-  or two bytes of the block, never its JSON: Copy as JSON, and Copy value of a container, write
-  JSON from its items as Format JSON does by default (pretty, two spaces; `builtJson`), reading
-  each container's items and then its names and scalars at once (a container whose items alone
-  would pass 16 MiB, at two characters each, is too large before they're read); NaN or an infinity
-  is refused in the note, as Format JSON refuses it. On Windows the clipboard gives a copied line
-  break back as CR LF, as it does any text's.
+- **Row actions and full values.** Use the ellipsis on a hovered or selected row, right-click,
+  or press Shift+F10. **View full value** opens a selectable reader for the full key and typed
+  value. Long text is read on demand in pages, including text beyond the copy limit. Escape or
+  a click outside returns focus to the Tree with the row selected.
+- **Copying.** Ctrl+C (Cmd+C) copies the selected value. **Copy key and value** joins a member's
+  full key or markup name, a newline, and the same text as **Copy value**. Line breaks in the
+  value are kept. **Copy as JSON** or **Copy as written**, the path, and the Query group are
+  also on the row menu. The 16 MiB cap applies to the combined text. For a built record such
+  as Parse P-list's, the reader and copy actions can generate bounded, indented JSON from the
+  container's items. NaN and infinity are reported when JSON cannot represent them. A blocked
+  text clipboard is reported in the menu and the selectable reader remains available. When the
+  initial gesture loses activation or focus, the prepared text offers a fresh Copy action.
 - **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
   the rows' items are read, or 1 s (as the hex monitor's, 116 fix 2: no blank frame). What was open
   is opened again by position (`use-open-tree.ts`): the same shape opens the same rows.

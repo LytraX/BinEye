@@ -4,7 +4,7 @@
  * the same number; only a real float takes the float field.
  */
 import '@i18n';
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import { inputDefault } from '@shared/tools/bitsmixer/projection';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
@@ -43,6 +43,21 @@ const big = (n: bigint) => n.toString();
 const hex1024 = '0x' + 'f'.repeat(256);
 
 describe('a number constant’s field', () => {
+  it.each([
+    ['340282366920938463463374607431768211455', '340282366920938463463374607431768211455'],
+    ['-170141183460469231731687303715884105728', '-170141183460469231731687303715884105728'],
+    ['-0x123456789abcdef', '-0x123456789abcdef'],
+  ])('discloses the exact integer %s', (value, expected) => {
+    const scroll = jest.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    try {
+      render(<NumberConstant value={{ form: 'number', value }} width={150} onCommit={jest.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'View full value' }));
+      expect(screen.getByRole('dialog')).toHaveTextContent(expected);
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
   it.each<[string, string, string, string, number, 'Signed' | 'Unsigned', number]>([
     // what it is, stored, form, the field's text when opened, its width, its reading, its base
     ['0x1F', '0x1F', 'number', '1F', 8, 'Unsigned', 16],

@@ -1,0 +1,21 @@
+.disclose {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 1px solid var(--joy-palette-neutral-700);
+  border-radius: 4px;
+  color: var(--joy-palette-neutral-300);
+  background: var(--joy-palette-neutral-900);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--joy-palette-neutral-100);
+    background: var(--joy-palette-neutral-800);
+  }
+}

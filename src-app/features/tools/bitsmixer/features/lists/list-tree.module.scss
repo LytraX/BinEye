@@ -148,3 +148,14 @@
     opacity: 0.4;
   }
 }
+.row:hover [data-bm-row-actions],
+.row:focus-within [data-bm-row-actions],
+.selected [data-bm-row-actions] {
+  display: inline-flex;
+}
+
+@media (any-pointer: coarse) {
+  .row [data-bm-row-actions] {
+    display: inline-flex;
+  }
+}

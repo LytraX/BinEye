@@ -18,6 +18,7 @@ import {
   type InputBits,
 } from '@shared/tools/bitsmixer/projection/number-input';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { ChainNumberDisclosure } from './chain-number-disclosure';
 
 type Constant = NonNullable<ChainInputNodeDoc['default']>;
 
@@ -122,6 +123,12 @@ export function NumberConstant({
       displayBits={bits}
       displaySigned={signed}
       fullIntegerEntry
+      clippedAction={() => (
+        <ChainNumberDisclosure
+          key={`${base}:${integer}`}
+          text={integerConstantText(integer, base)}
+        />
+      )}
       showBase
       fixedWidth={width}
       noWrap
