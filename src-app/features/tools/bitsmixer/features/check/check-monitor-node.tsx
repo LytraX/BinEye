@@ -49,7 +49,7 @@ import type { TranslationKey } from '@i18n';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { checkGraphsOf, engineEndOf } from '@/bitsmixer/engine/graph-glue';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
@@ -732,15 +732,16 @@ function OutputsSection({
 }
 
 /**
- * The summary's failures (its second output), read by its own window when its key changes. A count
- * is shown only beside the summary it was read for: while the next is read, `…`, never the last
- * one next to a newer "passed"
+ * The summary's failures (its second output), read by its own window when its key or its value
+ * changes. A count is shown only beside the summary it was read for: while the next is read, `…`,
+ * never the last one next to a newer "passed". A refresh with the same key and value (a new object
+ * for the same result) keeps the count
  */
 export function useFailuresCount(check: string): string | null {
   const id = summaryId(check);
   const key = useEngineStore(s => s.keys[id]);
-  const sum = useEngineStore(s => s.results[id]);
-  const [n, setN] = useState<{ key: unknown; sum: unknown; text: string | null } | null>(null);
+  const value = useEngineStore(s => resultValue(s.results[id]));
+  const [n, setN] = useState<{ key: unknown; value: string; text: string | null } | null>(null);
   useEffect(() => {
     let gone = false;
     void import('@/bitsmixer/engine/runtime').then(({ runtime }) =>
@@ -748,17 +749,24 @@ export function useFailuresCount(check: string): string | null {
         try {
           const w = await client.request(id, CHECK_FAILURES, 0, 16, { priority: 2 }).result;
           const text = valueWords({ type: 'number', head: w.bytes, size: w.size });
-          if (!gone) setN({ key, sum, text });
+          if (!gone) setN({ key, value, text });
         } catch {
-          if (!gone) setN({ key, sum, text: null });
+          if (!gone) setN({ key, value, text: null });
         }
       })
     );
     return () => {
       gone = true;
     };
-  }, [id, key, sum]);
-  return n && n.key === key && n.sum === sum ? n.text : null;
+  }, [id, key, value]);
+  return n && n.key === key && n.value === value ? n.text : null;
+}
+
+/** A strip's result as words to compare: its state, its size, its error, its first bytes */
+function resultValue(r: StripResult | undefined): string {
+  if (!r) return '';
+  const head = Array.from(r.head, b => b.toString(16).padStart(2, '0')).join('');
+  return `${r.state}|${r.size}|${r.error?.key ?? ''}|${head}`;
 }
 
 // ---- a row ---------------------------------------------------------------------------------------

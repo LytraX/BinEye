@@ -17,6 +17,8 @@ void i18n;
 
 // Each port's own bytes: what the engine would give a window of it
 const PORTS: Record<string, Uint8Array> = {};
+// A port whose answer comes later: its promise
+const LATER: Record<string, Promise<Uint8Array>> = {};
 const asked: string[] = [];
 
 jest.mock('@/bitsmixer/engine/runtime', () => ({
@@ -31,10 +33,13 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
                 request: (node: string, port: string, _offset: number, length: number) => {
                   asked.push(`${node}.${port}`);
                   const bytes = PORTS[`${node}.${port}`];
+                  const later = LATER[`${node}.${port}`];
                   return {
                     result: bytes
                       ? Promise.resolve({ bytes: bytes.slice(0, length), size: bytes.length })
-                      : new Promise(() => undefined),
+                      : later
+                        ? later.then(b => ({ bytes: b.slice(0, length), size: b.length }))
+                        : new Promise(() => undefined),
                   };
                 },
               })
@@ -75,6 +80,7 @@ beforeEach(() => {
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
   for (const k of Object.keys(PORTS)) delete PORTS[k];
+  for (const k of Object.keys(LATER)) delete LATER[k];
   asked.length = 0;
 });
 
@@ -182,6 +188,8 @@ describe('the Check’s failures output', () => {
     await waitFor(() => expect(shown(container)).toBe('1'));
     // A new summary ("passed" now): its count isn't read yet, so none shows, not the 1 of before
     delete PORTS[port];
+    let answer: (b: Uint8Array) => void = () => undefined;
+    LATER[port] = new Promise(r => (answer = r));
     act(() =>
       useEngineStore.setState({
         keys: { [id]: 'k2' },
@@ -190,8 +198,18 @@ describe('the Check’s failures output', () => {
     );
     expect(shown(container)).toBe('…');
     // Its count read: 0
-    PORTS[port] = count(0);
-    act(() => useEngineStore.setState({ results: { [id]: strip(Uint8Array.of(1), 1) } }));
+    await act(() => {
+      answer(count(0));
+      return Promise.resolve();
+    });
     await waitFor(() => expect(shown(container)).toBe('0'));
+    // The same summary again, a new object of the same key and value: the count stays, not read
+    // again
+    const reads = asked.length;
+    act(() => useEngineStore.setState({ results: { [id]: strip(Uint8Array.of(1), 1) } }));
+    expect(shown(container)).toBe('0');
+    await act(() => Promise.resolve());
+    expect(shown(container)).toBe('0');
+    expect(asked.length).toBe(reads);
   });
 });
