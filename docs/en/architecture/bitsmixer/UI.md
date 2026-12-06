@@ -313,8 +313,8 @@ A document holds several sheets, each a tab, as Words' documents do (DOCUMENT.md
 
 **The tabs** use `src-app/ui/tab-strip/`, shared by the Words sheet bar, the BitsMixer sheet bar
 (`features/surface/sheet-strip.tsx`) and the monitor sidebar. The rounded active tab joins the
-canvas toolbar. Each sheet tab has a rounded top accent in BitsMixer's sheet colour
-(`tools.bitsmixer.sheet.accent`).
+canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's sheet colour
+(`tools.bitsmixer.sheet.accent`). The active tab also has a rounded top accent in that colour.
 
 - A click shows a sheet; a double-click renames it in the edit popper (an empty name is refused);
   the `+` adds an empty sheet after the others and shows it.

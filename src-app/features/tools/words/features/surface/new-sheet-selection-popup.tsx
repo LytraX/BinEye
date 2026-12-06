@@ -39,14 +39,20 @@ export function NewSheetSelectionPopup({ open, anchorEl, onClose }: NewSheetSele
             <MenuItem
               key={type}
               className={tabStyles.accent}
-              sx={{ position: 'relative', '--tab-accent': sheetAccent[type] }}
+              sx={{
+                position: 'relative',
+                paddingInlineStart: 'var(--tab-mark-inset)',
+                '--tab-accent': sheetAccent[type],
+              }}
               onClick={handleSheetAddClick(type)}
             >
-              {t(
-                type === SheetTypes.Number
-                  ? 'tools.words.numberSheet'
-                  : 'tools.words.calculatorSheet'
-              )}
+              <span className={tabStyles.title}>
+                {t(
+                  type === SheetTypes.Number
+                    ? 'tools.words.numberSheet'
+                    : 'tools.words.calculatorSheet'
+                )}
+              </span>
             </MenuItem>
           ))}
         </MenuList>

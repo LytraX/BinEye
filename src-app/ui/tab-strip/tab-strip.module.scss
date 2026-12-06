@@ -118,8 +118,8 @@
     }
   }
 
-  // The preceding tab draws the separator in the gap between the pair.
-  &:not(:last-child, .active, :hover, :has(+ .tab:is(.active, :hover)))::after {
+  // Tabs without a colour mark use a separator in the gap between them.
+  &:not(:last-child, .active, .accent, :hover, :has(+ .tab:is(.active, .accent, :hover)))::after {
     content: '';
     position: absolute;
     inset-inline-end: -3px;
@@ -145,21 +145,28 @@
 }
 
 .accent {
-  &:is(:hover, :focus-visible) {
-    --tab-accent-strength: 0.9;
+  --tab-mark-inset: 18px;
+  padding-inline-start: var(--tab-mark-inset);
+
+  .title::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 1em;
+    border-radius: 2px;
+    background-color: var(--tab-accent);
+    pointer-events: none;
   }
 
-  &.active {
-    --tab-accent-strength: 1;
-  }
-
-  &::before {
+  &.active::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
     border-top: 2px solid var(--tab-accent);
-    opacity: var(--tab-accent-strength, 0.8);
     pointer-events: none;
   }
 }
