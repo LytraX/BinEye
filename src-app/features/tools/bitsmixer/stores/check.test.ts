@@ -11,6 +11,7 @@ import {
   asUtf8,
   caseFold,
   comparable,
+  isCheckStripNode,
   propsOf,
   rowNodeId,
   sameOperand,
@@ -350,13 +351,19 @@ describe("each row's hidden ops (design 4)", () => {
     expect(wired(g, 'num.out', `${id('T')}.b`)).toBe(true);
   });
 
-  it('a bool = true is the value itself; = false is its Not; = another bool is Logic XOR and Not', () => {
+  it('a bool = true is the Not of its Not; = false is its Not; = another bool is Logic XOR and Not', () => {
     const t = projectGraph(
       sheet([
         { what: { input: 'e', prop: 'value' }, test: 'eq', against: typed('true', { bool: true }) },
       ])
     );
-    expect(wired(t, 'cmp.out', `${summaryId('c1')}.row1`)).toBe(true);
+    // The row's own op, whatever port the value comes from: the monitor reads its strip
+    expect(wired(t, 'cmp.out', `${id('x')}.a`)).toBe(true);
+    expect(opOf(t, id('x'))).toBe('math.logic.not');
+    expect(opOf(t, id('T'))).toBe('math.logic.not');
+    expect(wired(t, `${id('T')}.out`, `${summaryId('c1')}.row1`)).toBe(true);
+    expect(isCheckStripNode(id('T'))).toBe(true);
+    expect(isCheckStripNode(id('x'))).toBe(true);
     const f = projectGraph(
       sheet([
         {

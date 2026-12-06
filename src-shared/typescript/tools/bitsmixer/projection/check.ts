@@ -473,12 +473,12 @@ export const ROW_ROLES = [
 
 /** The hidden ops whose values the monitor reads (their strips are asked): the rest have none */
 export function isCheckStripNode(id: string): boolean {
-  return /~row~[^~]+~(L|R|T|F|q|rq)$/.test(id) || /~sum$/.test(id);
+  return /~row~[^~]+~(L|R|T|F|x|q|rq)$/.test(id) || /~sum$/.test(id);
 }
 
 /** The engine nodes of one row, by what the monitor reads of them */
 export interface RowEnds {
-  /** The row's result: a bool (its last op, or the source itself for `= true`), on `finalPort` */
+  /** The row's result: a bool, its last op's, on `finalPort` */
   final: string;
   finalPort: string;
   /** The left value: a node and its port (a list for a list's items or a path's matches) */
@@ -746,9 +746,11 @@ export function checkGraph(
             wire(right, `${T}.b`);
             out = test === 'ne' ? `${T}.out` : not(`${T}.out`, 'x');
           } else {
-            // A typed true or false: the value itself, or its Not
+            // A typed true or false: the value through the row's own op (its Not, or the Not
+            // of its Not), so the row's result is a strip the monitor reads whatever port the
+            // value comes from (a hidden op's second output among them)
             const wanted = a?.kind === 'typed' ? (a.bool ?? true) === (test === 'eq') : true;
-            out = wanted ? left : not(left, 'T');
+            out = wanted ? not(not(left, 'x'), 'T') : not(left, 'T');
           }
         } else if (subject === 'record') {
           // Two records by value
