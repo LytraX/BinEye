@@ -280,6 +280,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: the Tree monitor's selection footer stays fully visible above Pins in the sidebar
+  for records and lists.
 - BitsMixer: the Check monitor's = menu no longer offers a row's own value (`a = a`, or
   `a first = a item 0`), but does offer the same input's other properties (`a length = a size`),
   and compares text with bytes (by the text's UTF-8 bytes, the row saying "as UTF-8") and a Tree

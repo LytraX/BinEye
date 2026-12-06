@@ -20,10 +20,13 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type {
+  BmUiNode,
+  TreeMonitorNode as TreeMonitorModel,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import { recordChipText, recordLineText } from '@/bitsmixer/features/nodes/record-in-view';
 import { recordFactsOf } from '@/bitsmixer/features/nodes/record-facts';
-import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
+import { TreeMonitorNode, TreeMonitorView } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import {
   archiveFormatName,
   isBuiltRecord,
@@ -334,6 +337,49 @@ describe('how a built record is known', () => {
 });
 
 describe('the Tree view’s bar and footer', () => {
+  it('sizes its sidebar rows from the laid-out body when its height changes', async () => {
+    const { tree } = mediaSheet();
+    const node = useSheetStore.getState().nodes.find(n => n.id === tree) as TreeMonitorModel;
+    let height = 367.5;
+    const rect = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-bm-tree-monitor')
+          ? new DOMRect(0, 0, 480, height)
+          : new DOMRect();
+      });
+    const originalObserver = window.ResizeObserver;
+    let resize: () => void = () => undefined;
+    window.ResizeObserver = class implements ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        resize = () => callback([], this);
+      }
+      observe = () => undefined;
+      unobserve = () => undefined;
+      disconnect = () => undefined;
+    };
+
+    try {
+      const { container } = render(
+        <TreeMonitorView
+          node={node}
+          place="sidebar"
+          size={{ width: 480, height: 400, resizing: false }}
+        />
+      );
+      await settle();
+      const rows = container.querySelector<HTMLElement>('[data-bm-tree-view]');
+      expect(rows?.style.height).toBe('311.5px');
+      expect(rows?.style.width).toBe('480px');
+      height = 312;
+      act(resize);
+      expect(rows?.style.height).toBe('256px');
+    } finally {
+      window.ResizeObserver = originalObserver;
+      rect.mockRestore();
+    }
+  });
+
   it('a built record: the op, its own size and what it was built from', async () => {
     const { tree } = mediaSheet();
     const view = renderTree(tree);

@@ -16,7 +16,15 @@ import { ListTree } from '@/bitsmixer/features/lists/list-tree';
 import { readListCopy } from '@/bitsmixer/features/lists/list-copy';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   MonitorSaveButton,
@@ -96,7 +104,7 @@ import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import { NODE_VIEW, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import cc from 'classcat';
 import { portGlyph } from './node-ports';
-import { keyOf, TreeView } from '@/bitsmixer/features/tree/tree-view';
+import { keyOf, TREE_ROW_HEIGHT, TreeView } from '@/bitsmixer/features/tree/tree-view';
 import { useOpenTree } from '@/bitsmixer/features/tree/use-open-tree';
 import { useRecord, type RecordEnd, type RecordView } from '@/bitsmixer/features/tree/use-record';
 import treeStyles from '@/bitsmixer/features/tree/tree-view.module.scss';
@@ -145,6 +153,7 @@ interface Ask {
  */
 const pinRows = new Map<string, { path: string; row: string; epoch: number }>();
 const FOOTER_HEIGHT = 26;
+const MIN_BODY_HEIGHT = BAR_HEIGHT + FOOTER_HEIGHT + 2 * TREE_ROW_HEIGHT;
 
 /** The steps of a path of positions, from the items read (null while one isn't here) */
 export function stepsOf(
@@ -250,6 +259,24 @@ export function TreeMonitorView({
   const ownBar = useRef<HTMLDivElement>(null);
   const barRef = nodeBar ?? ownBar;
   const bodyRef = useRef<HTMLDivElement>(null);
+  const [laidOut, setLaidOut] = useState<{ width: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (place !== 'sidebar' || !body) return;
+    // Pins share the panel's height with the body. The rows and their scrollbar use the space
+    // flex layout leaves the body, which can change even when the panel stays the same size.
+    const measure = () => {
+      const { width, height } = body.getBoundingClientRect();
+      setLaidOut(previous =>
+        previous?.width === width && previous.height === height ? previous : { width, height }
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [place]);
   const noAnchors = useMemo(() => new Map<string, React.RefObject<HTMLElement | null>>(), []);
   // Shared by the monitor's views: the folds, and the white space and comments shown
   const foldsKey = pageStateKey(node.id);
@@ -327,7 +354,9 @@ export function TreeMonitorView({
     return x && 'xpath' in x ? x : null;
   };
 
-  const viewHeight = corner.height - BAR_HEIGHT - FOOTER_HEIGHT;
+  const bodySize =
+    place === 'sidebar' && laidOut ? laidOut : { width: corner.width - 2, height: corner.height };
+  const viewHeight = bodySize.height - BAR_HEIGHT - FOOTER_HEIGHT;
   // The rows read: the settled size's, so a drag doesn't ask per frame
   const readHeight = useSettled(viewHeight, corner.resizing);
   const xsel = xmlPath(tree.selected);
@@ -830,11 +859,11 @@ export function TreeMonitorView({
   else if (!trailer || !tree.root) empty = t('tools.bitsmixer.nodes.tree.loading');
 
   return (
-    <>
+    <div className={place === 'sidebar' ? treeStyles.monitorLayout : treeStyles.canvasLayout}>
       <div
         ref={bodyRef}
         className={styles.monitorBody}
-        style={{ height: corner.height }}
+        style={{ height: corner.height, minHeight: MIN_BODY_HEIGHT }}
         data-bm-tree-monitor={node.id}
       >
         <div
@@ -916,8 +945,8 @@ export function TreeMonitorView({
             info={listInfo}
             pinned={listPinned}
             onPin={onPinItem}
-            width={corner.width - 2}
-            height={viewHeight + FOOTER_HEIGHT}
+            width={bodySize.width}
+            height={bodySize.height - BAR_HEIGHT}
           />
         ) : empty !== null || !tree.root ? (
           <div className={styles.monitorEmpty} style={{ height: viewHeight }}>
@@ -925,7 +954,7 @@ export function TreeMonitorView({
           </div>
         ) : (
           <TreeView
-            width={corner.width - 2}
+            width={bodySize.width}
             height={viewHeight}
             readHeight={readHeight}
             record={record}
@@ -1049,7 +1078,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         {ask && (
           <div
             className={pinStyles.ask}
-            style={{ left: 40, top: Math.min(ask.y, corner.height - 90) }}
+            style={{ left: 40, top: Math.min(ask.y, bodySize.height - 90) }}
             data-bm-pin-ask
             tabIndex={-1}
             ref={el => el?.focus({ preventScroll: true })}
@@ -1173,7 +1202,7 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         asWritten={!!trailer && !jsonItems(trailer.format)}
         built={built}
       />
-    </>
+    </div>
   );
 }
 

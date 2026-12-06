@@ -1,5 +1,19 @@
 @use './outline-row';
 
+.canvasLayout {
+  display: contents;
+}
+
+.monitorLayout {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  // Keep the footer and pin rows reachable when the panel is shorter than their layout.
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
 // The Tree monitor's view (UI.md, "The Tree monitor"): rows in the hex view's monospace and tones,
 // its scrollbar in the same manner (a quiet track, a thumb that lightens on hover)
 .root {

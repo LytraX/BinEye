@@ -1,6 +1,7 @@
 // The Tree monitor's Pins section (UI.md, "Pins"): quiet rows under the tree, in the monitors'
 // tones; the path in the hex view's monospace, edited in place in the same box
 .section {
+  flex: none;
   border-top: 1px solid var(--joy-palette-neutral-800);
   // 7 px below: the last pin's port 22 px above the node's bottom edge
   padding: 2px 0 7px;
@@ -25,6 +26,7 @@
 }
 
 .empty {
+  flex: none;
   border-top: 1px solid var(--joy-palette-neutral-800);
   padding: 6px 12px 8px;
   font-size: 0.75rem;
