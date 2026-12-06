@@ -4,6 +4,7 @@
 //                   [--concurrency [n]] [--html] [--convert] [--lift] [--session [n]]
 //                   [--op <id>] [--report <file>] [--spill-root <dir>] [--chain-plan <file>]
 //                   [--plan-only] [--list-items | --item <id> ...] [--peak-rss]
+//                   [--bench-diff <out.json> --bench-diff-case <case>]
 //
 // With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
 // (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
@@ -613,6 +614,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
     std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck, benchMedia;
+    std::string benchDiff, benchDiffCase;
     uint64_t benchTree = 0;
     uint64_t benchTemplate = 0;
     std::string benchFloats, formatCorpus;
@@ -681,6 +683,10 @@ int main(int argc, char** argv) {
             benchTemplate = std::stoull(argv[++i]);
         else if (a == "--bench-check" && i + 1 < argc)
             benchCheck = argv[++i];
+        else if (a == "--bench-diff" && i + 1 < argc)
+            benchDiff = argv[++i];
+        else if (a == "--bench-diff-case" && i + 1 < argc)
+            benchDiffCase = argv[++i];
         else if (a == "--bench-floats" && i + 1 < argc)
             benchFloats = argv[++i];
         else if (a == "--format-corpus")
@@ -765,6 +771,7 @@ int main(int argc, char** argv) {
         runCheckBench(benchCheck, benchMib);
         return 0;
     }
+    if (!benchDiff.empty()) return runDiffBench(benchDiff, benchDiffCase, peakRssBytes);
     if (benchTemplate) {
         // Template on a value of that many MiB and on a 1 MiB template, with its longest slice
         runTemplateBench(spillRoot.empty() ? plat::tempDir() : spillRoot, benchTemplate);

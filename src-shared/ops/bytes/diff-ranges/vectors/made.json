@@ -1,0 +1,292 @@
+{
+  "source": "Made: hand-written cases; every expected value from scripts/bitsmixer/diff-oracle.py (Python's standard library): a plain loop over the common length, runs closer than 16 bytes joined",
+  "made": true,
+  "cases": [
+    {
+      "name": "both empty",
+      "params": {},
+      "in": {
+        "a": {
+          "text": ""
+        },
+        "b": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "summary": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "same": {
+          "hex": "01"
+        },
+        "changes": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "equal",
+      "params": {},
+      "in": {
+        "a": {
+          "text": "abc"
+        },
+        "b": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "summary": {
+          "hex": "0300000000000000030000000000000000000000000000000000000000000000"
+        },
+        "same": {
+          "hex": "01"
+        },
+        "changes": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "one byte differs",
+      "params": {},
+      "in": {
+        "a": {
+          "text": "abcdef"
+        },
+        "b": {
+          "text": "abXdef"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02000000000000000300000000000000"
+        },
+        "summary": {
+          "hex": "0600000000000000060000000000000001000000000000000100000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "15 equal bytes between two differing ones: one range",
+      "params": {},
+      "in": {
+        "a": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "b": {
+          "text": "aaaXaaaaaaaaaaaaaaaXaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "03000000000000001400000000000000"
+        },
+        "summary": {
+          "hex": "2800000000000000280000000000000001000000000000000200000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "16 equal bytes between two differing ones: two ranges",
+      "params": {},
+      "in": {
+        "a": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "b": {
+          "text": "aaaXaaaaaaaaaaaaaaaaXaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0300000000000000040000000000000014000000000000001500000000000000"
+        },
+        "summary": {
+          "hex": "2800000000000000280000000000000002000000000000000200000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "b longer: one more change",
+      "params": {},
+      "in": {
+        "a": {
+          "text": "abc"
+        },
+        "b": {
+          "text": "abcdef"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "summary": {
+          "hex": "0300000000000000060000000000000000000000000000000000000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "a longer and a byte differs",
+      "params": {},
+      "in": {
+        "a": {
+          "hex": "000102030405060708090a0b0c0d0e0f10111213"
+        },
+        "b": {
+          "hex": "00090203040506070809"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01000000000000000200000000000000"
+        },
+        "summary": {
+          "hex": "14000000000000000a0000000000000001000000000000000100000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "a empty",
+      "params": {},
+      "in": {
+        "a": {
+          "text": ""
+        },
+        "b": {
+          "text": "xyz"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "summary": {
+          "hex": "0000000000000000030000000000000000000000000000000000000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "every byte differs",
+      "params": {},
+      "in": {
+        "a": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263"
+        },
+        "b": {
+          "hex": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000000000000006400000000000000"
+        },
+        "summary": {
+          "hex": "6400000000000000640000000000000001000000000000006400000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "a run across a 64-byte block's edge",
+      "params": {},
+      "in": {
+        "a": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "b": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3c000000000000004400000000000000"
+        },
+        "summary": {
+          "hex": "c800000000000000c80000000000000001000000000000000800000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "differences in many blocks",
+      "params": {},
+      "in": {
+        "a": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        },
+        "b": {
+          "hex": "010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303133333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636565666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495979798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c9c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fbfbfcfdfeff010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303133333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636565666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495979798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c9c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fbfbfcfdfeff010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303133333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636565666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495979798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c9c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fbfbfcfdfeff010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303133333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636565666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495979798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c9c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fbfbfcfdfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000000000000000100000000000000320000000000000033000000000000006400000000000000650000000000000096000000000000009700000000000000c800000000000000c900000000000000fa000000000000000101000000000000320100000000000033010000000000006401000000000000650100000000000096010000000000009701000000000000c801000000000000c901000000000000fa010000000000000102000000000000320200000000000033020000000000006402000000000000650200000000000096020000000000009702000000000000c802000000000000c902000000000000fa020000000000000103000000000000320300000000000033030000000000006403000000000000650300000000000096030000000000009703000000000000c803000000000000c903000000000000fa03000000000000fb03000000000000"
+        },
+        "summary": {
+          "hex": "0004000000000000000400000000000015000000000000001800000000000000"
+        },
+        "same": {
+          "hex": "00"
+        },
+        "changes": {
+          "hex": "0000080015"
+        }
+      }
+    }
+  ]
+}

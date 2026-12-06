@@ -3314,6 +3314,93 @@ a node's inputs before the wires out of it. Graph scenario `graphs/load-order.js
   natively and 18 ms in WebAssembly; a row *all > 0* on 1 M numbers 2.4 s natively and 1.3 s in
   WebAssembly (the run per item's cost).
 
+## The Diff monitor's ops (task 206)
+
+The Diff monitor (UI.md, "The Diff monitor"; `docs/local/plans/bitsmixer-diff.md`) compares two
+values by line or by byte. Both ops are **internal** (not in the picker): the monitor runs them
+hidden (`<monitor>~diff`, `projection/diff.ts`), with each side's Auto (Detect encoding), its
+Decode text when Lines reads bytes in another encoding, and its line index for the view.
+
+| Op | What it does |
+| --- | --- |
+| **Line diff** (`text.diff.lines`) | The fewest lines to remove from A and add to make B: Myers' O(ND) algorithm, linear space (the middle snake, divide and conquer). A line ends after each LF in *Newline*'s unit (`byte`, `utf16le`, `utf16be`, `utf32le`, `utf32be`; the monitor always runs it on UTF-8). Options, all off: *Ignore white space* (Unicode's White_Space, anywhere in the line), *Ignore case* (simple case folding), *Ignore line endings* (a final LF, and a CR before it, aren't compared, so CRLF matches LF and a last line without one matches). *Budget*: the most changed lines it finds (10,000 by default, 1 to 1,000,000). |
+| **Byte diff** (`bytes.diff.ranges`) | Where two values differ byte by byte at the same offset, no insertions: read side by side a span at a time, compared 64 bytes at a time, any size, memory flat. Only the common length is compared. |
+
+**Line diff's work, in phases (each a step, so the web's one thread stays free; a cancel is checked
+in each):**
+- **Scan:** each side's lines, by `memchr` for LF (a wider unit: the unit compared), as offsets.
+- **Keys:** a line's key is its bytes, or with an option on its code points (UTF-8 by
+  `unicode::decode`, each invalid byte as U+DC00 + the byte; UTF-16 and UTF-32 by unit, a cut unit's
+  bytes as U+DC00 + the byte) without white space, folded, as 4 bytes each; the line's ending is
+  dropped first with *Ignore line endings*. Keys are interned (a hash, checked against the line it
+  stands for), so the diff compares integers.
+- **The common start and end** are trimmed; then **the middle snake** of what's left, searched
+  forward and backward up to half the budget. The path's length follows from where the snake is
+  found (2d − 1 forward, 2d backward). Found within the budget: divide and conquer on each side of
+  it (an explicit stack, not recursion), which gives the fewest edits. Not found, or longer than the
+  budget: it **stops**. A greedy forward pass to D = budget finds the furthest point a path of that
+  many edits reaches, and the hunks up to it are the answer, the summary saying where it stopped.
+- **Hunks:** adjacent edits merged into runs of removed and added lines.
+
+**Outputs:**
+- `out` (Hunks): each change as A's first line and count, B's first line and count, four u64 LE
+  (lines from 0), 32 bytes a hunk.
+- `summary` (internal): A's lines, B's lines, the hunks, the lines removed, the lines added, whether
+  it stopped, and the lines of A and B the hunks cover when it stopped: eight u64 LE.
+- `same` (bool): no hunk, and it didn't stop.
+- `changes` (number): the hunks; when it stopped, the hunks up to there. It never fails, so the op
+  runs per item by the lifting rule (an output that failed past the budget would stop a run per item
+  at its first long pair); the page says it stopped from the summary.
+- The byte diff's `out` (Ranges): each differing range's start and end, two u64 LE; differing bytes
+  fewer than 16 bytes apart are one range. Its `summary` (internal): A's size, B's size, the ranges,
+  the differing bytes. `same`: the same size and bytes. `changes`: the ranges, and one more when the
+  sizes differ.
+- Neither op has an error of its own (`errors: {}`); a value upstream that fails fails them as any.
+
+**The oracle** (`scripts/bitsmixer/diff-oracle.py`, the standard library only, its own Myers, not
+`difflib`): the middle snake, trim, greedy reach and the stop as the C++ has them, and a proof of
+each answer apart from them: applying the hunks to A gives B (with no option, byte for byte;
+with options, key for key), and the edit count equals the fewest an independent greedy search
+finds; when it stopped, that search finds no path within the budget. `--check` / `--write` keep the
+committed vectors (`vectors/made.json`: 41 line cases, among them the three changed JSON values,
+CRLF against LF with and without the option, UTF-16 and UTF-32, white space and case, empty
+values, one side empty, no final newline, invalid UTF-8, the paper's ABCABBA against CBABAC,
+budgets of 1, 3, 4, 11 and 12, 3,000 lines; 11 byte cases: both empty, equal, one byte, differing
+bytes 15 and 16 bytes apart, either side longer, one side empty, every byte, a run across a 64-byte
+block's edge, differences in many blocks).
+`--generated <dir> --runner <bm-engine-tests>` makes 400 cases of each op at test time (random lines
+from a small alphabet, shuffles, repeats, CRLF and LF mixed, empty values, one side empty, no final
+newline, UTF-16; random bytes with planted differences and sizes), proves each, and runs them through
+the runner with `--item op/text/diff-lines` (and `op/bytes/diff-ranges`); nothing generated is
+committed.
+
+**Fuzz:** the per-op targets (`tests/fuzz_op.cpp`, `bm-fuzz-text_diff_lines`,
+`bm-fuzz-bytes_diff_ranges`): the parameters, the cut and both inputs from the fuzzer's bytes.
+
+**Reads:** each side holds the piece of its value it read last, one for its own lines and one for
+the lines its keys are checked against, between the op's steps. On the web a step is 256 KiB and a
+piece nobody pins is dropped ("Slices"), so a local pin a step read each 1 MiB piece of a file four
+times, and a read a line called the host once a line. Holding them took the 100 MB case below
+in Chrome's worker from 12.5 s to 4.7 s.
+
+**Measured** (each once; `bm-engine-tests --bench-diff <out.json> --bench-diff-case <case>
+--peak-rss`, `tests/diff_bench.cpp`, one case a process; this PC, Windows, a Release build):
+
+| Case | Native | Op's own peak (native) |
+| --- | --- | --- |
+| Lines, 2 × 100 MB (a million lines of about 100 bytes), 10 lines replaced | 1,079 ms | 97 MiB |
+| Lines, the same with 10,000 lines replaced (20,000 changed lines: it stops at the budget, at line 500,050) | 1,408 ms | 98 MiB |
+| Lines, the same with a budget of 20,000 (10,000 hunks, to the end) | 1,798 ms | 99 MiB |
+| Bytes, 2 × 2 GiB (32 rounds of 64 MiB shared, 3 rounds changed: 198 bytes in 9 ranges) | 331 ms | none over the inputs (flat) |
+
+The op's own peak is the process's peak less what it was with the inputs made: about 100 bytes a
+line, the lines' offsets, keys and the interning table. The 10-line case in the WebAssembly test
+runner under Node: 1,393 ms, 65 MiB of its own (before the held pieces).
+**In Chrome Beta's worker** (the files in OPFS, chosen in File nodes wired into a Diff; the time from
+B shown in its node to the Diff's count, which takes in each side's Auto and the diff):
+10 lines replaced 4.7 s, 10,000 replaced 5.5 s ("Over 10,000 changed lines"); the worker's memory
+grew from 32 MiB to 115 MiB (malloc's arena 14.6 to 94.6 MiB), under the 512 MiB.
+
 ## Encodings 2c (task 135)
 
 The CJK encodings and windows-874, regex on raw bytes, Fix mojibake, Detect encoding and Decode

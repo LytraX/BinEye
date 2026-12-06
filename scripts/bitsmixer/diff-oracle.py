@@ -1,0 +1,713 @@
+#!/usr/bin/env python3
+"""The Diff monitor's ops' vectors (text.diff.lines, bytes.diff.ranges), from Python's standard
+library only.
+
+    python -I -B scripts/bitsmixer/diff-oracle.py --check     # checks the committed vectors
+    python -I -B scripts/bitsmixer/diff-oracle.py --write     # writes them
+    python -I -B scripts/bitsmixer/diff-oracle.py --generated <dir> --runner <bm-engine-tests>
+        [--node <node>] [--count <n>] [--seed <n>]
+
+- **Lines:** a value's lines end after each LF in its unit (the line index's rule, at offsets that
+  are a multiple of the unit); a line keeps its newline. A line's key is its bytes; Ignore line
+  endings takes off a last LF unit and then a last CR unit; Ignore white space and Ignore case
+  read the key's code points (UTF-8 by surrogateescape, UTF-16 with its pairs joined and a lone
+  surrogate kept, UTF-32 as its units, a cut unit's bytes as U+DC00 + byte), drop White_Space and
+  fold by CaseFolding.txt's simple folding (text-oracle.py's WS and FOLD).
+- **The diff:** this file's own Myers, in linear space (the middle snake, divide and conquer),
+  written from the 1986 paper as the op is, so its hunks are the op's to the byte, and the budget's
+  rule: the whole's middle snake searched to half the budget, past it the greedy forward pass to
+  d = budget and the diff up to its furthest point. Every case is then proven two ways that don't
+  rest on that code: **applying the hunks to a gives b** (each unchanged line's key equal to the
+  line it stands for, and with no option the bytes themselves), and **the edit count is the
+  fewest**: an independent greedy forward pass (the paper's section 3, no divide and conquer)
+  finds D, and removed + added must equal it (up to the stop point when the budget stopped it,
+  and the whole's D must be over the budget then).
+- **Bytes:** a plain loop over the common length; differing runs closer than 16 bytes joined.
+
+The committed vectors are hand-written cases. `--generated` makes cases at test time (random lines
+from a small vocabulary, shuffles, repeats, CRLF and LF mixed, empty values, one side empty, no
+last newline, UTF-16 and UTF-32, budgets) into a scratch ops folder of the two ops alone and runs
+the engine's test runner on it (`--runner`: bm-engine-tests.exe, or bm-engine-tests.js with
+`--node`), so they're never committed.
+"""
+import argparse
+import importlib.util
+import json
+import os
+import random
+import shutil
+import struct
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+OPS = os.path.join(REPO, "src-shared", "ops")
+LINES_DIR = os.path.join("text", "diff-lines")
+BYTES_DIR = os.path.join("bytes", "diff-ranges")
+BUDGET = 10000
+JOIN = 16
+
+
+def load(name, file):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(REPO, "scripts", "bitsmixer", file))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+TEXT = load("text_oracle", "text-oracle.py")
+WS = {ord(c) for c in TEXT.WS}
+FOLD = {ord(k): ord(v) for k, v in TEXT.FOLD.items()}
+
+# unit: (width, the byte of LF's 0A in it, big-endian)
+UNITS = {"byte": (1, 0, False), "utf16le": (2, 0, False), "utf16be": (2, 1, True),
+         "utf32le": (4, 0, False), "utf32be": (4, 3, True)}
+
+
+# ---- values --------------------------------------------------------------------------------------
+
+def u64s(*ns):
+    return b"".join(struct.pack("<Q", n) for n in ns)
+
+
+def int_value(n):
+    for w in (8, 16, 32, 64):
+        if 0 <= n < (1 << w):
+            return bytes([0, 0, w & 255, w >> 8]) + n.to_bytes(w // 8, "little")
+    raise ValueError(n)
+
+
+def hexv(b):
+    return {"hex": bytes(b).hex()}
+
+
+# ---- lines and keys ------------------------------------------------------------------------------
+
+def unit_is(u, unit, c):
+    w, at, _ = UNITS[unit]
+    return len(u) == w and all(u[i] == (c if i == at else 0) for i in range(w))
+
+
+def split_lines(data, unit):
+    """The lines, each with its newline; a last partial unit stays in the last line"""
+    w = UNITS[unit][0]
+    out, start = [], 0
+    end = len(data) - len(data) % w
+    for i in range(0, end, w):
+        if unit_is(data[i:i + w], unit, 0x0A):
+            out.append(data[start:i + w])
+            start = i + w
+    if start != len(data):
+        out.append(data[start:])
+    return out
+
+
+def code_points(b, unit):
+    w, _, big = UNITS[unit]
+    if w == 1:
+        return [ord(c) for c in b.decode("utf-8", "surrogateescape")]
+    order = "big" if big else "little"
+    units = [int.from_bytes(b[i:i + w], order) for i in range(0, len(b) - len(b) % w, w)]
+    out, i = [], 0
+    while i < len(units):
+        u = units[i]
+        i += 1
+        if w == 2 and 0xD800 <= u <= 0xDBFF and i < len(units) and 0xDC00 <= units[i] <= 0xDFFF:
+            out.append(0x10000 + ((u - 0xD800) << 10) + (units[i] - 0xDC00))
+            i += 1
+            continue
+        out.append(u)
+    out += [0xDC00 + x for x in b[len(b) - len(b) % w:]]
+    return out
+
+
+def line_key(line, unit, opts):
+    w = UNITS[unit][0]
+    k = bytes(line)
+    if opts.get("ignoreLineEndings") and len(k) % w == 0:
+        if len(k) >= w and unit_is(k[-w:], unit, 0x0A):
+            k = k[:-w]
+        if len(k) >= w and unit_is(k[-w:], unit, 0x0D):
+            k = k[:-w]
+    if not opts.get("ignoreWhitespace") and not opts.get("ignoreCase"):
+        return k
+    out = []
+    for cp in code_points(k, unit):
+        real = cp <= 0x10FFFF
+        if opts.get("ignoreWhitespace") and real and cp in WS:
+            continue
+        if opts.get("ignoreCase") and real:
+            cp = FOLD.get(cp, cp)
+        out.append(cp)
+    return tuple(out)
+
+
+# ---- Myers, in linear space (the op's algorithm) -------------------------------------------------
+
+def middle(A, B, r, cap):
+    a0, a1, b0, b1 = r
+    N, M = a1 - a0, b1 - b0
+    max_d = (N + M + 1) // 2
+    D = min(max_d, cap + 1)
+    off, ln = D + 1, 2 * D + 3
+    v1, v2 = [-1] * ln, [-1] * ln
+    v1[off + 1] = v2[off + 1] = 0
+    delta = N - M
+    front = delta % 2 != 0
+    k1s = k1e = k2s = k2e = 0
+    for d in range(D):
+        for k1 in range(-d + k1s, d - k1e + 1, 2):
+            o = off + k1
+            x1 = v1[o + 1] if (k1 == -d or (k1 != d and v1[o - 1] < v1[o + 1])) else v1[o - 1] + 1
+            y1 = x1 - k1
+            while x1 < N and y1 < M and A[a0 + x1] == B[b0 + y1]:
+                x1 += 1
+                y1 += 1
+            v1[o] = x1
+            if x1 > N:
+                k1e += 2
+            elif y1 > M:
+                k1s += 2
+            elif front:
+                o2 = off + delta - k1
+                if 0 <= o2 < ln and v2[o2] != -1 and x1 >= N - v2[o2]:
+                    return "found", x1, y1, 2 * d - 1
+        for k2 in range(-d + k2s, d - k2e + 1, 2):
+            o = off + k2
+            x2 = v2[o + 1] if (k2 == -d or (k2 != d and v2[o - 1] < v2[o + 1])) else v2[o - 1] + 1
+            y2 = x2 - k2
+            while x2 < N and y2 < M and A[a0 + N - x2 - 1] == B[b0 + M - y2 - 1]:
+                x2 += 1
+                y2 += 1
+            v2[o] = x2
+            if x2 > N:
+                k2e += 2
+            elif y2 > M:
+                k2s += 2
+            elif not front:
+                o1 = off + delta - k2
+                if 0 <= o1 < ln and v1[o1] != -1:
+                    x1 = v1[o1]
+                    if x1 >= N - x2:
+                        return "found", x1, off + x1 - o1, 2 * d
+    return ("over" if D < max_d else "nocommon"), 0, 0, N + M
+
+
+def trim(A, B, r):
+    a0, a1, b0, b1 = r
+    while a0 < a1 and b0 < b1 and A[a0] == B[b0]:
+        a0 += 1
+        b0 += 1
+    while a0 < a1 and b0 < b1 and A[a1 - 1] == B[b1 - 1]:
+        a1 -= 1
+        b1 -= 1
+    return a0, a1, b0, b1
+
+
+def greedy_reach(A, B, r, budget):
+    """The furthest point (x + y largest) of the d-paths at d = budget from the range's start"""
+    a0, a1, b0, b1 = r
+    N, M = a1 - a0, b1 - b0
+    off = budget + 1
+    v = [-1] * (2 * budget + 3)
+    best = (0, 0)
+    for d in range(budget + 1):
+        reach = None
+        for k in range(-d, d + 1, 2):
+            if k < -M or k > N:
+                continue
+            x = -1
+            if d == 0:
+                x = 0
+            else:
+                down, right = v[off + k + 1], v[off + k - 1]
+                if down >= 0 and down - k <= M:
+                    x = down
+                if right >= 0 and right + 1 <= N and right + 1 > x:
+                    x = right + 1
+            if x < 0:
+                continue
+            y = x - k
+            while x < N and y < M and A[a0 + x] == B[b0 + y]:
+                x += 1
+                y += 1
+            v[off + k] = x
+            if reach is None or x + y > reach[0] + reach[1]:
+                reach = (x, y)
+        if reach is not None:
+            best = reach
+    return a0 + best[0], b0 + best[1]
+
+
+def myers(A, B, budget):
+    """The op's hunks [a, an, b, bn], whether it stopped, and where"""
+    hunks = []
+
+    def edit(r):
+        a0, a1, b0, b1 = r
+        if a0 == a1 and b0 == b1:
+            return
+        if hunks and hunks[-1][0] + hunks[-1][1] == a0 and hunks[-1][2] + hunks[-1][3] == b0:
+            hunks[-1][1] += a1 - a0
+            hunks[-1][3] += b1 - b0
+            return
+        hunks.append([a0, a1 - a0, b0, b1 - b0])
+
+    half = (budget + 1) // 2
+    stack = []
+    stop = None
+    r = trim(A, B, (0, len(A), 0, len(B)))
+    a0, a1, b0, b1 = r
+    if a0 == a1 or b0 == b1:
+        if (a1 - a0) + (b1 - b0) > budget:
+            stop = greedy_reach(A, B, r, budget)
+            stack.append((a0, stop[0], b0, stop[1]))
+        else:
+            edit(r)
+    else:
+        s, sx, sy, dist = middle(A, B, r, half)
+        if s == "over" or dist > budget:
+            stop = greedy_reach(A, B, r, budget)
+            stack.append((a0, stop[0], b0, stop[1]))
+        elif s == "nocommon":
+            edit(r)
+        else:
+            stack.append((a0 + sx, a1, b0 + sy, b1))
+            stack.append((a0, a0 + sx, b0, b0 + sy))
+    while stack:
+        r = trim(A, B, stack.pop())
+        a0, a1, b0, b1 = r
+        if a0 == a1 or b0 == b1:
+            edit(r)
+            continue
+        s, sx, sy, _ = middle(A, B, r, half)
+        if s != "found":
+            edit(r)
+            continue
+        stack.append((a0 + sx, a1, b0 + sy, b1))
+        stack.append((a0, a0 + sx, b0, b0 + sy))
+    return hunks, stop
+
+
+# ---- the proofs that don't rest on the code above ------------------------------------------------
+
+def fewest(A, B, limit=None):
+    """D by the paper's greedy forward pass (section 3): the fewest lines removed and added; None
+    when it's over `limit`"""
+    N, M = len(A), len(B)
+    top = N + M if limit is None else min(N + M, limit)
+    off = top + 1
+    v = [0] * (2 * top + 3)
+    for d in range(top + 1):
+        for k in range(-d, d + 1, 2):
+            if k == -d or (k != d and v[off + k - 1] < v[off + k + 1]):
+                x = v[off + k + 1]
+            else:
+                x = v[off + k - 1] + 1
+            y = x - k
+            while x < N and y < M and A[x] == B[y]:
+                x += 1
+                y += 1
+            v[off + k] = x
+            if x >= N and y >= M:
+                return d
+    return None
+
+
+def prove(a_lines, b_lines, ka, kb, hunks, stop, budget, raw):
+    """Applying the hunks to a gives b, and their edit count is the fewest"""
+    end_a, end_b = (len(ka), len(kb)) if stop is None else stop
+    i = j = 0
+    made = []
+    for a, an, b, bn in hunks:
+        assert a - i == b - j and a >= i, "unchanged runs differ in length"
+        for t in range(a - i):
+            assert ka[i + t] == kb[j + t], "an unchanged line differs"
+        made += a_lines[i:a]
+        made += b_lines[b:b + bn]
+        i, j = a + an, b + bn
+    assert end_a - i == end_b - j, "the last unchanged run differs in length"
+    for t in range(end_a - i):
+        assert ka[i + t] == kb[j + t], "an unchanged line differs"
+    made += a_lines[i:end_a]
+    if raw:
+        assert b"".join(made) == b"".join(b_lines[:end_b]), "applied, a isn't b"
+    edits = sum(an + bn for _, an, _, bn in hunks)
+    assert edits == fewest(ka[:end_a], kb[:end_b]), "not the fewest"
+    if stop is None:
+        assert edits <= budget
+    else:
+        assert edits <= budget
+        assert fewest(ka, kb, budget) is None, "stopped within the budget"
+
+
+def diff_lines(a, b, params):
+    unit = params.get("unit", "byte")
+    budget = params.get("budget", BUDGET)
+    a_lines, b_lines = split_lines(a, unit), split_lines(b, unit)
+    ka = [line_key(x, unit, params) for x in a_lines]
+    kb = [line_key(x, unit, params) for x in b_lines]
+    ids = {}
+    A = [ids.setdefault(k, len(ids)) for k in ka]
+    B = [ids.setdefault(k, len(ids)) for k in kb]
+    hunks, stop = myers(A, B, budget)
+    raw = not any(params.get(o) for o in ("ignoreWhitespace", "ignoreCase", "ignoreLineEndings"))
+    prove(a_lines, b_lines, ka, kb, hunks, stop, budget, raw)
+    removed = sum(h[1] for h in hunks)
+    added = sum(h[3] for h in hunks)
+    stopped = stop is not None
+    sa, sb = stop if stopped else (len(A), len(B))
+    out = {
+        "out": hexv(b"".join(u64s(*h) for h in hunks)),
+        "summary": hexv(u64s(len(A), len(B), len(hunks), removed, added, int(stopped), sa, sb)),
+        "same": hexv(b"\x01" if not hunks and not stopped else b"\x00"),
+        # Past the budget, the hunks up to where it stopped
+        "changes": hexv(int_value(len(hunks))),
+    }
+    return out
+
+
+def diff_bytes(a, b):
+    n = min(len(a), len(b))
+    ranges, count = [], 0
+    for i in range(n):
+        if a[i] != b[i]:
+            count += 1
+            if ranges and i - ranges[-1][1] < JOIN:
+                ranges[-1][1] = i + 1
+            else:
+                ranges.append([i, i + 1])
+    # Between two ranges, at least JOIN equal bytes
+    for (_, e), (s, _) in zip(ranges, ranges[1:]):
+        assert s - e >= JOIN and a[e:s] == b[e:s]
+    return {
+        "out": hexv(b"".join(u64s(s, e) for s, e in ranges)),
+        "summary": hexv(u64s(len(a), len(b), len(ranges), count)),
+        "same": hexv(b"\x01" if len(a) == len(b) and not ranges else b"\x00"),
+        "changes": hexv(int_value(len(ranges) + (1 if len(a) != len(b) else 0))),
+    }
+
+
+# ---- the committed cases -------------------------------------------------------------------------
+
+def value(b):
+    try:
+        t = b.decode("utf-8")
+        if all(c >= " " or c in "\n\r\t" for c in t):
+            return {"text": t}
+    except UnicodeDecodeError:
+        pass
+    return {"hex": b.hex()}
+
+
+def lines_case(name, a, b, **params):
+    return {"name": name, "params": params, "in": {"a": value(a), "b": value(b)},
+            "out": diff_lines(a, b, params)}
+
+
+def bytes_case(name, a, b):
+    return {"name": name, "params": {}, "in": {"a": value(a), "b": value(b)},
+            "out": diff_bytes(a, b)}
+
+
+def numbered(n, prefix="line"):
+    return "".join(f"{prefix} {i}\n" for i in range(1, n + 1))
+
+
+JSON_A = '{\n  "name": "BinEye",\n  "version": "4.2.0",\n  "port": 8080,\n  "debug": false,\n  "tags": ["hex", "text"]\n}\n'
+JSON_B = '{\n  "name": "BinEye",\n  "version": "4.3.0",\n  "port": 8081,\n  "debug": true,\n  "tags": ["hex", "text"]\n}\n'
+
+
+def lines_cases():
+    t = str.encode
+    c = []
+    c.append(lines_case("both empty", b"", b""))
+    c.append(lines_case("equal", t("a\nb\nc\n"), t("a\nb\nc\n")))
+    c.append(lines_case("one line changed in the middle", t("a\nb\nc\n"), t("a\nB\nc\n")))
+    c.append(lines_case("a line added at the start", t("b\nc\n"), t("a\nb\nc\n")))
+    c.append(lines_case("a line added at the end", t("a\nb\n"), t("a\nb\nc\n")))
+    c.append(lines_case("a line removed", t("a\nb\nc\nd\n"), t("a\nc\nd\n")))
+    c.append(lines_case("a empty: every line added", b"", t("x\ny\n")))
+    c.append(lines_case("b empty: every line removed", t("x\ny\nz\n"), b""))
+    c.append(lines_case("no common line", t("a\nb\nc\n"), t("x\ny\n")))
+    c.append(lines_case("no last newline: the last line differs", t("a\nb"), t("a\nb\n")))
+    c.append(lines_case("no last newline, ignoring line endings: same", t("a\nb"), t("a\nb\n"),
+                        ignoreLineEndings=True))
+    c.append(lines_case("CRLF against LF: every line differs", t("a\r\nb\r\nc\r\n"), t("a\nb\nc\n")))
+    c.append(lines_case("CRLF against LF, ignoring line endings: same", t("a\r\nb\r\nc\r\n"),
+                        t("a\nb\nc\n"), ignoreLineEndings=True))
+    c.append(lines_case("CRLF against LF, ignoring line endings, one line changed",
+                        t("a\r\nb\r\nc\r\n"), t("a\nB\nc\n"), ignoreLineEndings=True))
+    c.append(lines_case("a lone CR isn't a newline", t("a\rb\nc\n"), t("a\nb\nc\n")))
+    c.append(lines_case("white space differs", t("if (x) {\n  y();\n}\n"), t("if(x){\n\ty();\n}\n")))
+    c.append(lines_case("white space ignored", t("if (x) {\n  y();\n}\n"), t("if(x){\n\ty();\n}\n"),
+                        ignoreWhitespace=True))
+    c.append(lines_case("white space ignored: U+3000 and NBSP are White_Space",
+                        t("a　b\nc d\n"), t("ab\ncd\n"), ignoreWhitespace=True))
+    c.append(lines_case("case differs", t("Hello\nWorld\n"), t("hello\nWORLD\n")))
+    c.append(lines_case("case ignored", t("Hello\nWorld\n"), t("hello\nWORLD\n"), ignoreCase=True))
+    c.append(lines_case("case ignored: simple folding (Σ, ς and σ; ß isn't ss)",
+                        t("ΣΑΣ\nstraße\n"), t("σας\nSTRASSE\n"), ignoreCase=True))
+    c.append(lines_case("all three ignored", t("A  b\r\nC\n"), t("ab\nc\r\n"), ignoreWhitespace=True,
+                        ignoreCase=True, ignoreLineEndings=True))
+    c.append(lines_case("invalid UTF-8 kept as its bytes, ignoring case",
+                        bytes.fromhex("41ff0a42c30a"), bytes.fromhex("61ff0a62c30a"), ignoreCase=True))
+    c.append(lines_case("invalid UTF-8 bytes that differ still differ, ignoring case",
+                        bytes.fromhex("41ff0a"), bytes.fromhex("41fe0a"), ignoreCase=True))
+    c.append(lines_case("repeated lines: the fewest changes", t("a\nb\na\nb\na\n"), t("b\na\nb\na\nb\n")))
+    c.append(lines_case("blank lines and braces", t("{\n\n}\n{\n\n}\n"), t("{\n\n\n}\n{\n}\n")))
+    c.append(lines_case("the paper's example (ABCABBA, CBABAC)", t("A\nB\nC\nA\nB\nB\nA\n"),
+                        t("C\nB\nA\nB\nA\nC\n")))
+    c.append(lines_case("a JSON with three changed values", t(JSON_A), t(JSON_B)))
+    c.append(lines_case("UTF-16 LE: 0A 00 at even offsets only", "a\nb\nc\n".encode("utf-16-le"),
+                        "a\nB\nc\n".encode("utf-16-le"), unit="utf16le"))
+    c.append(lines_case("UTF-16 LE: a 0A byte inside a unit isn't a newline",
+                        "ੁ\nx\n".encode("utf-16-le"), "ੁ\ny\n".encode("utf-16-le"),
+                        unit="utf16le"))
+    c.append(lines_case("UTF-16 BE, ignoring case and line endings",
+                        "Ab\r\nc\n".encode("utf-16-be"), "aB\nC\n".encode("utf-16-be"),
+                        unit="utf16be", ignoreCase=True, ignoreLineEndings=True))
+    c.append(lines_case("UTF-16 LE with a pair and a lone surrogate, ignoring case",
+                        "\U0001F600A\n".encode("utf-16-le") + bytes.fromhex("00d80a00"),
+                        "\U0001F600a\n".encode("utf-16-le") + bytes.fromhex("00d80a00"),
+                        unit="utf16le", ignoreCase=True))
+    c.append(lines_case("UTF-16 LE: an odd last byte stays in the last line",
+                        "a\nb".encode("utf-16-le") + b"\x01", "a\nb".encode("utf-16-le"),
+                        unit="utf16le"))
+    c.append(lines_case("UTF-32 LE", "x\ny\n".encode("utf-32-le"), "x\nz\n".encode("utf-32-le"),
+                        unit="utf32le"))
+    c.append(lines_case("UTF-32 BE, ignoring white space", "x y\n".encode("utf-32-be"),
+                        "xy\n".encode("utf-32-be"), unit="utf32be", ignoreWhitespace=True))
+    # The budget, small here (the op's default is 10,000)
+    many_a = numbered(20)
+    many_b = "".join(f"line {i}\n" if i % 3 else f"changed {i}\n" for i in range(1, 21))
+    c.append(lines_case("budget 12: 12 changed lines exactly, within it", t(many_a),
+                        t(many_b), budget=12))
+    c.append(lines_case("budget 11: one over, it stops with the hunks up to there", t(many_a),
+                        t(many_b), budget=11))
+    c.append(lines_case("budget 3: everything added past it", b"", t(numbered(10)), budget=3))
+    c.append(lines_case("budget 4: no common line past it", t(numbered(5, "a")), t(numbered(5, "b")),
+                        budget=4))
+    c.append(lines_case("budget 1: one line changed is two", t("a\nb\n"), t("a\nc\n"), budget=1))
+    big_a = numbered(3000)
+    big_b = big_a.replace("line 700\n", "line 700!\n").replace("line 2999\n", "")
+    c.append(lines_case("3,000 lines, past the runner's pieces: one changed, one removed",
+                        t(big_a), t(big_b)))
+    return c
+
+
+def bytes_cases():
+    c = []
+    c.append(bytes_case("both empty", b"", b""))
+    c.append(bytes_case("equal", b"abc", b"abc"))
+    c.append(bytes_case("one byte differs", b"abcdef", b"abXdef"))
+    c.append(bytes_case("15 equal bytes between two differing ones: one range", b"a" * 40,
+                        b"a" * 3 + b"X" + b"a" * 15 + b"X" + b"a" * 20))
+    c.append(bytes_case("16 equal bytes between two differing ones: two ranges", b"a" * 40,
+                        b"a" * 3 + b"X" + b"a" * 16 + b"X" + b"a" * 19))
+    c.append(bytes_case("b longer: one more change", b"abc", b"abcdef"))
+    c.append(bytes_case("a longer and a byte differs", bytes(range(20)), bytes([0, 9]) + bytes(range(2, 10))))
+    c.append(bytes_case("a empty", b"", b"xyz"))
+    c.append(bytes_case("every byte differs", bytes(range(100)), bytes(255 - x for x in range(100))))
+    c.append(bytes_case("a run across a 64-byte block's edge", bytes(200),
+                        bytes(60) + b"\x01" * 8 + bytes(132)))
+    c.append(bytes_case("differences in many blocks", bytes(range(256)) * 4,
+                        bytes((x ^ (1 if x % 50 == 0 else 0)) for x in range(256)) * 4))
+    return c
+
+
+SOURCE_LINES = ("Made: hand-written cases; every expected value from scripts/bitsmixer/diff-oracle.py "
+                "(Python's standard library): its own Myers in linear space, and each case proven by "
+                "applying the hunks to a (b again) and by the paper's greedy forward pass (the fewest "
+                "changes); the keys' folding and White_Space from the UCD's CaseFolding.txt and "
+                "PropList.txt (text-oracle.py). More cases are generated at test time (--generated)")
+SOURCE_BYTES = ("Made: hand-written cases; every expected value from scripts/bitsmixer/diff-oracle.py "
+                "(Python's standard library): a plain loop over the common length, runs closer than "
+                "16 bytes joined")
+
+FILES = {LINES_DIR: (SOURCE_LINES, lines_cases), BYTES_DIR: (SOURCE_BYTES, bytes_cases)}
+
+
+def docs():
+    out = {}
+    for folder, (source, make) in FILES.items():
+        cases = make()
+        names = [x["name"] for x in cases]
+        assert len(set(names)) == len(names), "duplicate names"
+        out[folder] = {"source": source, "made": True, "cases": cases}
+    return out
+
+
+def write_json(path, doc):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(doc, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+# ---- generated at test time ----------------------------------------------------------------------
+
+WORDS = ["alpha", "beta", "gamma", "delta", "{", "}", "", "  return x;", "end", "Alpha", "BETA",
+         "  ", "\tgamma", "é", "Σ", "x y", "x  y"]
+
+
+def gen_lines(rng, n, crlf=0.0, vocab=None):
+    vocab = vocab or WORDS
+    out = []
+    for _ in range(n):
+        w = rng.choice(vocab)
+        out.append(w + ("\r\n" if rng.random() < crlf else "\n"))
+    return out
+
+
+def mutate(rng, lines, edits):
+    lines = list(lines)
+    for _ in range(edits):
+        kind = rng.randrange(5)
+        if kind == 0 and lines:
+            del lines[rng.randrange(len(lines))]
+        elif kind == 1:
+            lines.insert(rng.randrange(len(lines) + 1), rng.choice(WORDS) + "\n")
+        elif kind == 2 and lines:
+            lines[rng.randrange(len(lines))] = rng.choice(WORDS) + "!\n"
+        elif kind == 3 and len(lines) > 2:
+            i = rng.randrange(len(lines) - 1)
+            j = rng.randrange(i, min(len(lines), i + 6))
+            seg = lines[i:j]
+            rng.shuffle(seg)
+            lines[i:j] = seg
+        elif lines:
+            i = rng.randrange(len(lines))
+            lines[i:i] = [lines[i]] * rng.randrange(1, 4)
+    return lines
+
+
+def generated_cases(count, seed):
+    rng = random.Random(seed)
+    lines, byte_cases = [], []
+    for n in range(count):
+        shape = n % 10
+        size = rng.choice([0, 1, 2, 5, 20, 60, 200])
+        a = gen_lines(rng, size, crlf=0.3 if shape == 3 else 0.0)
+        if shape == 0:
+            b = []
+        elif shape == 1:
+            a, b = [], gen_lines(rng, size)
+        elif shape == 2:
+            b = list(a)
+            rng.shuffle(b)
+        elif shape == 3:
+            b = [x.replace("\r\n", "\n") for x in a]
+        else:
+            b = mutate(rng, a, rng.randrange(0, 12))
+        params = {}
+        if rng.random() < 0.3:
+            params["ignoreWhitespace"] = True
+        if rng.random() < 0.3:
+            params["ignoreCase"] = True
+        if shape == 3 or rng.random() < 0.2:
+            params["ignoreLineEndings"] = rng.random() < 0.7
+        if rng.random() < 0.25:
+            params["budget"] = rng.randrange(1, 30)
+        ta, tb = "".join(a), "".join(b)
+        if shape == 5 and ta.endswith("\n"):
+            ta = ta[:-1]
+        unit = "byte"
+        if shape == 6:
+            unit = rng.choice(["utf16le", "utf16be", "utf32le", "utf32be"])
+        if unit == "byte":
+            ba, bb = ta.encode("utf-8"), tb.encode("utf-8")
+        else:
+            codec = {"utf16le": "utf-16-le", "utf16be": "utf-16-be", "utf32le": "utf-32-le",
+                     "utf32be": "utf-32-be"}[unit]
+            ba, bb = ta.encode(codec), tb.encode(codec)
+            params["unit"] = unit
+        lines.append({"name": f"generated {n} (shape {shape}, seed {seed})", "params": params,
+                      "in": {"a": {"hex": ba.hex()}, "b": {"hex": bb.hex()}},
+                      "out": diff_lines(ba, bb, params)})
+        # Bytes: a random value and a copy with a few planted changes, maybe cut or grown
+        ra = bytes(rng.randrange(256) for _ in range(rng.choice([0, 1, 15, 16, 17, 100, 3000])))
+        rb = bytearray(ra)
+        for _ in range(rng.randrange(0, 6)):
+            if rb:
+                i = rng.randrange(len(rb))
+                rb[i] ^= rng.randrange(1, 256)
+        if rng.random() < 0.3:
+            rb += bytes(rng.randrange(256) for _ in range(rng.randrange(1, 40)))
+        elif rng.random() < 0.2 and rb:
+            del rb[rng.randrange(len(rb)):]
+        byte_cases.append({"name": f"generated {n} (seed {seed})", "params": {},
+                           "in": {"a": {"hex": ra.hex()}, "b": {"hex": bytes(rb).hex()}},
+                           "out": diff_bytes(ra, bytes(rb))})
+    return lines, byte_cases
+
+
+def run_generated(folder, runner, node, count, seed):
+    ops = os.path.join(os.path.abspath(folder), "ops")
+    if os.path.exists(ops):
+        shutil.rmtree(ops)
+    for f in ("engine.texts.en.json", "shared-params.json", "op.schema.json"):
+        if os.path.exists(os.path.join(OPS, f)):
+            os.makedirs(ops, exist_ok=True)
+            shutil.copy(os.path.join(OPS, f), os.path.join(ops, f))
+    lines, byte_cases = generated_cases(count, seed)
+    for rel, cases in ((LINES_DIR, lines), (BYTES_DIR, byte_cases)):
+        dst = os.path.join(ops, rel)
+        os.makedirs(os.path.join(dst, "vectors"), exist_ok=True)
+        for f in ("op.json", "texts.en.json"):
+            shutil.copy(os.path.join(OPS, rel, f), os.path.join(dst, f))
+        write_json(os.path.join(dst, "vectors", "generated.json"),
+                   {"source": "Generated at test time by diff-oracle.py", "made": True,
+                    "cases": cases})
+    print(f"{len(lines)} line cases and {len(byte_cases)} byte cases generated (seed {seed}), "
+          "each proven by applying it and by the greedy pass")
+    cmd = [runner] if not runner.endswith(".js") else [node or "node", runner]
+    status = 0
+    # Each op folder's vectors alone (the runner's items), with the generic checks on every case
+    for rel in (LINES_DIR, BYTES_DIR):
+        item = "op/" + rel.replace(os.sep, "/")
+        full = cmd + ["--ops", ops.replace(os.sep, "/"), "--vectors", "--item", item]
+        print("$", " ".join(full), flush=True)
+        r = subprocess.run(full, timeout=900)
+        status = status or r.returncode
+    return status
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--write", action="store_true")
+    mode.add_argument("--generated")
+    p.add_argument("--runner")
+    p.add_argument("--node")
+    p.add_argument("--count", type=int, default=400)
+    p.add_argument("--seed", type=int, default=206)
+    args = p.parse_args()
+    if args.generated:
+        if not args.runner:
+            p.error("--generated needs --runner")
+        return run_generated(args.generated, args.runner, args.node, args.count, args.seed)
+    problems = total = 0
+    for folder, doc in docs().items():
+        path = os.path.join(OPS, folder, "vectors", "made.json")
+        total += len(doc["cases"])
+        if args.write:
+            write_json(path, doc)
+            print("wrote", os.path.relpath(path, REPO), len(doc["cases"]), "cases")
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                have = json.load(f)
+        except FileNotFoundError:
+            have = None
+        if have != doc:
+            print("differs:", os.path.relpath(path, REPO))
+            problems += 1
+    print(f"{total} cases, each proven by applying it and by the greedy pass; {problems} problems")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
