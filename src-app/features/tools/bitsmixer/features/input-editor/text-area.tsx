@@ -28,6 +28,8 @@ export interface EditorTextAreaProps {
   /** Data attributes for the area (the e2e checks' way in) */
   data?: Record<`data-${string}`, string | boolean>;
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  onScroll?: (area: HTMLTextAreaElement) => void;
   onEscape: () => void;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -45,6 +47,8 @@ export function EditorTextArea({
   layer,
   data,
   onChange,
+  onKeyDown: onEditorKey,
+  onScroll,
   onEscape,
   onFocus,
   onBlur,
@@ -63,6 +67,8 @@ export function EditorTextArea({
   });
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    onEditorKey?.(e);
+    if (e.defaultPrevented) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -93,6 +99,7 @@ export function EditorTextArea({
       onContextMenu={onContextMenu}
       onScroll={e => {
         if (layerRef.current) layerRef.current.scrollTop = e.currentTarget.scrollTop;
+        onScroll?.(e.currentTarget);
       }}
       {...data}
     />

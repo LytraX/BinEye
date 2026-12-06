@@ -201,7 +201,7 @@ export function settleSave(saving: Promise<unknown>, value: () => readonly unkno
  */
 export interface MonitorText {
   name: string;
-  pieces: (() => AsyncGenerator<Uint8Array>) | null;
+  pieces: (() => AsyncIterable<Uint8Array> | Iterable<Uint8Array>) | null;
 }
 
 /**
