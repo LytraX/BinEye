@@ -3755,9 +3755,10 @@ corner (at least 400 × 200).
 - **Pairs:** within a hunk, each removed line is paired with the added line most like it, in order,
   no pairs crossing (`alignPairs`: likeness by the lines' shared character pairs over their first
   128 characters, Dice's coefficient, at least one half; the pairing with the most likeness in all).
-  A pair whose lengths alone keep it under one half isn't compared, and the character pairs are
-  numbered once for the hunk and compared as sorted numbers, so a hunk at the limits pairs in a few
-  milliseconds. Every line of the hunk is asked for at once, once one of its rows is on screen, and
+  A pair whose lengths alone keep it under one half isn't compared, and the characters and their
+  pairs are numbered once for the hunk, each removed line's pairs counted through one array, so a
+  hunk at the limits pairs in a few milliseconds (200 × 200 lines of 1,000 characters: 7.8 ms in
+  Chrome). Every line of the hunk is asked for at once, once one of its rows is on screen, and
   the pairs are kept for the answer they were made for; a hunk of more than 400 lines, or more than
   40,000 removed × added, pairs by place instead.
 - **The changed characters of a pair:** marked brighter, by the longest common subsequence of their

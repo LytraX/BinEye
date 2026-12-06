@@ -337,7 +337,7 @@ export function pairsByLikeness(h: Hunk): boolean {
 /** Characters of a line its likeness reads: the pairing of a hunk at the limits stays quick */
 const LIKENESS_CHARS = 128;
 
-/** A line's character pairs, as sorted ids and their counts (ids shared by the hunk's lines) */
+/** A line's character pairs, as ids (each once, sorted) and their counts; ids shared by the hunk */
 interface Bigrams {
   ids: Int32Array;
   counts: Int32Array;
@@ -345,80 +345,93 @@ interface Bigrams {
   n: number;
 }
 
-function bigramsOf(line: readonly string[], idOf: Map<string, number>): Bigrams {
-  const n = Math.min(line.length, LIKENESS_CHARS);
-  const all: number[] = [];
-  for (let i = 0; i + 1 < n; i++) {
-    const g = line[i] + '\u0000' + line[i + 1];
-    let id = idOf.get(g);
-    if (id === undefined) {
-      id = idOf.size;
-      idOf.set(g, id);
-    }
-    all.push(id);
-  }
-  all.sort((x, y) => x - y);
-  const ids: number[] = [];
-  const counts: number[] = [];
-  for (const id of all) {
-    if (ids.length && ids[ids.length - 1] === id) counts[counts.length - 1]++;
-    else {
-      ids.push(id);
-      counts.push(1);
-    }
-  }
-  return { ids: Int32Array.from(ids), counts: Int32Array.from(counts), n };
+/** The hunk's numbering: each character, then each pair of character numbers, an id */
+interface Numbering {
+  chars: Map<string, number>;
+  pairs: Map<number, number>;
 }
 
-/**
- * How alike two lines are, from 0 to 1: the share of their character pairs they have in common
- * (Dice's coefficient), over their first `LIKENESS_CHARS` characters. Lines under two characters:
- * 1 when equal
- */
-function likeness(x: readonly string[], y: readonly string[], a: Bigrams, b: Bigrams): number {
-  const na = a.n;
-  const nb = b.n;
-  if (na < 2 || nb < 2) {
-    if (na !== nb) return 0;
-    for (let i = 0; i < na; i++) if (x[i] !== y[i]) return 0;
-    return 1;
+function bigramsOf(line: readonly string[], ids: Numbering): Bigrams {
+  const n = Math.min(line.length, LIKENESS_CHARS);
+  const all = new Int32Array(Math.max(0, n - 1));
+  let previous = -1;
+  for (let i = 0; i < n; i++) {
+    let c = ids.chars.get(line[i]);
+    if (c === undefined) {
+      c = ids.chars.size;
+      ids.chars.set(line[i], c);
+    }
+    if (i > 0) {
+      // A hunk's lines hold at most 400 × LIKENESS_CHARS characters: a pair's key is exact
+      const key = previous * 65536 + c;
+      let id = ids.pairs.get(key);
+      if (id === undefined) {
+        id = ids.pairs.size;
+        ids.pairs.set(key, id);
+      }
+      all[i - 1] = id;
+    }
+    previous = c;
   }
-  let common = 0;
-  let i = 0;
-  let j = 0;
-  while (i < a.ids.length && j < b.ids.length) {
-    const p = a.ids[i];
-    const q = b.ids[j];
-    if (p === q) {
-      common += Math.min(a.counts[i++], b.counts[j++]);
-    } else if (p < q) i++;
-    else j++;
+  all.sort();
+  let distinct = 0;
+  for (let k = 0; k < all.length; k++) if (k === 0 || all[k] !== all[k - 1]) distinct++;
+  const out = { ids: new Int32Array(distinct), counts: new Int32Array(distinct), n };
+  let d = -1;
+  for (let k = 0; k < all.length; k++) {
+    if (k === 0 || all[k] !== all[k - 1]) out.ids[++d] = all[k];
+    out.counts[d]++;
   }
-  return (2 * common) / (na - 1 + nb - 1);
+  return out;
+}
+
+/** Two lines under two characters each: alike (1) only when equal */
+function shortLikeness(x: readonly string[], y: readonly string[], na: number, nb: number): number {
+  if (na !== nb) return 0;
+  for (let i = 0; i < na; i++) if (x[i] !== y[i]) return 0;
+  return 1;
 }
 
 /**
  * A hunk's removed lines (`a`) paired with its added lines (`b`), as their characters: each pair
- * the most alike, in order (no pairs cross), the total likeness the largest. Lines less alike
- * than `PAIR_LIKENESS` stay unpaired; a pair whose lengths alone keep it under that isn't compared
+ * the most alike, in order (no pairs cross), the total likeness the largest. Likeness is the share
+ * of character pairs two lines have in common (Dice's coefficient), over their first
+ * `LIKENESS_CHARS` characters. Lines less alike than `PAIR_LIKENESS` stay unpaired; a pair whose
+ * lengths alone keep it under that isn't compared
  */
 export function alignPairs(a: readonly (readonly string[])[], b: readonly (readonly string[])[]) {
   const n = a.length;
   const m = b.length;
-  const idOf = new Map<string, number>();
-  const ga = a.map(l => bigramsOf(l, idOf));
-  const gb = b.map(l => bigramsOf(l, idOf));
+  const numbering: Numbering = { chars: new Map(), pairs: new Map() };
+  const ga = a.map(l => bigramsOf(l, numbering));
+  const gb = b.map(l => bigramsOf(l, numbering));
   const like = new Float64Array(n * m);
-  for (let i = 0; i < n; i++)
+  // A removed line's pair counts by id, spread out once for all the added lines
+  const counts = new Int32Array(numbering.pairs.size);
+  for (let i = 0; i < n; i++) {
+    const x = ga[i];
+    const na = x.n;
+    for (let k = 0; k < x.ids.length; k++) counts[x.ids[k]] = x.counts[k];
     for (let j = 0; j < m; j++) {
-      const na = ga[i].n;
-      const nb = gb[j].n;
-      // At most the shorter line's pairs are common
-      if (na >= 2 && nb >= 2 && (2 * (Math.min(na, nb) - 1)) / (na - 1 + nb - 1) < PAIR_LIKENESS)
-        continue;
-      const x = likeness(a[i], b[j], ga[i], gb[j]);
-      like[i * m + j] = x >= PAIR_LIKENESS ? x : 0;
+      const y = gb[j];
+      const nb = y.n;
+      let alike: number;
+      if (na < 2 || nb < 2) alike = shortLikeness(a[i], b[j], na, nb);
+      else {
+        // At most the shorter line's pairs are common
+        const most = (2 * (Math.min(na, nb) - 1)) / (na - 1 + nb - 1);
+        if (most < PAIR_LIKENESS) continue;
+        let common = 0;
+        for (let k = 0; k < y.ids.length; k++) {
+          const c = counts[y.ids[k]];
+          if (c) common += c < y.counts[k] ? c : y.counts[k];
+        }
+        alike = (2 * common) / (na - 1 + nb - 1);
+      }
+      like[i * m + j] = alike >= PAIR_LIKENESS ? alike : 0;
     }
+    for (const id of x.ids) counts[id] = 0;
+  }
   // best[i][j]: the most likeness pairing a[i..] with b[j..]
   const w = m + 1;
   const best = new Float64Array((n + 1) * w);
