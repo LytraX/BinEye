@@ -24,8 +24,9 @@ own; their changes are listed under the release they lead to. Versions follow
   shows its own, CRLF or LF; compared, every row draws its ending). Previous and next go from change
   to change; Copy and Save give the unified diff (or the differing ranges). Its outputs, same and
   changes (the number of changed blocks), can feed a Check or a chain. Very different texts stop at
-  10,000 changed lines and say so; values with more lines than the memory holds are refused, with
-  how much they would need, and the outputs show the refusal as a failed node's strip does.
+  10,000 changed lines and say so; values too large to compare as lines in the memory there is (many
+  lines, or a few very long ones) are refused, with how much they would need, and the outputs show
+  the refusal as a failed node's strip does.
 - BitsMixer: Tree rows on the canvas and in the sidebar have a Row actions menu with a paged full
   value reader and Copy key and value. Clipped integer constants on Chain inputs have a selectable
   full-number disclosure with Copy. Their editor scrolls horizontally.

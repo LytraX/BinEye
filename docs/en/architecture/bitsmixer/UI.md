@@ -3719,8 +3719,11 @@ corner (at least 400 × 200).
 - **The mode** (a choice chip, `check/choice-chip.tsx`: Lines, Bytes): chosen for it until it's
   picked. Auto: Lines when both values read as text, else Bytes. Two texts are text; a side of bytes
   gets a hidden Detect encoding (`<id>~a~detect`), and both diffs run gated by the detections, the
-  one not chosen reading nothing. The chip shows the one chosen (the view reads the detections'
-  `found`). The graph's shape never depends on a value, so a Diff gives the same outputs whether
+  one not chosen reading nothing (an empty verdict is not text: Bytes runs). The chip shows the
+  one chosen (the view reads the detections' `found`). While the next answer is read (an edit, the
+  detections read again) the last one stays on screen with its mode, so the rows never blink; a
+  failure, a side unwired or with no value, or a cancel drops it. A detection that can't be read
+  shows its failure, and the chip shows "…", never a mode guessed. The graph's shape never depends on a value, so a Diff gives the same outputs whether
   it's shown or not: in a chain's definition, in an instance never opened. The line diff reads a
   side of bytes in its detected encoding, its own bytes (no decoded copy), and so does the view:
   each side's line index (`<id>~a~lines`) counts the lines in that encoding's unit, and its lines
@@ -3737,12 +3740,17 @@ corner (at least 400 × 200).
   view at its end), the mode, ⋯, Copy and Save.
 - **Running, cancelled, failed:** "Comparing…" while the diff runs, and the node's ring and bar are
   its hidden diffs' (the runtime gives the monitor the status of the one at work,
-  `diffMonitorStatus`), so its ring cancels it. When its diffs leave the graph (an input unwired
-  mid-run), their status and the ring are cleared (`clearGoneDiffs`). Cancelled says "Cancelled" as
+  `diffMonitorStatus`), so its ring cancels it. Each of its diffs that leaves the graph (an input
+  unwired mid-run, its mode changed) has its status cleared (`clearGoneDiffs`), so a refused Lines
+  never stays on the ring once Bytes answered; inside an instance, by the version shown's nodes. Cancelled says "Cancelled" as
   the other monitors do, and its reads are cancelled: Run is beside it only when the Diff itself was
   cancelled; a source's cancel (which cancels what waits on it, the Diff too) is run again from
-  the source's strip. A read that gets no answer yet is asked again without end while the op is at
-  work (a slow engine), else a few times; only a real error shows as a failure. Beside a failure
+  the source's strip. A read that gets no answer yet is asked again without end while a status
+  says the op runs or waits (a slow engine), else a few times (no status, idle and done are final);
+  only a real error shows as a failure. A side with no value is an answer ("B has no value"), read
+  once; a read the engine ended (it stopped) shows the engine's own problem, as the sheet's notice
+  words it. A refusal for the memory: "Too large to compare as lines here: 25,000,000 lines need
+  about 2.4 GB" (a few long lines say so too: "2 lines need about 327 MB"). Beside a failure
   the outputs' values show what a failed node's strip shows: its own error (a refusal) in the
   error's colour, "no value: … failed" for one upstream, "Cancelled". A line or a row that can't be
   read shows its failure in its place.
@@ -3767,7 +3775,8 @@ corner (at least 400 × 200).
   pair mostly alike is marked (at least half the longer line's characters in common); other lines
   get their row's colour only. With Compare line endings on, every row draws its line's ending
   (␍␊, ␊) after its characters (`lineDrawing`): removed, added and context rows alike, and a pair
-  whose endings differ marks the difference (`endingMarks`), so CRLF against LF shows why.
+  whose endings differ marks the difference (`endingMarks`), so CRLF against LF shows why. A line
+  cut for the view has no ending read, so beside it no ending is marked.
 - **A line** is laid out as the Text view's cells (tabs, controls as pictures, wide characters,
   invalid bytes as `\xNN`) on one row, no wrapping: a long one scrolls sideways (Shift and the
   wheel, a sideways wheel, Left and Right). Lines are read by number through the side's line index
@@ -3796,8 +3805,10 @@ corner (at least 400 × 200).
   form, the graph for each mode and side, Auto's gates, the ports, the document);
   `diff-monitor-node.test.tsx` (its size and options, the sides and outputs, the plain arrows, the ⋯
   menu, Cancelled and Run for its own cancel only, a refusal as its outputs' values, the save's
-  text kept when the sidebar's view closes); `engine/diff-status.test.ts` (its status from its
-  diffs, cleared when they leave the graph); `chain-projection.test.ts` (a Diff in Auto in a
+  text kept when the sidebar's view closes, reads asked again only while a status says running,
+  a side with no value read once, the engine's problem, the last answer kept while the next is
+  read); `engine/diff-status.test.ts` (its status from its diffs, each cleared when it leaves the
+  graph, inside an instance too); `chain-projection.test.ts` (a Diff in Auto in a
   definition, both diffs gated, its outputs the pick's).
 
 ### The Image view

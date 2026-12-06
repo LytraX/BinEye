@@ -3329,7 +3329,8 @@ and a pick (`<monitor>~pick`) whose `same` and `changes` are the monitor's outpu
   *encoding*), so the diff reads the side's own bytes in that encoding, no decoded copy. A text
   side (a record as its JSON) is UTF-8 and is read as it is (`text.lines.index`).
 - **Auto** (no mode picked) with a side of bytes: both diffs are in the graph, each gated by the
-  detections' `found` (*textA*, *textB*): Lines when every side reads as text, else Bytes. The
+  detections' `found` (*textA*, *textB*): Lines when every side reads as text, else Bytes. A
+  verdict that's empty is not text, in all three ops (the line diff, the byte diff, the pick). The
   diff gated off ends at once with nothing read; the pick passes the one that ran, and says which
   (`lines`, for the view). Two texts are Lines, with nothing to detect; a picked mode runs its diff
   alone. The graph's shape never depends on a value, so a Diff is the same in a chain and with no
@@ -3362,8 +3363,8 @@ them and lands within one):**
   the tests). A buffer grows to twice its size, or when that doesn't fit, to what it needs and an
   eighth more. On the web the pool's free chunks aren't counted as free: they stay the store's,
   and go back to malloc only when the store can't get a chunk (`platform_web.cpp`). Past it, the
-  rest of the values is counted (lines only, no keys) and the op refuses: "Too many lines to
-  compare here: 25,000,000 lines need about 2.4 GB" (`tooManyLines`), never a failed allocation.
+  rest of the values is counted (lines only, no keys) and the op refuses: "Too large to compare as
+  lines here: 25,000,000 lines need about 2.4 GB" (`tooLarge`), never a failed allocation.
   The figure is what the whole diff would hold: 4 bytes a line, the keys and the arena as read so
   far scaled to the values' size, the table's slots for that many keys, and the search's arrays.
   The count can fit while the heap has no block that size in one piece (the holes freed buffers
@@ -3403,7 +3404,7 @@ them and lands within one):**
   fewer than 16 bytes apart are one range. Its `summary` (internal): A's size, B's size, the ranges,
   the differing bytes. `same`: the same size and bytes. `changes`: the ranges, and one more when the
   sizes differ.
-- The byte diff has no error of its own (`errors: {}`); the line diff only `tooManyLines`. A value
+- The byte diff has no error of its own (`errors: {}`); the line diff only `tooLarge`. A value
   upstream that fails fails them as any.
 
 **The oracle** (`scripts/bitsmixer/diff-oracle.py`, the standard library only, its own Myers, not
@@ -3417,10 +3418,12 @@ white space and case, empty
 values, one side empty, no final newline, invalid UTF-8, the paper's ABCABBA against CBABAC,
 budgets of 1, 3, 4, 11 and 12, 3,000 lines; 11 byte cases: both empty, equal, one byte, differing
 bytes 15 and 16 bytes apart, either side longer, one side empty, every byte, a run across a 64-byte
-block's edge, differences in many blocks).
+block's edge, differences in many blocks; and Auto's gates: both text, one empty, one false, for
+each diff). The line cases include a blank first line with white space ignored (an empty key).
 `--generated <dir> --runner <bm-engine-tests>` makes 400 cases of each op at test time (random lines
 from a small alphabet, shuffles, repeats, CRLF and LF mixed, empty values, one side empty, no final
-newline, UTF-16; random bytes with planted differences and sizes), proves each, and runs them through
+newline, UTF-16 and UTF-32, each side in its own UTF encoding (*encodingA*, *encodingB*) with or
+without its BOM; random bytes with planted differences and sizes), proves each, and runs them through
 the runner with `--item op/text/diff-lines` (and `op/bytes/diff-ranges`); nothing generated is
 committed.
 
