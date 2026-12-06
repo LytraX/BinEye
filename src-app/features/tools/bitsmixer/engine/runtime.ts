@@ -177,6 +177,36 @@ export function clearGoneDiffs(nodes: Readonly<Record<string, unknown>>): void {
   if (Object.keys(remaining).length) store.mergeStatus(remaining, store.generation);
 }
 
+/**
+ * The engine's statuses with each Diff monitor's own added: its run is its hidden diffs' (its
+ * node shows the ring, Cancel, an error). A status asked before a diff left the graph can come
+ * after it: that diff isn't running any more, so its status is dropped. `shown` are the graph's
+ * nodes under the shown sheet's ids, as in `clearGoneDiffs`
+ */
+export function withDiffStatuses(
+  given: Record<string, BmNodeStatus>,
+  known: Readonly<Record<string, BmNodeStatus>>,
+  shown: Readonly<Record<string, unknown>> | undefined
+): Record<string, BmNodeStatus> {
+  let nodes = given;
+  const gone = (id: string) => !!shown && !(id in shown);
+  for (const n of currentSheet().nodes) {
+    if (n.kind !== 'monitor.diff' || given[n.id]) continue;
+    const ids = diffRunIds(n.id);
+    for (const id of ids) {
+      if (!given[id] || !gone(id)) continue;
+      if (nodes === given) nodes = { ...given };
+      delete nodes[id];
+    }
+    if (!ids.some(id => nodes[id])) continue;
+    const s = diffMonitorStatus(n.id, id => nodes[id] ?? (gone(id) ? undefined : known[id]));
+    if (!s) continue;
+    if (nodes === given) nodes = { ...given };
+    nodes[n.id] = s;
+  }
+  return nodes;
+}
+
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
 export const STRIP_WINDOW = 64 * 1024;
 /** How many bytes the strip shows as hex */
@@ -379,6 +409,8 @@ class Runtime {
     inner: null,
     base: null,
   };
+  /** The graph the engine was last given */
+  private graph: BmGraph | null = null;
   /** The shown sheet's inner nodes' statuses are asked while one is under way, again after */
   private innerStatusBusy = false;
   private innerStatusAgain = false;
@@ -495,6 +527,7 @@ class Runtime {
     let last = currentSheet();
     this.scope = engineScope();
     let lastGraph = scopeGraph(this.scope);
+    this.graph = lastGraph;
     let lastWork = scopeGraph(this.scope, false);
     const combined = (graph: BmGraph) =>
       this.probes.size ? withProbes(graph, this.probes.values()) : graph;
@@ -524,6 +557,7 @@ class Runtime {
       }
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
         lastGraph = graph;
+        this.graph = graph;
         this.sync?.update(combined(graph), graph);
         // A Diff's diffs that left the graph (an input unwired mid-run, its mode changed) aren't
         // running any more: the sheet's own nodes, or inside an instance the version shown's
@@ -591,6 +625,7 @@ class Runtime {
           return;
         }
         lastGraph = graph;
+        this.graph = graph;
         this.sync?.reload(combined(lastGraph), lastGraph);
         return;
       }
@@ -752,17 +787,11 @@ class Runtime {
    * Merge status for this generation and refresh result strips whose cancellation just cleared.
    */
   private mergeStatus(given: Record<string, BmNodeStatus>, generation: number): void {
-    // A Diff monitor's run is its hidden diffs': its node shows it (the ring, Cancel, an error)
-    let nodes = given;
-    const known = useEngineStore.getState().status;
-    for (const n of currentSheet().nodes) {
-      if (n.kind !== 'monitor.diff' || given[n.id]) continue;
-      if (!diffRunIds(n.id).some(id => given[id])) continue;
-      const s = diffMonitorStatus(n.id, id => given[id] ?? known[id]);
-      if (!s) continue;
-      if (nodes === given) nodes = { ...given };
-      nodes[n.id] = s;
-    }
+    const nodes = withDiffStatuses(
+      given,
+      useEngineStore.getState().status,
+      this.graph ? shownNodes(this.graph, this.scope) : undefined
+    );
     const engine = useEngineStore.getState();
     const before = engine.cancelled;
     engine.mergeStatus(nodes, generation);

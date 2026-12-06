@@ -483,6 +483,9 @@ export function DiffMonitorView({
   const readings = shown?.readings ?? liveReadings;
   // The mode drawn: the answer's, else the one chosen; unknown while Auto's detections are read
   const shownMode: DiffMode | null = result?.mode ?? mode;
+  // The chip: the shown answer's mode, else the node's own; "…" only while Auto detects
+  const chipMode: DiffMode | null =
+    shownMode ?? (node.mode === 'lines' || node.mode === 'bytes' ? node.mode : null);
   // A CJK encoding's codec is a chunk of its own: nothing is drawn in it until it's here
   const readyA = useEncodingReady(readings?.a.enc ?? UTF8_READING.enc);
   const readyB = useEncodingReady(readings?.b.enc ?? UTF8_READING.enc);
@@ -918,9 +921,15 @@ export function DiffMonitorView({
           </button>
           <span className={styles.mode} onMouseDown={e => e.stopPropagation()}>
             <ChoiceChip<DiffMode>
-              label={shownMode ? t(`${K}.modes.${shownMode}`) : '…'}
+              label={
+                chipMode
+                  ? t(`${K}.modes.${chipMode}`)
+                  : plan.run === 'auto'
+                    ? '…'
+                    : t(`${K}.modes.lines`)
+              }
               choices={MODES.map(m => ({ value: m, label: t(`${K}.modes.${m}`) }))}
-              current={shownMode}
+              current={chipMode}
               tone="quiet"
               hint={t(`${K}.modeHint`)}
               data="diff-mode"

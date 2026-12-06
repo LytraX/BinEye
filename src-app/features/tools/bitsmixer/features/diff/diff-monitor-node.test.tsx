@@ -109,6 +109,12 @@ describe('the Diff monitor’s node', () => {
     });
     update();
     expect(screen.getByText('Wire a value into B too')).toBeTruthy();
+    // Its chip says its own mode with a side unwired: Lines by default, Bytes once picked
+    const chip = () => document.querySelector('[data-bm-check-chip="diff-mode"]')?.textContent;
+    expect(chip()).toBe('Lines');
+    act(() => useSheetStore.getState().setDiffView(id, { mode: 'bytes' }));
+    update();
+    expect(chip()).toBe('Bytes');
   });
 
   it('says which side has no value when its source has none', () => {

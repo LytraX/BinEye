@@ -2,7 +2,7 @@ import '@i18n';
 import type { BmGraph, BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { clearGoneDiffs, diffMonitorStatus, shownNodes } from './runtime';
+import { clearGoneDiffs, diffMonitorStatus, shownNodes, withDiffStatuses } from './runtime';
 
 beforeEach(() => {
   useSheetStore.getState().reset();
@@ -90,5 +90,33 @@ describe('a Diff monitor’s status', () => {
     clearGoneDiffs(shownNodes(graph(['other']), scope) ?? {});
     expect(useEngineStore.getState().status[d]).toBeUndefined();
     expect(useEngineStore.getState().runningSince[d]).toBeUndefined();
+  });
+
+  it('drops a late status of a diff that left the graph, so its ring doesn’t come back', () => {
+    const d = useSheetStore.getState().addNode({ kind: 'monitor.diff' }, { x: 0, y: 0 });
+    const known = { [`${d}~bytes`]: status('done') };
+    // Asked before B was unwired, answered after: the line diff isn't in the graph any more
+    const late = { [`${d}~diff`]: status('running'), other: status('running') };
+    const gone = withDiffStatuses(late, {}, nodesOf(['other']));
+    expect(gone[`${d}~diff`]).toBeUndefined();
+    expect(gone[d]).toBeUndefined();
+    expect(gone.other?.state).toBe('running');
+    // Its mode changed to Bytes: the line diff's late answer is dropped, the byte diff decides
+    const picked = withDiffStatuses(
+      { [`${d}~diff`]: status('error') },
+      known,
+      nodesOf([`${d}~bytes`])
+    );
+    expect(picked[`${d}~diff`]).toBeUndefined();
+    expect(picked[d]).toBeUndefined();
+    const ran = withDiffStatuses(
+      { [`${d}~bytes`]: status('running') },
+      {},
+      nodesOf([`${d}~bytes`])
+    );
+    expect(ran[d]?.state).toBe('running');
+    // Still in the graph: kept, and the node's own follows it
+    const kept = withDiffStatuses(late, {}, nodesOf([`${d}~diff`]));
+    expect(kept[d]?.state).toBe('running');
   });
 });
