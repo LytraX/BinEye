@@ -58,6 +58,7 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <new>
 #include <optional>
 #include <string>
 #include <vector>
@@ -261,7 +262,19 @@ public:
         }
     }
 
+    // Every buffer is counted against what the host gives, but the heap may still not have a
+    // block that size in one piece (freed buffers leave holes, other nodes take their share): a
+    // failed allocation is the same refusal, with its figure, never the engine's failure
     bool step(OpContext& ctx, uint64_t bytes) override {
+        try {
+            return advance(ctx, bytes);
+        } catch (const std::bad_alloc&) {
+            refuse(ctx);
+        }
+    }
+
+private:
+    bool advance(OpContext& ctx, uint64_t bytes) {
         if (phase_ == Phase::Start) start(ctx);
         const Value& a = ctx.input(spec::inputs::a);
         const Value& b = ctx.input(spec::inputs::b);
@@ -284,7 +297,6 @@ public:
         return true;
     }
 
-private:
     enum class Phase : uint8_t { Start, Read, Diff, Done };
 
     void start(OpContext& ctx) {
