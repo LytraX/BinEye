@@ -3366,6 +3366,11 @@ them and lands within one):**
   compare here: 25,000,000 lines need about 2.4 GB" (`tooManyLines`), never a failed allocation.
   The figure is what the whole diff would hold: 4 bytes a line, the keys and the arena as read so
   far scaled to the values' size, the table's slots for that many keys, and the search's arrays.
+  The count can fit while the heap has no block that size in one piece (the holes freed buffers
+  leave, the other nodes' share of a heap of 512 MiB): a failed allocation in a step is the same
+  refusal with the same figure, never the engine's failure. A single line of 100 MB a side with
+  *Ignore case* is refused that way ("2 lines need about 327 MB"): the line held while it's read and
+  its key in the arena, on each side.
 - **The common start and end** are trimmed; then **the middle snake** of what's left, searched
   forward and backward up to half the budget. The path's length follows from where the snake is
   found (2d − 1 forward, 2d backward). Found within the budget: divide and conquer on each side of
@@ -3450,14 +3455,19 @@ the diff; one run each, a fresh page each):
 
 | Case | Time | The worker's memory after (wasm memory / malloc's arena / the store's peak) |
 | --- | --- | --- |
-| Lines, 2 × 100 MB, 10 lines replaced: "10 changes" | 3.5 s | 473 / 471 / 319 MiB |
+| Lines, 2 × 100 MB, 10 lines replaced: "10 changes" | 2.0 s | 199 / 173 / 31 MiB |
+| Lines, a minified JSON of 100 MB a side (one line each), *Ignore case*: refused, "2 lines need about 327 MB" | 2.1 s | 280 / 278 / 17 MiB |
 | Lines, 2 × 100 MB, 10,000 replaced: "Over 10,000 changed lines" | 4.2 s | 473 / 471 / 295 MiB |
 | JSON, 89 MB a side, 100 names edited: "100 changes" | 3.2 s | 412 / 356 / 346 MiB |
 | 2 × 100 MB of 8-byte lines: refused, "25,000,000 lines need about 2.4 GB" | 4.0 s | 495 / 437 / 192 MiB |
 
-Each began at 32 MiB (arena 7.6 MiB). The store holds both values (its peak), the diff the rest;
-the wasm memory only grows, so it stays at its peak until the worker is replaced. The refusal
-comes from the check before an array grows, not a failed allocation.
+Each began at 32 MiB (arena 7.6 MiB). The store holds both values' pieces read (its peak), the
+diff the rest; the wasm memory only grows, so it stays at its peak until the worker is replaced.
+The first two rows read the values as they are, a piece at a time; the last three were measured
+when each side was first decoded into a value of its own, which the store held whole (their store
+peaks). The 10-line case's 199 MiB is mostly the arena: every distinct line's bytes once, which a
+key is checked against instead of the value (about 100 MB, as the native peak). The 25-million-line
+refusal comes from the check before an array grows.
 
 ## Encodings 2c (task 135)
 
