@@ -778,6 +778,11 @@ export default {
       how: { sep: '{{choice}} (sep=)' },
       hint: '{{choice}}, read from the file by the op itself. Choose a value to set one',
     },
+    // JWT Decode's claims: read, never checked
+    unverified: {
+      note: 'not verified',
+      hint: 'Decode doesn’t check the signature: JWT Verify does',
+    },
     detect: {
       detected: 'detected: {{encoding}}',
       title: 'Detected from the first 64 KiB, best first',

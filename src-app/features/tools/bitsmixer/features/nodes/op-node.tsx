@@ -685,6 +685,19 @@ function OpBody({
                 : {})}
               // List archive and Extract file on Detect: the format found
               {...(p.id === spec.outputs[0].id && archiveNote ? { note: archiveNote } : {})}
+              // JWT Decode's claims are read, never checked
+              {...(spec.id === 'token.jwt.decode' && p.id === 'payload'
+                ? {
+                    note: (
+                      <span
+                        className={styles.stripNote}
+                        title={t('tools.bitsmixer.nodes.unverified.hint')}
+                      >
+                        {t('tools.bitsmixer.nodes.unverified.note')}
+                      </span>
+                    ),
+                  }
+                : {})}
             />
           )
         )

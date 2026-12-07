@@ -1,0 +1,68 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "token.jwt.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "token",
+  "aliases": [
+    "jwt",
+    "jws",
+    "json web token",
+    "bearer",
+    "decode jwt",
+    "read jwt",
+    "token",
+    "claims",
+    "hs256",
+    "rs256",
+    "es256",
+    "eddsa"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "header",
+      "type": "record",
+      "ownBytes": true
+    },
+    {
+      "id": "payload",
+      "type": "record",
+      "ownBytes": true
+    },
+    {
+      "id": "payloadBytes",
+      "type": "bytes"
+    },
+    {
+      "id": "signature",
+      "type": "bytes"
+    },
+    {
+      "id": "signingInput",
+      "type": "bytes"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 1048576
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

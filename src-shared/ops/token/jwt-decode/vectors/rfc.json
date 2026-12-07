@@ -1,0 +1,289 @@
+{
+  "source": "The tokens of RFC 7515 appendix A (A.1 to A.5), RFC 8037 A.4 and RFC 7520 4.1 to 4.4, typed in from the RFCs (JWT Verify's rfc.json, whose signatures scripts/bitsmixer/jwt-oracle.py --check verifies), each part from Python's base64 and json",
+  "made": "python -I -B scripts/bitsmixer/jwt-oracle.py --write",
+  "cases": [
+    {
+      "name": "RFC 7515 A.1 (HS256): the RFC's token and key (a JWK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "typ": "JWT",
+            "alg": "HS256"
+          }
+        },
+        "payloadBytes": {
+          "hex": "7b22697373223a226a6f65222c0d0a2022657870223a313330303831393338302c0d0a2022687474703a2f2f6578616d706c652e636f6d2f69735f726f6f74223a747275657d"
+        },
+        "signature": {
+          "hex": "7418dfb49799e0254ffa607dd8adbbba16d4254d69d6bff05b58055853848d79"
+        },
+        "signingInput": {
+          "text": "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ"
+        },
+        "payload": {
+          "json": {
+            "iss": "joe",
+            "exp": 1300819380,
+            "http://example.com/is_root": true
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 7515 A.2 (RS256): the RFC's token and key (a JWK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.cC4hiUPoj9Eetdgtv3hF80EGrhuB__dzERat0XF9g2VtQgr9PJbu3XOiZj5RZmh7AAuHIm4Bh-0Qc_lF5YKt_O8W2Fp5jujGbds9uJdbF9CUAr7t1dnZcAcQjbKBYNX4BAynRFdiuB--f_nZLgrnbyTyWzO75vRK5h6xBArLIARNPvkSjtQBMHlb1L07Qe7K0GarZRmB_eSN9383LcOLn6_dO--xi12jzDwusC-eOkHWEsqtFZESc6BfI7noOPqvhJ1phCnvWh6IeYI2w9QOYEUipUTI8np6LbgGY9Fs98rqVt5AXLIhWkWywlVmtVrBp0igcN_IoypGlUPQGe77Rw"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "RS256"
+          }
+        },
+        "payloadBytes": {
+          "hex": "7b22697373223a226a6f65222c0d0a2022657870223a313330303831393338302c0d0a2022687474703a2f2f6578616d706c652e636f6d2f69735f726f6f74223a747275657d"
+        },
+        "signature": {
+          "hex": "702e218943e88fd11eb5d82dbf7845f34106ae1b81fff7731116add1717d83656d420afd3c96eedd73a2663e5166687b000b87226e0187ed1073f945e582adfcef16d85a798ee8c66ddb3db8975b17d09402beedd5d9d97007108db28160d5f8040ca7445762b81fbe7ff9d92e0ae76f24f25b33bbe6f44ae61eb1040acb20044d3ef9128ed40130795bd4bd3b41eecad066ab651981fde48df77f372dc38b9fafdd3befb18b5da3cc3c2eb02f9e3a41d612caad15911273a05f23b9e838faaf849d698429ef5a1e88798236c3d40e604522a544c8f27a7a2db80663d16cf7caea56de405cb2215a45b2c25566b55ac1a748a070dfc8a32a469543d019eefb47"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ"
+        },
+        "payload": {
+          "json": {
+            "iss": "joe",
+            "exp": 1300819380,
+            "http://example.com/is_root": true
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 7515 A.3 (ES256): the RFC's token and key (a JWK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.DtEhU3ljbEg8L38VWAfUAqOyKAM6-Xx-F4GawxaepmXFCgfTjDxw5djxLa8ISlSApmWQxfKTUJqPP3-Kg6NU1Q"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "ES256"
+          }
+        },
+        "payloadBytes": {
+          "hex": "7b22697373223a226a6f65222c0d0a2022657870223a313330303831393338302c0d0a2022687474703a2f2f6578616d706c652e636f6d2f69735f726f6f74223a747275657d"
+        },
+        "signature": {
+          "hex": "0ed1215379636c483c2f7f155807d402a3b228033af97c7e17819ac3169ea665c50a07d38c3c70e5d8f12daf084a5480a66590c5f293509a8f3f7f8a83a354d5"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ"
+        },
+        "payload": {
+          "json": {
+            "iss": "joe",
+            "exp": 1300819380,
+            "http://example.com/is_root": true
+          }
+        }
+      }
+    },
+    {
+      "name": "RFC 7515 A.4 (ES512): the RFC's token and key (a JWK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzUxMiJ9.UGF5bG9hZA.AdwMgeerwtHoh-l192l60hp9wAHZFVJbLfD_UxMi70cwnZOYaRI1bKPWROc-mZZqwqT2SI-KGDKB34XO0aw_7XdtAG8GaSwFKdCAPZgoXD2YBJZCPEX3xKpRwcdOO8KpEHwJjyqOgzDO7iKvU8vcnwNrmxYbSW9ERBXukOXolLzeO_Jn"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "ES512"
+          }
+        },
+        "payloadBytes": {
+          "hex": "5061796c6f6164"
+        },
+        "signature": {
+          "hex": "01dc0c81e7abc2d1e887e975f7697ad21a7dc001d915525b2df0ff531322ef47309d93986912356ca3d644e73e99966ac2a4f6488f8a183281df85ced1ac3fed776d006f06692c0529d0803d98285c3d980496423c45f7c4aa51c1c74e3bc2a9107c098f2a8e8330ceee22af53cbdc9f036b9b161b496f444415ee90e5e894bcde3bf267"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJFUzUxMiJ9.UGF5bG9hZA"
+        }
+      }
+    },
+    {
+      "name": "RFC 8037 A.4 (Ed25519): the RFC's token and key (a JWK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFZERTQSJ9.RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc.hgyY0il_MGCjP0JzlnLWG1PPOt7-09PGcvMg3AIbQR6dWbhijcNR4ki4iylGjg5BhVsPt9g7sVvpAr_MuM0KAg"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "EdDSA"
+          }
+        },
+        "payloadBytes": {
+          "hex": "4578616d706c65206f662045643235353139207369676e696e67"
+        },
+        "signature": {
+          "hex": "860c98d2297f3060a33f42739672d61b53cf3adefed3d3c672f320dc021b411e9d59b8628dc351e248b88b29468e0e41855b0fb7d83bb15be902bfccb8cd0a02"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJFZERTQSJ9.RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc"
+        }
+      }
+    },
+    {
+      "name": "RFC 7520 4.4 (HS256): the RFC's token and key (a JWK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImtpZCI6IjAxOGMwYWU1LTRkOWItNDcxYi1iZmQ2LWVlZjMxNGJjNzAzNyJ9.SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4.s0h6KThzkfBBBkLspW1h84VsJZFTsPPqMDA7g1Md7p0"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "kid": "018c0ae5-4d9b-471b-bfd6-eef314bc7037"
+          }
+        },
+        "payloadBytes": {
+          "hex": "4974e280997320612064616e6765726f757320627573696e6573732c2046726f646f2c20676f696e67206f757420796f757220646f6f722e20596f752073746570206f6e746f2074686520726f61642c20616e6420696620796f7520646f6e2774206b65657020796f757220666565742c207468657265e2809973206e6f206b6e6f77696e6720776865726520796f75206d69676874206265207377657074206f666620746f2e"
+        },
+        "signature": {
+          "hex": "b3487a29387391f0410642eca56d61f3856c259153b0f3ea30303b83531dee9d"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJIUzI1NiIsImtpZCI6IjAxOGMwYWU1LTRkOWItNDcxYi1iZmQ2LWVlZjMxNGJjNzAzNyJ9.SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4"
+        }
+      }
+    },
+    {
+      "name": "RFC 7520 4.1 (RS256): the RFC's token and key (a JWK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImJpbGJvLmJhZ2dpbnNAaG9iYml0b24uZXhhbXBsZSJ9.SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4.MRjdkly7_-oTPTS3AXP41iQIGKa80A0ZmTuV5MEaHoxnW2e5CZ5NlKtainoFmKZopdHM1O2U4mwzJdQx996ivp83xuglII7PNDi84wnB-BDkoBwA78185hX-Es4JIwmDLJK3lfWRa-XtL0RnltuYv746iYTh_qHRD68BNt1uSNCrUCTJDt5aAE6x8wW1Kt9eRo4QPocSadnHXFxnt8Is9UzpERV0ePPQdLuW3IS_de3xyIrDaLGdjluPxUAhb6L2aXic1U12podGU0KLUQSE_oI-ZnmKJ3F4uOZDnd6QZWJushZ41Axf_fcIe8u9ipH84ogoree7vjbU5y18kDquDg"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "RS256",
+            "kid": "bilbo.baggins@hobbiton.example"
+          }
+        },
+        "payloadBytes": {
+          "hex": "4974e280997320612064616e6765726f757320627573696e6573732c2046726f646f2c20676f696e67206f757420796f757220646f6f722e20596f752073746570206f6e746f2074686520726f61642c20616e6420696620796f7520646f6e2774206b65657020796f757220666565742c207468657265e2809973206e6f206b6e6f77696e6720776865726520796f75206d69676874206265207377657074206f666620746f2e"
+        },
+        "signature": {
+          "hex": "3118dd925cbbffea133d34b70173f8d6240818a6bcd00d19993b95e4c11a1e8c675b67b9099e4d94ab5a8a7a0598a668a5d1ccd4ed94e26c3325d431f7dea2be9f37c6e825208ecf3438bce309c1f810e4a01c00efcd7ce615fe12ce092309832c92b795f5916be5ed2f446796db98bfbe3a8984e1fea1d10faf0136dd6e48d0ab5024c90ede5a004eb1f305b52adf5e468e103e871269d9c75c5c67b7c22cf54ce911157478f3d074bb96dc84bf75edf1c88ac368b19d8e5b8fc540216fa2f669789cd54d76a6874653428b510484fe823e66798a277178b8e6439dde9065626eb21678d40c5ffdf7087bcbbd8a91fce28828ade7bbbe36d4e72d7c903aae0e"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImJpbGJvLmJhZ2dpbnNAaG9iYml0b24uZXhhbXBsZSJ9.SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4"
+        }
+      }
+    },
+    {
+      "name": "RFC 7520 4.2 (PS384): the RFC's token and key (a JWK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJQUzM4NCIsImtpZCI6ImJpbGJvLmJhZ2dpbnNAaG9iYml0b24uZXhhbXBsZSJ9.SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4.cu22eBqkYDKgIlTpzDXGvaFfz6WGoz7fUDcfT0kkOy42miAh2qyBzk1xEsnk2IpN6-tPid6VrklHkqsGqDqHCdP6O8TTB5dDDItllVo6_1OLPpcbUrhiUSMxbbXUvdvWXzg-UD8biiReQFlfz28zGWVsdiNAUf8ZnyPEgVFn442ZdNqiVJRmBqrYRXe8P_ijQ7p8Vdz0TTrxUeT3lm8d9shnr2lfJT8ImUjvAA2Xez2Mlp8cBE5awDzT0qI0n6uiP1aCN_2_jLAeQTlqRHtfa64QQSUmFAAjVKPbByi7xho0uTOcbH510a6GYmJUAfmWjwZ6oD4ifKo8DYM-X72Eaw"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "PS384",
+            "kid": "bilbo.baggins@hobbiton.example"
+          }
+        },
+        "payloadBytes": {
+          "hex": "4974e280997320612064616e6765726f757320627573696e6573732c2046726f646f2c20676f696e67206f757420796f757220646f6f722e20596f752073746570206f6e746f2074686520726f61642c20616e6420696620796f7520646f6e2774206b65657020796f757220666565742c207468657265e2809973206e6f206b6e6f77696e6720776865726520796f75206d69676874206265207377657074206f666620746f2e"
+        },
+        "signature": {
+          "hex": "72edb6781aa46032a02254e9cc35c6bda15fcfa586a33edf50371f4f49243b2e369a2021daac81ce4d7112c9e4d88a4debeb4f89de95ae494792ab06a83a8709d3fa3bc4d30797430c8b65955a3aff538b3e971b52b8625123316db5d4bddbd65f383e503f1b8a245e40595fcf6f3319656c76234051ff199f23c4815167e38d9974daa254946606aad84577bc3ff8a343ba7c55dcf44d3af151e4f7966f1df6c867af695f253f089948ef000d977b3d8c969f1c044e5ac03cd3d2a2349faba23f568237fdbf8cb01e41396a447b5f6bae1041252614002354a3db0728bbc61a34b9339c6c7e75d1ae8662625401f9968f067aa03e227caa3c0d833e5fbd846b"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJQUzM4NCIsImtpZCI6ImJpbGJvLmJhZ2dpbnNAaG9iYml0b24uZXhhbXBsZSJ9.SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4"
+        }
+      }
+    },
+    {
+      "name": "RFC 7520 4.3 (ES512): the RFC's token and key (a JWK)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzUxMiIsImtpZCI6ImJpbGJvLmJhZ2dpbnNAaG9iYml0b24uZXhhbXBsZSJ9.SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4.AE_R_YZCChjn4791jSQCrdPZCNYqHXCTZH0-JZGYNlaAjP2kqaluUIIUnC9qvbu9Plon7KRTzoNEuT4Va2cmL1eJAQy3mtPBu_u_sDDyYjnAMDxXPn7XrT0lw-kvAD890jl8e2puQens_IEKBpHABlsbEPX6sFY8OcGDqoRuBomu9xQ2"
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "ES512",
+            "kid": "bilbo.baggins@hobbiton.example"
+          }
+        },
+        "payloadBytes": {
+          "hex": "4974e280997320612064616e6765726f757320627573696e6573732c2046726f646f2c20676f696e67206f757420796f757220646f6f722e20596f752073746570206f6e746f2074686520726f61642c20616e6420696620796f7520646f6e2774206b65657020796f757220666565742c207468657265e2809973206e6f206b6e6f77696e6720776865726520796f75206d69676874206265207377657074206f666620746f2e"
+        },
+        "signature": {
+          "hex": "004fd1fd86420a18e7e3bf758d2402add3d908d62a1d7093647d3e2591983656808cfda4a9a96e5082149c2f6abdbbbd3e5a27eca453ce8344b93e156b67262f5789010cb79ad3c1bbfbbfb030f26239c0303c573e7ed7ad3d25c3e92f003f3dd2397c7b6a6e41e9ecfc810a0691c0065b1b10f5fab0563c39c183aa846e0689aef71436"
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJFUzUxMiIsImtpZCI6ImJpbGJvLmJhZ2dpbnNAaG9iYml0b24uZXhhbXBsZSJ9.SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4"
+        }
+      }
+    },
+    {
+      "name": "RFC 7515 A.5: an unsecured JWS (alg none)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJub25lIn0.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ."
+        }
+      },
+      "out": {
+        "header": {
+          "json": {
+            "alg": "none"
+          }
+        },
+        "payloadBytes": {
+          "hex": "7b22697373223a226a6f65222c0d0a2022657870223a313330303831393338302c0d0a2022687474703a2f2f6578616d706c652e636f6d2f69735f726f6f74223a747275657d"
+        },
+        "signature": {
+          "hex": ""
+        },
+        "signingInput": {
+          "text": "eyJhbGciOiJub25lIn0.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ"
+        },
+        "payload": {
+          "json": {
+            "iss": "joe",
+            "exp": 1300819380,
+            "http://example.com/is_root": true
+          }
+        }
+      }
+    }
+  ]
+}
