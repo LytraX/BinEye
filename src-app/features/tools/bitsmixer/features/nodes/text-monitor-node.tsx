@@ -167,7 +167,7 @@ function TextMonitorViewImpl({
     return e ? `${e.node} ${e.port}` : null;
   });
   const [endNode, endPort] = engineEnd ? engineEnd.split(' ') : [null, null];
-  const recordJson = useRecordJson(isRecord && !noInput ? endNode : null, endPort);
+  const recordJson = useRecordJson(isRecord && !noInput ? endNode : null, endPort, paused);
   const jsonText = isRecord && recordJson.state !== 'refused' && !!endNode && !!endPort;
   const recordMode = isRecord && !jsonText;
   const endFirstPort = useSheetStore(s => {
@@ -182,7 +182,8 @@ function TextMonitorViewImpl({
     recordMode && !noInput ? engineSource : null,
     recordMode,
     sourceKind === 'query',
-    endPort && endFirstPort && endPort !== endFirstPort ? endPort : undefined
+    endPort && endFirstPort && endPort !== endFirstPort ? endPort : undefined,
+    paused
   );
   const canvas = useNodeCanvasEngine();
   // Auto: on bytes only; a text (and a record's JSON) is UTF-8, as it always was
@@ -229,7 +230,8 @@ function TextMonitorViewImpl({
   const listFacts = useListFacts(
     engineSource ?? '',
     listPort,
-    isListValue && active && !!engineSource
+    isListValue && active && !!engineSource,
+    paused
   );
   const listInfo = listFacts.state === 'value' ? listFacts.facts.info : null;
   // Inside an instance, the view's item is the instance's (its path's), not a tab node's

@@ -18,6 +18,7 @@ import {
 } from '@shared/tools/bitsmixer/list-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
+import { useHeld } from '@/bitsmixer/stores/use-held';
 
 /** How many bytes of an item a preview reads (the strip's line, a Tree row): a number item whole,
  * up to 1024 bits */
@@ -100,8 +101,14 @@ export async function readListItem(
  * The facts of a node's list output (`port`; its first output when absent), while `active`: its
  * trailer and its first item. Asked again when the node's value key changes
  */
-export function useListFacts(nodeId: string, port: string | undefined, active: boolean): ListState {
-  const valueKey = useValueKey(nodeId);
+export function useListFacts(
+  nodeId: string,
+  port: string | undefined,
+  active: boolean,
+  /** Nothing new is asked while paused */
+  paused = false
+): ListState {
+  const valueKey = useHeld(useValueKey(nodeId), paused);
   const [state, setState] = useState<ListState>({ state: 'idle' });
   const [retry, setRetry] = useState(0);
   useEffect(() => {

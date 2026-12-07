@@ -21,6 +21,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { textDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useHeld } from '@/bitsmixer/stores/use-held';
 import { isVersionViewKey, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 
@@ -82,9 +83,7 @@ export function useAutoEncoding(
 ): AutoEncoding {
   const id = textDetectId(monitor);
   const live = useEngineStore(s => (on ? s.keys[id] : undefined));
-  // The value's key as of the last time this view was shown: a change while paused is read then
-  const [key, setKey] = useState(live);
-  if (!paused && key !== live) setKey(live);
+  const key = useHeld(live, paused);
   const [auto, setAuto] = useState<AutoEncoding>({ state: 'pending' });
 
   useEffect(() => {

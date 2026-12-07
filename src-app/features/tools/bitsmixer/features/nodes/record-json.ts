@@ -11,6 +11,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { HEAD_BYTES, runtime } from '@/bitsmixer/engine/runtime';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
+import { useHeld } from '@/bitsmixer/stores/use-held';
 
 export type RecordJson =
   /** Not asked, or on its way */
@@ -23,9 +24,14 @@ export type RecordJson =
 const PENDING: RecordJson = { state: 'pending' };
 
 /** The JSON of the record a node's port gives (`node` and `port`: its engine end) */
-export function useRecordJson(node: string | null, port: string | null): RecordJson {
+export function useRecordJson(
+  node: string | null,
+  port: string | null,
+  /** Nothing new is asked while paused */
+  paused = false
+): RecordJson {
   const id = node && port ? recordJsonId(node, port) : null;
-  const key = useValueKey(id);
+  const key = useHeld(useValueKey(id), paused);
   const [json, setJson] = useState<{ id: string | null; key: unknown; value: RecordJson }>({
     id: null,
     key: undefined,

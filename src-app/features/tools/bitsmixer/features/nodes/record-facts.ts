@@ -23,6 +23,7 @@ import {
 } from '@shared/tools/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useHeld } from '@/bitsmixer/stores/use-held';
 
 const PRIORITY = 10;
 
@@ -115,9 +116,14 @@ export function useRecordFacts(
   node: string | null,
   enabled: boolean,
   query: boolean,
-  port?: string
+  port?: string,
+  /** Nothing new is asked while paused */
+  paused = false
 ): RecordFacts | null {
-  const result = useEngineStore(s => (node ? s.results[node] : undefined));
+  const result = useHeld(
+    useEngineStore(s => (node ? s.results[node] : undefined)),
+    paused
+  );
   const firstSize = enabled && result && !result.error ? result.size : null;
   const ready = enabled && !!result && !result.error;
   const [facts, setFacts] = useState<{ key: unknown; facts: RecordFacts | null }>({
