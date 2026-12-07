@@ -1,0 +1,69 @@
+{
+  "source": "Made by scripts/bitsmixer/analysis-oracle.py: the paragraph ROT13'd, then found again — shift 13 and the text come back",
+  "graph": {
+    "nodes": {
+      "text": {
+        "type": "input",
+        "value": {
+          "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+        }
+      },
+      "rot": {
+        "type": "op",
+        "op": "cipher.rot.rot13",
+        "opVersion": 1
+      },
+      "bf": {
+        "type": "op",
+        "op": "cipher.rot.bruteforce",
+        "opVersion": 1
+      },
+      "shown": {
+        "type": "op",
+        "op": "bridge.number.to-text",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "text.out",
+        "to": "rot.in"
+      },
+      {
+        "from": "rot.out",
+        "to": "bf.in"
+      },
+      {
+        "from": "bf.shift",
+        "to": "shown.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "The shift comes back: 13",
+      "request": {
+        "node": "shown"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "13"
+        }
+      }
+    },
+    {
+      "name": "The text comes back, byte for byte",
+      "request": {
+        "node": "bf",
+        "port": "text"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+        }
+      }
+    }
+  ]
+}

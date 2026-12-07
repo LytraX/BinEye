@@ -14,6 +14,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Index of Coincidence and Chi Square measure how text-like a byte string is, and
+  Distance gives the Hamming (bits or bytes) or Levenshtein (characters or bytes) distance between
+  two inputs. XOR brute force and ROT brute force find a repeating XOR key or a ROT13/ROT47 shift
+  by the same text-likeness score, listing the candidates in a table.
 - BitsMixer can convert raw bytes and byte groups to and from numbers in bases 2 through 36.
 - BitsMixer can encode and decode Ascii85, ZeroMQ Z85 and Base85 with the RFC 1924 alphabet.
 - BitsMixer can add or subtract a repeating key over 8-, 16-, 32- or 64-bit byte groups.
