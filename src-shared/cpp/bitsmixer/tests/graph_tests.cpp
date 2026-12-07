@@ -38,7 +38,11 @@
 #include "session/session.h"
 #include "vectors.h"
 
+#include "../../../ops/token/jwt.h"
+
 #include <nlohmann/json.hpp>
+#include <openssl/bn.h>
+#include <openssl/core_names.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/kdf.h>
@@ -707,6 +711,30 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
         EVP_PKEY_free(k);
         ERR_clear_error();
         t.check(have[n], std::string("OpenSSL has the curve ") + n);
+    }
+    // The JWT ops' ECDSA range check holds each curve's order as text: it must be OpenSSL's
+    for (const jwt::Alg& a : jwt::kAlgs) {
+        if (a.family != jwt::Family::ecdsa) continue;
+        std::string ours = a.order, theirs;
+        EVP_PKEY* k = EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", a.group);
+        BIGNUM* n = nullptr;
+        if (k && EVP_PKEY_get_bn_param(k, OSSL_PKEY_PARAM_EC_ORDER, &n) == 1) {
+            std::vector<uint8_t> b(a.coord);
+            if (BN_bn2binpad(n, b.data(), static_cast<int>(b.size())) ==
+                static_cast<int>(b.size())) {
+                static const char* digits = "0123456789ABCDEF";
+                for (uint8_t v : b) {
+                    theirs += digits[v >> 4];
+                    theirs += digits[v & 15];
+                }
+            }
+        }
+        BN_free(n);
+        EVP_PKEY_free(k);
+        ERR_clear_error();
+        have[std::string(a.name) + " order"] = ours == theirs;
+        t.check(ours == theirs, std::string("the ") + a.name + " order is OpenSSL's: " + ours +
+                                    " against " + theirs);
     }
     std::printf("openssl: %s\n", have.dump().c_str());
     if (report && *report) {

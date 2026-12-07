@@ -5,9 +5,12 @@
 //   the same.
 // - Mode 1: hostile bytes as a token into JWT Verify under each key form (a secret, a PEM, a JWK,
 //   the JWK Set), a fixed algorithm or by key, a time or none: Valid is one byte, 0 or 1; the
-//   same whole and in pieces; when it is 1 under a PEM or a JWK, the other form gives 1 too.
+//   same whole and in pieces; when it is 1 under a PEM or a JWK, the other form gives 1 too; when
+//   it is 1, the header's alg is for the kind of key given.
 // - Mode 2: hostile bytes as the key into JWT Verify (a fixed HS256 token) and JWT Sign (an
-//   algorithm from the parameters): an output or a key error, never a crash.
+//   algorithm from the parameters): an output or a key error, never a crash. Then an HS* token
+//   MACed with a public key's own text (its PEM after the bytes or a byte order mark, its JWK after
+//   a byte order mark) never verifies, by key or as a Secret.
 // - Mode 3: the bytes as the payload text into JWT Sign under each algorithm (iat kept or set,
 //   a kid, PSS's salt from the parameters): refused only as not JSON or not an object; else the
 //   same token twice and in pieces, JWT Verify under the public key says 1, and JWT Decode's
@@ -20,6 +23,9 @@
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/store.h"
+#include "record/json_value.h"
+
+#include <openssl/evp.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -312,6 +318,102 @@ int validOf(const Out& o) {
     return o.values[kValid][0];
 }
 
+// base64url without padding (RFC 7515 2), written here so the checks don't lean on the ops' own
+std::string b64url(const std::string& s) {
+    static const char* abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    std::string out;
+    size_t i = 0;
+    for (; i + 2 < s.size(); i += 3) {
+        uint32_t v = static_cast<uint8_t>(s[i]) << 16 | static_cast<uint8_t>(s[i + 1]) << 8 |
+                     static_cast<uint8_t>(s[i + 2]);
+        for (int k = 18; k >= 0; k -= 6) out += abc[v >> k & 63];
+    }
+    if (size_t r = s.size() - i) {
+        uint32_t v =
+            static_cast<uint8_t>(s[i]) << 16 | (r > 1 ? static_cast<uint8_t>(s[i + 1]) << 8 : 0);
+        out += abc[v >> 18 & 63];
+        out += abc[v >> 12 & 63];
+        if (r > 1) out += abc[v >> 6 & 63];
+    }
+    return out;
+}
+
+std::string unb64url(const std::string& s) {
+    std::string out;
+    uint32_t v = 0;
+    int bits = 0;
+    for (char ch : s) {
+        int d = ch >= 'A' && ch <= 'Z'   ? ch - 'A'
+                : ch >= 'a' && ch <= 'z' ? ch - 'a' + 26
+                : ch >= '0' && ch <= '9' ? ch - '0' + 52
+                : ch == '-'              ? 62
+                : ch == '_'              ? 63
+                                         : -1;
+        if (d < 0) return {};
+        v = v << 6 | static_cast<uint32_t>(d);
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            out += static_cast<char>(v >> bits & 0xFF);
+        }
+    }
+    return out;
+}
+
+// An HS* token MACed with the given key bytes, by OpenSSL's HMAC directly
+std::string hsToken(int bits, const std::string& key, const std::string& payload) {
+    const std::string si =
+        b64url("{\"alg\":\"HS" + std::to_string(bits) + "\"}") + "." + b64url(payload);
+    unsigned char mac[64];
+    size_t n = 0;
+    const std::string md = "SHA" + std::to_string(bits);
+    if (!EVP_Q_mac(nullptr, "HMAC", nullptr, md.c_str(), nullptr, key.data(), key.size(),
+                   reinterpret_cast<const unsigned char*>(si.data()), si.size(), mac, sizeof mac,
+                   &n))
+        fail("HMAC failed");
+    return si + "." + b64url(std::string(reinterpret_cast<char*>(mac), n));
+}
+
+// The kind of key an algorithm needs, as the target names the keys it feeds (RFC 8725 3.1)
+std::string familyOfAlg(const std::string& alg) {
+    if (alg.rfind("HS", 0) == 0) return "secret";
+    if (alg.rfind("RS", 0) == 0 || alg.rfind("PS", 0) == 0) return "rsa";
+    if (alg == "ES256") return "P-256";
+    if (alg == "ES384") return "P-384";
+    if (alg == "ES512") return "P-521";
+    if (alg == "ES256K") return "secp256k1";
+    if (alg == "EdDSA") return "Ed25519";
+    return "none";
+}
+// The kind of key keyFor(alg) gives
+std::string familyOfKey(size_t alg) {
+    static const char* const kinds[14] = {"secret", "secret", "secret",    "rsa",    "rsa",
+                                          "rsa",    "rsa",    "rsa",       "rsa",    "P-256",
+                                          "P-384",  "P-521",  "secp256k1", "Ed25519"};
+    return kinds[alg];
+}
+
+// The token's header alg, read here from its first part (empty when it can't be read)
+std::string headerAlg(const std::vector<uint8_t>& token) {
+    auto space = [](char ch) { return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'; };
+    std::string t = textOf(token);
+    while (!t.empty() && space(t.front())) t.erase(0, 1);
+    if (t.size() > 6 && space(t[6])) {
+        std::string w = t.substr(0, 6);
+        for (char& ch : w) ch = static_cast<char>(ch >= 'A' && ch <= 'Z' ? ch - 'A' + 'a' : ch);
+        if (w == "bearer") t.erase(0, 6);
+    }
+    while (!t.empty() && space(t.front())) t.erase(0, 1);
+    const std::string h = unb64url(t.substr(0, t.find('.')));
+    try {
+        record::JsonValue v = record::parseJsonValue(h, 1024);
+        const record::JsonValue* a = v.isObject() ? v.find("alg") : nullptr;
+        return a && a->isString() ? a->text : std::string();
+    } catch (const record::JsonValueError&) {
+        return {};
+    }
+}
+
 std::string signToken(size_t alg, const std::vector<uint8_t>& payload, const RawParams& more,
                       uint64_t seed, std::string* error = nullptr) {
     RawParams p = more;
@@ -354,6 +456,13 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         Out w = run(kVerify, p, in, &key, 0, c);
         Out q = run(kVerify, p, in, &key, pieces, c);
         if (w.error != q.error || w.values != q.values) fail("Verify in pieces differs");
+        // Valid only when the header's alg is for the kind of key given (the set's keys are
+        // several kinds: its pick is the vectors')
+        if (validOf(w) == 1 && b / 14 % 4 != 2) {
+            const std::string kind = b / 14 % 4 == 3 ? "secret" : familyOfKey(alg);
+            const std::string h = headerAlg(in);
+            if (!h.empty() && familyOfAlg(h) != kind) fail("valid with an alg the key isn't for");
+        }
         // The PEM and the JWK are the same key: the same answer
         if (validOf(w) == 1 && alg >= 3 && b / 14 % 4 < 2) {
             const auto other = bytesOf(b / 14 % 4 == 0 ? k.jwk : k.pem);
@@ -372,6 +481,24 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         Out s = run(kSign, p, bytesOf("{\"sub\":\"x\"}"), &in, 0, c);
         if (!s.error.empty() && s.error.rfind("key", 0) != 0)
             fail("Sign refused a key with an error that isn't a key's");
+        // Algorithm confusion: an HS* token MACed with a public key's own text, the PEM after a
+        // byte order mark or after the fuzzer's bytes, the JWK after a byte order mark. Never
+        // valid, by key or as a Secret
+        const KeyForms k = keyFor(3 + alg % 11);
+        const std::string bom = "\xEF\xBB\xBF";
+        std::string confused;
+        if (a & 1)
+            confused = (a & 2 ? bom : "") + k.jwk;
+        else
+            confused = (a & 2 ? bom : "") + textOf(in) + "\n" + k.pem;
+        const auto forged = bytesOf(hsToken(256 + 128 * (c % 3), confused, "{\"sub\":\"x\"}"));
+        const auto keyBytes = bytesOf(confused);
+        for (const char* format : {"auto", "secret"}) {
+            RawParams vp;
+            vp["keyFormat"] = RawParam::ofString(format);
+            if (validOf(run(kVerify, vp, forged, &keyBytes, 0, c)) == 1)
+                fail("an HS token MACed with a public key's text verifies");
+        }
         break;
     }
     case 3: {
