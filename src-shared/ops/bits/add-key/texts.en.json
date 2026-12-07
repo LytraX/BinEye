@@ -1,0 +1,53 @@
+{
+  "title": "Add or subtract with key",
+  "description": "Adds or subtracts a repeating key over unsigned units. Each result wraps at the selected width. The input and the key must contain whole units, and the key must have at least one byte.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The raw bytes"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The resulting bytes"
+    }
+  },
+  "params": {
+    "mode": {
+      "label": "Mode",
+      "tooltip": "Add the key to the input or subtract the key from the input",
+      "values": {
+        "add": "Add",
+        "subtract": "Subtract"
+      }
+    },
+    "width": {
+      "label": "Width",
+      "tooltip": "The number of bits in each input and key unit",
+      "values": {
+        "w8": "8",
+        "w16": "16",
+        "w32": "32",
+        "w64": "64"
+      }
+    },
+    "order": {
+      "label": "Byte order",
+      "tooltip": "Which byte holds the most significant bits",
+      "values": {
+        "big": "Big-endian",
+        "little": "Little-endian"
+      }
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "The bytes of the key, repeated from the start"
+    }
+  },
+  "errors": {
+    "partialInput": "The input must contain whole {{unit}}-byte units. The last unit has {{remaining}} bytes.",
+    "partialKey": "The {{size}}-byte key must contain whole {{unit}}-byte units."
+  },
+  "examples": {
+    "demo": "Add a one-byte key with wraparound"
+  }
+}

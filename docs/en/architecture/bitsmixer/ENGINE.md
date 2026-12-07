@@ -2920,6 +2920,14 @@ under way, `memchr` skips to the pattern's first byte). An empty pattern is refu
   order, the templates' parser, I-Regexp's translation) and `text` (`tests/fuzz_text.cpp`: Trim,
   Pad text, Change case and Replace on random UTF-8, every output valid UTF-8, each op's own rule).
 
+## Arithmetic on bytes
+
+`bits.arithmetic.add-key` adds or subtracts a repeating key using 8-, 16-, 32- or 64-bit
+unsigned units. The same byte order applies to input, key and result. The result wraps modulo
+2 to the power of the unit width. A partial input or key unit is refused. The key can be entered
+as bytes or wired in. The shared byte-length constraint requires at least one key byte, as for
+XOR. Streaming keeps one incomplete input unit and the position in the key across pieces.
+
 ## Numbers (task 133)
 
 The numbers task (`bitsmixer-lists.md` 5, 7.3): wired integer parameters, Read and Write number,

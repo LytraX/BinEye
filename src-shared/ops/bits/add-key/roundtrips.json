@@ -1,0 +1,105 @@
+{
+  "source": "Seeded random bytes through bits.arithmetic.add-key and its inverse.",
+  "trips": [
+    {
+      "name": "8 bits, big-endian",
+      "there": {
+        "params": {
+          "width": "w8",
+          "order": "big",
+          "key": {
+            "hex": "7bb5"
+          }
+        }
+      },
+      "back": {
+        "op": "bits.arithmetic.add-key",
+        "params": {
+          "width": "w8",
+          "order": "big",
+          "key": {
+            "hex": "7bb5"
+          },
+          "mode": "subtract"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 4, 5, 7, 17, 127, 4095, 4096, 4097, 4100, 1048584],
+      "seed": 117
+    },
+    {
+      "name": "16 bits, big-endian",
+      "there": {
+        "params": {
+          "width": "w16",
+          "order": "big",
+          "key": {
+            "hex": "6f858c48"
+          }
+        }
+      },
+      "back": {
+        "op": "bits.arithmetic.add-key",
+        "params": {
+          "width": "w16",
+          "order": "big",
+          "key": {
+            "hex": "6f858c48"
+          },
+          "mode": "subtract"
+        }
+      },
+      "sizes": [0, 2, 4, 6, 16, 126, 4094, 4096, 4100],
+      "seed": 118
+    },
+    {
+      "name": "32 bits, little-endian",
+      "there": {
+        "params": {
+          "width": "w32",
+          "order": "little",
+          "key": {
+            "hex": "d7713b51ce797e99"
+          }
+        }
+      },
+      "back": {
+        "op": "bits.arithmetic.add-key",
+        "params": {
+          "width": "w32",
+          "order": "little",
+          "key": {
+            "hex": "d7713b51ce797e99"
+          },
+          "mode": "subtract"
+        }
+      },
+      "sizes": [0, 4, 16, 124, 4092, 4096, 4100],
+      "seed": 119
+    },
+    {
+      "name": "64 bits, little-endian",
+      "there": {
+        "params": {
+          "width": "w64",
+          "order": "little",
+          "key": {
+            "hex": "16562a5f3e5176f3803f6d7d5bfaa275"
+          }
+        }
+      },
+      "back": {
+        "op": "bits.arithmetic.add-key",
+        "params": {
+          "width": "w64",
+          "order": "little",
+          "key": {
+            "hex": "16562a5f3e5176f3803f6d7d5bfaa275"
+          },
+          "mode": "subtract"
+        }
+      },
+      "sizes": [0, 16, 120, 4088, 4096],
+      "seed": 120
+    }
+  ]
+}

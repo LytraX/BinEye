@@ -1,0 +1,42 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "demo",
+      "source": "Unsigned one-byte addition modulo 256.",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "feff00"
+            }
+          },
+          "key": { "type": "input", "value": { "hex": "02" } },
+          "result": { "type": "op", "op": "bits.arithmetic.add-key", "opVersion": 1 }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "result.in"
+          },
+          { "from": "key.out", "to": "result.key" }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Result",
+          "request": {
+            "node": "result"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000102"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
