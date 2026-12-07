@@ -33,12 +33,12 @@ export interface ReportElement {
   attrs: Record<string, Attr>;
   children: ReportPart[];
   imageAddress?: string;
+  rawBlock?: boolean;
   layout?: { width?: string; height?: string; display?: 'block'; marginInline?: string };
 }
 
 interface ReportBlock {
-  raw: string;
-  type: string;
+  key: string;
   parts: ReportPart[];
   slots: Map<string, ReportValue | undefined>;
   images: Map<string, ReportValue | undefined>;
@@ -90,6 +90,9 @@ const allowed = new Set([
   'sup',
   'details',
   'summary',
+  'p',
+  'blockquote',
+  'table',
   'b',
   'i',
   'em',
@@ -117,7 +120,8 @@ const tableParts = new Set([
   'del',
   'small',
 ]);
-const block = new Set(['p', 'pre', 'ul', 'ol', 'table', 'details', 'blockquote']);
+const tableContainers = new Set(['table', 'thead', 'tbody', 'tr']);
+const block = new Set(['p', 'div', 'pre', 'ul', 'ol', 'table', 'details', 'summary', 'blockquote']);
 const names: Record<string, string> = {
   amp: '&',
   lt: '<',
@@ -169,6 +173,36 @@ export function reportLink(url: string): string | null {
 
 const tagPattern = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z][\w:-]*(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
 const attributes = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+
+function reportTag(tag: string, inTable: boolean) {
+  const read = /^<(\/?)([\w:-]+)([\s\S]*)>$/.exec(tag);
+  if (!read) return;
+  const [, closing, tagName, tail] = read;
+  const name = tagName.toLowerCase();
+  if (!allowed.has(name) && !(inTable && tableParts.has(name))) return;
+  return { name, tail, closing: !!closing };
+}
+
+function* reportBlocks(tokens: Token[]) {
+  const stack: string[] = [];
+  let start = 0;
+  for (const [index, token] of tokens.entries()) {
+    if (token.type === 'html') {
+      for (const [tag] of (token as Tokens.HTML).text.matchAll(tagPattern)) {
+        const info = reportTag(tag, stack.includes('table'));
+        if (!info) continue;
+        if (info.closing) {
+          if (stack.at(-1) === info.name) stack.pop();
+        } else if (!voids.has(info.name) && !info.tail.endsWith('/')) stack.push(info.name);
+      }
+    }
+    if (!stack.length) {
+      yield tokens.slice(start, index + 1);
+      start = index + 1;
+    }
+  }
+  if (start < tokens.length) yield tokens.slice(start);
+}
 
 /** Builds only allow-listed elements. The stack joins raw open and close tags across tokens. */
 export function renderReport(
@@ -286,34 +320,26 @@ export function renderReport(
     const stack: { name: string; content: ReportPart[] }[] = [];
     const add = (...items: ReportPart[]) => (stack.at(-1)?.content ?? root).push(...items);
 
-    function raw(text: string) {
+    function raw(text: string, isBlock: boolean) {
+      const addText = (text: string) => {
+        const container = stack.at(-1);
+        const content = container ? decode(text) : text;
+        if (content && !(container && tableContainers.has(container.name) && !content.trim()))
+          add(content);
+      };
       let end = 0;
       for (const match of text.matchAll(tagPattern)) {
         const start = match.index;
         const tag = match[0];
-        add(stack.length ? decode(text.slice(end, start)) : text.slice(end, start));
+        addText(text.slice(end, start));
         end = start + tag.length;
-        if (tag.startsWith('<!--')) {
-          add(tag);
-          continue;
-        }
-        const read = /^<(\/?)([\w:-]+)([\s\S]*)>$/.exec(tag);
+        const inTable = stack.some(item => item.name === 'table');
+        const read = reportTag(tag, inTable);
         if (!read) {
           add(tag);
           continue;
         }
-        const [, closing, tagName, tail] = read;
-        const name = tagName.toLowerCase();
-        const exportedTable = name === 'table' && /(?:^|\s)data-bm-report-table(?:\s|$)/.test(tail);
-        const inTable = stack.some(item => item.name === 'table');
-        if (
-          !allowed.has(name) &&
-          !exportedTable &&
-          !(inTable && (tableParts.has(name) || name === 'table'))
-        ) {
-          add(tag);
-          continue;
-        }
+        const { closing, name, tail } = read;
         if (closing) {
           const last = stack.at(-1);
           if (last?.name === name) stack.pop();
@@ -355,10 +381,11 @@ export function renderReport(
             ? { class: language }
             : {}),
         });
+        el.rawBlock = isBlock;
         add(el);
         if (!voids.has(name) && !tail.endsWith('/')) stack.push({ name, content: el.children });
       }
-      if (end < text.length) add(stack.length ? decode(text.slice(end)) : text.slice(end));
+      addText(text.slice(end));
     }
 
     for (const token of tokens) {
@@ -371,18 +398,22 @@ export function renderReport(
         case 'reportEscape':
           add((token as ReportEscapeToken).text);
           break;
-        case 'html':
-          raw((token as Tokens.HTML | Tokens.Tag).text);
+        case 'html': {
+          const html = token as Tokens.HTML | Tokens.Tag;
+          raw(html.text, html.block);
           break;
+        }
         case 'text':
         case 'escape': {
           const text = token as Tokens.Text;
           add(...(text.tokens ? render(text.tokens) : [decode(text.text)]));
           break;
         }
-        case 'paragraph':
-          add(...paragraph(render((token as Tokens.Paragraph).tokens)));
+        case 'paragraph': {
+          const content = render((token as Tokens.Paragraph).tokens);
+          add(...(stack.at(-1)?.name === 'p' ? content : paragraph(content)));
           break;
+        }
         case 'heading': {
           const { depth, tokens: inline } = token as Tokens.Heading;
           const content = render(inline);
@@ -501,14 +532,15 @@ export function renderReport(
   const before = new Map<string, ReportBlock[]>();
   if (cache.links === links) {
     for (const old of cache.blocks ?? []) {
-      const key = old.type + '\0' + old.raw;
+      const { key } = old;
       const same = before.get(key);
       if (same) same.push(old);
       else before.set(key, [old]);
     }
   }
-  const blocks = parsed.tokens.map((token): ReportBlock => {
-    const old = before.get(token.type + '\0' + token.raw)?.shift();
+  const blocks = Array.from(reportBlocks(parsed.tokens), (tokens): ReportBlock => {
+    const key = tokens.map(token => token.type + '\0' + token.raw).join('\0');
+    const old = before.get(key)?.shift();
     const previousHeadings = [...headings].join('\0');
     if (
       old &&
@@ -522,10 +554,9 @@ export function renderReport(
     slotReads = new Map();
     imageReads = new Map();
     const prior = new Set(headings);
-    const parts = render([token]);
+    const parts = render(tokens);
     return {
-      raw: token.raw,
-      type: token.type,
+      key,
       parts,
       slots: slotReads,
       images: imageReads,
@@ -544,13 +575,17 @@ function paragraph(parts: ReportPart[], tag = 'p', attrs: Record<string, Attr> =
   let properties = attrs;
   const flush = () => {
     if (line.some(part => typeof part !== 'string' || part.trim())) {
-      result.push(element(tag, line, properties));
+      const needsFlow =
+        tag === 'p' && line.some(part => typeof part !== 'string' && inlineDisclosure(part));
+      result.push(
+        needsFlow ? element('div', line, { class: 'report-flow' }) : element(tag, line, properties)
+      );
       properties = {};
     }
     line = [];
   };
   for (const part of parts.flatMap(inlineFlow)) {
-    if (typeof part !== 'string' && block.has(part.tag)) {
+    if (flowBlock(part)) {
       flush();
       result.push(part);
     } else line.push(part);
@@ -559,16 +594,24 @@ function paragraph(parts: ReportPart[], tag = 'p', attrs: Record<string, Attr> =
   return result;
 }
 
+function inlineDisclosure(part: ReportElement): boolean {
+  return part.rawBlock === false && (part.tag === 'details' || part.tag === 'summary');
+}
+
+function flowBlock(part: ReportPart): boolean {
+  return typeof part !== 'string' && block.has(part.tag) && !inlineDisclosure(part);
+}
+
 /** Lift a formatted block out of a surrounding inline emphasis or link. */
 function inlineFlow(part: ReportPart): ReportPart[] {
-  if (typeof part === 'string' || block.has(part.tag) || !part.children.length || part.imageAddress)
+  if (typeof part === 'string' || flowBlock(part) || !part.children.length || part.imageAddress)
     return [part];
   const parts = part.children.flatMap(inlineFlow);
-  if (!parts.some(child => typeof child !== 'string' && block.has(child.tag))) return [part];
+  if (!parts.some(flowBlock)) return [part];
   const result: ReportPart[] = [];
   let chunk: ReportPart[] = [];
   for (const child of parts) {
-    if (typeof child !== 'string' && block.has(child.tag)) {
+    if (flowBlock(child)) {
       if (chunk.length) result.push({ ...part, children: chunk });
       result.push(child);
       chunk = [];

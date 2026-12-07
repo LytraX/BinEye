@@ -15,6 +15,7 @@ export function ValuePopover({
   closeLabel,
   onClose,
   restoreFocus,
+  className,
   children,
 }: {
   anchor: HTMLElement;
@@ -24,6 +25,7 @@ export function ValuePopover({
   closeLabel: string;
   onClose: () => void;
   restoreFocus?: () => void;
+  className?: string;
   children: ReactNode;
 }) {
   const id = useId();
@@ -120,7 +122,7 @@ export function ValuePopover({
     >
       <div
         ref={attach}
-        className={styles.surface}
+        className={className ? styles.surface + ' ' + className : styles.surface}
         role="dialog"
         aria-labelledby={id}
         tabIndex={-1}

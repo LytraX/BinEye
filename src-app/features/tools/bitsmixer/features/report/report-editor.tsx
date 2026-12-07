@@ -18,6 +18,11 @@ import {
 import { type Token, type Tokens } from 'marked';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { TextField } from '@ui/controls/text-field/text-field';
+import { Segmented } from '@ui/controls/segmented/segmented';
+import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
+import Select from '@mui/joy/Select';
+import Option from '@mui/joy/Option';
 import { ContextMenu } from '@ui/menu';
 import { showSnack } from '@shared/ui/snack';
 import { wouldCreateLoop, type PortRef } from '@features/node-canvas/graph/edges';
@@ -37,8 +42,7 @@ import nodeStyles from '../nodes/bm-node.module.scss';
 import { reportCommand, type ReportCommand } from './report-commands';
 import { readOptions, reportOptions, writeOption } from './report-options';
 import { reportValueType, type ReportValues } from './report-render';
-import { Popover } from '@ui/popover/popover';
-import { ClickAwayListener } from '@mui/base/ClickAwayListener';
+import { ValuePopover } from '@ui/popover/value-popover';
 import styles from './report.module.scss';
 
 const K = 'tools.bitsmixer.nodes.report';
@@ -270,6 +274,7 @@ export function ReportEditor({
   };
   function setOption(key: string, value: string) {
     if (!occurrence || !picked || occurrence.bare || readOnly) return;
+    if (value === (settings.entries.get(key) ?? '')) return;
     const word = writeOption(occurrence, slotMarks(node.syntax).close, key, value);
     change(
       node.text.slice(0, picked.start) +
@@ -380,78 +385,71 @@ export function ReportEditor({
         </ContextMenu>
       )}
       {picked && occurrence && (
-        <Popover
-          open
-          anchorEl={picked.anchor}
-          placement="bottom-start"
-          onDismiss={() => setPicked(undefined)}
-          style={{ zIndex: 1300 }}
+        <ValuePopover
+          anchor={picked.anchor}
+          title={`Options for ${occurrence.name}`}
+          closeLabel="Close slot options"
+          onClose={() => setPicked(undefined)}
+          className={styles.slotOptionsSurface}
         >
-          <ClickAwayListener
-            onClickAway={event => {
-              if (event.target !== area.current) setPicked(undefined);
-            }}
-          >
-            <div
-              className={styles.slotOptions}
-              role="dialog"
-              aria-label={`Options for ${occurrence.name}`}
-              onKeyDown={event => {
-                event.stopPropagation();
-                if (event.key === 'Escape') setPicked(undefined);
-              }}
-            >
-              <header>
-                {occurrence.name}
-                <button
-                  type="button"
-                  aria-label="Close slot options"
-                  onClick={() => setPicked(undefined)}
-                >
-                  ×
-                </button>
-              </header>
-              {occurrence.bare && <p>Use braces around this slot to set options.</p>}
-              {!fields.length && !occurrence.bare && <p>No display options for this value.</p>}
-              {fields.map(field => (
-                <label key={field.key}>
-                  {field.label}
-                  {field.choices ? (
-                    <select
-                      disabled={readOnly || occurrence.bare}
-                      value={settings.entries.get(field.key) ?? ''}
-                      onChange={event => setOption(field.key, event.currentTarget.value)}
+          <div className={styles.slotOptions}>
+            {occurrence.bare && <p>Use braces around this slot to set options.</p>}
+            {!fields.length && !occurrence.bare && <p>No display options for this value.</p>}
+            {fields.map(field => {
+              if (field.key === 'lang' && settings.entries.get('as') !== 'code') return null;
+              const value = settings.entries.get(field.key) ?? '';
+              const disabled = readOnly || occurrence.bare;
+              const options = field.choices?.map(choice => ({ value: choice, label: choice }));
+              const onChange = (next: string) => setOption(field.key, next);
+              return (
+                <div className={styles.slotOptionRow} key={field.key}>
+                  <span>{field.label}</span>
+                  {options && options.length <= 3 ? (
+                    <Segmented
+                      options={[{ value: '', label: 'Default' }, ...options]}
+                      value={value}
+                      disabled={disabled}
+                      label={field.label}
+                      onChange={onChange}
+                    />
+                  ) : options ? (
+                    <Select<string>
+                      size="sm"
+                      className={selectStyles.select}
+                      aria-label={field.label}
+                      disabled={disabled}
+                      value={value}
+                      onChange={(_event, next) => next !== null && onChange(next)}
+                      slotProps={{ listbox: { ...{ 'data-keep-value-popover': true } } }}
                     >
-                      <option value="">Default</option>
-                      {field.choices.map(value => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
+                      <Option value="">Default</Option>
+                      {options.map(option => (
+                        <Option key={option.value} value={option.value}>
+                          {option.label}
+                        </Option>
                       ))}
-                    </select>
+                    </Select>
                   ) : (
-                    <input
-                      key={field.key + (settings.entries.get(field.key) ?? '')}
-                      disabled={readOnly || occurrence.bare}
-                      defaultValue={settings.entries.get(field.key) ?? ''}
-                      onBlur={event => {
-                        const value = event.currentTarget.value.trim();
-                        if (value === '' || field.accepts(value)) setOption(field.key, value);
-                        else event.currentTarget.value = settings.entries.get(field.key) ?? '';
-                      }}
-                      onKeyDown={event => {
-                        if (event.key === 'Enter') event.currentTarget.blur();
-                      }}
+                    <TextField
+                      value={value}
+                      label={field.label}
+                      placeholder={field.key === 'lang' ? 'Language' : 'px or %'}
+                      disabled={disabled}
+                      lines={false}
+                      trim
+                      compact
+                      check={next => (next && !field.accepts(next) ? 'Invalid value' : null)}
+                      onChange={onChange}
                     />
                   )}
-                </label>
-              ))}
-              {settings.warnings.map((warning, index) => (
-                <p key={index}>{warning}</p>
-              ))}
-            </div>
-          </ClickAwayListener>
-        </Popover>
+                </div>
+              );
+            })}
+            {settings.warnings.map((warning, index) => (
+              <p key={index}>{warning}</p>
+            ))}
+          </div>
+        </ValuePopover>
       )}
       <EdgeFrame className={styles.editorFrame} editing={focus} hoverable>
         <EditorTextArea

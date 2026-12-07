@@ -298,3 +298,59 @@ it('reopens hostile and delimiter-like Markdown export values as data', () => {
   expect(preview?.textContent).toContain('    indent');
   expect(preview?.textContent).toContain('&lt;b&gt;');
 });
+
+it.each([
+  ['details', '<details open>\n<summary>More</summary>', '</details>'],
+  ['blockquote', '<blockquote>', '</blockquote>'],
+  ['p', '<p>', '</p>'],
+  ['table', '<table>\n<tbody><tr><td>', '</td></tr></tbody></table>'],
+])('keeps multiline raw %s in one cached block and in both exports', (tag, start, end) => {
+  const node = { ...base, text: `${start}\n\nSome **text**\n\n${end}\n\nAfter` };
+  const values = new Map<string, ReportValue>();
+  const cache = {};
+  const parts = renderReport(node, values, new Map(), cache);
+  const edited = renderReport({ ...node, text: node.text + ' edited' }, values, new Map(), cache);
+  expect(edited[0]).toBe(parts[0]);
+  expect(reportHtml(parts)).toBe(reportHtml(renderReport(node, values)));
+  for (const content of [parts, report(reportMarkdownExport(parts))]) {
+    const { container, unmount } = render(
+      <ReportPreview node={base.id} parts={content} preview={createRef()} />
+    );
+    expect(container.querySelector(tag + ' strong')).toHaveTextContent('text');
+    expect(container.querySelector(tag)).not.toHaveTextContent('After');
+    unmount();
+  }
+});
+
+it('round trips decimals, ordered-list markers and hard breaks in slot quotes', () => {
+  const numbers = '2.5\n3.14\nVersion 2.0\n1) marker\n2. marker';
+  const parts = report(
+    '${numbers}\n\n${quote | as=quote}',
+    new Map([
+      ['numbers', { kind: 'paragraph', text: numbers }],
+      ['quote', { kind: 'paragraph', text: 'a\nb' }],
+    ])
+  );
+  const exported = reportMarkdownExport(parts);
+  const { container } = render(
+    <ReportPreview node={base.id} parts={report(exported)} preview={createRef()} />
+  );
+  expect(container.querySelector('p')?.textContent).toBe(numbers.replaceAll('\n', ''));
+  expect(container.querySelector('ol')).toBeNull();
+  expect(container.querySelector('blockquote br')).toBeInTheDocument();
+  expect(container.querySelector('blockquote')).toHaveTextContent('ab');
+});
+
+it.each(['kbd', 'mark', 'sub', 'sup', 'u', 'details', 'summary'])(
+  'reopens a value inside inline %s without creating a link or image',
+  tag => {
+    const text = '![t](https://evil.example/p.png) https://evil.example';
+    const parts = report(`x <${tag}>\${v}</${tag}>!`, new Map([['v', { kind: 'inline', text }]]));
+    const reopened = report(reportMarkdownExport(parts));
+    const { container } = render(
+      <ReportPreview node={base.id} parts={reopened} preview={createRef()} />
+    );
+    expect(container.querySelector(tag)?.textContent).toBe(text);
+    expect(container.querySelector('a,img,[data-bm-report-image-placeholder]')).toBeNull();
+  }
+);

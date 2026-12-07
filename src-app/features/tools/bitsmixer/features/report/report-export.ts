@@ -68,7 +68,7 @@ function htmlParts(parts: ReportPart[]): string {
 export const reportReadingStyles = `
   .report-reading { color: var(--report-fg, #252733); background: var(--report-bg, #fff);
     font: 15px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
-  .report-reading :is(p, pre, blockquote, table, ul, ol, details) { margin: 0 0 .85em; }
+  .report-reading :is(p, .report-flow, pre, blockquote, table, ul, ol, details) { margin: 0 0 .85em; }
   .report-reading :is(h1, h2, h3, h4, h5, h6) { line-height: 1.25; margin: .85em 0 .45em; }
   .report-reading :first-child { margin-block-start: 0; }
   .report-reading :is(h1, h2) { border-bottom: 1px solid var(--report-rule, #d6d9e3); padding-bottom: .3em; }
@@ -109,10 +109,11 @@ export function reportHtml(parts: ReportPart[]): string {
 const mdText = (text: string) =>
   text
     .replace(/[\\`*_{}[\]<>#!|~&=+$%-]/g, '\\$&')
-    .replace(/^( {4,}|\t+)|(^\s*\d+)\./gm, (match, indent: string, number: string) =>
-      indent ? indent.replace(/ /g, '&#32;').replace(/\t/g, '&#9;') : number + '\\.'
-    )
-    .replace(/(?<=\w):(?=\/\/)|\.(?=\w)|@(?=\w)/g, '\\$&');
+    .replace(/^( {4,}|\t+)/gm, indent => indent.replace(/ /g, '&#32;').replace(/\t/g, '&#9;'))
+    .replace(
+      /^( {0,3}\d+)([.)])(?=[ \t]|$)|(?<=\w):(?=\/\/)|\.(?=\w)|@(?=\w)/gm,
+      (match, number?: string, marker?: string) => (number ? `${number}\\${marker}` : '\\' + match)
+    );
 const mdLabel = (text: string) => mdText(text).replace(/\r?\n/g, ' ');
 
 function codeFence(text: string, minimum: number): string {
@@ -128,10 +129,14 @@ function markdownParts(parts: ReportPart[]): string {
 function markdownPart(el: ReportElement): string {
   const { tag, attrs, children } = el;
   const body = () => markdownParts(children);
+  if (el.rawBlock && ['blockquote', 'details', 'p', 'summary'].includes(tag))
+    return '\n' + htmlPart(el, true) + '\n\n';
   if (/^h[1-6]$/.test(tag)) return '#'.repeat(Number(tag[1])) + ' ' + body() + '\n\n';
   switch (tag) {
     case 'p':
       return (attrs.class === 'report-slot-text' ? body().replace(/\n/g, '  \n') : body()) + '\n\n';
+    case 'div':
+      return body() + '\n\n';
     case 'br':
       return '  \n';
     case 'hr':
@@ -163,7 +168,10 @@ function markdownPart(el: ReportElement): string {
     }
     case 'blockquote':
       return (
-        body()
+        (attrs.class === 'report-slot-text'
+          ? body().replace(/([^\n])\n(?=[^\n])/g, '$1  \n')
+          : body()
+        )
           .trimEnd()
           .split('\n')
           .map(line => '> ' + line)
@@ -198,7 +206,7 @@ function markdownPart(el: ReportElement): string {
     case 'sub':
     case 'sup':
     case 'u':
-      return htmlPart(el, true);
+      return `<${tag}${attrs.open ? ' open' : ''}${typeof attrs.title === 'string' ? ` title="${escape(attrs.title).replace(/\r\n|\r|\n/g, '&#10;')}"` : ''}>${body()}</${tag}>`;
     case 'small':
       return '\n\n' + body() + '\n\n';
     default:
