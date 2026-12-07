@@ -19,6 +19,11 @@ import { blockAt, columnsOf } from './entropy-model';
 export const PLOT = { left: 26, right: 8, top: 8, bottom: 18 };
 const FONT = '10px ui-sans-serif, system-ui, sans-serif';
 
+export type EntropyPalette = Record<
+  'axis' | 'grid' | 'bar' | 'barRange' | 'selected' | 'hover',
+  string
+>;
+
 export interface EntropyChartProps {
   width: number;
   height: number;
@@ -54,11 +59,14 @@ export function drawEntropyChart(
     selected,
     axisEnd,
   }: Omit<EntropyChartProps, 'version' | 'onHover' | 'onPick'>,
-  hoverX: number | null
+  hoverX: number | null,
+  /** A fixed set of colours, for a drawing that doesn't follow the app's theme (an export) */
+  palette?: EntropyPalette
 ) {
   const plotW = Math.max(1, width - PLOT.left - PLOT.right);
   const plotH = Math.max(1, height - PLOT.top - PLOT.bottom);
-  const color = (k: string) => themeColor(`tools.bitsmixer.entropy.${k}`);
+  const color = (k: keyof EntropyPalette) =>
+    palette?.[k] ?? themeColor(`tools.bitsmixer.entropy.${k}`);
   const x0 = PLOT.left;
   const y0 = PLOT.top;
   ctx.font = FONT;

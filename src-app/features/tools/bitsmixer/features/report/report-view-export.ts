@@ -54,9 +54,19 @@ import {
 import { PAGE_ITEMS } from '../tree/use-record';
 import { clipped, reportReader, REPORT_TEXT_MAX, type ReportSlotSource } from './report-values';
 import { REPORT_IMAGE_MAX, reportImageData } from './report-images';
+import { reportPalette } from './report-palette';
 import type { ReportValue } from './report-render';
 
 const WIDTH = 720;
+/** The Entropy picture in the page's own colours */
+const CHART_COLOURS = {
+  axis: reportPalette.fg,
+  grid: reportPalette.rule,
+  bar: reportPalette.link,
+  barRange: '#245da366',
+  selected: reportPalette.error,
+  hover: reportPalette.soft,
+};
 const utf8 = new TextDecoder();
 const encoder = new TextEncoder();
 type Read = ReturnType<typeof reportReader>;
@@ -229,6 +239,8 @@ async function entropyPicture(
     axisEnd = '0x' + hexOffset(size, Math.max(4, size.toString(16).length)).toUpperCase();
   }
   const { image, context } = canvas(WIDTH, height);
+  context.fillStyle = reportPalette.bg;
+  context.fillRect(0, 0, WIDTH, height);
   drawEntropyChart(
     context,
     {
@@ -242,7 +254,8 @@ async function entropyPicture(
       selected: null,
       axisEnd,
     },
-    null
+    null,
+    CHART_COLOURS
   );
   return { kind: 'image', data: image.toDataURL('image/png') };
 }

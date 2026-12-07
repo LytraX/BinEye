@@ -1,4 +1,5 @@
 import { plainText, type ReportElement, type ReportPart } from './report-render';
+import { reportPalette } from './report-palette';
 
 const noClose = new Set(['br', 'hr', 'img', 'input']);
 const escape = (text: string) =>
@@ -73,16 +74,16 @@ function htmlParts(parts: ReportPart[]): string {
 }
 
 export const reportReadingStyles = `
-  .report-reading { color: var(--report-fg, #252733); background: var(--report-bg, #fff);
+  .report-reading { color: var(--report-fg, ${reportPalette.fg}); background: var(--report-bg, ${reportPalette.bg});
     font: 15px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
   .report-reading :is(p, .report-flow, pre, blockquote, table, ul, ol, details) { margin: 0 0 .85em; }
   .report-reading :is(h1, h2, h3, h4, h5, h6) { line-height: 1.25; margin: .85em 0 .45em; }
   .report-reading :first-child { margin-block-start: 0; }
-  .report-reading :is(h1, h2) { border-bottom: 1px solid var(--report-rule, #d6d9e3); padding-bottom: .3em; }
-  .report-reading blockquote { border-inline-start: 3px solid var(--report-rule, #d6d9e3);
+  .report-reading :is(h1, h2) { border-bottom: 1px solid var(--report-rule, ${reportPalette.rule}); padding-bottom: .3em; }
+  .report-reading blockquote { border-inline-start: 3px solid var(--report-rule, ${reportPalette.rule});
     padding-inline-start: 1em; }
   .report-reading :is(pre, code, kbd) { font-family: var(--report-mono, ui-monospace), monospace; }
-  .report-reading :is(pre, code, kbd) { background: var(--report-soft, #f1f3f8); border-radius: 4px; }
+  .report-reading :is(pre, code, kbd) { background: var(--report-soft, ${reportPalette.soft}); border-radius: 4px; }
   .report-reading code, .report-reading kbd { padding: .12em .3em; }
   .report-reading pre { padding: .7em .9em; overflow: auto; }
   .report-reading pre code { padding: 0; }
@@ -91,15 +92,15 @@ export const reportReadingStyles = `
     padding-right: max(.9em, 12px); }
   .report-reading :is(ul, ol) { padding-inline-start: 1.5em; }
   .report-reading table { border-collapse: collapse; display: block; overflow: auto; }
-  .report-reading :is(td, th) { border: 1px solid var(--report-rule, #d6d9e3); padding: .25em .6em; }
-  .report-reading th { background: var(--report-soft, #f1f3f8); }
+  .report-reading :is(td, th) { border: 1px solid var(--report-rule, ${reportPalette.rule}); padding: .25em .6em; }
+  .report-reading th { background: var(--report-soft, ${reportPalette.soft}); }
   .report-reading img { max-inline-size: 100%; max-block-size: 80vh; object-fit: contain; vertical-align: middle; }
-  .report-reading a { color: var(--report-link, #245da3); }
+  .report-reading a { color: var(--report-link, ${reportPalette.link}); }
   .report-reading .report-slot-text { white-space: pre-wrap; }
   .report-reading .report-slot-note, .report-reading .report-slot-unwired,
   .report-reading .report-slot-waiting { opacity: .7; }
-  .report-reading .report-slot-error { color: var(--report-error, #a52336); }
-  .report-reading .report-image-placeholder { padding: .25em .5em; border: 1px dashed var(--report-rule, #d6d9e3); }
+  .report-reading .report-slot-error { color: var(--report-error, ${reportPalette.error}); }
+  .report-reading .report-image-placeholder { padding: .25em .5em; border: 1px dashed var(--report-rule, ${reportPalette.rule}); }
 `;
 
 export function reportHtml(parts: ReportPart[]): string {
