@@ -1,0 +1,114 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "rot13-found",
+      "source": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Jr ubyq gurfr gehguf gb or frys-rivqrag, gung nyy zra ner perngrq rdhny, gung gurl ner raqbjrq ol gurve Perngbe jvgu pregnva hanyvranoyr Evtugf, gung nzbat gurfr ner Yvsr, Yvoregl naq gur chefhvg bs Unccvarff."
+            }
+          },
+          "bf": {
+            "type": "op",
+            "op": "cipher.rot.bruteforce",
+            "opVersion": 1
+          },
+          "shown": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "bf.in"
+          },
+          {
+            "from": "bf.shift",
+            "to": "shown.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The shift comes back: 13",
+          "request": {
+            "node": "shown"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "13"
+            }
+          }
+        },
+        {
+          "name": "The text comes back, byte for byte",
+          "request": {
+            "node": "bf",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-shift",
+      "source": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": ""
+            }
+          },
+          "bf": {
+            "type": "op",
+            "op": "cipher.rot.bruteforce",
+            "opVersion": 1
+          },
+          "shown": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "bf.in"
+          },
+          {
+            "from": "bf.shift",
+            "to": "shown.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "An empty input gives shift 1",
+          "request": {
+            "node": "shown"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "1"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

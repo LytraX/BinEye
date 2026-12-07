@@ -7161,6 +7161,16 @@ decryption), **Key** (bytes, the best key) and **Text** (bytes, the whole input 
 key). An empty input is refused (`empty`), and so is a crib no kept key's result contains
 (`noCrib`).
 
+### ROT brute force
+
+`cipher.rot.bruteforce`: every shift of the alphabet tried and ranked by the score over the input's
+first bytes, at most 1 MiB. **Alphabet**: ROT13's letters (shifts 1 to 25, case kept) or ROT47's
+printable ASCII 33 to 126 (shifts 1 to 93, `33 + (b − 33 + shift) mod 94`), as Caesar's own
+alphabets. Outputs: **Results** (a record: every shift, best first — the lowest score, ties to the
+lowest shift — each its shift, its score and a 64-byte preview of its rotation), **Shift** (number,
+the best) and **Text** (bytes, the whole input rotated by it). An empty input is accepted: every
+shift scores 0, so shift 1 wins.
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form

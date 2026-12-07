@@ -1,0 +1,34 @@
+{
+  "title": "ROT brute force",
+  "description": "Every shift of the alphabet tried and ranked by the text-likeness score — the letters' chi-squared against the published English frequencies, plus a penalty for the bytes that aren't text, over the input's first bytes (at most 1 MiB); lower is more text-like, ties to the lowest shift. ROT13's letters keep their case, shifts 1 to 25; ROT47's printable ASCII 33 to 126, shifts 1 to 93. The whole input comes back rotated by the best shift. An empty input gives shift 1: every shift scores 0",
+  "ports": {
+    "in": { "label": "Input", "tooltip": "The rotated bytes" },
+    "results": {
+      "label": "Results",
+      "tooltip": "A table of every shift, best first: the shift, its score and a 64-byte preview of the rotation"
+    },
+    "shift": {
+      "label": "Shift",
+      "tooltip": "The best shift: the lowest score, ties to the lowest shift"
+    },
+    "text": {
+      "label": "Text",
+      "tooltip": "The whole input rotated by the best shift"
+    }
+  },
+  "params": {
+    "alphabet": {
+      "label": "Alphabet",
+      "tooltip": "ROT13: the letters, case-kept, shifts 1 to 25. ROT47: the printable ASCII 33 to 126, shifts 1 to 93",
+      "values": {
+        "rot13": "ROT13's letters",
+        "rot47": "ROT47's printable ASCII"
+      }
+    }
+  },
+  "errors": {},
+  "examples": {
+    "rot13-found": "ROT13's own letters, then found again: shift 13 and the text come back",
+    "empty-shift": "An empty input is accepted: every shift scores 0, so shift 1 wins"
+  }
+}

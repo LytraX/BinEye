@@ -409,6 +409,7 @@ describe('BitsMixer ops', () => {
       'analyse.bytes.coincidence': 'bytes in, number out',
       'analyse.bytes.chi-square': 'bytes in, number out',
       'bits.logic.xor-bruteforce': 'several ports, no passThrough',
+      'cipher.rot.bruteforce': 'several ports, no passThrough',
     };
     const found: Record<string, string> = {};
     for (const { spec } of ops) {
