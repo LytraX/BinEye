@@ -26,11 +26,7 @@
           "bf": {
             "type": "op",
             "op": "bits.logic.xor-bruteforce",
-            "opVersion": 1,
-            "params": {
-              "keyLength": "fixed",
-              "keyLengthNumber": 3
-            }
+            "opVersion": 1
           }
         },
         "wires": [

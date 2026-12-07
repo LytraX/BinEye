@@ -1,10 +1,10 @@
 // ROT brute force (ENGINE.md, "XOR and ROT brute force"): every shift of the alphabet tried and
-// ranked by the text-likeness score (core/text_score.h's: the letters' chi-squared plus the penalty
-// for the bytes that aren't text) over the input's first bytes, at most 1 MiB. ROT13's letters keep
-// their case (shifts 1 to 25); ROT47's printable ASCII 33 to 126 (shifts 1 to 93), as Caesar's own
-// alphabets. The Results record lists every shift, best first — the lowest score, ties to the
-// lowest shift; Shift is the best; Text is the whole input rotated by it. An empty input is
-// accepted: every shift scores 0, so shift 1 wins.
+// ranked by the text-likeness score (core/text_score.h's: the letters' and the byte classes'
+// chi-squared plus the penalty for the bytes that aren't text) over the input's first bytes, at
+// most 1 MiB. ROT13's letters keep their case (shifts 1 to 25); ROT47's printable ASCII 33 to 126
+// (shifts 1 to 93), as Caesar's own alphabets. The Results record lists every shift, best first —
+// the lowest score, ties to the lowest shift; Shift is the best; Text is the whole input rotated by
+// it. An empty input is accepted: every shift scores 0, so shift 1 wins.
 //
 // A whole op in steps: the shifts scored a few at a time, then the record and the shift, then the
 // whole input rotated in chunks.
@@ -82,20 +82,11 @@ private:
         return b;
     }
 
-    // The score of the sample rotated by `shift`: the letters' chi-squared plus the penalty for
-    // the bytes that aren't text (core/text_score.h)
+    // The score of the sample rotated by `shift` (core/text_score.h)
     double scoreShift(int shift) const {
-        uint64_t counts[26] = {};
-        uint64_t nonText = 0;
-        for (size_t i = 0; i < sampleLen_; ++i) {
-            uint8_t d = rotate(sample_[i], shift);
-            if (!text_score::isTextByte(d)) ++nonText;
-            uint8_t l = static_cast<uint8_t>(d | 0x20);
-            if (l >= 'a' && l <= 'z') ++counts[l - 'a'];
-        }
-        uint64_t letters = 0;
-        for (int i = 0; i < 26; ++i) letters += counts[i];
-        return text_score::score(counts, letters, nonText);
+        text_score::Tally t;
+        for (size_t i = 0; i < sampleLen_; ++i) t.add(rotate(sample_[i], shift));
+        return t.score();
     }
 
     // One step scores a few shifts, so a cancel or a slice lands between them

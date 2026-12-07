@@ -1,5 +1,5 @@
 {
-  "source": "Made by scripts/bitsmixer/analysis-oracle.py: the paragraph XORed with the key ICE, then found again — the key and the text come back (the key length fixed at 3, the key's own)",
+  "source": "Made by scripts/bitsmixer/analysis-oracle.py: the paragraph XORed with the key ICE, then found again with the key length on Auto — the key and the text come back",
   "graph": {
     "nodes": {
       "text": {
@@ -21,11 +21,7 @@
       "bf": {
         "type": "op",
         "op": "bits.logic.xor-bruteforce",
-        "opVersion": 1,
-        "params": {
-          "keyLength": "fixed",
-          "keyLengthNumber": 3
-        }
+        "opVersion": 1
       }
     },
     "wires": [

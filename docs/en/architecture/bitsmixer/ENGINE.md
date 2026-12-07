@@ -7093,26 +7093,46 @@ same output.
 
 ### The text-likeness score
 
-`core/text_score.h`, shared by XOR brute force, ROT brute force and Chi Square: how much a byte
-string looks like English text, **lower being more text-like**. The letter chi-squared against the
-published English frequencies, plus a penalty for the bytes that aren't text:
+`core/text_score.h`, shared by XOR brute force and ROT brute force (Chi Square's letter statistic is
+its first term): how much a byte string looks like English text, **lower being more text-like**.
+Every byte counts, in three terms:
 
 ```
-score = Σ over A..Z of (O − L·p)² / (L·p)  +  kPenalty · B
+score = Σ over A..Z of (O − L·p)² / (L·p)          the letters' chi-squared
+      + Σ over 4 classes of (C − n·q)² / (n·q)     the byte classes' chi-squared
+      + kPenalty · B                               the bytes that aren't text
 ```
 
-O is a letter's count (letters case-folded to A–Z), L the letters' total, p the letter's share of
-all letters, and B the count of the bytes that are neither printable ASCII (0x20 to 0x7E) nor common
-white space (tab, line feed, carriage return). The letter term is 0 for no letters; each non-text
-byte adds `kPenalty` (4), enough that a column whose key byte is wrong (about three bytes in five of
-it not text) never beats the right one at the sample sizes the search uses, while letters alone
-decide between candidates that are all text (ROT's shifts).
+O is a letter's count (letters case-folded to A–Z), L the letters' total and p the letter's share of
+all letters. The classes split all n bytes into lowercase letters, capitals, spaces and every other
+byte; C is a class's count and q its share of English text. B counts the bytes that are neither
+printable ASCII (0x20 to 0x7E) nor tab, line feed or carriage return; `kPenalty` is 4.
 
-The frequencies are Robert Lewand's, *Cryptological Mathematics* (Mathematical Association of
-America, 2000), p. 36, as tabulated by Wikipedia's "Letter frequency" (from Pavel Mička's table).
-They sum to 0.99999. The arithmetic is FMA-free by construction — no double is ever written as a
-`* b + c`, the penalty being an integer count added once — so every platform gives the same bits,
-and `scripts/bitsmixer/analysis-oracle.py` computes it the same way in Python.
+The letter term alone can't rank a candidate with few letters: it is 0 for none, so a wrong key
+byte that turns letters into punctuation would beat English. The class term is what makes that
+cost: punctuation, digits or capitals in place of lowercase letters and spaces score far above
+English, and so does English in capitals only (ROT47 has such a twin among its shifts). The penalty
+keeps control bytes dearer than punctuation.
+
+| Class | Weight (per 100 words) | Reason |
+| --- | --- | --- |
+| Lowercase letters | 469 | A word is 4.79 letters on average (Peter Norvig, "English Letter Frequency Counts: Mayzner Revisited", 2013, over the Google Books corpus), less the capitals |
+| Capitals | 10 | About one word in ten opens with one (sentence starts and names) |
+| Space | 100 | One after each word |
+| Other | 20 | About one byte every five words: punctuation, digits, line ends |
+
+q is a weight over their sum, 599. The weights are rounded estimates of ordinary prose, not fitted
+to the test texts: the oracle's recovery matrix (below) holds with any one of them halved or
+doubled, except Other doubled, where one byte of the 16-byte key is lost at 418 bytes.
+
+The letter frequencies are Robert Lewand's, *Cryptological Mathematics* (Mathematical Association
+of America, 2000), p. 36, as tabulated by Wikipedia's "Letter frequency" (from Pavel Mička's
+table). They sum to 0.99999. The arithmetic is FMA-free by construction: the letter term's products
+are each divided before they are added; the class term is `(T·C − n·w)² / (T·n·w)`, its difference
+an exact integer, squared and divided once; the penalty is an integer count. No double is ever
+`a * b + c`, so every platform gives the same bits, and `scripts/bitsmixer/analysis-oracle.py`
+computes it the same way in Python (each chi-squared also checked against exact rational
+arithmetic).
 
 ### Index of Coincidence
 
@@ -7143,23 +7163,42 @@ own (`ownBytes`); a preview is the candidate's first 64 bytes made valid UTF-8 t
 
 `bits.logic.xor-bruteforce`: the cipher text's key, found column by column. Each key position is
 solved on its own column — the byte value 0 to 255 giving the best text-likeness score over that
-column, ties to the lowest value — so any length is one pass of 256 × length scorings. For length 1
-every key is a candidate and they are listed by score; a crib keeps only the keys whose result
-contains it.
+column, ties to the lowest value — scored from the column's byte histogram, so any length is one
+pass over the sample and 256 scorings per column. The key found is collapsed to its shortest period
+(a fixed length of 6 over the key ICE finds ICEICE and gives ICE). A one-byte key lists every key by
+score; a crib keeps only the keys whose result contains it.
 
-- **Key length:** Auto (default) or fixed 1–64. Auto picks the length by the smallest normalised
-  Hamming distance between blocks — the classic method: lengths 1 to 40, the average over the first
-  4 pairs of consecutive blocks of the sample, or as many pairs as the sample allows; a length with
-  fewer than two blocks has no distance and never wins; ties to the lowest length.
+- **Key length:** Auto (default) or fixed 1–64. **Auto** measures the normalised Hamming distance
+  between consecutive blocks — the classic method — for lengths 1 to 40, averaged over every pair
+  of blocks in the sample (a length with fewer than two blocks has none). A length and its
+  multiples all compare text with text, so their distances sit together near the lowest, and
+  which of them is lowest is chance; a key with inner repeats (`Old key for xor!`, its 4-byte
+  blocks alike) can bring a divisor close too. So the distance only names the candidates — every
+  length within a fifth of the lowest (`5 · d ≤ 6 · lowest`, in integers) — and the score decides:
+  each candidate is solved and collapsed, its decryption of the sample scored, and the **smallest
+  length scoring at most twice the lowest candidate score** wins. A wrong length's key decrypts to
+  bytes that score many times the right one's (4.9 times and more over the oracle's matrix), while
+  a multiple of the right length can only fit its narrower columns somewhat better (the right key's
+  score at most 1.53 times a multiple's there). On text with many line ends and quotation marks
+  the distances spread less, and all 40 lengths can be candidates; each costs one solve.
 - **Crib** (optional text): only keys whose result contains it are kept.
-- **Results:** how many keys to list at length 1, 1–100, 10 by default.
+- **Results:** how many keys to list for a one-byte key, 1–100, 10 by default.
 - **Sample:** the bytes scored, the input's first 4 KiB by default, at most 1 MiB; the whole input is
   decrypted, the sample only scores.
 
 Outputs: **Results** (a record: each candidate's key in hex, its score and a 64-byte preview of its
 decryption), **Key** (bytes, the best key) and **Text** (bytes, the whole input XORed with the best
 key). An empty input is refused (`empty`), and so is a crib no kept key's result contains
-(`noCrib`).
+(`noCrib`). The steps: Auto's distances a length at a time, the solve 16 values of a column at a
+time, a one-byte key's 256 scores, the crib one key at a time, then the record, then the text in
+chunks.
+
+**Recovery** (the oracle's matrix, asserted): two public-domain texts of different styles — the
+Declaration of Independence's paragraph and a dialogue from *Pride and Prejudice* — each once, twice
+and lengthened to 4 KiB, XORed with keys of 1, 3, 7 and 16 bytes and solved both at the key's own
+length and on Auto. Wherever each key column holds at least 25 bytes, the planted key comes back
+exactly, and the text. Below that it is measured: the 16-byte key over the 209-byte paragraph (13
+bytes a column) loses one byte at either length.
 
 ### ROT brute force
 
@@ -7169,7 +7208,8 @@ printable ASCII 33 to 126 (shifts 1 to 93, `33 + (b − 33 + shift) mod 94`), as
 alphabets. Outputs: **Results** (a record: every shift, best first — the lowest score, ties to the
 lowest shift — each its shift, its score and a 64-byte preview of its rotation), **Shift** (number,
 the best) and **Text** (bytes, the whole input rotated by it). An empty input is accepted: every
-shift scores 0, so shift 1 wins.
+shift scores 0, so shift 1 wins. ROT47 of a short sentence (`attack at dawn`, `Hello, World! Meet me
+at noon.`) comes back at its own shift, not the all-capitals twin a shift away.
 
 ## Distance
 
@@ -7180,7 +7220,8 @@ shift scores 0, so shift 1 wins.
   refused with words (`lengths`, naming both). The Hamming pass reads its inputs in chunks, so a
   cancel lands within a chunk.
 - **Levenshtein** — the fewest single-character insertions, deletions and substitutions between the
-  two, by the dynamic program's table row by row (two rows only). **Unit**: characters (each input
+  two, by the dynamic program's table row by row (two rows only), a block of rows of about 4 M cells
+  a step, so a cancel or a slice lands between blocks. **Unit**: characters (each input
   decoded as UTF-8, invalid UTF-8 refused — `notUtf8`, naming the input) or bytes. Each input is at
   most 64 KiB, the cost being the product of the lengths; past it, refused (`tooLong`, naming both).
 

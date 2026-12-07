@@ -5,23 +5,30 @@ Python's standard library.
 
 - IoC, Chi Square and the score: written plainly here — the letter histogram case-folded, the
   chi-squared sums in core/text_score.h's order (each product divided before it is added, so the
-  bits are the engine's), the penalty for the bytes that aren't text. Each chi-squared is also
-  checked against the same sum in exact rational arithmetic, to 1e-9.
+  bits are the engine's), the byte classes' chi-squared, the penalty for the bytes that aren't
+  text. Each chi-squared is also checked against the same sum in exact rational arithmetic, to
+  1e-9.
 - XOR brute force: the columns solved one by one (the byte value 0 to 255 giving the best score
-  over the column, ties to the lowest), Auto's length by the smallest normalised Hamming distance
-  (lengths 1 to 40, the first 4 pairs of the sample's blocks), the crib, and the record's tree.
+  over the column, ties to the lowest), the key collapsed to its shortest period, Auto's candidate
+  lengths by the normalised Hamming distance over every pair of the sample's blocks and its choice
+  by their scores, the crib, and the record's tree. The recovery matrix — two texts, three sizes,
+  keys of 1, 3, 7 and 16 bytes, fixed and Auto — asserts the planted key and the text back
+  wherever each key column holds at least 25 bytes (--matrix prints it).
 - ROT brute force: every shift scored over the sample (the input's first 1 MiB) and sorted by
   (score, shift); the rotations are the ROT13 and ROT47 ops' own tables.
 - Distance: Hamming by popcount, Levenshtein by the dynamic program's table, row by row.
 
 The paragraph is the opening of the Declaration of Independence (the United States, 1776; public
+domain); the second text a dialogue from Jane Austen's Pride and Prejudice (1813, chapter 1; public
 domain). The record numbers' text is core/floats.cpp's shortest, ported step for step; the
 previews are core/text_score.h's preview's.
 
-    python -I -B scripts/bitsmixer/analysis-oracle.py            checks the made files
+    python -I -B scripts/bitsmixer/analysis-oracle.py --check    checks the made files
     python -I -B scripts/bitsmixer/analysis-oracle.py --write    writes them
+    python -I -B scripts/bitsmixer/analysis-oracle.py --matrix   prints the recovery matrix
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -44,6 +51,10 @@ FREQ = [
     0.00772, 0.04025, 0.02406, 0.06749, 0.07507, 0.01929, 0.00095, 0.05987, 0.06327, 0.09056,
     0.02758, 0.00978, 0.02360, 0.00150, 0.01974, 0.00074,
 ]
+# Each byte class's share of English text, as bytes per 100 words: lowercase letters, capitals,
+# spaces, every other byte (core/text_score.h's kClassWeight and its reasons)
+CLASS_WEIGHT = [469, 10, 100, 20]
+CLASS_TOTAL = 599
 # What each byte that isn't text adds to the score
 PENALTY = 4
 
@@ -53,17 +64,42 @@ def is_text_byte(b):
     return (0x20 <= b <= 0x7E) or b in (0x09, 0x0A, 0x0D)
 
 
-def counts_of(bs):
-    """The letter histogram (case-folded) and the count of the bytes that aren't text"""
-    counts = [0] * 26
-    non_text = 0
-    for b in bs:
-        if not is_text_byte(b):
-            non_text += 1
-        low = b | 0x20
-        if 0x61 <= low <= 0x7A:
-            counts[low - 0x61] += 1
-    return counts, non_text
+def class_of(b):
+    """A byte's class: 0 lowercase letter, 1 capital, 2 space, 3 any other byte"""
+    if 0x61 <= b <= 0x7A:
+        return 0
+    if 0x41 <= b <= 0x5A:
+        return 1
+    if b == 0x20:
+        return 2
+    return 3
+
+
+# Each byte's place in the counts: its letter (case-folded, or -1), its class, whether it isn't text
+LETTER_OF = [((b | 0x20) - 0x61) if 0x61 <= (b | 0x20) <= 0x7A else -1 for b in range(256)]
+CLASS_OF = [class_of(b) for b in range(256)]
+NON_TEXT = [0 if is_text_byte(b) else 1 for b in range(256)]
+
+
+def tally_items(items):
+    """The counts the score reads, from (byte, times) pairs: the letter histogram (case-folded),
+    the class counts, the bytes that aren't text, and all the bytes"""
+    letters = [0] * 26
+    classes = [0, 0, 0, 0]
+    non_text = total = 0
+    for b, k in items:
+        total += k
+        classes[CLASS_OF[b]] += k
+        if NON_TEXT[b]:
+            non_text += k
+        l = LETTER_OF[b]
+        if l >= 0:
+            letters[l] += k
+    return letters, classes, non_text, total
+
+
+def tally(bs):
+    return tally_items((b, 1) for b in bs)
 
 
 def chi_squared(counts):
@@ -95,9 +131,44 @@ def chi_squared_exact(counts):
     return float(total)
 
 
-def score(counts, non_text):
-    """The text-likeness score: the letter chi-squared plus the penalty. Lower is more text-like"""
-    return chi_squared(counts) + float(PENALTY * non_text)
+def class_chi_squared(classes, n):
+    """The class chi-squared of all n bytes, as core/text_score.h computes it: (T·C − n·w)² over
+    T·n·w per class, the difference an exact integer, squared and divided once. 0 for no bytes"""
+    if n == 0:
+        return 0.0
+    total = 0.0
+    for k in range(4):
+        d = float(CLASS_TOTAL * classes[k] - n * CLASS_WEIGHT[k])
+        total += d * d / float(CLASS_TOTAL * n * CLASS_WEIGHT[k])
+    return total
+
+
+def class_chi_squared_exact(classes, n):
+    """The same sum as the textbook's (C − n·q)² / (n·q) in exact rational arithmetic"""
+    if n == 0:
+        return 0.0
+    total = Fraction(0)
+    for k in range(4):
+        e = Fraction(n * CLASS_WEIGHT[k], CLASS_TOTAL)
+        total += (classes[k] - e) ** 2 / e
+    return float(total)
+
+
+def score_tally(t):
+    """The text-likeness score: the letter chi-squared, the class chi-squared, the penalty, added
+    in that order. Lower is more text-like"""
+    letters, classes, non_text, total = t
+    return chi_squared(letters) + class_chi_squared(classes, total) + float(PENALTY * non_text)
+
+
+def score(bs):
+    return score_tally(tally(bs))
+
+
+def score_hist(items, x):
+    """The score of the bytes whose histogram's non-zero bins are items, each byte XORed with x:
+    the engine's scoreHistogram, the same counts as scoring every byte"""
+    return score_tally(tally_items((b ^ x, k) for b, k in items))
 
 
 # ---- the index and the statistic ------------------------------------------------------------------------
@@ -164,6 +235,18 @@ P = PARA.encode("utf-8")
 # The paragraph four times over: the examples' and scenarios' XOR input, whose length-3 columns are
 # then wide enough to be solved with room to spare
 PARA4 = PARA * 4
+
+# The second text, of another style: dialogue, quotation marks, semicolons, capitals in names and
+# line breaks. Jane Austen, Pride and Prejudice (1813), chapter 1. Public domain. Its length,
+# 425 bytes, shares no factor with 3, 7 or 16 either
+AUSTEN = (
+    '"My dear Mr. Bennet," said his lady to him one day, "have you heard that Netherfield Park is '
+    'let at last?"\nMr. Bennet replied that he had not.\n"But it is," returned she; "for Mrs. Long '
+    'has just been here, and she told me all about it."\nMr. Bennet made no answer.\n"Do you not '
+    'want to know who has taken it?" cried his wife impatiently.\n"You want to tell me, and I have '
+    'no objection to hearing it."\nThis was invitation enough.\n'
+)
+A = AUSTEN.encode("utf-8")
 
 
 def random_bytes(size, seed):
@@ -254,7 +337,8 @@ def preview(data, max_bytes):
         elif 0xF0 <= c <= 0xF4:
             ln, cp = 4, c & 0x07
         ok = ln != 0 and n - i >= ln
-        for k in range(1, ln):
+        # A sequence cut by the end is not read past it (the engine's loop stops when not ok)
+        for k in range(1, ln if ok else 1):
             d = data[i + k]
             if (d & 0xC0) != 0x80:
                 ok = False
@@ -274,18 +358,22 @@ def preview(data, max_bytes):
 
 # ---- XOR brute force -------------------------------------------------------------------------------------
 
-# Auto tries lengths 1 to 40, averaging the first 4 pairs of consecutive blocks (the op's)
+# Auto tries lengths 1 to 40 (the op's)
 AUTO_MAX = 40
-AUTO_PAIRS = 4
-# The sample scored: at most 1 MiB, and never past the input (the op's)
+# Auto's candidates: every length whose distance is within a fifth of the lowest, 5 · d ≤ 6 · low
+AUTO_NUM, AUTO_DEN = 5, 6
+# Auto's choice: the smallest candidate scoring at most twice the lowest candidate score
+AUTO_SCORE_RATIO = 2.0
+# The sample scored: at most 1 MiB, and never past the input; 4 KiB by default (the op's)
 SAMPLE_MAX = 1 << 20
+SAMPLE_DEFAULT = 4096
 # A candidate's preview: 64 bytes of its decryption (the op's)
 PREVIEW_BYTES = 64
 
 
 def repeat(data, size):
-    """data over and over, cut to size bytes — the vectors' repeat pattern, and how the paragraph
-    is lengthened so the length-16 columns are wide enough to solve"""
+    """data over and over, cut to size bytes — the vectors' repeat pattern, and how a text is
+    lengthened to the matrix's sizes"""
     n = len(data)
     return (data * (size // n + 1))[:size]
 
@@ -294,67 +382,108 @@ def xor_bytes(data, key):
     return bytes(b ^ key[i % len(key)] for i, b in enumerate(data))
 
 
-def auto_key_length(sample):
-    """The length with the smallest normalised Hamming distance between consecutive blocks,
-    lengths 1 to 40, the first 4 pairs or as many as the sample allows; ties to the lowest length.
-    A length with fewer than two blocks has no distance and never wins"""
-    best, best_dist = 1, 2.0
+def distances(sample):
+    """Auto's distances: for each length 1 to 40 with two blocks or more, (length, bits, compared)
+    — the bits differing between every pair of consecutive blocks, over the bytes compared"""
+    out = []
     for length in range(1, AUTO_MAX + 1):
         blocks = len(sample) // length
         if blocks < 2:
             continue
-        pairs = min(AUTO_PAIRS, blocks - 1)
-        bits = compared = 0
-        for k in range(pairs):
-            a = sample[k * length:(k + 1) * length]
-            b = sample[(k + 1) * length:(k + 2) * length]
-            for i in range(length):
-                bits += bin(a[i] ^ b[i]).count("1")
-                compared += 1
-        dist = bits / compared / 8.0
-        if dist < best_dist:
-            best_dist, best = dist, length
-    return best
+        compared = (blocks - 1) * length
+        bits = sum(bin(sample[i] ^ sample[i + length]).count("1") for i in range(compared))
+        out.append((length, bits, compared))
+    return out
 
 
-def xor_column_best(sample, key_len):
-    """Each column's best byte value and its score: the value 0 to 255 giving the lowest score
-    over the column, ties to the lowest value (the strict < keeps the first)"""
-    best = []
-    for c in range(key_len):
-        column = sample[c::key_len]
-        best_v, best_s = 0, float("inf")
+def auto_candidates(sample):
+    """Auto's candidates, in increasing order: every length whose distance is within a fifth of
+    the lowest, compared in integers as the op does (cross-multiplied); length 1 when no length has
+    two blocks"""
+    ds = distances(sample)
+    if not ds:
+        return [1]
+    low = ds[0]
+    for d in ds:
+        if d[1] * low[2] < low[1] * d[2]:
+            low = d
+    return [L for L, bits, cmp in ds if AUTO_NUM * bits * low[2] <= AUTO_DEN * low[1] * cmp]
+
+
+SOLVE_MEMO = {}
+
+
+def solve_length(sample, length):
+    """The key for one length: each column's byte value 0 to 255 giving the lowest score over the
+    column, from its histogram, ties to the lowest value (the strict < keeps the first)"""
+    memo = (sample, length)
+    if memo in SOLVE_MEMO:
+        return SOLVE_MEMO[memo]
+    key = []
+    for c in range(length):
+        hist = [0] * 256
+        for b in sample[c::length]:
+            hist[b] += 1
+        items = [(b, k) for b, k in enumerate(hist) if k]
+        best_v, best_s = 0, None
         for v in range(256):
-            s = score(*counts_of(bytes(b ^ v for b in column)))
-            if s < best_s:
+            s = score_hist(items, v)
+            if best_s is None or s < best_s:
                 best_s, best_v = s, v
-        best.append((best_v, best_s))
-    return best
+        key.append(best_v)
+    SOLVE_MEMO[memo] = bytes(key)
+    return bytes(key)
 
 
-def xor_solve(data, key_len, crib=None, result_count=10, sample=None):
-    """The op's answer for one length: (listed, best_key, text), listed the record's candidates in
-    their order, [(key, score)]. The crib keeps only the keys whose decryption of the sample holds
-    it; raises ValueError("noCrib") when no kept key holds it"""
-    if sample is None:
-        sample = data[:min(len(data), SAMPLE_MAX)]
+def shortest_period(key):
+    """The key's shortest period: the shortest prefix whose repetition is the key (ICEICE is ICE)"""
+    n = len(key)
+    for p in range(1, n):
+        if n % p == 0 and key == key[:p] * (n // p):
+            return key[:p]
+    return key
+
+
+def xor_choose(sample, candidates):
+    """The key: each candidate length solved and collapsed to its period, scored over the sample;
+    the smallest whose score is at most twice the lowest. Returns (key, score, [(length, key,
+    score)])"""
+    tried = []
+    for length in candidates:
+        key = shortest_period(solve_length(sample, length))
+        tried.append((length, key, score(xor_bytes(sample, key))))
+    low = min(s for _, _, s in tried)
+    for length, key, s in tried:
+        if s <= AUTO_SCORE_RATIO * low:
+            return key, s, tried
+    raise AssertionError("no candidate within the ratio of the lowest")
+
+
+def xor_solve(data, length=None, crib=None, result_count=10, sample_len=SAMPLE_DEFAULT):
+    """The op's answer: (listed, best_key, text), listed the record's candidates in their order,
+    [(key, score)]. length None is Auto. A one-byte key lists every key by score; the crib keeps
+    only the keys whose decryption of the sample holds it; raises ValueError("noCrib") when no
+    kept key holds it"""
+    sample = data[:min(len(data), sample_len, SAMPLE_MAX)]
     crib_b = crib.encode("utf-8") if crib else b""
-    if key_len == 1:
-        scores = [score(*counts_of(bytes(b ^ v for b in sample))) for v in range(256)]
+    candidates = auto_candidates(sample) if length is None else [length]
+    key, key_score, _ = xor_choose(sample, candidates)
+    if len(key) == 1:
+        items = [(b, k) for b, k in enumerate(byte_counts(sample)) if k]
+        scores = [score_hist(items, v) for v in range(256)]
         order = sorted(range(256), key=lambda v: (scores[v], v))
         listed = []
         for v in order:
-            key = bytes([v])
-            if crib_b and crib_b not in xor_bytes(sample, key):
+            k = bytes([v])
+            if crib_b and crib_b not in xor_bytes(sample, k):
                 continue
-            listed.append((key, scores[v]))
+            listed.append((k, scores[v]))
             if len(listed) == result_count:
                 break
     else:
-        key = bytes(v for v, _ in xor_column_best(sample, key_len))
         if crib_b and crib_b not in xor_bytes(sample, key):
             raise ValueError("noCrib")
-        listed = [(key, score(*counts_of(xor_bytes(sample, key))))]
+        listed = [(key, key_score)]
     if not listed:
         raise ValueError("noCrib")
     return listed, listed[0][0], xor_bytes(data, listed[0][0])
@@ -401,7 +530,7 @@ def rot_solve(data, alphabet):
     first; the scores over the sample (the first 1 MiB); the text the whole input rotated"""
     sample = data[:min(len(data), SAMPLE_MAX)]
     max_shift = 93 if alphabet == "rot47" else 25
-    scores = {s: score(*counts_of(rot_bytes(sample, alphabet, s))) for s in range(1, max_shift + 1)}
+    scores = {s: score(rot_bytes(sample, alphabet, s)) for s in range(1, max_shift + 1)}
     order = sorted(range(1, max_shift + 1), key=lambda s: (scores[s], s))
     best = order[0]
     return order, scores, best, rot_bytes(data, alphabet, best)
@@ -583,19 +712,43 @@ def chi_cases():
 
 # The planted keys the brute force is checked with: lengths 1, 3, 7 and 16
 XOR_KEYS = [(b"\x5a", 1), (b"ICE", 3), (b"SECRET!", 7), (b"Old key for xor!", 16)]
-# Auto's planted key: the paragraph's bytes, encrypted with this. Auto's own method settles on a
-# multiple of the key's length here, and the key it returns is that key repeated, so the text still
-# comes back byte for byte
+# Auto's planted key in the full-record case
 AUTO_KEY = b"Old key for xor!"
 # The crib: a word of the paragraph, distinctive enough that only the planted key's decryption of
 # the sample holds it at length 1
 CRIB = "unalienable"
+# The recovery matrix: the two texts, each once, twice and lengthened to 4 KiB, each XORed with
+# every planted key and solved with the key's own length and with Auto. Recovery — the planted key
+# back, byte for byte, and the text — is required where each key column holds at least 25 bytes
+# (size // length >= 25); a smaller cell is measured and reported, not asserted
+TEXTS = [("the paragraph", P), ("the Austen dialogue", A)]
+MIN_COLUMN = 25
+# Each text's crib for the matrix's crib cases
+CRIBS = {"the paragraph": "unalienable", "the Austen dialogue": "Netherfield"}
+
+
+def matrix_cells():
+    """Every cell: (text name, size, key, mode, required), mode "fixed" or "auto" """
+    cells = []
+    for name, t in TEXTS:
+        for size in (len(t), 2 * len(t), 4096):
+            for key, length in XOR_KEYS:
+                for mode in ("fixed", "auto"):
+                    cells.append((name, t, size, key, mode, size // length >= MIN_COLUMN))
+    return cells
+
+
+def matrix_solve(t, size, key, mode, crib=None):
+    base = repeat(t, size)
+    cipher = xor_bytes(base, key)
+    length = len(key) if mode == "fixed" else None
+    _, best, text = xor_solve(cipher, length, crib=crib)
+    return base, cipher, best, text
 
 
 def xor_cases():
     cases = []
-    # The paragraph lengthened to 4 KiB — the op's default sample — so the length-16 columns are
-    # wide enough to solve; every ciphertext and text below comes from it
+    # The paragraph lengthened to 4 KiB — the op's default sample; the full record for each key
     base = repeat(P, 4096)
     cipher = {k: xor_bytes(base, k) for k, _ in XOR_KEYS}
     for key, length in XOR_KEYS:
@@ -608,18 +761,53 @@ def xor_cases():
             {"results": {"tree": xor_tree(listed, cipher[key])},
              "key": {"hex": key.hex()},
              "text": {"hex": text.hex()}}))
-    # Auto: Auto reads a length from the bytes. On the paragraph it settles on a multiple of the
-    # key's own length, and the key it returns is that key repeated, so the text comes back too
+    # Auto: the key's own length, the key back exactly
     auto_cipher = xor_bytes(base, AUTO_KEY)
-    auto_len = auto_key_length(auto_cipher)
-    listed, best, text = xor_solve(auto_cipher, auto_len)
-    assert text == base and auto_len % len(AUTO_KEY) == 0, (auto_len, best)
+    listed, best, text = xor_solve(auto_cipher)
+    assert best == AUTO_KEY and text == base, best
     cases.append(case(
-        "Auto reads a length from the bytes: the text comes back for it", {},
+        "Auto finds the 16-byte key's own length: the key and the text back", {},
         {"in": in_hex(auto_cipher.hex())},
         {"results": {"tree": xor_tree(listed, auto_cipher)},
          "key": {"hex": best.hex()},
          "text": {"hex": text.hex()}}))
+    # A fixed length twice the key's: the key found is collapsed to its period
+    listed, best, text = xor_solve(cipher[b"ICE"], 6)
+    assert best == b"ICE" and text == base, best
+    cases.append(case(
+        "A fixed length of 6 over the key ICE: ICEICE collapses to ICE",
+        {"keyLength": "fixed", "keyLengthNumber": 6}, {"in": in_hex(cipher[b"ICE"].hex())},
+        {"results": {"tree": xor_tree(listed, cipher[b"ICE"])},
+         "key": {"hex": "494345"},
+         "text": {"hex": text.hex()}}))
+    # The recovery matrix: the key and a hash of the text, each cell's expectation computed here
+    for name, t, size, key, mode, required in matrix_cells():
+        base_m, cipher_m, best, text = matrix_solve(t, size, key, mode)
+        if required:
+            assert best == key and text == base_m, (name, size, key, mode, best)
+        what = "the key and the text back" if required else "measured, not required"
+        params = ({"keyLength": "fixed", "keyLengthNumber": len(key)} if mode == "fixed" else {})
+        cases.append(case(
+            f"Recovery: {name}, {size} B, the {len(key)}-byte key, "
+            f"{'fixed' if mode == 'fixed' else 'Auto'}: {what}",
+            params, {"in": in_hex(cipher_m.hex())},
+            {"key": {"hex": best.hex()},
+             "text": {"sha256": hashlib.sha256(text).hexdigest()}}))
+    # The crib cases: each text once, the 7-byte key, fixed and Auto, the text's own word
+    for name, t in TEXTS:
+        for mode in ("fixed", "auto"):
+            crib = CRIBS[name]
+            base_m, cipher_m, best, text = matrix_solve(t, len(t), b"SECRET!", mode, crib=crib)
+            assert best == b"SECRET!" and text == base_m, (name, mode, best)
+            params = {"crib": crib}
+            if mode == "fixed":
+                params.update({"keyLength": "fixed", "keyLengthNumber": 7})
+            cases.append(case(
+                f"Recovery with the crib {crib!r}: {name}, the 7-byte key, "
+                f"{'fixed' if mode == 'fixed' else 'Auto'}",
+                params, {"in": in_hex(cipher_m.hex())},
+                {"key": {"hex": best.hex()},
+                 "text": {"sha256": hashlib.sha256(text).hexdigest()}}))
     # The crib at length 1: only the planted key's decryption of the sample holds the crib
     key = b"\x5a"
     held = [v for v in range(256) if CRIB.encode() in xor_bytes(cipher[key], bytes([v]))]
@@ -648,18 +836,18 @@ def xor_cases():
     # The empty input
     cases.append(case("The empty input is refused", {}, {"in": in_hex("")},
                       error=refused("bits.logic.xor-bruteforce.errors.empty")))
-    # Ties: a single 'A' — every key whose decryption is a text non-letter scores 0, and the
-    # lowest byte wins
-    listed, best, text = xor_solve(b"A", 1)
-    assert best == b"\x01" and text == b"@", (best, text)
-    assert all(s == 0.0 for _, s in listed)
-    assert [k for k, _ in listed] == sorted(k for k, _ in listed)
+    # Ties: a single 'A' — every key that makes it the same class of byte scores the same, and the
+    # lowest byte comes first among them
+    listed, best, text = xor_solve(b"A", 1, result_count=100)
+    assert best == b"\x61" and text == b" ", (best, text)
+    tied = [(s, k) for k, s in listed]
+    assert tied == sorted(tied) and len({s for s, _ in tied}) < len(tied)
     cases.append(case(
-        "A single 'A': many keys score 0, the lowest byte wins",
-        {"keyLength": "fixed", "keyLengthNumber": 1}, {"in": in_hex("41")},
+        "A single 'A': keys scoring the same are listed lowest byte first",
+        {"keyLength": "fixed", "keyLengthNumber": 1, "resultCount": 100}, {"in": in_hex("41")},
         {"results": {"tree": xor_tree(listed, b"A")},
-         "key": {"hex": "01"},
-         "text": {"hex": "40"}}))
+         "key": {"hex": best.hex()},
+         "text": {"hex": text.hex()}}))
     # Results 3: the three best keys only
     listed, best, text = xor_solve(cipher[key], 1, result_count=3)
     assert len(listed) == 3
@@ -671,7 +859,7 @@ def xor_cases():
          "key": {"hex": key.hex()},
          "text": {"hex": text.hex()}}))
     # The sample: only the first 8 bytes are scored
-    listed, best, text = xor_solve(b"A" * 64, 1, sample=b"A" * 8)
+    listed, best, text = xor_solve(b"A" * 64, 1, sample_len=8)
     cases.append(case(
         "The sample scores only its first 8 bytes",
         {"keyLength": "fixed", "keyLengthNumber": 1, "sample": 8}, {"in": in_hex("41" * 64)},
@@ -679,6 +867,11 @@ def xor_cases():
          "key": {"hex": best.hex()},
          "text": {"hex": text.hex()}}))
     return cases
+
+
+# The ROT47 sentences: short, with capitals and punctuation, each with an all-capitals twin among
+# the shifts that only the class term tells apart
+ROT47_SENTENCES = [b"Hello, World! Meet me at noon.", b"attack at dawn"]
 
 
 def rot_cases():
@@ -701,11 +894,21 @@ def rot_cases():
         {"results": {"tree": rot_tree(order, scores, rot_bytes(P, "rot47", 47), "rot47")},
          "shift": {"hex": int_value(47)},
          "text": {"hex": P.hex()}}))
-    # Ties: digits — every shift leaves them alone, every score is 0, the lowest shift wins
+    for sentence in ROT47_SENTENCES:
+        rotated = rot_bytes(sentence, "rot47", 47)
+        order, scores, best, text = rot_solve(rotated, "rot47")
+        assert best == 47 and text == sentence, (sentence, best)
+        cases.append(case(
+            f"ROT47 of the short {sentence.decode()!r}: shift 47, the text back",
+            {"alphabet": "rot47"}, {"in": in_hex(rotated.hex())},
+            {"results": {"tree": rot_tree(order, scores, rotated, "rot47")},
+             "shift": {"hex": int_value(47)},
+             "text": {"hex": sentence.hex()}}))
+    # Ties: digits — every shift leaves them alone, every score is the same, the lowest shift wins
     order, scores, best, text = rot_solve(b"1234567890", "rot13")
-    assert best == 1 and all(s == 0.0 for s in scores.values())
+    assert best == 1 and len(set(scores.values())) == 1
     cases.append(case(
-        "Digits: every shift scores 0, the lowest shift wins", {},
+        "Digits: every shift scores the same, the lowest shift wins", {},
         {"in": in_text("1234567890")},
         {"results": {"tree": rot_tree(order, scores, b"1234567890", "rot13")},
          "shift": {"hex": int_value(1)},
@@ -835,8 +1038,7 @@ def examples():
             graph({"text": input_node(text=PARA4),
                    "ice": input_node(text="ICE"),
                    "xor": op_node("bits.logic.xor"),
-                   "bf": op_node("bits.logic.xor-bruteforce", keyLength="fixed",
-                                 keyLengthNumber=3)},
+                   "bf": op_node("bits.logic.xor-bruteforce")},
                   ("text.out", "xor.in"), ("ice.out", "xor.key"), ("xor.out", "bf.in")),
             [step("The key comes back: 494345, ICE", "bf", value_hex("494345"), port="key"),
              step("The text comes back, byte for byte", "bf", value_text(PARA4), port="text")]),
@@ -900,16 +1102,15 @@ def examples():
 
 
 def scenarios():
-    # The paragraph, four times over so the length-3 columns have room, XORed with the key ICE,
-    # then found again
+    # The paragraph, four times over, XORed with the key ICE, then found again with Auto
     xor_scenario = {
         "source": "Made by scripts/bitsmixer/analysis-oracle.py: the paragraph XORed with the "
-                  "key ICE, then found again — the key and the text come back (the key length "
-                  "fixed at 3, the key's own)",
+                  "key ICE, then found again with the key length on Auto — the key and the text "
+                  "come back",
         "graph": graph(
             {"text": input_node(text=PARA4),
              "xor": op_node("bits.logic.xor", key={"hex": "494345"}),
-             "bf": op_node("bits.logic.xor-bruteforce", keyLength="fixed", keyLengthNumber=3)},
+             "bf": op_node("bits.logic.xor-bruteforce")},
             ("text.out", "xor.in"), ("xor.out", "bf.in")),
         "steps": [
             step("The key comes back: 494345, ICE", "bf", value_hex("494345"), port="key"),
@@ -940,9 +1141,18 @@ def scenarios():
 # ---- the checks ---------------------------------------------------------------------------------------------
 
 
+def recovery_matrix():
+    """The matrix's rows: (text name, size, key length, mode, required, recovered, key found)"""
+    rows = []
+    for name, t, size, key, mode, required in matrix_cells():
+        base, _, best, text = matrix_solve(t, size, key, mode)
+        rows.append((name, size, len(key), mode, required, best == key and text == base, best))
+    return rows
+
+
 def verify():
-    """The oracle's own checks: the index's known values, the chi-squared against exact rational
-    arithmetic, the scorer, the distances' known values, and the brute force's claims"""
+    """The oracle's own checks: the index's known values, the chi-squareds against exact rational
+    arithmetic, the score's claims, the distances' known values, and the brute force's recovery"""
     # The index: the paragraph is English-like (random letters sit near 0.038, random bytes near
     # 0.0039); a 209-byte sample's index varies, so a band rather than a point
     assert 0.05 < ioc(letter_counts(P)) < 0.09
@@ -950,39 +1160,54 @@ def verify():
     assert abs(ioc(letter_counts(r)) - 0.038) < 0.005
     assert abs(ioc(byte_counts(r)) - 1.0 / 256.0) < 0.001
     assert ioc(letter_counts(b"a")) is None
-    # The chi-squared against the same sum in exact rational arithmetic
-    for bs in (P, r, b"a", b"\x00" * 100):
-        counts, _ = counts_of(bs)
+    # The chi-squareds against the same sums in exact rational arithmetic
+    for bs in (P, A, r, b"a", b"\x00" * 100, b"ATTACK AT DAWN"):
+        counts = letter_counts(bs)
         got, want = chi_squared(counts), chi_squared_exact(counts)
         assert abs(got - want) <= 1e-9 * max(1.0, abs(want)), (bs[:8], got, want)
-    # The scorer: text beats garbage, and the penalty is what makes a wrong column lose
-    text_score = score(*counts_of(P))
-    assert text_score < score(*counts_of(b"\x00" * len(P)))
+        _, classes, _, n = tally(bs)
+        got, want = class_chi_squared(classes, n), class_chi_squared_exact(classes, n)
+        assert abs(got - want) <= 1e-9 * max(1.0, abs(want)), (bs[:8], got, want)
+    # The score: a candidate with few or no letters never beats English — the paragraph against
+    # its letters turned to punctuation, digits or control bytes, and against itself in capitals
+    for text in (P, A):
+        english = score(text)
+        assert english < score(bytes(0x2E if 0x61 <= b <= 0x7A else b for b in text))
+        assert english < score(bytes(0x31 if 0x61 <= b <= 0x7A else b for b in text))
+        assert english < score(bytes(0x0D if 0x61 <= b <= 0x7A else b for b in text))
+        assert english < score(text.upper())
+        assert english < score(b"!" * len(text)) and english < score(b" " * len(text))
+    assert score(b"") == 0.0
+    # The column the old score lost: the 7-byte key SECRET! over the paragraph once, column 0 —
+    # the right byte 0x53 now beats 0x0d
+    column = xor_bytes(P, b"SECRET!")[0::7]
+    assert score(bytes(b ^ 0x53 for b in column)) < score(bytes(b ^ 0x0D for b in column))
     # The known distances
     assert levenshtein(list(b"kitten"), list(b"sitting")) == 3
     assert hamming_bits(b"abc", b"abd") == 3
     assert hamming_bytes(b"abc", b"abd") == 1  # the same pair: one differing byte, three bits
     assert levenshtein([0x0101], [0x0061]) == 1  # ā against a: one substitution
-    # The brute force: the planted keys come back at lengths 1, 3, 7 and 16 on the paragraph
-    # lengthened to 4 KiB, and the crib keeps exactly the planted key
+    # The recovery matrix: the planted key back exactly, and the text, in every required cell;
+    # the crib keeps exactly the planted key at every length on the 4 KiB paragraph
+    for name, size, length, mode, required, recovered, best in recovery_matrix():
+        assert recovered or not required, (name, size, length, mode, best)
     base = repeat(P, 4096)
     for key, length in XOR_KEYS:
         cipher = xor_bytes(base, key)
-        listed, best, text = xor_solve(cipher, length)
-        assert best == key and text == base, (key, best)
         listed, best, _ = xor_solve(cipher, length, crib=CRIB)
         assert best == key and len(listed) == 1, (key, best)
-    # Auto reads a length from the bytes; on the paragraph it settles on a multiple of the key's
-    # length, and the text still comes back byte for byte
-    auto_cipher = xor_bytes(base, AUTO_KEY)
-    auto_len = auto_key_length(auto_cipher)
-    _, _, auto_text = xor_solve(auto_cipher, auto_len)
-    assert auto_text == base and auto_len % len(AUTO_KEY) == 0, (auto_len, auto_text[:16])
-    # The ties: a single 'A' scores 0 for many keys and the lowest byte wins; digits score 0 for
-    # every ROT13 shift and shift 1 wins
-    listed, best, _ = xor_solve(b"A", 1)
-    assert best == b"\x01" and len(listed) == 10
-    assert sum(1 for _, s in listed if s == 0.0) > 1
+    # Auto on the scenario's input: the key ICE, not a multiple of it
+    _, best, _ = xor_solve(xor_bytes(PARA4.encode(), b"ICE"))
+    assert best == b"ICE", best
+    # The periods: ICEICE is ICE, a key with no shorter period stays
+    assert shortest_period(b"ICEICE") == b"ICE" and shortest_period(b"ICEIC") == b"ICEIC"
+    assert shortest_period(b"\x5a" * 5) == b"\x5a"
+    # ROT: the short ROT47 sentences recover shift 47; ROT13's paragraph shift 13; digits tie at 1
+    for sentence in ROT47_SENTENCES:
+        _, _, best, text = rot_solve(rot_bytes(sentence, "rot47", 47), "rot47")
+        assert best == 47 and text == sentence, (sentence, best)
+    _, _, best, _ = rot_solve(rot_bytes(P, "rot13", 13), "rot13")
+    assert best == 13
     order, scores, best, _ = rot_solve(b"1234567890", "rot13")
     assert best == 1 and order[0] == 1
 
@@ -1011,7 +1236,18 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--write", action="store_true")
+    mode.add_argument("--matrix", action="store_true")
     args = parser.parse_args()
+
+    if args.matrix:
+        # The recovery matrix as a table, for the reports
+        print("| Text | Size | Key | Mode | Required | Recovered | Key found |")
+        print("| --- | --- | --- | --- | --- | --- | --- |")
+        for name, size, length, mode, required, recovered, best in recovery_matrix():
+            print(f"| {name} | {size} B | {length} B | {'Fixed' if mode == 'fixed' else 'Auto'} | "
+                  f"{'yes' if required else 'no'} | {'yes' if recovered else 'no'} | "
+                  f"`{best.hex()}` |")
+        return
 
     verify()
 
@@ -1027,8 +1263,9 @@ def main():
         ("bits/xor-bruteforce", "bits.logic.xor-bruteforce", xor_cases,
          "Made for task 215 by scripts/bitsmixer/analysis-oracle.py: the columns solved one by "
          "one as the op does (the byte value 0 to 255 giving the best score over the column, ties "
-         "to the lowest), Auto's length by the smallest normalised Hamming distance, the previews "
-         "and the record's tree as core/text_score.h's"),
+         "to the lowest) and collapsed to the key's period, Auto's candidates by the normalised "
+         "Hamming distance and its choice by their scores, the previews and the record's tree as "
+         "core/text_score.h's; the recovery matrix's keys and texts asserted"),
         ("cipher/rot-bruteforce", "cipher.rot.bruteforce", rot_cases,
          "Made for task 215 by scripts/bitsmixer/analysis-oracle.py: every shift scored over the "
          "sample and sorted by (score, shift), the rotations as the ROT13 and ROT47 ops' tables"),
