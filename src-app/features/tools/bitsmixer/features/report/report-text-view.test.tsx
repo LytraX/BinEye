@@ -4,7 +4,7 @@ import { lineIndexId, textDetectId } from '@shared/tools/bitsmixer/projection/hi
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { TextMonitorModel } from '@shared/tools/bitsmixer/projection/sheet';
+import type { TextMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { TextMonitorView } from '../nodes/text-monitor-node';
 
 const asked: { node: string; offset: number }[] = [];
@@ -64,7 +64,7 @@ it('keeps what it detected and counted while scrolled out, and reads nothing the
     keys: { [file]: 'value', [textDetectId(id)]: 'detect', [lineIndexId(id)]: 'lines' },
     results: { [file]: { size: SIZE, known: SIZE, state: 'done', head: new Uint8Array() } },
   });
-  const node = () => sheet().nodes.find(n => n.id === id) as TextMonitorModel;
+  const node = () => sheet().nodes.find(n => n.id === id) as TextMonitorNode;
   const view = (visible: boolean) => (
     <TextMonitorView
       node={node()}
