@@ -243,7 +243,7 @@ it('publishes the selected monitor rows in a chain before opening any preview', 
   await jest.advanceTimersByTimeAsync(150);
   expect(value(project(), reportId, 'instance')).toHaveProperty('content');
   expect(published[0]).toContain(
-    '<pre style="max-height:600px;overflow:auto;box-sizing:border-box"><code>7</code></pre>'
+    '<pre data-report-scroll tabindex="0" style="max-height:600px"><code>7</code></pre>'
   );
   runtime.dispose();
   goTo(0);

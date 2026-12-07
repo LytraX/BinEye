@@ -1,4 +1,5 @@
 import '@i18n';
+import { readFileSync } from 'node:fs';
 import { createRef } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
@@ -279,7 +280,7 @@ it('draws and exports each occurrence with its own options', () => {
 });
 
 it('flows plain text and quotes and sizes scroll boxes in both preview and HTML', () => {
-  const text = 'Line of text\n'.repeat(100) + 'Last line';
+  const text = readFileSync('LICENSE.txt', 'utf8').replace(/\r\n/g, '\n');
   const values = new Map<string, ReportValue>([
     ['long', { kind: 'paragraph', text }],
     ['short', { kind: 'code', language: 'json', text: '{"short":true}' }],

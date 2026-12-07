@@ -255,6 +255,7 @@ describe('the Template node', () => {
     ['%x|width=50%, height=25%', 'width=50%, height=25', ''],
   ])('reads percent options and leaves the trailing text in %s', (text, options, tail) => {
     const result = readTextSlots(text, 'percent');
+    if ('error' in result) throw new Error(result.error);
     expect(result.tokens[0]).toMatchObject({ kind: 'slot', name: 'x', options });
     expect(text.slice(result.tokens[0].end)).toBe(tail);
   });
