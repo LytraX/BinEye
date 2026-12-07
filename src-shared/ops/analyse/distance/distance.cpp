@@ -4,7 +4,8 @@
 // single-character insertions, deletions and substitutions, by the dynamic program's table row by
 // row (two rows only) — over characters (each input decoded as UTF-8, invalid UTF-8 refused) or
 // over bytes; each input is at most 64 KiB, the cost being the product of the lengths, refused
-// past it. The Hamming pass reads its inputs in chunks, so a cancel lands within a chunk.
+// past it. The Hamming pass reads its inputs in chunks and Levenshtein fills a block of rows a
+// step, so a cancel lands within a chunk or a block.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 #include "record/tree_record.h"
@@ -22,6 +23,8 @@ namespace spec = bineye::bitsmixer::ops::analyse_bytes_distance;
 constexpr uint64_t kLevMax = 65536;
 // The Hamming pass's step: this many bytes read from each input at a time
 constexpr size_t kChunk = 1 << 20;
+// Levenshtein's step: blocks of rows of about this many cells
+constexpr size_t kCellsPerStep = size_t{1} << 22;
 
 class Distance : public WholeOp {
 public:
@@ -43,7 +46,7 @@ public:
             }
             return false;
         }
-        levenshteinStep(ctx);
+        if (!levenshteinStep(ctx)) return false;
         finish(ctx);
         return true;
     }
@@ -142,23 +145,33 @@ private:
     }
 
     // The table row by row, two rows only: D[i][j] the fewest edits between the first i of A and
-    // the first j of B. The lengths are past 64 KiB's refusal, so every value fits a uint32
-    void levenshteinStep(OpContext& ctx) {
+    // the first j of B. One step fills a block of rows of about kCellsPerStep cells, so a cancel or
+    // a slice lands between blocks. The lengths are past 64 KiB's refusal, so every value fits a
+    // uint32
+    bool levenshteinStep(OpContext& ctx) {
         const std::vector<uint32_t>& x = aChars_;
         const std::vector<uint32_t>& y = bChars_;
-        std::vector<uint32_t> prev(y.size() + 1), cur(y.size() + 1);
-        for (size_t j = 0; j <= y.size(); ++j) prev[j] = static_cast<uint32_t>(j);
-        for (size_t i = 1; i <= x.size(); ++i) {
+        if (row_ == 0) {
+            prev_.resize(y.size() + 1);
+            cur_.resize(y.size() + 1);
+            for (size_t j = 0; j <= y.size(); ++j) prev_[j] = static_cast<uint32_t>(j);
+        }
+        const size_t rows = std::max<size_t>(1, kCellsPerStep / (y.size() + 1));
+        const size_t last = std::min(x.size(), row_ + rows);
+        while (row_ < last) {
             ctx.checkCancel();
-            cur[0] = static_cast<uint32_t>(i);
+            const size_t i = ++row_;
+            cur_[0] = static_cast<uint32_t>(i);
             for (size_t j = 1; j <= y.size(); ++j) {
                 uint32_t cost = x[i - 1] == y[j - 1] ? 0u : 1u;
-                cur[j] = std::min(std::min(prev[j] + 1, cur[j - 1] + 1), prev[j - 1] + cost);
+                cur_[j] = std::min(std::min(prev_[j] + 1, cur_[j - 1] + 1), prev_[j - 1] + cost);
             }
-            std::swap(prev, cur);
-            ctx.progress.set(i, x.size());
+            std::swap(prev_, cur_);
         }
-        distance_ = prev[y.size()];
+        ctx.progress.set(row_, x.size());
+        if (row_ < x.size()) return false;
+        distance_ = prev_[y.size()];
+        return true;
     }
 
     void finish(OpContext& ctx) {
@@ -172,6 +185,9 @@ private:
     std::vector<uint8_t> aBuf_, bBuf_, aChunk_, bChunk_;
     // The symbols of each input: code points over characters, bytes over bytes
     std::vector<uint32_t> aChars_, bChars_;
+    // Levenshtein's two rows and the rows done
+    std::vector<uint32_t> prev_, cur_;
+    size_t row_ = 0;
 };
 
 } // namespace
