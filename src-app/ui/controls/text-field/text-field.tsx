@@ -132,38 +132,42 @@ export const TextField: React.FC<TextFieldProps> = ({
       initialDraft={initialDraft}
       editRequest={editRequest}
       frameProps={{ 'data-bm-text-field': true }}
-      chips={state => {
-        const length = Array.from(trim ? state.text.trim() : state.text).length;
-        return (
-          <>
-            {edgeAction?.(next => field.current?.set(next), state.text)}
-            {lines && (
-              <EdgeChip
-                active={state.multiline}
-                aria-pressed={state.multiline}
-                disabled={disabled}
-                title={t('controls.textField.linesHint')}
-                onClick={state.editLines}
-              >
-                {t('controls.textField.lines')}
-              </EdgeChip>
-            )}
-            {showLength && (
-              <EdgeValue
-                verbatim
-                className={cc([styles.length, state.problem !== null && styles.invalid])}
-                data-bm-text-length
-                data-invalid={state.problem !== null}
-              >
-                {need === undefined && max === undefined
-                  ? t('controls.textField.length', { count: length })
-                  : t('controls.textField.lengthOf', { count: length, need: need ?? max })}
-                <HoverHint hint={() => state.problem} disabled={state.problem === null} />
-              </EdgeValue>
-            )}
-          </>
-        );
-      }}
+      chips={
+        lines || showLength || edgeAction
+          ? state => {
+              const length = Array.from(trim ? state.text.trim() : state.text).length;
+              return (
+                <>
+                  {edgeAction?.(next => field.current?.set(next), state.text)}
+                  {lines && (
+                    <EdgeChip
+                      active={state.multiline}
+                      aria-pressed={state.multiline}
+                      disabled={disabled}
+                      title={t('controls.textField.linesHint')}
+                      onClick={state.editLines}
+                    >
+                      {t('controls.textField.lines')}
+                    </EdgeChip>
+                  )}
+                  {showLength && (
+                    <EdgeValue
+                      verbatim
+                      className={cc([styles.length, state.problem !== null && styles.invalid])}
+                      data-bm-text-length
+                      data-invalid={state.problem !== null}
+                    >
+                      {need === undefined && max === undefined
+                        ? t('controls.textField.length', { count: length })
+                        : t('controls.textField.lengthOf', { count: length, need: need ?? max })}
+                      <HoverHint hint={() => state.problem} disabled={state.problem === null} />
+                    </EdgeValue>
+                  )}
+                </>
+              );
+            }
+          : undefined
+      }
     />
   );
 };

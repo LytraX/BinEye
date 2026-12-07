@@ -1,6 +1,6 @@
 import { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import type { BmGraph, BmWindow } from '@shared/tools/bitsmixer/client/types';
+import type { BmChain, BmGraph, BmWindow } from '@shared/tools/bitsmixer/client/types';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
@@ -9,9 +9,13 @@ import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { ReportRuntime } from './report-runtime';
 import { projectGraph } from './graph-glue';
 import { specOf } from './ops';
-import { collapse } from '../stores/chain-actions';
+import { collapse, showOnChain } from '../stores/chain-actions';
 import { useDocStore } from '../stores/doc-store';
 import { useSheetStore } from '../stores/sheet-store';
+import { goTo, openInstance } from '../stores/open-chain';
+import { project } from '../stores/chain-test-utils';
+import { useChainsStore } from '../stores/chains';
+import { portsOf } from '../stores/ports';
 
 const position = { x: 0, y: 0 };
 const scalar = (n: number): BmWindow => ({
@@ -32,9 +36,13 @@ const report: ReportNode = {
   slots: [{ name: 'score', view: 'auto' }],
   images: [],
 };
-const value = (graph: BmGraph, id: string, instance?: string) => {
-  const caller = instance ? graph.nodes[instance] : null;
-  const node = caller?.type === 'chain' ? graph.chains?.[caller.chain]?.nodes[id] : graph.nodes[id];
+const value = (graph: BmGraph, id: string, ...instances: string[]) => {
+  let nodes: BmChain['nodes'] | undefined = graph.nodes;
+  for (const instance of instances) {
+    const caller: BmChain['nodes'][string] | undefined = nodes?.[instance];
+    nodes = caller?.type === 'chain' ? graph.chains?.[caller.chain]?.nodes : undefined;
+  }
+  const node = nodes?.[id];
   return node?.type === 'input' ? node.value : undefined;
 };
 
@@ -200,6 +208,84 @@ it('renders each instance from its own boundary inputs without mounting Report',
   await jest.advanceTimersByTimeAsync(2);
   expect(value(moved(), id, 'one')).toHaveProperty('content');
   expect(published.join('')).not.toContain('Cancelled');
+});
+
+it.each([
+  { receiver: 'promoted parameter', nested: false },
+  { receiver: 'promoted parameter', nested: true },
+  { receiver: 'chain input', nested: false },
+])('lifts a $receiver without a mounted Report (nested: $nested)', async ({ receiver, nested }) => {
+  jest.useFakeTimers();
+  const store = useSheetStore.getState;
+  goTo(0);
+  store().reset();
+  const scalarInput = store().addNode({ kind: 'input.number' }, position);
+  const list = store().addNode({ kind: 'input.list' }, position);
+  store().setInputFields(list, { itemType: 'number' });
+  const pad = store().addNode({ kind: 'op', op: 'text.pad.pad' }, position);
+  const text = store().addNode({ kind: 'input' }, position);
+  store().connect({ node: text, port: 'out' }, { node: pad, port: 'in' });
+  const promoted = receiver === 'promoted parameter';
+  if (!promoted)
+    expect(store().connect({ node: scalarInput, port: 'out' }, { node: pad, port: 'length' })).toBe(
+      true
+    );
+  const id = store().addNode({ kind: 'monitor.report' }, position);
+  store().editReport(
+    id,
+    { text: report.text },
+    { name: 'score', from: { node: pad, port: 'out' } }
+  );
+  const monitor = store().addNode({ kind: 'monitor.text' }, position);
+  store().connect({ node: id, port: 'html' }, { node: monitor, port: 'in' });
+  expect(collapse([pad, id])).toBe(true);
+  if (promoted) expect(showOnChain(pad, 'length', 'Length')).toBe(true);
+  goTo(0);
+  const activeChain = () => {
+    const chain = store().nodes.find(n => n.kind === 'chain');
+    if (!chain) throw new Error('Expected a chain instance');
+    return chain;
+  };
+  const chain = activeChain();
+  const instance = chain.id;
+  const port = portsOf(chain).find(port => port.direction === 'in' && port.type === 'number')?.id;
+  if (!port) throw new Error('Expected a Number receiver');
+  const to = { node: instance, port };
+  expect(store().connect({ node: list, port: 'out' }, to)).toBe(true);
+  const path = [instance];
+  if (nested) {
+    expect(collapse([list, instance])).toBe(true);
+    goTo(0);
+    path.unshift(activeChain().id);
+  }
+
+  const { runtime, request, published } = setup();
+  const output = (load: number) => {
+    const sheet = store();
+    const graph = project(sheet, useChainsStore.getState().versions);
+    return value(runtime.project(graph, sheet, {}, 'tab', '', load), id, ...path);
+  };
+  expect(output(1)).toEqual({ error: 'reportGrouped', valueType: 'text' });
+  runtime.synced();
+  expect(output(2)).toEqual({ error: 'reportGrouped', valueType: 'text' });
+  await jest.advanceTimersByTimeAsync(150);
+  expect(request).not.toHaveBeenCalled();
+
+  if (nested) expect(openInstance(path[0])).toBe(true);
+  const replacement = nested ? store().addNode({ kind: 'input.number' }, position) : scalarInput;
+  expect(store().connect({ node: replacement, port: 'out' }, to)).toBe(true);
+  if (nested) goTo(0);
+  const bytes = new TextEncoder().encode('Ready');
+  request.mockReturnValue({
+    result: Promise.resolve({ bytes, offset: 0, size: bytes.length, state: 'done' }),
+    cancel: jest.fn(),
+  });
+  expect(output(2)).toHaveProperty('pending');
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(150);
+  expect(output(2)).toHaveProperty('content');
+  expect(published[0]).toContain('<p>Ready</p>');
+  runtime.dispose();
 });
 
 it('waits for both a slot source and its encoding reader during a projection change', async () => {

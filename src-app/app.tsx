@@ -14,6 +14,7 @@ import { isVSCode } from '@utils/system';
 import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
 import { layers } from '@ui/layers';
+import { valuePopoverListbox } from '@ui/popover/value-popover-select';
 import { AppRoutes } from './app-routes';
 import '@i18n';
 import '@styles/snackbar.scss';
@@ -23,6 +24,9 @@ import '@styles/snackbar.scss';
 const Router = isVSCode ? MemoryRouter : BrowserRouter;
 const theme = extendTheme({
   zIndex: { modal: layers.modal, snackbar: layers.snackbar, tooltip: layers.tooltip },
+  components: {
+    JoySelect: { defaultProps: { slotProps: { listbox: { modifiers: [valuePopoverListbox] } } } },
+  },
 });
 
 export function App() {

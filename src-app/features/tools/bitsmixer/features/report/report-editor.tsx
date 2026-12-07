@@ -397,16 +397,21 @@ export function ReportEditor({
             {!fields.length && !occurrence.bare && <p>No display options for this value.</p>}
             {fields.map(field => {
               if (field.key === 'lang' && settings.entries.get('as') !== 'code') return null;
-              const value = settings.entries.get(field.key) ?? '';
+              const isDisplay = field.key === 'as';
+              const stored = settings.entries.get(field.key);
+              const value = isDisplay && stored === 'auto' ? '' : (stored ?? '');
               const disabled = readOnly || occurrence.bare;
-              const options = field.choices?.map(choice => ({ value: choice, label: choice }));
+              const options = field.choices
+                ?.filter(choice => !isDisplay || choice !== 'auto')
+                .map(choice => ({ value: choice, label: choice }));
+              const automatic = { value: '', label: isDisplay ? 'auto' : 'Default' };
               const onChange = (next: string) => setOption(field.key, next);
               return (
                 <div className={styles.slotOptionRow} key={field.key}>
                   <span>{field.label}</span>
                   {options && options.length <= 3 ? (
                     <Segmented
-                      options={[{ value: '', label: 'Default' }, ...options]}
+                      options={[automatic, ...options]}
                       value={value}
                       disabled={disabled}
                       label={field.label}
@@ -420,10 +425,8 @@ export function ReportEditor({
                       disabled={disabled}
                       value={value}
                       onChange={(_event, next) => next !== null && onChange(next)}
-                      slotProps={{ listbox: { ...{ 'data-keep-value-popover': true } } }}
                     >
-                      <Option value="">Default</Option>
-                      {options.map(option => (
+                      {[automatic, ...options].map(option => (
                         <Option key={option.value} value={option.value}>
                           {option.label}
                         </Option>

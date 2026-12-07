@@ -71,14 +71,20 @@ export function ValuePopover({
     let pressedOutside: PointerEvent | null = null;
     let dismissFrame = 0;
     const modal = '.MuiModal-root, [aria-modal="true"]';
+    const listbox = '[data-value-popover-listbox]';
     const ignoresPress = (target: EventTarget | null) =>
       target instanceof Element &&
       (box.current?.contains(target) ||
         triggerEl?.contains(target) ||
+        target.closest(listbox) ||
         target.closest('[data-keep-value-popover]') ||
         target.closest(modal));
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || (e.target instanceof Element && e.target.closest(modal))) return;
+      if (
+        e.key !== 'Escape' ||
+        (e.target instanceof Element && e.target.closest(`${modal}, ${listbox}`))
+      )
+        return;
       e.preventDefault();
       e.stopPropagation();
       handlers.current();
@@ -124,6 +130,7 @@ export function ValuePopover({
         ref={attach}
         className={className ? styles.surface + ' ' + className : styles.surface}
         role="dialog"
+        data-value-popover
         aria-labelledby={id}
         tabIndex={-1}
         onKeyDown={e => e.stopPropagation()}

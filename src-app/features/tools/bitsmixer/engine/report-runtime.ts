@@ -6,7 +6,7 @@ import { definitionOfProjection } from '@shared/tools/bitsmixer/projection';
 import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
 import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
-import { wiredSource } from '@/bitsmixer/stores/ports';
+import { liftedPorts, wiredSource } from '@/bitsmixer/stores/ports';
 import { isRuntimeSource, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { reportHtml } from '@/bitsmixer/features/report/report-export';
 import {
@@ -237,16 +237,7 @@ export class ReportRuntime {
         child.parent = { scope, id, instance };
         child.grouped =
           !instance.bypass &&
-          !!(
-            scope.grouped ||
-            instance.repeat ||
-            Object.values(chain.nodes).some(
-              node =>
-                node.type === 'chainInput' &&
-                !node.valueType.startsWith('list<') &&
-                wiredSource(scope.sheet, { node: id, port: node.port })?.type.startsWith('list<')
-            )
-          );
+          (!!scope.grouped || !!instance.repeat || liftedPorts(scope.sheet, id).length > 0);
         scope.children.set(id, { scope: child, chain, instance });
         populate(child, depth + 1);
       }

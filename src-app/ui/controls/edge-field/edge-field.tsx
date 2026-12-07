@@ -63,7 +63,7 @@ export interface EdgeFieldProps {
   /** The text's look (font, weight, width), on the view and the editor alike */
   className?: string;
   /** The chips on the edge */
-  chips: (state: EdgeFieldState) => React.ReactNode;
+  chips?: (state: EdgeFieldState) => React.ReactNode;
   /** Details of the text currently shown, below the edge's pill */
   details?: (state: EdgeFieldState) => React.ReactNode;
   /** A confirmed text the check passes, when it differs from the value */
@@ -325,7 +325,7 @@ export function EdgeField({
   const state: EdgeFieldState = { text: shown, problem, editing, multiline, editLines };
 
   return (
-    <div className={cc([styles.root, edgeClasses.host])}>
+    <div className={cc([styles.root, chips ? edgeClasses.host : styles.plain])}>
       <EdgeFrame
         className={styles.frame}
         editing={editing}
@@ -404,17 +404,19 @@ export function EdgeField({
           disabled={problem === null && !hint}
         />
       </EdgeFrame>
-      <EdgeStrip
-        editing={editing}
-        // A press on a chip keeps the editor's focus (the Lines chip changes it in place); the
-        // node doesn't take it as a drag
-        onMouseDown={e => {
-          e.stopPropagation();
-          if (editing) e.preventDefault();
-        }}
-      >
-        <EdgePill>{chips(state)}</EdgePill>
-      </EdgeStrip>
+      {chips && (
+        <EdgeStrip
+          editing={editing}
+          // A press on a chip keeps the editor's focus (the Lines chip changes it in place); the
+          // node doesn't take it as a drag
+          onMouseDown={e => {
+            e.stopPropagation();
+            if (editing) e.preventDefault();
+          }}
+        >
+          <EdgePill>{chips(state)}</EdgePill>
+        </EdgeStrip>
+      )}
       {details?.(state)}
     </div>
   );
