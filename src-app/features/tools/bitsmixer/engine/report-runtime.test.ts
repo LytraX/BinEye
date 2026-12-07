@@ -449,3 +449,30 @@ it('draws a Text view of a Query’s matches and of a list’s first item in its
   expect(published.at(-1)).not.toContain('graphUnknownNode');
   runtime.dispose();
 });
+
+it('gives a chain’s definition the same readers for a Report’s Text view of a list as the sheet', () => {
+  goTo(0);
+  const store = useSheetStore.getState;
+  store().reset();
+  const list = store().addNode({ kind: 'input.list' }, position);
+  store().setInputFields(list, { itemType: 'bytes' });
+  const id = store().addNode({ kind: 'monitor.report' }, position);
+  store().editReport(
+    id,
+    { text: '${items | view=text}' },
+    { name: 'items', from: { node: list, port: 'out' } }
+  );
+  const target = store().addNode({ kind: 'monitor.text' }, position);
+  store().connect({ node: id, port: 'html' }, { node: target, port: 'in' });
+  const readers = (nodes: Record<string, unknown>) =>
+    Object.keys(nodes)
+      .filter(key => key !== id && key.includes(id))
+      .sort();
+  const onSheet = readers(projectGraph(store()).nodes);
+  expect(onSheet.some(key => key.includes('export'))).toBe(true);
+  expect(collapse([id])).toBe(true);
+  const definition = useChainsStore.getState().versions.at(-1) as ChainDoc;
+  const body = projectDefinition(definition, chainReadOf([definition], []), specOf);
+  expect(readers(body.nodes)).toEqual(onSheet);
+  goTo(0);
+});
