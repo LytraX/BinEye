@@ -15,6 +15,8 @@ own; their changes are listed under the release they lead to. Versions follow
 ### Added
 
 - BitsMixer: Report combines GitHub-flavored Markdown with live slots wired to sheet outputs.
+- BitsMixer: Report slots can show live Hex, Text, Tree, Entropy and Image views. Report blocks
+  scroll at a configurable height, and exports include searchable rows and embedded PNGs.
   Edit on the canvas or in the sidebar, preview typed values, and embed images by request or
   from a file. Copy the source, save resolved HTML or Markdown, or wire the HTML into another
   node.

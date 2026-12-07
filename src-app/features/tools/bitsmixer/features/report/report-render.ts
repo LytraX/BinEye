@@ -6,10 +6,15 @@ import {
 } from '@shared/tools/bitsmixer/projection/report-markdown';
 import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { safeImageData } from './report-images';
-import { reportOptions, readOptions } from './report-options';
+import { reportOptions } from './report-options';
+import {
+  readReportView,
+  reportViewId,
+  type ReportViewSettings,
+} from '@shared/tools/bitsmixer/projection/report-view-options';
 import { hexPairs } from '@/bitsmixer/utils/format';
 
-export type ReportValue =
+export type ReportValue = (
   | { kind: 'waiting' }
   | { kind: 'error'; text: string }
   | { kind: 'inline' | 'paragraph'; text: string; note?: string; bytes?: Uint8Array }
@@ -22,8 +27,9 @@ export type ReportValue =
       decoded?: string;
     }
   | { kind: 'number'; text: string }
-  | { kind: 'image'; data: string }
-  | { kind: 'list'; items: string[]; note?: string };
+  | { kind: 'image'; data: string; displayWidth?: number }
+  | { kind: 'list'; items: string[]; note?: string }
+) & { sourceType?: string };
 
 export type ReportValues = ReadonlyMap<string, ReportValue>;
 type Attr = string | boolean;
@@ -34,6 +40,8 @@ export interface ReportElement {
   children: ReportPart[];
   imageAddress?: string;
   rawBlock?: boolean;
+  maxHeight?: number;
+  monitor?: { id: string; token: ReportSlotToken; settings: ReportViewSettings };
   layout?: { width?: string; height?: string; display?: 'block'; marginInline?: string };
 }
 
@@ -53,12 +61,13 @@ export interface ReportRenderCache {
 
 const utf8 = new TextEncoder();
 const integer = /^-?\d+$/;
+export const REPORT_BLOCK_HEIGHT = 360;
 
 export function reportValueType(value: ReportValue | undefined): string | undefined {
   if (!value || value.kind === 'waiting' || value.kind === 'error') return undefined;
-  return value.kind === 'image' || value.kind === 'list' || value.kind === 'number'
+  return value.kind === 'image' || value.kind === 'number'
     ? value.kind
-    : 'text';
+    : (value.sourceType ?? (value.kind === 'list' ? 'list' : 'text'));
 }
 
 export function reportHex(bytes: Uint8Array): string {
@@ -209,7 +218,8 @@ export function renderReport(
   node: ReportNode,
   values: ReportValues,
   stored: ReadonlyMap<string, ReportValue> = new Map(),
-  cache?: ReportRenderCache
+  cache?: ReportRenderCache,
+  views?: ReadonlyMap<string, ReportValue>
 ): ReportPart[] {
   const images = new Map(node.images.map(image => [image.url, stored.get(image.source)]));
   const headings = new Set<string>();
@@ -243,17 +253,33 @@ export function renderReport(
 
   function slot(token: ReportSlotToken): ReportPart[] {
     const { name } = token;
-    const value = values.get(name);
-    slotReads?.set(name, value);
+    const source = values.get(name);
+    slotReads?.set(name, source);
+    const type = reportValueType(source) ?? source?.sourceType;
+    const settings = source && readReportView(token.options, type);
+    const id = reportViewId(node.id, name, token.occurrence ?? 0);
+    if (settings && !views && cache)
+      return [{ ...element('div'), monitor: { id, token, settings } }];
+    const exported = settings && views?.get(id);
+    const value = exported || source;
     if (!value) return [element('span', [name], { class: 'report-slot-unwired' })];
     if (value.kind === 'waiting')
       return [element('span', ['Waiting…'], { class: 'report-slot-waiting' })];
     if (value.kind === 'error')
       return [element('span', [value.text], { class: 'report-slot-error' })];
-    const { entries } = readOptions(token.options, reportOptions(reportValueType(value)));
+    const { entries } = reportOptions(type, token.options);
     if (value.kind === 'image') {
       const picture = image(value.data, name);
-      return [{ ...picture, layout: imageLayout(entries) }];
+      return [
+        {
+          ...picture,
+          layout: settings
+            ? value.displayWidth
+              ? { width: value.displayWidth + 'px', height: 'auto' }
+              : undefined
+            : imageLayout(entries),
+        },
+      ];
     }
     if (value.kind === 'number') {
       const base = Number(entries.get('base') ?? 10);
@@ -270,7 +296,7 @@ export function renderReport(
           : text,
       ];
     }
-    const as = entries.get('as');
+    const as = exported ? 'code' : entries.get('as');
     let drawn: ReportPart;
     if (value.kind === 'list') {
       drawn =
@@ -290,7 +316,8 @@ export function renderReport(
       const language =
         as === 'hex'
           ? 'hex'
-          : (entries.get('lang') ?? (as === 'code' && format === 'hex' ? undefined : format));
+          : (entries.get('lang') ??
+            (as === 'code' && format === 'hex' && !exported ? undefined : format));
       const text =
         as === 'hex'
           ? reportHex(value.bytes ?? utf8.encode(value.text))
@@ -310,6 +337,8 @@ export function renderReport(
             : null;
       drawn = tag ? element(tag, [text], { class: 'report-slot-text' }) : text;
     }
+    if (typeof drawn !== 'string' && !['ol', 'ul', 'table'].includes(drawn.tag))
+      drawn.maxHeight = settings?.height ?? Number(entries.get('height') ?? REPORT_BLOCK_HEIGHT);
     return value.note
       ? [drawn, element('small', [value.note], { class: 'report-slot-note' })]
       : [drawn];
@@ -358,9 +387,7 @@ export function renderReport(
             attrs.has(key) ? [`${key}=${attrs.get(key)}`] : []
           );
           if (options.length)
-            picture.layout = imageLayout(
-              readOptions(options.join(','), reportOptions('image')).entries
-            );
+            picture.layout = imageLayout(reportOptions('image', options.join(',')).entries);
           add(picture);
           continue;
         }
@@ -382,6 +409,7 @@ export function renderReport(
             : {}),
         });
         el.rawBlock = isBlock;
+        if (name === 'blockquote') el.maxHeight = REPORT_BLOCK_HEIGHT;
         add(el);
         if (!voids.has(name) && !tail.endsWith('/')) stack.push({ name, content: el.children });
       }
@@ -436,8 +464,13 @@ export function renderReport(
         case 'strong':
         case 'em':
         case 'del':
-        case 'blockquote':
           add(element(token.type, render((token as Tokens.Strong).tokens)));
+          break;
+        case 'blockquote':
+          add({
+            ...element('blockquote', render((token as Tokens.Blockquote).tokens)),
+            maxHeight: REPORT_BLOCK_HEIGHT,
+          });
           break;
         case 'codespan':
           add(element('code', [(token as Tokens.Codespan).text]));
@@ -445,11 +478,12 @@ export function renderReport(
         case 'code': {
           const { text, lang } = token as Tokens.Code;
           const language = /^[\w+-]+/.exec(lang ?? '')?.[0];
-          add(
-            element('pre', [
+          add({
+            ...element('pre', [
               element('code', [text], language ? { class: 'language-' + language } : {}),
-            ])
-          );
+            ]),
+            maxHeight: REPORT_BLOCK_HEIGHT,
+          });
           break;
         }
         case 'link': {
@@ -539,7 +573,11 @@ export function renderReport(
     }
   }
   const blocks = Array.from(reportBlocks(parsed.tokens), (tokens): ReportBlock => {
-    const key = tokens.map(token => token.type + '\0' + token.raw).join('\0');
+    const key = tokens
+      .map(
+        token => token.type + '\0' + (parsed.blockOccurrences.get(token) ?? '') + '\0' + token.raw
+      )
+      .join('\0');
     const old = before.get(key)?.shift();
     const previousHeadings = [...headings].join('\0');
     if (

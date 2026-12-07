@@ -41,6 +41,103 @@ export interface EntropyChartProps {
   axisEnd: string;
 }
 
+export function drawEntropyChart(
+  ctx: CanvasRenderingContext2D,
+  {
+    width,
+    height,
+    mode,
+    values,
+    count,
+    total,
+    counts,
+    selected,
+    axisEnd,
+  }: Omit<EntropyChartProps, 'version' | 'onHover' | 'onPick'>,
+  hoverX: number | null
+) {
+  const plotW = Math.max(1, width - PLOT.left - PLOT.right);
+  const plotH = Math.max(1, height - PLOT.top - PLOT.bottom);
+  const color = (k: string) => themeColor(`tools.bitsmixer.entropy.${k}`);
+  const x0 = PLOT.left;
+  const y0 = PLOT.top;
+  ctx.font = FONT;
+  ctx.textBaseline = 'middle';
+  // Grid and the y axis' labels
+  ctx.fillStyle = color('axis');
+  ctx.strokeStyle = color('grid');
+  ctx.lineWidth = 1;
+  const ticks = mode === 'entropy' ? [0, 2, 4, 6, 8] : [0, 0.5, 1];
+  for (const t of ticks) {
+    const y = Math.round(y0 + plotH - (t / (mode === 'entropy' ? 8 : 1)) * plotH) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x0 + plotW, y);
+    ctx.stroke();
+    if (mode === 'entropy' && t % 4 === 0) {
+      ctx.textAlign = 'right';
+      ctx.fillText(String(t), x0 - 5, y);
+    }
+  }
+  // The x axis' labels
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const yLabel = height - 5;
+  ctx.fillText(mode === 'entropy' ? '0x0' : '00', x0, yLabel);
+  ctx.textAlign = 'right';
+  ctx.fillText(mode === 'entropy' ? axisEnd : 'FF', x0 + plotW, yLabel);
+
+  if (mode === 'entropy') {
+    const cols = columnsOf(values, count, total, plotW);
+    for (let x = 0; x < cols.min.length; x++) {
+      const lo = cols.min[x];
+      const hi = cols.max[x];
+      if (Number.isNaN(hi)) continue;
+      const yHi = y0 + plotH - (hi / 8) * plotH;
+      const yLo = y0 + plotH - (lo / 8) * plotH;
+      if (hi > lo) {
+        ctx.fillStyle = color('barRange');
+        ctx.fillRect(x0 + x, yHi, 1, yLo - yHi);
+      }
+      ctx.fillStyle = color('bar');
+      ctx.fillRect(x0 + x, yLo, 1, y0 + plotH - yLo);
+    }
+    if (selected !== null && total > 0) {
+      const a = Math.floor((selected * plotW) / total);
+      const b = Math.max(a + 1, Math.floor(((selected + 1) * plotW) / total));
+      ctx.strokeStyle = color('selected');
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x0 + a + 0.75, y0 + 0.75, b - a - 1.5 > 0 ? b - a - 1.5 : 0.5, plotH - 1.5);
+    }
+  } else if (counts) {
+    let most = 0;
+    for (const c of counts) most = Math.max(most, c);
+    ctx.fillStyle = color('bar');
+    for (let b = 0; b < 256; b++) {
+      if (!most || !counts[b]) continue;
+      const a = Math.floor((b * plotW) / 256);
+      const e = Math.floor(((b + 1) * plotW) / 256);
+      const h = Math.max(1, (counts[b] / most) * plotH);
+      ctx.fillRect(x0 + a, y0 + plotH - h, Math.max(1, e - a - (e - a > 2 ? 1 : 0)), h);
+    }
+  }
+  // The pointer's column
+  if (hoverX !== null) {
+    ctx.fillStyle = color('hover');
+    if (mode === 'entropy') {
+      const k = blockAt(hoverX, plotW, total);
+      const a = Math.floor((k * plotW) / Math.max(total, 1));
+      const b = Math.max(a + 1, Math.floor(((k + 1) * plotW) / Math.max(total, 1)));
+      ctx.fillRect(x0 + a, y0, b - a, plotH);
+    } else {
+      const v = Math.min(255, Math.floor((hoverX * 256) / plotW));
+      const a = Math.floor((v * plotW) / 256);
+      const e = Math.floor(((v + 1) * plotW) / 256);
+      ctx.fillRect(x0 + a, y0, Math.max(1, e - a), plotH);
+    }
+  }
+}
+
 function EntropyChartComponent({
   width,
   height,
@@ -66,84 +163,11 @@ function EntropyChartComponent({
     if (!canvas) return;
     const ctx = prepareCanvas(canvas, width, height, scale);
     if (!ctx) return;
-    const color = (k: string) => themeColor(`tools.bitsmixer.entropy.${k}`);
-    const x0 = PLOT.left;
-    const y0 = PLOT.top;
-    ctx.font = FONT;
-    ctx.textBaseline = 'middle';
-    // Grid and the y axis' labels
-    ctx.fillStyle = color('axis');
-    ctx.strokeStyle = color('grid');
-    ctx.lineWidth = 1;
-    const ticks = mode === 'entropy' ? [0, 2, 4, 6, 8] : [0, 0.5, 1];
-    for (const t of ticks) {
-      const y = Math.round(y0 + plotH - (t / (mode === 'entropy' ? 8 : 1)) * plotH) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(x0, y);
-      ctx.lineTo(x0 + plotW, y);
-      ctx.stroke();
-      if (mode === 'entropy' && t % 4 === 0) {
-        ctx.textAlign = 'right';
-        ctx.fillText(String(t), x0 - 5, y);
-      }
-    }
-    // The x axis' labels
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    const yLabel = height - 5;
-    ctx.fillText(mode === 'entropy' ? '0x0' : '00', x0, yLabel);
-    ctx.textAlign = 'right';
-    ctx.fillText(mode === 'entropy' ? axisEnd : 'FF', x0 + plotW, yLabel);
-
-    if (mode === 'entropy') {
-      const cols = columnsOf(values, count, total, plotW);
-      for (let x = 0; x < cols.min.length; x++) {
-        const lo = cols.min[x];
-        const hi = cols.max[x];
-        if (Number.isNaN(hi)) continue;
-        const yHi = y0 + plotH - (hi / 8) * plotH;
-        const yLo = y0 + plotH - (lo / 8) * plotH;
-        if (hi > lo) {
-          ctx.fillStyle = color('barRange');
-          ctx.fillRect(x0 + x, yHi, 1, yLo - yHi);
-        }
-        ctx.fillStyle = color('bar');
-        ctx.fillRect(x0 + x, yLo, 1, y0 + plotH - yLo);
-      }
-      if (selected !== null && total > 0) {
-        const a = Math.floor((selected * plotW) / total);
-        const b = Math.max(a + 1, Math.floor(((selected + 1) * plotW) / total));
-        ctx.strokeStyle = color('selected');
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(x0 + a + 0.75, y0 + 0.75, b - a - 1.5 > 0 ? b - a - 1.5 : 0.5, plotH - 1.5);
-      }
-    } else if (counts) {
-      let most = 0;
-      for (const c of counts) most = Math.max(most, c);
-      ctx.fillStyle = color('bar');
-      for (let b = 0; b < 256; b++) {
-        if (!most || !counts[b]) continue;
-        const a = Math.floor((b * plotW) / 256);
-        const e = Math.floor(((b + 1) * plotW) / 256);
-        const h = Math.max(1, (counts[b] / most) * plotH);
-        ctx.fillRect(x0 + a, y0 + plotH - h, Math.max(1, e - a - (e - a > 2 ? 1 : 0)), h);
-      }
-    }
-    // The pointer's column
-    if (hoverX !== null) {
-      ctx.fillStyle = color('hover');
-      if (mode === 'entropy') {
-        const k = blockAt(hoverX, plotW, total);
-        const a = Math.floor((k * plotW) / Math.max(total, 1));
-        const b = Math.max(a + 1, Math.floor(((k + 1) * plotW) / Math.max(total, 1)));
-        ctx.fillRect(x0 + a, y0, b - a, plotH);
-      } else {
-        const v = Math.min(255, Math.floor((hoverX * 256) / plotW));
-        const a = Math.floor((v * plotW) / 256);
-        const e = Math.floor(((v + 1) * plotW) / 256);
-        ctx.fillRect(x0 + a, y0, Math.max(1, e - a), plotH);
-      }
-    }
+    drawEntropyChart(
+      ctx,
+      { width, height, mode, values, count, total, counts, selected, axisEnd },
+      hoverX
+    );
   }, [
     width,
     height,
@@ -156,8 +180,6 @@ function EntropyChartComponent({
     selected,
     version,
     hoverX,
-    plotW,
-    plotH,
     axisEnd,
   ]);
 

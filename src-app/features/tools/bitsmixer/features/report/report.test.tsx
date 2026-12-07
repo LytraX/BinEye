@@ -13,6 +13,8 @@ import { reportImageData } from './report-images';
 import { ReportPreview, removeReportImage } from './report-preview';
 import { reportLink, renderReport, type ReportValue } from './report-render';
 import { REPORT_TEXT_MAX, reportWindow } from './report-values';
+import { reportOptions, writeOption } from './report-options';
+import { reportMarkdown } from '@shared/tools/bitsmixer/projection/report-markdown';
 
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle r="5"/></svg>';
 const url = 'https://images.example.test/chart.svg';
@@ -177,7 +179,7 @@ it('round trips the Report and a sheet with older node kinds through the manifes
     text: '# Chart\n\n%a%\n\n![Chart](' + url + ')',
     syntax: 'percent',
     mode: 'preview',
-    slots: [{ name: 'a', view: 'auto' }],
+    slots: [{ name: 'a' }],
     images: [image],
   };
   const manifest = createManifest('test-report');
@@ -200,13 +202,13 @@ it('round trips the Report and a sheet with older node kinds through the manifes
     width: 560,
     height: 320,
   } as const;
-  sheet.nodes.push(older, nodeToDoc(node));
+  sheet.nodes.push(older, { ...nodeToDoc(node), slots: [{ name: 'a', view: 'future' }] });
   sheet.edges.push({
     from: { node: node.id, port: REPORT_HTML },
     to: { node: older.id, port: 'in' },
   });
-  const saved = serializeManifest(manifest).replace(/"view"\s*:\s*"auto"/, '"view":"future"');
-  expect(saved).toContain('"view":"future"');
+  const saved = serializeManifest(manifest);
+  expect(saved).toMatch(/"view"\s*:\s*"future"/);
   const parsed = parseManifest(saved);
   if (!parsed.success) throw new Error(JSON.stringify(parsed.error));
   const read = fromManifest(parsed.manifest).sheets[0];
@@ -264,13 +266,70 @@ it('draws and exports each occurrence with its own options', () => {
   expect(html).toContain('<table><tbody><tr><td>One</td></tr>');
   expect(html).toContain('<p>Testing</p>');
   expect(html).toContain('54 65 73 74 69 6e 67');
-  expect(html).toContain('<blockquote class="report-slot-text">Testing</blockquote>');
+  const exportedQuote = new DOMParser()
+    .parseFromString(html, 'text/html')
+    .querySelector('blockquote');
+  expect(exportedQuote?.textContent).toBe('Testing');
   expect(html).toContain('<code class="language-xml">Testing</code>');
   const md = reportMarkdownExport(parts);
   expect(md).toContain('width="240px" height="50%" align="center"');
   expect(md).toContain('1. One\n2. Two');
   expect(md).toContain('```xml\nTesting\n```');
   expect(reportHtml(report(md))).toContain('width:240px;height:50%');
+});
+
+it('limits preview and HTML blocks while Markdown keeps their complete content', () => {
+  const text = 'Line of text\n'.repeat(100) + 'Last line';
+  const values = new Map<string, ReportValue>([
+    ['long', { kind: 'paragraph', text }],
+    ['short', { kind: 'code', language: 'json', text: '{"short":true}' }],
+  ]);
+  const source = [
+    '${long | as=code}',
+    '${long | as=text, height=600}',
+    '${long | as=quote, height=1200}',
+    '${long | as=hex, height=79}',
+    '${short}',
+    '```txt\nWritten fence\n```',
+  ].join('\n\n');
+  const parts = report(source, values);
+  const { container } = render(
+    <ReportPreview node={base.id} parts={parts} preview={createRef()} />
+  );
+  const html = new DOMParser().parseFromString(reportHtml(parts), 'text/html');
+  for (const root of [container, html]) {
+    const blocks = [...root.querySelectorAll<HTMLElement>('pre, p.report-slot-text, blockquote')];
+    expect(blocks.map(block => block.style.maxHeight)).toEqual([
+      '360px',
+      '600px',
+      '1200px',
+      '360px',
+      '360px',
+      '360px',
+    ]);
+    expect(blocks[0].textContent).toBe(text);
+    expect(blocks[1].textContent).toBe(text);
+    expect(blocks[4].textContent).toBe('{"short":true}');
+  }
+  const md = reportMarkdownExport(parts);
+  expect(md).toBe(reportMarkdownExport(report(source.replace(/, height=\d+/g, ''), values)));
+  expect(md).toContain(text);
+});
+
+it('gets view choices from monitor ports and removes only view settings in one occurrence', () => {
+  const node = { ...base, text: '${image | height=450, view=image, zoom=3, as=quote, width=80}' };
+  const {
+    occurrences: [slot],
+  } = reportMarkdown(node);
+  const options = reportOptions('image', slot.options);
+  expect(options.fields.map(field => field.key)).toEqual(['view', 'height', 'zoom']);
+  expect(options.fields[0].choices).toEqual(['hex', 'text', 'entropy', 'image']);
+  expect(options.warnings).toContain('as is ignored while a view is set');
+  expect(reportOptions('record', 'view=entropy').warnings).toContain(
+    'Invalid value for view: entropy'
+  );
+  expect(reportOptions('list<bytes>', 'view=hex').fields[0].choices).toEqual(['hex', 'text']);
+  expect(writeOption(slot, '}', 'view', '')).toBe('${image | as=quote, width=80}');
 });
 
 it('reopens hostile and delimiter-like Markdown export values as data', () => {

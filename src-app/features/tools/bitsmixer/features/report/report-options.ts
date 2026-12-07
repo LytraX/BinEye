@@ -1,25 +1,24 @@
 import type { ReportSlotToken } from '@shared/tools/bitsmixer/projection/report-markdown';
+import {
+  parseReportOptions,
+  readReportView,
+  reportChoices as choices,
+  reportHeight,
+  reportViewField,
+  reportViewFields,
+  type ReportOption,
+} from '@shared/tools/bitsmixer/projection/report-view-options';
 
-interface Option {
-  key: string;
-  label: string;
-  choices?: readonly string[];
-  accepts: (value: string) => boolean;
-}
-
-function choices(key: string, label: string, values: readonly string[]): Option {
-  return { key, label, choices: values, accepts: value => values.includes(value) };
-}
-
-function token(key: string, label: string, pattern: RegExp): Option {
+function token(key: string, label: string, pattern: RegExp): ReportOption {
   return { key, label, accepts: value => pattern.test(value) };
 }
 
 const dimension = /^(?:[1-9]\d{0,3})(?:px|%)?$/;
-const options: Record<string, readonly Option[]> = {
+const options: Record<string, readonly ReportOption[]> = {
   text: [
     choices('as', 'Display as', ['auto', 'text', 'code', 'quote', 'hex']),
     token('lang', 'Code language', /^[\w+-]{1,32}$/),
+    reportHeight,
   ],
   image: [
     token('width', 'Width', dimension),
@@ -33,30 +32,24 @@ const options: Record<string, readonly Option[]> = {
   list: [choices('as', 'Display as', ['bullets', 'numbered', 'table'])],
 };
 
-export function reportOptions(type: string | undefined): readonly Option[] {
-  return options[type === 'bytes' || type === 'record' ? 'text' : (type ?? '')] ?? [];
-}
-
-export function readOptions(raw: string | undefined, fields: readonly Option[]) {
-  const entries = new Map<string, string>();
-  const warnings: string[] = [];
-  if (raw !== undefined) {
-    for (const part of raw.split(',')) {
-      const piece = /^([a-z][a-z0-9_-]*)\s*=\s*([^\s,|{}]+)$/.exec(part.trim());
-      if (!piece) {
-        warnings.push(
-          part.trim() ? `Incomplete option: ${part.trim()}` : 'Enter an option after the separator.'
-        );
-        continue;
-      }
-      const [, key, value] = piece;
-      const field = fields.find(option => option.key === key);
-      if (!field) warnings.push(`Unknown option: ${key}`);
-      else if (!field.accepts(value)) warnings.push(`Invalid value for ${key}: ${value}`);
-      else entries.set(key, value);
-    }
-  }
-  return { entries, warnings };
+export function reportOptions(type: string | undefined, raw: string | undefined) {
+  const view = readReportView(raw, type)?.view;
+  const base = !type
+    ? options.text
+    : (options[
+        type.startsWith('list<') ? 'list' : type === 'bytes' || type === 'record' ? 'text' : type
+      ] ?? []);
+  const fields = [reportViewField(type), ...(view ? reportViewFields(view) : base)];
+  const { entries, warnings } = parseReportOptions(raw, fields);
+  return {
+    entries,
+    fields,
+    warnings: view
+      ? warnings.map(warning =>
+          warning === 'Unknown option: as' ? 'as is ignored while a view is set' : warning
+        )
+      : warnings,
+  };
 }
 
 /** Rewrites just this occurrence and preserves other options as typed, even when incomplete. */
@@ -70,7 +63,14 @@ export function writeOption(slot: ReportSlotToken, close: string, key: string, v
       ?.split(',')
       .map(part => part.trim())
       .filter(Boolean) ?? [];
-  const rest = entries.filter(part => part.split('=', 1)[0].trim() !== key);
+  const oldView = readReportView(slot.options)?.view;
+  const remove = new Set([key]);
+  if (key === 'view' && oldView && oldView !== value) {
+    for (const field of reportViewFields(oldView)) {
+      if (!value || field !== reportHeight) remove.add(field.key);
+    }
+  }
+  const rest = entries.filter(part => !remove.has(part.split('=', 1)[0].trim()));
   if (value) rest.push(`${key}=${value}`);
   return head + (rest.length ? ' | ' + rest.join(', ') : '') + close;
 }

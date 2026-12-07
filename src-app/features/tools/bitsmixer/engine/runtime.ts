@@ -34,6 +34,7 @@ import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/sto
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { ReportRuntime } from './report-runtime';
+import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
 
 /** A linked source whose file failed a read: changed (the web's files throw once they change) */
 function linkReadFailed(nodeId: string): void {
@@ -745,8 +746,7 @@ class Runtime {
           movedPositionsOnly(last.nodes, previous.nodes))
       )
         return;
-      // Report source text and stored images are outside the base graph. If the wired ports
-      // stayed the same, only the runtime's generated value needs to be considered.
+      // Report edits only change the base graph when they change its wires or hidden view ops.
       if (
         last.edges === previous.edges &&
         last.chains === previous.chains &&
@@ -755,7 +755,10 @@ class Runtime {
           const old = previous.nodes[at];
           return (
             node === old ||
-            (node.kind === 'monitor.report' && old.kind === 'monitor.report' && node.id === old.id)
+            (node.kind === 'monitor.report' &&
+              old.kind === 'monitor.report' &&
+              node.id === old.id &&
+              reportViewGraphKey(node) === reportViewGraphKey(old))
           );
         })
       ) {

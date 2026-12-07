@@ -349,7 +349,7 @@ export interface ReportNode {
   height: number;
   text: string;
   syntax: import('./text-slots').SlotSyntax;
-  slots: { name: string; view: 'auto' }[];
+  slots: { name: string }[];
   mode: ReportMode;
   images: ReportImage[];
   extra?: Record<string, unknown>;

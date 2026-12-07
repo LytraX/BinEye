@@ -1,6 +1,7 @@
 import React, {
   createRef,
   memo,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -17,6 +18,7 @@ import {
   reportMarkdown,
   reportPortId,
 } from '@shared/tools/bitsmixer/projection/report-markdown';
+import { readReportView } from '@shared/tools/bitsmixer/projection/report-view-options';
 import type { ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { SLOT_SYNTAXES, slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
@@ -38,7 +40,7 @@ import { jumpToReportSlot, ReportEditor } from './report-editor';
 import { reportHtml, reportMarkdownExport, reportReadingStyles } from './report-export';
 import { useRuntimeReport } from '@/bitsmixer/engine/report-runtime';
 import { removeReportImage, ReportPreview, storeReportImage } from './report-preview';
-import { renderReport, type ReportPart, type ReportRenderCache } from './report-render';
+import { renderReport, type ReportRenderCache } from './report-render';
 import styles from './report.module.scss';
 
 const K = 'tools.bitsmixer.nodes.report';
@@ -158,27 +160,40 @@ export function ReportMonitorView({
   const preview = useRef<HTMLDivElement>(null);
   const view = useRef({});
   const load = useSheetStore(s => s.loads);
-  const { values, images } = useRuntimeReport(node.id, load);
+  const { values, images, views, text } = useRuntimeReport(node.id, load);
   const cache = useRef<ReportRenderCache>({});
-  const { names } = reportMarkdown(node);
-  const parts = useMemo(() => {
-    const stored = new Map(
-      node.images.flatMap(image => {
-        const value = images.get(image.url);
-        return value ? [[image.source, value] as const] : [];
-      })
-    );
-    return renderReport(node, values, stored, cache.current);
-  }, [node, values, images]);
-  const latestParts = useRef<ReportPart[]>([]);
-  useLayoutEffect(() => {
-    latestParts.current = parts;
-  }, [parts]);
-  const htmlSave = useMemo(
-    () => monitorText('Report.html', () => reportHtml(latestParts.current)),
-    []
+  const { names, occurrences } = reportMarkdown(node);
+  const stored = useMemo(
+    () =>
+      new Map(
+        node.images.flatMap(image => {
+          const value = images.get(image.url);
+          return value ? [[image.source, value] as const] : [];
+        })
+      ),
+    [node.images, images]
   );
-  const waiting = [...values.values(), ...images.values()].some(value => value.kind === 'waiting');
+  const parts = useMemo(
+    () => renderReport(node, values, stored, cache.current),
+    [node, values, stored]
+  );
+  const latestExport = useRef({ node, values, stored, views });
+  useLayoutEffect(() => {
+    latestExport.current = { node, values, stored, views };
+  }, [node, values, stored, views]);
+  const exportParts = useCallback(() => {
+    const { node, values, stored, views } = latestExport.current;
+    return renderReport(node, values, stored, undefined, views);
+  }, []);
+  const htmlSave = useMemo(
+    () => monitorText('Report.html', () => reportHtml(exportParts())),
+    [exportParts]
+  );
+  const waiting =
+    (text !== node.text && occurrences.some(slot => readReportView(slot.options))) ||
+    [...values.values(), ...images.values(), ...views.values()].some(
+      value => value.kind === 'waiting'
+    );
   const copy = useMonitorCopy({ read: () => Promise.resolve(node.text) });
   const mode = node.mode;
   const setMode = (mode: ReportMode) => useSheetStore.getState().editReport(node.id, { mode });
@@ -248,7 +263,9 @@ export function ReportMonitorView({
                 disabled: waiting,
                 save: () =>
                   settleSave(
-                    saveMonitorText(monitorText('Report.md', () => reportMarkdownExport(parts)))
+                    saveMonitorText(
+                      monitorText('Report.md', () => reportMarkdownExport(exportParts()))
+                    )
                   ),
               },
             ]}
@@ -276,7 +293,15 @@ export function ReportMonitorView({
               values={values}
             />
           )}
-          {mode !== 'edit' && <ReportPreview node={node.id} parts={parts} preview={preview} />}
+          {mode !== 'edit' && (
+            <ReportPreview
+              node={node.id}
+              parts={parts}
+              preview={preview}
+              readOnly={readOnly}
+              panel={place === 'sidebar' ? place : 'node'}
+            />
+          )}
         </div>
       </div>
       {corner}

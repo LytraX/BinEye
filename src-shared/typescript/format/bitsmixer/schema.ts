@@ -386,7 +386,7 @@ export const ReportNodeSchema = looseObject({
   slots: array(
     looseObject({
       name: string(),
-      view: zUnknown(),
+      view: optional(zUnknown()),
     })
   ),
   images: array(

@@ -152,7 +152,9 @@ export function readTextSlots(
   // A slot whose name runs from `from` to the closing mark; the index past it, or a problem
   const closed = (start: number, from: number, close: string, trim: boolean) => {
     let end = text.indexOf(close, from);
-    const pipe = occurrenceOptions ? text.indexOf(optionSeparator, from) : -1;
+    const optionAt =
+      occurrenceOptions && end >= 0 ? text.slice(from, end).indexOf(optionSeparator) : -1;
+    const pipe = optionAt < 0 ? -1 : from + optionAt;
     if (close === '%' && pipe >= 0 && pipe < end) {
       // In an option, 50% is a value when followed by a comma or the closing percent.
       while (

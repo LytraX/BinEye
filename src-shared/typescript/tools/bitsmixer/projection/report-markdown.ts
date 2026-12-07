@@ -13,6 +13,7 @@ export interface ReportSlotToken {
   name: string;
   options?: string;
   bare?: true;
+  occurrence?: number;
 }
 
 export interface ReportEscapeToken {
@@ -24,6 +25,8 @@ export interface ReportEscapeToken {
 export interface ReportMarkdown {
   tokens: TokensList;
   names: string[];
+  occurrences: ReportSlotToken[];
+  blockOccurrences: ReadonlyMap<Token, string>;
 }
 
 const lexers = new Map<string, Marked>();
@@ -107,21 +110,35 @@ export function reportMarkdown(document: { text: string; syntax: SlotSyntax }): 
   const marked = lexer(document.syntax, separator);
   const tokens = marked.lexer(text);
   const names = new Set<string>();
-  void marked.walkTokens(tokens, (token: Token) => {
-    if (separator !== '|') {
-      for (const key of ['raw', 'text', 'options'] as const) {
-        const fields = token as Record<string, unknown>;
-        if (typeof fields[key] === 'string') fields[key] = fields[key].split(separator).join('|');
+  const occurrences: ReportSlotToken[] = [];
+  const counts = new Map<string, number>();
+  const blockOccurrences = new Map<Token, string>();
+  for (const root of tokens) {
+    const block: number[] = [];
+    void marked.walkTokens([root], (token: Token) => {
+      if (separator !== '|') {
+        for (const key of ['raw', 'text', 'options'] as const) {
+          const fields = token as Record<string, unknown>;
+          if (typeof fields[key] === 'string') fields[key] = fields[key].split(separator).join('|');
+        }
+        if (token.type === 'table') {
+          const { header, rows } = token as Tokens.Table;
+          for (const cell of [...header, ...rows.flat()])
+            cell.text = cell.text.split(separator).join('|');
+        }
       }
-      if (token.type === 'table') {
-        const { header, rows } = token as Tokens.Table;
-        for (const cell of [...header, ...rows.flat()])
-          cell.text = cell.text.split(separator).join('|');
+      if (token.type === 'reportSlot') {
+        const slot = token as ReportSlotToken;
+        slot.occurrence = counts.get(slot.name) ?? 0;
+        counts.set(slot.name, slot.occurrence + 1);
+        names.add(slot.name);
+        occurrences.push(slot);
+        if (slot.options?.includes('view')) block.push(slot.occurrence);
       }
-    }
-    if (token.type === 'reportSlot') names.add((token as ReportSlotToken).name);
-  });
-  const result = { tokens, names: [...names] };
+    });
+    if (block.length) blockOccurrences.set(root, block.join(','));
+  }
+  const result = { tokens, names: [...names], occurrences, blockOccurrences };
   documents.set(document, result);
   return result;
 }

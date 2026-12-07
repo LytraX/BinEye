@@ -36,7 +36,7 @@ const unitSize = (n: number) => {
   return `${Number((n / Number(factor)).toFixed(1))} ${unit}`;
 };
 
-function clipped(bytes: Uint8Array, size: number | null): string | undefined {
+export function clipped(bytes: Uint8Array, size: number | null): string | undefined {
   if ((size ?? bytes.length) > REPORT_TEXT_MAX)
     return `first 64 KB of ${unitSize(size ?? bytes.length)}`;
   return undefined;
@@ -150,14 +150,8 @@ export interface ReportSlotSource {
   name?: string;
 }
 
-export async function readReportSlot(
-  client: BmClient,
-  id: string,
-  port: string,
-  source: ReportSlotSource,
-  signal: AbortSignal
-): Promise<ReportValue> {
-  const read = async (
+export function reportReader(client: BmClient, source: ReportSlotSource, signal: AbortSignal) {
+  return async (
     offset: number,
     length: number,
     node = source.resultId,
@@ -184,6 +178,16 @@ export async function readReportSlot(
       signal.removeEventListener('abort', abort);
     }
   };
+}
+
+export async function readReportSlot(
+  client: BmClient,
+  id: string,
+  port: string,
+  source: ReportSlotSource,
+  signal: AbortSignal
+): Promise<ReportValue> {
+  const read = reportReader(client, source, signal);
   const type = source.type;
   if (type === 'record') {
     const head = await read(0, 1);

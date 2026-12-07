@@ -55,8 +55,12 @@ function htmlPart(part: ReportPart, inMarkdown = false): string {
       : '';
   const body = () => children.map(child => htmlPart(child, inMarkdown)).join('');
   const resolvedTable = inMarkdown && tag === 'table' ? ' data-bm-report-table' : '';
+  const limit =
+    !inMarkdown && part.maxHeight !== undefined
+      ? ` style="max-height:${part.maxHeight}px;overflow:auto;box-sizing:border-box"`
+      : '';
   return (
-    `<${tag}${props}${image}${link}${resolvedTable}>` +
+    `<${tag}${props}${image}${limit}${link}${resolvedTable}>` +
     (noClose.has(tag) ? '' : body() + `</${tag}>`)
   );
 }

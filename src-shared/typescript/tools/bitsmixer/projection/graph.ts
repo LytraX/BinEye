@@ -42,7 +42,13 @@ import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { TEMPLATE_OP, templateEnginePort, templateRules, templateSlotOf } from './template';
 import { TREE_ROWS_OP } from './tree-rows';
 import { treeProducer } from './tree-producer';
-import { REPORT_HTML } from './report-markdown';
+import { REPORT_HTML, reportMarkdown, reportPortId } from './report-markdown';
+import {
+  readReportView,
+  reportTextViewId,
+  reportViewId,
+  type ReportViewSettings,
+} from './report-view-options';
 
 export const REPORT_FORMATS = ['json', 'yaml', 'xml', 'csv', 'toml'] as const;
 export type ReportFormat = (typeof REPORT_FORMATS)[number];
@@ -407,6 +413,7 @@ export function graphProjection(specOf: OpLookup) {
       pathCheck(t.id, d);
     }
     for (const [id, d] of Object.entries(drafts)) if (isCheckQuery(id)) pathCheck(id, d);
+    const reportViews: (ReportViewSettings & { id: string; from: string; type: string })[] = [];
     const treeWires = new Map<string, Map<string, BmEdge>>();
     for (const e of sheet.edges) {
       if (treeSlots.has(e.to.node)) {
@@ -426,6 +433,17 @@ export function graphProjection(specOf: OpLookup) {
         const converter = converterOf(sheet, e);
         const type =
           converter && !passesThrough(converter) ? convertedType(carried, converter.op) : carried;
+        for (const slot of reportMarkdown(target).occurrences) {
+          if (reportPortId(slot.name) !== e.to.port) continue;
+          const settings = readReportView(slot.options, type);
+          if (settings)
+            reportViews.push({
+              ...settings,
+              id: reportViewId(target.id, slot.name, slot.occurrence ?? 0),
+              from,
+              type,
+            });
+        }
         if (type === 'bytes') {
           const detect = specOf(DETECT_OP);
           if (detect) {
@@ -588,20 +606,40 @@ export function graphProjection(specOf: OpLookup) {
       }
     }
     // Both monitors can read the JSON of a record pin. Text also indexes the value it shows.
+    const textInputs: {
+      id: string;
+      from: string;
+      type: string;
+      encoding: string;
+      forExport?: boolean;
+    }[] = reportViews
+      .filter(view => view.view === 'text')
+      .flatMap(view => [
+        view,
+        { ...view, id: reportTextViewId(view.id, 'sidebar') },
+        ...(itemOf(view.type) === 'bytes' && view.encoding === TEXT_AUTO
+          ? [{ ...view, id: reportTextViewId(view.id, 'export'), forExport: true }]
+          : []),
+      ]);
     for (const n of sheet.nodes) {
       if (n.kind !== 'monitor.text' && n.kind !== 'monitor.tree') continue;
       const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === MONITOR_IN);
       const fromNode = e && sheet.nodes.find(x => x.id === e.from.node);
       const from = e ? endOf(e.from) : null;
       if (!e || !fromNode || !from) continue;
-      let type = outputTypeOf(sheet, e.from);
+      const type = outputTypeOf(sheet, e.from);
+      if (n.kind === 'monitor.text') textInputs.push({ ...n, from, type });
+      else if (type === 'record') recordJson(from);
+    }
+    for (const n of textInputs) {
+      const { from } = n;
+      let { type } = n;
       let indexed = from;
       // A record isn't text: the view shows its JSON, and indexes that
       if (type === 'record') {
         indexed = `${recordJson(from)}.out`;
         type = 'text';
       }
-      if (n.kind === 'monitor.tree') continue;
       const item = itemOf(type);
       if (item) {
         // A list: the view shows one item, a hidden Item at on the list, and indexes it
@@ -610,7 +648,7 @@ export function graphProjection(specOf: OpLookup) {
           type: 'op',
           op: ITEM_AT_OP,
           ...(spec ? { opVersion: spec.version } : {}),
-          params: { index: steps[n.id] ?? 0 },
+          params: { index: n.forExport ? 0 : (steps[n.id] ?? 0) },
         };
         wires.push({ from, to: `${textItemId(n.id)}.in` });
         indexed = `${textItemId(n.id)}.out`;
@@ -650,11 +688,23 @@ export function graphProjection(specOf: OpLookup) {
       wires.push({ from: indexed, to: `${id}.in` });
     }
     // The Entropy view: its mode's op, hidden, on the value wired into it
+    const entropyInputs = reportViews.filter(view => view.view === 'entropy');
     for (const n of sheet.nodes) {
       if (n.kind !== 'monitor.entropy') continue;
       const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === MONITOR_IN);
       const from = e ? endOf(e.from) : null;
       if (!from) continue;
+      entropyInputs.push({
+        ...n,
+        from,
+        view: 'entropy',
+        type: 'bytes',
+        encoding: TEXT_AUTO,
+        zoom: 'fit',
+      });
+    }
+    for (const n of entropyInputs) {
+      const { from } = n;
       const entropy = n.mode === 'entropy';
       const op = entropy ? ENTROPY_OP : FREQUENCY_OP;
       const spec = specOf(op);

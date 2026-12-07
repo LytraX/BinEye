@@ -593,10 +593,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     if (next.text !== node.text || next.syntax !== node.syntax) {
       const slots = reportMarkdown(next).names;
       const kept = keptSlotNames(reportMarkdown(node).names, slots, next.syntax === node.syntax);
-      next.slots = slots.map(name => ({
-        view: node.slots.find(slot => slot.name === kept.get(name))?.view ?? 'auto',
-        name,
-      }));
+      next.slots = slots.map(name => ({ name }));
       const ports = new Map([...kept].map(([to, from]) => [reportPortId(from), reportPortId(to)]));
       const updated = edges.flatMap(edge => {
         if (edge.to.node !== id) return [edge];

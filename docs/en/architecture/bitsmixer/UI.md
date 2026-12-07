@@ -1524,8 +1524,10 @@ it (Image and Entropy for bytes). Save to file and the Check monitor are never o
 
 A monitor in a tab is the same node as on the canvas, drawn twice. Each kind's body and bar are one
 component (`HexMonitorView`, `TextMonitorView`, `TreeMonitorView`, `ImageMonitorView`,
-`EntropyMonitorView`, `CheckMonitorView`, with `place: 'node' | 'sidebar'`); the node keeps its
-frame, ports, twin sockets, corner resize and drop target, the tab gets the panel's size.
+`EntropyMonitorView`, `CheckMonitorView`). The node keeps its frame, ports, twin sockets, corner
+resize and drop target. The tab gets the panel's size. Hex, Text, Tree, Entropy and Image also
+accept `place: 'slot'`, the Report's receiving node and port, and settings with a write callback.
+Their node and sidebar views use the monitor's input and sheet actions by default.
 
 | What | Where it lives |
 | --- | --- |
@@ -3846,6 +3848,19 @@ also be typed directly. They belong to the occurrence, so editing them keeps the
 and wire. Invalid options have a hint and fall back to the default. Shell slots written without
 braces need braces to take options.
 
+**View** offers the monitors that accept the wired value. Choose Hex, Text, Tree, Entropy or
+Image to use the monitor's bar and body in the slot. The default height is 240 px, and **Height**
+accepts 80 to 1200 px. The Text view takes `encoding`, Entropy takes `block` and `mode`, and Image
+takes `zoom`. Bar changes write options into that occurrence with one undo step. Choose **none**
+to clear the view and its options. While a view is set, the slot ignores `as`. A slot's scroll,
+stepper, folds and selection are local to its view. Tree slots have no pins. Live monitor reads
+run while the slot is visible.
+
+Code, hex, text and quote blocks grow to their content up to 360 px by default and scroll inside
+after that. Set **Height** on a text or byte slot to change the limit. A fenced Markdown block
+uses the default. The HTML export has the same scroll limits, and resolved Markdown keeps the
+block's full capped content.
+
 The preview supports GitHub-flavored Markdown. It accepts a limited set of inline HTML tags,
 including `<details>` and `<summary>`, with only display and safe link or image attributes.
 Other tags appear as text. Web links open in a new tab when clicked, and desktop and VS Code
@@ -3856,13 +3871,16 @@ when clicked. **Choose a file…** and dropping a file on the placeholder save a
 device. Subsequent occurrences of the address in the report use the stored image. The
 **Stored images** menu shows each address and size and lets you replace or remove it.
 PNG, JPEG, GIF, WebP and SVG are supported. SVG is displayed as an image. The sheet manifest
-keeps the Markdown, syntax, mode, slot settings and each image address with its source ID.
+keeps the Markdown (including occurrence options), syntax, mode and each image address with its source ID.
 Sheet images use the document's embedded source entries. A chain definition keeps its own
 Report image sources and passes them to its instances.
 
 Copy gives the original Markdown. The Save button offers standalone HTML, with embedded images
 and styles, and resolved Markdown. The `html` output and its bottom-edge twin give the same
 HTML as Save. The runtime reads slots for sheets and chain instances even with the editor closed.
+Hex, Text and Tree views export their initial rows as searchable text. Entropy exports a chart
+PNG at 720 px wide, and Image exports a PNG at its chosen zoom. Exports use the initial item
+of a list.
 The output waits while its slots are computing. Once edits settle, the runtime stages the rendered
 text in the engine's chunk store and supplies its content reference to the graph.
 The same preview runs when a version's Checks read Report HTML. Cancel stops the pending slot reads,

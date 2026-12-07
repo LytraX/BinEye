@@ -33,7 +33,7 @@ const report: ReportNode = {
   width: 840,
   height: 380,
   mode: 'split',
-  slots: [{ name: 'score', view: 'auto' }],
+  slots: [{ name: 'score' }],
   images: [],
 };
 const value = (graph: BmGraph, id: string, ...instances: string[]) => {
@@ -208,6 +208,45 @@ it('renders each instance from its own boundary inputs without mounting Report',
   await jest.advanceTimersByTimeAsync(2);
   expect(value(moved(), id, 'one')).toHaveProperty('content');
   expect(published.join('')).not.toContain('Cancelled');
+});
+
+it('publishes the selected monitor rows in a chain before opening any preview', async () => {
+  jest.useFakeTimers();
+  goTo(0);
+  const store = useSheetStore.getState;
+  store().reset();
+  const src = store().addNode({ kind: 'input.number' }, position);
+  const reportId = store().addNode({ kind: 'monitor.report' }, position);
+  store().editReport(
+    reportId,
+    { text: '${score | view=text, height=600}' },
+    { name: 'score', from: { node: src, port: 'out' } }
+  );
+  const target = store().addNode({ kind: 'monitor.text' }, position);
+  store().connect({ node: reportId, port: 'html' }, { node: target, port: 'in' });
+  expect(collapse([reportId])).toBe(true);
+  const definition = useChainsStore.getState().versions.at(-1) as ChainDoc;
+  const body = projectDefinition(definition, chainReadOf([definition], []), specOf);
+  const graph: BmGraph = {
+    nodes: {
+      input: { type: 'input', value: { hex: '0000080007', valueType: 'number' } },
+      instance: { type: 'chain', chain: definition.hash, params: {} },
+    },
+    chains: { [definition.hash]: body },
+    wires: [{ from: 'input.out', to: 'instance.' + definition.inputs[0].port }],
+  };
+  const { runtime, request, published } = setup();
+  request.mockReturnValue({ result: Promise.resolve(scalar(7)), cancel: jest.fn() });
+  const project = () => runtime.project(graph, { nodes: [], edges: [] }, {}, 'tab', '', 1);
+  expect(value(project(), reportId, 'instance')).toHaveProperty('pending');
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(150);
+  expect(value(project(), reportId, 'instance')).toHaveProperty('content');
+  expect(published[0]).toContain(
+    '<pre style="max-height:600px;overflow:auto;box-sizing:border-box"><code>7</code></pre>'
+  );
+  runtime.dispose();
+  goTo(0);
 });
 
 it.each([

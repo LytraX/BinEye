@@ -1,4 +1,5 @@
 import { useMemo, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import {
   LuBold,
@@ -32,6 +33,7 @@ import {
   type ReportSlotToken,
 } from '@shared/tools/bitsmixer/projection/report-markdown';
 import { slotMarks, slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
+import { reportHeight } from '@shared/tools/bitsmixer/projection/report-view-options';
 import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { flushHistory } from '@/bitsmixer/stores/history';
 import { portsOf, wiredSource } from '@/bitsmixer/stores/ports';
@@ -40,8 +42,8 @@ import { EditorTextArea } from '../input-editor/text-area';
 import { nodeTitle } from '../nodes/node-look';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { reportCommand, type ReportCommand } from './report-commands';
-import { readOptions, reportOptions, writeOption } from './report-options';
-import { reportValueType, type ReportValues } from './report-render';
+import { reportOptions, writeOption } from './report-options';
+import { reportValueType, type ReportValue, type ReportValues } from './report-render';
 import { ValuePopover } from '@ui/popover/value-popover';
 import styles from './report.module.scss';
 
@@ -140,7 +142,29 @@ export function jumpToReportSlot(node: ReportNode, area: HTMLTextAreaElement, na
   if (span) area.scrollTop = Math.max(0, span.offsetTop - area.clientHeight / 3);
 }
 
-function highlights(node: ReportNode, marks: Mark[], typeOf: (name: string) => string | undefined) {
+export function setReportOption(id: string, slot: ReportSlotToken, key: string, value: string) {
+  const sheet = useSheetStore.getState();
+  const node = sheet.nodes.find(node => node.id === id);
+  if (node?.kind !== 'monitor.report' || slot.bare) return;
+  const mark = marksOf(node).find(
+    mark =>
+      mark.slot?.name === slot.name &&
+      mark.slot.occurrence === slot.occurrence &&
+      mark.slot.raw === slot.raw
+  );
+  if (!mark?.slot) return;
+  const word = writeOption(mark.slot, slotMarks(node.syntax).close, key, value);
+  if (word === slot.raw) return;
+  flushHistory();
+  if (
+    sheet.editReport(id, {
+      text: node.text.slice(0, mark.start) + word + node.text.slice(mark.end),
+    })
+  )
+    flushHistory();
+}
+
+function highlights(node: ReportNode, marks: Mark[], values: ReportValues) {
   const boundaries = new Map<number, { open: Mark[]; close: Mark[] }>();
   const at = (index: number) => {
     let boundary = boundaries.get(index);
@@ -175,9 +199,10 @@ function highlights(node: ReportNode, marks: Mark[], typeOf: (name: string) => s
               : current === 'markdown'
                 ? styles.markdownMark
                 : undefined;
+      const value = mark?.slot && values.get(mark.slot.name);
+      const type = reportValueType(value);
       const warning =
-        mark?.slot &&
-        readOptions(mark.slot.options, reportOptions(typeOf(mark.slot.name))).warnings.join('\n');
+        type && mark?.slot ? reportOptions(type, mark.slot.options).warnings.join('\n') : undefined;
       return (
         <span
           key={key}
@@ -238,15 +263,15 @@ export function ReportEditor({
   const [menu, setMenu] = useState<{ anchor: HTMLButtonElement; outputs: Output[] }>();
   const [picked, setPicked] = useState<{ start: number; anchor: HTMLElement }>();
   const marks = useMemo(() => marksOf(node), [node]);
-  const sheet = useSheetStore.getState();
-  const typeOf = (name: string) => {
-    const type = wiredSource(sheet, { node: node.id, port: reportPortId(name) })?.type;
-    return reportValueType(values.get(name)) ?? (type?.startsWith('list<') ? 'list' : type);
-  };
-  const layer = highlights(node, marks, typeOf);
+  const sheet = useSheetStore(useShallow(s => ({ nodes: s.nodes, edges: s.edges })));
+  const layer = highlights(node, marks, values);
   const occurrence = picked && marks.find(mark => mark.start === picked.start)?.slot;
-  const fields = occurrence ? reportOptions(typeOf(occurrence.name)) : [];
-  const settings = readOptions(occurrence?.options, fields);
+  const resolved: ReportValue | undefined = occurrence && values.get(occurrence.name);
+  const type = reportValueType(resolved);
+  const wired =
+    occurrence && wiredSource(sheet, { node: node.id, port: reportPortId(occurrence.name) });
+  const settings = reportOptions(type ?? wired?.type, occurrence?.options);
+  const fields = occurrence ? settings.fields : [];
   function change(
     text: string,
     start: number,
@@ -273,18 +298,9 @@ export function ReportEditor({
     change(result.text, result.start, result.end);
   };
   function setOption(key: string, value: string) {
-    if (!occurrence || !picked || occurrence.bare || readOnly) return;
+    if (!occurrence || occurrence.bare || readOnly) return;
     if (value === (settings.entries.get(key) ?? '')) return;
-    const word = writeOption(occurrence, slotMarks(node.syntax).close, key, value);
-    change(
-      node.text.slice(0, picked.start) +
-        word +
-        node.text.slice(picked.start + occurrence.raw.length),
-      picked.start,
-      picked.start + word.length,
-      undefined,
-      false
-    );
+    setReportOption(node.id, occurrence, key, value);
   }
   const keys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (readOnly || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
@@ -396,7 +412,17 @@ export function ReportEditor({
             {occurrence.bare && <p>Use braces around this slot to set options.</p>}
             {!fields.length && !occurrence.bare && <p>No display options for this value.</p>}
             {fields.map(field => {
-              if (field.key === 'lang' && settings.entries.get('as') !== 'code') return null;
+              const storedDisplay = settings.entries.get('as');
+              if (
+                field.key === 'lang' &&
+                storedDisplay !== 'code' &&
+                !(
+                  (!storedDisplay || storedDisplay === 'auto') &&
+                  resolved?.kind === 'code' &&
+                  resolved.language !== 'hex'
+                )
+              )
+                return null;
               const isDisplay = field.key === 'as';
               const stored = settings.entries.get(field.key);
               const value = isDisplay && stored === 'auto' ? '' : (stored ?? '');
@@ -404,7 +430,10 @@ export function ReportEditor({
               const options = field.choices
                 ?.filter(choice => !isDisplay || choice !== 'auto')
                 .map(choice => ({ value: choice, label: choice }));
-              const automatic = { value: '', label: isDisplay ? 'auto' : 'Default' };
+              const automatic = {
+                value: '',
+                label: field.key === 'view' ? 'none' : isDisplay ? 'auto' : 'Default',
+              };
               const onChange = (next: string) => setOption(field.key, next);
               return (
                 <div className={styles.slotOptionRow} key={field.key}>
@@ -436,7 +465,15 @@ export function ReportEditor({
                     <TextField
                       value={value}
                       label={field.label}
-                      placeholder={field.key === 'lang' ? 'Language' : 'px or %'}
+                      placeholder={
+                        field.key === 'lang'
+                          ? 'Language'
+                          : field.key === 'block'
+                            ? 'bytes'
+                            : field === reportHeight
+                              ? 'px'
+                              : 'px or %'
+                      }
                       disabled={disabled}
                       lines={false}
                       trim
@@ -448,9 +485,7 @@ export function ReportEditor({
                 </div>
               );
             })}
-            {settings.warnings.map((warning, index) => (
-              <p key={index}>{warning}</p>
-            ))}
+            {type && settings.warnings.map((warning, index) => <p key={index}>{warning}</p>)}
           </div>
         </ValuePopover>
       )}

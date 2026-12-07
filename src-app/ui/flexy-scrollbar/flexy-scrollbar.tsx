@@ -14,7 +14,7 @@ export interface FlexyScrollbarHandle {
 
 interface FlexyScrollbarProps {
   ref?: React.Ref<FlexyScrollbarHandle>;
-  contentRef: React.RefObject<HTMLDivElement | null>;
+  contentRef: React.RefObject<HTMLElement | null>;
   orientation?: 'horizontal' | 'vertical';
   size?: number;
   visibleOnHover?: boolean;
@@ -25,6 +25,8 @@ interface FlexyScrollbarProps {
    * content under it), and the thumb takes it only while the bar is shown
    */
   overlay?: boolean;
+  /** Map vertical wheel turns to horizontal scrolling in a horizontal-only view. */
+  wheelToHorizontal?: boolean;
   backgroundColor?: string;
 }
 
@@ -36,6 +38,7 @@ export function FlexyScrollbar({
   visibleOnHover = true,
   visibleWhileScrolling = false,
   overlay = false,
+  wheelToHorizontal = true,
   backgroundColor = '#202020',
 }: FlexyScrollbarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -226,7 +229,7 @@ export function FlexyScrollbar({
     // Mouse wheel support for horizontal scrolling on content: the wheel's turn, or a trackpad's
     // sideways swipe (whichever axis moves more)
     const handleContentWheel = (e: WheelEvent) => {
-      if (isHorizontal && hasOverflowRef.current) {
+      if (isHorizontal && wheelToHorizontal && hasOverflowRef.current) {
         e.preventDefault();
         e.stopPropagation();
         content.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -255,10 +258,14 @@ export function FlexyScrollbar({
 
     // The overflow changes with the box's size, and with its children's sizes and count (an item
     // added, a longer title) while the box keeps its own: each child is observed, and the list
-    const resizeObserver = new ResizeObserver(() => {
-      updateScrollbar();
-    });
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            updateScrollbar();
+          });
     const observeAll = () => {
+      if (!resizeObserver) return;
       resizeObserver.disconnect();
       resizeObserver.observe(content);
       for (const child of Array.from(content.children)) resizeObserver.observe(child);
@@ -277,14 +284,14 @@ export function FlexyScrollbar({
       if (track) {
         track.removeEventListener('wheel', handleTrackWheel);
       }
-      resizeObserver.disconnect();
+      resizeObserver?.disconnect();
       mutationObserver.disconnect();
       // The timer that would end the scrolling state goes: the state goes with it
       if (scrollingTimer.current !== null) clearTimeout(scrollingTimer.current);
       scrollingTimer.current = null;
       setIsScrolling(false);
     };
-  }, [updateScrollbar, isHorizontal, contentRef, visibleWhileScrolling]);
+  }, [updateScrollbar, isHorizontal, contentRef, visibleWhileScrolling, wheelToHorizontal]);
 
   const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!contentRef.current || !trackRef.current) return;

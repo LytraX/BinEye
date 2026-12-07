@@ -2,6 +2,7 @@ import { createElement, memo, useCallback, useRef, type ReactNode, type RefObjec
 import { useTranslation } from 'react-i18next';
 import { showSnack } from '@shared/ui/snack';
 import { openExternalLink } from '@ui/markdown-links';
+import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { adoptScratch, dropScratch, isOpen, scratchSource } from '@/bitsmixer/stores/open-chain';
@@ -9,6 +10,7 @@ import { bytesToHex } from '@shared/tools/bitsmixer/projection/inline-data';
 import { documents } from '../document/document';
 import { embedReportImage } from './report-images';
 import type { ReportPart } from './report-render';
+import { ReportSlotView } from './report-slot-view';
 import styles from './report.module.scss';
 
 const pending = new Map<string, symbol>();
@@ -85,10 +87,49 @@ const PreviewBlock = memo(function PreviewBlock({
   return draw(part, 0);
 });
 
+function ScrollBlock({
+  tag,
+  maxHeight,
+  attributes,
+  children,
+}: {
+  tag: string;
+  maxHeight: number;
+  attributes: Record<string, unknown>;
+  children: ReactNode;
+}) {
+  const content = useRef<HTMLElement>(null);
+  return (
+    <div className={styles.blockFrame}>
+      {createElement(
+        tag,
+        {
+          ...attributes,
+          ref: content,
+          style: { maxHeight },
+          className: [attributes.className, styles.blockContent].filter(Boolean).join(' '),
+          tabIndex: 0,
+        },
+        children
+      )}
+      <FlexyScrollbar contentRef={content} orientation="vertical" overlay visibleWhileScrolling />
+      {tag === 'pre' && (
+        <FlexyScrollbar
+          contentRef={content}
+          overlay
+          visibleWhileScrolling
+          wheelToHorizontal={false}
+        />
+      )}
+    </div>
+  );
+}
+
 const previewKeys = new WeakMap<object, number>();
 let sequence = 0;
 function previewKey(part: ReportPart, index: number): string | number {
   if (typeof part === 'string') return 'text-' + index;
+  if (part.monitor) return part.monitor.id;
   const known = previewKeys.get(part);
   if (known !== undefined) return known;
   previewKeys.set(part, ++sequence);
@@ -99,10 +140,14 @@ export function ReportPreview({
   node,
   parts,
   preview,
+  readOnly = false,
+  panel = 'node',
 }: {
   node: string;
   parts: ReportPart[];
   preview: RefObject<HTMLDivElement | null>;
+  readOnly?: boolean;
+  panel?: 'node' | 'sidebar';
 }) {
   const { t } = useTranslation();
   const picker = useRef<HTMLInputElement>(null);
@@ -114,6 +159,17 @@ export function ReportPreview({
   const draw = useCallback(
     function drawPart(part: ReportPart, key: number): ReactNode {
       if (typeof part === 'string') return part;
+      if (part.monitor)
+        return (
+          <ReportSlotView
+            key={part.monitor.id}
+            monitor={part.monitor}
+            node={node}
+            preview={preview}
+            readOnly={readOnly}
+            panel={panel}
+          />
+        );
       const { tag, attrs, children, imageAddress } = part;
       if (imageAddress) {
         return (
@@ -179,6 +235,17 @@ export function ReportPreview({
           </a>
         );
       }
+      if (part.maxHeight !== undefined)
+        return (
+          <ScrollBlock
+            key={key}
+            tag={tag}
+            maxHeight={part.maxHeight}
+            attributes={{ ...rest, className }}
+          >
+            {children.map(drawPart)}
+          </ScrollBlock>
+        );
       return createElement(
         tag,
         {
@@ -191,7 +258,7 @@ export function ReportPreview({
         children.length ? children.map(drawPart) : undefined
       );
     },
-    [node, preview, choose, t]
+    [node, preview, choose, readOnly, panel, t]
   );
   return (
     <div ref={preview} className={`report-reading ${styles.preview}`} data-bm-report-preview>

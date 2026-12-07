@@ -4,11 +4,16 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmChain, BmGraph, BmInputValue, BmNode } from '@shared/tools/bitsmixer/client/types';
 import { definitionOfProjection } from '@shared/tools/bitsmixer/projection';
 import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
+import {
+  readReportView,
+  reportViewId,
+} from '@shared/tools/bitsmixer/projection/report-view-options';
 import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 import { liftedPorts, wiredSource } from '@/bitsmixer/stores/ports';
 import { isRuntimeSource, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { reportHtml } from '@/bitsmixer/features/report/report-export';
+import { readReportViewExport } from '@/bitsmixer/features/report/report-view-export';
 import {
   renderReport,
   type ReportValue,
@@ -44,6 +49,7 @@ interface Cell {
   value: ReportValue;
   read: (client: BmClient, signal: AbortSignal) => Promise<ReportValue>;
   source?: string;
+  pendingValue?: ReportValue;
   cancelled?: boolean;
   firstMissing?: number;
   controller?: AbortController;
@@ -55,6 +61,7 @@ interface Entry {
   key: string;
   cells: Map<string, Cell>;
   images: Map<string, Cell>;
+  views: Map<string, Cell>;
   pending: string;
   deadline: number;
   ref?: Ref;
@@ -67,10 +74,12 @@ interface Entry {
 interface ReportSnapshot {
   values: ReportValues;
   images: ReportValues;
+  views: ReportValues;
+  text?: string;
 }
 
 const waiting: ReportValue = { kind: 'waiting' };
-const empty: ReportSnapshot = { values: new Map(), images: new Map() };
+const empty: ReportSnapshot = { values: new Map(), images: new Map(), views: new Map() };
 const utf8 = new TextEncoder();
 const IDLE = 150;
 const MAX_DEPTH = 16;
@@ -136,7 +145,20 @@ function pictureMap(entry: Entry, bySource = false): ReportValues {
 }
 
 function slotMap(entry: Entry): ReportValues {
-  return new Map([...entry.cells].map(([name, cell]) => [name, cell.value]));
+  return valueMap(entry.cells);
+}
+
+function valueMap(cells: Map<string, Cell>): ReportValues {
+  return new Map(
+    [...cells].map(([name, cell]) => [
+      name,
+      cell.value === waiting ? (cell.pendingValue ?? waiting) : cell.value,
+    ])
+  );
+}
+
+function allCells(entry: Pick<Entry, 'cells' | 'images' | 'views'>): Cell[] {
+  return [...entry.cells.values(), ...entry.images.values(), ...entry.views.values()];
 }
 
 /** Evaluates page-owned Report values for every instance of the active projection. */
@@ -290,7 +312,10 @@ export class ReportRuntime {
       const previous = this.entries.get(storageKey);
       const cells = new Map<string, Cell>();
       const images = new Map<string, Cell>();
-      for (const name of reportMarkdown(node).names) {
+      const views = new Map<string, Cell>();
+      const sources = new Map<string, ReportSlotSource>();
+      const markdown = reportMarkdown(node);
+      for (const name of markdown.names) {
         const port = reportPortId(name);
         const wired = wiredSource(scope.sheet, { node: node.id, port });
         if (!wired) continue;
@@ -314,6 +339,7 @@ export class ReportRuntime {
           name: typeof sourceName === 'string' ? sourceName : undefined,
         };
         const key = JSON.stringify([reading, nodeKey(scope, wired.resultId, wired.port)]);
+        sources.set(name, reading);
         const old = previous?.groupSlots === !!scope.grouped ? previous.cells.get(name) : undefined;
         const cell: Cell =
           old?.key === key
@@ -326,10 +352,44 @@ export class ReportRuntime {
                     )
                   : waiting,
                 source: reading.resultId,
-                read: (client, signal) => readReportSlot(client, path, port, reading, signal),
+                pendingValue: { kind: 'waiting', sourceType: reading.type },
+                read: async (client, signal) => ({
+                  ...(await readReportSlot(client, path, port, reading, signal)),
+                  sourceType: reading.type,
+                }),
               };
         cells.set(name, cell);
       }
+      if (!scope.grouped)
+        for (const slot of markdown.occurrences) {
+          const source = sources.get(slot.name);
+          const settings = source && readReportView(slot.options, source.type);
+          if (!source || !settings) continue;
+          const port = reportPortId(slot.name);
+          const id = reportViewId(node.id, slot.name, slot.occurrence ?? 0);
+          const key = JSON.stringify([cells.get(slot.name)?.key, settings]);
+          const old = previous?.views.get(id);
+          views.set(
+            id,
+            old?.key === key
+              ? old
+              : {
+                  key,
+                  value: waiting,
+                  source: source.resultId,
+                  read: (client, signal) =>
+                    readReportViewExport(
+                      client,
+                      path,
+                      port,
+                      scope.path + id,
+                      source,
+                      settings,
+                      signal
+                    ),
+                }
+          );
+        }
       for (const image of node.images) {
         const source = scope.sources.get(image.source);
         const key = `${this.sourceKey(source)}:${image.size}`;
@@ -360,6 +420,7 @@ export class ReportRuntime {
             path,
             cells,
             images,
+            views,
             key,
             groupSlots,
             pending: previous && !previous.ref ? previous.pending : 'report-' + ++this.sequence,
@@ -370,8 +431,7 @@ export class ReportRuntime {
             previousRef: previous?.ref ?? previous?.previousRef,
           }
         : previous;
-      if (updated && previous)
-        this.retire(previous, new Set([...cells.values(), ...images.values()]));
+      if (updated && previous) this.retire(previous, new Set(allCells({ cells, images, views })));
       this.entries.set(storageKey, entry);
       locating.set(path, entry);
       active.set(path, entry);
@@ -382,15 +442,10 @@ export class ReportRuntime {
       for (const node of level.sheet.nodes) if (node.kind === 'monitor.report') plan(level, node);
     }
     for (const [path, entry] of this.active) {
-      if (active.get(path) === entry) continue;
-      if (this.entries.get(context + '\0' + path) !== entry || !active.has(path))
-        this.retire(
-          entry,
-          new Set([
-            ...(active.get(path)?.cells.values() ?? []),
-            ...(active.get(path)?.images.values() ?? []),
-          ])
-        );
+      const current = active.get(path);
+      if (current === entry) continue;
+      if (this.entries.get(context + '\0' + path) !== entry || !current)
+        this.retire(entry, new Set(current ? allCells(current) : []));
     }
     if (context === this.runningContext) {
       for (const storageKey of this.entries.keys()) {
@@ -439,8 +494,7 @@ export class ReportRuntime {
   /** After the engine accepts this projection, its upstream values can be read. */
   synced(): void {
     for (const entry of this.active.values()) {
-      for (const cell of entry.images.values()) this.read(entry, cell);
-      if (!entry.groupSlots) for (const cell of entry.cells.values()) this.read(entry, cell);
+      for (const cell of allCells(entry)) this.read(entry, cell);
       this.schedule(entry);
     }
   }
@@ -455,7 +509,7 @@ export class ReportRuntime {
     this.stops.set(this.context, stops);
     for (const path of paths) stops.add(path);
     for (const entry of this.active.values()) {
-      for (const cell of [...entry.cells.values(), ...entry.images.values()]) {
+      for (const cell of allCells(entry)) {
         if (!paths.some(path => this.matches(entry, cell, path))) continue;
         cell.controller?.abort();
         cell.controller = undefined;
@@ -468,7 +522,7 @@ export class ReportRuntime {
     if (paths) for (const path of paths) stops?.delete(path);
     else stops?.clear();
     for (const entry of this.active.values()) {
-      for (const cell of [...entry.cells.values(), ...entry.images.values()]) {
+      for (const cell of allCells(entry)) {
         if (!paths || paths.some(path => this.matches(entry, cell, path))) cell.cancelled = false;
       }
     }
@@ -478,8 +532,7 @@ export class ReportRuntime {
   forgetStops(): void {
     this.stops.clear();
     for (const entry of this.entries.values()) {
-      for (const cell of [...entry.cells.values(), ...entry.images.values()])
-        cell.cancelled = false;
+      for (const cell of allCells(entry)) cell.cancelled = false;
     }
   }
 
@@ -500,7 +553,7 @@ export class ReportRuntime {
   private retire(entry: Entry, keep?: ReadonlySet<Cell>) {
     clearTimeout(entry.timer);
     entry.timer = undefined;
-    for (const cell of [...entry.cells.values(), ...entry.images.values()]) {
+    for (const cell of allCells(entry)) {
       if (keep?.has(cell)) continue;
       cell.controller?.abort();
       cell.controller = undefined;
@@ -522,9 +575,12 @@ export class ReportRuntime {
       if (signal.aborted) return;
       cell.controller = undefined;
       cell.firstMissing = undefined;
-      cell.value = value;
+      cell.value =
+        cell.pendingValue?.sourceType && value.kind === 'error'
+          ? { ...value, sourceType: cell.pendingValue.sourceType }
+          : value;
       const live = this.active.get(entry.path);
-      if (!live || ![...live.cells.values(), ...live.images.values()].includes(cell)) return;
+      if (!live || !allCells(live).includes(cell)) return;
       this.publishSnapshots();
       this.schedule(live);
     };
@@ -549,8 +605,7 @@ export class ReportRuntime {
           cell.controller = undefined;
           setTimeout(() => {
             const live = this.active.get(entry.path);
-            if (live && [...live.cells.values(), ...live.images.values()].includes(cell))
-              this.read(live, cell);
+            if (live && allCells(live).includes(cell)) this.read(live, cell);
           }, 100);
         } else finish(reportReadError(error));
       });
@@ -562,7 +617,7 @@ export class ReportRuntime {
       entry.ref ||
       entry.timer ||
       entry.publishing ||
-      [...entry.cells.values(), ...entry.images.values()].some(cell => cell.value === waiting)
+      allCells(entry).some(cell => cell.value === waiting)
     )
       return;
     const context = this.context;
@@ -572,7 +627,13 @@ export class ReportRuntime {
         if (context !== this.context || this.active.get(entry.path) !== entry) return;
         const shot = entry.key;
         entry.publishing = shot;
-        const parts = renderReport(entry.node, slotMap(entry), pictureMap(entry, true));
+        const parts = renderReport(
+          entry.node,
+          slotMap(entry),
+          pictureMap(entry, true),
+          undefined,
+          valueMap(entry.views)
+        );
         const bytes = utf8.encode(reportHtml(parts));
         void this.client()
           .then(client => client.stageText(bytes))
@@ -610,12 +671,19 @@ export class ReportRuntime {
         if (id.includes('/')) continue;
         const values = slotMap(entry);
         const images = pictureMap(entry);
+        const views = valueMap(entry.views);
+        const text = entry.node.text;
         const old = previous.get(id);
         const same = (left: ReportValues, right: ReportValues) =>
           left.size === right.size && [...left].every(([key, value]) => right.get(key) === value);
         reports.set(
           id,
-          old && same(old.values, values) && same(old.images, images) ? old : { values, images }
+          old?.text === text &&
+            same(old.values, values) &&
+            same(old.images, images) &&
+            same(old.views, views)
+            ? old
+            : { values, images, views, text }
         );
       }
       if (

@@ -101,6 +101,15 @@ export function treeRowsFor(height: number): number {
   return Math.max(1, Math.floor((height - PAD_TOP) / TREE_ROW_HEIGHT));
 }
 
+export function treeContainerText(
+  item: RecordItem,
+  t: ReturnType<typeof useTranslation>['t']
+): string {
+  return item.kind === 'object'
+    ? `{ ${t('tools.bitsmixer.nodes.tree.members', { count: item.count })} }`
+    : `[ ${t('tools.bitsmixer.nodes.tree.itemsCount', { count: item.count })} ]`;
+}
+
 /** What a row shows of a scalar: its text, cut to the bytes read */
 export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): string | null {
   switch (item.kind) {
@@ -211,7 +220,7 @@ export function rangesOf(item: RecordItem): { offset: number; length: number }[]
 }
 
 /** A member's name from its bytes (cut at KEY_READ), read by its format and style */
-export function keyOf(item: RecordItem, record: RecordView): string | null {
+export function keyOf(item: RecordItem, record: Pick<RecordView, 'bytes'>): string | null {
   // HTML's implied element: its name has no bytes
   if (item.format === FORMAT.html && item.kind === 'element' && item.style & HTML_STYLE.implied) {
     return htmlKeyText('element', item.style, '');
@@ -821,11 +830,7 @@ function RowContent({
       )}
       {container ? (
         <TreeValue className={styles.container} focused={focused}>
-          {item.kind === 'object' ? '{ ' : '[ '}
-          {item.kind === 'object'
-            ? t('tools.bitsmixer.nodes.tree.members', { count: item.count })
-            : t('tools.bitsmixer.nodes.tree.itemsCount', { count: item.count })}
-          {item.kind === 'object' ? ' }' : ' ]'}
+          {treeContainerText(item, t)}
         </TreeValue>
       ) : (
         <TreeValue
