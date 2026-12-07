@@ -1512,6 +1512,637 @@
       }
     },
     {
+      "name": "HS256 MACed with a line break, under a key of only that line break: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.VT7BsGbGexBZygOFXocRkvkM7DxAo5PweH65xnOPhLc"
+        },
+        "key": {
+          "text": "\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is empty; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is empty"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a public JWK after a line break and a byte order mark, under Key format Secret: refused",
+      "params": {
+        "keyFormat": "secret"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.12wVEWxv_aF0ISAnjpUccpMofunbZkGsHdwYxBYq1es"
+        },
+        "key": {
+          "text": "\n﻿{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\"}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is a JWK; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is a JWK"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a public JWK after a line break and a byte order mark: refused by key",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.12wVEWxv_aF0ISAnjpUccpMofunbZkGsHdwYxBYq1es"
+        },
+        "key": {
+          "text": "\n﻿{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\"}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is an RSA public key of 2048 bits; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is an RSA public key of 2048 bits"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a TRUSTED CERTIFICATE at the start as its secret: refused, no key in the PEM",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.PRmicHKjvWrPOp5UjgYs3295id868yHWCQawCw94J7I"
+        },
+        "key": {
+          "text": "-----BEGIN TRUSTED CERTIFICATE-----\nMIICxjCCAa6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAVMRMwEQYDVQQDDApqd3Qt\nb3JhY2xlMB4XDTI2MTIwNzEyMTMzNVoXDTM2MTIwNDEyMTMzNVowFTETMBEGA1UE\nAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMeP\nqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVVmbTtwge7YjtMaxNfsZyKz/Ff219O\nKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP+zDlLXUi9acXyRpjoX8nRlMg3s0s\n7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8l+AEPspiRZUl38hcrcRqmP+Ajm/z\nXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottqUldLLTdu7gEaoP53mCNwQtNE3bqt\n78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4ULmt/wnDUEUwBTddARk6sPXOnH6SJ\nmmz42h83ggzISsp2vhkCAwEAAaMhMB8wHQYDVR0OBBYEFOzuWAk93Lhb8FjgRZly\n5sqJ+tUYMA0GCSqGSIb3DQEBCwUAA4IBAQC84rw8oaoOpDunk9eo1e71e94EF+h9\niUyhapc+oY3CDNvRO5l6LBC8mgq7qoDGimiXcKUwW6QpnY5GQFdcRk8+XSdN5aAu\nU3w+4dWtWwq1A9iXhezES72FV9N48DIOY4uGjCYW1KFL3576d+rhqgPPmfdBW9/7\njaFSecLVORxH2zMCv49is9+J+C/76tbK3aHbMPFfoOxyb2zveRd+I3TDX232+ryL\nX5x3FtHBdrP+LUPo0/ttCSY9gSH4kvH57P6ao+FLrDiRDrPeQ45EXBKas0Ea+TXL\nVYq5SV7o3OlCynGeZf/Mu/XeCLl13it8x7emG4dmCRoddj+iJzX70+iZ\n-----END TRUSTED CERTIFICATE-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.verify.errors.keyPemNone",
+        "values": {
+          "labels": "TRUSTED CERTIFICATE"
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a TRUSTED CERTIFICATE at the start as its secret, under Key format Secret: refused",
+      "params": {
+        "keyFormat": "secret"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.PRmicHKjvWrPOp5UjgYs3295id868yHWCQawCw94J7I"
+        },
+        "key": {
+          "text": "-----BEGIN TRUSTED CERTIFICATE-----\nMIICxjCCAa6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAVMRMwEQYDVQQDDApqd3Qt\nb3JhY2xlMB4XDTI2MTIwNzEyMTMzNVoXDTM2MTIwNDEyMTMzNVowFTETMBEGA1UE\nAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMeP\nqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVVmbTtwge7YjtMaxNfsZyKz/Ff219O\nKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP+zDlLXUi9acXyRpjoX8nRlMg3s0s\n7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8l+AEPspiRZUl38hcrcRqmP+Ajm/z\nXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottqUldLLTdu7gEaoP53mCNwQtNE3bqt\n78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4ULmt/wnDUEUwBTddARk6sPXOnH6SJ\nmmz42h83ggzISsp2vhkCAwEAAaMhMB8wHQYDVR0OBBYEFOzuWAk93Lhb8FjgRZly\n5sqJ+tUYMA0GCSqGSIb3DQEBCwUAA4IBAQC84rw8oaoOpDunk9eo1e71e94EF+h9\niUyhapc+oY3CDNvRO5l6LBC8mgq7qoDGimiXcKUwW6QpnY5GQFdcRk8+XSdN5aAu\nU3w+4dWtWwq1A9iXhezES72FV9N48DIOY4uGjCYW1KFL3576d+rhqgPPmfdBW9/7\njaFSecLVORxH2zMCv49is9+J+C/76tbK3aHbMPFfoOxyb2zveRd+I3TDX232+ryL\nX5x3FtHBdrP+LUPo0/ttCSY9gSH4kvH57P6ao+FLrDiRDrPeQ45EXBKas0Ea+TXL\nVYq5SV7o3OlCynGeZf/Mu/XeCLl13it8x7emG4dmCRoddj+iJzX70+iZ\n-----END TRUSTED CERTIFICATE-----\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is a PEM; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is a PEM"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a TRUSTED CERTIFICATE after text as its secret: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.NjL1zkoGOoVO-0Y4pC124fw7D5YlcfCfRrglsNaUGJA"
+        },
+        "key": {
+          "text": "# issued for the API\n-----BEGIN TRUSTED CERTIFICATE-----\nMIICxjCCAa6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAVMRMwEQYDVQQDDApqd3Qt\nb3JhY2xlMB4XDTI2MTIwNzEyMTMzNVoXDTM2MTIwNDEyMTMzNVowFTETMBEGA1UE\nAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMeP\nqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVVmbTtwge7YjtMaxNfsZyKz/Ff219O\nKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP+zDlLXUi9acXyRpjoX8nRlMg3s0s\n7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8l+AEPspiRZUl38hcrcRqmP+Ajm/z\nXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottqUldLLTdu7gEaoP53mCNwQtNE3bqt\n78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4ULmt/wnDUEUwBTddARk6sPXOnH6SJ\nmmz42h83ggzISsp2vhkCAwEAAaMhMB8wHQYDVR0OBBYEFOzuWAk93Lhb8FjgRZly\n5sqJ+tUYMA0GCSqGSIb3DQEBCwUAA4IBAQC84rw8oaoOpDunk9eo1e71e94EF+h9\niUyhapc+oY3CDNvRO5l6LBC8mgq7qoDGimiXcKUwW6QpnY5GQFdcRk8+XSdN5aAu\nU3w+4dWtWwq1A9iXhezES72FV9N48DIOY4uGjCYW1KFL3576d+rhqgPPmfdBW9/7\njaFSecLVORxH2zMCv49is9+J+C/76tbK3aHbMPFfoOxyb2zveRd+I3TDX232+ryL\nX5x3FtHBdrP+LUPo0/ttCSY9gSH4kvH57P6ao+FLrDiRDrPeQ45EXBKas0Ea+TXL\nVYq5SV7o3OlCynGeZf/Mu/XeCLl13it8x7emG4dmCRoddj+iJzX70+iZ\n-----END TRUSTED CERTIFICATE-----\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is a PEM; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is a PEM"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a TRUSTED CERTIFICATE after text as its secret, under Key format Secret: refused",
+      "params": {
+        "keyFormat": "secret"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.NjL1zkoGOoVO-0Y4pC124fw7D5YlcfCfRrglsNaUGJA"
+        },
+        "key": {
+          "text": "# issued for the API\n-----BEGIN TRUSTED CERTIFICATE-----\nMIICxjCCAa6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAVMRMwEQYDVQQDDApqd3Qt\nb3JhY2xlMB4XDTI2MTIwNzEyMTMzNVoXDTM2MTIwNDEyMTMzNVowFTETMBEGA1UE\nAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMeP\nqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVVmbTtwge7YjtMaxNfsZyKz/Ff219O\nKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP+zDlLXUi9acXyRpjoX8nRlMg3s0s\n7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8l+AEPspiRZUl38hcrcRqmP+Ajm/z\nXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottqUldLLTdu7gEaoP53mCNwQtNE3bqt\n78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4ULmt/wnDUEUwBTddARk6sPXOnH6SJ\nmmz42h83ggzISsp2vhkCAwEAAaMhMB8wHQYDVR0OBBYEFOzuWAk93Lhb8FjgRZly\n5sqJ+tUYMA0GCSqGSIb3DQEBCwUAA4IBAQC84rw8oaoOpDunk9eo1e71e94EF+h9\niUyhapc+oY3CDNvRO5l6LBC8mgq7qoDGimiXcKUwW6QpnY5GQFdcRk8+XSdN5aAu\nU3w+4dWtWwq1A9iXhezES72FV9N48DIOY4uGjCYW1KFL3576d+rhqgPPmfdBW9/7\njaFSecLVORxH2zMCv49is9+J+C/76tbK3aHbMPFfoOxyb2zveRd+I3TDX232+ryL\nX5x3FtHBdrP+LUPo0/ttCSY9gSH4kvH57P6ao+FLrDiRDrPeQ45EXBKas0Ea+TXL\nVYq5SV7o3OlCynGeZf/Mu/XeCLl13it8x7emG4dmCRoddj+iJzX70+iZ\n-----END TRUSTED CERTIFICATE-----\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is a PEM; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is a PEM"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a CERTIFICATE REQUEST at the start as its secret: refused, no key in the PEM",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.v9XN3jZRO9siNC-HVtLVMu8ijSzQcC9f2SMQZngt258"
+        },
+        "key": {
+          "text": "-----BEGIN CERTIFICATE REQUEST-----\nMIICWjCCAUICAQAwFTETMBEGA1UEAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcN\nAQEBBQADggEPADCCAQoCggEBAMePqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVV\nmbTtwge7YjtMaxNfsZyKz/Ff219OKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP\n+zDlLXUi9acXyRpjoX8nRlMg3s0s7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8\nl+AEPspiRZUl38hcrcRqmP+Ajm/zXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottq\nUldLLTdu7gEaoP53mCNwQtNE3bqt78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4U\nLmt/wnDUEUwBTddARk6sPXOnH6SJmmz42h83ggzISsp2vhkCAwEAAaAAMA0GCSqG\nSIb3DQEBCwUAA4IBAQBRAcsG1WsWaAB2qgkcSAWn16rLtxEMkFjmSOcST5KFrS8e\nAsHeaYFkGCncwzmdz+wMedTo9x1rNFYcYsfvfLrl0dFa91qXIZFpf9ZdjKSCtIkw\n3AnE0IDFcwLC6dr+prknCwAlnYw2WNM2v22nfw0EKWxkkZkCgO4I2EdU6Nvr1o7+\np2rYhWZETLA2hfu2S/mFCl17WKwKoj9suQGabfXabILTlIy6zclmf4wU/Fa3T81G\ncSFDWK1n7GiZ9C3evY/xzTdBYxj0CwfjJ1OcX3ofnoznsyi3jNbUMfMN4V75VKz+\nFuueiMSz+IB87Mz5jngvB3QTDaYMP9K4o7nYP20Z\n-----END CERTIFICATE REQUEST-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.verify.errors.keyPemNone",
+        "values": {
+          "labels": "CERTIFICATE REQUEST"
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a CERTIFICATE REQUEST at the start as its secret, under Key format Secret: refused",
+      "params": {
+        "keyFormat": "secret"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.v9XN3jZRO9siNC-HVtLVMu8ijSzQcC9f2SMQZngt258"
+        },
+        "key": {
+          "text": "-----BEGIN CERTIFICATE REQUEST-----\nMIICWjCCAUICAQAwFTETMBEGA1UEAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcN\nAQEBBQADggEPADCCAQoCggEBAMePqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVV\nmbTtwge7YjtMaxNfsZyKz/Ff219OKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP\n+zDlLXUi9acXyRpjoX8nRlMg3s0s7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8\nl+AEPspiRZUl38hcrcRqmP+Ajm/zXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottq\nUldLLTdu7gEaoP53mCNwQtNE3bqt78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4U\nLmt/wnDUEUwBTddARk6sPXOnH6SJmmz42h83ggzISsp2vhkCAwEAAaAAMA0GCSqG\nSIb3DQEBCwUAA4IBAQBRAcsG1WsWaAB2qgkcSAWn16rLtxEMkFjmSOcST5KFrS8e\nAsHeaYFkGCncwzmdz+wMedTo9x1rNFYcYsfvfLrl0dFa91qXIZFpf9ZdjKSCtIkw\n3AnE0IDFcwLC6dr+prknCwAlnYw2WNM2v22nfw0EKWxkkZkCgO4I2EdU6Nvr1o7+\np2rYhWZETLA2hfu2S/mFCl17WKwKoj9suQGabfXabILTlIy6zclmf4wU/Fa3T81G\ncSFDWK1n7GiZ9C3evY/xzTdBYxj0CwfjJ1OcX3ofnoznsyi3jNbUMfMN4V75VKz+\nFuueiMSz+IB87Mz5jngvB3QTDaYMP9K4o7nYP20Z\n-----END CERTIFICATE REQUEST-----\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is a PEM; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is a PEM"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a CERTIFICATE REQUEST after text as its secret: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.eOGh32pUb5WBffizQ9AFBNcyBp4upIYf91LOfik_35w"
+        },
+        "key": {
+          "text": "# issued for the API\n-----BEGIN CERTIFICATE REQUEST-----\nMIICWjCCAUICAQAwFTETMBEGA1UEAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcN\nAQEBBQADggEPADCCAQoCggEBAMePqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVV\nmbTtwge7YjtMaxNfsZyKz/Ff219OKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP\n+zDlLXUi9acXyRpjoX8nRlMg3s0s7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8\nl+AEPspiRZUl38hcrcRqmP+Ajm/zXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottq\nUldLLTdu7gEaoP53mCNwQtNE3bqt78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4U\nLmt/wnDUEUwBTddARk6sPXOnH6SJmmz42h83ggzISsp2vhkCAwEAAaAAMA0GCSqG\nSIb3DQEBCwUAA4IBAQBRAcsG1WsWaAB2qgkcSAWn16rLtxEMkFjmSOcST5KFrS8e\nAsHeaYFkGCncwzmdz+wMedTo9x1rNFYcYsfvfLrl0dFa91qXIZFpf9ZdjKSCtIkw\n3AnE0IDFcwLC6dr+prknCwAlnYw2WNM2v22nfw0EKWxkkZkCgO4I2EdU6Nvr1o7+\np2rYhWZETLA2hfu2S/mFCl17WKwKoj9suQGabfXabILTlIy6zclmf4wU/Fa3T81G\ncSFDWK1n7GiZ9C3evY/xzTdBYxj0CwfjJ1OcX3ofnoznsyi3jNbUMfMN4V75VKz+\nFuueiMSz+IB87Mz5jngvB3QTDaYMP9K4o7nYP20Z\n-----END CERTIFICATE REQUEST-----\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is a PEM; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is a PEM"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 forged with a CERTIFICATE REQUEST after text as its secret, under Key format Secret: refused",
+      "params": {
+        "keyFormat": "secret"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.eOGh32pUb5WBffizQ9AFBNcyBp4upIYf91LOfik_35w"
+        },
+        "key": {
+          "text": "# issued for the API\n-----BEGIN CERTIFICATE REQUEST-----\nMIICWjCCAUICAQAwFTETMBEGA1UEAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcN\nAQEBBQADggEPADCCAQoCggEBAMePqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVV\nmbTtwge7YjtMaxNfsZyKz/Ff219OKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP\n+zDlLXUi9acXyRpjoX8nRlMg3s0s7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8\nl+AEPspiRZUl38hcrcRqmP+Ajm/zXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottq\nUldLLTdu7gEaoP53mCNwQtNE3bqt78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4U\nLmt/wnDUEUwBTddARk6sPXOnH6SJmmz42h83ggzISsp2vhkCAwEAAaAAMA0GCSqG\nSIb3DQEBCwUAA4IBAQBRAcsG1WsWaAB2qgkcSAWn16rLtxEMkFjmSOcST5KFrS8e\nAsHeaYFkGCncwzmdz+wMedTo9x1rNFYcYsfvfLrl0dFa91qXIZFpf9ZdjKSCtIkw\n3AnE0IDFcwLC6dr+prknCwAlnYw2WNM2v22nfw0EKWxkkZkCgO4I2EdU6Nvr1o7+\np2rYhWZETLA2hfu2S/mFCl17WKwKoj9suQGabfXabILTlIy6zclmf4wU/Fa3T81G\ncSFDWK1n7GiZ9C3evY/xzTdBYxj0CwfjJ1OcX3ofnoznsyi3jNbUMfMN4V75VKz+\nFuueiMSz+IB87Mz5jngvB3QTDaYMP9K4o7nYP20Z\n-----END CERTIFICATE REQUEST-----\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is a PEM; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is a PEM"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
       "name": "a header jwk with the attacker's key, signed by it: not used, false",
       "params": {},
       "in": {

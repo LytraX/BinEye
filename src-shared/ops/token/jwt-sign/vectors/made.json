@@ -360,6 +360,50 @@
       }
     },
     {
+      "name": "HS256 with a key of only a line break: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyEmpty",
+        "values": {
+          "alg": "HS256"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with a TRUSTED CERTIFICATE after text: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "# issued for the API\n-----BEGIN TRUSTED CERTIFICATE-----\nMIICxjCCAa6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAVMRMwEQYDVQQDDApqd3Qt\nb3JhY2xlMB4XDTI2MTIwNzEyMTMzNVoXDTM2MTIwNDEyMTMzNVowFTETMBEGA1UE\nAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMeP\nqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVVmbTtwge7YjtMaxNfsZyKz/Ff219O\nKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP+zDlLXUi9acXyRpjoX8nRlMg3s0s\n7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8l+AEPspiRZUl38hcrcRqmP+Ajm/z\nXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottqUldLLTdu7gEaoP53mCNwQtNE3bqt\n78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4ULmt/wnDUEUwBTddARk6sPXOnH6SJ\nmmz42h83ggzISsp2vhkCAwEAAaMhMB8wHQYDVR0OBBYEFOzuWAk93Lhb8FjgRZly\n5sqJ+tUYMA0GCSqGSIb3DQEBCwUAA4IBAQC84rw8oaoOpDunk9eo1e71e94EF+h9\niUyhapc+oY3CDNvRO5l6LBC8mgq7qoDGimiXcKUwW6QpnY5GQFdcRk8+XSdN5aAu\nU3w+4dWtWwq1A9iXhezES72FV9N48DIOY4uGjCYW1KFL3576d+rhqgPPmfdBW9/7\njaFSecLVORxH2zMCv49is9+J+C/76tbK3aHbMPFfoOxyb2zveRd+I3TDX232+ryL\nX5x3FtHBdrP+LUPo0/ttCSY9gSH4kvH57P6ao+FLrDiRDrPeQ45EXBKas0Ea+TXL\nVYq5SV7o3OlCynGeZf/Mu/XeCLl13it8x7emG4dmCRoddj+iJzX70+iZ\n-----END TRUSTED CERTIFICATE-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "HS256",
+          "need": "a secret",
+          "key": "a PEM"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
       "name": "HS384 with a JWK of kty oct whose k is empty: refused",
       "params": {
         "alg": "hs384"

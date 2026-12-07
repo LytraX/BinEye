@@ -4226,8 +4226,10 @@ PS512 (RSA-PSS, MGF1 with the same hash, a salt as long as the hash); ES256, ES3
   Each member is strict base64url. Keys over 1 MiB are refused. The key's errors are the node's.
 - **The algorithm rule** (RFC 8725 3.1): Verify takes the header's `alg` only when it fits the
   key, so an RSA public key's PEM can never be an HMAC secret. Under every Key format, Secret
-  included, an HS* token is refused when the secret holds a key's PEM block or is a JWK or a JWK
-  Set ("the key is a PEM", "the key is a JWK"), or is empty ("the key is empty"); Sign refuses the
+  included, an HS* token is refused when the secret holds a PEM block of any label (a key's, a
+  `TRUSTED CERTIFICATE`'s, a `CERTIFICATE REQUEST`'s: all public text) or is a JWK or a JWK Set,
+  white space and a byte order mark before it allowed ("the key is a PEM", "the key is a JWK"), or
+  is empty or only white space ("the key is empty"; any other secret is used byte for byte); Sign refuses the
   same secrets for HS* (`keyNotFit`, `keyEmpty`). `alg: none` never verifies. A fixed Algorithm also refuses a token
   that names another. ES* need the algorithm's curve. A JWK's own `alg` and `use: enc` count; a JWK
   Set's key is picked by the header's `kid` (its type must fit), or, with no `kid`, the one key that

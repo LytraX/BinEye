@@ -131,7 +131,8 @@ private:
             if (std::string is = jwt::secretIsKey(k.secret); !is.empty())
                 throw InputError(spec::errors::keyNotFit,
                                  {{"alg", a.name}, {"need", jwt::needs(a)}, {"key", is}});
-            if (k.secret.empty()) throw InputError(spec::errors::keyEmpty, {{"alg", a.name}});
+            if (jwt::secretIsEmpty(k.secret))
+                throw InputError(spec::errors::keyEmpty, {{"alg", a.name}});
             return jwt::hmacOf(a, k.secret, msg);
         }
         if (!k.isPrivate) throw InputError(spec::errors::keyPublic, {{"alg", a.name}});

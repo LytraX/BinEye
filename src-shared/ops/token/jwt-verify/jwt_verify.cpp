@@ -5,10 +5,10 @@
 // values it compared.
 //
 // - The algorithm (RFC 8725 3.1, 3.2): the header's alg is taken only when it fits the key (HS*
-//   only with a secret that isn't empty, a PEM or a JWK, RS* and PS* with RSA, ES256 with P-256,
-//   ES384 with P-384, ES512 with P-521, ES256K with secp256k1, EdDSA with Ed25519), or only the one
-//   fixed by the Algorithm parameter. alg none never verifies. Keys in the header (jwk, jku, x5u,
-//   x5c) are never used, and nothing is fetched.
+//   only with a secret that isn't empty, white space, a PEM or a JWK, RS* and PS* with RSA, ES256
+//   with P-256, ES384 with P-384, ES512 with P-521, ES256K with secp256k1, EdDSA with Ed25519), or
+//   only the one fixed by the Algorithm parameter. alg none never verifies. Keys in the header
+//   (jwk, jku, x5u, x5c) are never used, and nothing is fetched.
 // - crit (RFC 7515 4.1.11): a name these ops don't implement fails the token; b64 false (RFC 7797)
 //   is refused.
 // - A key that can't be read (a broken PEM, a JWK with bad values) is the node's error; a key that
@@ -194,7 +194,7 @@ private:
         if (a->family == jwt::Family::hmac && key->kind == jwt::KeyKind::secret) {
             if (std::string is = jwt::secretIsKey(key->secret); !is.empty())
                 return jwt::article(a->name) + " token needs a secret; the key is " + is;
-            if (key->secret.empty())
+            if (jwt::secretIsEmpty(key->secret))
                 return jwt::article(a->name) + " token needs a secret; the key is empty";
         }
         if (!jwt::fits(*a, *key))

@@ -605,6 +605,17 @@ def key_files(rsa, cert):
              "# The API's token key\n# rotated yearly\n" + rsa.public_pem)]
 
 
+def other_pems(rsa, cert):
+    """Public PEM blocks under labels that carry no key Auto reads: openssl x509 -trustout's
+    TRUSTED CERTIFICATE and openssl req's CERTIFICATE REQUEST (each deterministic: no nonce)"""
+    trusted = ossl("x509", "-in", tmp(cert, ".pem"), "-trustout").decode()
+    conf = tmp("[req]\ndistinguished_name = dn\n[dn]\n", ".cnf")
+    csr = ossl("req", "-config", conf, "-new", "-key", rsa.path, "-subj", "/CN=jwt-oracle",
+               "-sha256").decode()
+    return [("TRUSTED CERTIFICATE", trusted.replace("\r\n", "\n")),
+            ("CERTIFICATE REQUEST", csr.replace("\r\n", "\n"))]
+
+
 def attack_cases(keys, cert):
     """RFC 8725's attacks and the algorithm rule, each with its refusal's words"""
     cases = []
@@ -654,6 +665,36 @@ def attack_cases(keys, cert):
     case("HS256 MACed with no key, under a JWK of kty oct with k empty: refused", empty,
          text('{"kty":"oct","k":""}'),
          ("failed", "an HS256 token needs a secret; the key is empty"))
+    # A key file holding only a line break is as empty
+    blank = token("HS256", b"\n", compact({"alg": "HS256", "typ": "JWT"}), PAYLOAD)
+    case("HS256 MACed with a line break, under a key of only that line break: refused", blank,
+         text("\n"), ("failed", "an HS256 token needs a secret; the key is empty"))
+    # A JWK with white space before its byte order mark: still a JWK, never a secret
+    jwk_ws = "\n﻿" + compact(rsa.jwk())
+    forged = token("HS256", jwk_ws.encode(), compact({"alg": "HS256", "typ": "JWT"}), PAYLOAD)
+    case("HS256 forged with a public JWK after a line break and a byte order mark, under Key "
+         "format Secret: refused", forged, text(jwk_ws),
+         ("failed", "an HS256 token needs a secret; the key is a JWK"), {"keyFormat": "secret"})
+    case("HS256 forged with a public JWK after a line break and a byte order mark: refused by key",
+         forged, text(jwk_ws),
+         ("failed", "an HS256 token needs a secret; the key is " + rsa.describe()))
+    # A PEM block of any label is public text: never a secret. At the start, Auto reads it as a PEM
+    # and finds no key in it; after text, it is a secret that holds a PEM
+    for label, body in other_pems(rsa, cert):
+        for where, t in (("at the start", body), ("after text", "# issued for the API\n" + body)):
+            forged = token("HS256", t.encode(), compact({"alg": "HS256", "typ": "JWT"}), PAYLOAD)
+            what = "HS256 forged with a %s %s as its secret" % (label, where)
+            if where == "at the start":
+                cases.append({"name": what + ": refused, no key in the PEM", "params": {},
+                              "in": {"in": text(forged), "key": text(t)},
+                              "error": {"key": VERIFY + ".errors.keyPemNone",
+                                        "values": {"labels": label}}})
+            else:
+                case(what + ": refused", forged, text(t),
+                     ("failed", "an HS256 token needs a secret; the key is a PEM"))
+            case(what + ", under Key format Secret: refused", forged, text(t),
+                 ("failed", "an HS256 token needs a secret; the key is a PEM"),
+                 {"keyFormat": "secret"})
     # A header jwk with the attacker's key: never used
     attacker = keys["p256b"]
     tok = token("ES256", attacker, compact({"alg": "ES256", "jwk": attacker.jwk()}), PAYLOAD)
@@ -1050,6 +1091,11 @@ def sign_refusals(keys, cert):
             text(compact({"kty": "oct", "k": b64e(rsa.public_pem.encode())})), "keyNotFit",
             {"alg": "HS256", "need": "a secret", "key": "a PEM"})
     refused("HS256 with an empty key", {}, PAYLOAD, text(""), "keyEmpty", {"alg": "HS256"})
+    refused("HS256 with a key of only a line break", {}, PAYLOAD, text("\n"), "keyEmpty",
+            {"alg": "HS256"})
+    refused("HS256 with a TRUSTED CERTIFICATE after text", {}, PAYLOAD,
+            text("# issued for the API\n" + other_pems(rsa, cert)[0][1]), "keyNotFit",
+            {"alg": "HS256", "need": "a secret", "key": "a PEM"})
     refused("HS384 with a JWK of kty oct whose k is empty", {"alg": "hs384"}, PAYLOAD,
             text('{"kty":"oct","k":""}'), "keyEmpty", {"alg": "HS384"})
     refused("RS256 with a secret", {"alg": "rs256"}, PAYLOAD, s, "keyNotFit",

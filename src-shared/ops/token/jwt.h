@@ -718,9 +718,24 @@ inline bool holdsKeyPem(std::string_view s) {
     return false;
 }
 
-// Whether the text is a JWK or a JWK Set: a JSON object with kty or keys
+// Whether the text holds a PEM BEGIN line of any label (RFC 7468's labelchars and spaces, between
+// "-----BEGIN " and "-----"): every PEM block is public text, whatever it carries, so none is a
+// secret
+inline bool holdsAnyPem(std::string_view s) {
+    constexpr std::string_view kBegin = "-----BEGIN ";
+    for (size_t at = s.find(kBegin); at != std::string_view::npos; at = s.find(kBegin, at + 1)) {
+        size_t i = at + kBegin.size();
+        size_t start = i;
+        while (i < s.size() && s[i] >= 0x20 && s[i] <= 0x7E && s[i] != '-') ++i;
+        if (i > start && s.substr(i, 5) == "-----") return true;
+    }
+    return false;
+}
+
+// Whether the text is a JWK or a JWK Set: a JSON object with kty or keys. White space may stand
+// before a byte order mark as well as after it
 inline bool looksJwk(std::string_view s) {
-    s = trimmed(withoutBom(s));
+    s = trimmed(withoutBom(trimmed(s)));
     if (s.empty() || s.front() != '{') return false;
     try {
         record::JsonValue v = record::parseJsonValue(s, 16);
@@ -734,9 +749,16 @@ inline bool looksJwk(std::string_view s) {
 // token is never checked or made with one (RFC 8725 3.1): a public key's bytes are no secret
 inline std::string secretIsKey(const std::vector<uint8_t>& secret) {
     std::string_view s(reinterpret_cast<const char*>(secret.data()), secret.size());
-    if (holdsKeyPem(s)) return "a PEM";
+    if (holdsAnyPem(s)) return "a PEM";
     if (looksJwk(s)) return "a JWK";
     return {};
+}
+
+// Whether an HMAC secret holds nothing: no bytes, or only white space (a key file of a line
+// break). Any other secret is used byte for byte
+inline bool secretIsEmpty(const std::vector<uint8_t>& secret) {
+    return trimmed(std::string_view(reinterpret_cast<const char*>(secret.data()), secret.size()))
+        .empty();
 }
 
 // The key labels a PEM block may carry (RFC 7468), and whether each holds a private key
@@ -1098,7 +1120,8 @@ inline KeyInput readKeyInput(const std::vector<uint8_t>& bytes, KeyFormat f, boo
         in.key = keyFromPem(t);
         break;
     case KeyFormat::jwk: {
-        record::JsonValue v = keyJson(t);
+        // A byte order mark may follow white space as well as lead
+        record::JsonValue v = keyJson(trimmed(withoutBom(t)));
         if (v.find("keys"))
             in.set = std::move(v);
         else
