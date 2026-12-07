@@ -328,7 +328,11 @@ it('gets view choices from monitor ports and removes only view settings in one o
   expect(reportOptions('record', 'view=entropy').warnings).toContain(
     'Invalid value for view: entropy'
   );
-  expect(reportOptions('list<bytes>', 'view=hex').fields[0].choices).toEqual(['hex', 'text']);
+  expect(reportOptions('list<bytes>', 'view=hex').fields[0].choices).toEqual([
+    'hex',
+    'text',
+    'tree',
+  ]);
   expect(writeOption(slot, '}', 'view', '')).toBe('${image | as=quote, width=80}');
 });
 

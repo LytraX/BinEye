@@ -39,6 +39,9 @@ import {
 } from '../image/image-model';
 import { decodeImage, IMAGE_CHUNK } from '../image/use-image-data';
 import { readListInfo, readListItem } from '../lists/use-list';
+import { itemPreview } from '../lists/list-strip';
+import { recordFactsOf } from '../nodes/record-facts';
+import { recordLineText } from '../nodes/record-in-view';
 import { autoEncodingId, autoFrom } from '../text/use-auto-encoding';
 import {
   keyOf,
@@ -152,6 +155,49 @@ async function treeOutline(read: Read): Promise<ReportValue> {
   };
 }
 
+async function listOutline(
+  client: BmClient,
+  source: ReportSlotSource,
+  signal: AbortSignal
+): Promise<ReportValue> {
+  const { resultId, port } = source;
+  const info = await readListInfo(client, resultId, port, 2, signal);
+  if (!info) throw new Error('The list is incomplete.');
+  const rows: string[] = [];
+  let total = 0;
+  for (let at = 0; at < info.count; at += 16) {
+    const batch = await Promise.all(
+      Array.from({ length: Math.min(16, info.count - at) }, (_, index) =>
+        readListItem(client, resultId, port, info, at + index, undefined, 2, signal)
+      )
+    );
+    for (const [index, item] of batch.entries()) {
+      if (!item) throw new Error('The list is incomplete.');
+      const line = `${at + index}: ${itemPreview(i18n.t.bind(i18n), info.item, item)}`;
+      total += encoder.encode(line).length + 1;
+      if (total > REPORT_TEXT_MAX) {
+        return {
+          kind: 'code',
+          text: rows.join('\n'),
+          note: clipped(new Uint8Array(), info.size) ?? 'first 64 KB of the outline',
+        };
+      }
+      rows.push(line);
+    }
+  }
+  return { kind: 'code', text: rows.join('\n') };
+}
+
+async function recordSummary(read: Read): Promise<ReportValue> {
+  const head = await read(0, 1);
+  if (head.size === null) throw new BmError('stale', 'The record is still being read.');
+  if (head.size < TRAILER_SIZE) throw new Error('The record is incomplete.');
+  const tail = await read(head.size - TRAILER_SIZE, TRAILER_SIZE);
+  const facts = recordFactsOf(tail.bytes, head.size, false);
+  if (!facts) throw new Error('The record is incomplete.');
+  return { kind: 'code', text: recordLineText(facts) };
+}
+
 async function entropyPicture(
   read: Read,
   id: string,
@@ -260,10 +306,11 @@ export async function readReportViewExport(
   signal: AbortSignal
 ): Promise<ReportValue> {
   const read = reportReader(client, source, signal);
-  if (settings.view === 'tree') return treeOutline(read);
+  const item = itemOf(source.type);
+  if (settings.view === 'tree')
+    return item ? listOutline(client, source, signal) : treeOutline(read);
   if (settings.view === 'entropy') return entropyPicture(read, id, settings);
   if (settings.view === 'image') return imagePicture(read, settings);
-  const item = itemOf(source.type);
   let type = item ?? source.type;
   let bytes: Uint8Array;
   let size: number | null;
@@ -285,13 +332,19 @@ export async function readReportViewExport(
     bytes = first?.head ?? new Uint8Array();
     size = first?.length ?? 0;
   } else if (type === 'record') {
-    if (settings.view === 'hex') return { kind: 'code', text: 'Record' };
-    ({ bytes, size } = await read(
-      0,
-      REPORT_TEXT_MAX + 1,
-      reportFormatNode(report, port, 'json'),
-      'out'
-    ));
+    if (settings.view === 'hex') return recordSummary(read);
+    try {
+      ({ bytes, size } = await read(
+        0,
+        REPORT_TEXT_MAX + 1,
+        reportFormatNode(report, port, 'json'),
+        'out'
+      ));
+    } catch (error) {
+      signal.throwIfAborted();
+      if (!(error instanceof BmError) || error.code !== 'op-error') throw error;
+      return recordSummary(read);
+    }
     type = 'text';
   } else {
     ({ bytes, size } = await read(0, REPORT_TEXT_MAX + 1));

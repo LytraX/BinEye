@@ -3879,8 +3879,8 @@ Copy gives the original Markdown. The Save button offers standalone HTML, with e
 and styles, and resolved Markdown. The `html` output and its bottom-edge twin give the same
 HTML as Save. The runtime reads slots for sheets and chain instances even with the editor closed.
 Hex, Text and Tree views export their initial rows as searchable text. Entropy exports a chart
-PNG at 720 px wide, and Image exports a PNG at its chosen zoom. Exports use the initial item
-of a list.
+PNG at 720 px wide, and Image exports a PNG at its chosen zoom. Hex and Text export the initial
+item of a list. Tree exports the list's outline.
 The output waits while its slots are computing. Once edits settle, the runtime stages the rendered
 text in the engine's chunk store and supplies its content reference to the graph.
 The same preview runs when a version's Checks read Report HTML. Cancel stops the pending slot reads,

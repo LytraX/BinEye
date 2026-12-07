@@ -1,4 +1,5 @@
 import { ENCODINGS, encodingOf } from '../encodings/encodings';
+import { isList } from '../list-types';
 import { portTakes } from '../op-spec';
 import { portRules } from './ports';
 import { reportMarkdown } from './report-markdown';
@@ -60,7 +61,9 @@ export function reportViews(type?: string): ReportView[] {
     );
     return (
       !!port &&
-      (port.type === 'any' || portTakes(port.type, carried) || !!port.accepts?.includes(carried))
+      (port.type === 'any' ||
+        portTakes(port.type, carried) ||
+        !!port.accepts?.includes(isList(carried) ? 'list' : carried))
     );
   });
   viewByType.set(carried, supported);
