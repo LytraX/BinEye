@@ -155,14 +155,24 @@ export function readTextSlots(
     const optionAt =
       occurrenceOptions && end >= 0 ? text.slice(from, end).indexOf(optionSeparator) : -1;
     const pipe = optionAt < 0 ? -1 : from + optionAt;
-    if (close === '%' && pipe >= 0 && pipe < end) {
+    if (close === '%' && pipe >= 0) {
       // In an option, 50% is a value when followed by a comma or the closing percent.
-      while (
-        end >= 0 &&
-        /(?:^|,)\s*(?:width|height)\s*=\s*\d+$/.test(text.slice(pipe + 1, end)) &&
-        /^[ \t]*[%,]/.test(text.slice(end + 1))
-      )
+      let field = pipe + 1;
+      let scanned = from;
+      while (end >= 0 && !/[\r\n]/.test(text.slice(scanned, end))) {
+        let next = end + 1;
+        while (text[next] === ' ' || text[next] === '\t') next++;
+        const after = text[next];
+        if (
+          (after !== '%' && after !== ',') ||
+          !/(?:^|,)[ \t]*(?:width|height)[ \t]*=[ \t]*\d+$/.test(text.slice(field, end))
+        )
+          break;
+        scanned = end + 1;
+        field = next + 1;
         end = text.indexOf(close, end + 1);
+        if (after === '%') break;
+      }
     }
     if (end < 0)
       return refused(

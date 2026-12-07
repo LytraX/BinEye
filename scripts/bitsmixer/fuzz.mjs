@@ -876,15 +876,23 @@ async function fuzzOne(id) {
     }
     seeds = k;
   } else if (id === TEMPLATE_TARGET) {
-    // A mode byte, the escapings' byte, a template, a zero byte, then the slots' values each ended
-    // by a zero (tests/fuzz_template.cpp)
+    // Mode, escapings and syntax bytes, a zero-terminated template, then zero-separated values.
     fs.mkdirSync(fresh, { recursive: true });
     const templates = [
-      '{"user": "${name}", "id": ${id}}',
-      'https://x.test/q?u=${u}&v=${v}',
-      '<a t="${a}">${b}</a> $${not} ${a}',
-      '${a}${a}${b}',
-      '$$${a} ${',
+      [0, '{"user": "${name}", "id": ${id}}'],
+      [0, 'https://x.test/q?u=${u}&v=${v}'],
+      [0, '<a t="${a}">${b}</a> $${not} ${a}'],
+      [0, '${a}${a}${b}'],
+      [0, '$$${a} ${'],
+      [1, '$x|literal ${y | as=text}'],
+      [2, '{x | as=text}'],
+      [3, '{{ x | as=text }}'],
+      [4, '%x|width=50%, height=25%%'],
+      [4, '%x|width=abc50%%'],
+      [4, '%x|width 50%%'],
+      [4, '%x|width=\n50%%'],
+      [4, '%x|as=text\r,width=50%%'],
+      [4, '%x|width=50%, height=25%'],
     ];
     const values = Buffer.concat([
       Buffer.from('He said "hi"\nbye\0'),
@@ -892,7 +900,7 @@ async function fuzzOne(id) {
       Buffer.from([1, 2, 0xff, 0xfe]),
     ]);
     let k = 0;
-    for (const t of templates) {
+    for (const [syntax, t] of templates) {
       for (const [mode, rules] of [
         [0, 0x00],
         [8, 0xe4],
@@ -903,10 +911,19 @@ async function fuzzOne(id) {
       ]) {
         fs.writeFileSync(
           path.join(fresh, `seed-${k++}`),
-          Buffer.concat([Buffer.from([mode, rules]), Buffer.from(t), Buffer.from([0]), values])
+          Buffer.concat([
+            Buffer.from([mode, rules, syntax]),
+            Buffer.from(t),
+            Buffer.from([0]),
+            values,
+          ])
         );
       }
     }
+    fs.writeFileSync(
+      path.join(fresh, `seed-${k++}`),
+      Buffer.from('J6podHRwc2k6Ly94LnRlc3QvcT91PSR7dXwmdj0ke3Z9AEj+Jg==', 'base64')
+    );
     seeds = k;
   } else if (id === CSV_TARGET) {
     // A mode byte, a byte whose bit 0 leaves out Format CSV's last line break, then CSV (mode bit 7

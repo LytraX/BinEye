@@ -89,12 +89,14 @@ const PreviewBlock = memo(function PreviewBlock({
 
 function ScrollBlock({
   tag,
+  height,
   maxHeight,
   attributes,
   children,
 }: {
   tag: string;
-  maxHeight: number;
+  height?: number;
+  maxHeight?: number;
   attributes: Record<string, unknown>;
   children: ReactNode;
 }) {
@@ -106,7 +108,7 @@ function ScrollBlock({
         {
           ...attributes,
           ref: content,
-          style: { maxHeight },
+          style: { height, maxHeight },
           className: [attributes.className, styles.blockContent].filter(Boolean).join(' '),
           tabIndex: 0,
         },
@@ -235,11 +237,12 @@ export function ReportPreview({
           </a>
         );
       }
-      if (part.maxHeight !== undefined)
+      if (part.height !== undefined || part.maxHeight !== undefined)
         return (
           <ScrollBlock
             key={key}
             tag={tag}
+            height={part.height}
             maxHeight={part.maxHeight}
             attributes={{ ...rest, className }}
           >

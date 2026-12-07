@@ -41,6 +41,7 @@ export interface ReportElement {
   imageAddress?: string;
   rawBlock?: boolean;
   maxHeight?: number;
+  height?: number;
   monitor?: { id: string; token: ReportSlotToken; settings: ReportViewSettings };
   layout?: { width?: string; height?: string; display?: 'block'; marginInline?: string };
 }
@@ -297,6 +298,7 @@ export function renderReport(
       ];
     }
     const as = exported ? 'code' : entries.get('as');
+    const height = settings?.height ?? Number(entries.get('height') ?? 0);
     let drawn: ReportPart;
     if (value.kind === 'list') {
       drawn =
@@ -324,21 +326,24 @@ export function renderReport(
           : as === 'code' && value.kind === 'code' && format === 'hex'
             ? (value.decoded ?? value.text)
             : value.text;
-      drawn = element('pre', [
-        element('code', [text], language ? { class: 'language-' + language } : {}),
-      ]);
+      drawn = {
+        ...element('pre', [
+          element('code', [text], language ? { class: 'language-' + language } : {}),
+        ]),
+        maxHeight: height || REPORT_BLOCK_HEIGHT,
+      };
     } else {
       const text = (value.kind === 'code' ? value.decoded : undefined) ?? value.text;
       const tag =
         as === 'quote'
           ? 'blockquote'
-          : value.kind === 'paragraph' || text.includes('\n')
+          : height || value.kind === 'paragraph' || text.includes('\n')
             ? 'p'
             : null;
-      drawn = tag ? element(tag, [text], { class: 'report-slot-text' }) : text;
+      drawn = tag
+        ? { ...element(tag, [text], { class: 'report-slot-text' }), height: height || undefined }
+        : text;
     }
-    if (typeof drawn !== 'string' && !['ol', 'ul', 'table'].includes(drawn.tag))
-      drawn.maxHeight = settings?.height ?? Number(entries.get('height') ?? REPORT_BLOCK_HEIGHT);
     return value.note
       ? [drawn, element('small', [value.note], { class: 'report-slot-note' })]
       : [drawn];
@@ -409,7 +414,6 @@ export function renderReport(
             : {}),
         });
         el.rawBlock = isBlock;
-        if (name === 'blockquote') el.maxHeight = REPORT_BLOCK_HEIGHT;
         add(el);
         if (!voids.has(name) && !tail.endsWith('/')) stack.push({ name, content: el.children });
       }
@@ -467,10 +471,7 @@ export function renderReport(
           add(element(token.type, render((token as Tokens.Strong).tokens)));
           break;
         case 'blockquote':
-          add({
-            ...element('blockquote', render((token as Tokens.Blockquote).tokens)),
-            maxHeight: REPORT_BLOCK_HEIGHT,
-          });
+          add(element('blockquote', render((token as Tokens.Blockquote).tokens)));
           break;
         case 'codespan':
           add(element('code', [(token as Tokens.Codespan).text]));

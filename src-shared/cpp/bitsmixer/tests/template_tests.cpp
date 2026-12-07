@@ -238,6 +238,37 @@ void syntaxes(Tally& t) {
     }
 }
 
+void occurrenceOptions(Tally& t) {
+    using record::SlotSyntax;
+    struct Case {
+        std::string_view text, expected;
+        size_t errorOffset = 0;
+    };
+    const Case cases[] = {
+        {"%x|width=50%, height=25%%", "value"},
+        {"% x | width \t=\t50% \t% suffix", "value suffix"},
+        {"%x|width=abc50%%", "slotUnclosed", 15},
+        {"%x|width 50%%", "slotUnclosed", 12},
+        {"%x|width=\n50%%", "slotName"},
+        {"%x|as=text\r,width=50%%", "slotName"},
+        {"%x|width=50%, height=25%", "value"},
+    };
+    for (const auto& c : cases) {
+        std::string got;
+        size_t offset = 0;
+        try {
+            const auto parsed = record::parseTextSlots(c.text, SlotSyntax::Percent, true);
+            if (parsed.names == std::vector<std::string>{"x"})
+                got = record::substituteSlots(parsed, {"value"});
+        } catch (const record::SlotError& e) {
+            got = e.name;
+            offset = e.offset;
+        }
+        t.check(got == c.expected && offset == c.errorOffset,
+                "template percent option: " + std::string(c.text));
+    }
+}
+
 } // namespace
 
 void runTemplateTests(Tally& t, const std::string& spillRoot) {
@@ -248,6 +279,7 @@ void runTemplateTests(Tally& t, const std::string& spillRoot) {
     stepsDontMatter(t, st);
     bounds(t, st);
     syntaxes(t);
+    occurrenceOptions(t);
 }
 
 void runTemplateBench(const std::string& spillRoot, uint64_t mib) {

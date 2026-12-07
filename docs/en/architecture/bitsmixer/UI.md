@@ -3846,7 +3846,8 @@ Click an occurrence in the editor to change how it is drawn. For example, an ima
 `${chart | width=240, align=center}` and a byte slot can use `${data | as=hex}`. Options can
 also be typed directly. They belong to the occurrence, so editing them keeps the slot's port
 and wire. Invalid options have a hint and fall back to the default. Shell slots written without
-braces need braces to take options.
+braces need braces to take options. Options stay on one line. In percent syntax, a percentage
+in a `width` or `height` assignment ends with `%` before a comma or the closing `%`.
 
 **View** offers the monitors that accept the wired value. Choose Hex, Text, Tree, Entropy or
 Image to use the monitor's bar and body in the slot. The default height is 240 px, and **Height**
@@ -3856,10 +3857,10 @@ to clear the view and its options. While a view is set, the slot ignores `as`. A
 stepper, folds and selection are local to its view. Tree slots have no pins. Live monitor reads
 run while the slot is visible.
 
-Code, hex, text and quote blocks grow to their content up to 360 px by default and scroll inside
-after that. Set **Height** on a text or byte slot to change the limit. A fenced Markdown block
-uses the default. The HTML export has the same scroll limits, and resolved Markdown keeps the
-block's full capped content.
+Plain text and quotes flow with the document by default. Set **Height** on a plain text or quote
+slot to give it a scroll box. Code and hex blocks grow to their content up to 360 px by default,
+including fenced Markdown code. **Height** changes the limit on a code or hex slot. The HTML export
+uses the same heights, and resolved Markdown keeps the block's full capped content.
 
 The preview supports GitHub-flavored Markdown. It accepts a limited set of inline HTML tags,
 including `<details>` and `<summary>`, with only display and safe link or image attributes.

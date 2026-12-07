@@ -25,6 +25,7 @@
 #include "record/text_slots.h"
 #include "text/detect.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -88,6 +89,22 @@ bool isName(const std::string& n) {
     return true;
 }
 
+std::string_view trimmed(std::string_view word) {
+    const auto first = word.find_first_not_of(" \t");
+    if (first == std::string_view::npos) return {};
+    return word.substr(first, word.find_last_not_of(" \t") - first + 1);
+}
+
+bool refPercentValue(std::string_view field) {
+    const auto eq = field.find('=');
+    if (eq == std::string_view::npos) return false;
+    const auto key = trimmed(field.substr(0, eq));
+    const auto digits = field.substr(eq + 1);
+    const auto first = digits.find_first_not_of(" \t");
+    return (key == "height" || key == "width") && first != std::string_view::npos &&
+           digits.find_first_not_of("0123456789", first) == std::string_view::npos;
+}
+
 RefSlots refParse(const std::string& s, int syntax) {
     RefSlots r;
     std::string lit;
@@ -99,18 +116,39 @@ RefSlots refParse(const std::string& s, int syntax) {
         if (k == r.names.size()) r.names.push_back(name);
         r.pieces.push_back({true, "", k});
     };
-    // From `from`, the name up to `close`; false with the refusal's word set when there's none
+    // Closed slots have a name and optional single-line metadata after a pipe.
     auto take = [&](size_t& i, size_t from, const std::string& close, bool trim) {
-        const size_t end = s.find(close, from);
+        size_t end = s.find(close, from);
         if (end == std::string::npos) {
             r.error = "slotUnclosed";
             return false;
         }
-        std::string name = s.substr(from, end - from);
-        if (trim) {
-            while (!name.empty() && (name[0] == ' ' || name[0] == '\t')) name.erase(0, 1);
-            while (!name.empty() && (name.back() == ' ' || name.back() == '\t')) name.pop_back();
+        const auto pipe = s.find('|', from);
+        const auto lineEnd = s.find_first_of("\r\n", from);
+        if (pipe < end && syntax == kPercent) {
+            for (size_t field = pipe + 1; end < lineEnd;) {
+                std::string_view option(s.data() + field, end - field);
+                const auto comma = option.rfind(',');
+                if (comma != std::string_view::npos) option.remove_prefix(comma + 1);
+                if (!refPercentValue(option)) break;
+                const auto after = s.find_first_not_of(" \t", end + 1);
+                if (after == std::string::npos) break;
+                if (s[after] == '%') {
+                    end = after;
+                    break;
+                }
+                if (s[after] != ',') break;
+                field = after + 1;
+                end = s.find('%', field);
+                if (end == std::string::npos) {
+                    r.error = "slotUnclosed";
+                    return false;
+                }
+            }
         }
+        const bool options = pipe < end && end < lineEnd;
+        const std::string_view word(s.data() + from, (options ? pipe : end) - from);
+        const std::string name(trim || options ? trimmed(word) : word);
         if (!isName(name)) {
             r.error = "slotName";
             return false;
@@ -441,8 +479,14 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     // The engine's parser must read the template as the reference does
     try {
         const record::TextSlots engine =
-            record::parseTextSlots(tpl, static_cast<record::SlotSyntax>(syntax));
-        if (!parsed.error.empty() || engine.names != parsed.names) std::abort();
+            record::parseTextSlots(tpl, static_cast<record::SlotSyntax>(syntax), true);
+        const auto samePiece = [](const record::TextSlots::Piece& a, const RefPiece& b) {
+            return a.slot == b.slot && (a.slot ? a.index == b.index : a.text == b.text);
+        };
+        if (!parsed.error.empty() || engine.names != parsed.names ||
+            !std::equal(engine.pieces.begin(), engine.pieces.end(), parsed.pieces.begin(),
+                        parsed.pieces.end(), samePiece))
+            std::abort();
     } catch (const record::SlotError& e) {
         if (e.name != parsed.error) std::abort();
     }

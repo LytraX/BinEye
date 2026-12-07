@@ -278,7 +278,7 @@ it('draws and exports each occurrence with its own options', () => {
   expect(reportHtml(report(md))).toContain('width:240px;height:50%');
 });
 
-it('limits preview and HTML blocks while Markdown keeps their complete content', () => {
+it('flows plain text and quotes and sizes scroll boxes in both preview and HTML', () => {
   const text = 'Line of text\n'.repeat(100) + 'Last line';
   const values = new Map<string, ReportValue>([
     ['long', { kind: 'paragraph', text }],
@@ -286,7 +286,10 @@ it('limits preview and HTML blocks while Markdown keeps their complete content',
   ]);
   const source = [
     '${long | as=code}',
-    '${long | as=text, height=600}',
+    '${long | as=text}',
+    '${long | as=text, height=200}',
+    '${long}',
+    '${long | as=quote}',
     '${long | as=quote, height=1200}',
     '${long | as=hex, height=79}',
     '${short}',
@@ -301,15 +304,31 @@ it('limits preview and HTML blocks while Markdown keeps their complete content',
     const blocks = [...root.querySelectorAll<HTMLElement>('pre, p.report-slot-text, blockquote')];
     expect(blocks.map(block => block.style.maxHeight)).toEqual([
       '360px',
-      '600px',
-      '1200px',
+      '',
+      '',
+      '',
+      '',
+      '',
       '360px',
       '360px',
       '360px',
     ]);
+    expect(blocks.map(block => block.style.height)).toEqual([
+      '',
+      '',
+      '200px',
+      '',
+      '',
+      '1200px',
+      '',
+      '',
+      '',
+    ]);
+    expect(blocks.map(block => block.tabIndex)).toEqual([0, -1, 0, -1, -1, 0, 0, 0, 0]);
     expect(blocks[0].textContent).toBe(text);
     expect(blocks[1].textContent).toBe(text);
-    expect(blocks[4].textContent).toBe('{"short":true}');
+    expect(blocks[2].textContent).toBe(text);
+    expect(blocks[7].textContent).toBe('{"short":true}');
   }
   const md = reportMarkdownExport(parts);
   expect(md).toBe(reportMarkdownExport(report(source.replace(/, height=\d+/g, ''), values)));

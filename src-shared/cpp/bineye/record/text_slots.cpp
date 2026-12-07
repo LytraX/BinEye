@@ -1,5 +1,6 @@
 #include "text_slots.h"
 
+#include <algorithm>
 #include <unordered_map>
 
 namespace bineye::record {
@@ -12,6 +13,21 @@ bool nameStart(char c) {
 
 bool nameChar(char c) {
     return nameStart(c) || (c >= '0' && c <= '9');
+}
+
+bool percentDimension(std::string_view option) {
+    const size_t key = option.find_first_not_of(" \t");
+    if (key == std::string_view::npos) return false;
+    option.remove_prefix(key);
+    const size_t keyEnd = option.find_first_of(" \t=");
+    const auto name = option.substr(0, keyEnd);
+    if (name != "width" && name != "height") return false;
+    const size_t equals = option.find_first_not_of(" \t", name.size());
+    if (equals == std::string_view::npos || option[equals] != '=') return false;
+    const size_t value = option.find_first_not_of(" \t", equals + 1);
+    if (value == std::string_view::npos) return false;
+    option.remove_prefix(value);
+    return std::all_of(option.begin(), option.end(), [](char c) { return c >= '0' && c <= '9'; });
 }
 
 // The characters that may start an escape or a slot, so the text between is copied whole
@@ -72,20 +88,23 @@ private:
         const bool hasPipe = pipeAt != std::string_view::npos;
         const size_t pipe = hasPipe ? from + pipeAt : end;
         if (close == "%" && hasPipe) {
-            while (end != std::string_view::npos && text_[end - 1] >= '0' &&
-                   text_[end - 1] <= '9') {
+            size_t field = pipe + 1;
+            size_t scanned = from;
+            while (end != std::string_view::npos) {
+                if (text_.substr(scanned, end - scanned).find_first_of("\r\n") !=
+                    std::string_view::npos)
+                    break;
                 const size_t next = text_.find_first_not_of(" \t", end + 1);
                 if (next == std::string_view::npos || (text_[next] != '%' && text_[next] != ','))
                     break;
-                auto tail = text_.substr(pipe + 1, end - pipe - 1);
+                auto tail = text_.substr(field, end - field);
                 const size_t comma = tail.rfind(',');
                 if (comma != std::string_view::npos) tail.remove_prefix(comma + 1);
-                const size_t key = tail.find_first_not_of(" \t");
-                if (key == std::string_view::npos) break;
-                tail.remove_prefix(key);
-                const auto option = tail.substr(0, tail.find_first_of(" \t="));
-                if (option != "width" && option != "height") break;
+                if (!percentDimension(tail)) break;
+                scanned = end + 1;
+                field = next + 1;
                 end = text_.find(close, end + 1);
+                if (text_[next] == '%') break;
             }
         }
         if (end == std::string_view::npos) throw SlotError{"slotUnclosed", start};

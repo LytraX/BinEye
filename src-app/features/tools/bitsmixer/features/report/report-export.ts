@@ -55,10 +55,13 @@ function htmlPart(part: ReportPart, inMarkdown = false): string {
       : '';
   const body = () => children.map(child => htmlPart(child, inMarkdown)).join('');
   const resolvedTable = inMarkdown && tag === 'table' ? ' data-bm-report-table' : '';
-  const limit =
-    !inMarkdown && part.maxHeight !== undefined
-      ? ` style="max-height:${part.maxHeight}px;overflow:auto;box-sizing:border-box"`
-      : '';
+  const size =
+    part.height !== undefined
+      ? `height:${part.height}px`
+      : part.maxHeight !== undefined
+        ? `max-height:${part.maxHeight}px`
+        : '';
+  const limit = !inMarkdown && size ? ` data-report-scroll tabindex="0" style="${size}"` : '';
   return (
     `<${tag}${props}${image}${limit}${link}${resolvedTable}>` +
     (noClose.has(tag) ? '' : body() + `</${tag}>`)
@@ -83,6 +86,9 @@ export const reportReadingStyles = `
   .report-reading code, .report-reading kbd { padding: .12em .3em; }
   .report-reading pre { padding: .7em .9em; overflow: auto; }
   .report-reading pre code { padding: 0; }
+  .report-reading [data-report-scroll] { overflow: auto; box-sizing: border-box;
+    scrollbar-gutter: stable; scrollbar-color: #5a607a transparent;
+    padding-right: max(.9em, 12px); }
   .report-reading :is(ul, ol) { padding-inline-start: 1.5em; }
   .report-reading table { border-collapse: collapse; display: block; overflow: auto; }
   .report-reading :is(td, th) { border: 1px solid var(--report-rule, #d6d9e3); padding: .25em .6em; }

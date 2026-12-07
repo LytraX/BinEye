@@ -68,6 +68,15 @@
 .editPane,
 .blockFrame {
   margin-block-end: 0.85em;
+}
+
+.blockFrame {
+  padding-right: 12px;
+
+  &:has(> pre) {
+    background: var(--report-soft);
+    border-radius: 4px;
+  }
 
   > .blockContent {
     box-sizing: border-box;

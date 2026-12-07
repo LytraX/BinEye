@@ -249,6 +249,25 @@ describe('the Template node', () => {
     ]);
   });
 
+  it.each([
+    ['%x|width=50%, height=25%%', 'width=50%, height=25%', ''],
+    ['% x | width \t=\t50% \t% suffix', ' width \t=\t50% \t', ' suffix'],
+    ['%x|width=50%, height=25%', 'width=50%, height=25', ''],
+  ])('reads percent options and leaves the trailing text in %s', (text, options, tail) => {
+    const result = readTextSlots(text, 'percent');
+    expect(result.tokens[0]).toMatchObject({ kind: 'slot', name: 'x', options });
+    expect(text.slice(result.tokens[0].end)).toBe(tail);
+  });
+
+  it.each([
+    ['%x|width=abc50%%', 'slotUnclosed', 16],
+    ['%x|width 50%%', 'slotUnclosed', 13],
+    ['%x|width=\n50%%', 'slotName', 1],
+    ['%x|as=text\r,width=50%%', 'slotName', 1],
+  ])('refuses malformed percent options in %s', (text, error, position) => {
+    expect(readTextSlots(text, 'percent')).toMatchObject({ error, position });
+  });
+
   /** The engine's vectors: the page reads every template as the engine did */
   it('reads every vector’s template as the engine does, in its syntax', () => {
     const file = path.resolve(__dirname, '../../../../ops/text/template/vectors/made.json');
