@@ -125,6 +125,9 @@
   --report-error: var(--joy-palette-danger-400);
   --report-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo;
 
+  // The pane's size comes from the node, never its content: without this the row measures the
+  // content again at every layout, long code blocks and their coloured spans included
+  contain: size;
   overflow: auto;
   padding: 14px 16px;
   scrollbar-width: thin;
