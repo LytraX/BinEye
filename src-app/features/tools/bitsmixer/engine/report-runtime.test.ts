@@ -387,7 +387,7 @@ it('draws a Text view of a Query’s matches and of a list’s first item in its
   goTo(0);
   store().reset();
   const input = store().addNode({ kind: 'input' }, position);
-  const parse = store().addNode({ kind: 'op', op: 'format.json.parse' }, position);
+  const parse = store().addNode({ kind: 'op', op: 'parse.json.parse' }, position);
   const query = store().addNode({ kind: 'op', op: 'record.path.query' }, position);
   store().connect({ node: input, port: 'out' }, { node: parse, port: 'in' });
   store().connect({ node: parse, port: 'out' }, { node: query, port: 'in' });
