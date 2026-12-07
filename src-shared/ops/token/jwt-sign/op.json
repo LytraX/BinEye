@@ -1,0 +1,145 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "token.jwt.sign",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "token",
+  "aliases": [
+    "jwt",
+    "jws",
+    "json web token",
+    "bearer",
+    "sign jwt",
+    "make jwt",
+    "create jwt",
+    "signature",
+    "hs256",
+    "rs256",
+    "es256",
+    "eddsa",
+    "jwk"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "record",
+      "accepts": ["text"]
+    },
+    {
+      "id": "key",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "alg",
+      "type": "enum",
+      "values": [
+        "hs256",
+        "hs384",
+        "hs512",
+        "rs256",
+        "rs384",
+        "rs512",
+        "ps256",
+        "ps384",
+        "ps512",
+        "es256",
+        "es384",
+        "es512",
+        "es256k",
+        "eddsa"
+      ],
+      "default": "hs256",
+      "control": "choice"
+    },
+    {
+      "id": "kid",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": ""
+    },
+    {
+      "id": "typ",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "JWT",
+      "advanced": true
+    },
+    {
+      "id": "header",
+      "type": "text",
+      "control": "text",
+      "default": "",
+      "advanced": true
+    },
+    {
+      "id": "iat",
+      "type": "enum",
+      "values": ["keep", "setFromTime"],
+      "default": "keep",
+      "control": "segmented"
+    },
+    {
+      "id": "time",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "",
+      "action": "now",
+      "visibleWhen": {
+        "param": "iat",
+        "equals": "setFromTime"
+      },
+      "port": {
+        "type": "text"
+      }
+    },
+    {
+      "id": "rnd",
+      "action": "generate",
+      "actionBytes": 64,
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": 64
+      },
+      "visibleWhen": {
+        "param": "alg",
+        "in": ["ps256", "ps384", "ps512"]
+      },
+      "port": {
+        "type": "bytes"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

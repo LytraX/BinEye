@@ -1,0 +1,416 @@
+{
+  "source": "scripts/bitsmixer/jwt-oracle.py",
+  "graph": {
+    "nodes": {
+      "payload": {
+        "type": "input",
+        "value": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}",
+          "valueType": "text"
+        }
+      },
+      "secret": {
+        "type": "input",
+        "value": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "pasted": {
+        "type": "input",
+        "value": {
+          "text": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs",
+          "valueType": "text"
+        }
+      },
+      "decode": {
+        "type": "op",
+        "op": "token.jwt.decode",
+        "opVersion": 1
+      },
+      "edKey": {
+        "type": "input",
+        "value": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIFWPe44WO+XVwaLJDe+EYCHnsGuhKDieVdgUz8JzSuZm\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "edPub": {
+        "type": "input",
+        "value": {
+          "text": "{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"eENZ2odG3CNR7lgEJTuLo3AS2khaG1NtrpJE17HmVqs\"}"
+        }
+      },
+      "ecKey": {
+        "type": "input",
+        "value": {
+          "text": "{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"b-q2oV3qeVONZiNkLFhNXD2hi0luPQbh6-5RefHybxY\",\"y\":\"C4BUue8cPr63XA2wDyMMvYjxmV0MyGPDT6Wy-kFxyNc\",\"d\":\"VDzcfeIpc0_56eDxWwmG98jcm87f0RBM4Fw9omfyPSQ\"}"
+        }
+      },
+      "rsaKey": {
+        "type": "input",
+        "value": {
+          "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIEogIBAAKCAQEAx4+pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7ti\nO0xrE1+xnIrP8V/bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o/7MOUtdSL1\npxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY+gRQCZMYX3hu3DyX4AQ+ymJF\nlSXfyFytxGqY/4COb/Nd/NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27u\nARqg/neYI3BC00Tduq3vx3S+aJ9erkLf5QRIjDlJIK+stL76KgU4nhQua3/CcNQR\nTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna+GQIDAQABAoIBAAXcE691gfaPzzIp\n9F5mqR8O/Z+T5B1GU/94X6wfX3wwgTwrL6SrmmpIquVJYZBsfuHGLWVugqyFvtCi\nSCjk3pcNfxJtDHufap+2/CHtTq2+UPuJrppjLtvB29315OrJQiZWpxeeARGx/oaR\nJXo33RN45HVRt2YfxfB86UGf9g3h3/Gl2ZhARelF2hmmSNRC4Adqe0Zhygf2Q1Pf\nulmQRz7+5rnkNhg3zyLRGxEaIxlomqLxkgrtN3jNhoh3Z3nZNOCZnJ1+gfZ7kuGI\nERg/SEpo/7KkbjbpkBTcHgPsbwubIzuSNsoKI4YpzL22jKs4cMPM2xB08fwX37IJ\nvxYgOr0CgYEA67vYhK0nqifmOyUuFjeIq34PbmsXHnLf1fqpfSEWG//Rcpy6QlK8\n2dxfFP7VuIIfIB9Zrhr+j9PdvwBbBxcHYLbNYqcS0e2fSCfUeRaSkD8RnH/YrH89\nBTj0C2Bmf9/qRA380AOcUjTOi3Zk6aiVrlCy59jn7YRAbJ5GvStrIh0CgYEA2Le1\nftRBXnfYphrswtR1ncT76oFxr/Q1T7GF7eniDkNWC0zvXZBYXt5Hvk+SoA1xs175\njCqc+aaB25X9sA0qdGaD319o9dBeZHsrn2qS05gIjOomZLPI2a/jZaeDGjkAACTv\nU2UE6zRv3ekMbgmr9hMb9yJ9I+NmYTYzjabMiy0CgYA3DD6bfPPuQDL7TMteVMmN\ngnqIBmn3qkuq5EX/+mH3V93JLeAw7LE9DsEFXhz6YShzj96ZUaRwYcE+gQ7AsRf/\n9bAwgWNbsmmnp+VuAV9oX9H1AcXPQkc1mP8kSPamldtW2Q1YZf9zEvHIj3UxOzT4\n589fZL+EL4X711odgq4Z4QKBgB3Joni8U//YGT87lC9zZHc7DCU/hZDZ0DoT/ISn\nERtExh7nhD8oB/2CL/pIla7KKkatVz+c29a0vESiaSw5oww8ywN46cRfz5mgFG7l\nByluTD6SMJTG4WSKeIcQb0S7cPSUHxEnYXWyz22BCuRVD/3SwpVFeE3mg7v45z0h\nIBxBAoGAWtPCikBrNsyW7tc3F5rQs6bPe6BBggfH7ACmVs1yUKYuXMZps5EmGUQU\nvD1sztqQSE/Jc/hzckGSMf1PeHduT86NllnEuX71XO5hKAd9xktcLsKyXKzPzQAa\n94uskjlSaEJ43UkK/p09eKn5HozcrliEtGXVieT3rIVNV+9Tq6I=\n-----END RSA PRIVATE KEY-----\n"
+        }
+      },
+      "set": {
+        "type": "input",
+        "value": {
+          "text": "{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"b-q2oV3qeVONZiNkLFhNXD2hi0luPQbh6-5RefHybxY\",\"y\":\"C4BUue8cPr63XA2wDyMMvYjxmV0MyGPDT6Wy-kFxyNc\",\"kid\":\"ec\"},{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\",\"kid\":\"rsa\"},{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"eENZ2odG3CNR7lgEJTuLo3AS2khaG1NtrpJE17HmVqs\",\"kid\":\"ed\"}]}"
+        }
+      },
+      "now": {
+        "type": "op",
+        "op": "date.clock.now",
+        "opVersion": 1,
+        "params": {
+          "time": "2025-12-07T09:14:03Z"
+        }
+      },
+      "alg": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$.alg"
+        }
+      },
+      "name": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$.name"
+        }
+      },
+      "edToken": {
+        "type": "input",
+        "value": {
+          "text": "eyJhbGciOiJFZERTQSJ9.RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc.hgyY0il_MGCjP0JzlnLWG1PPOt7-09PGcvMg3AIbQR6dWbhijcNR4ki4iylGjg5BhVsPt9g7sVvpAr_MuM0KAg",
+          "valueType": "text"
+        }
+      },
+      "edDecode": {
+        "type": "op",
+        "op": "token.jwt.decode",
+        "opVersion": 1
+      },
+      "sign_hs": {
+        "type": "op",
+        "op": "token.jwt.sign",
+        "opVersion": 1,
+        "params": {
+          "alg": "hs256"
+        }
+      },
+      "verify_hs": {
+        "type": "op",
+        "op": "token.jwt.verify",
+        "opVersion": 1
+      },
+      "sign_ed": {
+        "type": "op",
+        "op": "token.jwt.sign",
+        "opVersion": 1,
+        "params": {
+          "alg": "eddsa"
+        }
+      },
+      "verify_ed": {
+        "type": "op",
+        "op": "token.jwt.verify",
+        "opVersion": 1
+      },
+      "sign_ec": {
+        "type": "op",
+        "op": "token.jwt.sign",
+        "opVersion": 1,
+        "params": {
+          "alg": "es256",
+          "kid": "ec"
+        }
+      },
+      "verify_ec": {
+        "type": "op",
+        "op": "token.jwt.verify",
+        "opVersion": 1
+      },
+      "sign_rsa": {
+        "type": "op",
+        "op": "token.jwt.sign",
+        "opVersion": 1,
+        "params": {
+          "alg": "ps384",
+          "kid": "rsa",
+          "rnd": {
+            "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+          }
+        }
+      },
+      "verify_rsa": {
+        "type": "op",
+        "op": "token.jwt.verify",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "pasted.out",
+        "to": "decode.in"
+      },
+      {
+        "from": "edToken.out",
+        "to": "edDecode.in"
+      },
+      {
+        "from": "decode.header",
+        "to": "alg.in"
+      },
+      {
+        "from": "decode.payload",
+        "to": "name.in"
+      },
+      {
+        "from": "payload.out",
+        "to": "sign_hs.in"
+      },
+      {
+        "from": "secret.out",
+        "to": "sign_hs.key"
+      },
+      {
+        "from": "sign_hs.out",
+        "to": "verify_hs.in"
+      },
+      {
+        "from": "secret.out",
+        "to": "verify_hs.key"
+      },
+      {
+        "from": "now.out",
+        "to": "verify_hs.time"
+      },
+      {
+        "from": "payload.out",
+        "to": "sign_ed.in"
+      },
+      {
+        "from": "edKey.out",
+        "to": "sign_ed.key"
+      },
+      {
+        "from": "sign_ed.out",
+        "to": "verify_ed.in"
+      },
+      {
+        "from": "edPub.out",
+        "to": "verify_ed.key"
+      },
+      {
+        "from": "now.out",
+        "to": "verify_ed.time"
+      },
+      {
+        "from": "payload.out",
+        "to": "sign_ec.in"
+      },
+      {
+        "from": "ecKey.out",
+        "to": "sign_ec.key"
+      },
+      {
+        "from": "sign_ec.out",
+        "to": "verify_ec.in"
+      },
+      {
+        "from": "set.out",
+        "to": "verify_ec.key"
+      },
+      {
+        "from": "now.out",
+        "to": "verify_ec.time"
+      },
+      {
+        "from": "payload.out",
+        "to": "sign_rsa.in"
+      },
+      {
+        "from": "rsaKey.out",
+        "to": "sign_rsa.key"
+      },
+      {
+        "from": "sign_rsa.out",
+        "to": "verify_rsa.in"
+      },
+      {
+        "from": "set.out",
+        "to": "verify_rsa.key"
+      },
+      {
+        "from": "now.out",
+        "to": "verify_rsa.time"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "Decode a pasted token: its header's alg",
+      "request": {
+        "node": "alg"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "HS256"
+        }
+      }
+    },
+    {
+      "name": "Decode a pasted token: a claim",
+      "request": {
+        "node": "name"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Ada"
+        }
+      }
+    },
+    {
+      "name": "Decode RFC 8037 A.4's token: its payload isn't JSON, so Payload fails",
+      "request": {
+        "node": "edDecode",
+        "port": "payload"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "token.jwt.decode.errors.payloadNotJson"
+      }
+    },
+    {
+      "name": "and Payload bytes has it",
+      "request": {
+        "node": "edDecode",
+        "port": "payloadBytes"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Example of Ed25519 signing"
+        }
+      }
+    },
+    {
+      "name": "Sign HS256: the oracle's token",
+      "request": {
+        "node": "sign_hs"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._5-oVqVIusOMgtYgn_MGjjw_0dipc-LHJVtuDMfQkIs"
+        }
+      }
+    },
+    {
+      "name": "Verify the HS256 token with Now wired into Time: valid",
+      "request": {
+        "node": "verify_hs",
+        "port": "valid"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "Sign EdDSA: the oracle's token",
+      "request": {
+        "node": "sign_ed"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.Hjm_DIDwITIZ7XTsDbwjv3-dF54mHIcl9Ta1z9f2fn3yqqV68B7OnvBAr69G0ZwzMZPnHYA3Q_2tTelRXBXUCg"
+        }
+      }
+    },
+    {
+      "name": "Verify the EdDSA token with Now wired into Time: valid",
+      "request": {
+        "node": "verify_ed",
+        "port": "valid"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "Sign ES256: the oracle's token",
+      "request": {
+        "node": "sign_ec"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImVjIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.NXhwOwoBFKNNauxwcDNOvY2GkTJymDPCI_otPQGSy4skLWWAVHcpvSGpRxMMehNaLQ0OtD8CxZ64DnXIcB-bWw"
+        }
+      }
+    },
+    {
+      "name": "Verify the ES256 token with Now wired into Time: valid",
+      "request": {
+        "node": "verify_ec",
+        "port": "valid"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "Sign PS384: the oracle's token",
+      "request": {
+        "node": "sign_rsa"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "eyJhbGciOiJQUzM4NCIsInR5cCI6IkpXVCIsImtpZCI6InJzYSJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.rNrVbjBcwSYAeyQjIi7fup5RFOubmrIXPF-uuQ08xw-220yd1V54ukQoah7vj9wzY4fEytZfWHVzE68emM5A_bF26bHSzaQfs2Gs-EXbcRxMIzebSYijMF9Ca099-C7s5zhOD2ab-9QxYsM-cxanDGEue7BT9fYTduLf5CGWI2xKWKpWKlCh_Y43GN9qSITCaxL5ZQFES6oOqRP5tJfSOFr05-vYNBNIhn5O2QWD9Rdq0nsDK5ZXOJCS6BTTI9ymdK6H20XcoSowDAh2hY-9gZI_aEz_z9efHMDklIUrGKkSCG4YfV9B8AfxrAWx_zaptwlNAn-6o3LUv1ayXjkD2Q"
+        }
+      }
+    },
+    {
+      "name": "Verify the PS384 token with Now wired into Time: valid",
+      "request": {
+        "node": "verify_rsa",
+        "port": "valid"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "The JWK Set's key picked by kid, iat checked against nothing: Reason says no claim failed",
+      "request": {
+        "node": "verify_rsa",
+        "port": "reason"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": ""
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "title": "JWT Sign",
+  "description": "Makes a JSON Web Token (a compact JWS) of a JSON object payload, signed with HMAC (a secret), RSA, RSA-PSS, ECDSA or Ed25519 (a private key as a PEM or a JWK). The payload is written as given, its members in their order. The same inputs give the same token: ECDSA's nonces are RFC 6979's and RSA-PSS's salt is Rnd.",
+  "ports": {
+    "in": {
+      "label": "Payload",
+      "tooltip": "The claims: a record of a JSON object, or text holding one"
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "A secret for HS256, HS384 and HS512 (its bytes, or a JWK of kty oct); otherwise a private key as a PEM or a JWK"
+    },
+    "out": {
+      "label": "Token",
+      "tooltip": "The JWT: header.payload.signature, each base64url"
+    }
+  },
+  "params": {
+    "alg": {
+      "label": "Algorithm",
+      "tooltip": "The header's alg: HMAC, RSA, RSA-PSS, ECDSA or EdDSA (Ed25519)",
+      "values": {
+        "hs256": "HS256",
+        "hs384": "HS384",
+        "hs512": "HS512",
+        "rs256": "RS256",
+        "rs384": "RS384",
+        "rs512": "RS512",
+        "ps256": "PS256",
+        "ps384": "PS384",
+        "ps512": "PS512",
+        "es256": "ES256",
+        "es384": "ES384",
+        "es512": "ES512",
+        "es256k": "ES256K",
+        "eddsa": "EdDSA"
+      }
+    },
+    "kid": {
+      "label": "Key ID",
+      "tooltip": "The header's kid, so a JWK Set's key can be picked; empty: none"
+    },
+    "typ": {
+      "label": "Type",
+      "tooltip": "The header's typ, JWT by default; empty: none"
+    },
+    "header": {
+      "label": "Header",
+      "tooltip": "More header members, as a JSON object (cty, for one); alg, typ and kid have their own parameters"
+    },
+    "iat": {
+      "label": "Issued at",
+      "tooltip": "Keep the payload's iat as it is, or set it from Time (whole seconds)",
+      "values": {
+        "keep": "Keep",
+        "setFromTime": "Set from time"
+      }
+    },
+    "time": {
+      "label": "Time",
+      "tooltip": "iat's time: an ISO 8601 date and time with Z or an offset, or Unix seconds. Set to now stores the page's time; a Now node can be wired"
+    },
+    "rnd": {
+      "label": "Rnd",
+      "tooltip": "RSA-PSS's salt: 64 bytes, of which PS256 takes the first 32, PS384 48 and PS512 all. Generate, enter or wire the bytes",
+      "empty": "Press Generate or supply bytes"
+    }
+  },
+  "errors": {
+    "payloadNotJson": "The payload text isn't JSON",
+    "payloadNotObject": "The payload must be a JSON object: a record of one, or text holding one",
+    "headerNotObject": "Header must be a JSON object, or empty",
+    "headerAlg": "alg is the Algorithm parameter's: leave it out of Header",
+    "headerOwn": "{{name}} has its own parameter: leave it out of Header",
+    "headerTwice": "Header names {{name}} twice",
+    "headerB64": "Unencoded payloads (b64) aren't supported: leave b64 out of Header",
+    "emptyTime": "Set from time needs a time: press Set to now, enter one or wire a Now node",
+    "badTime": "Time takes an ISO 8601 date and time with Z or an offset (2026-12-07T09:14:03Z), or Unix seconds",
+    "keyNotFit": "{{alg}} needs {{need}}; the key is {{key}}",
+    "keyPublic": "{{alg}} signs with a private key; this one is public",
+    "keySet": "Sign takes one key, not a JWK Set",
+    "keyRefused": "The key can't make an {{alg}} signature",
+    "keyPem": "The PEM can't be read as a key",
+    "keyPemEncrypted": "The private key is encrypted: decrypt it first",
+    "keyPemNone": "The PEM holds no public key, certificate or private key ({{labels}})",
+    "keyNotPem": "The key isn't a PEM: it has no -----BEGIN line",
+    "keyNotJwk": "The key isn't a JWK or a JWK Set: a JSON object with kty, or with a list of keys",
+    "keyJwkMember": "The JWK's {{member}} is missing or isn't base64url of the right length",
+    "keyJwkKty": "The JWK's kty \"{{kty}}\" isn't one of RSA, EC, OKP or oct",
+    "keyJwkCrv": "The JWK's crv \"{{crv}}\" isn't one of P-256, P-384, P-521, secp256k1 or Ed25519",
+    "keyJwkValues": "The JWK's values aren't a valid {{kty}} key",
+    "keyTooLarge": "The key is over {{max}}"
+  },
+  "examples": {
+    "hs256": "Claims signed with HS256 under a secret",
+    "round-trip": "Sign with an Ed25519 key, then JWT Verify with its public JWK"
+  }
+}

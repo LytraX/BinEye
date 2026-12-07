@@ -298,6 +298,7 @@ describe('BitsMixer ops', () => {
       'generate.qr.make': 'several ports, no passThrough',
       'token.jwt.decode': 'several ports, no passThrough',
       'token.jwt.verify': 'several ports, no passThrough',
+      'token.jwt.sign': 'several ports, no passThrough',
       'date.calendar.parts': 'text in, record out',
       'date.epoch.from-number': 'number in, text out',
       'date.epoch.to-number': 'text in, number out',
