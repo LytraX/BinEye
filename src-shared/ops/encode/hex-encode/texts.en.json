@@ -15,7 +15,7 @@
       "label": "Separator",
       "tooltip": "What goes between two bytes",
       "values": {
-        "none": "None (dead)",
+        "none": "None",
         "space": "Space (de ad)",
         "colon": "Colon (de:ad)",
         "dash": "Dash (de-ad)",
