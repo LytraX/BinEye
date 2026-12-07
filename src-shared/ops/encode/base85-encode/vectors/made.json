@@ -1,0 +1,3096 @@
+{
+  "source": "Python base64.a85encode and b85encode, and the ZeroMQ Z85 reference vector.",
+  "made": true,
+  "finePieces": true,
+  "cases": [
+    {
+      "name": "ZeroMQ reference bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "864fd26fb559f75b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "L/669[9<6."
+        }
+      }
+    },
+    {
+      "name": "ZeroMQ reference bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "864fd26fb559f75b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "L\n/\n6\n6\n9\n[\n9\n<\n6\n."
+        }
+      }
+    },
+    {
+      "name": "ZeroMQ reference bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "864fd26fb559f75b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "L/669[9<6\n."
+        }
+      }
+    },
+    {
+      "name": "ZeroMQ reference bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "864fd26fb559f75b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~L/669[9<6.~>"
+        }
+      }
+    },
+    {
+      "name": "ZeroMQ reference bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "864fd26fb559f75b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\nL/\n66\n9[\n9<\n6.\n~>"
+        }
+      }
+    },
+    {
+      "name": "ZeroMQ reference bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "864fd26fb559f75b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~L/669\n[9<6.~>"
+        }
+      }
+    },
+    {
+      "name": "ZeroMQ reference bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "864fd26fb559f75b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "hELLOwORLD"
+        }
+      }
+    },
+    {
+      "name": "ZeroMQ reference bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "864fd26fb559f75b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "hELLOwORLD"
+        }
+      }
+    },
+    {
+      "name": "ZeroMQ reference bytes, Z85",
+      "params": {
+        "variant": "z85"
+      },
+      "in": {
+        "in": {
+          "hex": "864fd26fb559f75b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "HelloWorld"
+        }
+      }
+    },
+    {
+      "name": "Zero and space groups, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002020202020202020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "zz+<VdL+<VdL"
+        }
+      }
+    },
+    {
+      "name": "Zero and space groups, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002020202020202020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "z\nz\ny\ny"
+        }
+      }
+    },
+    {
+      "name": "Zero and space groups, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002020202020202020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "zzyy"
+        }
+      }
+    },
+    {
+      "name": "Zero and space groups, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002020202020202020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~zz+<VdL+<VdL~>"
+        }
+      }
+    },
+    {
+      "name": "Zero and space groups, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002020202020202020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\nzz\n+<\nVd\nL+\n<V\ndL\n~>"
+        }
+      }
+    },
+    {
+      "name": "Zero and space groups, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002020202020202020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~zz+<V\ndL+<VdL\n~>"
+        }
+      }
+    },
+    {
+      "name": "Zero and space groups, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002020202020202020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000ARr(hARr(h"
+        }
+      }
+    },
+    {
+      "name": "Zero and space groups, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002020202020202020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000ARr(hARr(h"
+        }
+      }
+    },
+    {
+      "name": "Zero and space groups, Z85",
+      "params": {
+        "variant": "z85"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002020202020202020"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000arR^HarR^H"
+        }
+      }
+    },
+    {
+      "name": "0 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "0 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "0 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "0 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~~>"
+        }
+      }
+    },
+    {
+      "name": "0 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n~>"
+        }
+      }
+    },
+    {
+      "name": "0 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~~>"
+        }
+      }
+    },
+    {
+      "name": "0 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "0 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "0 random bytes, Z85",
+      "params": {
+        "variant": "z85"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "1 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "24"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ",Q"
+        }
+      }
+    },
+    {
+      "name": "1 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "24"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ",\nQ"
+        }
+      }
+    },
+    {
+      "name": "1 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "24"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ",Q"
+        }
+      }
+    },
+    {
+      "name": "1 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "24"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~,Q~>"
+        }
+      }
+    },
+    {
+      "name": "1 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "24"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n,Q\n~>"
+        }
+      }
+    },
+    {
+      "name": "1 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "24"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~,Q~>"
+        }
+      }
+    },
+    {
+      "name": "1 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "24"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Bm"
+        }
+      }
+    },
+    {
+      "name": "1 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "24"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Bme*a"
+        }
+      }
+    },
+    {
+      "name": "2 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "1884"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "(k_"
+        }
+      }
+    },
+    {
+      "name": "2 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "1884"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "(\nk\n_"
+        }
+      }
+    },
+    {
+      "name": "2 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "1884"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "(k_"
+        }
+      }
+    },
+    {
+      "name": "2 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "1884"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~(k_~>"
+        }
+      }
+    },
+    {
+      "name": "2 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "1884"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n(k\n_\n~>"
+        }
+      }
+    },
+    {
+      "name": "2 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "1884"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~(k_~>"
+        }
+      }
+    },
+    {
+      "name": "2 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "1884"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7=!"
+        }
+      }
+    },
+    {
+      "name": "2 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "1884"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7=!=-"
+        }
+      }
+    },
+    {
+      "name": "3 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "4a3899"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "8iW4"
+        }
+      }
+    },
+    {
+      "name": "3 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "4a3899"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "8\ni\nW\n4"
+        }
+      }
+    },
+    {
+      "name": "3 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "4a3899"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "8iW4"
+        }
+      }
+    },
+    {
+      "name": "3 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "4a3899"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~8iW4~>"
+        }
+      }
+    },
+    {
+      "name": "3 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "4a3899"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n8i\nW4\n~>"
+        }
+      }
+    },
+    {
+      "name": "3 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "4a3899"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~8iW4\n~>"
+        }
+      }
+    },
+    {
+      "name": "3 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "4a3899"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "N;sJ"
+        }
+      }
+    },
+    {
+      "name": "3 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "4a3899"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "N;sJS"
+        }
+      }
+    },
+    {
+      "name": "4 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "31a348ea"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0r%;)"
+        }
+      }
+    },
+    {
+      "name": "4 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "31a348ea"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\nr\n%\n;\n)"
+        }
+      }
+    },
+    {
+      "name": "4 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "31a348ea"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0r%;)"
+        }
+      }
+    },
+    {
+      "name": "4 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "31a348ea"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~0r%;)~>"
+        }
+      }
+    },
+    {
+      "name": "4 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "31a348ea"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n0r\n%;\n)\n~>"
+        }
+      }
+    },
+    {
+      "name": "4 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "31a348ea"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~0r%;)\n~>"
+        }
+      }
+    },
+    {
+      "name": "4 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "31a348ea"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "F{4Q8"
+        }
+      }
+    },
+    {
+      "name": "4 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "31a348ea"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "F{4Q8"
+        }
+      }
+    },
+    {
+      "name": "4 random bytes, Z85",
+      "params": {
+        "variant": "z85"
+      },
+      "in": {
+        "in": {
+          "hex": "31a348ea"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "f@4q8"
+        }
+      }
+    },
+    {
+      "name": "5 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "2943e630a9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ".7<5OW;"
+        }
+      }
+    },
+    {
+      "name": "5 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "2943e630a9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ".\n7\n<\n5\nO\nW\n;"
+        }
+      }
+    },
+    {
+      "name": "5 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "2943e630a9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ".7<5OW;"
+        }
+      }
+    },
+    {
+      "name": "5 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "2943e630a9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~.7<5OW;~>"
+        }
+      }
+    },
+    {
+      "name": "5 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "2943e630a9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n.7\n<5\nOW\n;\n~>"
+        }
+      }
+    },
+    {
+      "name": "5 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "2943e630a9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~.7<5O\nW;~>"
+        }
+      }
+    },
+    {
+      "name": "5 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "2943e630a9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "DMRKksQ"
+        }
+      }
+    },
+    {
+      "name": "5 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "2943e630a9"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "DMRKksQ>@~"
+        }
+      }
+    },
+    {
+      "name": "6 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "b94cfae67e8c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\P2k^IZ+"
+        }
+      }
+    },
+    {
+      "name": "6 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "b94cfae67e8c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\\nP\n2\nk\n^\nI\nZ\n+"
+        }
+      }
+    },
+    {
+      "name": "6 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "b94cfae67e8c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "\\P2k^IZ+"
+        }
+      }
+    },
+    {
+      "name": "6 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "b94cfae67e8c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\\P2k^IZ+~>"
+        }
+      }
+    },
+    {
+      "name": "6 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "b94cfae67e8c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n\\P\n2k\n^I\nZ+\n~>"
+        }
+      }
+    },
+    {
+      "name": "6 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "b94cfae67e8c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\\P2k^\nIZ+~>"
+        }
+      }
+    },
+    {
+      "name": "6 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "b94cfae67e8c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "xlH=zevA"
+        }
+      }
+    },
+    {
+      "name": "6 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "b94cfae67e8c"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "xlH=zevAMB"
+        }
+      }
+    },
+    {
+      "name": "7 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "47c17d47e294b5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "8&9UDifph"
+        }
+      }
+    },
+    {
+      "name": "7 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "47c17d47e294b5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "8\n&\n9\nU\nD\ni\nf\np\nh"
+        }
+      }
+    },
+    {
+      "name": "7 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "47c17d47e294b5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "8&9UDifph"
+        }
+      }
+    },
+    {
+      "name": "7 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "47c17d47e294b5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~8&9UDifph~>"
+        }
+      }
+    },
+    {
+      "name": "7 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "47c17d47e294b5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n8&\n9U\nDi\nfp\nh\n~>"
+        }
+      }
+    },
+    {
+      "name": "7 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "47c17d47e294b5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~8&9UD\nifph~>"
+        }
+      }
+    },
+    {
+      "name": "7 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "47c17d47e294b5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "N5OqZ;*_-"
+        }
+      }
+    },
+    {
+      "name": "7 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "47c17d47e294b5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "N5OqZ;*_-j"
+        }
+      }
+    },
+    {
+      "name": "8 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "935c0c1801988168"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "P?\\M5!LSFO"
+        }
+      }
+    },
+    {
+      "name": "8 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "935c0c1801988168"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "P\n?\n\\\nM\n5\n!\nL\nS\nF\nO"
+        }
+      }
+    },
+    {
+      "name": "8 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "935c0c1801988168"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "P?\\M5!LSF\nO"
+        }
+      }
+    },
+    {
+      "name": "8 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "935c0c1801988168"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~P?\\M5!LSFO~>"
+        }
+      }
+    },
+    {
+      "name": "8 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "935c0c1801988168"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\nP?\n\\M\n5!\nLS\nFO\n~>"
+        }
+      }
+    },
+    {
+      "name": "8 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "935c0c1801988168"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~P?\\M5\n!LSFO~>"
+        }
+      }
+    },
+    {
+      "name": "8 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "935c0c1801988168"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "lUxiK0hobk"
+        }
+      }
+    },
+    {
+      "name": "8 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "935c0c1801988168"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "lUxiK0hobk"
+        }
+      }
+    },
+    {
+      "name": "8 random bytes, Z85",
+      "params": {
+        "variant": "z85"
+      },
+      "in": {
+        "in": {
+          "hex": "935c0c1801988168"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "LuXIk0HOBK"
+        }
+      }
+    },
+    {
+      "name": "9 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "aba3dcfa08b7fb0063"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "X/\"JH#e0[2@f"
+        }
+      }
+    },
+    {
+      "name": "9 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "aba3dcfa08b7fb0063"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "X\n/\n\"\nJ\nH\n#\ne\n0\n[\n2\n@\nf"
+        }
+      }
+    },
+    {
+      "name": "9 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "aba3dcfa08b7fb0063"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "X/\"JH#e0[\n2@f"
+        }
+      }
+    },
+    {
+      "name": "9 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "aba3dcfa08b7fb0063"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~X/\"JH#e0[2@f~>"
+        }
+      }
+    },
+    {
+      "name": "9 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "aba3dcfa08b7fb0063"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\nX/\n\"J\nH#\ne0\n[2\n@f\n~>"
+        }
+      }
+    },
+    {
+      "name": "9 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "aba3dcfa08b7fb0063"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~X/\"JH\n#e0[2@f\n~>"
+        }
+      }
+    },
+    {
+      "name": "9 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "aba3dcfa08b7fb0063"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tE1fd2)FwHV*"
+        }
+      }
+    },
+    {
+      "name": "9 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "aba3dcfa08b7fb0063"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tE1fd2)FwHV*mgE"
+        }
+      }
+    },
+    {
+      "name": "10 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "550e6158db990b5736c6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<=WG>gR/FN2T>"
+        }
+      }
+    },
+    {
+      "name": "10 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "550e6158db990b5736c6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<\n=\nW\nG\n>\ng\nR\n/\nF\nN\n2\nT\n>"
+        }
+      }
+    },
+    {
+      "name": "10 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "550e6158db990b5736c6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<=WG>gR/F\nN2T>"
+        }
+      }
+    },
+    {
+      "name": "10 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "550e6158db990b5736c6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~<=WG>gR/FN2T>~>"
+        }
+      }
+    },
+    {
+      "name": "10 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "550e6158db990b5736c6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n<=\nWG\n>g\nR/\nFN\n2T\n>\n~>"
+        }
+      }
+    },
+    {
+      "name": "10 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "550e6158db990b5736c6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~<=WG>\ngR/FN2T\n>~>"
+        }
+      }
+    },
+    {
+      "name": "10 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "550e6158db990b5736c6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "RSscT+nEbjHpT"
+        }
+      }
+    },
+    {
+      "name": "10 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "550e6158db990b5736c6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "RSscT+nEbjHpTz|"
+        }
+      }
+    },
+    {
+      "name": "11 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "3c73138b2b4fe5f90df6c5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "4ED0o.o5:&%JIa"
+        }
+      }
+    },
+    {
+      "name": "11 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "3c73138b2b4fe5f90df6c5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "4\nE\nD\n0\no\n.\no\n5\n:\n&\n%\nJ\nI\na"
+        }
+      }
+    },
+    {
+      "name": "11 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "3c73138b2b4fe5f90df6c5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "4ED0o.o5:\n&%JIa"
+        }
+      }
+    },
+    {
+      "name": "11 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "3c73138b2b4fe5f90df6c5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~4ED0o.o5:&%JIa~>"
+        }
+      }
+    },
+    {
+      "name": "11 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "3c73138b2b4fe5f90df6c5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n4E\nD0\no.\no5\n:&\n%J\nIa\n~>"
+        }
+      }
+    },
+    {
+      "name": "11 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "3c73138b2b4fe5f90df6c5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~4ED0o\n.o5:&%J\nIa~>"
+        }
+      }
+    },
+    {
+      "name": "11 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "3c73138b2b4fe5f90df6c5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "JaZF^D^KP54fe$"
+        }
+      }
+    },
+    {
+      "name": "11 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "3c73138b2b4fe5f90df6c5"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "JaZF^D^KP54fe$V"
+        }
+      }
+    },
+    {
+      "name": "12 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "3543103f90a78544542104cb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2+%p>OJde#<$;Cf"
+        }
+      }
+    },
+    {
+      "name": "12 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "3543103f90a78544542104cb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2\n+\n%\np\n>\nO\nJ\nd\ne\n#\n<\n$\n;\nC\nf"
+        }
+      }
+    },
+    {
+      "name": "12 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "3543103f90a78544542104cb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2+%p>OJde\n#<$;Cf"
+        }
+      }
+    },
+    {
+      "name": "12 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "3543103f90a78544542104cb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~2+%p>OJde#<$;Cf~>"
+        }
+      }
+    },
+    {
+      "name": "12 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "3543103f90a78544542104cb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n2+\n%p\n>O\nJd\ne#\n<$\n;C\nf\n~>"
+        }
+      }
+    },
+    {
+      "name": "12 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "3543103f90a78544542104cb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~2+%p>\nOJde#<$\n;Cf~>"
+        }
+      }
+    },
+    {
+      "name": "12 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "3543103f90a78544542104cb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "HA4_Tkf()2R3QY*"
+        }
+      }
+    },
+    {
+      "name": "12 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "3543103f90a78544542104cb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "HA4_Tkf()2R3QY*"
+        }
+      }
+    },
+    {
+      "name": "12 random bytes, Z85",
+      "params": {
+        "variant": "z85"
+      },
+      "in": {
+        "in": {
+          "hex": "3543103f90a78544542104cb"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ha4{tKF^!2r3qy/"
+        }
+      }
+    },
+    {
+      "name": "13 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "e5926ca9534c4cc1746f25339a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "jcXGZ;bTm$FDiH]RK"
+        }
+      }
+    },
+    {
+      "name": "13 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "e5926ca9534c4cc1746f25339a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "j\nc\nX\nG\nZ\n;\nb\nT\nm\n$\nF\nD\ni\nH\n]\nR\nK"
+        }
+      }
+    },
+    {
+      "name": "13 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "e5926ca9534c4cc1746f25339a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "jcXGZ;bTm\n$FDiH]RK"
+        }
+      }
+    },
+    {
+      "name": "13 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "e5926ca9534c4cc1746f25339a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~jcXGZ;bTm$FDiH]RK~>"
+        }
+      }
+    },
+    {
+      "name": "13 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "e5926ca9534c4cc1746f25339a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\njc\nXG\nZ;\nbT\nm$\nFD\niH\n]R\nK\n~>"
+        }
+      }
+    },
+    {
+      "name": "13 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "e5926ca9534c4cc1746f25339a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~jcXGZ\n;bTm$FD\niH]RK~>"
+        }
+      }
+    },
+    {
+      "name": "13 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "e5926ca9534c4cc1746f25339a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<&tcvQ%p?3bZ;dyng"
+        }
+      }
+    },
+    {
+      "name": "13 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "e5926ca9534c4cc1746f25339a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<&tcvQ%p?3bZ;dyng9R*"
+        }
+      }
+    },
+    {
+      "name": "14 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "3d86008445ce1cc22febf01e7ee6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "4b`ri7Eumi0C/*KIc^"
+        }
+      }
+    },
+    {
+      "name": "14 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "3d86008445ce1cc22febf01e7ee6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "4\nb\n`\nr\ni\n7\nE\nu\nm\ni\n0\nC\n/\n*\nK\nI\nc\n^"
+        }
+      }
+    },
+    {
+      "name": "14 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "3d86008445ce1cc22febf01e7ee6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "4b`ri7Eum\ni0C/*KIc^"
+        }
+      }
+    },
+    {
+      "name": "14 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "3d86008445ce1cc22febf01e7ee6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~4b`ri7Eumi0C/*KIc^~>"
+        }
+      }
+    },
+    {
+      "name": "14 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "3d86008445ce1cc22febf01e7ee6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n4b\n`r\ni7\nEu\nmi\n0C\n/*\nKI\nc^\n~>"
+        }
+      }
+    },
+    {
+      "name": "14 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "3d86008445ce1cc22febf01e7ee6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~4b`ri\n7Eumi0C\n/*KIc^\n~>"
+        }
+      }
+    },
+    {
+      "name": "14 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "3d86008445ce1cc22febf01e7ee6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "J%#{;Ma~?;FYE9ge&z"
+        }
+      }
+    },
+    {
+      "name": "14 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "3d86008445ce1cc22febf01e7ee6"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "J%#{;Ma~?;FYE9ge&zrG"
+        }
+      }
+    },
+    {
+      "name": "15 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "a56ae3952d1b0a4f0cb9a504899358"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "V/#%U/K5$m%(W2;M3D$"
+        }
+      }
+    },
+    {
+      "name": "15 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "a56ae3952d1b0a4f0cb9a504899358"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "V\n/\n#\n%\nU\n/\nK\n5\n$\nm\n%\n(\nW\n2\n;\nM\n3\nD\n$"
+        }
+      }
+    },
+    {
+      "name": "15 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "a56ae3952d1b0a4f0cb9a504899358"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "V/#%U/K5$\nm%(W2;M3D\n$"
+        }
+      }
+    },
+    {
+      "name": "15 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "a56ae3952d1b0a4f0cb9a504899358"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~V/#%U/K5$m%(W2;M3D$~>"
+        }
+      }
+    },
+    {
+      "name": "15 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "a56ae3952d1b0a4f0cb9a504899358"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\nV/\n#%\nU/\nK5\n$m\n%(\nW2\n;M\n3D\n$\n~>"
+        }
+      }
+    },
+    {
+      "name": "15 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "a56ae3952d1b0a4f0cb9a504899358"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~V/#%U\n/K5$m%(\nW2;M3D$\n~>"
+        }
+      }
+    },
+    {
+      "name": "15 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "a56ae3952d1b0a4f0cb9a504899358"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rE24qEgK3?47sHQiIZ3"
+        }
+      }
+    },
+    {
+      "name": "15 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "a56ae3952d1b0a4f0cb9a504899358"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rE24qEgK3?47sHQiIZ3W"
+        }
+      }
+    },
+    {
+      "name": "16 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "c29b3a21516eb8261d9df74317f3cdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "_OES0;/Wlj*M)pl(\\>o@"
+        }
+      }
+    },
+    {
+      "name": "16 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "c29b3a21516eb8261d9df74317f3cdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "_\nO\nE\nS\n0\n;\n/\nW\nl\nj\n*\nM\n)\np\nl\n(\n\\\n>\no\n@"
+        }
+      }
+    },
+    {
+      "name": "16 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "c29b3a21516eb8261d9df74317f3cdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "_OES0;/Wl\nj*M)pl(\\>\no@"
+        }
+      }
+    },
+    {
+      "name": "16 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "c29b3a21516eb8261d9df74317f3cdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~_OES0;/Wlj*M)pl(\\>o@~>"
+        }
+      }
+    },
+    {
+      "name": "16 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "c29b3a21516eb8261d9df74317f3cdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\n_O\nES\n0;\n/W\nlj\n*M\n)p\nl(\n\\>\no@\n~>"
+        }
+      }
+    },
+    {
+      "name": "16 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "c29b3a21516eb8261d9df74317f3cdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~_OES0\n;/Wlj*M\n)pl(\\>o\n@~>"
+        }
+      }
+    },
+    {
+      "name": "16 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "c29b3a21516eb8261d9df74317f3cdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "!kaoFQEs><9i8_>7xT^V"
+        }
+      }
+    },
+    {
+      "name": "16 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "c29b3a21516eb8261d9df74317f3cdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "!kaoFQEs><9i8_>7xT^V"
+        }
+      }
+    },
+    {
+      "name": "16 random bytes, Z85",
+      "params": {
+        "variant": "z85"
+      },
+      "in": {
+        "in": {
+          "hex": "c29b3a21516eb8261d9df74317f3cdf0"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ".KAOfqeS(<9I8{(7Xt]v"
+        }
+      }
+    },
+    {
+      "name": "17 random bytes, Ascii85 adobe=False, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "b4074e49d500d82395b19c2305db903634"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zj0>teH\"5HQ*Hi(\"l#+s1]"
+        }
+      }
+    },
+    {
+      "name": "17 random bytes, Ascii85 adobe=False, fold=True, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "b4074e49d500d82395b19c2305db903634"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Z\nj\n0\n>\nt\ne\nH\n\"\n5\nH\nQ\n*\nH\ni\n(\n\"\nl\n#\n+\ns\n1\n]"
+        }
+      }
+    },
+    {
+      "name": "17 random bytes, Ascii85 adobe=False, fold=True, wrap=9",
+      "params": {
+        "variant": "ascii85",
+        "adobe": false,
+        "foldSpaces": true,
+        "wrap": 9
+      },
+      "in": {
+        "in": {
+          "hex": "b4074e49d500d82395b19c2305db903634"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Zj0>teH\"5\nHQ*Hi(\"l#\n+s1]"
+        }
+      }
+    },
+    {
+      "name": "17 random bytes, Ascii85 adobe=True, fold=False, wrap=0",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 0
+      },
+      "in": {
+        "in": {
+          "hex": "b4074e49d500d82395b19c2305db903634"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~Zj0>teH\"5HQ*Hi(\"l#+s1]~>"
+        }
+      }
+    },
+    {
+      "name": "17 random bytes, Ascii85 adobe=True, fold=False, wrap=1",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 1
+      },
+      "in": {
+        "in": {
+          "hex": "b4074e49d500d82395b19c2305db903634"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~\nZj\n0>\nte\nH\"\n5H\nQ*\nHi\n(\"\nl#\n+s\n1]\n~>"
+        }
+      }
+    },
+    {
+      "name": "17 random bytes, Ascii85 adobe=True, fold=False, wrap=7",
+      "params": {
+        "variant": "ascii85",
+        "adobe": true,
+        "foldSpaces": false,
+        "wrap": 7
+      },
+      "in": {
+        "in": {
+          "hex": "b4074e49d500d82395b19c2305db903634"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "<~Zj0>t\neH\"5HQ*\nHi(\"l#+\ns1]~>"
+        }
+      }
+    },
+    {
+      "name": "17 random bytes, RFC 1924 padding=False",
+      "params": {
+        "variant": "rfc1924",
+        "padding": false
+      },
+      "in": {
+        "in": {
+          "hex": "b4074e49d500d82395b19c2305db903634"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "v<FT})d1Kdm9d;71>2A|Gy"
+        }
+      }
+    },
+    {
+      "name": "17 random bytes, RFC 1924 padding=True",
+      "params": {
+        "variant": "rfc1924",
+        "padding": true
+      },
+      "in": {
+        "in": {
+          "hex": "b4074e49d500d82395b19c2305db903634"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "v<FT})d1Kdm9d;71>2A|Gynhq"
+        }
+      }
+    },
+    {
+      "name": "Z85 needs whole units",
+      "params": {
+        "variant": "z85"
+      },
+      "in": {
+        "in": {
+          "hex": "303132"
+        }
+      },
+      "error": {
+        "key": "encode.base85.encode.errors.partialGroup",
+        "values": {
+          "remaining": "3"
+        }
+      }
+    }
+  ]
+}

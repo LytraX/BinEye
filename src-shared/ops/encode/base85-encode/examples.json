@@ -1,0 +1,47 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "demo",
+      "source": "ZeroMQ Z85 reference vector.",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "864fd26fb559f75b"
+            }
+          },
+          "result": {
+            "type": "op",
+            "op": "encode.base85.encode",
+            "opVersion": 1,
+            "params": {
+              "variant": "z85"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "result.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Result",
+          "request": {
+            "node": "result"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "HelloWorld"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

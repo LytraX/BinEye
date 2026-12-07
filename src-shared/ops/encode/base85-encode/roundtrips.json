@@ -1,0 +1,58 @@
+{
+  "source": "Seeded random bytes through encode.base85.encode and its inverse.",
+  "trips": [
+    {
+      "name": "ascii85",
+      "there": {
+        "params": {
+          "variant": "ascii85",
+          "adobe": true,
+          "wrap": 19
+        }
+      },
+      "back": {
+        "op": "encode.base85.decode",
+        "params": {
+          "variant": "ascii85",
+          "adobe": true
+        }
+      },
+      "sizes": [0, 1, 2, 3, 4, 5, 7, 17, 127, 4095, 4096, 4097, 4100, 1048584],
+      "seed": 117
+    },
+    {
+      "name": "z85",
+      "there": {
+        "params": {
+          "variant": "z85",
+          "wrap": 19
+        }
+      },
+      "back": {
+        "op": "encode.base85.decode",
+        "params": {
+          "variant": "z85"
+        }
+      },
+      "sizes": [0, 4, 16, 124, 4092, 4096, 4100],
+      "seed": 118
+    },
+    {
+      "name": "rfc1924",
+      "there": {
+        "params": {
+          "variant": "rfc1924",
+          "wrap": 19
+        }
+      },
+      "back": {
+        "op": "encode.base85.decode",
+        "params": {
+          "variant": "rfc1924"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 4, 5, 7, 17, 127, 4095, 4096, 4097, 4100],
+      "seed": 119
+    }
+  ]
+}

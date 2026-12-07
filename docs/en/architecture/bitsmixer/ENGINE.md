@@ -421,6 +421,20 @@ Base64, Base32 and Base58, encode and decode, take more standard alphabets and a
   10,007 random bytes (5,003 for Base58), and the custom alphabet's errors; outputs from Python
   (`op-oracle.py`). Round trips for every new alphabet, past 4 MiB (Base58 to its limit).
 
+### Base85
+
+`encode.base85.encode` and `encode.base85.decode` stream four-byte groups as five characters
+using one of three alphabets. Ascii85 abbreviates four zero bytes as `z`. Its optional Adobe
+markers `<~` and `~>` stay together when the encoder wraps lines. Wrapping defaults to off.
+Unframed Ascii85 can also fold four spaces into `y`. Its decoder ignores ASCII space, tab, CR,
+LF and VT, including around a frame, and checks that shortcuts begin on a group boundary.
+
+Z85 requires a multiple of four input bytes or five encoded characters. The RFC 1924 alphabet
+follows Python's Base85 grouping used for binary data. The encoder can keep the final zero padding
+as a full group, as used in Git binary patches, or omit its extra digits. A decoder returns all
+four bytes of a full group. Z85 and RFC 1924 both refuse whitespace. All variants report malformed
+input with a zero-based byte offset, including groups whose value exceeds 32 bits.
+
 ### To radix and From radix
 
 `encode.radix.encode` and `encode.radix.decode` convert between raw bytes and unsigned

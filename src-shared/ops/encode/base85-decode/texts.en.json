@@ -1,0 +1,44 @@
+{
+  "title": "Base85 decode",
+  "description": "Reads Ascii85, ZeroMQ Z85 or Base85 using the RFC 1924 alphabet. Ascii85 ignores space, tab, carriage return, line feed and vertical tab. Adobe mode requires both framing markers. Z85 and RFC 1924 require alphabet characters throughout. RFC 1924 padding encoded as a full group decodes to zero bytes at the end.",
+  "ports": {
+    "in": {
+      "label": "Base85",
+      "tooltip": "Base85 data as ASCII text"
+    },
+    "out": {
+      "label": "Bytes",
+      "tooltip": "The raw bytes"
+    }
+  },
+  "params": {
+    "variant": {
+      "label": "Variant",
+      "tooltip": "Choose the alphabet and grouping rules",
+      "values": {
+        "ascii85": "Ascii85",
+        "z85": "Z85",
+        "rfc1924": "RFC 1924"
+      }
+    },
+    "adobe": {
+      "label": "Adobe markers",
+      "tooltip": "Use <~ and ~> around Ascii85 data"
+    },
+    "foldSpaces": {
+      "label": "Fold spaces",
+      "tooltip": "Use y for four spaces in unframed Ascii85. Adobe framing disables this shortcut."
+    }
+  },
+  "errors": {
+    "badCharacter": "Invalid Base85 character at byte offset {{offset}}.",
+    "frame": "Expected an Adobe framing marker or the end of input at byte offset {{offset}}.",
+    "shortcut": "The Ascii85 shortcut at byte offset {{offset}} must start a group.",
+    "partialZ85": "Z85 input length must be a multiple of 5 characters. The last group starts at byte offset {{offset}}.",
+    "partialGroup": "The final Base85 group starts at byte offset {{offset}} and needs at least two characters.",
+    "overflow": "The Base85 group at byte offset {{offset}} exceeds four bytes."
+  },
+  "examples": {
+    "demo": "Read Adobe Ascii85 with a zero group"
+  }
+}

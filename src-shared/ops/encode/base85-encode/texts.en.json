@@ -1,0 +1,47 @@
+{
+  "title": "Base85 encode",
+  "description": "Encodes bytes as Ascii85, ZeroMQ Z85 or Base85 using the RFC 1924 alphabet used by Git and Python. Ascii85 writes z for a full group of zero bytes. Z85 requires complete four-byte groups. RFC 1924 can keep the zero padding of the final group.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The raw bytes"
+    },
+    "out": {
+      "label": "Base85",
+      "tooltip": "Base85 data as ASCII text"
+    }
+  },
+  "params": {
+    "variant": {
+      "label": "Variant",
+      "tooltip": "Choose the alphabet and grouping rules",
+      "values": {
+        "ascii85": "Ascii85",
+        "z85": "Z85",
+        "rfc1924": "RFC 1924"
+      }
+    },
+    "adobe": {
+      "label": "Adobe markers",
+      "tooltip": "Use <~ and ~> around Ascii85 data"
+    },
+    "foldSpaces": {
+      "label": "Fold spaces",
+      "tooltip": "Use y for four spaces in unframed Ascii85. Adobe framing disables this shortcut."
+    },
+    "wrap": {
+      "label": "Line width",
+      "tooltip": "Characters per line for Ascii85. Zero disables wrapping. Adobe markers stay together."
+    },
+    "padding": {
+      "label": "Keep padding",
+      "tooltip": "Encode the final zero-padded group as five characters. Decoding also returns the extra zero bytes."
+    }
+  },
+  "errors": {
+    "partialGroup": "Z85 input length must be a multiple of 4 bytes. The last group has {{remaining}} bytes."
+  },
+  "examples": {
+    "demo": "Encode the ZeroMQ reference bytes as HelloWorld"
+  }
+}
