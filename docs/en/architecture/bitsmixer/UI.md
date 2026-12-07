@@ -3856,7 +3856,8 @@ accepts 80 to 1200 px. The Text view takes `encoding`, Entropy takes `block` and
 takes `zoom`. Bar changes write options into that occurrence with one undo step. Choose **none**
 to clear the view and its options. While a view is set, the slot ignores `as`. A slot's scroll,
 stepper, folds and selection are local to its view. Tree slots have no pins. Live monitor reads
-run while the slot is visible.
+run while the slot is visible. A Text view scrolled out keeps what it detected and counted, and
+asks for nothing until it's back.
 
 Plain text and quotes flow with the document by default. Set **Height** on a plain text or quote
 slot to give it a scroll box. Code and hex blocks grow to their content up to 360 px by default,
@@ -3882,7 +3883,9 @@ and styles, and resolved Markdown. The `html` output and its bottom-edge twin gi
 HTML as Save. The runtime reads slots for sheets and chain instances even with the editor closed.
 Hex, Text and Tree views export their initial rows as searchable text. Entropy exports a chart
 PNG at 720 px wide, and Image exports a PNG at its chosen zoom. Hex and Text export the initial
-item of a list. Tree exports the list's outline.
+item of a list. Tree exports the list's outline. The chart is drawn in the exported page's own
+colours on its background (`report-palette.ts`), so a page saved from the dark theme and one from
+the light theme are the same.
 The output waits while its slots are computing. Once edits settle, the runtime stages the rendered
 text in the engine's chunk store and supplies its content reference to the graph.
 The same preview runs when a version's Checks read Report HTML. Cancel stops the pending slot reads,
