@@ -812,8 +812,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (p < program->outputs.size()) {
                 const int output = program->outputs[p].second;
                 if (auto* failed = groupSlot(*program, output, groupedReport)) {
-                    const auto& why = *failed->failure;
-                    return failedRun(*vk, node, {why.key, why.values, why.node});
+                    const auto& cause = *failed->failure;
+                    return failedRun(*vk, node, {cause.key, cause.values, cause.node});
                 }
                 if (groupSlot(*program, output, pendingInput)) return waitingInput(*vk, node);
             }
