@@ -282,6 +282,10 @@
           "dark": "#a78bfa",
           "light": "#fff"
         },
+        "token": {
+          "dark": "#fb7185",
+          "light": "#fff"
+        },
         "compress": {
           "dark": "#2dd4bf",
           "light": "#fff"

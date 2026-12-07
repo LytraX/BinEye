@@ -39,6 +39,7 @@
 #include "vectors.h"
 
 #include <nlohmann/json.hpp>
+#include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/kdf.h>
 #include <openssl/provider.h>
@@ -666,7 +667,7 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
     have["CMAC"] = mac("CMAC");
     t.check(!have["CMAC"], "OpenSSL is trimmed: no CMAC");
     // ML-KEM's and ML-DSA's sets (their key management, KEM and signature), and no
-    // SLH-DSA (dropped) or hybrid group (EC and X25519 are out)
+    // SLH-DSA (dropped)
     auto keyType = [](const char* n) {
         EVP_PKEY_CTX* c = EVP_PKEY_CTX_new_from_name(nullptr, n, nullptr);
         EVP_PKEY_CTX_free(c);
@@ -684,9 +685,28 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
         have[n] = keyType(n) && s != nullptr;
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
-    for (const char* n : {"SLH-DSA-SHA2-128s", "SLH-DSA-SHAKE-256f", "X25519MLKEM768"}) {
+    for (const char* n : {"SLH-DSA-SHA2-128s", "SLH-DSA-SHAKE-256f"}) {
         have[n] = keyType(n);
         t.check(!have[n], std::string("OpenSSL is trimmed: no ") + n);
+    }
+    // The JWT ops' keys and signatures: RSA (PKCS #1 v1.5 and PSS), ECDSA on the four curves
+    // JOSE names, Ed25519
+    for (const char* n : {"RSA", "RSA-PSS", "EC", "ED25519"}) {
+        have[n] = keyType(n);
+        t.check(have[n], std::string("OpenSSL has ") + n + " keys");
+    }
+    for (const char* n : {"RSA", "ECDSA", "ED25519"}) {
+        EVP_SIGNATURE* s = EVP_SIGNATURE_fetch(nullptr, n, nullptr);
+        EVP_SIGNATURE_free(s);
+        have[std::string(n) + " signature"] = s != nullptr;
+        t.check(s != nullptr, std::string("OpenSSL has ") + n + " signatures");
+    }
+    for (const char* n : {"prime256v1", "secp384r1", "secp521r1", "secp256k1"}) {
+        EVP_PKEY* k = EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", n);
+        have[n] = k != nullptr;
+        EVP_PKEY_free(k);
+        ERR_clear_error();
+        t.check(have[n], std::string("OpenSSL has the curve ") + n);
     }
     std::printf("openssl: %s\n", have.dump().c_str());
     if (report && *report) {

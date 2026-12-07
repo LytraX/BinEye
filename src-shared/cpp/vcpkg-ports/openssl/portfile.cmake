@@ -82,7 +82,7 @@ list(REMOVE_ITEM CONFIGURE_OPTIONS enable-capieng enable-ec_nistp_64_gcc_128)
 vcpkg_list(APPEND CONFIGURE_OPTIONS
     no-aria no-bf no-camellia no-cast no-idea no-mdc2 no-md4 no-ocb no-rc2 no-rc4
     no-rc5 no-seed no-siphash no-siv no-sm2 no-sm3 no-sm4 no-whirlpool no-cmac
-    no-dh no-dsa no-ec no-ecx no-ct no-ocsp no-cms no-ts no-srp no-comp no-dtls no-ssl
+    no-dh no-dsa no-ct no-ocsp no-cms no-ts no-srp no-comp no-dtls no-ssl
     no-tls no-legacy no-ui-console no-err no-filenames no-dgram no-sock no-http no-cmp
     no-gost no-async no-afalgeng no-padlockeng no-capieng no-dynamic-engine no-ktls
     no-quic no-multiblock no-rfc3779 no-sm2-precomp no-slh-dsa

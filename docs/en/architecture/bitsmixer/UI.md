@@ -2639,6 +2639,8 @@ path's end, on hover only, says it's editable (task 127).
   all; `recordSources`). The parsers are every op whose spec has a `record` out of inputs that
   aren't records (`parserOpIds` in `engine/ops.ts`, task 129 fix 1): Parse JSON, YAML, TOML, XML
   (its ranges are its input's UTF-16 bytes for a UTF-16 input) and HTML, and any parser to come.
+  A record output marked `ownBytes` (JWT Decode's and Verify's: read from base64url, or the op's
+  own words) isn't over its input, so its op isn't a parser (task 212).
   The list was written by hand before, and left Parse XML out from task 125 to 129 fix 1.
   Deepest-row lookups start at a Query's list of matches by its first 256
   matches, which are in the query's order, not the source's. Every hex monitor showing one of them marks the range (the hex

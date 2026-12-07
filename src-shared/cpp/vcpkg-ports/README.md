@@ -28,10 +28,15 @@ engine's own MD4, Whirlpool and Blowfish, `src-shared/cpp/bineye/hash/md4.h`, `w
 `cipher/blowfish.h`; OpenSSL's own low-level MD4, Whirlpool and Blowfish without the provider
 cost 27.3 KB). ENGINE.md, "The legacy algorithms", has the measurement.
 
+**Task 212 brought back EC and X25519/X448** (`no-ec` and `no-ecx` removed): the JWT ops'
+ECDSA (ES256, ES384, ES512 and ES256K, on P-256, P-384, P-521 and secp256k1) and Ed25519 (EdDSA)
+are in the default provider with them. With them came the hybrid groups such as X25519MLKEM768
+(no op uses them; they come with EC and X25519, not with an option of their own). The size: ENGINE.md,
+"JSON Web Tokens".
+
 **What's dropped:** ARIA, Blowfish (the engine has its own), Camellia, CAST, IDEA, MDC2, MD4 (the
 engine's own), OCB, RC2, RC4, RC5, SEED, SipHash, SIV, SLH-DSA (task 139: no op uses it; 14.7 KB
-gzipped of the web worker), SM2/3/4, Whirlpool (the engine's own), CMAC, DH, DSA, EC and X25519/X448
-(so the hybrid groups such as X25519MLKEM768 aren't there either: they need EC and X25519), CT,
+gzipped of the web worker), SM2/3/4, Whirlpool (the engine's own), CMAC, DH, DSA, CT,
 OCSP, CMS, TS, SRP, compression, TLS, DTLS and QUIC, the legacy provider (so single DES, DESX, CFB1
 and CFB8 DES, PBKDF1 and the PVK KDF aren't there either), the error strings, file names in errors,
 sockets, HTTP, CMP, GOST, async, engines, KTLS and RFC 3779. An op that needs one of them brings it
@@ -55,7 +60,9 @@ vcpkg_list(APPEND CONFIGURE_OPTIONS
   `unix/portfile.cmake`; here they're in `portfile.cmake`, before the branch, so every triplet gets
   them (Windows's nmake build and the Unix make build both read `CONFIGURE_OPTIONS`).
 - `enable-capieng` (Windows's CryptoAPI engine) and `enable-ec_nistp_64_gcc_128` (an elliptic-curve
-  speed-up on gcc and clang) are vcpkg's defaults for parts that the trim removes, so they go.
+  speed-up on gcc and clang) are vcpkg's defaults that go. The second stayed out when EC came back:
+  a token is one signature, so the curves' speed doesn't matter here, and the build stays the same
+  on every compiler.
 - Nothing else differs: no patch, no version. `.gitattributes` keeps git from changing the files'
   line endings (vcpkg's patches are whitespace-exact).
 

@@ -18,6 +18,7 @@
         "cipher",
         "kdf",
         "pq",
+        "token",
         "compress",
         "analyse",
         "extract",

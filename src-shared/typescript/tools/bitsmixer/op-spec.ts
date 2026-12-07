@@ -33,6 +33,7 @@ export const CATEGORIES = [
   'cipher',
   'kdf',
   'pq',
+  'token',
   'compress',
   'analyse',
   'extract',
@@ -199,6 +200,12 @@ export const portSchema = z.strictObject({
    * <characters> × <lines>", from the value. A text output's
    */
   previewSummary: z.enum(PREVIEW_SUMMARIES).optional(),
+  /**
+   * A record output over bytes of its own, not its input's (JWT Decode's header and claims, read
+   * from base64url): its offsets aren't its input's, so the op isn't a parser for the Tree view's
+   * highlighting (`isParserSpec`). A record output's
+   */
+  ownBytes: z.boolean().optional(),
 });
 
 /** A literal bytes value: hex, UTF-8 text or base64 */
@@ -719,6 +726,7 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     if (port.typeOf || port.itemParam) say(`port "${port.id}": typeOf and itemParam are outputs'`);
     if (port.previewSummary) say(`port "${port.id}": previewSummary is an output's`);
     if (port.internal) say(`port "${port.id}": internal is an output's`);
+    if (port.ownBytes) say(`port "${port.id}": ownBytes is an output's`);
     if (port.absentWhenFailed && !port.optional && !port.variadic) {
       say(`port "${port.id}": absentWhenFailed is an optional input's`);
     }
@@ -726,6 +734,8 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
   for (const port of spec.outputs) {
     if (port.previewSummary && port.type !== 'text')
       say(`port "${port.id}": previewSummary is a text output's`);
+    if (port.ownBytes && port.type !== 'record')
+      say(`port "${port.id}": ownBytes is a record output's`);
     if (port.absentWhenFailed) say(`port "${port.id}": absentWhenFailed is an input's`);
     if (port.variadic) say(`port "${port.id}": variadic is an input's`);
   }

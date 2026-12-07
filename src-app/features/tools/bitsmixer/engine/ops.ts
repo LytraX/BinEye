@@ -32,6 +32,7 @@ export const CATEGORY_ORDER: readonly OpCategory[] = [
   'cipher',
   'kdf',
   'pq',
+  'token',
   'compress',
   'analyse',
   'extract',
@@ -214,11 +215,12 @@ export function errorKind(key: string): ErrorKind {
 
 /**
  * A parser: an op that reads bytes or text into a tree (a `record` out of an input that isn't
- * one). Its record starts with the bytes it read, so the record's offsets are its input's
+ * one). Its record starts with the bytes it read, so the record's offsets are its input's; a
+ * record over bytes of its own (`ownBytes`) doesn't count
  */
 export function isParserSpec(spec: OpSpec): boolean {
   return (
-    spec.outputs.some(p => p.type === 'record') &&
+    spec.outputs.some(p => p.type === 'record' && !p.ownBytes) &&
     spec.inputs.length > 0 &&
     // An input that takes a record, by its type or as one it accepts (the Tree node's slots), means
     // the record isn't over the bytes it read: the Tree node's is over its own text
