@@ -287,8 +287,8 @@ bool oneOf(const std::string& e, std::initializer_list<const char*> names) {
     return false;
 }
 
-// Verify's outputs: valid, reason, header, payload, checks
-constexpr size_t kValid = 0, kReason = 1;
+// Verify's outputs: valid, reason, header, payload, checks; the target reads valid
+constexpr size_t kValid = 0;
 
 RawParams verifyParams(uint8_t a, uint8_t c) {
     RawParams p;

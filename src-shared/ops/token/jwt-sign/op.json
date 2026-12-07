@@ -23,8 +23,8 @@
   "inputs": [
     {
       "id": "in",
-      "type": "record",
-      "accepts": ["text"]
+      "type": "text",
+      "accepts": ["record"]
     },
     {
       "id": "key",
