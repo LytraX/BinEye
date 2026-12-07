@@ -380,3 +380,73 @@ it('waits for both a slot source and its encoding reader during a projection cha
   expect(published[0]).toContain('<p>Testing</p>');
 });
 import '@i18n';
+
+it('draws a Text view of a Query’s matches and of a list’s first item in its html', async () => {
+  jest.useFakeTimers();
+  const store = useSheetStore.getState;
+  goTo(0);
+  store().reset();
+  const input = store().addNode({ kind: 'input' }, position);
+  const parse = store().addNode({ kind: 'op', op: 'format.json.parse' }, position);
+  const query = store().addNode({ kind: 'op', op: 'record.path.query' }, position);
+  store().connect({ node: input, port: 'out' }, { node: parse, port: 'in' });
+  store().connect({ node: parse, port: 'out' }, { node: query, port: 'in' });
+  const list = store().addNode({ kind: 'input.list' }, position);
+  store().setInputFields(list, { itemType: 'bytes' });
+  const id = store().addNode({ kind: 'monitor.report' }, position);
+  store().editReport(
+    id,
+    { text: '${matches | view=text}' },
+    { name: 'matches', from: { node: query, port: 'out' } }
+  );
+  store().editReport(
+    id,
+    { text: '${matches | view=text}\n\n${items | view=text}' },
+    { name: 'items', from: { node: list, port: 'out' } }
+  );
+
+  const sheet = store();
+  const graph = projectGraph(sheet);
+  const { runtime, request, published } = setup();
+  const text = new TextEncoder();
+  const answered = (bytes: Uint8Array, size = bytes.length) => ({
+    result: Promise.resolve({ bytes, offset: 0, size, state: 'done' as const }),
+    cancel: jest.fn(),
+  });
+  // A list of one item of 10 bytes: the item, then its trailer (a stride, so no index)
+  const item = text.encode('item bytes');
+  const listValue = new Uint8Array(item.length + 64);
+  listValue.set(item);
+  listValue.set([0x42, 0x4d, 0x4c, 0x31, 1, 0, 1], item.length);
+  const trailer = new DataView(listValue.buffer, item.length, 64);
+  trailer.setBigUint64(8, 1n, true);
+  trailer.setBigUint64(16, BigInt(item.length), true);
+  trailer.setBigUint64(24, BigInt(item.length), true);
+  trailer.setBigUint64(40, BigInt(item.length), true);
+  const asked: string[] = [];
+  request.mockImplementation((node: string, port: string, offset: number, length: number) => {
+    asked.push(node);
+    // Every op asked is in the graph the runtime was given
+    if (!(node in graph.nodes))
+      return {
+        result: Promise.reject(
+          new BmError('op-error', node, { key: 'engine.errors.graphUnknownNode' })
+        ),
+        cancel: jest.fn(),
+      };
+    if (node.endsWith('~json')) return answered(text.encode('[\n  "first"\n]'));
+    if (port === 'found') return answered(Uint8Array.of(1));
+    if (port === 'encoding') return answered(text.encode('utf-8'));
+    if (node === list)
+      return answered(listValue.slice(offset, offset + length), listValue.length);
+    return answered(offset ? new Uint8Array() : item);
+  });
+  runtime.project(graph, sheet, {}, 'tab', '', 1);
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(3000);
+  expect(asked.filter(node => !(node in graph.nodes))).toEqual([]);
+  expect(published.at(-1)).toContain('&quot;first&quot;');
+  expect(published.at(-1)).toContain('item bytes');
+  expect(published.at(-1)).not.toContain('graphUnknownNode');
+  runtime.dispose();
+});

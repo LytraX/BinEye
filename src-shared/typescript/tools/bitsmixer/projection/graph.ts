@@ -617,7 +617,11 @@ export function graphProjection(specOf: OpLookup) {
       .flatMap(view => [
         view,
         { ...view, id: reportTextViewId(view.id, 'sidebar') },
-        ...(itemOf(view.type) === 'bytes' && view.encoding === TEXT_AUTO
+        // The export reads a list's first item: its own detection, for every item the view
+        // detects (a text is UTF-8, a number or a bool is shown as a value)
+        ...(itemOf(view.type) &&
+        !['text', 'number', 'bool'].includes(itemOf(view.type) as string) &&
+        view.encoding === TEXT_AUTO
           ? [{ ...view, id: reportTextViewId(view.id, 'export'), forExport: true }]
           : []),
       ]);
