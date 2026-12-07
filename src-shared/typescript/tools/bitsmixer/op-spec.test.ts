@@ -84,6 +84,7 @@ describe('BitsMixer ops', () => {
     expect(marked).toEqual(
       [
         'analyse.bytes.entropy blockSize',
+        'bits.logic.xor-bruteforce sample',
         'bits.rotate.bytes amount',
         'bridge.number.read offset',
         'bytes.range.slice length',
@@ -407,6 +408,7 @@ describe('BitsMixer ops', () => {
       // The analysis and cracking ops: a number out of bytes, or two inputs or several outputs
       'analyse.bytes.coincidence': 'bytes in, number out',
       'analyse.bytes.chi-square': 'bytes in, number out',
+      'bits.logic.xor-bruteforce': 'several ports, no passThrough',
     };
     const found: Record<string, string> = {};
     for (const { spec } of ops) {

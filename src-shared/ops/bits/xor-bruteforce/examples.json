@@ -1,0 +1,118 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "ice-key",
+      "source": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness.We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness.We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness.We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+            }
+          },
+          "ice": {
+            "type": "input",
+            "value": {
+              "text": "ICE"
+            }
+          },
+          "xor": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1
+          },
+          "bf": {
+            "type": "op",
+            "op": "bits.logic.xor-bruteforce",
+            "opVersion": 1,
+            "params": {
+              "keyLength": "fixed",
+              "keyLengthNumber": 3
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "xor.in"
+          },
+          {
+            "from": "ice.out",
+            "to": "xor.key"
+          },
+          {
+            "from": "xor.out",
+            "to": "bf.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The key comes back: 494345, ICE",
+          "request": {
+            "node": "bf",
+            "port": "key"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "494345"
+            }
+          }
+        },
+        {
+          "name": "The text comes back, byte for byte",
+          "request": {
+            "node": "bf",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness.We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness.We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness.We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-refused",
+      "source": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": ""
+            }
+          },
+          "bf": {
+            "type": "op",
+            "op": "bits.logic.xor-bruteforce",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "bf.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "An empty input is refused",
+          "request": {
+            "node": "bf"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "bits.logic.xor-bruteforce.errors.empty"
+          }
+        }
+      ]
+    }
+  ]
+}

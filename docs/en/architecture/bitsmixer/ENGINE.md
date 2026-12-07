@@ -7131,6 +7131,36 @@ English letters (case-folded, against the published frequencies above) or unifor
 256 values expected equally often). Out: the statistic, a number. Fewer than one counted symbol:
 refused, in words (`noLetters`, `noBytes`).
 
+## XOR and ROT brute force
+
+The two cracking ops, each ranking by the score above. Each is a whole op in steps: the solve in
+chunks, then the record and the best, then the whole input decrypted in chunks, so a cancel or a
+slice lands between them. Both hold their sample and their outputs' previews over bytes of their
+own (`ownBytes`); a preview is the candidate's first 64 bytes made valid UTF-8 the way
+`record.h`'s `validUtf8` decoder reads it — every valid sequence kept, every other byte one U+FFFD.
+
+### XOR brute force
+
+`bits.logic.xor-bruteforce`: the cipher text's key, found column by column. Each key position is
+solved on its own column — the byte value 0 to 255 giving the best text-likeness score over that
+column, ties to the lowest value — so any length is one pass of 256 × length scorings. For length 1
+every key is a candidate and they are listed by score; a crib keeps only the keys whose result
+contains it.
+
+- **Key length:** Auto (default) or fixed 1–64. Auto picks the length by the smallest normalised
+  Hamming distance between blocks — the classic method: lengths 1 to 40, the average over the first
+  4 pairs of consecutive blocks of the sample, or as many pairs as the sample allows; a length with
+  fewer than two blocks has no distance and never wins; ties to the lowest length.
+- **Crib** (optional text): only keys whose result contains it are kept.
+- **Results:** how many keys to list at length 1, 1–100, 10 by default.
+- **Sample:** the bytes scored, the input's first 4 KiB by default, at most 1 MiB; the whole input is
+  decrypted, the sample only scores.
+
+Outputs: **Results** (a record: each candidate's key in hex, its score and a 64-byte preview of its
+decryption), **Key** (bytes, the best key) and **Text** (bytes, the whole input XORed with the best
+key). An empty input is refused (`empty`), and so is a crib no kept key's result contains
+(`noCrib`).
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
