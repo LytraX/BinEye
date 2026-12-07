@@ -1,0 +1,307 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "hs256",
+      "source": "scripts/bitsmixer/jwt-oracle.py",
+      "graph": {
+        "nodes": {
+          "token": {
+            "type": "input",
+            "value": {
+              "text": "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "{\"kty\":\"oct\",\"k\":\"AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow\"}"
+            }
+          },
+          "verify": {
+            "type": "op",
+            "op": "token.jwt.verify",
+            "opVersion": 1,
+            "params": {
+              "time": "2011-03-22T18:00:00Z"
+            }
+          },
+          "exp": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 7,
+            "params": {
+              "path": "$.exp.detail"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "token.out",
+            "to": "verify.in"
+          },
+          {
+            "from": "key.out",
+            "to": "verify.key"
+          },
+          {
+            "from": "verify.checks",
+            "to": "exp.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Valid",
+          "request": {
+            "node": "verify",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "The exp check",
+          "request": {
+            "node": "exp"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "expires 2011-03-22T18:43:00Z, 43 min after the time checked"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "expired",
+      "source": "scripts/bitsmixer/jwt-oracle.py",
+      "graph": {
+        "nodes": {
+          "token": {
+            "type": "input",
+            "value": {
+              "text": "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "{\"kty\":\"oct\",\"k\":\"AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow\"}"
+            }
+          },
+          "verify": {
+            "type": "op",
+            "op": "token.jwt.verify",
+            "opVersion": 1,
+            "params": {
+              "time": "2011-03-22T21:43:00Z"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "token.out",
+            "to": "verify.in"
+          },
+          {
+            "from": "key.out",
+            "to": "verify.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Not valid",
+          "request": {
+            "node": "verify",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "Why",
+          "request": {
+            "node": "verify",
+            "port": "reason"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "exp: expired 2011-03-22T18:43:00Z, 3 h before the time checked"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "now",
+      "source": "scripts/bitsmixer/jwt-oracle.py",
+      "graph": {
+        "nodes": {
+          "token": {
+            "type": "input",
+            "value": {
+              "text": "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "{\"kty\":\"oct\",\"k\":\"AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow\"}"
+            }
+          },
+          "verify": {
+            "type": "op",
+            "op": "token.jwt.verify",
+            "opVersion": 1,
+            "params": {
+              "time": ""
+            }
+          },
+          "now": {
+            "type": "op",
+            "op": "date.clock.now",
+            "opVersion": 1,
+            "params": {
+              "time": "2011-03-22T18:42:30.000Z"
+            }
+          },
+          "exp": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 7,
+            "params": {
+              "path": "$.exp.detail"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "token.out",
+            "to": "verify.in"
+          },
+          {
+            "from": "key.out",
+            "to": "verify.key"
+          },
+          {
+            "from": "now.out",
+            "to": "verify.time"
+          },
+          {
+            "from": "verify.checks",
+            "to": "exp.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Valid at Now's time",
+          "request": {
+            "node": "verify",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "The exp check",
+          "request": {
+            "node": "exp"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "expires 2011-03-22T18:43:00Z, 30 s after the time checked"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "confusion",
+      "source": "scripts/bitsmixer/jwt-oracle.py",
+      "graph": {
+        "nodes": {
+          "token": {
+            "type": "input",
+            "value": {
+              "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.XbdtM2rmMerGAu2ysNV5aktN8Oa4FapcvguBinRqRUQ",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "-----BEGIN PUBLIC KEY-----\r\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx4+pGFLvX6PAAhGXVn6f\r\nbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1+xnIrP8V/bX04oshc6ZhP1s1i5jLtR\r\n9RAevySeQ6jzOfhG8o/7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjg\r\nvFDY+gRQCZMYX3hu3DyX4AQ+ymJFlSXfyFytxGqY/4COb/Nd/NUrF8LztfGgwpBZ\r\nJxIkpATKG87mxYai22pSV0stN27uARqg/neYI3BC00Tduq3vx3S+aJ9erkLf5QRI\r\njDlJIK+stL76KgU4nhQua3/CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna+\r\nGQIDAQAB\r\n-----END PUBLIC KEY-----\r\n"
+            }
+          },
+          "verify": {
+            "type": "op",
+            "op": "token.jwt.verify",
+            "opVersion": 1,
+            "params": {
+              "time": ""
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "token.out",
+            "to": "verify.in"
+          },
+          {
+            "from": "key.out",
+            "to": "verify.key"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Not valid",
+          "request": {
+            "node": "verify",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        },
+        {
+          "name": "Why",
+          "request": {
+            "node": "verify",
+            "port": "reason"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "an HS256 token needs a secret; the key is an RSA public key of 2048 bits; time not checked"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

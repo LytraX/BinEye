@@ -1,0 +1,160 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "token.jwt.verify",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "token",
+  "aliases": [
+    "jwt",
+    "jws",
+    "json web token",
+    "bearer",
+    "verify jwt",
+    "validate jwt",
+    "signature",
+    "claims",
+    "hs256",
+    "rs256",
+    "es256",
+    "eddsa",
+    "jwk",
+    "jwks"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "text"
+    },
+    {
+      "id": "key",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "valid",
+      "type": "bool"
+    },
+    {
+      "id": "reason",
+      "type": "text"
+    },
+    {
+      "id": "header",
+      "type": "record",
+      "ownBytes": true
+    },
+    {
+      "id": "payload",
+      "type": "record",
+      "ownBytes": true
+    },
+    {
+      "id": "checks",
+      "type": "record",
+      "ownBytes": true
+    }
+  ],
+  "params": [
+    {
+      "id": "keyFormat",
+      "type": "enum",
+      "values": ["auto", "secret", "pem", "jwk"],
+      "default": "auto",
+      "control": "segmented"
+    },
+    {
+      "id": "alg",
+      "type": "enum",
+      "values": [
+        "byKey",
+        "hs256",
+        "hs384",
+        "hs512",
+        "rs256",
+        "rs384",
+        "rs512",
+        "ps256",
+        "ps384",
+        "ps512",
+        "es256",
+        "es384",
+        "es512",
+        "es256k",
+        "eddsa"
+      ],
+      "default": "byKey",
+      "control": "choice"
+    },
+    {
+      "id": "time",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "",
+      "action": "now",
+      "port": {
+        "type": "text"
+      }
+    },
+    {
+      "id": "leeway",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 86400,
+      "control": "number"
+    },
+    {
+      "id": "issuer",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": ""
+    },
+    {
+      "id": "audience",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": ""
+    },
+    {
+      "id": "subject",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "",
+      "advanced": true
+    },
+    {
+      "id": "required",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 1048576
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

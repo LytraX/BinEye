@@ -1,0 +1,2408 @@
+{
+  "source": "RFC 8725's attacks (algorithm confusion, alg none, keys in the header, crit, the ECDSA signature's form and range) and the algorithm rule, the tokens made by scripts/bitsmixer/jwt-oracle.py. The expected words are the op's rules written out, never an engine's output.",
+  "made": "python -I -B scripts/bitsmixer/jwt-oracle.py --write",
+  "cases": [
+    {
+      "name": "alg none, an unsecured token: never valid",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0."
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an unsecured token (alg none); time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an unsecured token (alg none)"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "none"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "alg none under a fixed HS256: never valid",
+      "params": {
+        "alg": "hs256"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0."
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an unsecured token (alg none); time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an unsecured token (alg none)"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "none"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 signed with the RSA public key's PEM as its secret: refused by key",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.XbdtM2rmMerGAu2ysNV5aktN8Oa4FapcvguBinRqRUQ"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx4+pGFLvX6PAAhGXVn6f\r\nbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1+xnIrP8V/bX04oshc6ZhP1s1i5jLtR\r\n9RAevySeQ6jzOfhG8o/7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjg\r\nvFDY+gRQCZMYX3hu3DyX4AQ+ymJFlSXfyFytxGqY/4COb/Nd/NUrF8LztfGgwpBZ\r\nJxIkpATKG87mxYai22pSV0stN27uARqg/neYI3BC00Tduq3vx3S+aJ9erkLf5QRI\r\njDlJIK+stL76KgU4nhQua3/CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna+\r\nGQIDAQAB\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is an RSA public key of 2048 bits; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is an RSA public key of 2048 bits"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "the same under Key format Secret: refused, the secret is a PEM",
+      "params": {
+        "keyFormat": "secret"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.XbdtM2rmMerGAu2ysNV5aktN8Oa4FapcvguBinRqRUQ"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx4+pGFLvX6PAAhGXVn6f\r\nbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1+xnIrP8V/bX04oshc6ZhP1s1i5jLtR\r\n9RAevySeQ6jzOfhG8o/7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjg\r\nvFDY+gRQCZMYX3hu3DyX4AQ+ymJFlSXfyFytxGqY/4COb/Nd/NUrF8LztfGgwpBZ\r\nJxIkpATKG87mxYai22pSV0stN27uARqg/neYI3BC00Tduq3vx3S+aJ9erkLf5QRI\r\njDlJIK+stL76KgU4nhQua3/CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna+\r\nGQIDAQAB\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is a PEM; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is a PEM"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS256 keyed with the RSA public JWK: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.XbdtM2rmMerGAu2ysNV5aktN8Oa4FapcvguBinRqRUQ"
+        },
+        "key": {
+          "text": "{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\"}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an HS256 token needs a secret; the key is an RSA public key of 2048 bits; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an HS256 token needs a secret; the key is an RSA public key of 2048 bits"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "a header jwk with the attacker's key, signed by it: not used, false",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6InI1bXI4am5fa243RldydHAtcjZUdjJLNmNTQWgtZllvV2pqQ1E1V3FtSEUiLCJ5IjoidzMzZGtmamJ6SzhpVUdxekc5bDlZdThIWDNodnZjcVQ4S1k3c1pTd0hfQSJ9fQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.PTqe97gtUEJkZAyt9i-n_JykATtSd234QcSJcoWykIrra2zkzUo5Zng0aDsyUA3IsPQIRNdFYhXr0gLIqVganQ"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb+q2oV3qeVONZiNkLFhNXD2hi0lu\r\nPQbh6+5RefHybxYLgFS57xw+vrdcDbAPIwy9iPGZXQzIY8NPpbL6QXHI1w==\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the signature doesn't verify: another key, or a changed token (the header's jwk isn't used); time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the signature doesn't verify: another key, or a changed token (the header's jwk isn't used)"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "r5mr8jn_kn7FWrtp-r6Tv2K6cSAh-fYoWjjCQ5WqmHE",
+              "y": "w33dkfjbzK8iUGqzG9l9Yu8HX3hvvcqT8KY7sZSwH_A"
+            }
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "jku and x5u in the header: nothing fetched, the key given verifies",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiIsImprdSI6Imh0dHBzOi8veC50ZXN0L2siLCJ4NXUiOiJodHRwczovL3gudGVzdC9jIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._Deyz34FzftwepqKqZ0OyQWUgf4xfVjveVqr_PyR0zjp86_4VgwwW42_e1UlFF2BbRqKnayb4yYVs2D71jNMMA"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb+q2oV3qeVONZiNkLFhNXD2hi0lu\r\nPQbh6+5RefHybxYLgFS57xw+vrdcDbAPIwy9iPGZXQzIY8NPpbL6QXHI1w==\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": "time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "ES256 with an EC P-256 public key (the header's jku, x5u isn't used)"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256",
+            "jku": "https://x.test/k",
+            "x5u": "https://x.test/c"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "crit and b64: {\"alg\":\"HS256\",\"crit\":[\"exp2\"],\"exp2\":1}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImNyaXQiOlsiZXhwMiJdLCJleHAyIjoxfQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.n_toSXkF5wXxhngcSqWZeQ7_I8BKhEtdLWmbSAxTuOw"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header's crit lists \"exp2\", an extension this node doesn't implement; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header's crit lists \"exp2\", an extension this node doesn't implement"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "crit": ["exp2"],
+            "exp2": 1
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "crit and b64: {\"alg\":\"HS256\",\"crit\":[\"exp2\"]}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImNyaXQiOlsiZXhwMiJdfQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.5kdyFWPvEGavWyD57NLXSFsYsocZp2LRMYph6BtIAW8"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header's crit lists \"exp2\", which the header doesn't have; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header's crit lists \"exp2\", which the header doesn't have"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "crit": ["exp2"]
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "crit and b64: {\"alg\":\"HS256\",\"crit\":[\"alg\"]}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImNyaXQiOlsiYWxnIl19.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.soV8xU7PxOwrtN91ZOnRaBzWtquJXmQSQ_o3p1hgAZY"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header's crit lists \"alg\", a name RFC 7515 defines; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header's crit lists \"alg\", a name RFC 7515 defines"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "crit": ["alg"]
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "crit and b64: {\"alg\":\"HS256\",\"crit\":[]}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImNyaXQiOltdfQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.uMbTKvGfZcq09f4JAu7uABNjAHTBzaBGgxvmTm-WvkQ"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header's crit isn't a list of extension names; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header's crit isn't a list of extension names"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "crit": []
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "crit and b64: {\"alg\":\"HS256\",\"crit\":\"exp2\",\"exp2\":1}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImNyaXQiOiJleHAyIiwiZXhwMiI6MX0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.GJrutKVPj5BvnEz1cSiD5f8yRXLtvI1iE6-FPLxus8M"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header's crit isn't a list of extension names; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header's crit isn't a list of extension names"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "crit": "exp2",
+            "exp2": 1
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "crit and b64: {\"alg\":\"HS256\",\"b64\":false,\"crit\":[\"b64\"]}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.kC8LANxa9vhu_ZvID2qxM5pQ7z5Fuu26PtGGihNvzm4"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "unencoded payloads (b64: false) aren't supported; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "unencoded payloads (b64: false) aren't supported"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "b64": false,
+            "crit": ["b64"]
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "crit and b64: {\"alg\":\"HS256\",\"b64\":false}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImI2NCI6ZmFsc2V9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.iLArK5WO49An8lX-K0BTo1FGCzfRB3sY_YY_Jvlp8TM"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "unencoded payloads (b64: false) aren't supported; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "unencoded payloads (b64: false) aren't supported"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "b64": false
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "b64 true in crit: understood, valid",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImI2NCI6dHJ1ZSwiY3JpdCI6WyJiNjQiXX0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.Z0CrrPHr0hA42Lx1WL7ubj0nVFb0h7Bn05AU4NpleUE"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": "time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS256 with a secret of 32 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256",
+            "b64": true,
+            "crit": ["b64"]
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "a JWK Set's kid that names an EC key, for an RS256 token: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.FRQr162v-4lYcV0QHdLVOJI6JTgyOcjr8W5ccSRCi5Tc3AZ7azP4WhB0J9mzWzdbfi3isRaGYV5x3P1-gA7qromi9K6-L51L5T1p-B8ffBgLH7PPPhTfwMXbdonGflAVzCOOz5KvisP0K94RC2c23zF1wCjAT2dW6elr1XlH9sYiMIMSigiA-foNCgniR0keeuPMidAO8UvacZbT2l-9ceOouU6G_hiIFJmXbpPKD4L_LFPfnR8ma6mPa9aQMrATCgvEzxzcFX5lSs_xOiMAaXlCzoZJujEdSGZYvIBJo-KWuZlybXjBsoLTZ08DMQUnr_NoOWK_WvGV7Rfud_gV-g"
+        },
+        "key": {
+          "text": "{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"b-q2oV3qeVONZiNkLFhNXD2hi0luPQbh6-5RefHybxY\",\"y\":\"C4BUue8cPr63XA2wDyMMvYjxmV0MyGPDT6Wy-kFxyNc\",\"kid\":\"k1\"},{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\",\"kid\":\"k2\"}]}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the key with kid \"k1\" is an EC P-256 key; RS256 needs an RSA key; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the key with kid \"k1\" is an EC P-256 key; RS256 needs an RSA key"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "RS256",
+            "kid": "k1"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "a kid no key in the set has: false",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiIsImtpZCI6Inp6In0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.cJ8whTT5dH9hBgVVWKnDJgU7ymn4HT2x3ijXRHg7IZo4D-R8452EyoHRaa-zt1yTiZsndcuvkBJh4A5hNOVLBu247xQZN6ZXIqWSyPiU0QvzR0FlHBxihAyuUSL1WBcPRIJorU_jXw8gRiYOQa-9pskBDqTcWg2gjizwMrpUz8t78FD5IZmerPDufpBAOHbJ6F-vV2-BBBvTlB1nsAko2sFjr4bkGU03cvkgWWjGQI3MI0YrmFEhIDuEaT3gBQbH7OR6_2RUyo8ToQG3PGq7fxJPv0kbp8ME8oN8qpi8saAs4SgKEFg2ATNz7w5Rsf__f2cv152flmMge0qcHJqZhg"
+        },
+        "key": {
+          "text": "{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"b-q2oV3qeVONZiNkLFhNXD2hi0luPQbh6-5RefHybxY\",\"y\":\"C4BUue8cPr63XA2wDyMMvYjxmV0MyGPDT6Wy-kFxyNc\",\"kid\":\"k1\"},{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\",\"kid\":\"k2\"}]}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "no key in the set has kid \"zz\"; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "no key in the set has kid \"zz\""
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "RS256",
+            "kid": "zz"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "no kid, two RSA keys in the set: several match",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.gbrvf_bkU1-_p56OFbqZloNZpd0p5nM4YpeLGJIcnQY18gKWghV5rbbwZnoxznGXcc0ka6Ph5M60qm9gaqC02cQc8KagHKdaxbQUtRD3XPAGZi091rp2l4XwVP_WiEvwN5T-MNfxowhp0hXZRS-HjVC2eahEy4u9Ose6yKgs4rCPICOQzrWrUw6GZtWY2ZyVJ2c66Q-oWLgaGagDFpxceS2LAHyQQjBfDJtY1IpRf3twTUPjxnR5Q92xigzH5r4yNccaq9R5x9pKFTInJA-Pggbg7oC5g6VAgWU3TnSpwGU-lvbhTeUh25nDwsH5wU1eLIl75mDhzk3shxJf1epCCw"
+        },
+        "key": {
+          "text": "{\"keys\":[{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\",\"kid\":\"a\"},{\"kty\":\"RSA\",\"n\":\"r6HxapcBlKBCnGP6zNSTh2oYkpqWXkFjwdy62uz84GUmekyhmqzrMrPzGoavFE6E31oWbU5iECdMTkQAyP6y3FtoUCDXEHyyGnNL5Up7KCD2EAIcN_bA4wfcpuzBQOuYUsaNEC3HIURtIEAURHb6mpm2AF-cC81JzgUyxiEfMU8\",\"e\":\"AQAB\",\"kid\":\"b\"}]}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "several keys match; the token has no kid; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "several keys match; the token has no kid"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "RS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "no kid, the set's one RSA key is for encryption: none fits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.gbrvf_bkU1-_p56OFbqZloNZpd0p5nM4YpeLGJIcnQY18gKWghV5rbbwZnoxznGXcc0ka6Ph5M60qm9gaqC02cQc8KagHKdaxbQUtRD3XPAGZi091rp2l4XwVP_WiEvwN5T-MNfxowhp0hXZRS-HjVC2eahEy4u9Ose6yKgs4rCPICOQzrWrUw6GZtWY2ZyVJ2c66Q-oWLgaGagDFpxceS2LAHyQQjBfDJtY1IpRf3twTUPjxnR5Q92xigzH5r4yNccaq9R5x9pKFTInJA-Pggbg7oC5g6VAgWU3TnSpwGU-lvbhTeUh25nDwsH5wU1eLIl75mDhzk3shxJf1epCCw"
+        },
+        "key": {
+          "text": "{\"keys\":[{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\",\"kid\":\"a\",\"use\":\"enc\"}]}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "no key in the set fits RS256 (it needs an RSA key); time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "no key in the set fits RS256 (it needs an RSA key)"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "RS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "a set key whose own alg is another: not picked",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImEifQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.SyvEKtaQY6wCRugvMFQJm0MnMHe90FOeb3xGyssaqWUBQD9cwM5OJyKPo-swW4-MpZcsBKbJK4CQBUcdfGHbJnXVjzl4vbvM0vJPwUHrx0ixouYH57UDz7qERxV0rgIs4WxfBZnXOp3FLeRCCYLai5ifleCpXjY0aBQam_vaYT7L9YLzyB94_2lVb9Wmwte0HARUzEtutGZreJarEuBkBCp35U_AOQ89_Fot990WBBZn_BnOnNLcJcLa2vIqDXz7Bpx4b0VxIGebZlkaqSq7_3LPV-d7NZ_pVwxl32_9-CbV8Wix5TRNZOs1uRwDXhjKrSZH41JxQbxGa8FOMRdk-Q"
+        },
+        "key": {
+          "text": "{\"keys\":[{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\",\"kid\":\"a\",\"alg\":\"RS512\"}]}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the key with kid \"a\" is a key for RS512; RS256 needs an RSA key; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the key with kid \"a\" is a key for RS512; RS256 needs an RSA key"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "RS256",
+            "kid": "a"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "a single JWK whose own alg is another: false",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImEifQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.SyvEKtaQY6wCRugvMFQJm0MnMHe90FOeb3xGyssaqWUBQD9cwM5OJyKPo-swW4-MpZcsBKbJK4CQBUcdfGHbJnXVjzl4vbvM0vJPwUHrx0ixouYH57UDz7qERxV0rgIs4WxfBZnXOp3FLeRCCYLai5ifleCpXjY0aBQam_vaYT7L9YLzyB94_2lVb9Wmwte0HARUzEtutGZreJarEuBkBCp35U_AOQ89_Fot990WBBZn_BnOnNLcJcLa2vIqDXz7Bpx4b0VxIGebZlkaqSq7_3LPV-d7NZ_pVwxl32_9-CbV8Wix5TRNZOs1uRwDXhjKrSZH41JxQbxGa8FOMRdk-Q"
+        },
+        "key": {
+          "text": "{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\",\"alg\":\"PS256\"}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the key is for PS256; the token's alg is RS256; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the key is for PS256; the token's alg is RS256"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "RS256",
+            "kid": "a"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "a single JWK for encryption: false",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImEifQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.SyvEKtaQY6wCRugvMFQJm0MnMHe90FOeb3xGyssaqWUBQD9cwM5OJyKPo-swW4-MpZcsBKbJK4CQBUcdfGHbJnXVjzl4vbvM0vJPwUHrx0ixouYH57UDz7qERxV0rgIs4WxfBZnXOp3FLeRCCYLai5ifleCpXjY0aBQam_vaYT7L9YLzyB94_2lVb9Wmwte0HARUzEtutGZreJarEuBkBCp35U_AOQ89_Fot990WBBZn_BnOnNLcJcLa2vIqDXz7Bpx4b0VxIGebZlkaqSq7_3LPV-d7NZ_pVwxl32_9-CbV8Wix5TRNZOs1uRwDXhjKrSZH41JxQbxGa8FOMRdk-Q"
+        },
+        "key": {
+          "text": "{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\",\"use\":\"enc\"}"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the key is for encryption (use: enc); time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the key is for encryption (use: enc)"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "RS256",
+            "kid": "a"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "ES256 with its signature in DER instead of r and s: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.MEYCIQCHs_qOLzlW61FYIrxHwCM6kNycEqwbb_D80T3Yx1ggOAIhAIU6Z4Oo7wvt0yC8lWiq4XQjQ5Pmp7o2qH7uSBOQ5b7v"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb+q2oV3qeVONZiNkLFhNXD2hi0lu\r\nPQbh6+5RefHybxYLgFS57xw+vrdcDbAPIwy9iPGZXQzIY8NPpbL6QXHI1w==\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the signature is 72 bytes; ES256's is 64 (r and s, 32 bytes each, RFC 7518 3.4); time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the signature is 72 bytes; ES256's is 64 (r and s, 32 bytes each, RFC 7518 3.4)"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "ES256 with r zero: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACFOmeDqO8L7dMgvJVoquF0I0OT5qe6Nqh-7kgTkOW-7w"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb+q2oV3qeVONZiNkLFhNXD2hi0lu\r\nPQbh6+5RefHybxYLgFS57xw+vrdcDbAPIwy9iPGZXQzIY8NPpbL6QXHI1w==\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the signature's r or s is zero or not below the curve's order; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the signature's r or s is zero or not below the curve's order"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "ES256 with s zero: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.h7P6ji85VutRWCK8R8AjOpDcnBKsG2_w_NE92MdYIDgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb+q2oV3qeVONZiNkLFhNXD2hi0lu\r\nPQbh6+5RefHybxYLgFS57xw+vrdcDbAPIwy9iPGZXQzIY8NPpbL6QXHI1w==\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the signature's r or s is zero or not below the curve's order; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the signature's r or s is zero or not below the curve's order"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "ES256 with r the group's order: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0._____wAAAAD__________7zm-q2nF56E87nKwvxjJVGFOmeDqO8L7dMgvJVoquF0I0OT5qe6Nqh-7kgTkOW-7w"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb+q2oV3qeVONZiNkLFhNXD2hi0lu\r\nPQbh6+5RefHybxYLgFS57xw+vrdcDbAPIwy9iPGZXQzIY8NPpbL6QXHI1w==\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the signature's r or s is zero or not below the curve's order; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the signature's r or s is zero or not below the curve's order"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "ES256 with s past the order: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.h7P6ji85VutRWCK8R8AjOpDcnBKsG2_w_NE92MdYIDj__________________________________________w"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb+q2oV3qeVONZiNkLFhNXD2hi0lu\r\nPQbh6+5RefHybxYLgFS57xw+vrdcDbAPIwy9iPGZXQzIY8NPpbL6QXHI1w==\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the signature's r or s is zero or not below the curve's order; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the signature's r or s is zero or not below the curve's order"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "the same signature as r and s: valid",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.h7P6ji85VutRWCK8R8AjOpDcnBKsG2_w_NE92MdYIDiFOmeDqO8L7dMgvJVoquF0I0OT5qe6Nqh-7kgTkOW-7w"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb+q2oV3qeVONZiNkLFhNXD2hi0lu\r\nPQbh6+5RefHybxYLgFS57xw+vrdcDbAPIwy9iPGZXQzIY8NPpbL6QXHI1w==\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": "time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "ES256 with an EC P-256 public key"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "an ES256 token under a P-384 key: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.h7P6ji85VutRWCK8R8AjOpDcnBKsG2_w_NE92MdYIDiFOmeDqO8L7dMgvJVoquF0I0OT5qe6Nqh-7kgTkOW-7w"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEukcmLLqghL5vpWMHhMm0Ui7wu7RTTH0b\r\nD8Ae/3zkgyWzkL7C6b+hvgSF/X09bfgSoFe+s997cDfNtYnIaloFHa12dKIc/gIJ\r\nO/SZ6vFP3jLXxZ+/Ug8+aOnCdq49L9vO\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an ES256 token needs an EC P-256 key; the key is an EC P-384 public key; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an ES256 token needs an EC P-256 key; the key is an EC P-384 public key"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "an ES256 token under an Ed25519 key: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.h7P6ji85VutRWCK8R8AjOpDcnBKsG2_w_NE92MdYIDiFOmeDqO8L7dMgvJVoquF0I0OT5qe6Nqh-7kgTkOW-7w"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMCowBQYDK2VwAyEAeENZ2odG3CNR7lgEJTuLo3AS2khaG1NtrpJE17HmVqs=\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "an ES256 token needs an EC P-256 key; the key is an Ed25519 public key; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "an ES256 token needs an EC P-256 key; the key is an Ed25519 public key"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "ES256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "an HS256 token under a fixed RS256: refused",
+      "params": {
+        "alg": "rs256"
+      },
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.mWxznSV6m6oHMRb8EF2C6yQmwLniqFZ2AZXZ_2AUWXw"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header's alg is HS256; this node verifies RS256 only; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header's alg is HS256; this node verifies RS256 only"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "header {\"alg\":\"HS256\",\"alg\":\"none\"}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzI1NiIsImFsZyI6Im5vbmUifQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.CSKdfkqsGQ8t0djTxl3CY79V6JKjMg58sHFZv882VK4"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header names \"alg\" twice; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header names \"alg\" twice"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "none"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "header {\"typ\":\"JWT\"}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJ0eXAiOiJKV1QifQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.vQaCdds7fvEfraUfLxRn-x_AxbBlQII3J8ir1n8DnmU"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header has no alg; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header has no alg"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "typ": "JWT"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "header {\"alg\":256}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOjI1Nn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.Ln-CZTKcTwyOXBwenXjeAOLpSxAOOkE1kGHQmsKj994"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header's alg isn't a string; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header's alg isn't a string"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": 256
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "header {\"alg\":\"HS1\"}",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzEifQ.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.gGJUOk85Eiz6ljtMCTJzrQSUmfgUMETTUeQMglZ4HOA"
+        },
+        "key": {
+          "text": "a secret of thirty-two bytes ok!"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "00"
+        },
+        "reason": {
+          "text": "the header's alg \"HS1\" isn't one this node verifies; time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "failed",
+              "detail": "the header's alg \"HS1\" isn't one this node verifies"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS1"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "RS256 under a 1024-bit key: valid, with a note",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.JNwEu0Lk8sgWVRipW4pEpcP6HhbsoLpVra1nAu46AoqN9qkSetzwvS9kU0470CN6lVJQfhTR-z5R5DDNXK2t3s7flwPXkrS50OZGDQXKrZrEYeBOBg91K1VvycgGY5kTJVxVEaqUnxtaOkGYFenCI9915ioDOY1_XUjtf29p7RU"
+        },
+        "key": {
+          "text": "-----BEGIN PUBLIC KEY-----\r\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCvofFqlwGUoEKcY/rM1JOHahiS\r\nmpZeQWPB3Lra7PzgZSZ6TKGarOsys/Mahq8UToTfWhZtTmIQJ0xORADI/rLcW2hQ\r\nINcQfLIac0vlSnsoIPYQAhw39sDjB9ym7MFA65hSxo0QLcchRG0gQBREdvqambYA\r\nX5wLzUnOBTLGIR8xTwIDAQAB\r\n-----END PUBLIC KEY-----\r\n"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": "the RSA key is 1024 bits, under 2048 (RFC 7518 3.3); time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "RS256 with an RSA public key of 1024 bits"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "RS256"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    },
+    {
+      "name": "HS512 under a 6-byte secret: valid, with a note",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSIsImlhdCI6MTUxNjIzOTAyMn0.Rq6pyXytcP9p1tCbvavWjBF1EWg5XVdf4g0ikkYgf0Y9sMLtK6sdJCQ4puxJMxzw7fsz_u7PU2djzkDhsqljAw"
+        },
+        "key": {
+          "text": "secret"
+        }
+      },
+      "out": {
+        "valid": {
+          "hex": "01"
+        },
+        "reason": {
+          "text": "the secret is 6 bytes, shorter than the hash's 64 (RFC 7518 3.2); time not checked"
+        },
+        "checks": {
+          "json": {
+            "signature": {
+              "result": "passed",
+              "detail": "HS512 with a secret of 6 bytes"
+            },
+            "exp": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "nbf": {
+              "result": "not checked",
+              "detail": "no time given"
+            },
+            "iss": {
+              "result": "not checked",
+              "detail": "no issuer given"
+            },
+            "aud": {
+              "result": "not checked",
+              "detail": "no audience given"
+            },
+            "sub": {
+              "result": "not checked",
+              "detail": "no subject given"
+            },
+            "required": {
+              "result": "not checked",
+              "detail": "none required"
+            }
+          }
+        },
+        "header": {
+          "json": {
+            "alg": "HS512"
+          }
+        },
+        "payload": {
+          "json": {
+            "sub": "1234567890",
+            "name": "Ada",
+            "iat": 1516239022
+          }
+        }
+      }
+    }
+  ]
+}
