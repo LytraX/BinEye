@@ -80,7 +80,9 @@ export function useHexWindows(
    * The source's output port, when it isn't its first (a Check monitor's failures,
    * Query's Count): before, a view read the node's first output whatever port was wired
    */
-  port?: string
+  port?: string,
+  /** Nothing new is asked while paused: what's been read is kept for when it's shown again */
+  paused = false
 ): HexWindows {
   // A chain's outputs can have independent sources. Its strip describes only the first one.
   const namedChainOutput = useSheetStore(s =>
@@ -186,7 +188,7 @@ export function useHexWindows(
   }, [version, planKey, size, extent, error]);
 
   useEffect(() => {
-    if (!sourceNode || cancelled || error) {
+    if (!sourceNode || cancelled || error || paused) {
       for (const r of pending.current.values()) r.cancel();
       pending.current.clear();
       return;
@@ -261,7 +263,7 @@ export function useHexWindows(
     // planKey stands for the plan; retry and epoch ask again (a restart, a stale window, a new
     // value)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceNode, planKey, cancelled, error, retry, epoch, port]);
+  }, [sourceNode, planKey, cancelled, error, retry, epoch, port, paused]);
 
   // Cancelled upstream: stop what's pending
   useEffect(() => {

@@ -76,10 +76,15 @@ const viewsOf = new Map<string, number>();
 export function useAutoEncoding(
   monitor: string,
   on: boolean,
-  kept: (auto: AutoEncoding) => string = autoEncodingId
+  kept: (auto: AutoEncoding) => string = autoEncodingId,
+  /** Nothing new is asked while paused: what's been detected is kept for when it's shown again */
+  paused = false
 ): AutoEncoding {
   const id = textDetectId(monitor);
-  const key = useEngineStore(s => (on ? s.keys[id] : undefined));
+  const live = useEngineStore(s => (on ? s.keys[id] : undefined));
+  // The value's key as of the last time this view was shown: a change while paused is read then
+  const [key, setKey] = useState(live);
+  if (!paused && key !== live) setKey(live);
   const [auto, setAuto] = useState<AutoEncoding>({ state: 'pending' });
 
   useEffect(() => {

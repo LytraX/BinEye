@@ -130,7 +130,9 @@ export function TextMonitorView({
     endPort: inputPort,
     sourcePort,
     type,
-  } = useMonitorInput(node.id, input, visible);
+  } = useMonitorInput(node.id, input);
+  // Out of view (a Report slot scrolled away): no reads, and what's detected and counted stays
+  const paused = visible === false;
   const source = edge?.from.node ?? null;
   // The type the wire carries (a list's, item by item)
   const sourceType = type ?? 'bytes';
@@ -188,7 +190,7 @@ export function TextMonitorView({
   const encoding = settings?.value.encoding ?? node.encoding;
   const autoOn =
     encoding === TEXT_AUTO && !utf8Only && !!source && !noInput && !recordMode && !scalar;
-  const auto = useAutoEncoding(node.id, autoOn);
+  const auto = useAutoEncoding(node.id, autoOn, undefined, paused);
   const enc: TextEncoding = encodingOrDefault(
     utf8Only ? 'utf-8' : autoOn ? autoEncodingId(auto) : encoding
   );
@@ -252,7 +254,8 @@ export function TextMonitorView({
     active && !(isListValue && listInfo?.count === 0) ? shownSource : null,
     view,
     null,
-    shownPort
+    shownPort,
+    paused
   );
   const extent = windows.shownExtent;
   const size = windows.shownSize;
@@ -277,7 +280,8 @@ export function TextMonitorView({
     active && !scalar && !(autoOn && auto.state === 'pending'),
     wanted,
     size !== null,
-    windows.epoch
+    windows.epoch,
+    paused
   );
 
   const cw = charWidth();

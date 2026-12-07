@@ -63,13 +63,15 @@ interface Counts {
  * @param wanted how many blocks to count: the value's own when its size is known (`exact`), else
  *   as many as there are (the counts end where the value does)
  * @param epoch changes with each new value: the counts start again
+ * @param paused no more counting for now; what's counted stays
  */
 export function useLineIndex(
   monitor: string,
   active: boolean,
   wanted: number,
   exact: boolean,
-  epoch: number
+  epoch: number,
+  paused = false
 ): LineIndex {
   const [counts, setCounts] = useState<Counts>({ prefix: [0], complete: false });
   const [counting, setCounting] = useState(false);
@@ -90,7 +92,7 @@ export function useLineIndex(
     const have = counts.prefix.length - 1;
     // Counts that ended before the value's size was known, short of it: counted on from there
     const ended = counts.complete && !(exact && have < wanted);
-    if (!active || ended || pending.current) return;
+    if (!active || paused || ended || pending.current) return;
     if (have >= wanted) return;
     const blocks = Math.min(INDEX_CHUNK, wanted - have);
     let gone = false;
@@ -156,7 +158,7 @@ export function useLineIndex(
     return () => {
       gone = true;
     };
-  }, [monitor, active, wanted, exact, counts, retry]);
+  }, [monitor, active, paused, wanted, exact, counts, retry]);
 
   // Unmount: nothing left pending
   useEffect(() => () => pending.current?.cancel(), []);
