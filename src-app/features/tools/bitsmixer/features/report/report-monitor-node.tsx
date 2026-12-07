@@ -36,10 +36,16 @@ import { MonitorSaveButton } from '../save/monitor-save-button';
 import { saveMonitorText, settleSave, useMonitorTexts } from '../save/save-monitor';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { jumpToReportSlot, ReportEditor } from './report-editor';
-import { reportHtml, reportMarkdownExport, reportReadingStyles } from './report-export';
+import {
+  colouredReportParts,
+  reportHtml,
+  reportMarkdownExport,
+  reportReadingStyles,
+} from './report-export';
+import { loadReportHighlighter, useReportHighlighter } from './report-highlight';
 import { useRuntimeReport, useStaleViews, viewSignature } from '@/bitsmixer/engine/report-runtime';
 import { removeReportImage, ReportPreview, storeReportImage } from './report-preview';
-import { renderReport, type ReportRenderCache } from './report-render';
+import { renderReport, reportAwaitsHighlight, type ReportRenderCache } from './report-render';
 import styles from './report.module.scss';
 
 const K = 'tools.bitsmixer.nodes.report';
@@ -177,10 +183,15 @@ export function ReportMonitorView({
       ),
     [node.images, images]
   );
+  const highlighter = useReportHighlighter();
   const parts = useMemo(
     () => renderReport(node, values, stored, cache.current),
-    [node, values, stored]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- its arrival colours the blocks
+    [node, values, stored, highlighter]
   );
+  useEffect(() => {
+    if (reportAwaitsHighlight(parts)) void loadReportHighlighter();
+  }, [parts]);
   const latestExport = useRef({ node, values, stored, views });
   useLayoutEffect(() => {
     latestExport.current = { node, values, stored, views };
@@ -190,7 +201,12 @@ export function ReportMonitorView({
     return renderReport(node, values, stored, undefined, views);
   }, []);
   const htmlSave = useMemo(
-    () => monitorText('Report.html', () => reportHtml(exportParts())),
+    () => ({
+      name: 'Report.html',
+      pieces: async function* () {
+        yield new TextEncoder().encode(reportHtml(await colouredReportParts(exportParts)));
+      },
+    }),
     [exportParts]
   );
   const waiting =

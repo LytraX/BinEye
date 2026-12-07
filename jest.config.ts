@@ -218,7 +218,7 @@ const config: Config = {
     //  "\\.pnp\\.[^\\\\]+$"
     // ESM-only packages (superjson and its dependencies, and the `marked` marked-react pulls in
     // as an ESM-only nested copy) are transformed by babel-jest
-    'node_modules/(?!(nanoid|superjson|copy-anything|is-what|marked|marked-react)/)',
+    'node_modules/(?!(nanoid|superjson|copy-anything|is-what|marked|marked-react|lowlight|devlop)/)',
   ],
 
   // An array of regexp pattern strings that are matched against all modules before the module loader will automatically return a mock for them

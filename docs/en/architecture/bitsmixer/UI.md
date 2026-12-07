@@ -3864,6 +3864,17 @@ slot to give it a scroll box. Code and hex blocks grow to their content up to 36
 including fenced Markdown code. **Height** changes the limit on a code or hex slot. The HTML export
 uses the same heights, and resolved Markdown keeps the block's full capped content.
 
+Code blocks are coloured by their language: a fenced block's info string, a code slot's `lang`
+option, or the format Auto detected. The languages are JSON, XML and HTML, YAML, TOML and INI,
+Markdown, JavaScript, TypeScript, Python, C, C++, C#, Rust, Go, Java, Bash (`shell` too),
+PowerShell, SQL, diff and CSS, with their usual short names (`report-highlight.ts`). A block with
+no language, another one (CSV and hex among them) or more than 64 KB of text stays plain: the
+language is never guessed. The colours follow the app's theme, in the Tree view's family. The
+highlighter (`lowlight`, drawing React elements) is its own chunk, loaded when a Report first has a
+block to colour, which is plain until it arrives. The offline install keeps the chunk. The HTML
+export and the `html` output wait for it and carry the same coloured spans, in the page's own light
+colours. Resolved Markdown is the same with or without colours.
+
 The preview supports GitHub-flavored Markdown. It accepts a limited set of inline HTML tags,
 including `<details>` and `<summary>`, with only display and safe link or image attributes.
 Other tags appear as text. Web links open in a new tab when clicked, and desktop and VS Code

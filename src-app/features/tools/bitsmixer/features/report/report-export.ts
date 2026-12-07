@@ -1,5 +1,11 @@
-import { plainText, type ReportElement, type ReportPart } from './report-render';
-import { reportPalette } from './report-palette';
+import { loadReportHighlighter } from './report-highlight';
+import {
+  plainText,
+  reportAwaitsHighlight,
+  type ReportElement,
+  type ReportPart,
+} from './report-render';
+import { REPORT_CODE_CLASSES, reportPalette, type ReportCodeColour } from './report-palette';
 
 const noClose = new Set(['br', 'hr', 'img', 'input']);
 const escape = (text: string) =>
@@ -7,6 +13,10 @@ const escape = (text: string) =>
     /[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c
   );
+
+// A coloured block's spans are written once: the highlighter hands the same ones to every drawing
+// of the same code, and a page is written again after each edit around it
+const colouredHtml = new WeakMap<ReportPart[], string>();
 
 function htmlPart(part: ReportPart, inMarkdown = false): string {
   const escaped = (text: string) => {
@@ -54,7 +64,15 @@ function htmlPart(part: ReportPart, inMarkdown = false): string {
     tag === 'a' && typeof attrs.href === 'string' && !attrs.href.startsWith('#')
       ? ' target="_blank" rel="noopener noreferrer"'
       : '';
-  const body = () => children.map(child => htmlPart(child, inMarkdown)).join('');
+  const body = () => {
+    // Markdown keeps a code block's text: the colours belong to the page
+    if (inMarkdown && part.highlighted) return escaped(plainText(children));
+    const written = part.highlighted ? colouredHtml.get(children) : undefined;
+    if (written !== undefined) return written;
+    const html = children.map(child => htmlPart(child, inMarkdown)).join('');
+    if (part.highlighted) colouredHtml.set(children, html);
+    return html;
+  };
   const resolvedTable = inMarkdown && tag === 'table' ? ' data-bm-report-table' : '';
   const size =
     part.height !== undefined
@@ -72,6 +90,13 @@ function htmlPart(part: ReportPart, inMarkdown = false): string {
 function htmlParts(parts: ReportPart[]): string {
   return parts.map(part => htmlPart(part)).join('');
 }
+
+const codeStyles = (Object.keys(REPORT_CODE_CLASSES) as ReportCodeColour[])
+  .map(colour => {
+    const classes = REPORT_CODE_CLASSES[colour].map(name => '.hljs-' + name).join(', ');
+    return `  .report-reading :is(${classes}) { color: var(--report-code-${colour}, ${reportPalette.code[colour]}); }\n`;
+  })
+  .join('');
 
 export const reportReadingStyles = `
   .report-reading { color: var(--report-fg, ${reportPalette.fg}); background: var(--report-bg, ${reportPalette.bg});
@@ -101,7 +126,10 @@ export const reportReadingStyles = `
   .report-reading .report-slot-waiting { opacity: .7; }
   .report-reading .report-slot-error { color: var(--report-error, ${reportPalette.error}); }
   .report-reading .report-image-placeholder { padding: .25em .5em; border: 1px dashed var(--report-rule, ${reportPalette.rule}); }
-`;
+  .report-reading .hljs-subst { color: var(--report-fg, ${reportPalette.fg}); }
+  .report-reading .hljs-emphasis { font-style: italic; }
+  .report-reading .hljs-strong { font-weight: bold; }
+${codeStyles}`;
 
 export function reportHtml(parts: ReportPart[]): string {
   return (
@@ -115,6 +143,14 @@ export function reportHtml(parts: ReportPart[]): string {
     htmlParts(parts) +
     '</body></html>\n'
   );
+}
+
+/** The parts of a page: drawn again once the highlighter is in, so a page is never half coloured */
+export async function colouredReportParts(render: () => ReportPart[]): Promise<ReportPart[]> {
+  const parts = render();
+  if (!reportAwaitsHighlight(parts)) return parts;
+  await loadReportHighlighter();
+  return render();
 }
 
 const mdText = (text: string) =>

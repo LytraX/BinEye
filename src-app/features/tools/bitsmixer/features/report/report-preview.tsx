@@ -9,6 +9,7 @@ import { adoptScratch, dropScratch, isOpen, scratchSource } from '@/bitsmixer/st
 import { bytesToHex } from '@shared/tools/bitsmixer/projection/inline-data';
 import { documents } from '../document/document';
 import { embedReportImage } from './report-images';
+import { reportCodeTheme } from './report-palette';
 import type { ReportPart } from './report-render';
 import { ReportSlotView } from './report-slot-view';
 import styles from './report.module.scss';
@@ -264,7 +265,12 @@ export function ReportPreview({
     [node, preview, choose, readOnly, panel, t]
   );
   return (
-    <div ref={preview} className={`report-reading ${styles.preview}`} data-bm-report-preview>
+    <div
+      ref={preview}
+      className={`report-reading ${styles.preview}`}
+      style={reportCodeTheme}
+      data-bm-report-preview
+    >
       {parts.map((part, index) => (
         <PreviewBlock key={previewKey(part, index)} part={part} draw={draw} />
       ))}

@@ -449,6 +449,58 @@
           "light": "#fff"
         }
       },
+      "report": {
+        "code": {
+          "keyword": {
+            "dark": "#c084fc",
+            "light": "#7e22ce"
+          },
+          "string": {
+            "dark": "#a3e635",
+            "light": "#3f6212"
+          },
+          "number": {
+            "dark": "#fbbf24",
+            "light": "#92400e"
+          },
+          "literal": {
+            "dark": "#c084fc",
+            "light": "#7e22ce"
+          },
+          "comment": {
+            "dark": "#7d8791",
+            "light": "#5f6673"
+          },
+          "key": {
+            "dark": "#93c5fd",
+            "light": "#1d4ed8"
+          },
+          "tag": {
+            "dark": "#9fa6ad",
+            "light": "#55606e"
+          },
+          "title": {
+            "dark": "#f0abfc",
+            "light": "#a21caf"
+          },
+          "builtIn": {
+            "dark": "#5eead4",
+            "light": "#0f766e"
+          },
+          "meta": {
+            "dark": "#9fa6ad",
+            "light": "#55606e"
+          },
+          "added": {
+            "dark": "#a3e635",
+            "light": "#3f6212"
+          },
+          "removed": {
+            "dark": "#f87171",
+            "light": "#b91c1c"
+          }
+        }
+      },
       "image": {
         "checkerLight": {
           "dark": "#3a3f47",

@@ -5,6 +5,7 @@ import {
   type ReportSlotToken,
 } from '@shared/tools/bitsmixer/projection/report-markdown';
 import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { highlightedCode, reportGrammar, reportHighlighterReady } from './report-highlight';
 import { safeImageData } from './report-images';
 import { reportOptions } from './report-options';
 import {
@@ -40,6 +41,10 @@ export interface ReportElement {
   children: ReportPart[];
   imageAddress?: string;
   rawBlock?: boolean;
+  /** A code element whose children are the highlighter's spans */
+  highlighted?: boolean;
+  /** A code element drawn plain until the highlighter is loaded */
+  awaitsHighlight?: boolean;
   maxHeight?: number;
   height?: number;
   monitor?: { id: string; token: ReportSlotToken; settings: ReportViewSettings };
@@ -63,12 +68,34 @@ export interface ReportRenderCache {
 const utf8 = new TextEncoder();
 const integer = /^-?\d+$/;
 export const REPORT_BLOCK_HEIGHT = 360;
+export const REPORT_TEXT_MAX = 64 * 1024;
 
 export function reportValueType(value: ReportValue | undefined): string | undefined {
   if (!value || value.kind === 'waiting' || value.kind === 'error') return undefined;
   return value.kind === 'image' || value.kind === 'number'
     ? value.kind
     : (value.sourceType ?? (value.kind === 'list' ? 'list' : 'text'));
+}
+
+/** A code block's `<code>`: coloured when its language is known and its text is within the cap */
+function codeElement(text: string, language: string | undefined): ReportElement {
+  const code = element('code', [text], language ? { class: 'language-' + language } : {});
+  const grammar = reportGrammar(language);
+  if (!grammar || text.length > REPORT_TEXT_MAX) return code;
+  const parts = highlightedCode(grammar, text);
+  return parts
+    ? { ...code, children: parts, highlighted: true }
+    : { ...code, awaitsHighlight: true };
+}
+
+/** Whether drawing again with the highlighter loaded would colour something */
+export function reportAwaitsHighlight(parts: ReportPart[]): boolean {
+  return parts.some(
+    part =>
+      typeof part !== 'string' &&
+      !part.highlighted &&
+      (part.awaitsHighlight || reportAwaitsHighlight(part.children))
+  );
 }
 
 export function reportHex(bytes: Uint8Array): string {
@@ -327,9 +354,7 @@ export function renderReport(
             ? (value.decoded ?? value.text)
             : value.text;
       drawn = {
-        ...element('pre', [
-          element('code', [text], language ? { class: 'language-' + language } : {}),
-        ]),
+        ...element('pre', [codeElement(text, language)]),
         maxHeight: height || REPORT_BLOCK_HEIGHT,
       };
     } else {
@@ -478,11 +503,9 @@ export function renderReport(
           break;
         case 'code': {
           const { text, lang } = token as Tokens.Code;
-          const language = /^[\w+-]+/.exec(lang ?? '')?.[0];
+          const language = /^[\w+#-]+/.exec(lang ?? '')?.[0];
           add({
-            ...element('pre', [
-              element('code', [text], language ? { class: 'language-' + language } : {}),
-            ]),
+            ...element('pre', [codeElement(text, language)]),
             maxHeight: REPORT_BLOCK_HEIGHT,
           });
           break;
@@ -585,7 +608,8 @@ export function renderReport(
       old &&
       (old.headings.length === 0 || old.previousHeadings === previousHeadings) &&
       [...old.slots].every(([name, value]) => values.get(name) === value) &&
-      [...old.images].every(([address, value]) => images.get(address) === value)
+      [...old.images].every(([address, value]) => images.get(address) === value) &&
+      !(reportHighlighterReady() && reportAwaitsHighlight(old.parts))
     ) {
       for (const name of old.headings) headings.add(name);
       return old;

@@ -24,11 +24,11 @@ import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readListInfo, readListItem } from '../lists/use-list';
 import { detectImageType } from '../image/image-model';
 import { REPORT_IMAGE_MAX, reportImageData } from './report-images';
-import { reportHex, type ReportValue } from './report-render';
+import { REPORT_TEXT_MAX, reportHex, type ReportValue } from './report-render';
 import { hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 
-export const REPORT_TEXT_MAX = 64 * 1024;
+export { REPORT_TEXT_MAX };
 const dec = new TextDecoder();
 const unavailable: ReportValue = { kind: 'error', text: 'Stored image is unavailable.' };
 const unitSize = (n: number) => {

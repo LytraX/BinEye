@@ -12,7 +12,7 @@ import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/she
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 import { liftedPorts, wiredSource } from '@/bitsmixer/stores/ports';
 import { isRuntimeSource, type SourceRuntime } from '@/bitsmixer/stores/source-store';
-import { reportHtml } from '@/bitsmixer/features/report/report-export';
+import { colouredReportParts, reportHtml } from '@/bitsmixer/features/report/report-export';
 import { readReportViewExport } from '@/bitsmixer/features/report/report-view-export';
 import {
   renderReport,
@@ -644,16 +644,16 @@ export class ReportRuntime {
         if (context !== this.context || this.active.get(entry.path) !== entry) return;
         const shot = entry.key;
         entry.publishing = shot;
-        const parts = renderReport(
-          entry.node,
-          slotMap(entry),
-          pictureMap(entry, true),
-          undefined,
-          valueMap(entry.views)
-        );
-        const bytes = utf8.encode(reportHtml(parts));
-        void this.client()
-          .then(client => client.stageText(bytes))
+        const render = () =>
+          renderReport(
+            entry.node,
+            slotMap(entry),
+            pictureMap(entry, true),
+            undefined,
+            valueMap(entry.views)
+          );
+        void Promise.all([this.client(), colouredReportParts(render)])
+          .then(([client, parts]) => client.stageText(utf8.encode(reportHtml(parts))))
           .then(
             ref => {
               if (this.entries.get(context + '\0' + entry.path) !== entry) return;
