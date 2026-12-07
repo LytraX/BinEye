@@ -52,7 +52,10 @@ export function MonitorSaveButton({
         onMouseDown={e => e.stopPropagation()}
         onClick={event => {
           if (formats) setAnchor(event.currentTarget);
-          else if (!blocked) saveMonitorDataFromMenu(node, input);
+          else if (!blocked) {
+            if (input) saveMonitorDataFromMenu(node, input);
+            else saveMonitorDataFromMenu(node);
+          }
         }}
       >
         <LuSave />
