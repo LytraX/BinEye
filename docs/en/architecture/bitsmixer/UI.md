@@ -1531,7 +1531,8 @@ Their node and sidebar views use the monitor's input and sheet actions by defaul
 
 | What | Where it lives |
 | --- | --- |
-| Settings (encoding, view options, the stepper's item, pins) | The node: both places edit it through the same graph edits, undoable |
+| Settings that change what's shown, copied, saved or output (encoding, view options, the stepper's item, pins, a Report's text, syntax and slot options) | The node: both places edit it through the same graph edits, undoable |
+| A Report's mode (Edit, Split, Preview): how this place looks at it, as scroll is, changing nothing the Report outputs | The place: the canvas keeps the node's saved `mode`; a sidebar tab its own (`sidebar-store.ts`), starting from the node's when the tab is first drawn, kept while the tab stays open and never saved |
 | A Tree's folds, white space and comments shown | Shared live by the monitor's views (`tree/tree-folds.ts`), the session's only. A selection a fold in the other view hides moves to the row that hides it |
 | Scroll, Hex jump offset, selection, hover, menus, focus | Each view. A tab's reading position comes back while the tab stays open and the value is the same |
 | A menu's hidden requests (a pin's query, a path check) | Owned per view (`pin-drafts.ts`, `queryOwners`): one view closing its menu doesn't drop the other's |

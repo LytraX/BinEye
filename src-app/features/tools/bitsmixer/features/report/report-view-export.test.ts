@@ -47,9 +47,7 @@ function recordCanvas(log: string[]) {
     }
   );
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
-  jest
-    .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
-    .mockReturnValue('data:image/png;base64,AA');
+  jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AA');
 }
 
 it('draws the Entropy picture in the page’s own colours on its background, whatever the theme', async () => {
@@ -63,8 +61,17 @@ it('draws the Entropy picture in the page’s own colours on its background, wha
       'report',
       'in:score',
       'view',
-      { resultId: 'source', port: 'out', type: 'bytes' } as Parameters<typeof readReportViewExport>[4],
-      { view: 'entropy', height: 240, mode: 'entropy', blockSize: 4096, encoding: 'auto', zoom: 'fit' },
+      { resultId: 'source', port: 'out', type: 'bytes' } as Parameters<
+        typeof readReportViewExport
+      >[4],
+      {
+        view: 'entropy',
+        height: 240,
+        mode: 'entropy',
+        blockSize: 4096,
+        encoding: 'auto',
+        zoom: 'fit',
+      },
       new AbortController().signal
     );
     expect(value).toEqual({ kind: 'image', data: 'data:image/png;base64,AA' });

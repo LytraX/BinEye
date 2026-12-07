@@ -437,8 +437,7 @@ it('draws a Text view of a Query’s matches and of a list’s first item in its
     if (node.endsWith('~json')) return answered(text.encode('[\n  "first"\n]'));
     if (port === 'found') return answered(Uint8Array.of(1));
     if (port === 'encoding') return answered(text.encode('utf-8'));
-    if (node === list)
-      return answered(listValue.slice(offset, offset + length), listValue.length);
+    if (node === list) return answered(listValue.slice(offset, offset + length), listValue.length);
     return answered(offset ? new Uint8Array() : item);
   });
   runtime.project(graph, sheet, {}, 'tab', '', 1);

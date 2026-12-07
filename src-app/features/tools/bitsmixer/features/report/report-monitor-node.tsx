@@ -150,7 +150,10 @@ export function ReportMonitorView({
   place,
   corner,
   anchors,
-}: MonitorViewProps<ReportNode> & { anchors?: Map<string, React.RefObject<HTMLElement | null>> }) {
+  settings,
+}: MonitorViewProps<ReportNode, { mode: ReportMode }> & {
+  anchors?: Map<string, React.RefObject<HTMLElement | null>>;
+}) {
   const { t } = useTranslation();
   const readOnly = useOpenChain(s => {
     const level = s.levels.at(-1);
@@ -195,8 +198,10 @@ export function ReportMonitorView({
       value => value.kind === 'waiting'
     );
   const copy = useMonitorCopy({ read: () => Promise.resolve(node.text) });
-  const mode = node.mode;
-  const setMode = (mode: ReportMode) => useSheetStore.getState().editReport(node.id, { mode });
+  // The mode is how this place looks at the Report: the canvas keeps the node's
+  const mode = settings?.value.mode ?? node.mode;
+  const setMode = (mode: ReportMode) =>
+    settings ? settings.set({ mode }) : useSheetStore.getState().editReport(node.id, { mode });
   const jump = (name: string) => {
     if (mode === 'preview') setMode('split');
     requestAnimationFrame(() => {
@@ -232,7 +237,7 @@ export function ReportMonitorView({
           }))}
           onPick={setMode}
           data="report-mode"
-          disabled={readOnly}
+          disabled={settings ? settings.readOnly : readOnly}
         />
         <ChoiceChip
           label={slotWord('…', node.syntax)}

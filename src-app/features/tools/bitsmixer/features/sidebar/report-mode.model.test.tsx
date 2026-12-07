@@ -1,0 +1,196 @@
+/**
+ * A Report shown in two places: the canvas keeps the node's mode, a sidebar tab its own, and the
+ * text, being the node's, is the same in both
+ */
+import '@i18n';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import type { ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { ReportMonitorView } from '../report/report-monitor-node';
+import { MonitorSidebar } from './monitor-sidebar';
+import { sidebarTabs } from './sidebar';
+
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  runtime: { ensureClient: () => Promise.resolve({ request: jest.fn() }) },
+}));
+jest.mock('@/bitsmixer/features/document/document', () => ({ documents: { docId: 'doc-1' } }));
+jest.mock('@features/node-canvas/engine/engine-context', () => ({
+  useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
+  useNodeLayout: () => null,
+}));
+jest.mock('./pins-host', () => ({
+  hostPins: {
+    scope: () => null,
+    read: () => Promise.resolve(null),
+    write: () => Promise.resolve(),
+  },
+}));
+
+const MODES: ReportMode[] = ['edit', 'split', 'preview'];
+const LABEL = { edit: 'Edit', split: 'Split', preview: 'Preview' };
+const size = { width: 840, height: 380, resizing: false };
+const sheet = useSheetStore.getState;
+const reportNode = (id: string) => sheet().nodes.find(n => n.id === id) as ReportNode;
+
+beforeAll(() => {
+  window.matchMedia = () =>
+    ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    }) as never;
+  // The panel's body measures as drawn, so the tab's view is mounted
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get: () => 700,
+  });
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get: () => 500,
+  });
+});
+
+const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 5)));
+
+function Canvas({ id }: { id: string }) {
+  const node = useSheetStore(s => s.nodes.find(n => n.id === id)) as ReportNode | undefined;
+  if (!node) return null;
+  return (
+    <section aria-label="Canvas">
+      <ReportMonitorView node={node} place="node" size={size} />
+    </section>
+  );
+}
+
+const canvasView = () => within(screen.getByRole('region', { name: 'Canvas' }));
+const sidebarBody = () =>
+  document.querySelector<HTMLElement>('[data-bm-sidebar-monitor] [data-bm-report]');
+const modeOf = (el: Element | null | undefined) => el?.getAttribute('data-bm-report-mode');
+const canvasMode = () =>
+  modeOf(screen.getByRole('region', { name: 'Canvas' }).querySelector('[data-bm-report]'));
+
+async function pick(place: 'canvas' | 'sidebar', mode: ReportMode) {
+  const root =
+    place === 'canvas'
+      ? screen.getByRole('region', { name: 'Canvas' })
+      : (sidebarBody() as HTMLElement);
+  fireEvent.click(root.querySelector('[data-bm-check-chip="report-mode"]') as HTMLElement);
+  fireEvent.click(screen.getByRole('option', { name: LABEL[mode] }));
+  await settle();
+}
+
+/** A new sheet with a Report and a Hex monitor, the Report in the sidebar's tab */
+async function setup(load: number) {
+  const id = sheet().addNode({ kind: 'monitor.report' }, { x: 0, y: 0 });
+  const other = sheet().addNode({ kind: 'monitor.hex' }, { x: 0, y: 0 });
+  act(() => {
+    useSheetsStore.setState({ documentLoad: load });
+    useBmSettings.getState().setSidebarSetting('open', true);
+    sidebarTabs.show(
+      { doc: `doc-1#${load}`, sheet: 'sheet-1', level: '' },
+      candidate => candidate === id || candidate === other
+    );
+    sidebarTabs.choose(id);
+  });
+  await settle();
+  return { id, other };
+}
+
+beforeEach(() => {
+  sheet().reset();
+  useDocStore.setState({ busy: null });
+});
+
+it('keeps each place’s mode apart and the text together, over random changes (seeded)', async () => {
+  let seed = 209;
+  const random = (n: number) => {
+    seed = (Math.imul(seed, 48271) >>> 0) % 2147483647;
+    return seed % n;
+  };
+  const { id, other } = await setup(1);
+  render(
+    <>
+      <Canvas id={id} />
+      <MonitorSidebar />
+    </>
+  );
+  await settle();
+  let canvas: ReportMode = reportNode(id).mode;
+  // The tab starts from the node's mode when first drawn
+  let tab: ReportMode = canvas;
+  let text = reportNode(id).text;
+  let open = true;
+  for (let step = 0; step < 60; step++) {
+    const action = random(6);
+    if (action === 0) {
+      canvas = MODES[random(3)];
+      await pick('canvas', canvas);
+    } else if (action === 1 && open) {
+      tab = MODES[random(3)];
+      await pick('sidebar', tab);
+    } else if (action === 2) {
+      text = `step ${step} ${random(1000)}`;
+      act(() => {
+        sheet().editReport(id, { text });
+      });
+      await settle();
+    } else if (action === 3) {
+      open = !open;
+      act(() => useBmSettings.getState().setSidebarSetting('open', open));
+      await settle();
+    } else if (action === 4) {
+      // Another tab, then back: the Report's mode is as it was
+      act(() => sidebarTabs.choose(other));
+      await settle();
+      act(() => sidebarTabs.pin(other));
+      act(() => sidebarTabs.choose(id));
+      await settle();
+    }
+    expect(reportNode(id).mode).toBe(canvas);
+    expect(canvasMode()).toBe(canvas);
+    const editor = canvasView().queryByRole<HTMLTextAreaElement>('textbox');
+    if (editor) expect(editor.value).toBe(text);
+    if (open) {
+      expect(modeOf(sidebarBody())).toBe(tab);
+      const there = sidebarBody()?.querySelector('textarea');
+      if (there) expect(there.value).toBe(text);
+    }
+  }
+});
+
+it('starts a tab from the node’s mode on a document just opened, and after the tab is closed', async () => {
+  const { id } = await setup(2);
+  act(() => {
+    sheet().editReport(id, { mode: 'preview' });
+  });
+  render(<MonitorSidebar />);
+  await settle();
+  expect(modeOf(sidebarBody())).toBe('preview');
+  await pick('sidebar', 'edit');
+  expect(reportNode(id).mode).toBe('preview');
+  // The panel closed and opened again: the tab keeps its mode
+  act(() => useBmSettings.getState().setSidebarSetting('open', false));
+  await settle();
+  act(() => useBmSettings.getState().setSidebarSetting('open', true));
+  await settle();
+  expect(modeOf(sidebarBody())).toBe('edit');
+  // The tab closed and chosen again: it starts from the node's mode
+  act(() => sidebarTabs.close(id));
+  await settle();
+  act(() => sidebarTabs.choose(id));
+  await settle();
+  expect(modeOf(sidebarBody())).toBe('preview');
+  // The document opened again: a new session, from the node's mode
+  await pick('sidebar', 'split');
+  act(() => {
+    sidebarTabs.show({ doc: 'doc-1#3', sheet: 'sheet-1', level: '' }, other => other === id);
+    sidebarTabs.choose(id);
+  });
+  await settle();
+  expect(modeOf(sidebarBody())).toBe('preview');
+});

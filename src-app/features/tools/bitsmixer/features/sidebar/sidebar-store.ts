@@ -11,6 +11,9 @@
  *   first save), every sheet's pins of the session are written.
  * - **The monitors there are:** `live` says which ids are monitors the sidebar shows (Save to
  *   file isn't one); a tab whose monitor is gone is dropped.
+ * - **A tab's own mode** (a Report's Edit, Split or Preview): how this place looks at the
+ *   monitor, so it's the tab's and not the node's. It starts from the node's when the tab is
+ *   first drawn, and stays while the tab is open; never stored.
  * The active and temporary tabs are never stored.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -22,9 +25,11 @@ import {
   pruneTabs,
   restoredTabs,
   sameTabs,
+  tabOrder,
   unpinTab,
   type SheetTabs,
 } from './tab-model';
+import type { ReportMode } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** Where pins are kept on this device: the shown document's, by its identity */
 export interface PinsBackend {
@@ -48,6 +53,13 @@ export interface ShownSheet {
 export interface SidebarState {
   shown: ShownSheet | null;
   tabs: SheetTabs;
+  /** Each open tab's own mode, by its sheet and monitor (`tabKey`) */
+  modes: Readonly<Record<string, ReportMode>>;
+}
+
+/** A tab's key: its sheet's, and its monitor */
+export function tabKey(sheet: ShownSheet, id: string): string {
+  return `${keyOf(sheet)}\n${id}`;
 }
 
 function keyOf(s: ShownSheet): string {
@@ -58,6 +70,7 @@ export class SidebarTabs {
   readonly store: StoreApi<SidebarState> = createStore<SidebarState>()(() => ({
     shown: null,
     tabs: NO_TABS,
+    modes: {},
   }));
   /** Each document sheet's tabs this session, by `keyOf` */
   private session = new Map<string, SheetTabs>();
@@ -127,6 +140,16 @@ export class SidebarTabs {
     this.set(closeTab(this.state.tabs, id));
   }
 
+  /** The mode the tab starts with, once: later calls leave what it has */
+  startMode(key: string, mode: ReportMode): void {
+    if (!(key in this.state.modes)) this.setMode(key, mode);
+  }
+
+  setMode(key: string, mode: ReportMode): void {
+    if (this.state.modes[key] === mode) return;
+    this.store.setState({ modes: { ...this.state.modes, [key]: mode } });
+  }
+
   /**
    * The document's identity may have changed (a first save, a Save As): an identity gained
    * writes every sheet's pins of the session there
@@ -167,9 +190,22 @@ export class SidebarTabs {
   private set(next: SheetTabs): void {
     const { tabs, shown } = this.state;
     if (sameTabs(tabs, next)) return;
-    this.store.setState({ tabs: next });
+    this.store.setState({ tabs: next, ...this.keptModes(next) });
     if (shown) this.session.set(keyOf(shown), next);
     this.persist();
+  }
+
+  /** The modes without those of the shown sheet's tabs that have closed */
+  private keptModes(next: SheetTabs): Partial<SidebarState> {
+    const { shown, modes } = this.state;
+    if (!shown) return {};
+    const open = new Set(tabOrder(next).map(id => tabKey(shown, id)));
+    const prefix = `${keyOf(shown)}\n`;
+    const gone = Object.keys(modes).filter(key => key.startsWith(prefix) && !open.has(key));
+    if (!gone.length) return {};
+    const kept = { ...modes };
+    for (const key of gone) delete kept[key];
+    return { modes: kept };
   }
 
   /** The shown sheet's pins written, when it keeps them on the device */

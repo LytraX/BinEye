@@ -14,7 +14,15 @@
  * - **Reveal:** the canvas pans only as far as the monitor needs to be in sight, at its zoom, then
  *   the monitor is selected and its node focused. Switching tabs never moves the canvas.
  */
-import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { themeColor } from '@shared/theme/theme';
 import { SidePanel } from '@ui/side-panel';
@@ -22,13 +30,17 @@ import { TabStrip, type TabMenuAnchor } from '@ui/tab-strip';
 import { ContextMenu } from '@ui/menu';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmUiNode, ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { SIDEBAR_WIDTH, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { MonitorIcon, type MonitorKind } from '@/bitsmixer/features/nodes/monitor-icon';
 import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
 import { NodeStatus } from '@/bitsmixer/features/nodes/status/node-status';
-import { keepReadingAnchors, type MonitorViewSize } from '@/bitsmixer/features/nodes/monitor-view';
+import {
+  keepReadingAnchors,
+  type MonitorViewProps,
+  type MonitorViewSize,
+} from '@/bitsmixer/features/nodes/monitor-view';
 import { HexMonitorView } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorView } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { TreeMonitorView } from '@/bitsmixer/features/nodes/tree-monitor-node';
@@ -312,6 +324,26 @@ function useBox(ref: React.RefObject<HTMLElement | null>): MonitorViewSize | nul
   return box;
 }
 
+/** A Report in a tab: its mode is the tab's own, everything else the node's */
+function SidebarReport({
+  node,
+  viewKey,
+  ...props
+}: MonitorViewProps<ReportNode> & { viewKey: string }) {
+  const mode = useSidebar(s => s.modes[viewKey]) ?? node.mode;
+  useEffect(() => sidebarTabs.startMode(viewKey, node.mode), [viewKey, node.mode]);
+  const settings = useMemo(
+    () => ({
+      value: { mode },
+      set: (change: { mode?: ReportMode }) => {
+        if (change.mode) sidebarTabs.setMode(viewKey, change.mode);
+      },
+    }),
+    [mode, viewKey]
+  );
+  return <ReportMonitorView node={node} {...props} viewKey={viewKey} settings={settings} />;
+}
+
 function SidebarMonitor({ node, viewKey }: { node: BmUiNode; viewKey: string }) {
   const { t } = useTranslation();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -353,7 +385,7 @@ function SidebarMonitor({ node, viewKey }: { node: BmUiNode; viewKey: string }) 
         view = <DiffMonitorView node={node} {...props} />;
         break;
       case 'monitor.report':
-        view = <ReportMonitorView node={node} {...props} />;
+        view = <SidebarReport node={node} {...props} />;
         break;
     }
   }

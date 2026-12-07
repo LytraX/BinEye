@@ -40,8 +40,7 @@ beforeAll(() => {
     new Proxy(
       {},
       {
-        get: (_target, name) =>
-          name === 'measureText' ? () => ({ width: 7 }) : () => undefined,
+        get: (_target, name) => (name === 'measureText' ? () => ({ width: 7 }) : () => undefined),
         set: () => true,
       }
     ) as never
