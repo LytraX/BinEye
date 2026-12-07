@@ -6,7 +6,7 @@
 // - Mode 1: hostile bytes as a token into JWT Verify under each key form (a secret, a PEM, a JWK,
 //   the JWK Set), a fixed algorithm or by key, a time or none: Valid is one byte, 0 or 1; the
 //   same whole and in pieces; when it is 1 under a PEM or a JWK, the other form gives 1 too; when
-//   it is 1, the header's alg is for the kind of key given.
+//   it is 1, the header's alg reads and is for the kind of key given.
 // - Mode 2: hostile bytes as the key into JWT Verify (a fixed HS256 token) and JWT Sign (an
 //   algorithm from the parameters): an output or a key error, never a crash. Then an HS* token
 //   MACed with a public key's own text (its PEM after the bytes or a byte order mark, its JWK after
@@ -460,8 +460,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         // several kinds: its pick is the vectors')
         if (validOf(w) == 1 && b / 14 % 4 != 2) {
             const std::string kind = b / 14 % 4 == 3 ? "secret" : familyOfKey(alg);
+            // A valid token's header is readable and names its alg: one this can't read is a fault
             const std::string h = headerAlg(in);
-            if (!h.empty() && familyOfAlg(h) != kind) fail("valid with an alg the key isn't for");
+            if (h.empty()) fail("valid with a header alg that can't be read");
+            if (familyOfAlg(h) != kind) fail("valid with an alg the key isn't for");
         }
         // The PEM and the JWK are the same key: the same answer
         if (validOf(w) == 1 && alg >= 3 && b / 14 % 4 < 2) {
