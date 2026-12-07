@@ -71,7 +71,7 @@ private:
                     if (i_ >= s_.size() || s_[i_] != ':') fail("`:` is expected");
                     ++i_;
                     space();
-                    v.members.emplace_back(std::move(name), value(depth + 1, false));
+                    v.members.push_back({std::move(name), value(depth + 1, false)});
                 } else {
                     v.items.push_back(value(depth + 1, true));
                 }
@@ -206,13 +206,15 @@ private:
                 break;
             case 'u': {
                 uint32_t cp = hex4();
-                if (cp >= 0xDC00 && cp <= 0xDFFF) fail("a lone surrogate");
-                if (cp >= 0xD800 && cp <= 0xDBFF) {
-                    if (s_.compare(i_, 2, "\\u") != 0) fail("a lone surrogate");
+                // A pair is one character; any other surrogate stays itself
+                if (cp >= 0xD800 && cp <= 0xDBFF && s_.compare(i_, 2, "\\u") == 0) {
+                    const size_t next = i_;
                     i_ += 2;
-                    uint32_t lo = hex4();
-                    if (lo < 0xDC00 || lo > 0xDFFF) fail("a lone surrogate");
-                    cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+                    const uint32_t lo = hex4();
+                    if (lo >= 0xDC00 && lo <= 0xDFFF)
+                        cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+                    else
+                        i_ = next; // read on its own
                 }
                 put(out, cp);
                 break;
@@ -247,7 +249,7 @@ void dump(const JsonValue& v, std::string& out) {
         out += v.text;
         return;
     case JsonValue::Type::String:
-        out += jsonQuoted(v.text);
+        out += quotedKept(v.text);
         return;
     case JsonValue::Type::Array:
         out += '[';
@@ -268,7 +270,7 @@ void dump(const JsonValue& v, std::string& out) {
         for (size_t k = 0; k < order.size(); ++k) {
             if (k) out += ',';
             const auto& [name, value] = v.members[order[k]];
-            out += jsonQuoted(name);
+            out += quotedKept(name);
             out += ':';
             dump(value, out);
         }
@@ -288,6 +290,33 @@ JsonValue parseJsonValue(std::string_view text, uint32_t maxDepth) {
     JsonValueLimits l;
     l.maxDepth = maxDepth;
     return parseJsonValue(text, l);
+}
+
+std::string quotedKept(std::string_view s) {
+    static const char* hex = "0123456789abcdef";
+    std::string out = "\"";
+    size_t from = 0;
+    // The characters up to `end`, escaped, without their quotes
+    auto plain = [&](size_t end) {
+        const std::string quoted = jsonQuoted(s.substr(from, end - from));
+        out.append(quoted, 1, quoted.size() - 2);
+    };
+    // A surrogate's code is ED A0 80 to ED BF BF, which no UTF-8 has
+    for (size_t i = 0; i + 2 < s.size(); ++i) {
+        if (static_cast<unsigned char>(s[i]) != 0xED ||
+            (static_cast<unsigned char>(s[i + 1]) & 0xE0) != 0xA0)
+            continue;
+        plain(i);
+        const uint32_t cp = 0xD000u | ((static_cast<unsigned char>(s[i + 1]) & 0x3Fu) << 6) |
+                            (static_cast<unsigned char>(s[i + 2]) & 0x3Fu);
+        out += "\\u";
+        for (int shift = 12; shift >= 0; shift -= 4) out += hex[(cp >> shift) & 15];
+        i += 2;
+        from = i + 1;
+    }
+    plain(s.size());
+    out += '"';
+    return out;
 }
 
 std::string canonicalJson(const JsonValue& v) {

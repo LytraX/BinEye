@@ -987,6 +987,31 @@ async function fuzzOne(id) {
         );
       }
     }
+    // Each lone surrogate form (a low one, a high one, a high one before another escape and before
+    // a pair), in a name and in a value: in a document to edit, and in a template's own texts
+    const lone = ['\\udddd', '\\ud800', '\\ud800\\u0041', '\\ud800\\ud83d\\ude00'];
+    for (const s of lone) {
+      for (const seed of [
+        [1, '$.x', `{"c":"${s}","${s}":[1]}`],
+        [3, "$['c']", `{"c":"${s}"}`],
+        [
+          0,
+          `{"treeVersion":1,"outline":{"kind":"object","children":[{"kind":"text","name":"${s}","value":"${s}"},{"kind":"text","name":"r","slot":4}]}}`,
+          `{"${s}":"${s}"}`,
+        ],
+      ]) {
+        const [mode, head, body] = seed;
+        fs.writeFileSync(
+          path.join(fresh, `seed-${k++}`),
+          Buffer.concat([
+            Buffer.from([mode]),
+            Buffer.from(head),
+            Buffer.from([0]),
+            Buffer.from(body),
+          ])
+        );
+      }
+    }
     seeds = k;
   } else if (id === CONVERT_TARGET) {
     // A mode byte (the parser, then the options: tests/fuzz_convert.cpp), then a text: the other

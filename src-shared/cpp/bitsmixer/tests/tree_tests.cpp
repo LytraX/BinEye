@@ -11,11 +11,13 @@
 #include "engine/params.h"
 #include "engine/run.h"
 #include "record/edit.h"
+#include "record/format.h"
 #include "record/json_index.h"
 #include "record/json_value.h"
 #include "record/jsonpath.h"
 #include "record/text_slots.h"
 #include "record/yaml_index.h"
+#include "session/session.h"
 #include "vectors.h"
 
 #include "core/store.h"
@@ -92,7 +94,7 @@ void canonical(Tally& t) {
     t.check(canon(R"({"x":1,"x":2})") == R"({"x":1,"x":2})",
             "canonical: a name twice kept in order");
     for (const char* bad :
-         {"{\"a\":}", "[1,]", "\"\\ud800\"", "01", "{\"a\" 1}", "[1] 2", "\"\x01\"", "\"\xff\""}) {
+         {"{\"a\":}", "[1,]", "\"\\ud8\"", "01", "{\"a\" 1}", "[1] 2", "\"\x01\"", "\"\xff\""}) {
         bool refused = false;
         try {
             record::parseJsonValue(bad);
@@ -101,6 +103,15 @@ void canonical(Tally& t) {
         }
         t.check(refused, std::string("canonical: refused: ") + bad);
     }
+    // A lone surrogate's escape is JSON, as the records read it: kept through, written again
+    // lower-case, a pair still one character
+    t.check(canon(R"("\uDDDD")") == R"("\udddd")", "canonical: a lone low surrogate kept");
+    t.check(canon(R"("\uD800")") == R"("\ud800")", "canonical: a lone high surrogate kept");
+    t.check(canon(R"("\ud800\u0041\ud800x")") == R"("\ud800A\ud800x")",
+            "canonical: a high surrogate before another character or escape");
+    t.check(canon(R"("\ud800\ud83d\ude00")") == "\"\\ud800\xF0\x9F\x98\x80\"",
+            "canonical: a high surrogate before a pair");
+    t.check(canon(R"({"\udfff":1})") == R"({"\udfff":1})", "canonical: a lone surrogate's name");
     bool deep = false;
     try {
         record::parseJsonValue(std::string(600, '[') + std::string(600, ']'));
@@ -469,6 +480,52 @@ void templateBounds(Tally& t, const std::string& spillRoot) {
             "a template past 1 MiB isn't read to make its canonical text");
 }
 
+// The Tree op takes a template whose names and texts hold lone surrogates, and writes them as the
+// records keep them: as their escapes
+void surrogateTemplate(Tally& t, const std::string& spillRoot) {
+    StoreConfig cfg;
+    cfg.spillRoot = spillRoot;
+    Store st(cfg);
+    const OpSpec* spec = findOp("record.tree.build");
+    if (!t.check(spec != nullptr, "the Tree op is in the table")) return;
+    RawParams p;
+    p["template"] =
+        RawParam::ofString(R"({"treeVersion":1,"outline":{"kind":"object","children":[)"
+                           R"({"kind":"text","name":"a\uDDDD","value":"x\uD800y"},)"
+                           R"({"kind":"text","name":"b","value":"\ud83d\ude00\udc00"}]}})");
+    std::string got;
+    try {
+        RunResult r = runOp(st, *spec, p, {});
+        record::Reader reader(r.outputs.at(0));
+        record::FormatOptions options;
+        options.pretty = false;
+        record::FormatRun format(reader, options);
+        got = runAll(st, format, UINT64_MAX);
+    } catch (const OpError& e) {
+        got = e.what();
+    }
+    t.check(got == "{\"a\\udddd\":\"x\\ud800y\",\"b\":\"\xF0\x9F\x98\x80\\udc00\"}",
+            "a template with lone surrogates is built (" + got + ")");
+
+    // A refusal that quotes such a name can still be sent
+    p["template"] = RawParam::ofString(R"({"treeVersion":1,"outline":{"kind":"object","children":[)"
+                                       R"({"kind":"text","name":"\uDDDD","value":"a"},)"
+                                       R"({"kind":"text","name":"\uDDDD","value":"b"}]}})");
+    try {
+        runOp(st, *spec, p, {});
+        t.check(false, "a name twice is refused");
+    } catch (const OpError& e) {
+        std::string reply;
+        try {
+            reply = Session::errorJson(e.key(""), e.values()).dump();
+        } catch (const std::exception& x) {
+            t.check(false, std::string("the refusal is written: ") + x.what());
+        }
+        t.check(reply.find("\xEF\xBF\xBD") != std::string::npos,
+                "its name is replaced in the refusal (" + reply + ")");
+    }
+}
+
 } // namespace
 
 void runTreeTests(Tally& t, const std::string& spillRoot) {
@@ -476,6 +533,7 @@ void runTreeTests(Tally& t, const std::string& spillRoot) {
     canonical(t);
     stepsDontMatter(t, spillRoot);
     templateBounds(t, spillRoot);
+    surrogateTemplate(t, spillRoot);
 }
 
 } // namespace bineye::bitsmixer::test

@@ -637,7 +637,7 @@ private:
             if (r.passValue)
                 wiredValue(r, input);
             else
-                buf_ += record::jsonQuoted(cellText(r.valueText, r, name, input));
+                buf_ += record::quotedKept(cellText(r.valueText, r, name, input));
             return;
         }
         switch (r.kind) {
@@ -653,7 +653,7 @@ private:
             }
             return;
         case RowKind::Text:
-            buf_ += record::jsonQuoted(cellText(r.valueText, r, name, input));
+            buf_ += record::quotedKept(cellText(r.valueText, r, name, input));
             return;
         case RowKind::Number:
             buf_ += r.literal;
@@ -717,7 +717,7 @@ private:
                 throw InputError(
                     spec::errors::treeNameTwice,
                     rowValues(r, {{"name", name}, {"rows", it->second + ", " + r.location}}));
-            buf_ += record::jsonQuoted(name);
+            buf_ += record::quotedKept(name);
             buf_ += ':';
         }
         if (null)

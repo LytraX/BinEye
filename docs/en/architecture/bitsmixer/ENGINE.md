@@ -2055,7 +2055,9 @@ small JSON value for parameters) and keeps its canonical text: no white space, e
 members by their names' bytes, strings escaped as Format JSON escapes them, numbers as written. The
 op and the cache key both see that text, so a template that differs only in white space or member
 order is the same key (`tests/tree_tests.cpp`). Text that isn't JSON is kept as it is, and the op
-refuses it.
+refuses it. A lone surrogate's `\uXXXX` escape is JSON here
+as it is for the records: it's kept, and written as the escape again, in the canonical text and in
+the tree a template builds.
 
 ### Set at path, Delete at path, Merge (`record.path.set`, `.delete`, `.merge`)
 

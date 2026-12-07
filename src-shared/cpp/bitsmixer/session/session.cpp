@@ -455,7 +455,10 @@ size_t Session::pump(size_t chunks) {
 json Session::errorJson(const std::string& key, const std::vector<ErrorValue>& values,
                         const std::string& node) {
     json v = json::object();
-    for (auto& e : values) v[e.name] = e.value;
+    // A value can quote a name that no UTF-8 holds (a template's lone surrogate): what isn't
+    // UTF-8 is replaced, or the reply couldn't be written
+    for (auto& e : values)
+        v[e.name] = json::parse(json(e.value).dump(-1, ' ', false, json::error_handler_t::replace));
     json out{{"key", key}, {"values", v}};
     if (!node.empty()) out["node"] = node;
     return out;
