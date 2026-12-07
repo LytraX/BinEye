@@ -425,6 +425,7 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir, const std::string&
                 VectorCase vc;
                 vc.file = relativeTo(opsDir, file);
                 vc.name = c.value("name", std::string());
+                vc.finePieces = doc.value("finePieces", false);
                 const json params = c.value("params", json::object());
                 for (auto& [k, v] : params.items()) vc.params[k] = readParam(v);
                 for (auto& [k, v] : c.at("in").items()) {

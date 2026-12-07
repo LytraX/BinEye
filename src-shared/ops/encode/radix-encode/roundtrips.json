@@ -1,0 +1,93 @@
+{
+  "source": "Seeded random bytes through encode.radix.encode and its inverse.",
+  "trips": [
+    {
+      "name": "Base 36, 1-byte groups",
+      "there": {
+        "params": {
+          "base": "b36",
+          "group": "g1",
+          "order": "big",
+          "delimiter": "none"
+        }
+      },
+      "back": {
+        "op": "encode.radix.decode",
+        "params": {
+          "base": "b36",
+          "group": "g1",
+          "order": "big",
+          "delimiter": "none"
+        }
+      },
+      "sizes": [0, 1, 2, 3, 4, 5, 7, 17, 127, 4095, 4096, 4097, 4100, 1048584],
+      "seed": 117
+    },
+    {
+      "name": "Base 16, 2-byte groups",
+      "there": {
+        "params": {
+          "base": "b16",
+          "group": "g2",
+          "order": "little",
+          "delimiter": "comma"
+        }
+      },
+      "back": {
+        "op": "encode.radix.decode",
+        "params": {
+          "base": "b16",
+          "group": "g2",
+          "order": "little",
+          "delimiter": "comma"
+        }
+      },
+      "sizes": [0, 2, 4, 6, 16, 126, 4094, 4096, 4100],
+      "seed": 118
+    },
+    {
+      "name": "Base 3, 4-byte groups",
+      "there": {
+        "params": {
+          "base": "b3",
+          "group": "g4",
+          "order": "big",
+          "delimiter": "lineBreak"
+        }
+      },
+      "back": {
+        "op": "encode.radix.decode",
+        "params": {
+          "base": "b3",
+          "group": "g4",
+          "order": "big",
+          "delimiter": "lineBreak"
+        }
+      },
+      "sizes": [0, 4, 16, 124, 4092, 4096, 4100],
+      "seed": 119
+    },
+    {
+      "name": "Base 2, 8-byte groups",
+      "there": {
+        "params": {
+          "base": "b2",
+          "group": "g8",
+          "order": "little",
+          "delimiter": "none"
+        }
+      },
+      "back": {
+        "op": "encode.radix.decode",
+        "params": {
+          "base": "b2",
+          "group": "g8",
+          "order": "little",
+          "delimiter": "none"
+        }
+      },
+      "sizes": [0, 16, 120, 4088, 4096],
+      "seed": 120
+    }
+  ]
+}

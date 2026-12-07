@@ -1,0 +1,5919 @@
+{
+  "source": "Python int.from_bytes and format for bases 2, 8, 10 and 16; divmod for other bases.",
+  "made": true,
+  "finePieces": true,
+  "cases": [
+    {
+      "name": "Empty bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "Base 2, 1-byte groups, big-endian",
+      "params": {
+        "base": "b2",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "007347641e31ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000011100110100011101100100000111100011000111111111"
+        }
+      }
+    },
+    {
+      "name": "Base 2, 1-byte groups, little-endian",
+      "params": {
+        "base": "b2",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00476addd3b5ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n1000111\n1101010\n11011101\n11010011\n10110101\n11111111"
+        }
+      }
+    },
+    {
+      "name": "Base 2, 2-byte groups, big-endian",
+      "params": {
+        "base": "b2",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000019965a266cb1bb6a681affff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000 0001100110010110 0101101000100110 0110110010110001 1011101101101010 0110100000011010 1111111111111111"
+        }
+      }
+    },
+    {
+      "name": "Base 2, 2-byte groups, little-endian",
+      "params": {
+        "base": "b2",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00001b4ea46f4183cb0fb4faffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000010011100001101101101111101001001000001101000001000011111100101111111010101101001111111111111111"
+        }
+      }
+    },
+    {
+      "name": "Base 2, 4-byte groups, big-endian",
+      "params": {
+        "base": "b2",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000e2c5275e12ea8768c3fc6203c6a9c9db89d1c1bfffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000000000000000000000;11100010110001010010011101011110;00010010111010101000011101101000;11000011111111000110001000000011;11000110101010011100100111011011;10001001110100011100000110111111;11111111111111111111111111111111"
+        }
+      }
+    },
+    {
+      "name": "Base 2, 4-byte groups, little-endian",
+      "params": {
+        "base": "b2",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000c9ae9f48aeae2842630f164a41e5c1d6830120c3ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000000000000000000000,01001000100111111010111011001001,01000010001010001010111010101110,01001010000101100000111101100011,11010110110000011110010101000001,11000011001000000000000110000011,11111111111111111111111111111111"
+        }
+      }
+    },
+    {
+      "name": "Base 2, 8-byte groups, big-endian",
+      "params": {
+        "base": "b2",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000030e6fd24415c65c72ed6bf8f52521cf90c003b06a2b7088c8d0d3fdf77101416fefc941d4f623a0effffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000000000000000000000000000000000000000000000000000,0011000011100110111111010010010001000001010111000110010111000111,0010111011010110101111111000111101010010010100100001110011111001,0000110000000000001110110000011010100010101101110000100010001100,1000110100001101001111111101111101110111000100000001010000010110,1111111011111100100101000001110101001111011000100011101000001110,1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      }
+    },
+    {
+      "name": "Base 2, 8-byte groups, little-endian",
+      "params": {
+        "base": "b2",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000001daf713d5984914433aff5d5205dbb5e36b2e4790c039806fd0dae9b66e7ccaed4d570fbba5c74b2ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000000000000000000000000000000000000000000000000000 0100010010010001100001000101100100111101011100011010111100011101 0101111010111011010111010010000011010101111101011010111100110011 0000011010011000000000110000110001111001111001001011001000110110 1010111011001100111001110110011010011011101011100000110111111101 1011001001110100010111001011101011111011011100001101010111010100 1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      }
+    },
+    {
+      "name": "Base 3, 1-byte groups, big-endian",
+      "params": {
+        "base": "b3",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00f28297f76fff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000 022222 011211 012121 100011 011010 100110"
+        }
+      }
+    },
+    {
+      "name": "Base 3, 1-byte groups, little-endian",
+      "params": {
+        "base": "b3",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "001544fdc1d4ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000210002112100101021011021212100110"
+        }
+      }
+    },
+    {
+      "name": "Base 3, 2-byte groups, big-endian",
+      "params": {
+        "base": "b3",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000353a64c2f823cf735cc0ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,200200200,1022101100,10020010201,2200211221,1012120102,10022220020"
+        }
+      }
+    },
+    {
+      "name": "Base 3, 2-byte groups, little-endian",
+      "params": {
+        "base": "b3",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000008de2b06845207c05e5ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 1211111220 2022010010 220101002 1121120220 2222102110 10022220020"
+        }
+      }
+    },
+    {
+      "name": "Base 3, 4-byte groups, big-endian",
+      "params": {
+        "base": "b3",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000a331d8fc7e0150ef84e245177e949a56ee5a85f3ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n21001210221102110102\n12110022220010001022\n12202101001100010120\n12111000001111220101\n101022200122200011112\n102002022201221111210"
+        }
+      }
+    },
+    {
+      "name": "Base 3, 4-byte groups, little-endian",
+      "params": {
+        "base": "b3",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000005fbce6a844e60490e9388765fb9e616fbc8d3b2dffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;21022111002120002220;20020101120201102122;11101201011200200000;11211020020012111122;1221212221222101211;102002022201221111210"
+        }
+      }
+    },
+    {
+      "name": "Base 3, 8-byte groups, big-endian",
+      "params": {
+        "base": "b3",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000007b8bef36039434a52f34bd3c3bc87127546c5152f95870b85e02c412e12f1407ed35da97b5e34d7fffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;2012022102201211211101222200022122221022;211122220010012000020221210000100201000;1111112022022211000121110222111221102001;1200010120211001200101021021011020211120;11012212202200010200111201121101121112022;11112220022122120101211020120210210211220"
+        }
+      }
+    },
+    {
+      "name": "Base 3, 8-byte groups, little-endian",
+      "params": {
+        "base": "b3",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000d451d0972749b42054e1af34dbd9a667f64053c99f0105a6d321cacffe7ac84dcc849ff58cf4727affffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,120200220210121222101212022220122222011,1211202112221200002121001200001112122012,2221200222101010202222211222200000112011,1101100020110122221022022221110121202011,2011210012121101100022212222011212200001,11112220022122120101211020120210210211220"
+        }
+      }
+    },
+    {
+      "name": "Base 4, 1-byte groups, big-endian",
+      "params": {
+        "base": "b4",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00f665e5c11aff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,3312,1211,3211,3001,122,3333"
+        }
+      }
+    },
+    {
+      "name": "Base 4, 1-byte groups, little-endian",
+      "params": {
+        "base": "b4",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00d6acdf7079ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 3112 2230 3133 1300 1321 3333"
+        }
+      }
+    },
+    {
+      "name": "Base 4, 2-byte groups, big-endian",
+      "params": {
+        "base": "b4",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00007c9fc546a4131f03d893ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000;13302133;30111012;22100103;01330003;31202103;33333333"
+        }
+      }
+    },
+    {
+      "name": "Base 4, 2-byte groups, little-endian",
+      "params": {
+        "base": "b4",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000e825ec7ee0dc39f15464ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000,02113220,13323230,31303200,33010321,12101110,33333333"
+        }
+      }
+    },
+    {
+      "name": "Base 4, 4-byte groups, big-endian",
+      "params": {
+        "base": "b4",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000c95bae407b15c34e890ff5d671de7cc39ac0f4d7ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000302111232232100013230111300310322021003333113112130131321330300321223000331031133333333333333333"
+        }
+      }
+    },
+    {
+      "name": "Base 4, 4-byte groups, little-endian",
+      "params": {
+        "base": "b4",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000040acfe951c84e17959bfa8c3eb3ed356f5770027ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000\n2111333222301000\n1321320120100130\n3003222023331121\n1112310303323223\n0213000013133311\n3333333333333333"
+        }
+      }
+    },
+    {
+      "name": "Base 4, 8-byte groups, big-endian",
+      "params": {
+        "base": "b4",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000bb5b4b4692e95b70b5e2af8439f7c064dbae77c24c8264668c19427a779791769fa91012ac37ec0fffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000000000000000000000\n23231123102310122102322111231300\n23113202223320100321331330001210\n31232232131330021030200212101212\n20300121100213221313211321011312\n21332221010001022230031332300033\n33333333333333333333333333333333"
+        }
+      }
+    },
+    {
+      "name": "Base 4, 8-byte groups, little-endian",
+      "params": {
+        "base": "b4",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000832dec1cc3fa966ce626d97de9918ea1be02bb42cef65961084e2780658f8bb1524930debc6f7277ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000000000000000000000;12302112332230030130323002312003;22012032210132211331312102123212;12011121331230321002232300022332;23012023203312112000021310320020;13131302123323303132030010211102;33333333333333333333333333333333"
+        }
+      }
+    },
+    {
+      "name": "Base 5, 1-byte groups, big-endian",
+      "params": {
+        "base": "b5",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "008fe2be3aaeff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000;1033;1401;1230;0213;1144;2010"
+        }
+      }
+    },
+    {
+      "name": "Base 5, 1-byte groups, little-endian",
+      "params": {
+        "base": "b5",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000de6ab5029ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000,0023,1410,1141,0310,0131,2010"
+        }
+      }
+    },
+    {
+      "name": "Base 5, 2-byte groups, big-endian",
+      "params": {
+        "base": "b5",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000020b0f50dc27803dddbddffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n231433\n4001413\n3043114\n12424\n3300120\n4044120"
+        }
+      }
+    },
+    {
+      "name": "Base 5, 2-byte groups, little-endian",
+      "params": {
+        "base": "b5",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000076eb7afb3862f439be4fffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;3412103;4030003;1301034;433321;1123124;4044120"
+        }
+      }
+    },
+    {
+      "name": "Base 5, 4-byte groups, big-endian",
+      "params": {
+        "base": "b5",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000028eee0d2b8428b908e0010df89750d5229b59306ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 2401301300022 22312342300343 14334341301431 14210333242324 2413114444020 32244002423140"
+        }
+      }
+    },
+    {
+      "name": "Base 5, 4-byte groups, little-endian",
+      "params": {
+        "base": "b5",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000005c41d4165b06c45ff31802032dc67b7195c33855ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000012410222424311124230231230300100410002412123444014412341041201103224032244002423140"
+        }
+      }
+    },
+    {
+      "name": "Base 5, 8-byte groups, big-endian",
+      "params": {
+        "base": "b5",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000018b3b99d1869e66fa8dd78d674d6af57155884501b91f03830a000f5b25af166e3c66df99e62d575ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000000000000000010441241323340310114240300013040330420032021400442443200100400320041420244001323134021334300023432132100120303421001402001203321301442032442214220303114400424121122430"
+        }
+      }
+    },
+    {
+      "name": "Base 5, 8-byte groups, little-endian",
+      "params": {
+        "base": "b5",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000246a140ccc365d5daa8e55f504ec521072543a94cede0dc0705d1ab5b5ef042ca6ed0532c7d92277ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n422413343124130303003004303\n34331400001412443203420330\n1412042200423312121041212122\n203102000332240411220213200\n1034003132441312422313232202\n2214220303114400424121122430"
+        }
+      }
+    },
+    {
+      "name": "Base 6, 1-byte groups, big-endian",
+      "params": {
+        "base": "b6",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00979436d084ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n411\n404\n130\n544\n340\n1103"
+        }
+      }
+    },
+    {
+      "name": "Base 6, 1-byte groups, little-endian",
+      "params": {
+        "base": "b6",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0097e4a234b5ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;411;1020;430;124;501;1103"
+        }
+      }
+    },
+    {
+      "name": "Base 6, 2-byte groups, big-endian",
+      "params": {
+        "base": "b6",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00008a5bcb4dd396d8aeea06ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000043155110405411054434110445011412101223223"
+        }
+      }
+    },
+    {
+      "name": "Base 6, 2-byte groups, little-endian",
+      "params": {
+        "base": "b6",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000431d4e2a4d6779880d24ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000\n0054403\n0122050\n0322233\n0425425\n0110421\n1223223"
+        }
+      }
+    },
+    {
+      "name": "Base 6, 4-byte groups, big-endian",
+      "params": {
+        "base": "b6",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000f919315c087f7f7f5d936fef9ece8e008c500c3dffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000,1530410141244,0022051502115,0415441201035,1120213553012,1025331332325,1550104015503"
+        }
+      }
+    },
+    {
+      "name": "Base 6, 4-byte groups, little-endian",
+      "params": {
+        "base": "b6",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000008ab6833ccd23bd84c6c1da85f78ceece4c27f342ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000 0244424352254 1004552025313 1010501135514 1332255235023 0303242430044 1550104015503"
+        }
+      }
+    },
+    {
+      "name": "Base 6, 8-byte groups, big-endian",
+      "params": {
+        "base": "b6",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000097de18a5d205f8054fcca14bf8d42316e2c32574ed3600108fc536deb15da414b152fe94fe629416ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000000000000 2150503123444032454424341 1114042132242420341535354 3240505350351142341540452 2104130114332221540534432 2410244531211412211250154 3520522010102100444244423"
+        }
+      }
+    },
+    {
+      "name": "Base 6, 8-byte groups, little-endian",
+      "params": {
+        "base": "b6",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000009f49aab04e92d50a1fb63c66e89a499a1f6f74c437d6d97ae48a011f0639016118ffe1242076fe18ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000000000000005533055504342141524211522024441150313553555114111511311412120511222450543125034535400504103542144402140332334212215035324123520522010102100444244423"
+        }
+      }
+    },
+    {
+      "name": "Base 7, 1-byte groups, big-endian",
+      "params": {
+        "base": "b7",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0040184ac184ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000121033134364246513"
+        }
+      }
+    },
+    {
+      "name": "Base 7, 1-byte groups, little-endian",
+      "params": {
+        "base": "b7",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0071fc42a1e8ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000\n221\n510\n123\n320\n451\n513"
+        }
+      }
+    },
+    {
+      "name": "Base 7, 2-byte groups, big-endian",
+      "params": {
+        "base": "b7",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00009b10f484b9f34f243a8fffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 223506 350332 255533 113032 61464 362031"
+        }
+      }
+    },
+    {
+      "name": "Base 7, 2-byte groups, little-endian",
+      "params": {
+        "base": "b7",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000bcd0fa5675b3259901f9ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000311535121626250640222205353563362031"
+        }
+      }
+    },
+    {
+      "name": "Base 7, 4-byte groups, big-endian",
+      "params": {
+        "base": "b7",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000f8cf2c5bc1bad2fc56d934e537c0cdd7a83bf371ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;205305123125;143354432005;51051636215;32115422434;126641602366;211301422353"
+        }
+      }
+    },
+    {
+      "name": "Base 7, 4-byte groups, little-endian",
+      "params": {
+        "base": "b7",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000a5975805801ecbc271cb3086412b6c743ae3b226ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,2136240625,143662214421,106535054220,66255213542,22042412562,211301422353"
+        }
+      }
+    },
+    {
+      "name": "Base 7, 8-byte groups, big-endian",
+      "params": {
+        "base": "b7",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000456e8d58f255791ff049e6875c440d1afcd025ec5807486415e01479e310351baaf04441ef29cc09ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,11646241310221110520451,42666550133532151633501,44421011162104643445661,2551662241015243605250,31024026655101022225615,45012021522523134134601"
+        }
+      }
+    },
+    {
+      "name": "Base 7, 8-byte groups, little-endian",
+      "params": {
+        "base": "b7",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000ec481e01422ad48976d0a080800b66852808d18072ab2000f68130a787ab91fb44ad7519fda8db1dffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 23531643045333356243446 23131625004206465265124 5434634642023634616 44311655144444440555364 3565136546631351115310 45012021522523134134601"
+        }
+      }
+    },
+    {
+      "name": "Base 8, 1-byte groups, big-endian",
+      "params": {
+        "base": "b8",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "003e17e412baff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 76 27 344 22 272 377"
+        }
+      }
+    },
+    {
+      "name": "Base 8, 1-byte groups, little-endian",
+      "params": {
+        "base": "b8",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00ee401b51d7ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000356100033121327377"
+        }
+      }
+    },
+    {
+      "name": "Base 8, 2-byte groups, big-endian",
+      "params": {
+        "base": "b8",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000f78c21e0c30244195f48ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000,173614,020740,141402,042031,057510,177777"
+        }
+      }
+    },
+    {
+      "name": "Base 8, 2-byte groups, little-endian",
+      "params": {
+        "base": "b8",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000094eb89868c874dfd2978ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000 165624 103211 103614 176515 074051 177777"
+        }
+      }
+    },
+    {
+      "name": "Base 8, 4-byte groups, big-endian",
+      "params": {
+        "base": "b8",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000003d237ae0f2974f47b0c25c0160ab16ab62508950ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000\n07510675340\n36245647507\n26060456001\n14052613253\n14224104520\n37777777777"
+        }
+      }
+    },
+    {
+      "name": "Base 8, 4-byte groups, little-endian",
+      "params": {
+        "base": "b8",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000498d01e292c9df70557cde0c999f148f23572388ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000;34200306511;16067744622;01467476125;21705117631;21010653443;37777777777"
+        }
+      }
+    },
+    {
+      "name": "Base 8, 8-byte groups, big-endian",
+      "params": {
+        "base": "b8",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000f7b1a94c9fa0303bc6e65185388795f8ef0ed8922828f520e721f4bd4317dd5feb3876c664d43b97ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000000000;1736615224623750030073;1433462430247041712770;1674166611105012172440;1634417513650305756537;1654703554314465035627;1777777777777777777777"
+        }
+      }
+    },
+    {
+      "name": "Base 8, 8-byte groups, little-endian",
+      "params": {
+        "base": "b8",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000154cb5d55a7ef9c22e29e2535ec96307edc218817a3db3664fa3fe6dd1e04e3f98bda4cb37b16114ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000000000,1413713745532555246025,0035436225712370424456,0632631727520106141355,0375167015055577521517,0121415423371351136630,1777777777777777777777"
+        }
+      }
+    },
+    {
+      "name": "Base 9, 1-byte groups, big-endian",
+      "params": {
+        "base": "b9",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00ff3a79063fff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000,313,064,144,006,070,313"
+        }
+      }
+    },
+    {
+      "name": "Base 9, 1-byte groups, little-endian",
+      "params": {
+        "base": "b9",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00f6e6d9cc3cff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000 303 275 261 246 066 313"
+        }
+      }
+    },
+    {
+      "name": "Base 9, 2-byte groups, big-endian",
+      "params": {
+        "base": "b9",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000e097b733aff2241042e5ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;86773;71300;67706;13587;25437;108806"
+        }
+      }
+    },
+    {
+      "name": "Base 9, 2-byte groups, little-endian",
+      "params": {
+        "base": "b9",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000033b062e026f467edf1c2ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,67778,86714,104656,102327,75410,108806"
+        }
+      }
+    },
+    {
+      "name": "Base 9, 4-byte groups, big-endian",
+      "params": {
+        "base": "b9",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000710264664717ba2806a7331c5830b40ae62fdb42ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000048035555380306331000800253027063037330835021086374833712068657453"
+        }
+      }
+    },
+    {
+      "name": "Base 9, 4-byte groups, little-endian",
+      "params": {
+        "base": "b9",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000a7793483ea28381ff72ab376232e52d7e56bdcd9ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n5612038213\n1314514087\n5123238474\n10282470740\n10381641472\n12068657453"
+        }
+      }
+    },
+    {
+      "name": "Base 9, 8-byte groups, big-endian",
+      "params": {
+        "base": "b9",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000bd9cfe51bf370ca3e54c5c630e33c581cd7781e92e298fde505b11c76ad49d1d6c46ebc1e9edcc6effffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n111023607737430773463\n132065542434327755678\n118568076737537818434\n42516742021243478430\n56874626067605048284\n145808576354216723756"
+        }
+      }
+    },
+    {
+      "name": "Base 9, 8-byte groups, little-endian",
+      "params": {
+        "base": "b9",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000d5ef8afd1cd05cbf012e709f92c153e61d845e72b76274310199dc731ca88e43cd4b3fc9abf5e348ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;111773803705358177676;132515624457878711857;25661070751812461168;35380556834810642046;37884123376428503272;145808576354216723756"
+        }
+      }
+    },
+    {
+      "name": "Base 10, 1-byte groups, big-endian",
+      "params": {
+        "base": "b10",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00c3c2f2f0edff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;195;194;242;240;237;255"
+        }
+      }
+    },
+    {
+      "name": "Base 10, 1-byte groups, little-endian",
+      "params": {
+        "base": "b10",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00e5e8484440ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,229,232,72,68,64,255"
+        }
+      }
+    },
+    {
+      "name": "Base 10, 2-byte groups, big-endian",
+      "params": {
+        "base": "b10",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000a5e9d515f54b1464ae2ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000\n02654\n40273\n24404\n45382\n19170\n65535"
+        }
+      }
+    },
+    {
+      "name": "Base 10, 2-byte groups, little-endian",
+      "params": {
+        "base": "b10",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00001076e45ee4ca6af20c00ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000;30224;24292;51940;62058;00012;65535"
+        }
+      }
+    },
+    {
+      "name": "Base 10, 4-byte groups, big-endian",
+      "params": {
+        "base": "b10",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000cf09ed64279330f2e829aa20eb62406c5539bd27ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000 3473534308 0663957746 3895044640 3949084780 1429847335 4294967295"
+        }
+      }
+    },
+    {
+      "name": "Base 10, 4-byte groups, little-endian",
+      "params": {
+        "base": "b10",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000117b2eedf07bf9d9dbbb5e0302f042de07679dfdffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000397924635336570060640056540123372892877042549511754294967295"
+        }
+      }
+    },
+    {
+      "name": "Base 10, 8-byte groups, big-endian",
+      "params": {
+        "base": "b10",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000007441c5c752229f1ff4f8387d599542906ee596ec596ce173b4a1bfaf09610f6fc6279681dfa8cd1affffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000000000083771942417529976631765192085050368065607990959055695569267130158951565749819991427854662814877621818446744073709551615"
+        }
+      }
+    },
+    {
+      "name": "Base 10, 8-byte groups, little-endian",
+      "params": {
+        "base": "b10",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000dc5301ffe477aae46ab0d52c8884ca4986980c1b2199717c9c9c363542a3b8f597363df7793c65d6ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000000000\n16477114012102906844\n05317208030466912362\n08967116700538148998\n17706081439763045532\n15448820591301047959\n18446744073709551615"
+        }
+      }
+    },
+    {
+      "name": "Base 11, 1-byte groups, big-endian",
+      "params": {
+        "base": "b11",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0026f77258d6ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000\n035\n205\n0a4\n080\n185\n212"
+        }
+      }
+    },
+    {
+      "name": "Base 11, 1-byte groups, little-endian",
+      "params": {
+        "base": "b11",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0025730c6182ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000;034;0A5;011;089;109;212"
+        }
+      }
+    },
+    {
+      "name": "Base 11, 2-byte groups, big-endian",
+      "params": {
+        "base": "b11",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00009d9d17f9533bbeed42e5ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000283510467a15010337a41195945268"
+        }
+      }
+    },
+    {
+      "name": "Base 11, 2-byte groups, little-endian",
+      "params": {
+        "base": "b11",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000eca0c6c29e992b9add97ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n28A51\n3450A\n27601\n2771A\n27233\n45268"
+        }
+      }
+    },
+    {
+      "name": "Base 11, 4-byte groups, big-endian",
+      "params": {
+        "base": "b11",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000e928ff492bdc2995c3c9a23f2083e18731ef558ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,116008060,1053758189,724567271,17a4132837,901258a67,1904440553"
+        }
+      }
+    },
+    {
+      "name": "Base 11, 4-byte groups, little-endian",
+      "params": {
+        "base": "b11",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000fbd7db80f0b1a4951fe27bc06705ccac3c3af04cffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 A0A370A49 1079192A10 1407976184 1258491649 6026A2152 1904440553"
+        }
+      }
+    },
+    {
+      "name": "Base 11, 8-byte groups, big-endian",
+      "params": {
+        "base": "b11",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000005fb9137b5ddafbdfe7b61a8ca0d8bb225642d59ca4f427cf42d89aaefb4ca35e8fa1b2c6bc09cdf2ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 127124a009538291670 300402a1818380427a5 1133006421aa29705a1 959107363474648305 1952714334576583489 335500516a429071284"
+        }
+      }
+    },
+    {
+      "name": "Base 11, 8-byte groups, little-endian",
+      "params": {
+        "base": "b11",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000071e9bb30fd7d21fe3d24a3177fc3a6267ee40a296aad2ecea6f6eb4c15a9ff08a792ab3fd2a485fbffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000000332584044A76206206905568128037331116452743714A8681433A799013125553191462872132948393A49439A4065335500516A429071284"
+        }
+      }
+    },
+    {
+      "name": "Base 12, 1-byte groups, big-endian",
+      "params": {
+        "base": "b12",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "008d43850dceff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000b90570b1011152193"
+        }
+      }
+    },
+    {
+      "name": "Base 12, 1-byte groups, little-endian",
+      "params": {
+        "base": "b12",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000a60f7ff14ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\nA\n80\n187\n193\n18\n193"
+        }
+      }
+    },
+    {
+      "name": "Base 12, 2-byte groups, big-endian",
+      "params": {
+        "base": "b12",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000f5808ff4dbd04b97b471ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000 30454 193b0 28694 0b247 22895 31b13"
+        }
+      }
+    },
+    {
+      "name": "Base 12, 2-byte groups, little-endian",
+      "params": {
+        "base": "b12",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000eb5d30cabfa25ad4b4c0ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000011AB725B542013B275622467031B13"
+        }
+      }
+    },
+    {
+      "name": "Base 12, 4-byte groups, big-endian",
+      "params": {
+        "base": "b12",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000700c06ed3db3ba4df3b6e910c7115b2580cc2bd5ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000;445678351;24a823725;961421068;7925b0745;503804159;9ba461593"
+        }
+      }
+    },
+    {
+      "name": "Base 12, 4-byte groups, little-endian",
+      "params": {
+        "base": "b12",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000031003469003b199276ded5574bd36f637a712891ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000,413125095,584A64368,35162549A,3A684B8B7,57B714276,9BA461593"
+        }
+      }
+    },
+    {
+      "name": "Base 12, 8-byte groups, big-endian",
+      "params": {
+        "base": "b12",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000003d4f3802cf8833f0680b821dc77c785c84efb8e1cacbe7f8c0c55e66d19ce3c01da9c8c319d439b3ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000000000000,1ba8a6b375a7130894,3467401710532785b8,439899450343145b08,6316b0756b87137994,0b6896482080a09897,839365134a2a240713"
+        }
+      }
+    },
+    {
+      "name": "Base 12, 8-byte groups, little-endian",
+      "params": {
+        "base": "b12",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000ffa4d1f83065590c696f44c36c2cc3962cc8e5782ea0456fec1ceda8806d48daae530c13424f969bffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000000000000 04990B015397B39227 4A9132365BA3679661 3744B3043875918924 710A89642159B80178 5078067BAB1B8963A6 839365134A2A240713"
+        }
+      }
+    },
+    {
+      "name": "Base 13, 1-byte groups, big-endian",
+      "params": {
+        "base": "b13",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00d57e48218bff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000 135 099 057 027 0a9 168"
+        }
+      }
+    },
+    {
+      "name": "Base 13, 1-byte groups, little-endian",
+      "params": {
+        "base": "b13",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0025a1943d58ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00002B0C50B504906A168"
+        }
+      }
+    },
+    {
+      "name": "Base 13, 2-byte groups, big-endian",
+      "params": {
+        "base": "b13",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000aa8c886b3e68ba9e4248ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,16b46,12b85,736c,1898c,7953,23aa2"
+        }
+      }
+    },
+    {
+      "name": "Base 13, 2-byte groups, little-endian",
+      "params": {
+        "base": "b13",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000004690689154bd834a10ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 8206 C251 9B14 12473 1B8A 23AA2"
+        }
+      }
+    },
+    {
+      "name": "Base 13, 4-byte groups, big-endian",
+      "params": {
+        "base": "b13",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000001c390fdb4936c5eb40cde40e2b578c433d77e8baffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n77137bc7\n167631757\n144331792\nb785a806\n135867691\n535a79888"
+        }
+      }
+    },
+    {
+      "name": "Base 13, 4-byte groups, little-endian",
+      "params": {
+        "base": "b13",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000715d26a2c9e6f482985b7c77a49c39ef5499b6d4ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;3447B7724;290252050;25C40C7C6;4BC67B0B2;44B485079;535A79888"
+        }
+      }
+    },
+    {
+      "name": "Base 13, 8-byte groups, big-endian",
+      "params": {
+        "base": "b13",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000d3fa557db9597c42104deb4c2d9d1f6678ae162a75309d64b1c9be1767a51ec864e6a7d9a1c6926fffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;19c5509b5c482a8692;19c5009106a4c86cb;100b72a44636458b11;16338b8469994907bc;ac0771a0cb6a8ab75;219505a9511a867b72"
+        }
+      }
+    },
+    {
+      "name": "Base 13, 8-byte groups, little-endian",
+      "params": {
+        "base": "b13",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000074fc2426f336468d4d95780b6d93372d89d50b3c9cbbe5fc0e0e6cf5f8b5f94a20d6e1fc25b37614ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,123B5AA8837A839B34,4B868B987A4408AC5,215033BB7C1812C275,81717184A640B77B5,22A672172364C949A,219505A9511A867B72"
+        }
+      }
+    },
+    {
+      "name": "Base 14, 1-byte groups, big-endian",
+      "params": {
+        "base": "b14",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00ada7eeb4aaff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,c5,bd,130,cc,c2,143"
+        }
+      }
+    },
+    {
+      "name": "Base 14, 1-byte groups, little-endian",
+      "params": {
+        "base": "b14",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00262bf5aa22ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 2A 31 137 C2 26 143"
+        }
+      }
+    },
+    {
+      "name": "Base 14, 2-byte groups, big-endian",
+      "params": {
+        "base": "b14",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00001661c83a34db14624c92ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000;02133;14974;04d07;01c8a;07202;19c51"
+        }
+      }
+    },
+    {
+      "name": "Base 14, 2-byte groups, little-endian",
+      "params": {
+        "base": "b14",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000814514aef0b0f77fc413ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000,066AD,12352,12716,0BD1D,01BB6,19C51"
+        }
+      }
+    },
+    {
+      "name": "Base 14, 4-byte groups, big-endian",
+      "params": {
+        "base": "b14",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000002206076c37938900033d30db5179572afe24ee21ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000055b4cd4008bb97928007307c4b0cd779b862c63d10892ca5b7463"
+        }
+      }
+    },
+    {
+      "name": "Base 14, 4-byte groups, little-endian",
+      "params": {
+        "base": "b14",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000089053e7b9482276b1a40ee43e3d557021d2b08a7ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000\n15886D305\n130A8D336\n0AB50DDC6\n005314159\n1C826D60D\n2CA5B7463"
+        }
+      }
+    },
+    {
+      "name": "Base 14, 8-byte groups, big-endian",
+      "params": {
+        "base": "b14",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000026f08c0ad79591889c0a97f5e34c8a2d5d5a51ddc876bfefd37d46993a4335317fb49fbf5f586194ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000000\n1407204d62bdda852\n523c381c5c18b9101\n31350b611205236c7\n6dd618576ca7a377b\n4321ad228dcd72788\n8681049adb03db171"
+        }
+      }
+    },
+    {
+      "name": "Base 14, 8-byte groups, little-endian",
+      "params": {
+        "base": "b14",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000587a9d2f6e65c92a98ba410e1507173cf59536a8280bdb2e558f5f5da2ba90d8bef39e176c1ad3fffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000000;4BB18416D930DBBB7;3B686BB9984BC7D57;5CB0D98580680939D;06482B6ACBD845833;216D138266700A9D1;8681049ADB03DB171"
+        }
+      }
+    },
+    {
+      "name": "Base 15, 1-byte groups, big-endian",
+      "params": {
+        "base": "b15",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00f686988fcaff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000;116;08e;0a2;098;0d7;120"
+        }
+      }
+    },
+    {
+      "name": "Base 15, 1-byte groups, little-endian",
+      "params": {
+        "base": "b15",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0080c0a62365ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000,088,0CC,0B1,025,06B,120"
+        }
+      }
+    },
+    {
+      "name": "Base 15, 2-byte groups, big-endian",
+      "params": {
+        "base": "b15",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00007bb14ff94cbf3f47a403ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n95b0\n60ed\n5c4c\n4bee\nc692\n14640"
+        }
+      }
+    },
+    {
+      "name": "Base 15, 2-byte groups, little-endian",
+      "params": {
+        "base": "b15",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000b03347a86c55e0a9caf0ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;3DC2;CB6E;672D;CD43;133E7;14640"
+        }
+      }
+    },
+    {
+      "name": "Base 15, 4-byte groups, big-endian",
+      "params": {
+        "base": "b15",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000babe14a54e11e9c4368fff40d2eb1353045df104ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 1350bc036 79ec7e1e 55571906 15a9da597 667340c 1a20dcd80"
+        }
+      }
+    },
+    {
+      "name": "Base 15, 4-byte groups, little-endian",
+      "params": {
+        "base": "b15",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000004fdeaaebb46fb0eb092122ffe5f0d9bb0c60be8dffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000001821A941118222C5CC1A0BB98E1136A440830DDB917C41A20DCD80"
+        }
+      }
+    },
+    {
+      "name": "Base 15, 8-byte groups, big-endian",
+      "params": {
+        "base": "b15",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000db8da573477ec19e1d2d777e2fac5bcdf008ae82c90f29973b7cad02822000d00608775305486f99ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000000261dde2d50748ba8304c046b22bc497519297734bcbe4a248d009bc77174e4a5c56800ed590c8572b15122c1d56b648c6cd110"
+        }
+      }
+    },
+    {
+      "name": "Base 15, 8-byte groups, little-endian",
+      "params": {
+        "base": "b15",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000008b9c0389653374d9eb1ccf0c39142eb8c969ed72697f5c830fd44e555205e47a2e161c85a7af68b7ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n25BB2EE9445723DA5\n204938844A2719079\n1693979DDBADE5442\n15350267B45BCC612\n202AA51B5B08CB523\n2C1D56B648C6CD110"
+        }
+      }
+    },
+    {
+      "name": "Base 16, 1-byte groups, big-endian",
+      "params": {
+        "base": "b16",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "006dd53c81b6ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n6d\nd5\n3c\n81\nb6\nff"
+        }
+      }
+    },
+    {
+      "name": "Base 16, 1-byte groups, little-endian",
+      "params": {
+        "base": "b16",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "001ac7575f49ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;1A;C7;57;5F;49;FF"
+        }
+      }
+    },
+    {
+      "name": "Base 16, 2-byte groups, big-endian",
+      "params": {
+        "base": "b16",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000091808f723ddd63c70226ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000091808f723ddd63c70226ffff"
+        }
+      }
+    },
+    {
+      "name": "Base 16, 2-byte groups, little-endian",
+      "params": {
+        "base": "b16",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00001baa7b91eb2f1159bc84ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000\nAA1B\n917B\n2FEB\n5911\n84BC\nFFFF"
+        }
+      }
+    },
+    {
+      "name": "Base 16, 4-byte groups, big-endian",
+      "params": {
+        "base": "b16",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000009849f1f7219766d7bdb9193612b5e3885c02f10ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000,09849f1f,7219766d,7bdb9193,612b5e38,85c02f10,ffffffff"
+        }
+      }
+    },
+    {
+      "name": "Base 16, 4-byte groups, little-endian",
+      "params": {
+        "base": "b16",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000008d3cb3535410467474b0c2ebd2ce3c22dc950c6affffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000 53B33C8D 74461054 EBC2B074 223CCED2 6A0C95DC FFFFFFFF"
+        }
+      }
+    },
+    {
+      "name": "Base 16, 8-byte groups, big-endian",
+      "params": {
+        "base": "b16",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000ad708507bddd52522783f84ec7260155377fdcd10c7691d7896ffa07ec25911eac6ce12761ad6f30ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000 ad708507bddd5252 2783f84ec7260155 377fdcd10c7691d7 896ffa07ec25911e ac6ce12761ad6f30 ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "Base 16, 8-byte groups, little-endian",
+      "params": {
+        "base": "b16",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000a60f535171e9d866dbfc16a82cb94d1bab4b79b10a74790175a9de904f7e98dcc39c07c0235cad6bffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000000000066D8E97151530FA61B4DB92CA816FCDB0179740AB1794BABDC987E4F90DEA9756BAD5C23C0079CC3FFFFFFFFFFFFFFFF"
+        }
+      }
+    },
+    {
+      "name": "Base 17, 1-byte groups, big-endian",
+      "params": {
+        "base": "b17",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0080c3ffbcb1ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0079b8f0b1a7f0"
+        }
+      }
+    },
+    {
+      "name": "Base 17, 1-byte groups, little-endian",
+      "params": {
+        "base": "b17",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00675608d7f1ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00\n61\n51\n08\nCB\nE3\nF0"
+        }
+      }
+    },
+    {
+      "name": "Base 17, 2-byte groups, big-endian",
+      "params": {
+        "base": "b17",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000fee60fd4fa15a11f9df0ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 d4d8 e06 d08g 86c5 83f6 d5d0"
+        }
+      }
+    },
+    {
+      "name": "Base 17, 2-byte groups, little-endian",
+      "params": {
+        "base": "b17",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000064fd1ad0bf8393906590ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000D37DAE5D6EBG791278F7D5D0"
+        }
+      }
+    },
+    {
+      "name": "Base 17, 4-byte groups, big-endian",
+      "params": {
+        "base": "b17",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000019556ca0112da7ee41e62c0044f339d0f36319f9ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;10a5f0d4;bfgbb68;2bdb75fg;2dfc511f;9g2f3624;a7ffda90"
+        }
+      }
+    },
+    {
+      "name": "Base 17, 4-byte groups, little-endian",
+      "params": {
+        "base": "b17",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000002a74b38c42709e91f916a8a15bd628099b8773e8ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,5CD93781,5G3B1725,6A62AG25,663F87E,989B8068,A7FFDA90"
+        }
+      }
+    },
+    {
+      "name": "Base 17, 8-byte groups, big-endian",
+      "params": {
+        "base": "b17",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000a4c13865ca6ca632eab5342f07cab9dde44ea1fd61e4f4bcbc0ffab97340633a59f7c8c862d040dfffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,428a967369d4b9a3,5f793a0ab23fgcg7,5cbga034d3b5f2ff,4c8335g9g2298b95,24890g8g4393cc23,67979g60f5428010"
+        }
+      }
+    },
+    {
+      "name": "Base 17, 8-byte groups, little-endian",
+      "params": {
+        "base": "b17",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000e360bab2c8a6390b29947ec1ea95d8f83748009bc93092a379347f1c9122570e2d6926ba80304904ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 4DB54G07010G7FG 6486D994C76D750C 42002A227E14ACA7 625A05F755E110D 1E313AC8GF93GFF 67979G60F5428010"
+        }
+      }
+    },
+    {
+      "name": "Base 18, 1-byte groups, big-endian",
+      "params": {
+        "base": "b18",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00ca60a33cdeff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 b4 56 91 36 c6 e3"
+        }
+      }
+    },
+    {
+      "name": "Base 18, 1-byte groups, little-endian",
+      "params": {
+        "base": "b18",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000aa26b1511ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000A905H130HE3"
+        }
+      }
+    },
+    {
+      "name": "Base 18, 2-byte groups, big-endian",
+      "params": {
+        "base": "b18",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000071e0deb1785120c1a1b1ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000,4hha,9dh3,5513,17ff,71db,b44f"
+        }
+      }
+    },
+    {
+      "name": "Base 18, 2-byte groups, little-endian",
+      "params": {
+        "base": "b18",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000e9484ac97425b89a40ccffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000 33AH 8F0E 1BAC 6E48 8H6G B44F"
+        }
+      }
+    },
+    {
+      "name": "Base 18, 4-byte groups, big-endian",
+      "params": {
+        "base": "b18",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000004ffc99d28035bb3801a34ad90227d66c9cd20973ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000\n23837gga\n3946804g\n00e9dcgh\n01129316\n4566h95d\n704he7g3"
+        }
+      }
+    },
+    {
+      "name": "Base 18, 4-byte groups, little-endian",
+      "params": {
+        "base": "b18",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000de485936b37a8f1a9622cf2b8482fa60c8eccbd8ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000;18E9HG78;0D1EFFAB;13AH9H6E;2BF113HE;5GGG5GG0;704HE7G3"
+        }
+      }
+    },
+    {
+      "name": "Base 18, 8-byte groups, big-endian",
+      "params": {
+        "base": "b18",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000986dba5dcad96fe9e3a53e3f6ab2d9fb948d36b45c23350fd080d122efa1deb9a1b911f1801c25d8ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000;1b58ab48389e0121;27dddabb8g1210d9;1aa11d2gcb9b7991;2419757328ea6dh3;1d1b96eae9d5g0g8;2d3fgb0b9cg4bd2f"
+        }
+      }
+    },
+    {
+      "name": "Base 18, 8-byte groups, little-endian",
+      "params": {
+        "base": "b18",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000006b7cb403b45a15b278982b8401280937cda7d56d5af93a2fe0030cf85569138470bdc8d884525865ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000000,1G44ACG51F3G2427,0AA81HA0DC681A40,0917GA7E0C36DA37,1770F20D29G9E34C,118CBE4A6B4F59DA,2D3FGB0B9CG4BD2F"
+        }
+      }
+    },
+    {
+      "name": "Base 19, 1-byte groups, big-endian",
+      "params": {
+        "base": "b19",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "009d6f6037bfff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00,85,5g,51,2h,a1,d8"
+        }
+      }
+    },
+    {
+      "name": "Base 19, 1-byte groups, little-endian",
+      "params": {
+        "base": "b19",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00765af81456ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00 64 4E D1 11 4A D8"
+        }
+      }
+    },
+    {
+      "name": "Base 19, 2-byte groups, big-endian",
+      "params": {
+        "base": "b19",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00002fa21af85fa7f223c043ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;1eef;1027;3aff;90d9;7369;9aa4"
+        }
+      }
+    },
+    {
+      "name": "Base 19, 2-byte groups, little-endian",
+      "params": {
+        "base": "b19",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000dfb2c0396783eaf47771ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,6CG1,22I2,4H39,92CH,448F,9AA4"
+        }
+      }
+    },
+    {
+      "name": "Base 19, 4-byte groups, big-endian",
+      "params": {
+        "base": "b19",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000b14b0111bb942f72b1f940ddb301d1aa60cd14e8ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000003645555639gi8c82368gh39d36fgi0f31f9ghhd04f5aff65"
+        }
+      }
+    },
+    {
+      "name": "Base 19, 4-byte groups, little-endian",
+      "params": {
+        "base": "b19",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000f71f1710b3b2bd0db7526dda834b9c6b42a9057effffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n5E083BC\n4H1ID95\n41GIEF29\n20729I0H\n26HGEI65\n4F5AFF65"
+        }
+      }
+    },
+    {
+      "name": "Base 19, 8-byte groups, big-endian",
+      "params": {
+        "base": "b19",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000740b6f4f319a990735c762ca451b78590c195a3b05c391fdd8eee991135b8f1e93f4dd7e8c83fccaffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\na8fii5g0f8fi3cc\n4g2g1aia392314e\n11dh25e1ca679ib\n10adaf42fh0026ba\nd69hdfd46gb4e23\n141c8786h1ccaagg"
+        }
+      }
+    },
+    {
+      "name": "Base 19, 8-byte groups, little-endian",
+      "params": {
+        "base": "b19",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000008b82cb315a7e8275f1eb30c9fba2f91e6a060abab52c8a4ecbbba651f7279ce6c44e1e8745d1e33affffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;AB6D423HE76DIEF;2F186CG1I6I0B9G;71AI9061C6G4GE2;11F2FG07129G49G7;55H4C39HE53CD16;141C8786H1CCAAGG"
+        }
+      }
+    },
+    {
+      "name": "Base 20, 1-byte groups, big-endian",
+      "params": {
+        "base": "b20",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00029c5ac642ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;2;7g;4a;9i;36;cf"
+        }
+      }
+    },
+    {
+      "name": "Base 20, 1-byte groups, little-endian",
+      "params": {
+        "base": "b20",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00f235b9f3b2ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,C2,2D,95,C3,8I,CF"
+        }
+      }
+    },
+    {
+      "name": "Base 20, 2-byte groups, big-endian",
+      "params": {
+        "base": "b20",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000f1fb4ac3e4b352ded5a3ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000\n7eh7\n27gj\n7677\n2d0e\n6geb\n83gf"
+        }
+      }
+    },
+    {
+      "name": "Base 20, 2-byte groups, little-endian",
+      "params": {
+        "base": "b20",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000073205431b29aacd7ac01ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000;10F7;1BB8;4J02;6I0C;0118;83GF"
+        }
+      }
+    },
+    {
+      "name": "Base 20, 4-byte groups, big-endian",
+      "params": {
+        "base": "b20",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000a75e1b77cd6027fe097c147b33af9162c7b5289affffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000 23h9f647 2dgf3h8e 029eagcb 0dajd01e 2c70h5je 3723ai4f"
+        }
+      }
+    },
+    {
+      "name": "Base 20, 4-byte groups, little-endian",
+      "params": {
+        "base": "b20",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000002fb3da145f4f7439fb0270f17ef569c4cd1b350cffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000596ECBJ0F14A9A7335GB4CB2B9F9G3203400HFH3723AI4F"
+        }
+      }
+    },
+    {
+      "name": "Base 20, 8-byte groups, big-endian",
+      "params": {
+        "base": "b20",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000c116daffff792cc196540b3360fc87ca8e908da11bc812698adf5496a9175f798080c781f73b9f33ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000089gh503bf1dbcg16c4c16fhjh5ae5665809c6c2c6b2jd62317abgfia50fd5d0cjfdh51jb05fb53bjh07be4dj0f"
+        }
+      }
+    },
+    {
+      "name": "Base 20, 8-byte groups, little-endian",
+      "params": {
+        "base": "b20",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000049db12afcb4a215f4924a094c8264545fb5e79177b1c28a1fdbe94638c63d4bdc2d52c6b85cc65cfffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000000000\n43DAI3J344BDGD5\n30IC532DH382B7D\n71F1J707IJF130B\n86JA7764201HH25\n928BB4CD0ICJA4I\nB53BJH07BE4DJ0F"
+        }
+      }
+    },
+    {
+      "name": "Base 21, 1-byte groups, big-endian",
+      "params": {
+        "base": "b21",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "009cdb4c110fff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00\n79\na9\n3d\n0h\n0f\nc3"
+        }
+      }
+    },
+    {
+      "name": "Base 21, 1-byte groups, little-endian",
+      "params": {
+        "base": "b21",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "009089624aa9ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00;6I;6B;4E;3B;81;C3"
+        }
+      }
+    },
+    {
+      "name": "Base 21, 2-byte groups, big-endian",
+      "params": {
+        "base": "b21",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000045e3f6276c9192dbb442ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00001jbk6gif300a41554kd971cf"
+        }
+      }
+    },
+    {
+      "name": "Base 21, 2-byte groups, little-endian",
+      "params": {
+        "base": "b21",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000385367f1b8a9550d4615ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n266A\n6E2H\n4EAK\n7FB\nC77\n71CF"
+        }
+      }
+    },
+    {
+      "name": "Base 21, 4-byte groups, big-endian",
+      "params": {
+        "base": "b21",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000004cb3ed652e3a815d18cbb918e93fa57ed30f5568ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,f01ig3k,90ikbf8,4hi10c4,23d3bj0b,1k608hfd,281d55i3"
+        }
+      }
+    },
+    {
+      "name": "Base 21, 4-byte groups, little-endian",
+      "params": {
+        "base": "b21",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000ee500f75e808f85ad5e683f66a36f600e4289f0affffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 11II794C HGEC2AH 264E0EFA 3JK71G 21D6622 281D55I3"
+        }
+      }
+    },
+    {
+      "name": "Base 21, 8-byte groups, big-endian",
+      "params": {
+        "base": "b21",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000004ea6be59ee1219aedcddb3539d77165d02ea13a07ec8054d391e75fbef98e0836efdd6ac2e2b6512ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 1fe9h41b6726d0c 4j0ccj917g8hf28 17bb2g9e43500a 15db5g2ah23c617 29g5ej14e3c9c4i 5e8g4ggg7g56dif"
+        }
+      }
+    },
+    {
+      "name": "Base 21, 8-byte groups, little-endian",
+      "params": {
+        "base": "b21",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000007165eeb3e66df79ee158151a5450aaebcecfa6c59d0ee25e0696fbbd3f0dfd968384e5cbaf9e2036ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000003B34J49J1G6H72454JC14F9304GH9B2259JCEBCBB5K273791EHH65E79AID1454I265KGAE1C15E8G4GGG7G56DIF"
+        }
+      }
+    },
+    {
+      "name": "Base 22, 1-byte groups, big-endian",
+      "params": {
+        "base": "b22",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0021403fe442ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "001b2k2ja830bd"
+        }
+      }
+    },
+    {
+      "name": "Base 22, 1-byte groups, little-endian",
+      "params": {
+        "base": "b22",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0086eb7e9084ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n62\nAF\n5G\n6C\n60\nBD"
+        }
+      }
+    },
+    {
+      "name": "Base 22, 2-byte groups, big-endian",
+      "params": {
+        "base": "b22",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000d38b07a88dfa283ca91fffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000 51jd 0412 3922 0l64 419l 638j"
+        }
+      }
+    },
+    {
+      "name": "Base 22, 2-byte groups, little-endian",
+      "params": {
+        "base": "b22",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00002450520ec1fa7bcf137effff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00001K8C07CE60DJ4LG730F1638J"
+        }
+      }
+    },
+    {
+      "name": "Base 22, 4-byte groups, big-endian",
+      "params": {
+        "base": "b22",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000543d7d1ad5094a63ced40814a92d12f17639286bffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000;0ca54e26;19bbabcf;18d6j00c;130g5985;0haj129l;1fj8b183"
+        }
+      }
+    },
+    {
+      "name": "Base 22, 4-byte groups, little-endian",
+      "params": {
+        "base": "b22",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000a44de16c8c682d2d3d083bf1ec37ae8c8db322feffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000,0G29JHAC,06F1C9E4,1DF6G1CH,0KHL95GG,1FD6L8GL,1FJ8B183"
+        }
+      }
+    },
+    {
+      "name": "Base 22, 8-byte groups, big-endian",
+      "params": {
+        "base": "b22",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000003d5c848bc774aed56968cb07a496bd2d9404c98c91da0ed0738353451188f457b9a36b869715441affffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000000000,0fdl0elbegcgllj,14iile138h5160d,1fffbe78la27hg4,179al083jii0f9l,236cgbde9c569h0,2l4lf104353j8kf"
+        }
+      }
+    },
+    {
+      "name": "Base 22, 8-byte groups, little-endian",
+      "params": {
+        "base": "b22",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000002665eac6cf6ab0fa2e33e91753ce656d893c61fca126fa02c4468a4a6084207efca2d0da724287feffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000000000 2JJ4GC28450AJGA 15J4I1794L18H9K 00GF31CIKGKBHIH 1A2LJ200JBDE8J2 2KIG49K8B4624IG 2L4LF104353J8KF"
+        }
+      }
+    },
+    {
+      "name": "Base 23, 1-byte groups, big-endian",
+      "params": {
+        "base": "b23",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "005571a12defff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00 3g 4l 70 1m a9 b2"
+        }
+      }
+    },
+    {
+      "name": "Base 23, 1-byte groups, little-endian",
+      "params": {
+        "base": "b23",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00c4122554d1ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "008C0I1E3F92B2"
+        }
+      }
+    },
+    {
+      "name": "Base 23, 2-byte groups, big-endian",
+      "params": {
+        "base": "b23",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000284e92176f2bcef900edffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,jbe,31g1,27i8,483g,a7,58k8"
+        }
+      }
+    },
+    {
+      "name": "Base 23, 2-byte groups, little-endian",
+      "params": {
+        "base": "b23",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000073a6aa0df458c89c1f39ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 3BCF 6E2 1K12 36K1 14EI 58K8"
+        }
+      }
+    },
+    {
+      "name": "Base 23, 4-byte groups, big-endian",
+      "params": {
+        "base": "b23",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000e67a621488c4c0333545baaf98f9188669a64150ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n132hhj89\nfbbegke\n60jike2\nh7h363j\nbm8m504\n1606k7ib"
+        }
+      }
+    },
+    {
+      "name": "Base 23, 4-byte groups, little-endian",
+      "params": {
+        "base": "b23",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000bfafed1d09f15d5e76c6d56c065cd091a71017e4ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;3906G2L;AFMCFGD;C7FLL02;GC1LAGK;12JCE160;1606K7IB"
+        }
+      }
+    },
+    {
+      "name": "Base 23, 8-byte groups, big-endian",
+      "params": {
+        "base": "b23",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000001bd8ff53f61e1352c7afbd83129cfbc80f1ba5ba5c1b942f1ab9fc9aa2aefe1b35fa1e115fe349dcffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;3md09a7hah3ghe;15cdd50031h5gkj;23fcm5m8e5hhe7;3ik56k8kjgl7l7;7gb212d8h628di;1ddh88h2782i515"
+        }
+      }
+    },
+    {
+      "name": "Base 23, 8-byte groups, little-endian",
+      "params": {
+        "base": "b23",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000974f37bba416374cf6d255a554d4d9883e8f557b5691d8fde257422af873c524a4bebb3e82d82becffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,AKDK6F61KFA7GI,JCMCBF8BJ56E5B,1D6FAEG8KDL0182,55KK6CI231EFFK,1AHCI3404352D95,1DDH88H2782I515"
+        }
+      }
+    },
+    {
+      "name": "Base 24, 1-byte groups, big-endian",
+      "params": {
+        "base": "b24",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "001c596b080fff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,14,3h,4b,8,f,af"
+        }
+      }
+    },
+    {
+      "name": "Base 24, 1-byte groups, little-endian",
+      "params": {
+        "base": "b24",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00117e17f1adff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 H 56 N A1 75 AF"
+        }
+      }
+    },
+    {
+      "name": "Base 24, 2-byte groups, big-endian",
+      "params": {
+        "base": "b24",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000c4572171f6391690b609ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000;3f67;0ekh;4da9;0a0g;38lh;4hif"
+        }
+      }
+    },
+    {
+      "name": "Base 24, 2-byte groups, little-endian",
+      "params": {
+        "base": "b24",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00004691577e595e08222d58ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000,2GDE,283F,1HM9,0F30,1F4D,4HIF"
+        }
+      }
+    },
+    {
+      "name": "Base 24, 4-byte groups, big-endian",
+      "params": {
+        "base": "b24",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000061502d350e3ca6bf251ffd1f39c8a8564fb1effffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000cjd96372aa69jl6df2e1l96m2ld8ki9b2fmb994af"
+        }
+      }
+    },
+    {
+      "name": "Base 24, 4-byte groups, little-endian",
+      "params": {
+        "base": "b24",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000273b80033116c8b08907680ada1f266df6f3726affffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000\n0790J47\nFCBB8N9\n0LM5B89\n9DNA8JI\n986LGKM\nMB994AF"
+        }
+      }
+    },
+    {
+      "name": "Base 24, 8-byte groups, big-endian",
+      "params": {
+        "base": "b24",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000055335c864c8e31245d0e7b3cf531bdf269f6cecf0901ac42d49ae415c1ed088d7574e400002f8518ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000\n702e13l8k34i6k\n7fee6g4cei7fna\n8h1jef291db4da\nhbbgb2dd43i5dl\n9fi0ik3bmg74m8\nl12ee5fn0ji1if"
+        }
+      }
+    },
+    {
+      "name": "Base 24, 8-byte groups, little-endian",
+      "params": {
+        "base": "b24",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000199e474a69e4d9dd0fe863866b78576398da0f431c7313772e8d0063a3b5eac75234787468644885ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000;I5HCEBA8DBL011;84056E6B5NIJDN;9IMH4E69D6993G;GAAK94II2DHH9M;AMNB3E1C96KCE2;L12EE5FN0JI1IF"
+        }
+      }
+    },
+    {
+      "name": "Base 25, 1-byte groups, big-endian",
+      "params": {
+        "base": "b25",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "009322c3ce2cff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00;5m;19;7k;86;1j;a5"
+        }
+      }
+    },
+    {
+      "name": "Base 25, 1-byte groups, little-endian",
+      "params": {
+        "base": "b25",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00f289003451ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00,9H,5C,00,22,36,A5"
+        }
+      }
+    },
+    {
+      "name": "Base 25, 2-byte groups, big-endian",
+      "params": {
+        "base": "b25",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000c5c57b98ca8bf9a5b2c0ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n3604\n20ff\n37o1\n4269\n2n5a\n44la"
+        }
+      }
+    },
+    {
+      "name": "Base 25, 2-byte groups, little-endian",
+      "params": {
+        "base": "b25",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000b00b03a760e0e283c5e2ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;4JH;2IA5;3GMF;240C;3HM3;44LA"
+        }
+      }
+    },
+    {
+      "name": "Base 25, 4-byte groups, big-endian",
+      "params": {
+        "base": "b25",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000d657081de177e52f004a1432c594f1ef897e7334ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 ei5kjh8 fc8jjh5 cahi9 deb1lcf 9b57ook hek2mgk"
+        }
+      }
+    },
+    {
+      "name": "Base 25, 4-byte groups, little-endian",
+      "params": {
+        "base": "b25",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000005abc421b395126769f0ba9f3b5a9cd4024f18b5fffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000001LKKNC182OC65OGIF376M4B8725O6E3HAK6HEK2MGK"
+        }
+      }
+    },
+    {
+      "name": "Base 25, 8-byte groups, big-endian",
+      "params": {
+        "base": "b25",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000a8256e5034f87732f967b8eadfe308bbfd616255215a6550b381cb48052c9f77e2e5e30915cffeddffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000836mh4imj9kk99c1ck598nn11kf5c67nkdolhld0d28h06gcknmm8l4kao7e6nmm0kbch9c9c336o0mlb7ef"
+        }
+      }
+    },
+    {
+      "name": "Base 25, 8-byte groups, little-endian",
+      "params": {
+        "base": "b25",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000ef5acadd90781501f646cf088f339e185ed491c896399e8f7dd5fa457e332e46f27e6c540757149fffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n17INIEC64H2JI\n14J0K9FLMD8D9C\n6NFEIE5L433K6E\n39L1LGB6J7CN00\n7H7M0MGKI27CC8\nC9C336O0MLB7EF"
+        }
+      }
+    },
+    {
+      "name": "Base 26, 1-byte groups, big-endian",
+      "params": {
+        "base": "b26",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00b49d95da03ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n6o\n61\n5j\n8a\n3\n9l"
+        }
+      }
+    },
+    {
+      "name": "Base 26, 1-byte groups, little-endian",
+      "params": {
+        "base": "b26",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00c4e591cafbff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;7E;8L;5F;7K;9H;9L"
+        }
+      }
+    },
+    {
+      "name": "Base 26, 2-byte groups, big-endian",
+      "params": {
+        "base": "b26",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000079c11281bb242eabacb7ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00001k2l07052img0hhd2daf3iof"
+        }
+      }
+    },
+    {
+      "name": "Base 26, 2-byte groups, little-endian",
+      "params": {
+        "base": "b26",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00004c437bd6730b7b9e2a69ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000\n0PCG\n335L\n048J\n280B\n1DLC\n3IOF"
+        }
+      }
+    },
+    {
+      "name": "Base 26, 4-byte groups, big-endian",
+      "params": {
+        "base": "b26",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000001c7de2f855d6a6963c3157b50dae54c9632fe9c1ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000,1e60mek,4h5b8mi,36pn3g1,0j875fn,5a1d98l,dnchbnl"
+        }
+      }
+    },
+    {
+      "name": "Base 26, 4-byte groups, little-endian",
+      "params": {
+        "base": "b26",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000c4fa4d9c4656ae5a4694a76a56ae2c742401b773ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000 8CICP2C 4O15KB0 5KFHB3K 6814I62 67A7NMK DNCHBNL"
+        }
+      }
+    },
+    {
+      "name": "Base 26, 8-byte groups, big-endian",
+      "params": {
+        "base": "b26",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000d852d871d51763b273bbf9a7f49ce18b92ad06f28736e15f37e50f219b7cc614d4b6f7b57599c1effffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000 0a5b7dcpkgb643 13g69d2o5m0j44 59l72mnd4jphd7 71m9626eeb6chn 269cb7k2iac4mi 7b7n2pcniokcgf"
+        }
+      }
+    },
+    {
+      "name": "Base 26, 8-byte groups, little-endian",
+      "params": {
+        "base": "b26",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000baebdf508d9adbff9df9f3ade86c48d5ebb5cbea8556f37f1e25617ca70adcd41b47ea56a3b267c6ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000000007B52E3C9NMG0C26516DGMCJ76N653IFP81KI4JKHGN64IOALNAIK44465JL46E198MML0N7B7N2PCNIOKCGF"
+        }
+      }
+    },
+    {
+      "name": "Base 27, 1-byte groups, big-endian",
+      "params": {
+        "base": "b27",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "008ece389e6aff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00577h225n3p9c"
+        }
+      }
+    },
+    {
+      "name": "Base 27, 1-byte groups, little-endian",
+      "params": {
+        "base": "b27",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00b012752e9cff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00\n6E\n0I\n49\n1J\n5L\n9C"
+        }
+      }
+    },
+    {
+      "name": "Base 27, 2-byte groups, big-endian",
+      "params": {
+        "base": "b27",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00004d6ca424f92a7b383bceffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 1052 23h8 36dc 1g78 l01 38o6"
+        }
+      }
+    },
+    {
+      "name": "Base 27, 2-byte groups, little-endian",
+      "params": {
+        "base": "b27",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000754794f4b874bc09e01cffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000P2E34NQ1DQI03B80A3L38O6"
+        }
+      }
+    },
+    {
+      "name": "Base 27, 4-byte groups, big-endian",
+      "params": {
+        "base": "b27",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000053ba890fd778253d74023288d65952acbee76a5affffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;3go6nad;98p5kmm;50h893g;97gmkp5;875iqdh;b28jpdl"
+        }
+      }
+    },
+    {
+      "name": "Base 27, 4-byte groups, little-endian",
+      "params": {
+        "base": "b27",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000009b06aa55a25cf98f0fc64b835dfffdddd1e8ed85ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,3J49H65,669485M,5IDONJN,9GF3I0I,5LG1CE4,B28JPDL"
+        }
+      }
+    },
+    {
+      "name": "Base 27, 8-byte groups, big-endian",
+      "params": {
+        "base": "b27",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000024e33f52f37cc8f6a9d156a5a6d6878f295c9545f977e1ce6b39cac26cd9a72cd178f6a0662919f0ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,hj3olopjdj4hl,30e5hjg1k686hl,jn3j7h7f1id2a,1ocnkmlae6nni1,3jf601o3imgh8o,4eo8hfam6fllmo"
+        }
+      }
+    },
+    {
+      "name": "Base 27, 8-byte groups, little-endian",
+      "params": {
+        "base": "b27",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000003d688d12c0713d1b0c01f0107ea721f8a9f7e45656cb9078d44b10aba4922a94e2dc482290157fa8ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 D22BLA7DHJFFO 4B38M8L5H1A2GI 23NLBOQ5P61NIH 2H3F2PCQJBK022 2QO263G3CPNG2G 4EO8HFAM6FLLMO"
+        }
+      }
+    },
+    {
+      "name": "Base 28, 1-byte groups, big-endian",
+      "params": {
+        "base": "b28",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0044bfa22e90ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 2c 6n 5m 1i 54 93"
+        }
+      }
+    },
+    {
+      "name": "Base 28, 1-byte groups, little-endian",
+      "params": {
+        "base": "b28",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "001c0461d0f1ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0010043D7C8H93"
+        }
+      }
+    },
+    {
+      "name": "Base 28, 2-byte groups, big-endian",
+      "params": {
+        "base": "b28",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000028c8eadb96c9723828e4ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000,0d8o,2kj7,1l6h,1988,0d9o,2rgf"
+        }
+      }
+    },
+    {
+      "name": "Base 28, 2-byte groups, little-endian",
+      "params": {
+        "base": "b28",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000043928faaf93a96209c84ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000 1JL7 1RJB 0J75 0AHQ 1F8C 2RGF"
+        }
+      }
+    },
+    {
+      "name": "Base 28, 4-byte groups, big-endian",
+      "params": {
+        "base": "b28",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000002c404e4f4a026ec364de52305e427137f3da16a3ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000\n1f3nlp3\n2g4332r\n3e96f6o\n37onfrj\n8dk07ar\n8pfgih3"
+        }
+      }
+    },
+    {
+      "name": "Base 28, 4-byte groups, little-endian",
+      "params": {
+        "base": "b28",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000281f782ee2270d413bb5b5bfc9ef55eeaf4265beffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000;1H8AQIG;27BGJOI;6IOLJKR;889CB0P;6HGP7DJ;8PFGIH3"
+        }
+      }
+    },
+    {
+      "name": "Base 28, 8-byte groups, big-endian",
+      "params": {
+        "base": "b28",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000c68417e370a879b19088551b9e95c8b8eccde4338a39affef96a0ce54a344d55d8d50745ecab33ebffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000;25gm5d9cjg9ql5;1gnl8mjcb0f4k8;2hdcmope2rpjrq;2lb0em14q0p719;2b7q24r78l808b;2nc6j26l66rhof"
+        }
+      }
+    },
+    {
+      "name": "Base 28, 8-byte groups, little-endian",
+      "params": {
+        "base": "b28",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000032d4d80af5cd1986b9741878b31ff747f4fbe1875135acc6f2a46688e41c65387745e87af2f36ad9ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000,1DH3EF34684P5M,0M97CC623FLNN5,25I48O8IKJ7AJ0,0HDRFA835F548I,2BD0FBJ74D0IC7,2NC6J26L66RHOF"
+        }
+      }
+    },
+    {
+      "name": "Base 29, 1-byte groups, big-endian",
+      "params": {
+        "base": "b29",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0044d7e77646ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00,2a,7c,7s,42,2c,8n"
+        }
+      }
+    },
+    {
+      "name": "Base 29, 1-byte groups, little-endian",
+      "params": {
+        "base": "b29",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "003ace08321dff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00 20 73 08 1L 10 8N"
+        }
+      }
+    },
+    {
+      "name": "Base 29, 2-byte groups, big-endian",
+      "params": {
+        "base": "b29",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00003ebab829baf377b157b9ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;j2l;1r1k;1rq9;17ch;qkb;2jqo"
+        }
+      }
+    },
+    {
+      "name": "Base 29, 2-byte groups, little-endian",
+      "params": {
+        "base": "b29",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000044977952b1218cfa022fffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,1H19,P31,A7C,2I7L,E8S,2JQO"
+        }
+      }
+    },
+    {
+      "name": "Base 29, 4-byte groups, big-endian",
+      "params": {
+        "base": "b29",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000499d54833937407aa417fe63e7a3f36f27d4ad78ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000002265fcl1hn5nnq4i6c6hg6fdjjdm13gni3s76beigf"
+        }
+      }
+    },
+    {
+      "name": "Base 29, 4-byte groups, little-endian",
+      "params": {
+        "base": "b29",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000002c07798c2ff8eff44b6f77db0639d38b748df668ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n3RQ3A25\n6QA2IS5\n65EQ6S2\n3RALNE4\n2RON64E\n76BEIGF"
+        }
+      }
+    },
+    {
+      "name": "Base 29, 8-byte groups, big-endian",
+      "params": {
+        "base": "b29",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000005c8853a5a33b136b8329d8176ddb75ce94026b3e82ad3237a1f0157933d4bb12685a259f4f1f06b0ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\nioekpjf51odin\nqkj98ipjsrc5m\n1144j1gcn51p0n\n13sc7pl60cgcm1\nl794arria9k5p\n1n3rsh11f098rn"
+        }
+      }
+    },
+    {
+      "name": "Base 29, 8-byte groups, little-endian",
+      "params": {
+        "base": "b29",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000636d58d87e0af6897df866bfbc93675bfeeeb966eef46c8de1bbafbe9125564dca6109449597db2dffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;S2NHDOLR1M6P6;IHOFC4446QBL7;SN7SP2QIMGLA8;FLLSIMD04KQF6;99OBED3PI4G5N;1N3RSH11F098RN"
+        }
+      }
+    },
+    {
+      "name": "Base 30, 1-byte groups, big-endian",
+      "params": {
+        "base": "b30",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00be495a456bff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;6a;2d;30;29;3h;8f"
+        }
+      }
+    },
+    {
+      "name": "Base 30, 1-byte groups, little-endian",
+      "params": {
+        "base": "b30",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00323c694dbcff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,1K,20,3F,2H,68,8F"
+        }
+      }
+    },
+    {
+      "name": "Base 30, 2-byte groups, big-endian",
+      "params": {
+        "base": "b30",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000033bd64fc7fdb4161071effff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000\n0elf\n0slm\n16b1\n0ihr\n020m\n2cof"
+        }
+      }
+    },
+    {
+      "name": "Base 30, 2-byte groups, little-endian",
+      "params": {
+        "base": "b30",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000d52e69fed8412d27a538ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000;0D9J;2CAT;0ILQ;0B49;0G3B;2COF"
+        }
+      }
+    },
+    {
+      "name": "Base 30, 4-byte groups, big-endian",
+      "params": {
+        "base": "b30",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000b9f26096b1459fa7d82e4095460ef107b2950609ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000 48bd99s 42bmsth 4t7jtop 1ib2mhh 438r21r 5qmcpqf"
+        }
+      }
+    },
+    {
+      "name": "Base 30, 4-byte groups, little-endian",
+      "params": {
+        "base": "b30",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000a77cacbcdd61ad5bcf4caa54263ebc49f61eb506ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000004A7RO3L238Q87R1SDJ4AR1KR7G1G04IRQRS5QMCPQF"
+        }
+      }
+    },
+    {
+      "name": "Base 30, 8-byte groups, big-endian",
+      "params": {
+        "base": "b30",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000004bc7b57e1b778a1f4c5d4d135e90e04c09020733ba6b097ae67be49b44bece8372be906f8d96cc8effffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000000000000000a87dnsk88h2mb0aain0ofk29no8016j74dl14jpns117ftqd8qbk5mb0fgm89je26loiq14l9lkmo30o40f"
+        }
+      }
+    },
+    {
+      "name": "Base 30, 8-byte groups, little-endian",
+      "params": {
+        "base": "b30",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000087fd8ea536a19ce17cab191e9c6f7dec7a50e5a93ba1b86cac09240cd1d46699a213a1529f37d83effffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000\n10HLDF4HORIAH1\n121SRB98O6CN9I\n0EM780OEECLC82\n0KNTJ01SJ0Q0SK\n08FIS37NO7SQ3G\n14L9LKMO30O40F"
+        }
+      }
+    },
+    {
+      "name": "Base 31, 1-byte groups, big-endian",
+      "params": {
+        "base": "b31",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00054855b594ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00\n05\n2a\n2n\n5q\n4o\n87"
+        }
+      }
+    },
+    {
+      "name": "Base 31, 1-byte groups, little-endian",
+      "params": {
+        "base": "b31",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000021ca5ea8ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00;00;12;6G;31;5D;87"
+        }
+      }
+    },
+    {
+      "name": "Base 31, 2-byte groups, big-endian",
+      "params": {
+        "base": "b31",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000a3e7b687d51d4e7407bbffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00001ckg1hja1pns0krr021q2661"
+        }
+      }
+    },
+    {
+      "name": "Base 31, 2-byte groups, little-endian",
+      "params": {
+        "base": "b31",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00006514ef14c67db9f2c8a5ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n5DD\n5HR\n12FK\n22KD\n1D51\n2661"
+        }
+      }
+    },
+    {
+      "name": "Base 31, 4-byte groups, big-endian",
+      "params": {
+        "base": "b31",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000000006e1defbf47d33ff5d6da05d96ab01fe458bfbe55ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,22gdref,1b2pb2d,41s3lhp,20g4pgd,1l0876g,4q0jto3"
+        }
+      }
+    },
+    {
+      "name": "Base 31, 4-byte groups, little-endian",
+      "params": {
+        "base": "b31",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000094eead9e5600b0f33051773f13ec430f329842f0ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 2UUKG6S 4IOU07H 165TP0K 8T9R6I 4GOLPSU 4Q0JTO3"
+        }
+      }
+    },
+    {
+      "name": "Base 31, 8-byte groups, big-endian",
+      "params": {
+        "base": "b31",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000be528ec8636490d2ca5517cf95c81cfa4fd00e36e750815f24037994ab9bab9dcf67e773cabf31acffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 hcn61tmt0rh09 ifp1d1sm8bssg 79amlpo59enht 394430i0k8j2h iu62fimrjjko0 nd075ib45k86f"
+        }
+      }
+    },
+    {
+      "name": "Base 31, 8-byte groups, little-endian",
+      "params": {
+        "base": "b31",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000c83ba9d6b8cb6eab03f5b613936325fa837219b2f7627385de2d57788067abc8b571e5b89c9d788dffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000FL5FNPC9OI28NMRCI154QLRCKMC6E9P3NN85O6DIB2QHAGRQ8276CT6DC3HE9B960ND075IB45K86F"
+        }
+      }
+    },
+    {
+      "name": "Base 32, 1-byte groups, big-endian",
+      "params": {
+        "base": "b32",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00bd0cb987f2ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "005t0c5p477i7v"
+        }
+      }
+    },
+    {
+      "name": "Base 32, 1-byte groups, little-endian",
+      "params": {
+        "base": "b32",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00b7ef3c002fff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n5N\n7F\n1S\n0\n1F\n7V"
+        }
+      }
+    },
+    {
+      "name": "Base 32, 2-byte groups, big-endian",
+      "params": {
+        "base": "b32",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00009c61bbdbaa30cb6a5ea3ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000 1731 1eur 1ahg 1ira 0nl3 1vvv"
+        }
+      }
+    },
+    {
+      "name": "Base 32, 2-byte groups, little-endian",
+      "params": {
+        "base": "b32",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000010f1d9813d4201451a60ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00001S8G10EP0GHT0H810O0Q1VVV"
+        }
+      }
+    },
+    {
+      "name": "Base 32, 4-byte groups, big-endian",
+      "params": {
+        "base": "b32",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000cbfb8ed6861aa2644d3f2a41b15498cb993d66b8ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000;35vn3mm;231l8j4;16juai1;2ol966b;2cjqplo;3vvvvvv"
+        }
+      }
+    },
+    {
+      "name": "Base 32, 4-byte groups, little-endian",
+      "params": {
+        "base": "b32",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000007fc93e5d52e175f64ef5c1c4e3dfed031df276dbffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000,1EJTIBV,3R7BOAI,32C3TAE,01URNV3,3DNDSGT,3VVVVVV"
+        }
+      }
+    },
+    {
+      "name": "Base 32, 8-byte groups, big-endian",
+      "params": {
+        "base": "b32",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000008d350ec33c5f12daf02092beebffc9f9c8f41d1f642f5f15f0b0825c966aa2dc0da3a0e5fd47c057ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000,8qd8eocu5u4mq,f084inrlvvifp,cht0t3ti2unol,f1c42bib6l8ms,0r8t0snukfg2n,fvvvvvvvvvvvv"
+        }
+      }
+    },
+    {
+      "name": "Base 32, 8-byte groups, little-endian",
+      "params": {
+        "base": "b32",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000d65dd5f7a1e721575b50ddbc52a15f72be23ecaf8432da9f4d8c8c8f49b4adecf4aea5cd1bdde3adffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000 5E8F7K7RTANEM 74NT1AAUDQK2R 9VMHIGINUO8TU EPBDK967OP32D AROUT3F6QBBNK FVVVVVVVVVVVV"
+        }
+      }
+    },
+    {
+      "name": "Base 33, 1-byte groups, big-endian",
+      "params": {
+        "base": "b33",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "005f8b77dd72ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00 2t 47 3k 6n 3f 7o"
+        }
+      }
+    },
+    {
+      "name": "Base 33, 1-byte groups, little-endian",
+      "params": {
+        "base": "b33",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0066bf50ceb7ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00335Q2E685I7O"
+        }
+      }
+    },
+    {
+      "name": "Base 33, 2-byte groups, big-endian",
+      "params": {
+        "base": "b33",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000b437473376bf1c061b1dffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,19c1,gob,ru6,6jd,6cb,1r5u"
+        }
+      }
+    },
+    {
+      "name": "Base 33, 2-byte groups, little-endian",
+      "params": {
+        "base": "b33",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000072f4593d0c608d47535bffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 1OFA EDU MJ3 GR2 LFF 1R5U"
+        }
+      }
+    },
+    {
+      "name": "Base 33, 4-byte groups, big-endian",
+      "params": {
+        "base": "b33",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000e349440c1d74918c5b7c0d9dfa3e1481122952a3ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n2vedo7h\nckn894\n1677lc7\n3895tqh\n7pum5a\n3aokq93"
+        }
+      }
+    },
+    {
+      "name": "Base 33, 4-byte groups, little-endian",
+      "params": {
+        "base": "b33",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000050e13bad7ac5f596579bed20c071678eae359197ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;288OCK6;1VNKQQR;E3RHJ7;1S1JEW1;1VW792S;3AOKQ93"
+        }
+      }
+    },
+    {
+      "name": "Base 33, 8-byte groups, big-endian",
+      "params": {
+        "base": "b33",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000baa21cfc3948c9d60b2cc014cb8aab92f5cc186f22becee24c881ce642efb6f0a7280a8cc08ae515ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;822n8prdo41gt;fuoq54trhfjv;ake85dsaudqop;3a3llnceq781r;77abt87jcmpea;b1w8p7j5q9r6f"
+        }
+      }
+    },
+    {
+      "name": "Base 33, 8-byte groups, little-endian",
+      "params": {
+        "base": "b33",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000006afe8349a37a559164f47a862eeae9bbbd7e29c80600cf320624b79613602a500f07cd4974aa145dffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,696LM5PBMSJN5,83TVA4FDE50MA,26EEF9RRFD186,3F9KG0IA7TL99,40N8CEF5CN0CF,B1W8P7J5Q9R6F"
+        }
+      }
+    },
+    {
+      "name": "Base 34, 1-byte groups, big-endian",
+      "params": {
+        "base": "b34",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "009f359a08e9ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0,4n,1j,4i,8,6t,7h"
+        }
+      }
+    },
+    {
+      "name": "Base 34, 1-byte groups, little-endian",
+      "params": {
+        "base": "b34",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0011184c206aff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 H O 28 W 34 7H"
+        }
+      }
+    },
+    {
+      "name": "Base 34, 2-byte groups, big-endian",
+      "params": {
+        "base": "b34",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "000017d80188bc6cfec609bdffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000;059i;00bi;17oo;1mea;025b;1mnh"
+        }
+      }
+    },
+    {
+      "name": "Base 34, 2-byte groups, little-endian",
+      "params": {
+        "base": "b34",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000eff08063550bcf6d1e55ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000,1JC3,0M16,02HB,0OAR,0ISU,1MNH"
+        }
+      }
+    },
+    {
+      "name": "Base 34, 4-byte groups, big-endian",
+      "params": {
+        "base": "b34",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000e053267bfc476d752e5a0871d446b52a7d59d4e9ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000002esaqd92p598c50h3vjlj2ad1p1c1c9p02d2qhxjlh"
+        }
+      }
+    },
+    {
+      "name": "Base 34, 4-byte groups, little-endian",
+      "params": {
+        "base": "b34",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000f3966b1cb462d7c6fff2bb0d175c9ee5fdfbeb08ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000\n0AGRE11\n25ECWSS\n052EIBH\n2GQQFX9\n03A0BOX\n2QHXJLH"
+        }
+      }
+    },
+    {
+      "name": "Base 34, 8-byte groups, big-endian",
+      "params": {
+        "base": "b34",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000b8a978de16faefd4268cf1337ca3d79796e427bd4a138edc182cead8bdae50087c1986fc9bb688d3ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000\n5jjmrg8uerw2o\n15jkwdh1r1l51\n4iuudl8lt2d8o\n0orsuoa4ibfa0\n3pdors4facvtt\n7orp63sh4dphh"
+        }
+      }
+    },
+    {
+      "name": "Base 34, 8-byte groups, little-endian",
+      "params": {
+        "base": "b34",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000f3015498e10e57f1b5a59e050117ea65ebb5797ef73364faf36aef91d74e878ffebbdcc967daa29ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000;3TA6OI9T52NTP;50VFJW16T4683;2DAVULMI33N3K;3M4AXHMO63M2R;18QC94UT9OUN9;7ORP63SH4DPHH"
+        }
+      }
+    },
+    {
+      "name": "Base 35, 1-byte groups, big-endian",
+      "params": {
+        "base": "b35",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "semicolon",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0056da4b3036ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00;2g;68;25;1d;1j;7a"
+        }
+      }
+    },
+    {
+      "name": "Base 35, 1-byte groups, little-endian",
+      "params": {
+        "base": "b35",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "009fd733e014ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00,4J,65,1G,6E,0K,7A"
+        }
+      }
+    },
+    {
+      "name": "Base 35, 2-byte groups, big-endian",
+      "params": {
+        "base": "b35",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000ae036b5d54e7e4698b4affff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n11cr\nmfa\nhq0\n1cpn\nt3s\n1ihf"
+        }
+      }
+    },
+    {
+      "name": "Base 35, 2-byte groups, little-endian",
+      "params": {
+        "base": "b35",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "0000a7ca0a532bd7f1c0f1f0ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;17C9;HCD;19XS;15B8;1FCB;1IHF"
+        }
+      }
+    },
+    {
+      "name": "Base 35, 4-byte groups, big-endian",
+      "params": {
+        "base": "b35",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "space",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000cd6b9405d1ab3669dbaf30ef072f7e6beb89ae91ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0 1ulm11f 1vy4i54 2063mu6 2abpnc 258c756 2br45qa"
+        }
+      }
+    },
+    {
+      "name": "Base 35, 4-byte groups, little-endian",
+      "params": {
+        "base": "b35",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000b9a13da3fe924b097843e7d111726481aed26fe9ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000001H51Y4F02XW9AO1W1QAS216BLW9P24JU2CD2BR45QA"
+        }
+      }
+    },
+    {
+      "name": "Base 35, 8-byte groups, big-endian",
+      "params": {
+        "base": "b35",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "none",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000287db0d8ee97fcdfa95e8aee6961824ee2e1df4cde5c45e39976686910be82fb3124452676ffdf93ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "00000000000000u7o2u9h4sf0v3le6pwu2a0ob44tbiactj6lo8u39inv5sv27eyc11nn0yjyj4vr55g24a25twkwff"
+        }
+      }
+    },
+    {
+      "name": "Base 35, 8-byte groups, little-endian",
+      "params": {
+        "base": "b35",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000d627efe679d84f24c96f22bb4af9da7f92a76413ab419a4282ba0b1ba39d20c8b2f46f24daa3552ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n55YXBDYONKOF0\n3K3DPR72KN5VP\n3HGJLQN2TN0BV\n9JVTEMLB6VO5\n1QCFJU9WA27OU\n5G24A25TWKWFF"
+        }
+      }
+    },
+    {
+      "name": "Base 36, 1-byte groups, big-endian",
+      "params": {
+        "base": "b36",
+        "group": "g1",
+        "order": "big",
+        "delimiter": "lineBreak",
+        "padding": false,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00a3042a769dff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0\n4j\n4\n16\n3a\n4d\n73"
+        }
+      }
+    },
+    {
+      "name": "Base 36, 1-byte groups, little-endian",
+      "params": {
+        "base": "b36",
+        "group": "g1",
+        "order": "little",
+        "delimiter": "semicolon",
+        "padding": false,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00cdc784a061ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0;5P;5J;3O;4G;2P;73"
+        }
+      }
+    },
+    {
+      "name": "Base 36, 2-byte groups, big-endian",
+      "params": {
+        "base": "b36",
+        "group": "g2",
+        "order": "big",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "0000bb2513d6664c3131f315ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "000010yt03x20k7g09pt1c0l1ekf"
+        }
+      }
+    },
+    {
+      "name": "Base 36, 2-byte groups, little-endian",
+      "params": {
+        "base": "b36",
+        "group": "g2",
+        "order": "little",
+        "delimiter": "lineBreak",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000062d9ef4743ca71cc97ebffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000\n16XU\n0E7J\n13YB\n14DT\n1AJB\n1EKF"
+        }
+      }
+    },
+    {
+      "name": "Base 36, 4-byte groups, big-endian",
+      "params": {
+        "base": "b36",
+        "group": "g4",
+        "order": "big",
+        "delimiter": "comma",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000198627a58615ff08a2884a88e425f40731671cdfffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000,072yahx,117chl4,193hnyg,1rawqh3,0dpgxy7,1z141z3"
+        }
+      }
+    },
+    {
+      "name": "Base 36, 4-byte groups, little-endian",
+      "params": {
+        "base": "b36",
+        "group": "g4",
+        "order": "little",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "000000007c244fb14e81d5fa94d9ae73a05a838389f2ff25ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000 1D73AT8 1XLIE6M 0W3IWT0 10HNBFK 0AJKHVT 1Z141Z3"
+        }
+      }
+    },
+    {
+      "name": "Base 36, 8-byte groups, big-endian",
+      "params": {
+        "base": "b36",
+        "group": "g8",
+        "order": "big",
+        "delimiter": "space",
+        "padding": true,
+        "letterCase": "lower"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000005775a16f135651af343b3daef62bd17d3878d21bc21b32451ffc1c762af9bf4130a5a0ba6e2ea9c9ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000 1bvp7cxesht4f 0slelkn6e1119 0uwzat5qpa6v9 0hidh4fowvc5d 0qmrf4xjv6xft 3w5e11264sgsf"
+        }
+      }
+    },
+    {
+      "name": "Base 36, 8-byte groups, little-endian",
+      "params": {
+        "base": "b36",
+        "group": "g8",
+        "order": "little",
+        "delimiter": "none",
+        "padding": true,
+        "letterCase": "upper"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000001dd1360cff0a1f026e104159a78719a90e2bfba0f9330d33d9509a5fd9e0bca4f0e19cd4f3ed3e6fffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0000000000000015T1V84U5T7H2KKPLG0LPRXPQ0RY5HVI0RD2XA2I6QS17Y3B6JD1OWHSFEMNHU5S3W5E11264SGSF"
+        }
+      }
+    },
+    {
+      "name": "Partial byte group",
+      "params": {
+        "group": "g2"
+      },
+      "in": {
+        "in": {
+          "hex": "303132"
+        }
+      },
+      "error": {
+        "key": "encode.radix.encode.errors.partialGroup",
+        "values": {
+          "group": "2",
+          "remaining": "1"
+        }
+      }
+    }
+  ]
+}

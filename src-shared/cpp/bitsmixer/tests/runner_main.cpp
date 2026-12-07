@@ -407,7 +407,13 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
         Store& store =
             shared ? cache->get(cache->main, budget, kDefaultChunkSize, spillRoot) : *own;
         if (spec.shape == Shape::Streaming) {
-            for (size_t size : {size_t{1}, size_t{7}, size_t{4096}}) {
+            std::vector<size_t> sizes{1, 7, 4096};
+            if (vc.finePieces) {
+                for (size_t size = 2; size <= 17; ++size) {
+                    if (size != 7) sizes.push_back(size);
+                }
+            }
+            for (size_t size : sizes) {
                 compare(runWith(cr, store, FeedPlan{FeedPlan::Kind::Fixed, size, 0}, {}),
                         std::to_string(size) + "-byte pieces");
             }

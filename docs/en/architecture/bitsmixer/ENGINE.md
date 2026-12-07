@@ -421,6 +421,21 @@ Base64, Base32 and Base58, encode and decode, take more standard alphabets and a
   10,007 random bytes (5,003 for Base58), and the custom alphabet's errors; outputs from Python
   (`op-oracle.py`). Round trips for every new alphabet, past 4 MiB (Base58 to its limit).
 
+### To radix and From radix
+
+`encode.radix.encode` and `encode.radix.decode` convert between raw bytes and unsigned
+numbers in bases 2 through 36. Charcode converts between text characters and their Unicode code
+points. Radix reads and writes groups of 1, 2, 4 or 8 bytes, with big- or little-endian order for
+groups wider than one byte. To radix offers lowercase or uppercase letters and optional zero padding
+to the digit width of the largest number that fits the group. With no delimiter, padding is required.
+
+From radix reads either letter case and accepts a matching `0b`, `0o` or `0x` before each number.
+Space mode accepts runs of ASCII white space. Comma, semicolon and line break modes also allow white
+space around each number. In fixed-width mode, the prefix takes no digit positions, and white space
+is allowed only at group boundaries. Errors name the one-based number and a zero-based byte offset
+for an invalid digit, overflow, a missing number or delimiter, or a partial fixed-width group. The
+encoder refuses a partial byte group. Both ops stream with one group's worth of state.
+
 ### Charcode and escapes (task 189)
 
 Three families in **encode**, an op each way, with a *Style* (or a *Base*) instead of an op per
