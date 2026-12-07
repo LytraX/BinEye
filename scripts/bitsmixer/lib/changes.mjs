@@ -422,6 +422,13 @@ export const FUZZ_CIPHER = [
   'src-shared/ops/cipher/blowfish-decrypt/',
   'src-shared/ops/pq/',
 ];
+/**
+ * The JWT ops: hostile tokens, keys and headers, Sign into Verify, changed tokens
+ * (tests/fuzz_jwt.cpp)
+ */
+export const JWT_TARGET = 'jwt';
+/** Files only the jwt target depends on (the core's changes run it with every op) */
+export const FUZZ_JWT = ['src-shared/cpp/bitsmixer/tests/fuzz_jwt.cpp', 'src-shared/ops/token/'];
 /** The compression ops: round trips in pieces, hostile input (tests/fuzz_compress.cpp) */
 export const COMPRESS_TARGET = 'compress';
 /** Files only the compress target depends on (the core's changes run it with every op) */
@@ -539,6 +546,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...Object.values(FUZZ_FILTERS).flat(),
     ...FUZZ_HASH,
     ...FUZZ_CIPHER,
+    ...FUZZ_JWT,
     ...FUZZ_COMPRESS,
     ...FUZZ_ARCHIVE,
     ...FUZZ_MEDIA,
@@ -590,6 +598,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         MIME_TARGET,
         HASH_TARGET,
         CIPHER_TARGET,
+        JWT_TARGET,
         COMPRESS_TARGET,
         ARCHIVE_TARGET,
         MEDIA_TARGET,
@@ -666,6 +675,11 @@ export function fuzzPlan(base, ops, repo = REPO) {
   if (cip.length) {
     picked.push(CIPHER_TARGET);
     reasons.push(...cip);
+  }
+  const jwt = files.filter(f => FUZZ_JWT.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c)));
+  if (jwt.length) {
+    picked.push(JWT_TARGET);
+    reasons.push(...jwt);
   }
   const cmp = files.filter(f =>
     FUZZ_COMPRESS.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

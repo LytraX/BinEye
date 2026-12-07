@@ -14,6 +14,11 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: JSON Web Tokens in a new Tokens category. JWT Decode reads a token's header and
+  claims (not verified). JWT Verify checks the signature with a secret, a PEM, a JWK or a JWK Set
+  (HS*, RS*, PS*, ES256/384/512, ES256K, EdDSA) and the exp, nbf, iss, aud, sub and required
+  claims against a time a Now node can give, and says why a token fails. JWT Sign makes the same
+  token for the same inputs.
 - BitsMixer: Report combines GitHub-flavored Markdown with live slots wired to sheet outputs.
   Its code blocks are coloured by their language, in the preview and the saved HTML.
 - BitsMixer: Report slots can show live Hex, Text, Tree, Entropy and Image views. Report blocks

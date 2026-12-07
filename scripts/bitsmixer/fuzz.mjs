@@ -24,8 +24,8 @@
 // (tests/fuzz_convert.cpp), `tree` (tests/fuzz_tree.cpp), `csv` (tests/fuzz_csv.cpp) and `template`
 // (tests/fuzz_template.cpp), and `charcode`, `string-escape` and `unicode-escape`
 // (tests/fuzz_escapes.cpp, a build each), `normalize` (tests/fuzz_normalize.cpp), and
-// `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each), and `plist`
-// (tests/fuzz_plist.cpp).
+// `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each), `plist`
+// (tests/fuzz_plist.cpp) and `jwt` (tests/fuzz_jwt.cpp).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -61,6 +61,7 @@ import {
   MIME_TARGET,
   HASH_TARGET,
   CIPHER_TARGET,
+  JWT_TARGET,
   COMPRESS_TARGET,
   ARCHIVE_TARGET,
   MEDIA_TARGET,
@@ -144,6 +145,7 @@ function plan() {
     id === MIME_TARGET ||
     id === HASH_TARGET ||
     id === CIPHER_TARGET ||
+    id === JWT_TARGET ||
     id === COMPRESS_TARGET ||
     id === ARCHIVE_TARGET ||
     id === MEDIA_TARGET ||
@@ -192,6 +194,7 @@ function plan() {
       MIME_TARGET,
       HASH_TARGET,
       CIPHER_TARGET,
+      JWT_TARGET,
       COMPRESS_TARGET,
       ARCHIVE_TARGET,
       MEDIA_TARGET,
@@ -735,6 +738,66 @@ async function fuzzOne(id) {
       }
     }
     seeds = k;
+  } else if (id === JWT_TARGET) {
+    // A mode byte (tests/fuzz_jwt.cpp: Decode, Verify, a hostile key, Sign into Verify, a changed
+    // token, Sign's Header), three parameter bytes (the algorithm, the key's form, the time), then
+    // the rest: tokens of each algorithm and each refusal's shape, keys of each form, payloads and
+    // headers
+    fs.mkdirSync(fresh, { recursive: true });
+    const b64 = s => Buffer.from(s).toString('base64url');
+    const body = b64('{"sub":"1234567890","name":"Ada","iat":1516239022}');
+    const algs = ['HS256', 'HS384', 'HS512', 'RS256', 'RS384', 'RS512', 'PS256', 'PS384'];
+    algs.push('PS512', 'ES256', 'ES384', 'ES512', 'ES256K', 'EdDSA');
+    const tokens = [
+      // RFC 7515 A.1 (HS256) and A.5 (alg none), RFC 8037 A.4 (EdDSA)
+      'eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
+      'eyJhbGciOiJub25lIn0.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.',
+      'eyJhbGciOiJFZERTQSJ9.RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc.hgyY0il_MGCjP0JzlnLWG1PPOt7-09PGcvMg3AIbQR6dWbhijcNR4ki4iylGjg5BhVsPt9g7sVvpAr_MuM0KAg',
+      // Each algorithm's header (a signature not the key's: false)
+      ...algs.map(alg => `${b64(`{"alg":"${alg}","typ":"JWT"}`)}.${body}.${b64('x'.repeat(64))}`),
+      // Each refusal's shape: two parts, five (JWE), not base64url, a header not an object,
+      // crit, b64, a kid, a header jwk, a name twice and claims of the wrong type after Bearer
+      `${b64('{"alg":"HS256"}')}.${body}`,
+      'eyJhbGciOiJSU0EtT0FFUCJ9.a.b.c.d',
+      `${b64('{"alg":"HS256"}')}.ab+c.${b64('s')}=`,
+      `${b64('[1]')}.${body}.`,
+      `${b64('{"alg":"HS256","crit":["x"],"x":1}')}.${body}.AA`,
+      `${b64('{"alg":"HS256","b64":false,"crit":["b64"]}')}.${body}.AA`,
+      `${b64('{"alg":"ES256","kid":"ec"}')}.${body}.${b64('\0'.repeat(64))}`,
+      `${b64('{"alg":"ES256","jwk":{"kty":"EC"}}')}.${body}.AA`,
+      `Bearer ${b64('{"alg":"HS256","alg":"none"}')}.${b64('{"exp":"x","aud":[1]}')}.AA`,
+    ];
+    const keys = [
+      '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAGb9ECWmEzf6FQbrBZ9w7lshQhqowtrbLDFw4rXAxZuE=\n-----END PUBLIC KEY-----\n',
+      '{"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}',
+      '{"keys":[{"kty":"oct","k":"AA","kid":"a"},{"kty":"EC","crv":"P-256","x":"AA","y":"AA"}]}',
+      '-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n-----END ENCRYPTED PRIVATE KEY-----\n',
+      'a secret',
+    ];
+    const payloads = [
+      '{"sub":"1234567890","name":"Ada","iat":1516239022}',
+      '{ "n": 1.50, "e": 1E3, "s": "\u00e9", "z": [ ], "o": {"a": null} }',
+      '[1, 2]',
+      '{"a":',
+    ];
+    const headers = ['{"cty":"JWT"}', '{"alg":"none"}', '{"crit":["x"],"x":1}', '{"a":1,"a":2}'];
+    headers.push('[1]');
+    const made = [];
+    for (const [i, t] of tokens.entries()) {
+      made.push([0, i, i, i, t]);
+      made.push([1, i * 3 + 1, i, i * 5, t]);
+      made.push([4, 0, i % 14, i, `${String.fromCharCode(i)}${t}`]);
+    }
+    for (const [i, k] of keys.entries()) made.push([2, i, i * 3, i, k]);
+    for (let alg = 0; alg < 14; alg++) {
+      for (const [i, p] of payloads.entries()) made.push([3, i, alg + 14 * (i % 2), alg, p]);
+    }
+    for (const [i, h] of headers.entries()) made.push([5, i, i * 3, i, h]);
+    for (const [k, [mode, a, b, c, rest]] of made.entries()) {
+      const head = Buffer.from([mode, a & 255, b & 255, c & 255]);
+      fs.writeFileSync(path.join(fresh, `seed-${k}`), Buffer.concat([head, Buffer.from(rest)]));
+    }
+    seeds = made.length;
   } else if (id === COMPRESS_TARGET) {
     // A mode byte (tests/fuzz_compress.cpp: 0 to 7 a round trip, 8 to 14 hostile bytes into a
     // decompressor), three parameter bytes (the level, the pieces), then the input: each mode on

@@ -4193,6 +4193,92 @@ copy of the tree). Before the task (`9b08b1ae`): 4,012,311 bytes, 1,423,568 gzip
 algorithm it has, so it was linked before the task (19.9 KB and 17.5 KB gzipped, measured with
 `no-ml-kem` and `no-ml-dsa`), as SLH-DSA was until it was dropped.
 
+## JSON Web Tokens (task 212)
+
+RFC 7519's tokens in their compact JWS form (RFC 7515 7.1), in a new category `token` ("Tokens").
+The ops' shared piece is `src-shared/ops/token/jwt.h`: strict base64url, the token's parts, the
+algorithms' table, reading a key, and the signatures through OpenSSL's EVP.
+
+| Op | Id | In, parameters | Out |
+| --- | --- | --- | --- |
+| JWT Decode | `token.jwt.decode` | the token (text; white space and a leading `Bearer ` left out) | *Header* and *Payload* (records), *Payload bytes*, *Signature*, *Signing input* |
+| JWT Verify | `token.jwt.verify` | the token, the key; *Key format* (Auto, Secret, PEM, JWK), *Algorithm* (By key, or one of the 14), *Time* (Set to now, a port), *Leeway* (s), *Issuer*, *Audience*, *Subject*, *Required claims* | *Valid* (a bool), *Reason* (text), *Header*, *Payload*, *Checks* (records) |
+| JWT Sign | `token.jwt.sign` | the payload (a record, or text holding a JSON object), the key; *Algorithm*, *Key ID*, *Type* (JWT), *Header* (more members), *Issued at* (Keep, Set from time), *Time*, *Rnd* (Generate; PS256, PS384, PS512) | the token |
+
+The algorithms: HS256, HS384, HS512 (HMAC); RS256, RS384, RS512 (RSA PKCS #1 v1.5); PS256, PS384,
+PS512 (RSA-PSS, MGF1 with the same hash, a salt as long as the hash); ES256, ES384, ES512, ES256K
+(ECDSA on P-256, P-384, P-521, secp256k1, RFC 8812 for the last); EdDSA (Ed25519, RFC 8037).
+
+- **Decode never checks the signature.** Its Payload strip says "not verified". A token of five
+  parts is a JWE: refused (`encrypted`), as is one not of three (`notThreeParts`, its count), a
+  part not base64url (`badPart`: the URL alphabet, no padding, no white space, and the bits past
+  the last byte zero, so one token has one spelling), a header not a JSON object. A payload that
+  isn't JSON fails Payload alone (RFC 8037 A.4's is text); its bytes are on Payload bytes.
+- **Reading a key** (Verify; Sign takes a private one, Auto only). Auto decides by the content: a
+  `-----BEGIN` start is a PEM, a JSON object with `kty` or `keys` a JWK or a JWK Set, anything else
+  an HMAC secret's bytes. A PEM: the first block that is a PUBLIC KEY, RSA PUBLIC KEY,
+  CERTIFICATE (its public key), PRIVATE KEY, RSA PRIVATE KEY or EC PRIVATE KEY (the public half
+  verifies); an encrypted one is refused (`keyPemEncrypted`). A JWK: RSA (`n`, `e`; `d` and the CRT
+  members for signing), EC (`crv` P-256, P-384, P-521 or secp256k1; `x` and `y` of the curve's
+  length, the point checked on the curve: an invalid-curve key is refused), OKP Ed25519, oct (`k`).
+  Each member is strict base64url. Keys over 1 MiB are refused. The key's errors are the node's.
+- **The algorithm rule** (RFC 8725 3.1): Verify takes the header's `alg` only when it fits the
+  key, so an RSA public key's PEM can never be an HMAC secret (and Key format Secret refuses a
+  PEM-looking secret for HS*). `alg: none` never verifies. A fixed Algorithm also refuses a token
+  that names another. ES* need the algorithm's curve. A JWK's own `alg` and `use: enc` count; a JWK
+  Set's key is picked by the header's `kid` (its type must fit), or, with no `kid`, the one key that
+  fits (several: refused). Keys in the header (`jwk`, `jku`, `x5u`, `x5c`, `x5t`) are never used or
+  fetched; the detail says so. `crit` (RFC 7515 4.1.11): a name RFC 7515 defines, one the header
+  lacks, or any extension but `b64: true` fails; `b64: false` (RFC 7797) isn't supported.
+- **The signatures through EVP only.** HMAC compares with `CRYPTO_memcmp`. ECDSA's JOSE r ‖ s (each
+  of the curve's length; another length, or r or s zero or not below the order, is refused before
+  OpenSSL) is DER for OpenSSL and back; signing uses RFC 6979's nonces (`nonce-type` 1). RSA-PSS
+  signs EMSA-PSS encoded here (RFC 8017 9.1.1) with Rnd's first bytes as the salt, then OpenSSL's
+  raw RSA; verifying is OpenSSL's PSS with the salt as long as the hash. So **the same inputs give
+  the same token** for every algorithm, and nothing in the ops reads a clock or draws a random
+  value (OpenSSL's own blinding inside RSA and ECDSA leaves the output as it is). Every OpenSSL
+  call is checked and its error queue cleared; no OpenSSL text reaches a message.
+- **Short keys verify with a note** in Reason: a secret shorter than the hash (RFC 7518 3.2), an
+  RSA key under 2,048 bits (3.3). Sign doesn't refuse them either.
+- **The claims** (RFC 7519 4.1), each a row of Checks (`result` passed, failed or not checked, and
+  a `detail` in words): `exp` and `nbf` against Time with Leeway (exp passes while the time is
+  before it, nbf from it on; a NumericDate may have a fraction; a claim that isn't a number, or is
+  in the payload twice, fails); `iss` and `sub` equal; `aud` equal or held in its list; Required
+  claims present. A check with no value given is "not checked"; no Time says "time not checked" in
+  Reason. Valid is true when the signature and every check that ran pass. A token Verify can't read
+  is false with Decode's words, its Header and Payload failing.
+- **Time** is Now's shape (Set to now, a port a Now node wires): an ISO 8601 date and time with Z
+  or an offset, or Unix seconds with up to nine fraction digits. Sign's Set from time writes `iat`
+  in whole seconds, in place or at the end.
+- **Sign writes the payload as given**: its members in their order, each value's own text (Format
+  JSON's minified layout). The header: `alg`, `typ` and `kid` when set, then Header's members.
+
+**The tests.** `scripts/bitsmixer/jwt-oracle.py` (Python's standard library: `hmac` and `hashlib`
+for HS*, OpenSSL's command line for the rest: Git for Windows' OpenSSL 3.5.5) makes the vectors
+from test keys it made with `openssl genpkey` (`jwt-oracle-keys.json`), and checks every token it
+signs with the command line before writing it; `--check` verifies the RFCs' signatures again and
+that every file is as it writes it.
+
+| File | Cases | What |
+| --- | ---: | --- |
+| Verify `rfc.json` | 9 | RFC 7515 A.1 to A.4, RFC 8037 A.4, RFC 7520 4.1 to 4.4, typed in from the RFCs |
+| Decode `rfc.json` | 10 | the same tokens and RFC 7515 A.5 (alg none) |
+| Sign `oracle.json` | 51 | the oracle's token byte for byte, every algorithm, from each form of the private key |
+| Verify `oracle.json` | 89 | the oracle's tokens under each form of the key (public and private PEM, certificate, RSA PUBLIC KEY, JWK, JWK Set by kid), each changed (false), a fixed algorithm |
+| Verify `attacks.json` | 37 | algorithm confusion, alg none, a header jwk, jku and x5u, crit and b64, kid to a key of another type, ECDSA's DER and out-of-range r and s, the curve, short keys |
+| Verify `claims.json` | 54 | exp and nbf at the edges with and without leeway, offsets and fractions, iss, sub, aud, required, Time's refusals, tokens it can't read |
+| Decode `made.json`, Sign `made.json` | 19, 30 | each refusal with its words |
+
+The scenario `graphs/jwt.json`: Decode of a pasted `Bearer` token, Sign into Verify for HMAC,
+Ed25519, P-256 (a JWK Set by kid) and RSA-PSS (a traditional PEM), Now wired into Verify's Time.
+The fuzz target `jwt` (`tests/fuzz_jwt.cpp`): hostile tokens, keys and headers, Sign into Verify
+under each algorithm, a signed token changed at one place (never valid).
+
+**The size** (`wasm-size.mjs`, Emscripten 7.0.0, gzip 9, 2026-12-07): the whole engine went from
+2,405.7 KB to 2,607.6 KB gzipped (6,423.7 KB to 6,896.3 KB), 201.9 KB more. The ops' own shares:
+Decode 1.5 KB, Sign 10.1 KB, Verify 25.8 KB; the rest, about 164 KB, is OpenSSL's EC and X25519
+coming back ("OpenSSL, trimmed") with the code the three ops share.
+
 ## Compression, Entropy and Strings (task 140)
 
 `bitsmixer-nodes.md` section 6's rows 44 to 47, 50 and 51: eight compression ops in the `compress`
@@ -7688,6 +7774,12 @@ engine's own MD4, Whirlpool and Blowfish ("The legacy algorithms"). The `openssl
 DES-EDE3-ECB, -CBC, -CFB and -OFB and RIPEMD-160 as present, and DES-CBC, BF-CBC, MD4, WHIRLPOOL
 and the legacy provider as absent.
 
+**Task 212** (the JWT ops) brought back **EC and X25519/X448** (`no-ec`, `no-ecx`): ECDSA on
+P-256, P-384, P-521 and secp256k1, and Ed25519. With them came the hybrid groups (X25519MLKEM768 …),
+which no op uses. The worker grew 201.9 KB gzipped with the three ops ("JSON Web Tokens"); the
+`openssl` line lists RSA, RSA-PSS, EC and ED25519 keys, the RSA, ECDSA and ED25519 signatures and
+the four curves as present. `enable-ec_nistp_64_gcc_128` stays out (the README says why).
+
 ## How to add an op
 
 The structured-data categories are:
@@ -8149,6 +8241,11 @@ runs it.
 (`tests/fuzz_cipher.cpp`, `bm-fuzz-cipher`, task 139; above in "AES, ChaCha20 and the AEADs"). It
 runs with every op when the core changes, and alone when its harness, `bineye/cipher/` or the
 cipher and `pq.*` ops change; `--op cipher` runs it.
+
+**The JWT ops** are a target beside the ops, `jwt` (`tests/fuzz_jwt.cpp`, `bm-fuzz-jwt`, task
+212; above in "JSON Web Tokens"). It runs with every op when the core changes, and alone when its
+harness or `src-shared/ops/token/` changes; `--op jwt` runs it. Its seeds: tokens of each
+algorithm and each refusal's shape, keys of each form, payloads and headers.
 
 **The compression ops** are a target beside the ops, `compress` (`tests/fuzz_compress.cpp`,
 `bm-fuzz-compress`, task 140; above in "Compression, Entropy and Strings"). It runs with every op
