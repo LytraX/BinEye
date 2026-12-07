@@ -1,0 +1,118 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "kitten-sitting",
+      "source": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "text": "kitten"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "text": "sitting"
+            }
+          },
+          "distance": {
+            "type": "op",
+            "op": "analyse.bytes.distance",
+            "opVersion": 1,
+            "params": {
+              "measure": "levenshtein",
+              "unit": "characters"
+            }
+          },
+          "shown": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "distance.a"
+          },
+          {
+            "from": "b.out",
+            "to": "distance.b"
+          },
+          {
+            "from": "distance.distance",
+            "to": "shown.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Three edits apart",
+          "request": {
+            "node": "shown"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "3"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "lengths-refused",
+      "source": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "text": "abc"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "text": "abcd"
+            }
+          },
+          "distance": {
+            "type": "op",
+            "op": "analyse.bytes.distance",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "distance.a"
+          },
+          {
+            "from": "b.out",
+            "to": "distance.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Three bytes against four is refused",
+          "request": {
+            "node": "distance"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "analyse.bytes.distance.errors.lengths",
+            "errorValues": {
+              "a": "3",
+              "b": "4"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

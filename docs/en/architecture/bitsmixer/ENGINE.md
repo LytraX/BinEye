@@ -7171,6 +7171,21 @@ lowest shift — each its shift, its score and a 64-byte preview of its rotation
 the best) and **Text** (bytes, the whole input rotated by it). An empty input is accepted: every
 shift scores 0, so shift 1 wins.
 
+## Distance
+
+`analyse.bytes.distance`: how far apart the two inputs are, as a whole number. **Measure**:
+
+- **Hamming, bits** — the differing bits of the inputs' XOR, each byte's popcount; **Hamming,
+  bytes** — the differing byte positions. Both need inputs of equal length; different lengths are
+  refused with words (`lengths`, naming both). The Hamming pass reads its inputs in chunks, so a
+  cancel lands within a chunk.
+- **Levenshtein** — the fewest single-character insertions, deletions and substitutions between the
+  two, by the dynamic program's table row by row (two rows only). **Unit**: characters (each input
+  decoded as UTF-8, invalid UTF-8 refused — `notUtf8`, naming the input) or bytes. Each input is at
+  most 64 KiB, the cost being the product of the lengths; past it, refused (`tooLong`, naming both).
+
+Out: **Distance**, a number.
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form

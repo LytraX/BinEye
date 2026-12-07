@@ -1,0 +1,326 @@
+{
+  "source": "Made for task 215 by scripts/bitsmixer/analysis-oracle.py: Hamming by popcount, Levenshtein by the dynamic program's table, row by row",
+  "made": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+  "cases": [
+    {
+      "name": "Hamming, bits: abc against abd",
+      "params": {},
+      "in": {
+        "a": {
+          "text": "abc"
+        },
+        "b": {
+          "text": "abd"
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "Hamming, bits: equal inputs",
+      "params": {},
+      "in": {
+        "a": {
+          "text": "abc"
+        },
+        "b": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "Hamming, bytes: abc against abd",
+      "params": {
+        "measure": "hammingBytes"
+      },
+      "in": {
+        "a": {
+          "text": "abc"
+        },
+        "b": {
+          "text": "abd"
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "Hamming, bits of empty inputs: 0",
+      "params": {},
+      "in": {
+        "a": {
+          "hex": ""
+        },
+        "b": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "Unequal lengths are refused for Hamming, bits",
+      "params": {},
+      "in": {
+        "a": {
+          "text": "abc"
+        },
+        "b": {
+          "text": "abcd"
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.distance.errors.lengths",
+        "values": {
+          "a": "3",
+          "b": "4"
+        }
+      }
+    },
+    {
+      "name": "Unequal lengths are refused for Hamming, bytes",
+      "params": {
+        "measure": "hammingBytes"
+      },
+      "in": {
+        "a": {
+          "text": "abc"
+        },
+        "b": {
+          "text": "abcd"
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.distance.errors.lengths",
+        "values": {
+          "a": "3",
+          "b": "4"
+        }
+      }
+    },
+    {
+      "name": "Levenshtein, characters: kitten and sitting",
+      "params": {
+        "measure": "levenshtein",
+        "unit": "characters"
+      },
+      "in": {
+        "a": {
+          "text": "kitten"
+        },
+        "b": {
+          "text": "sitting"
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "Levenshtein, characters: café and cafe",
+      "params": {
+        "measure": "levenshtein",
+        "unit": "characters"
+      },
+      "in": {
+        "a": {
+          "hex": "636166c3a9"
+        },
+        "b": {
+          "text": "cafe"
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "Levenshtein, bytes: café and cafe",
+      "params": {
+        "measure": "levenshtein",
+        "unit": "bytes"
+      },
+      "in": {
+        "a": {
+          "hex": "636166c3a9"
+        },
+        "b": {
+          "text": "cafe"
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "Levenshtein, characters: ābc and abc",
+      "params": {
+        "measure": "levenshtein",
+        "unit": "characters"
+      },
+      "in": {
+        "a": {
+          "hex": "c4806263"
+        },
+        "b": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "Levenshtein, bytes: ābc and abc",
+      "params": {
+        "measure": "levenshtein",
+        "unit": "bytes"
+      },
+      "in": {
+        "a": {
+          "hex": "c4806263"
+        },
+        "b": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "Levenshtein of empty inputs: 0",
+      "params": {
+        "measure": "levenshtein"
+      },
+      "in": {
+        "a": {
+          "hex": ""
+        },
+        "b": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "Invalid UTF-8 is refused, A",
+      "params": {
+        "measure": "levenshtein",
+        "unit": "characters"
+      },
+      "in": {
+        "a": {
+          "hex": "ff"
+        },
+        "b": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.distance.errors.notUtf8",
+        "values": {
+          "which": "A"
+        }
+      }
+    },
+    {
+      "name": "Invalid UTF-8 is refused, B",
+      "params": {
+        "measure": "levenshtein",
+        "unit": "characters"
+      },
+      "in": {
+        "a": {
+          "text": "a"
+        },
+        "b": {
+          "hex": "80"
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.distance.errors.notUtf8",
+        "values": {
+          "which": "B"
+        }
+      }
+    },
+    {
+      "name": "Past 64 KiB is refused",
+      "params": {
+        "measure": "levenshtein"
+      },
+      "in": {
+        "a": {
+          "generate": {
+            "pattern": "counter",
+            "size": 65537,
+            "seed": 0
+          }
+        },
+        "b": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "analyse.bytes.distance.errors.tooLong",
+        "values": {
+          "a": "65537",
+          "b": "1"
+        }
+      }
+    },
+    {
+      "name": "Exactly 64 KiB is allowed",
+      "params": {
+        "measure": "levenshtein",
+        "unit": "bytes"
+      },
+      "in": {
+        "a": {
+          "generate": {
+            "pattern": "counter",
+            "size": 65536,
+            "seed": 0
+          }
+        },
+        "b": {
+          "text": "a"
+        }
+      },
+      "out": {
+        "distance": {
+          "hex": "00001000ffff"
+        }
+      }
+    }
+  ]
+}
