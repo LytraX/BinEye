@@ -16,6 +16,7 @@
     },
     "payloadBytes": {
       "label": "Payload bytes",
+      "short": "Raw payload",
       "tooltip": "The payload's bytes, JSON or not (a token with cty set may carry anything)"
     },
     "signature": {
@@ -24,6 +25,7 @@
     },
     "signingInput": {
       "label": "Signing input",
+      "short": "Signed input",
       "tooltip": "The header and payload parts as written, with their dot: the bytes the signature covers"
     }
   },

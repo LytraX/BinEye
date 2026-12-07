@@ -792,13 +792,24 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
   return problems;
 }
 
+/**
+ * The most characters of an output's name on its strip, on a node with two or more outputs: what
+ * leaves the value its room on a node at its narrowest
+ */
+export const OUTPUT_NAME_MAX = 12;
+
 /** The texts of one op (`texts.en.json`) */
 export const opTextsSchema = z.strictObject({
   title: z.string().min(1),
   description: z.string().min(1),
   ports: z.record(
     z.string(),
-    z.strictObject({ label: z.string().min(1), tooltip: z.string().min(1) })
+    z.strictObject({
+      label: z.string().min(1),
+      tooltip: z.string().min(1),
+      /** An output's name on its strip, where the label is longer than `OUTPUT_NAME_MAX` */
+      short: z.string().min(1).max(OUTPUT_NAME_MAX).optional(),
+    })
   ),
   params: z.record(
     z.string(),

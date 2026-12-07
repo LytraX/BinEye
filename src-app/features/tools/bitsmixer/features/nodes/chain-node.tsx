@@ -227,17 +227,22 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
           <NodeActionButton onClick={openAction.onClick}>{openAction.hint}</NodeActionButton>
         </div>
       )}
-      {outputs.map(p => (
-        <ResultStrip
-          key={p.port}
-          ref={anchorRefs.get(p.port) as React.Ref<HTMLDivElement>}
-          nodeId={node.id}
-          port={p.port}
-          firstPortId={outputs[0].port}
-          label={chainPortLabel(definition, p)}
-          type={p.valueType}
-        />
-      ))}
+      {outputs.map(p => {
+        const name = chainPortLabel(definition, p, language);
+        return (
+          <ResultStrip
+            key={p.port}
+            ref={anchorRefs.get(p.port) as React.Ref<HTMLDivElement>}
+            nodeId={node.id}
+            port={p.port}
+            firstPortId={outputs[0].port}
+            // Several outputs are named before their values, as an op's; one keeps its label
+            // after its value
+            {...(outputs.length > 1 ? { name, nameTitle: name } : { label: name })}
+            type={p.valueType}
+          />
+        );
+      })}
     </BmNodeFrame>
   );
 }

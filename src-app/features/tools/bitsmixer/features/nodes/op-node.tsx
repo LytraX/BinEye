@@ -12,7 +12,7 @@ import { NodeFold } from './node-fold';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import { opText, opTitle, outputName, specOf } from '@/bitsmixer/engine/ops';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -273,23 +273,27 @@ function QueryStrips({
         <div
           ref={anchorRefs.get('count') as React.Ref<HTMLDivElement>}
           data-node-canvas-port-row
-          className={styles.outputRow}
+          className={`${styles.outputRow} ${styles.namedRow}`}
           data-bm-query-count-port
         >
+          <span className={styles.stripName} data-bm-output-name>
+            {outputName(QUERY_OP, 'count')}
+          </span>
           <span className={styles.stripQuiet}>{t('tools.bitsmixer.bypass.noValue')}</span>
-          <span className={styles.inputLabel}>{opText(QUERY_OP, 'ports.count.label')}</span>
         </div>
         <ResultStrip
           ref={anchorRefs.get('values') as React.Ref<HTMLDivElement>}
           nodeId={nodeId}
           opId={QUERY_OP}
           port="values"
+          name={outputName(QUERY_OP, 'values')}
           idleText={t('tools.bitsmixer.bypass.noValue')}
         />
         <ResultStrip
           ref={anchorRefs.get('out') as React.Ref<HTMLDivElement>}
           nodeId={nodeId}
           opId={QUERY_OP}
+          name={outputName(QUERY_OP, 'out')}
         />
       </>
     );
@@ -313,15 +317,17 @@ function QueryStripsOn({
       <div
         ref={anchorRefs.get('count') as React.Ref<HTMLDivElement>}
         data-node-canvas-port-row
-        className={styles.outputRow}
+        className={`${styles.outputRow} ${styles.namedRow}`}
         data-bm-query-count-port
       >
+        <span className={styles.stripName} data-bm-output-name>
+          {outputName(QUERY_OP, 'count')}
+        </span>
         <span className={styles.inputType}>
           {count.state === 'value'
             ? count.count.toLocaleString('en-US')
             : t('tools.bitsmixer.types.number')}
         </span>
-        <span className={styles.inputLabel}>{opText(QUERY_OP, 'ports.count.label')}</span>
       </div>
       {/* Values: the matches as a list of the item type */}
       <ResultStrip
@@ -329,11 +335,13 @@ function QueryStripsOn({
         nodeId={nodeId}
         opId={QUERY_OP}
         port="values"
+        name={outputName(QUERY_OP, 'values')}
       />
       <ResultStrip
         ref={anchorRefs.get('out') as React.Ref<HTMLDivElement>}
         nodeId={nodeId}
         opId={QUERY_OP}
+        name={outputName(QUERY_OP, 'out')}
         summary={text || '…'}
       />
     </>
@@ -352,11 +360,12 @@ const MatchesStrip = React.forwardRef<
     opId: string;
     port: string;
     first: boolean;
+    name?: string;
     idleText?: string;
     /** A note after the count (List archive's format found on Detect) */
     note?: React.ReactNode;
   }
->(function MatchesStrip({ nodeId, opId, port, first, idleText, note }, ref) {
+>(function MatchesStrip({ nodeId, opId, port, first, name, idleText, note }, ref) {
   const { t } = useTranslation();
   const result = useEngineStore(s => s.results[nodeId]);
   const ready = !!result && !result.error && result.state !== 'error';
@@ -369,6 +378,7 @@ const MatchesStrip = React.forwardRef<
       ref={ref}
       nodeId={nodeId}
       opId={opId}
+      name={name}
       {...(first ? {} : { port })}
       {...(idleText !== undefined ? { idleText } : summary !== undefined ? { summary } : {})}
       {...(note ? { note } : {})}
@@ -516,6 +526,9 @@ function OpBody({
   }, [spec, inputs, isTemplate, syntax, types, shownIds, outputsShown]);
 
   const isQuery = spec.id === QUERY_OP;
+  // A node drawing two or more outputs names each; one alone says only its value
+  const nameOf = (port: string) =>
+    outputsShown.length > 1 ? outputName(spec.id, port) : undefined;
   // List archive and Extract file on Detect: the format found, on the first strip
   const archiveNote =
     ARCHIVE_NOTE_OPS.has(spec.id) && (shownParams.format ?? 'detect') === 'detect' ? (
@@ -659,6 +672,7 @@ function OpBody({
               nodeId={node.id}
               opId={spec.id}
               port={p.id}
+              name={nameOf(p.id)}
               first={p.id === spec.outputs[0].id}
               // List archive on Detect: the format found, on its first strip
               {...(p.id === spec.outputs[0].id && archiveNote ? { note: archiveNote } : {})}
@@ -672,6 +686,7 @@ function OpBody({
               ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
               nodeId={node.id}
               opId={spec.id}
+              name={nameOf(p.id)}
               // Each output its own value: another output than the first is read by
               // its own window (Find all's Values and Count, Find bytes' Matches)
               {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}

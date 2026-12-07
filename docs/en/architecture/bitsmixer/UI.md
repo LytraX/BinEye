@@ -1643,6 +1643,14 @@ op-specific. Top to bottom:
   drawn in characters, "Text art · 37 × 19" (the widest line's characters by the lines, read from
   the value, up to 1 MiB; `text-art.ts`): Generate QR's Text, whose first line is the quiet zone's
   full blocks. Its Image output keeps its hex.
+- **Output names.** A node drawing two or more outputs starts each output's row with its name
+  (`.stripName`, quiet upright text before the size chip, then any note), so they're told apart
+  without a hover and in a picture of the sheet. A node drawing one output says only its value
+  (AES encrypt names its two for GCM, neither otherwise). An op's name is its port's `label` in
+  texts.en.json, or `short` where the label is longer than 12 characters (`OUTPUT_NAME_MAX`;
+  `output-names.test.tsx` checks every op). A chain instance of several outputs uses the chain's
+  own names, cut at the strip's room and whole on hover. Query's Count and a parser's Comments
+  rows start the same way. The Check and Diff views name their outputs in their own rows.
 - **The bottom edge, every node** (task 134 fix 1, the rule above made general): a node's last
   row keeps its port at least 22 px above the bottom edge, whatever that row is: a result strip,
   a parser's _Comments_ row (`.outputRow:last-child` takes the strip's 42 px; it was 15 px), the

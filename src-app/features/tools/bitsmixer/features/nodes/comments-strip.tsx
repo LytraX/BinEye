@@ -8,7 +8,7 @@ import React, { forwardRef, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { decodeTrailer, TRAILER_SIZE } from '@shared/tools/bitsmixer/record/record';
-import { opText } from '@/bitsmixer/engine/ops';
+import { outputName } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -71,7 +71,7 @@ export function useCommentsCount(nodeId: string, active: boolean): CommentsCount
   return count;
 }
 
-/** The Comments port's row: its count and its label, with the port's anchor */
+/** The Comments port's row: its name and its count, with the port's anchor */
 export const CommentsStrip = forwardRef<
   HTMLDivElement,
   { nodeId: string; opId: string; idleText?: string }
@@ -92,11 +92,13 @@ export const CommentsStrip = forwardRef<
     <div
       ref={ref}
       data-node-canvas-port-row
-      className={styles.outputRow}
+      className={`${styles.outputRow} ${styles.namedRow}`}
       data-bm-comments-port={count.state === 'value' ? String(count.count) : count.state}
     >
+      <span className={styles.stripName} data-bm-output-name>
+        {outputName(opId, COMMENTS_PORT)}
+      </span>
       <span className={idleText !== undefined ? styles.stripQuiet : styles.inputType}>{text}</span>
-      <span className={styles.inputLabel}>{opText(opId, 'ports.comments.label')}</span>
     </div>
   );
 });

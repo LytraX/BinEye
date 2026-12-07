@@ -7830,7 +7830,9 @@ The structured-data categories are:
      0 or more to 2^64 − 1, where the op's field is a `uint64_t`. Task 149's `maxBits` (a text
      parameter shown by the number field) is gone: xxHash's seed is an `int`.
 3. **`texts.en.json`:** the title, the description, each port's and parameter's label and tooltip,
-   each enum value, and each error, with its values as `{{name}}`.
+   each enum value, and each error, with its values as `{{name}}`. On an op with two or more
+   outputs, an output whose label is longer than 12 characters has a `short` too: its name on the
+   node's strip (UI.md, "Output names").
 4. **The code:** `<name>.cpp`, against the interface above: its classes in an anonymous namespace
    inside `namespace bineye::bitsmixer` (so `engine/`'s names and BinEye's shared ones, `text::`,
    `record::`, `ChunkSink`, are found unqualified), ending in `BM_OP(<namespace>, <Class>)`. Code

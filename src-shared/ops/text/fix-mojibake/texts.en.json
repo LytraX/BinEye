@@ -9,6 +9,7 @@
     },
     "what": {
       "label": "What was fixed",
+      "short": "Fixes",
       "tooltip": "In words: “UTF-8 read as Windows-1252, twice”, “read as ISO-8859-1, now Windows-1253” for a chosen pair, or “nothing to fix”"
     }
   },

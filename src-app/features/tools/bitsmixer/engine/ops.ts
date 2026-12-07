@@ -74,6 +74,12 @@ export function opTitle(opId: string): string {
   return opText(opId, 'title');
 }
 
+/** An output's name on its strip: its port's `short`, else its label */
+export function outputName(opId: string, port: string): string {
+  const short = `tools.bitsmixer.ops.${opId}.ports.${port}.short`;
+  return opText(opId, `ports.${port}.${i18n.exists(short) ? 'short' : 'label'}`);
+}
+
 /** The i18n key of an engine error: `<op id>.errors.<name>` or `engine.errors.<name>` */
 export function errorKey(key: string): TranslationKey {
   return (

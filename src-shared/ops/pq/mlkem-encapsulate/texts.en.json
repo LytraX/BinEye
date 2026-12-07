@@ -12,6 +12,7 @@
     },
     "secret": {
       "label": "Shared secret",
+      "short": "Secret",
       "tooltip": "32 bytes: the same as Decapsulate finds from the ciphertext"
     }
   },

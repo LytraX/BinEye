@@ -47,6 +47,14 @@
   box-sizing: border-box;
   border-top: 1px solid var(--joy-palette-neutral-800);
 
+  // An output's row on a node of several: its name where the strips' names are, its words in the
+  // strips' size
+  &.namedRow {
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: 0.75rem;
+  }
+
   // The node's last row (a parser's Comments): a strip's height, so its port stands 22 px above the
   // bottom edge as the result strip's does
   &:last-child {
@@ -306,6 +314,18 @@
   font-size: 0.75rem;
   line-height: 16px;
   white-space: nowrap;
+}
+
+// An output's name at the start of its strip or row, on a node with two or more outputs: a quiet
+// caption, upright (the italic grey is a missing value's); a chain's long name is cut
+.stripName {
+  flex: none;
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.75rem;
 }
 
 // Parse HTML's parse errors: a quiet note, its list on hover

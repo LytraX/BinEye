@@ -43,6 +43,10 @@ interface ResultStripProps {
   opId?: string;
   firstPortId?: string;
   label?: string;
+  /** The output's name before its value, on a node with two or more outputs */
+  name?: string;
+  /** The name's hover where it has no row hover (a chain's, which may be cut) */
+  nameTitle?: string;
   /** The output it shows: the first when absent (a list's, Query's Values: any) */
   port?: string;
   /** The node has nothing to give yet (a file node without its file) */
@@ -106,6 +110,8 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     opId,
     firstPortId,
     label,
+    name,
+    nameTitle,
     port,
     idleText,
     summary,
@@ -421,6 +427,11 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
           placement="left"
           disabled={overOwnHint}
         />
+      )}
+      {name && (
+        <span className={styles.stripName} title={nameTitle} data-bm-output-name>
+          {name}
+        </span>
       )}
       {valueSource && shown && !noInput && !unwired && !error && !cancelled && (
         <span className={styles.stripSource} data-bm-value-source>
