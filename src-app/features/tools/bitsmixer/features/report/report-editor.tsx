@@ -1,5 +1,4 @@
 import { useMemo, useState, type KeyboardEvent, type RefObject } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import {
   LuBold,
@@ -263,14 +262,17 @@ export function ReportEditor({
   const [menu, setMenu] = useState<{ anchor: HTMLButtonElement; outputs: Output[] }>();
   const [picked, setPicked] = useState<{ start: number; anchor: HTMLElement }>();
   const marks = useMemo(() => marksOf(node), [node]);
-  const sheet = useSheetStore(useShallow(s => ({ nodes: s.nodes, edges: s.edges })));
-  const layer = highlights(node, marks, values);
+  const layer = useMemo(() => highlights(node, marks, values), [node, marks, values]);
   const occurrence = picked && marks.find(mark => mark.start === picked.start)?.slot;
   const resolved: ReportValue | undefined = occurrence && values.get(occurrence.name);
   const type = reportValueType(resolved);
-  const wired =
-    occurrence && wiredSource(sheet, { node: node.id, port: reportPortId(occurrence.name) });
-  const settings = reportOptions(type ?? wired?.type, occurrence?.options);
+  // Only the picked occurrence's wired type: a drag elsewhere on the sheet draws nothing here
+  const wiredType = useSheetStore(s =>
+    occurrence
+      ? wiredSource(s, { node: node.id, port: reportPortId(occurrence.name) })?.type
+      : undefined
+  );
+  const settings = reportOptions(type ?? wiredType, occurrence?.options);
   const fields = occurrence ? settings.fields : [];
   function change(
     text: string,

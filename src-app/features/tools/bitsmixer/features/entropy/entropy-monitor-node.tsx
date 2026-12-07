@@ -56,7 +56,7 @@ import { useByteCounts, useEntropyBlocks } from './use-entropy-data';
 const BAR_HEIGHT = 30;
 
 /** The Entropy view's bar and chart: its node's, and the sidebar's (monitor-view.tsx) */
-export function EntropyMonitorView({
+function EntropyMonitorViewImpl({
   node,
   input,
   visible,
@@ -317,6 +317,8 @@ export function EntropyMonitorView({
     </div>
   );
 }
+/** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
+export const EntropyMonitorView = memo(EntropyMonitorViewImpl);
 
 function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   const { node } = props;

@@ -14,7 +14,8 @@ import React, { useEffect, useState, type ReactNode } from 'react';
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { missingInput, outputTypeOf, wiredSource } from '@/bitsmixer/stores/ports';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useShallow } from 'zustand/react/shallow';
+import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import styles from './bm-node.module.scss';
 
 export interface MonitorViewSize {
@@ -52,34 +53,37 @@ export interface MonitorSettings<T> {
 }
 
 export function useMonitorInput(id: string, input?: BmEdge['to'], visible = true) {
+  // One walk of the wire per change of the sheet, its fields compared one by one
+  const end = useSheetStore(useShallow(s => monitorEnd(s, id, input)));
+  return { ...end, noInput: !visible || end.noInput };
+}
+
+/** What a view reads at the end of the wire into it: from its input, else its own `MONITOR_IN` */
+function monitorEnd(s: SheetState, id: string, input?: BmEdge['to']) {
   const node = input?.node ?? id;
   const port = input?.port ?? MONITOR_IN;
-  const edge = useSheetStore(s => s.edges.find(e => e.to.node === node && e.to.port === port));
-  const noInput = useSheetStore(
-    s =>
-      !visible ||
-      (input
-        ? !edge || !!edge.converter?.raw || missingInput(s, edge.from.node) !== null
-        : missingInput(s, id) !== null)
-  );
-  const endNode = useSheetStore(s =>
-    input
-      ? (wiredSource(s, input)?.resultId ?? null)
-      : edge
-        ? (engineEndOf(s, edge.from)?.node ?? null)
-        : null
-  );
-  const endPort = useSheetStore(s =>
-    input ? wiredSource(s, input)?.port : edge ? engineEndOf(s, edge.from)?.port : undefined
-  );
-  const source = useSheetStore(s => {
-    const wire = wiredSource(s, { node, port });
-    return wire && !wire.first ? wire.port : undefined;
-  });
-  const type = useSheetStore(s =>
-    input ? wiredSource(s, input)?.type : edge ? outputTypeOf(s, edge.from) : undefined
-  );
-  return { edge, noInput, endNode, endPort, sourcePort: source, type };
+  const edge = s.edges.find(e => e.to.node === node && e.to.port === port);
+  const wire = wiredSource(s, { node, port });
+  const sourcePort = wire && !wire.first ? wire.port : undefined;
+  if (input) {
+    return {
+      edge,
+      noInput: !edge || !!edge.converter?.raw || missingInput(s, edge.from.node) !== null,
+      endNode: wire?.resultId ?? null,
+      endPort: wire?.port,
+      sourcePort,
+      type: wire?.type,
+    };
+  }
+  const end = edge ? engineEndOf(s, edge.from) : null;
+  return {
+    edge,
+    noInput: missingInput(s, id) !== null,
+    endNode: end?.node ?? null,
+    endPort: end?.port,
+    sourcePort,
+    type: edge ? outputTypeOf(s, edge.from) : undefined,
+  };
 }
 
 /** The node's corner handle */

@@ -18,7 +18,6 @@ import {
   reportMarkdown,
   reportPortId,
 } from '@shared/tools/bitsmixer/projection/report-markdown';
-import { readReportView } from '@shared/tools/bitsmixer/projection/report-view-options';
 import type { ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { SLOT_SYNTAXES, slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
@@ -38,7 +37,7 @@ import { saveMonitorText, settleSave, useMonitorTexts } from '../save/save-monit
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { jumpToReportSlot, ReportEditor } from './report-editor';
 import { reportHtml, reportMarkdownExport, reportReadingStyles } from './report-export';
-import { useRuntimeReport } from '@/bitsmixer/engine/report-runtime';
+import { useRuntimeReport, useStaleViews, viewSignature } from '@/bitsmixer/engine/report-runtime';
 import { removeReportImage, ReportPreview, storeReportImage } from './report-preview';
 import { renderReport, type ReportRenderCache } from './report-render';
 import styles from './report.module.scss';
@@ -163,9 +162,11 @@ export function ReportMonitorView({
   const preview = useRef<HTMLDivElement>(null);
   const view = useRef({});
   const load = useSheetStore(s => s.loads);
-  const { values, images, views, text } = useRuntimeReport(node.id, load);
+  const { values, images, views } = useRuntimeReport(node.id, load);
   const cache = useRef<ReportRenderCache>({});
-  const { names, occurrences } = reportMarkdown(node);
+  const { names } = reportMarkdown(node);
+  const signature = useMemo(() => viewSignature(node), [node]);
+  const staleViews = useStaleViews(node.id, load, signature);
   const stored = useMemo(
     () =>
       new Map(
@@ -193,7 +194,7 @@ export function ReportMonitorView({
     [exportParts]
   );
   const waiting =
-    (text !== node.text && occurrences.some(slot => readReportView(slot.options))) ||
+    staleViews ||
     [...values.values(), ...images.values(), ...views.values()].some(
       value => value.kind === 'waiting'
     );

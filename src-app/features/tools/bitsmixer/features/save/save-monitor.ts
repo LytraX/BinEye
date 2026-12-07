@@ -347,11 +347,32 @@ function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
   };
 }
 
+/**
+ * A monitor's value as the greying asks it, walked once per change: a button's several stores ask
+ * the same question, and the walk's answer stands while what it reads does
+ */
+const walked = new Map<string, { reads: unknown[]; value: MonitorValue | null }>();
+function blockedValue(monitor: string, input?: BmEdge['to']): MonitorValue | null {
+  const sheet = useSheetStore.getState();
+  const reads = [
+    sheet.nodes,
+    sheet.edges,
+    useSourceStore.getState(),
+    useEngineStore.getState().results,
+  ];
+  const key = JSON.stringify([monitor, input?.node, input?.port]);
+  const last = walked.get(key);
+  if (last && last.reads.every((read, i) => read === reads[i])) return last.value;
+  const value = valueOf(monitor, input);
+  walked.set(key, { reads, value });
+  return value;
+}
+
 /** Why the monitor's save is greyed now, or null */
 export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveBlocked {
   const text = input ? undefined : useMonitorTexts.getState().texts[monitor];
   if (text) return text.pieces ? null : 'noValue';
-  const v = valueOf(monitor, input);
+  const v = blockedValue(monitor, input);
   const engine = useEngineStore.getState();
   return saveBlocked({
     wired: v !== null,

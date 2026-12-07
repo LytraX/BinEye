@@ -56,7 +56,7 @@ import { useImageData, type ImageData } from './use-image-data';
 const BAR_HEIGHT = 30;
 
 /** The Image view's bar and picture: its node's, and the sidebar's (monitor-view.tsx) */
-export function ImageMonitorView({
+function ImageMonitorViewImpl({
   node,
   input,
   visible,
@@ -306,6 +306,8 @@ export function ImageMonitorView({
     </div>
   );
 }
+/** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
+export const ImageMonitorView = memo(ImageMonitorViewImpl);
 
 function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const { node } = props;

@@ -75,7 +75,6 @@ interface ReportSnapshot {
   values: ReportValues;
   images: ReportValues;
   views: ReportValues;
-  text?: string;
 }
 
 const waiting: ReportValue = { kind: 'waiting' };
@@ -84,9 +83,27 @@ const utf8 = new TextEncoder();
 const IDLE = 150;
 const MAX_DEPTH = 16;
 
-const snapshots = create<{ viewLoad: number; reports: ReadonlyMap<string, ReportSnapshot> }>(
-  () => ({ viewLoad: -1, reports: new Map() })
-);
+const snapshots = create<{
+  viewLoad: number;
+  reports: ReadonlyMap<string, ReportSnapshot>;
+  /** The view occurrences (`viewSignature`) each Report's `views` answer */
+  signatures: ReadonlyMap<string, string>;
+}>(() => ({ viewLoad: -1, reports: new Map(), signatures: new Map() }));
+
+/** What a Report's view values depend on in its text: its occurrences that set a view */
+export function viewSignature(node: ReportNode): string {
+  const views = reportMarkdown(node).occurrences.filter(slot => readReportView(slot.options));
+  return views.length
+    ? JSON.stringify(views.map(slot => [slot.name, slot.occurrence ?? 0, slot.options]))
+    : '';
+}
+
+/** Whether the runtime's views are still those of an older text than `signature`'s */
+export function useStaleViews(id: string, viewLoad: number, signature: string): boolean {
+  return snapshots(
+    state => !!signature && (state.viewLoad !== viewLoad || state.signatures.get(id) !== signature)
+  );
+}
 
 export function useRuntimeReport(id: string, viewLoad: number): ReportSnapshot {
   return snapshots(
@@ -663,8 +680,9 @@ export class ReportRuntime {
     this.queued = true;
     queueMicrotask(() => {
       this.queued = false;
-      const { viewLoad, reports: previous } = snapshots.getState();
+      const { viewLoad, reports: previous, signatures } = snapshots.getState();
       const reports = new Map<string, ReportSnapshot>();
+      const next = new Map<string, string>();
       for (const [path, entry] of this.active) {
         if (!path.startsWith(this.shownPrefix)) continue;
         const id = path.slice(this.shownPrefix.length);
@@ -672,26 +690,24 @@ export class ReportRuntime {
         const values = slotMap(entry);
         const images = pictureMap(entry);
         const views = valueMap(entry.views);
-        const text = entry.node.text;
         const old = previous.get(id);
         const same = (left: ReportValues, right: ReportValues) =>
           left.size === right.size && [...left].every(([key, value]) => right.get(key) === value);
         reports.set(
           id,
-          old?.text === text &&
-            same(old.values, values) &&
-            same(old.images, images) &&
-            same(old.views, views)
+          old && same(old.values, values) && same(old.images, images) && same(old.views, views)
             ? old
-            : { values, images, views, text }
+            : { values, images, views }
         );
+        next.set(id, viewSignature(entry.node));
       }
       if (
         viewLoad !== this.viewLoad ||
         reports.size !== previous.size ||
-        [...reports].some(([id, value]) => previous.get(id) !== value)
+        [...reports].some(([id, value]) => previous.get(id) !== value) ||
+        [...next].some(([id, value]) => signatures.get(id) !== value)
       )
-        snapshots.setState({ viewLoad: this.viewLoad, reports });
+        snapshots.setState({ viewLoad: this.viewLoad, reports, signatures: next });
     });
   }
 }

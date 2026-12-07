@@ -247,7 +247,7 @@ function BuiltBar({ facts }: { facts: ReturnType<typeof useBuiltFacts> }) {
 }
 
 /** The Tree monitor's bar, rows and pins: its node's, and the sidebar's (monitor-view.tsx) */
-export function TreeMonitorView({
+function TreeMonitorViewImpl({
   node,
   input,
   visible,
@@ -1210,6 +1210,8 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
     </div>
   );
 }
+/** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
+export const TreeMonitorView = memo(TreeMonitorViewImpl);
 
 function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const { node } = props;

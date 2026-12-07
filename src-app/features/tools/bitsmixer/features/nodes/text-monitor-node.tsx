@@ -109,7 +109,7 @@ interface Cached {
 }
 
 /** The text monitor's bar and view: its node's, and the sidebar's (monitor-view.tsx) */
-export function TextMonitorView({
+function TextMonitorViewImpl({
   node,
   input,
   visible,
@@ -621,6 +621,8 @@ export function TextMonitorView({
     </div>
   );
 }
+/** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
+export const TextMonitorView = memo(TextMonitorViewImpl);
 
 function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const { node } = props;

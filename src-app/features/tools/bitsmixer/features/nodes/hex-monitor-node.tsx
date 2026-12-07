@@ -77,7 +77,7 @@ import styles from './bm-node.module.scss';
 const BAR_HEIGHT = 30;
 
 /** The hex monitor's bar and view: its node's, and the sidebar's (monitor-view.tsx) */
-export function HexMonitorView({
+function HexMonitorViewImpl({
   node,
   input,
   visible,
@@ -412,6 +412,8 @@ export function HexMonitorView({
     </div>
   );
 }
+/** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
+export const HexMonitorView = memo(HexMonitorViewImpl);
 
 function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const { node } = props;
