@@ -44,7 +44,7 @@
     }
   },
   "errors": {
-    "partialInput": "The input must contain whole {{unit}}-byte units. The last unit has {{remaining}} bytes.",
+    "partialInput": "The input must contain whole {{unit}}-byte units. {{remaining}} left over.",
     "partialKey": "The {{size}}-byte key must contain whole {{unit}}-byte units."
   },
   "examples": {

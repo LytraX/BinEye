@@ -96,7 +96,7 @@
     }
   },
   "errors": {
-    "partialGroup": "The input does not divide into {{group}}-byte groups. The last group has {{remaining}} bytes."
+    "partialGroup": "The input does not divide into {{group}}-byte groups. {{remaining}} left over."
   },
   "examples": {
     "demo": "Write two little-endian words in hexadecimal"
