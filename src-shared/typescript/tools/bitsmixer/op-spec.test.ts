@@ -404,6 +404,9 @@ describe('BitsMixer ops', () => {
       'pq.mlkem.decapsulate': 'several ports, no passThrough',
       'pq.mlkem.encapsulate': 'several ports, no passThrough',
       'pq.mlkem.keygen': 'no input',
+      // The analysis and cracking ops: a number out of bytes, or two inputs or several outputs
+      'analyse.bytes.coincidence': 'bytes in, number out',
+      'analyse.bytes.chi-square': 'bytes in, number out',
     };
     const found: Record<string, string> = {};
     for (const { spec } of ops) {

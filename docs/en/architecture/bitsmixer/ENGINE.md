@@ -7085,6 +7085,52 @@ presets and connects its bytes input to the source output.
 5. Add positive, truncated and ambiguous vectors as applicable. Run the cross-format corpus,
    native and WebAssembly engine tests, and the work-counter checks.
 
+## Index of Coincidence, Chi Square and the score
+
+Three analysis ops and the score the cracking ops rank by. All three are pure, and the ops that
+rank candidates break ties by the lowest key or shift, so the same input and params always give the
+same output.
+
+### The text-likeness score
+
+`core/text_score.h`, shared by XOR brute force, ROT brute force and Chi Square: how much a byte
+string looks like English text, **lower being more text-like**. The letter chi-squared against the
+published English frequencies, plus a penalty for the bytes that aren't text:
+
+```
+score = Σ over A..Z of (O − L·p)² / (L·p)  +  kPenalty · B
+```
+
+O is a letter's count (letters case-folded to A–Z), L the letters' total, p the letter's share of
+all letters, and B the count of the bytes that are neither printable ASCII (0x20 to 0x7E) nor common
+white space (tab, line feed, carriage return). The letter term is 0 for no letters; each non-text
+byte adds `kPenalty` (4), enough that a column whose key byte is wrong (about three bytes in five of
+it not text) never beats the right one at the sample sizes the search uses, while letters alone
+decide between candidates that are all text (ROT's shifts).
+
+The frequencies are Robert Lewand's, *Cryptological Mathematics* (Mathematical Association of
+America, 2000), p. 36, as tabulated by Wikipedia's "Letter frequency" (from Pavel Mička's table).
+They sum to 0.99999. The arithmetic is FMA-free by construction — no double is ever written as a
+`* b + c`, the penalty being an integer count added once — so every platform gives the same bits,
+and `scripts/bitsmixer/analysis-oracle.py` computes it the same way in Python.
+
+### Index of Coincidence
+
+`analyse.bytes.coincidence`: how often two bytes picked at random from the input are equal, the sum
+over the counted symbols of nᵢ(nᵢ − 1) over n(n − 1), nᵢ a symbol's count and n the symbols' total.
+Streaming: the counts are the only state. **Alphabet**: letters (A–Z, case-folded, every other byte
+skipped — the classical index, about 0.066 for English and 0.038 for random letters) or all 256 byte
+values (about 0.0039 for random bytes). Out: the index, a number. Fewer than two counted symbols:
+refused, in words (`tooFewLetters`, `tooFewBytes`, each naming the count).
+
+### Chi Square
+
+`analyse.bytes.chi-square`: how far the input's counts sit from the counts a distribution expects,
+the sum over the categories of (observed − expected) squared over expected. Streaming. **Against**:
+English letters (case-folded, against the published frequencies above) or uniform bytes (each of the
+256 values expected equally often). Out: the statistic, a number. Fewer than one counted symbol:
+refused, in words (`noLetters`, `noBytes`).
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form

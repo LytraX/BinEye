@@ -1,0 +1,90 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "english-letters",
+      "source": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness."
+            }
+          },
+          "chi": {
+            "type": "op",
+            "op": "analyse.bytes.chi-square",
+            "opVersion": 1
+          },
+          "shown": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "chi.in"
+          },
+          {
+            "from": "chi.chiSquare",
+            "to": "shown.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The statistic of the paragraph's letters",
+          "request": {
+            "node": "shown"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "22.3903761168781"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-refused",
+      "source": "python -I -B scripts/bitsmixer/analysis-oracle.py --write",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "12345"
+            }
+          },
+          "chi": {
+            "type": "op",
+            "op": "analyse.bytes.chi-square",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "chi.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "No letters is refused",
+          "request": {
+            "node": "chi"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "analyse.bytes.chi-square.errors.noLetters"
+          }
+        }
+      ]
+    }
+  ]
+}

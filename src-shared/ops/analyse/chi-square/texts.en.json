@@ -1,0 +1,29 @@
+{
+  "title": "Chi Square",
+  "description": "How far the input's counts sit from the counts a distribution expects: the sum over the categories of (observed − expected) squared over expected. Against English letters (case-folded, counted against the published English frequencies the score uses) it is small for English text and grows for random letters; against uniform bytes, random bytes give about 255, and a text's letters, crowded into 26 of the 256 values, give far more. An input with fewer than one counted symbol is refused",
+  "ports": {
+    "in": { "label": "Input", "tooltip": "The bytes to measure" },
+    "chiSquare": {
+      "label": "Chi Square",
+      "tooltip": "The statistic: 0 for counts that match the distribution exactly, growing as they drift from it"
+    }
+  },
+  "params": {
+    "against": {
+      "label": "Against",
+      "tooltip": "English letters: case-folded, counted against the published English frequencies. Uniform bytes: each of the 256 byte values expected equally often",
+      "values": {
+        "letters": "English letters",
+        "bytes": "Uniform bytes"
+      }
+    }
+  },
+  "errors": {
+    "noLetters": "Chi Square against letters needs at least one letter; the input holds none",
+    "noBytes": "Chi Square against bytes needs at least one byte; the input is empty"
+  },
+  "examples": {
+    "english-letters": "English text's letters sit close to the published frequencies, so the statistic is small",
+    "empty-refused": "An input with no counted symbol is refused, in words"
+  }
+}

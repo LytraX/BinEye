@@ -1,0 +1,29 @@
+{
+  "title": "Index of Coincidence",
+  "description": "How often two bytes picked at random from the input are the same: the sum over the counted symbols of each one's count times one less, over the total times one less. Over letters it's the classical index — about 0.066 for English text, 0.038 for random letters; over all 256 byte values, random bytes give about 0.0039. A Vigenère cipher's letters sit near the random value until its key length is known; English text sits near 0.066. An input with fewer than two counted symbols is refused",
+  "ports": {
+    "in": { "label": "Input", "tooltip": "The bytes to measure" },
+    "ioc": {
+      "label": "Index of Coincidence",
+      "tooltip": "The index, 0 to 1: two bytes picked at random from the input are equal this often"
+    }
+  },
+  "params": {
+    "alphabet": {
+      "label": "Alphabet",
+      "tooltip": "Letters: A–Z, case-folded, every other byte skipped — the classical index. Bytes: all 256 byte values",
+      "values": {
+        "letters": "Letters A–Z",
+        "bytes": "All 256 bytes"
+      }
+    }
+  },
+  "errors": {
+    "tooFewLetters": "The index of coincidence over letters needs at least two letters; the input holds {{count}}",
+    "tooFewBytes": "The index of coincidence over all bytes needs at least two bytes; the input holds {{count}}"
+  },
+  "examples": {
+    "english-text": "The index of the paragraph's letters: 0.076, above the classical 0.066 for English",
+    "one-letter": "A text with a single letter is refused: the index needs at least two counted symbols"
+  }
+}

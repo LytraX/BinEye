@@ -1,0 +1,34 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "analyse.bytes.chi-square",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "analyse",
+  "aliases": [
+    "chi squared",
+    "chi2",
+    "chi square test",
+    "goodness of fit",
+    "frequency analysis",
+    "cryptanalysis"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "chiSquare", "type": "number" }],
+  "params": [
+    {
+      "id": "against",
+      "type": "enum",
+      "values": ["letters", "bytes"],
+      "default": "letters",
+      "control": "segmented"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "fixed": 12, "exact": true },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}
