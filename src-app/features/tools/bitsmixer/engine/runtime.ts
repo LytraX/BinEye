@@ -47,6 +47,7 @@ function linkReadFailed(nodeId: string): void {
 }
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { BmEdge, BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 import {
   TEMPLATE_OP,
   templatePortId,
@@ -301,6 +302,25 @@ export function withProbes(graph: BmGraph, probes: Iterable<BmGraph>): BmGraph {
   return out;
 }
 
+export function prefixProbe(graph: BmGraph, prefix: string): BmGraph {
+  return {
+    ...graph,
+    nodes: Object.fromEntries(Object.entries(graph.nodes).map(([id, node]) => [prefix + id, node])),
+    wires: (graph.wires ?? []).map(wire => ({
+      ...wire,
+      from: prefix + wire.from,
+      to: prefix + wire.to,
+    })),
+  };
+}
+
+export interface ReportProbe {
+  graph: BmGraph;
+  sheet: BmSheet;
+  sources: Readonly<Record<string, InlineDataDoc>>;
+  prefix: string;
+}
+
 function levelKey(scope: EngineScope): string {
   return `${scope.base?.hash ?? ''}:${scope.prefix}`;
 }
@@ -424,7 +444,10 @@ class Runtime {
   private treeDetections = new Map<string, string>();
   private sizeAsked = new Set<string>();
   /** Graphs computed beside the sheet's, by name (`setProbe`) */
-  private probes = new Map<string, BmGraph>();
+  private probes = new Map<
+    string,
+    { graph: BmGraph; report?: ReportProbe; runtime?: ReportRuntime }
+  >();
   /** The graph sent again after a probe came or went */
   private probesChanged: (() => void) | null = null;
   /** Each wait for nodes to reach the engine, checked after every sync */
@@ -441,9 +464,18 @@ class Runtime {
    * A graph the engine computes beside the sheet's, until it's set to null: its node ids must be no
    * sheet's (under `probePrefix`, which the sync tells its edits by)
    */
-  setProbe(name: string, graph: BmGraph | null): void {
-    if (graph) this.probes.set(name, graph);
-    else if (!this.probes.delete(name)) return;
+  setProbe(name: string, graph: BmGraph | null, report?: ReportProbe): void {
+    this.probes.get(name)?.runtime?.dispose();
+    if (graph) {
+      const runtime = report
+        ? new ReportRuntime(
+            () => this.rawClient(),
+            () => this.probesChanged?.(),
+            true
+          )
+        : undefined;
+      this.probes.set(name, { graph, report, runtime });
+    } else if (!this.probes.delete(name)) return;
     this.start();
     this.probesChanged?.();
   }
@@ -520,6 +552,7 @@ class Runtime {
         if (store.problem?.kind === 'load') store.setProblem(null);
         for (const check of [...this.sentWaiters]) check();
         reports.synced();
+        for (const probe of this.probes.values()) probe.runtime?.synced();
         this.refreshAll();
       },
       refused: (edit, error) => {
@@ -530,7 +563,13 @@ class Runtime {
       },
       settled: () => {
         const graph = this.sync?.engineGraph;
-        if (graph) this.client?.checkpoint(graph, reports.contentInUse());
+        if (graph) {
+          const contents = reports.contentInUse();
+          for (const probe of this.probes.values()) {
+            for (const id of probe.runtime?.contentInUse() ?? []) contents.add(id);
+          }
+          this.client?.checkpoint(graph, contents);
+        }
         const standing = this.sync?.refusedProbeNodes() ?? new Set<string>();
         for (const id of [...this.probeRefusals.keys()])
           if (!standing.has(id)) this.probeRefusals.delete(id);
@@ -560,7 +599,29 @@ class Runtime {
     this.graph = lastGraph;
     let lastWork = scopeGraph(this.scope, false);
     const combined = (graph: BmGraph) =>
-      this.probes.size ? withProbes(graph, this.probes.values()) : graph;
+      this.probes.size
+        ? withProbes(
+            graph,
+            [...this.probes.values()].map(probe => {
+              const { report, runtime } = probe;
+              if (!report || !runtime) return probe.graph;
+              return prefixProbe(
+                runtime.project(
+                  report.graph,
+                  report.sheet,
+                  report.sources,
+                  report.prefix,
+                  '',
+                  0,
+                  0,
+                  undefined,
+                  report.prefix
+                ),
+                report.prefix
+              );
+            })
+          )
+        : graph;
     this.sync.update(combined(lastGraph), lastGraph);
     // The graph follows the sheet and its sources' values (a file embedded, a link resolved)
     const changed = (reuseProjection = false) => {
@@ -583,7 +644,10 @@ class Runtime {
         }
         const engine = useEngineStore.getState();
         const clear = Object.keys(engine.cancelled).filter(id => before[id] !== after[id]);
-        if (clear.length) engine.setCancelled(clear, false);
+        if (clear.length) {
+          engine.setCancelled(clear, false);
+          reports.run(clear.map(id => this.scope.prefix + id));
+        }
         lastWork = work;
       }
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
@@ -631,6 +695,7 @@ class Runtime {
           }
         } else {
           this.cancelledByLevel.clear();
+          if (tab.activeId !== activeTab) reports.forgetStops();
         }
         activeTab = tab.activeId;
         documentLoad = tab.documentLoad;
@@ -848,9 +913,9 @@ class Runtime {
     const before = engine.cancelled;
     engine.mergeStatus(nodes, generation);
     const after = useEngineStore.getState().cancelled;
-    for (const id of Object.keys(nodes)) {
-      if (before[id] && !after[id]) this.refreshStrip(id);
-    }
+    const resumed = Object.keys(nodes).filter(id => before[id] && !after[id]);
+    if (resumed.length) this.reports?.run(resumed.map(id => this.scope.prefix + id));
+    for (const id of resumed) this.refreshStrip(id);
   }
 
   private onClientEvent(e: BmClientEvent): void {
@@ -1296,6 +1361,7 @@ class Runtime {
   cancel(id: string): void {
     const ids = [id, ...downstreamOf(currentSheet(), id)];
     useEngineStore.getState().setCancelled(ids, true);
+    this.reports?.cancel(ids.map(node => this.scope.prefix + node));
     // Cancel ends the run on the page at once: nothing spins, even when the engine's answer never
     // comes (its worker terminated)
     useEngineStore.getState().endRuns(ids, 'cancelled');
@@ -1311,15 +1377,20 @@ class Runtime {
   }
 
   /** Run after a cancel: this node and what waits on it */
-  run(id: string): void {
-    const ids = [id, ...downstreamOf(currentSheet(), id)];
+  run(id?: string): void {
+    const ids =
+      id === undefined
+        ? Object.keys(useEngineStore.getState().cancelled)
+        : [id, ...downstreamOf(currentSheet(), id)];
     const level = levelKey(this.scope);
+    if (id === undefined) this.cancelledByLevel.clear();
     for (const n of ids) {
       for (const parked of this.cancelledByLevel.keys()) {
         if (parked.startsWith(`${level}${n}/`)) this.cancelledByLevel.delete(parked);
       }
     }
     useEngineStore.getState().setCancelled(ids, false);
+    this.reports?.run(id === undefined ? undefined : ids.map(node => this.scope.prefix + node));
     for (const n of ids) this.refreshStrip(n);
   }
 }

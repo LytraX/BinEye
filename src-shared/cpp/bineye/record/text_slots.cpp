@@ -89,8 +89,8 @@ private:
             }
         }
         if (end == std::string_view::npos) throw SlotError{"slotUnclosed", start};
-        const bool options =
-            hasPipe && text_.substr(from, end - from).find_first_of("\r\n") == std::string_view::npos;
+        const bool options = hasPipe && text_.substr(from, end - from).find_first_of("\r\n") ==
+                                            std::string_view::npos;
         std::string_view name = text_.substr(from, (options ? pipe : end) - from);
         if (trim || options) {
             while (!name.empty() && (name.front() == ' ' || name.front() == '\t'))

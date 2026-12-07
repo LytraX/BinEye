@@ -445,6 +445,42 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
             s.request(703, page, 0);
             t.check(waitFor(s, 703, c, 5000) && text(c.window) == "<p>42</p>",
                     "session " + mode + ": the graph retains accepted content");
+
+            auto grouped = json::parse(R"({
+              "nodes": {
+                "source": {"type":"input","value":{"text":"abcd","valueType":"text"}},
+                "caller": {"type":"chain","chain":"doc","repeat":{"until":"count","max":2}}
+              },
+              "wires":[{"from":"source.out","to":"caller.i1"}],
+              "chains":{"doc":{
+                "nodes":{
+                  "i1":{"type":"chainInput","port":"i1","valueType":"text"},
+                  "report":{"type":"input","value":{"error":"reportGrouped","valueType":"text"}}
+                },
+                "outputs":[{"port":"o1","from":"report.out","valueType":"text"}],
+                "pair":{"from":"i1","to":"o1"}
+              }}
+            })");
+            s.command({{"cmd", "load"}, {"graph", grouped}});
+            page.node = "caller";
+            page.port = "o1";
+            s.request(704, page, 0);
+            t.check(waitFor(s, 704, c, 5000) && c.outcome == Ticket::Outcome::Error &&
+                        c.status.errorKey == "engine.errors.reportGrouped" &&
+                        c.status.errorNode == "caller/report" &&
+                        s.evaluator().status("caller").state == NodeState::Error,
+                    "session " + mode + ": a repeating page fails with its inner Report error");
+            grouped["chains"]["doc"]["nodes"]["report"]["value"] = {{"text", "<p>static</p>"},
+                                                                    {"valueType", "text"}};
+            s.command({{"cmd", "load"}, {"graph", grouped}});
+            s.request(705, page, 0);
+            t.check(waitFor(s, 705, c, 5000) && text(c.window) == "<p>static</p>",
+                    "session " + mode + ": a static page can repeat");
+            grouped["nodes"]["caller"]["bypass"] = true;
+            s.command({{"cmd", "load"}, {"graph", grouped}});
+            s.request(706, page, 0);
+            t.check(waitFor(s, 706, c, 5000) && text(c.window) == "abcd",
+                    "session " + mode + ": bypass wins over a repeating page");
         }
 
         // Chains: an instance's status follows the inner node that runs, an error names its inner

@@ -662,9 +662,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return r;
     }
 
-    // Inside a grouped chain a generated input is a constant slot. Examine the slots needed by
-    // the requested output before the runner can mistake an unpublished constant for empty bytes.
-    bool pendingGroupSlot(const GroupProgram& program, int output) const {
+    // Generated inputs must be ready before starting a group. Its Repeat or Skip rules apply
+    // to failures computing an item, so handle a page that cannot be generated before those rules.
+    template <class Match>
+    const GroupProgram::Slot* groupSlot(const GroupProgram& program, int output,
+                                        Match match) const {
         std::vector<char> seen(program.slots.size());
         std::vector<int> work{output};
         while (!work.empty()) {
@@ -673,24 +675,37 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (index < 0 || seen[static_cast<size_t>(index)]) continue;
             seen[static_cast<size_t>(index)] = 1;
             const auto& slot = program.slots[static_cast<size_t>(index)];
-            if (slot.kind == GroupProgram::Slot::Kind::Const && slot.value->pending) return true;
+            if (match(slot)) return &slot;
             if (slot.kind != GroupProgram::Slot::Kind::Out) continue;
             const auto& step = program.steps[slot.step];
-            if (step.sub && slot.out < step.sub->outputs.size() &&
-                pendingGroupSlot(*step.sub, step.sub->outputs[slot.out].second))
-                return true;
+            if (step.sub && slot.out < step.sub->outputs.size())
+                if (auto* inner = groupSlot(*step.sub, step.sub->outputs[slot.out].second, match))
+                    return inner;
             for (const auto& [port, dependency] : step.ins) work.push_back(dependency);
         }
-        return false;
+        return nullptr;
     }
 
-    bool pendingGroupProbe(const GroupProgram& program, const NodeId& path, size_t port) const {
+    template <class Match>
+    const GroupProgram::Slot* groupProbeSlot(const GroupProgram& program, const NodeId& path,
+                                             size_t port, Match match) const {
         if (auto found = program.probeOutputs.find(path); found != program.probeOutputs.end())
-            return port < found->second.size() &&
-                   pendingGroupSlot(program, found->second[port].second);
+            return port < found->second.size()
+                       ? groupSlot(program, found->second[port].second, match)
+                       : nullptr;
         for (const auto& step : program.steps)
-            if (step.sub && pendingGroupProbe(*step.sub, path, port)) return true;
-        return false;
+            if (step.sub)
+                if (auto* inner = groupProbeSlot(*step.sub, path, port, match)) return inner;
+        return nullptr;
+    }
+
+    static bool pendingInput(const GroupProgram::Slot& slot) {
+        return slot.kind == GroupProgram::Slot::Kind::Const && slot.value->pending;
+    }
+
+    static bool groupedReport(const GroupProgram::Slot& slot) {
+        return slot.kind == GroupProgram::Slot::Kind::Fail &&
+               slot.failure->key == "engine.errors.reportGrouped";
     }
 
     // An op output's size before anything runs, when its spec says it up front (1.4)
@@ -785,6 +800,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                                  {"engine.errors.inputMissing", {{"name", node}}, node});
             }
             if (n.value->pending) return waitingInput(*vk, node);
+            if (n.value->reportGrouped)
+                return failedRun(*vk, node, {"engine.errors.reportGrouped", {}, node});
             auto r = completeRun(*vk, node, 0, n.value->rope);
             r->input = true;
             r->formats = n.value->formats;
@@ -792,9 +809,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         if (keptChain(n)) {
             auto program = programOf(node);
-            if (p < program->outputs.size() &&
-                pendingGroupSlot(*program, program->outputs[p].second))
-                return waitingInput(*vk, node);
+            if (p < program->outputs.size()) {
+                const int output = program->outputs[p].second;
+                if (auto* failed = groupSlot(*program, output, groupedReport)) {
+                    const auto& why = *failed->failure;
+                    return failedRun(*vk, node, {why.key, why.values, why.node});
+                }
+                if (groupSlot(*program, output, pendingInput)) return waitingInput(*vk, node);
+            }
         }
         if (auto it = runs.find(*vk); it != runs.end()) {
             // A run whose job is cancelled, but still in its slice, ends without a value: a new
@@ -2274,7 +2296,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         auto recipes = groupProbeRecipes(g, *prog, passKey);
         ValueKey key = probeKey(rk, item, rq.node, port, recipes.at(rq.node).at(port));
-        if (pendingGroupProbe(*prog, rq.node, port)) {
+        if (auto* failed = groupProbeSlot(*prog, rq.node, port, groupedReport)) {
+            const auto& why = *failed->failure;
+            fail({why.key, why.values, why.node});
+            return;
+        }
+        if (groupProbeSlot(*prog, rq.node, port, pendingInput)) {
             attachRun(t, waitingInput(key, rq.node));
             return;
         }
@@ -4624,12 +4651,26 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (!k) return s;
         if (n->kind == Node::Kind::Input) {
             s.state = n->value && n->value->pending ? NodeState::Waiting : NodeState::Done;
+            if (n->value && n->value->reportGrouped) {
+                s.state = NodeState::Error;
+                s.errorKey = "engine.errors.reportGrouped";
+                s.errorNode = id;
+            }
             return s;
         }
         if (keptChain(*n)) {
             auto program = programOf(id);
+            for (const auto& [port, output] : program->outputs) {
+                if (auto* failed = groupSlot(*program, output, groupedReport)) {
+                    s.state = NodeState::Error;
+                    s.errorKey = failed->failure->key;
+                    s.errorValues = failed->failure->values;
+                    s.errorNode = failed->failure->node;
+                    return s;
+                }
+            }
             if (!program->outputs.empty() &&
-                pendingGroupSlot(*program, program->outputs.front().second)) {
+                groupSlot(*program, program->outputs.front().second, pendingInput)) {
                 s.state = NodeState::Waiting;
                 return s;
             }

@@ -287,6 +287,12 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: Report HTML settles when chain Checks read it and resumes after Cancel and Run.
+  Repeat and run-per-item instances show a Report error when the page needs a wired value for
+  each item. Report preserves multiline HTML blocks, decimals and quote line breaks. Resolved
+  Markdown keeps inline slot values as text.
+
+
 - BitsMixer: the Tree monitor's selection footer stays fully visible above Pins in the sidebar
   for records and lists.
 - BitsMixer: the Check monitor's = menu no longer offers a row's own value (`a = a`, or

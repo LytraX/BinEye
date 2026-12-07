@@ -5,6 +5,7 @@ import { checksOf, checksProbe, checksWords, failedWords, runChecks } from './ch
 
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 
 const xy = { x: 0, y: 0 };
 const ID = `ch-${'c'.repeat(32)}`;
@@ -145,13 +146,14 @@ describe('running checks', () => {
   const d = definition([sizeIs('r1', '3')]);
   let cancel: jest.Mock;
   let setProbe: jest.SpyInstance;
+  let engineClient: jest.SpyInstance;
 
   beforeEach(() => {
     jest.useFakeTimers();
     cancel = jest.fn();
     setProbe = jest.spyOn(runtime, 'setProbe').mockImplementation(() => undefined);
     jest.spyOn(runtime, 'whenSent').mockResolvedValue();
-    jest.spyOn(runtime, 'engineClient').mockResolvedValue({
+    engineClient = jest.spyOn(runtime, 'engineClient').mockResolvedValue({
       request: () => ({ result: new Promise(() => undefined), cancel }),
     } as unknown as BmClient);
   });
@@ -179,5 +181,26 @@ describe('running checks', () => {
     await refused;
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(setProbe).toHaveBeenLastCalledWith(expect.any(String), null);
+  });
+
+  it('re-reads a check when a waiting Report publishes HTML', async () => {
+    const request = jest
+      .fn()
+      .mockImplementationOnce(() => ({
+        result: Promise.reject(new BmError('stale', 'The Report value changed.')),
+        cancel,
+      }))
+      .mockImplementationOnce(() => ({
+        result: Promise.resolve({ bytes: Uint8Array.of(1) }),
+        cancel,
+      }));
+    engineClient.mockResolvedValue({ request } as unknown as BmClient);
+    await expect(runChecks(d, [d])).resolves.toMatchObject({ total: 1, passed: 1 });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(setProbe).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(Object),
+      expect.objectContaining({ sheet: expect.any(Object), prefix: expect.any(String) })
+    );
   });
 });

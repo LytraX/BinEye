@@ -15,10 +15,11 @@ import i18n from 'i18next';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { checkGraphsOf, projectAlone } from '@/bitsmixer/engine/graph-glue';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { prefixProbe, runtime, type ReportProbe } from '@/bitsmixer/engine/runtime';
 import { catalogueOf } from '@/bitsmixer/stores/chains';
 import { definitionSheet } from '@/bitsmixer/stores/chain-sheet';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';
@@ -51,17 +52,7 @@ export interface ProbeRow {
 export interface ChecksProbe {
   graph: BmGraph;
   rows: ProbeRow[];
-}
-
-/** A graph's ids behind a prefix: its nodes, and both ends of each wire */
-function prefixed(graph: BmGraph, prefix: string): BmGraph {
-  const nodes: BmGraph['nodes'] = {};
-  for (const [id, n] of Object.entries(graph.nodes)) nodes[prefix + id] = n;
-  return {
-    nodes,
-    wires: (graph.wires ?? []).map(w => ({ from: prefix + w.from, to: prefix + w.to })),
-    ...(graph.chains ? { chains: graph.chains } : {}),
-  };
+  report: ReportProbe;
 }
 
 /**
@@ -85,7 +76,7 @@ export function checksProbe(
     const bytes = id ? inline.get(id) : null;
     return bytes ? { hex: bytesToHex(bytes) } : null;
   };
-  const graph = prefixed(projectAlone(sheet, valueOf), prefix);
+  const graph = projectAlone(sheet, valueOf);
   const checks = checkGraphsOf(sheet, valueOf);
   const rows: ProbeRow[] = [];
   for (const node of sheet.nodes) {
@@ -108,7 +99,16 @@ export function checksProbe(
       });
     }
   }
-  return { graph, rows };
+  return {
+    graph: prefixProbe(graph, prefix),
+    rows,
+    report: {
+      graph,
+      sheet,
+      prefix,
+      sources: Object.fromEntries(version.sources.map(s => [s.id, s])),
+    },
+  };
 }
 
 /** How long a version's checks may take before the ones not done count as not passed */
@@ -126,7 +126,7 @@ export async function runChecks(
   const name = `checks-${++probes}`;
   const probe = checksProbe(version, versions, probePrefix(name));
   if (!probe.rows.length) return { total: 0, passed: 0, failing: [] };
-  runtime.setProbe(name, probe.graph);
+  runtime.setProbe(name, probe.graph, probe.report);
   try {
     const asked = probe.rows.flatMap(r => (r.final ? [r.final.node] : []));
     if (!asked.length)
@@ -139,17 +139,33 @@ export async function runChecks(
         if (!row.final) return { row, passed: false, notChecked: true };
         let stop: (() => void) | undefined;
         let timer: ReturnType<typeof setTimeout> | undefined;
+        let cancel: (() => void) | undefined;
+        const { node, port } = row.final;
+        const controller = new AbortController();
         try {
-          const request = client.request(row.final.node, row.final.port, 0, 8, { priority: 4 });
           const stopped = new Promise<null>(resolve => {
             stop = () => {
               resolve(null);
-              request.cancel();
+              controller.abort();
+              cancel?.();
             };
             signal?.addEventListener('abort', stop, { once: true });
             timer = setTimeout(stop, CHECKS_TIMEOUT_MS);
           });
-          const w = await Promise.race([request.result, stopped]);
+          const read = async () => {
+            for (;;) {
+              controller.signal.throwIfAborted();
+              try {
+                const request = client.request(node, port, 0, 8, { priority: 4 });
+                cancel = () => request.cancel();
+                return await request.result;
+              } catch (error) {
+                // Publishing Report HTML changes the key a waiting check originally read.
+                if (!(error instanceof BmError) || error.code !== 'stale') throw error;
+              }
+            }
+          };
+          const w = await Promise.race([read(), stopped]);
           return { row, passed: w?.bytes[0] === 1, notChecked: !w };
         } catch {
           return { row, passed: false, notChecked: true };

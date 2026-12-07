@@ -158,9 +158,51 @@ it('renders each instance from its own boundary inputs without mounting Report',
   expect(published.join('')).toContain('<p>7</p>');
   expect(published.join('')).toContain('<p>9</p>');
   expect(JSON.stringify(completed)).not.toContain('<!doctype html>');
+
+  const repeat = { until: 'count' as const, max: 2 };
+  graph.nodes.one = { ...instance, repeat };
+  graph.nodes.two = { ...instance, repeat, bypass: true };
+  const grouped = project();
+  expect(value(grouped, id, 'one')).toEqual({ error: 'reportGrouped', valueType: 'text' });
+  expect(value(grouped, id, 'two')).not.toHaveProperty('error');
+
+  graph.nodes.one = instance;
+  const pendingRequest = jest.fn();
+  let answerCancelled!: (error: BmError) => void;
+  request.mockImplementationOnce(() => ({
+    result: new Promise<BmWindow>((_resolve, reject) => (answerCancelled = reject)),
+    cancel: pendingRequest,
+  }));
+  const reopening = () => runtime.project(graph, { nodes: [], edges: [] }, {}, 'tab', '', 2);
+  reopening();
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(0);
+  runtime.cancel(['apple', 'one']);
+  expect(pendingRequest).toHaveBeenCalledTimes(1);
+  answerCancelled(new BmError('cancelled', 'Cancelled'));
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(200);
+  expect(value(reopening(), id, 'one')).toHaveProperty('pending');
+  runtime.run(['apple', 'one']);
+  await jest.advanceTimersByTimeAsync(2);
+  expect(value(reopening(), id, 'one')).toHaveProperty('content');
+
+  request.mockImplementationOnce(() => ({
+    result: Promise.reject(new BmError('cancelled', 'Cancelled')),
+    cancel: jest.fn(),
+  }));
+  const moved = () => runtime.project(graph, { nodes: [], edges: [] }, {}, 'another-tab', '', 2);
+  moved();
+  runtime.synced();
+  await jest.advanceTimersByTimeAsync(200);
+  expect(value(moved(), id, 'one')).toHaveProperty('pending');
+  runtime.run();
+  await jest.advanceTimersByTimeAsync(2);
+  expect(value(moved(), id, 'one')).toHaveProperty('content');
+  expect(published.join('')).not.toContain('Cancelled');
 });
 
-it('waits for a generated encoding reader during a projection change', async () => {
+it('waits for both a slot source and its encoding reader during a projection change', async () => {
   jest.useFakeTimers();
   const { runtime, request, stage, published } = setup();
   const sheet: BmSheet = {
@@ -173,6 +215,7 @@ it('waits for a generated encoding reader during a projection change', async () 
     ],
   };
   let helperReady = false;
+  let sourceReady = false;
   const text = new TextEncoder();
   request.mockImplementation((node: string, port: string) => {
     const detector = node.endsWith('~detect');
@@ -183,7 +226,7 @@ it('waits for a generated encoding reader during a projection change', async () 
       : text.encode('Testing');
     const value: BmWindow = { bytes, offset: 0, size: bytes.length, state: 'done' };
     const result =
-      detector && !helperReady
+      (detector && !helperReady) || (!detector && !sourceReady)
         ? Promise.reject(
             new BmError('op-error', 'Unknown node', { key: 'engine.errors.graphUnknownNode', node })
           )
@@ -203,8 +246,11 @@ it('waits for a generated encoding reader during a projection change', async () 
   runtime.synced();
   await jest.advanceTimersByTimeAsync(99);
   expect(stage).not.toHaveBeenCalled();
+  sourceReady = true;
+  await jest.advanceTimersByTimeAsync(100);
+  expect(stage).not.toHaveBeenCalled();
   helperReady = true;
-  await jest.advanceTimersByTimeAsync(101);
+  await jest.advanceTimersByTimeAsync(3);
   expect(value(project(), report.id)).toHaveProperty('content');
   expect(published[0]).toContain('<p>Testing</p>');
 });

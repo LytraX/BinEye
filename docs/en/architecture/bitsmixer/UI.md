@@ -3865,8 +3865,10 @@ and styles, and resolved Markdown. The `html` output and its bottom-edge twin gi
 HTML as Save. The runtime reads slots for sheets and chain instances even with the editor closed.
 The output waits while its slots are computing. Once edits settle, the runtime stages the rendered
 text in the engine's chunk store and supplies its content reference to the graph.
-Wired Reports in Repeat or run-per-item instances stay waiting because those slots need a value
-for each pass or item.
+The same preview runs when a version's Checks read Report HTML. Cancel stops the pending slot reads,
+and Run starts them again. A Report with wired slots in a Repeat or run-per-item instance reports
+“A Report can't make a page per item yet.” Reports without wired slots supply the same page for every
+pass or item.
 
 ### The Image view
 

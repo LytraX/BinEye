@@ -50,9 +50,10 @@ function req(
   port: string | undefined,
   offset: number,
   length: number,
-  priority: number
+  priority: number,
+  signal?: AbortSignal
 ) {
-  return client.request(node, port, offset, length, { priority }).result;
+  return client.request(node, port, offset, length, { priority, signal }).result;
 }
 
 /** A list's facts: its size first (a byte's window says it once it's complete), then the trailer */
@@ -60,11 +61,12 @@ export async function readListInfo(
   client: BmClient,
   node: string,
   port: string | undefined,
-  priority = 2
+  priority = 2,
+  signal?: AbortSignal
 ): Promise<ListInfo | null> {
-  const head = await req(client, node, port, 0, 1, priority);
+  const head = await req(client, node, port, 0, 1, priority, signal);
   if (head.size === null || head.size < LIST_TRAILER) return null;
-  const t = await req(client, node, port, head.size - LIST_TRAILER, LIST_TRAILER, priority);
+  const t = await req(client, node, port, head.size - LIST_TRAILER, LIST_TRAILER, priority, signal);
   return readListTrailer(t.bytes, head.size);
 }
 
@@ -76,18 +78,21 @@ export async function readListItem(
   info: ListInfo,
   i: number,
   length = ITEM_PREVIEW,
-  priority = 2
+  priority = 2,
+  signal?: AbortSignal
 ): Promise<ListItem | null> {
   let range = itemRange(info, i);
   const at = entryOffset(info, i);
   if (!range && at !== null) {
-    const e = await req(client, node, port, at, LIST_ENTRY, priority);
+    const e = await req(client, node, port, at, LIST_ENTRY, priority, signal);
     range = itemRange(info, i, e.bytes);
   }
   if (!range) return null;
   const n = Math.min(length, range.length);
   const head =
-    n > 0 ? (await req(client, node, port, range.offset, n, priority)).bytes : new Uint8Array(0);
+    n > 0
+      ? (await req(client, node, port, range.offset, n, priority, signal)).bytes
+      : new Uint8Array(0);
   return { index: i, offset: range.offset, length: range.length, head };
 }
 

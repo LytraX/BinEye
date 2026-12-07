@@ -171,15 +171,14 @@ export async function readReportSlot(
     try {
       return await request.result;
     } catch (error) {
-      // A chain can expose its upstream value before the new instance's hidden reader has
-      // arrived. Wait for that projection instead of publishing an error for the slot.
+      // The slot and its readers can be planned while a sheet or instance is still arriving
+      // in the engine. A missing projected node at that point is transient.
       if (
-        node !== source.resultId &&
         error instanceof BmError &&
         (error.key === 'engine.errors.graphUnknownNode' ||
-          error.key === 'engine.errors.inputMissing')
+          (node !== source.resultId && error.key === 'engine.errors.inputMissing'))
       )
-        throw new BmError('stale', 'The Report reader is still being projected.', { node });
+        throw new BmError('stale', error.message, { key: error.key, node, values: error.values });
       throw error;
     } finally {
       signal.removeEventListener('abort', abort);
@@ -196,7 +195,7 @@ export async function readReportSlot(
     return reportWindow('text', value, format);
   }
   if (isList(type) || itemOf(type)) {
-    const info = await readListInfo(client, source.resultId, source.port);
+    const info = await readListInfo(client, source.resultId, source.port, 2, signal);
     if (!info) throw new Error('The list is incomplete.');
     const items: string[] = [];
     let remaining = REPORT_TEXT_MAX;
@@ -208,7 +207,9 @@ export async function readReportSlot(
         source.port,
         info,
         i,
-        Math.min(remaining, 4096)
+        Math.min(remaining, 4096),
+        2,
+        signal
       );
       if (!item) break;
       const { head } = item;
@@ -277,8 +278,9 @@ export async function readReportSlot(
         return formatted.kind === 'code'
           ? { ...formatted, bytes: head.bytes, decoded: text }
           : formatted;
-      } catch {
+      } catch (error) {
         signal.throwIfAborted();
+        if (error instanceof BmError && error.code === 'cancelled') throw error;
       }
     }
     return reportWindow(type, head, format, text);

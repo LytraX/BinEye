@@ -43,6 +43,9 @@ interface Cell {
   key: string;
   value: ReportValue;
   read: (client: BmClient, signal: AbortSignal) => Promise<ReportValue>;
+  source?: string;
+  cancelled?: boolean;
+  firstMissing?: number;
   controller?: AbortController;
 }
 
@@ -147,10 +150,12 @@ export class ReportRuntime {
   private queued = false;
   private load = -1;
   private viewLoad = -1;
+  private stops = new Map<string, Set<string>>();
 
   constructor(
     private readonly client: () => Promise<BmClient>,
-    private readonly changed: () => void
+    private readonly changed: () => void,
+    private readonly headless = false
   ) {}
 
   private sourceKey(source: object | undefined) {
@@ -166,23 +171,25 @@ export class ReportRuntime {
   project(
     graph: BmGraph,
     sheet: BmSheet,
-    sources: Readonly<Record<string, SourceRuntime>>,
+    sources: Readonly<Record<string, SourceRuntime | InlineDataDoc>>,
     context: string,
     shownPrefix: string,
     load: number,
     viewLoad = load,
-    draft?: { hash: string; nodes: BmSheet['nodes'] }
+    draft?: { hash: string; nodes: BmSheet['nodes'] },
+    rootPrefix = ''
   ): BmGraph {
     if (load !== this.load) {
       for (const entry of this.entries.values()) this.retire(entry);
       this.entries.clear();
+      this.stops.clear();
       this.load = load;
     }
     this.context = context;
     this.shownPrefix = shownPrefix;
     this.viewLoad = viewLoad;
     const root = scopeOf(
-      '',
+      rootPrefix,
       sheet,
       graph.nodes,
       graph.wires ?? [],
@@ -228,16 +235,18 @@ export class ReportRuntime {
           new Map(projection.definition.sources.map(source => [source.id, source]))
         );
         child.parent = { scope, id, instance };
-        child.grouped = !!(
-          scope.grouped ||
-          instance.repeat ||
-          Object.values(chain.nodes).some(
-            node =>
-              node.type === 'chainInput' &&
-              !node.valueType.startsWith('list<') &&
-              wiredSource(scope.sheet, { node: id, port: node.port })?.type.startsWith('list<')
-          )
-        );
+        child.grouped =
+          !instance.bypass &&
+          !!(
+            scope.grouped ||
+            instance.repeat ||
+            Object.values(chain.nodes).some(
+              node =>
+                node.type === 'chainInput' &&
+                !node.valueType.startsWith('list<') &&
+                wiredSource(scope.sheet, { node: id, port: node.port })?.type.startsWith('list<')
+            )
+          );
         scope.children.set(id, { scope: child, chain, instance });
         populate(child, depth + 1);
       }
@@ -256,7 +265,9 @@ export class ReportRuntime {
       let key: string;
       if (candidate?.kind === 'monitor.report') {
         const entry = plan(end.scope, candidate);
-        key = entry?.ref?.content.hash ?? entry?.pending ?? 'cycle';
+        key = entry?.groupSlots
+          ? 'reportGrouped'
+          : (entry?.ref?.content.hash ?? entry?.pending ?? 'cycle');
       } else {
         const child = end.scope.children.get(end.node);
         const out = child?.chain.outputs.find(output => output.port === end.port)?.from;
@@ -296,6 +307,7 @@ export class ReportRuntime {
         const from = end.scope.sheet.nodes.find(candidate => candidate.id === end.node);
         const projected = end.scope.nodes[end.node];
         if (
+          !scope.grouped &&
           from?.kind === 'chainInput' &&
           (!projected ||
             (projected.type === 'chainInput' && !projected.default && !projected.defaultFrom))
@@ -317,7 +329,12 @@ export class ReportRuntime {
             ? old
             : {
                 key,
-                value: waiting,
+                value: scope.grouped
+                  ? reportReadError(
+                      new BmError('op-error', '', { key: 'engine.errors.reportGrouped' })
+                    )
+                  : waiting,
+                source: reading.resultId,
                 read: (client, signal) => readReportSlot(client, path, port, reading, signal),
               };
         cells.set(name, cell);
@@ -408,7 +425,9 @@ export class ReportRuntime {
       for (const [id, entry] of scope.reports) {
         assign(id, {
           type: 'input',
-          value: entry.ref ?? { pending: entry.pending, valueType: 'text' },
+          value: entry.groupSlots
+            ? { error: 'reportGrouped', valueType: 'text' }
+            : (entry.ref ?? { pending: entry.pending, valueType: 'text' }),
         });
       }
       for (const [id, child] of scope.children) {
@@ -435,6 +454,50 @@ export class ReportRuntime {
     }
   }
 
+  private matches(entry: Entry, cell: Cell, path: string): boolean {
+    const within = (node: string) => node === path || node.startsWith(path + '/');
+    return within(entry.path) || (!!cell.source && within(cell.source));
+  }
+
+  cancel(paths: readonly string[]): void {
+    const stops = this.stops.get(this.context) ?? new Set<string>();
+    this.stops.set(this.context, stops);
+    for (const path of paths) stops.add(path);
+    for (const entry of this.active.values()) {
+      for (const cell of [...entry.cells.values(), ...entry.images.values()]) {
+        if (!paths.some(path => this.matches(entry, cell, path))) continue;
+        cell.controller?.abort();
+        cell.controller = undefined;
+      }
+    }
+  }
+
+  run(paths?: readonly string[]): void {
+    const stops = this.stops.get(this.context);
+    if (paths) for (const path of paths) stops?.delete(path);
+    else stops?.clear();
+    for (const entry of this.active.values()) {
+      for (const cell of [...entry.cells.values(), ...entry.images.values()]) {
+        if (!paths || paths.some(path => this.matches(entry, cell, path))) cell.cancelled = false;
+      }
+    }
+    this.synced();
+  }
+
+  forgetStops(): void {
+    this.stops.clear();
+    for (const entry of this.entries.values()) {
+      for (const cell of [...entry.cells.values(), ...entry.images.values()])
+        cell.cancelled = false;
+    }
+  }
+
+  dispose(): void {
+    for (const entry of this.entries.values()) this.retire(entry);
+    this.entries.clear();
+    this.active.clear();
+  }
+
   contentInUse(): Set<string> {
     return new Set(
       [...this.entries.values()].flatMap(entry =>
@@ -454,13 +517,20 @@ export class ReportRuntime {
   }
 
   private read(entry: Entry, cell: Cell) {
-    if (cell.value !== waiting || cell.controller) return;
+    if (
+      cell.value !== waiting ||
+      cell.controller ||
+      cell.cancelled ||
+      [...(this.stops.get(this.context) ?? [])].some(path => this.matches(entry, cell, path))
+    )
+      return;
     const controller = new AbortController();
     const { signal } = controller;
     cell.controller = controller;
     const finish = (value: ReportValue) => {
       if (signal.aborted) return;
       cell.controller = undefined;
+      cell.firstMissing = undefined;
       cell.value = value;
       const live = this.active.get(entry.path);
       if (!live || ![...live.cells.values(), ...live.images.values()].includes(cell)) return;
@@ -471,7 +541,20 @@ export class ReportRuntime {
       .then(client => cell.read(client, signal))
       .then(finish, (error: unknown) => {
         if (signal.aborted) return;
-        if (error instanceof BmError && (error.code === 'stale' || error.code === 'engine-gone')) {
+        if (error instanceof BmError && error.code === 'stale' && error.key) {
+          cell.firstMissing ??= performance.now();
+          if (performance.now() - cell.firstMissing >= 2000) {
+            finish(reportReadError(error));
+            return;
+          }
+        }
+        if (error instanceof BmError && error.code === 'cancelled') {
+          cell.controller = undefined;
+          cell.cancelled = true;
+        } else if (
+          error instanceof BmError &&
+          (error.code === 'stale' || error.code === 'engine-gone')
+        ) {
           cell.controller = undefined;
           setTimeout(() => {
             const live = this.active.get(entry.path);
@@ -524,7 +607,7 @@ export class ReportRuntime {
   }
 
   private publishSnapshots() {
-    if (this.queued) return;
+    if (this.headless || this.queued) return;
     this.queued = true;
     queueMicrotask(() => {
       this.queued = false;

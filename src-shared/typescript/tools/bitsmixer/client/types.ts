@@ -31,6 +31,7 @@ export interface BmPatchPiece {
  */
 export type BmInputValue =
   | { pending: string; valueType: 'text' }
+  | { error: 'reportGrouped'; valueType: 'text' }
   | { content: { id: string; hash: string }; valueType: 'text' }
   | { file: string; patch?: BmPatchPiece[]; valueType?: 'bytes' | 'text' }
   | {

@@ -57,6 +57,7 @@ inline constexpr ErrorId chainRepeat{"chainRepeat", true};
 inline constexpr ErrorId chainBypass{"chainBypass", true};
 inline constexpr ErrorId chainNoItem{"chainNoItem", true};
 inline constexpr ErrorId chainNoPass{"chainNoPass", true};
+inline constexpr ErrorId reportGrouped{"reportGrouped", true};
 
 // Every engine error, for the check that each has its text
 inline constexpr ErrorId all[] = {
@@ -69,7 +70,8 @@ inline constexpr ErrorId all[] = {
     limitVisits,      listInvalid,    limitItems,          listLengths,      listOfLists,
     listOfRecords,    numberKind,     numberInvalid,       wiredFloat,       wiredRange,
     chainCycle,       chainTooDeep,   chainTooLarge,       chainUnknown,     chainRepeat,
-    chainBypass,      chainInvalid,   chainDefaultInvalid, chainNoItem,      chainNoPass};
+    chainBypass,      chainInvalid,   chainDefaultInvalid, chainNoItem,      chainNoPass,
+    reportGrouped};
 } // namespace engine_errors
 
 } // namespace bineye::bitsmixer

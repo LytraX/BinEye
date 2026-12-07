@@ -489,6 +489,9 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
                 s.kind = Slot::Kind::Port;
                 s.port = nid.rfind('@', 0) == 0 ? nid.substr(1) : def.nodes.at(nid).port;
                 cc.slotOf[{nid, kInputPort}] = cc.add(std::move(s));
+            } else if (n.value && n.value->reportGrouped) {
+                cc.slotOf[{nid, kInputPort}] =
+                    cc.fail(failureOf("engine.errors.reportGrouped", {}, innerId(path, nid)));
             } else if (n.value) {
                 Slot s;
                 s.kind = Slot::Kind::Const;

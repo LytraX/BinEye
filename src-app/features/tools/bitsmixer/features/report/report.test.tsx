@@ -335,7 +335,7 @@ it('round trips decimals, ordered-list markers and hard breaks in slot quotes', 
   const { container } = render(
     <ReportPreview node={base.id} parts={report(exported)} preview={createRef()} />
   );
-  expect(container.querySelector('p')?.textContent).toBe(numbers.replaceAll('\n', ''));
+  expect(container.querySelector('p')?.textContent).toBe(numbers.replace(/\n/g, ''));
   expect(container.querySelector('ol')).toBeNull();
   expect(container.querySelector('blockquote br')).toBeInTheDocument();
   expect(container.querySelector('blockquote')).toHaveTextContent('ab');

@@ -118,6 +118,16 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
             throw FormError("unsupported input valueType");
         }
     }
+    if (v.contains("error")) {
+        if (type != ValueType::Text || v.at("error") != "reportGrouped")
+            throw FormError("unsupported generated input error");
+        auto value = std::make_shared<InputValue>();
+        KeyHasher h;
+        value->key = h.add(std::string("bm.input.reportGrouped")).finish();
+        value->type = type;
+        value->reportGrouped = true;
+        return value;
+    }
     if (v.contains("pending")) {
         const auto key = v.at("pending").get<std::string>();
         if (type != ValueType::Text || key.empty() || key.size() > 128)
