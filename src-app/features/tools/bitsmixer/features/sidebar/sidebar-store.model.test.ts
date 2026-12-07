@@ -1,16 +1,19 @@
 /**
  * The sidebar's tabs against a small model: random sequences of what a user does (select one
  * monitor, none, several, a node that isn't a monitor or Save to file; pin, unpin, close; delete a
- * monitor and undo it; unwire and rewire; switch sheets; open another document; Save As; reopen),
+ * monitor and undo it; unwire and rewire; draw a Report's tab, pick its mode, change the node's;
+ * switch sheets; open another document; Save As; reopen, a fresh store over the same device),
  * the store's state compared with the model's after every event, with the invariants the sidebar
  * keeps:
  * - at most one temporary tab, and it's the last;
  * - the pinned tabs in pin order, none twice;
  * - no tab for a monitor that isn't there, or for Save to file;
  * - an active tab that's one of the tabs, or no tabs at all;
- * - the device's stored pins of the sheet shown equal its pinned tabs (a document with a file).
+ * - the device's stored pins of the sheet shown equal its pinned tabs, each Report's with its
+ *   tab's mode (a document with a file).
  */
-import { SidebarTabs, type PinsBackend, type ShownSheet } from './sidebar-store';
+import { SidebarTabs, tabKey, type PinsBackend, type ShownSheet } from './sidebar-store';
+import type { ReportMode } from '@shared/tools/bitsmixer/projection/sheet';
 import { tabOrder } from './tab-model';
 
 /** A small seeded generator, so a failing sequence can be run again */
@@ -29,6 +32,9 @@ const MONITORS = ['m1', 'm2', 'm3', 'm4', 'm5'];
 const SAVE = 'save-1';
 const OTHER = 'op-1';
 const SHEETS = ['s1', 's2'];
+/** The monitors that are Reports: their tabs have a mode */
+const REPORTS = ['m1', 'm2'];
+const MODES: ReportMode[] = ['edit', 'split', 'preview'];
 
 /** The device's map: scope → sheet → pins, written and read as a host would */
 class Device implements PinsBackend {
@@ -62,7 +68,7 @@ class Device implements PinsBackend {
 
 /** The model of one sheet's tabs: the strip's tabs in order, each pinned or temporary */
 interface ModelTabs {
-  tabs: { id: string; temporary: boolean }[];
+  tabs: { id: string; temporary: boolean; mode?: ReportMode }[];
   active: string | null;
 }
 
@@ -97,6 +103,10 @@ function newDoc(name: string, file: string | null): Doc {
   }
   return { name, file, nodes, wired };
 }
+
+/** A pinned tab as the device holds it */
+const stored = (t: { id: string; mode?: ReportMode }) => (t.mode ? `${t.id}..${t.mode}` : t.id);
+const storedPins = (m: ModelTabs) => m.tabs.filter(t => !t.temporary).map(stored);
 
 function must<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('missing');
@@ -140,12 +150,13 @@ async function runSequence(seed: number, events: number): Promise<number> {
       return;
     }
     const s = scope();
-    const stored = s ? device.pins(s, sheet) : [];
-    const pins = [...new Set(stored)].filter(live());
-    session.set(key(), {
-      tabs: pins.map(id => ({ id, temporary: false })),
-      active: pins[0] ?? null,
-    });
+    const pins = (s ? device.pins(s, sheet) : [])
+      .map(entry => {
+        const [id, mode] = entry.split('..') as [string, ReportMode | undefined];
+        return { id, temporary: false, mode };
+      })
+      .filter(t => live()(t.id));
+    session.set(key(), { tabs: pins, active: pins[0]?.id ?? null });
   };
   const model = () => must(session.get(key()));
   const setModel = (m: ModelTabs) => session.set(key(), m);
@@ -187,17 +198,49 @@ async function runSequence(seed: number, events: number): Promise<number> {
     // The active tab is a tab, or there are none
     if (order.length) expect(order).toContain(state.active);
     else expect(state.active).toBeNull();
-    // The stored pins are the pinned tabs
+    // Each tab's mode is the model's
+    const modes = order.map(id => tabs.state.modes[tabKey(shown(), id)]);
+    expect({ where, modes }).toEqual({ where, modes: m.tabs.map(t => t.mode) });
+    // The stored pins are the pinned tabs, with their modes
     const s = scope();
     if (s)
-      expect({ where, stored: device.pins(s, sheet) }).toEqual({ where, stored: state.pinned });
+      expect({ where, stored: device.pins(s, sheet) }).toEqual({ where, stored: storedPins(m) });
+  };
+  /** The nodes' own modes: what a tab starts from */
+  const nodeModes = new Map<string, ReportMode>();
+  const nodeMode = (id: string) => nodeModes.get(`${doc.name}\n${sheet}\n${id}`) ?? 'split';
+  const setTabMode = (id: string, mode: ReportMode) => {
+    const m = model();
+    setModel({ ...m, tabs: m.tabs.map(t => (t.id === id ? { ...t, mode } : t)) });
   };
 
   for (let n = 0; n < events; n++) {
     const left = live();
+    const active = model().active;
+    // The active Report tab is drawn: it takes the node's mode if it has none
+    if (active && REPORTS.includes(active) && rnd() < 0.6) {
+      tabs.startMode(tabKey(shown(), active), nodeMode(active));
+      if (!model().tabs.find(t => t.id === active)?.mode) setTabMode(active, nodeMode(active));
+      await settle();
+      check(`draw ${active}`, n);
+    }
     const roll = rnd();
     let event: string;
-    if (roll < 0.25) {
+    if (roll < 0.06) {
+      // A mode picked in the drawn tab, or the node's own changed on the canvas
+      const m = model();
+      const drawn = m.tabs.find(t => t.id === m.active && t.mode);
+      const mode = pick(MODES);
+      if (drawn && rnd() < 0.75) {
+        event = `pick ${mode} in ${drawn.id}`;
+        tabs.setMode(tabKey(shown(), drawn.id), mode);
+        setTabMode(drawn.id, mode);
+      } else {
+        const id = pick(REPORTS);
+        event = `node ${id} set to ${mode}`;
+        nodeModes.set(`${doc.name}\n${sheet}\n${id}`, mode);
+      }
+    } else if (roll < 0.25) {
       // A selection of exactly one node: a monitor opens its tab; Save to file and an op don't
       const id = pick([...MONITORS, ...MONITORS, SAVE, OTHER]);
       event = `select ${id}`;
@@ -231,9 +274,10 @@ async function runSequence(seed: number, events: number): Promise<number> {
       const id = m.tabs.length ? pick(m.tabs).id : pick(MONITORS);
       event = `unpin ${id}`;
       tabs.unpin(id);
-      if (m.tabs.some(t => t.id === id && !t.temporary)) {
+      const was = m.tabs.find(t => t.id === id && !t.temporary);
+      if (was) {
         const rest = m.tabs.filter(t => !t.temporary && t.id !== id);
-        setModel({ tabs: [...rest, { id, temporary: true }], active: id });
+        setModel({ tabs: [...rest, { ...was, temporary: true }], active: id });
       }
     } else if (roll < 0.57) {
       const m = model();
@@ -287,9 +331,8 @@ async function runSequence(seed: number, events: number): Promise<number> {
       for (const [k, m] of session) {
         const [d, s] = k.split('\n');
         if (d !== doc.name) continue;
-        const pins = m.tabs.filter(t => !t.temporary).map(t => t.id);
-        const stored = device.pins(`scope:${to}`, s);
-        expect({ seed, n, s, stored }).toEqual({ seed, n, s, stored: pins });
+        const there = device.pins(`scope:${to}`, s);
+        expect({ seed, n, s, there }).toEqual({ seed, n, s, there: storedPins(m) });
       }
       check(event, n);
       continue;
@@ -315,5 +358,100 @@ describe('the monitor sidebar tabs against a model', () => {
     let total = 0;
     for (let seed = 1; seed <= 120; seed++) total += await runSequence(seed, 150);
     expect(total).toBe(18000);
+  });
+});
+
+describe('a pinned Report tab’s mode on the device', () => {
+  const SHEET: ShownSheet = { doc: 'd', sheet: 's1', level: '' };
+  const live = (id: string) => REPORTS.includes(id);
+  const device = (scope: string | null = 'file') => {
+    const d = new Device();
+    d.scopeNow = () => scope;
+    return d;
+  };
+  const open = async (d: Device, sheet = SHEET) => {
+    const tabs = new SidebarTabs(d);
+    tabs.show(sheet, live);
+    await settle();
+    return tabs;
+  };
+  const mode = (tabs: SidebarTabs, id: string, sheet = SHEET) =>
+    tabs.state.modes[tabKey(sheet, id)];
+  /** `m1` pinned and drawn, set to Preview */
+  const pinned = async (d: Device, sheet = SHEET) => {
+    const tabs = await open(d, sheet);
+    tabs.choose('m1');
+    tabs.startMode(tabKey(sheet, 'm1'), 'split');
+    tabs.pin('m1');
+    tabs.setMode(tabKey(sheet, 'm1'), 'preview');
+    await settle();
+    return tabs;
+  };
+
+  it('comes back after a restart, and goes with the pin', async () => {
+    const d = device();
+    await pinned(d);
+    expect(d.pins('file', 's1')).toEqual(['m1..preview']);
+    const again = await open(d);
+    expect(again.state.tabs.pinned).toEqual(['m1']);
+    expect(mode(again, 'm1')).toBe('preview');
+    again.unpin('m1');
+    await settle();
+    expect(d.pins('file', 's1')).toEqual([]);
+    const third = await open(d);
+    third.choose('m1');
+    expect(mode(third, 'm1')).toBeUndefined();
+  });
+
+  it('keeps a temporary tab’s mode for the session only', async () => {
+    const d = device();
+    const tabs = await open(d);
+    tabs.choose('m1');
+    tabs.setMode(tabKey(SHEET, 'm1'), 'edit');
+    await settle();
+    expect(d.pins('file', 's1')).toEqual([]);
+  });
+
+  it('starts a pin stored without a mode from the node’s', async () => {
+    const d = device();
+    await d.write('file', 's1', ['m1']);
+    const tabs = await open(d);
+    expect(mode(tabs, 'm1')).toBeUndefined();
+    tabs.startMode(tabKey(SHEET, 'm1'), 'edit');
+    await settle();
+    expect(d.pins('file', 's1')).toEqual(['m1..edit']);
+  });
+
+  it('wins over a tab drawn before the pins were read, but not over a mode picked there', async () => {
+    for (const picked of [false, true]) {
+      const d = device();
+      await d.write('file', 's1', ['m1..preview']);
+      const tabs = new SidebarTabs(d);
+      tabs.show(SHEET, live);
+      tabs.choose('m1');
+      tabs.startMode(tabKey(SHEET, 'm1'), 'split');
+      if (picked) tabs.setMode(tabKey(SHEET, 'm1'), 'edit');
+      await settle();
+      expect(mode(tabs, 'm1')).toBe(picked ? 'edit' : 'preview');
+      expect(d.pins('file', 's1')).toEqual([picked ? 'm1..edit' : 'm1..preview']);
+    }
+  });
+
+  it('stays the session’s in a chain definition and in an Untitled document, until saved', async () => {
+    const level = { ...SHEET, level: 'n3@chain' };
+    const inside = device();
+    await pinned(inside, level);
+    expect(inside.stored.size).toBe(0);
+
+    let scope: string | null = null;
+    const untitled = new Device();
+    untitled.scopeNow = () => scope;
+    const tabs = await pinned(untitled);
+    expect(untitled.stored.size).toBe(0);
+    expect(tabs.sessionPins()).toEqual({ s1: ['m1..preview'] });
+    scope = 'saved';
+    tabs.identityChanged();
+    await settle();
+    expect(untitled.pins('saved', 's1')).toEqual(['m1..preview']);
   });
 });

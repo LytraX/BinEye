@@ -12,6 +12,8 @@ import type { ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/
 import { ReportMonitorView } from '../report/report-monitor-node';
 import { MonitorSidebar } from './monitor-sidebar';
 import { sidebarTabs } from './sidebar';
+import { SidebarTabs } from './sidebar-store';
+import { hostPins } from './pins-host';
 
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: { ensureClient: () => Promise.resolve({ request: jest.fn() }) },
@@ -21,13 +23,25 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
   useNodeLayout: () => null,
 }));
-jest.mock('./pins-host', () => ({
-  hostPins: {
-    scope: () => null,
-    read: () => Promise.resolve(null),
-    write: () => Promise.resolve(),
-  },
-}));
+// The device: a map that outlives the store, as a restart finds it. No file until a test says
+jest.mock('./pins-host', () => {
+  const device = { file: null as string | null, pins: new Map<string, readonly string[]>() };
+  return {
+    device,
+    hostPins: {
+      scope: () => device.file,
+      read: (file: string, sheet: string) =>
+        Promise.resolve(device.pins.get(`${file} ${sheet}`) ?? null),
+      write: (file: string, sheet: string, pins: readonly string[]) => {
+        device.pins.set(`${file} ${sheet}`, [...pins]);
+        return Promise.resolve();
+      },
+    },
+  };
+});
+const { device } = jest.requireMock<{
+  device: { file: string | null; pins: Map<string, readonly string[]> };
+}>('./pins-host');
 
 const MODES: ReportMode[] = ['edit', 'split', 'preview'];
 const LABEL = { edit: 'Edit', split: 'Split', preview: 'Preview' };
@@ -101,7 +115,13 @@ async function setup(load: number) {
   return { id, other };
 }
 
+/** The app started again: a fresh store over the same device */
+const restart = () => Object.assign(sidebarTabs, new SidebarTabs(hostPins));
+
 beforeEach(() => {
+  device.file = null;
+  device.pins.clear();
+  restart();
   sheet().reset();
   useDocStore.setState({ busy: null });
 });
@@ -193,4 +213,61 @@ it('starts a tab from the node’s mode on a document just opened, and after the
   });
   await settle();
   expect(modeOf(sidebarBody())).toBe('preview');
+});
+
+it('brings a pinned tab back in its mode after restarts, over random changes (seeded)', async () => {
+  let seed = 213;
+  const random = (n: number) => {
+    seed = (Math.imul(seed, 48271) >>> 0) % 2147483647;
+    return seed % n;
+  };
+  device.file = 'file';
+  const { id } = await setup(4);
+  const show = () =>
+    act(() => {
+      sidebarTabs.show({ doc: 'doc-1#4', sheet: 'sheet-1', level: '' }, other => other === id);
+    });
+  let view = render(<MonitorSidebar />);
+  await settle();
+  let node: ReportMode = reportNode(id).mode;
+  let tab: ReportMode | null = node;
+  let pinned = false;
+  for (let step = 0; step < 50; step++) {
+    const action = random(5);
+    if (action === 0 && tab) {
+      tab = MODES[random(3)];
+      await pick('sidebar', tab);
+    } else if (action === 1) {
+      node = MODES[random(3)];
+      act(() => {
+        sheet().editReport(id, { mode: node });
+      });
+    } else if (action === 2 && tab) {
+      pinned = !pinned;
+      act(() => (pinned ? sidebarTabs.pin(id) : sidebarTabs.unpin(id)));
+    } else if (action === 3) {
+      // The tab closed, then chosen again: from the node's mode, pinned no more
+      act(() => sidebarTabs.close(id));
+      await settle();
+      act(() => sidebarTabs.choose(id));
+      pinned = false;
+      tab = node;
+    } else if (action === 4) {
+      view.unmount();
+      restart();
+      show();
+      view = render(<MonitorSidebar />);
+      await settle();
+      // Only a pin comes back; without one there is no tab until the monitor is chosen
+      if (!pinned) {
+        expect(sidebarBody()).toBeNull();
+        act(() => sidebarTabs.choose(id));
+        tab = node;
+      }
+    }
+    await settle();
+    expect(modeOf(sidebarBody())).toBe(tab);
+    expect(reportNode(id).mode).toBe(node);
+    expect(device.pins.get('file sheet-1') ?? []).toEqual(pinned ? [`${id}..${tab}`] : []);
+  }
 });

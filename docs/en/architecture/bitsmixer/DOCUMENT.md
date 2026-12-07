@@ -1111,6 +1111,8 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   node's destination, keyed by the node's id, and a sheet's **monitor sidebar pins**, keyed
   `pins:<sheet id>`, its value the pinned monitors' ids in pin order separated by single spaces
   (ids of letters, digits, `.`, `_` and `-`; no node id has a colon, so the keys never meet).
+  A pinned Report whose tab has a mode is `<id>..edit`, `<id>..split` or `<id>..preview` there:
+  an id's letters, so no host reads it differently (the bare id when that would pass 64).
   Each host keeps it where it kept the destinations: the desktop in
   `<app data>/BinEye/bitsmixer/save-destinations.json`, VS Code in the extension's global storage,
   the web in IndexedDB beside its file handles
@@ -1119,7 +1121,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   - **Save As** copies every entry, pins included, to the new owner.
   - **Opening** prunes destinations of nodes the document lacks and, given each sheet's monitors,
     pins of sheets it lacks and pinned ids that aren't a sidebar monitor on their sheet (Save to
-    file never is). An emptied entry goes.
+    file never is; a Report's forms with a mode count as it). An emptied entry goes.
   - A pins entry is never offered or adopted as a destination. Only a document with a file has
     pins on the device; an Untitled document's are the session's until its first save writes them.
   - The manifest holds none of it: pins are a reader's state on one device, not the document's.

@@ -5,7 +5,8 @@
  *   path, or a web file handle).
  * - **A sheet's sidebar pins:** keyed `pins:<sheet id>`, its value the pinned monitors' ids in pin
  *   order, separated by spaces (ids never hold one). No key of a node can be one: a node's id has
- *   no colon.
+ *   no colon. A pinned Report's entry holds its tab's mode too, in the id's own letters
+ *   (`pinEntry`), so every host keeps it as it keeps an id.
  * Save As copies every entry to the new owner; an open prunes the entries of nodes, sheets and
  * monitors the document doesn't have.
  */
@@ -20,6 +21,37 @@ export function pinsKey(sheet: string): string {
 
 export function isPinsKey(key: string): boolean {
   return key.startsWith(PINS_PREFIX);
+}
+
+const PIN_MODES = ['edit', 'split', 'preview'] as const;
+type PinMode = (typeof PIN_MODES)[number];
+
+/** The longest id a pins value holds */
+const PIN_ID_MAX = 64;
+
+/**
+ * A pinned monitor as stored: its id, and with a mode `<id>..<mode>`; the bare id when that
+ * would be too long for a pins value
+ */
+export function pinEntry(id: string, mode?: PinMode): string {
+  if (!mode) return id;
+  const entry = `${id}..${mode}`;
+  return entry.length <= PIN_ID_MAX ? entry : id;
+}
+
+/** A stored entry read; `isMonitor` keeps an id that itself ends like a mode whole */
+export function readPinEntry(
+  entry: string,
+  isMonitor: (id: string) => boolean
+): { id: string; mode?: PinMode } {
+  const mode = PIN_MODES.find(m => entry.endsWith(`..${m}`));
+  if (!mode || isMonitor(entry)) return { id: entry };
+  return { id: entry.slice(0, -mode.length - 2), mode };
+}
+
+/** Every form a Report's pin can be stored in: what a prune keeps of it */
+export function reportPinEntries(id: string): string[] {
+  return [...new Set([id, ...PIN_MODES.map(mode => pinEntry(id, mode))])];
 }
 
 /** A pins entry's value read: its ids, once each; none for a value that isn't a list of ids */

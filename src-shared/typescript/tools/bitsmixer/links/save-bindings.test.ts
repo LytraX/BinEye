@@ -3,6 +3,9 @@
  * by sheet, side by side under one owner.
  */
 import {
+  pinEntry,
+  readPinEntry,
+  reportPinEntries,
   bindDestination,
   bindingOffer,
   copyDestinations,
@@ -60,6 +63,33 @@ describe('the per-device map', () => {
     expect(pinsOf(map, OWNER, 's3')).toEqual(['n4']);
     pruneDestinations(map, OWNER, ['save-1'], { s1: ['n2', 'n7'], s2: [] });
     expect([...(map.get(OWNER)?.keys() ?? [])].sort()).toEqual(['pins:s1', 'save-1']);
+    expect(pinsOf(map, OWNER, 's1')).toEqual(['n2']);
+  });
+});
+
+describe('a pinned Report’s entry', () => {
+  it('holds the mode in an id’s letters, and reads back', () => {
+    expect(pinEntry('n1', 'preview')).toBe('n1..preview');
+    expect(pinEntry('n1')).toBe('n1');
+    expect(isPinsValue(`${pinEntry('n1', 'edit')} n2`)).toBe(true);
+    expect(readPinEntry('n1..split', () => false)).toEqual({ id: 'n1', mode: 'split' });
+    expect(readPinEntry('n1', () => true)).toEqual({ id: 'n1' });
+    // An id that itself ends like a mode stays whole
+    expect(readPinEntry('a..edit', id => id === 'a..edit')).toEqual({ id: 'a..edit' });
+  });
+
+  it('is the bare id when an id has no room for a mode', () => {
+    const long = 'n'.repeat(60);
+    expect(pinEntry(long, 'preview')).toBe(long);
+    expect(reportPinEntries(long)).toEqual([long]);
+  });
+
+  it('survives a prune that keeps its Report, and goes with the Report', () => {
+    const map: SaveBindings<string> = new Map();
+    setPins(map, OWNER, 's1', [pinEntry('n1', 'preview'), 'n2']);
+    pruneDestinations(map, OWNER, [], { s1: [...reportPinEntries('n1'), 'n2'] });
+    expect(pinsOf(map, OWNER, 's1')).toEqual(['n1..preview', 'n2']);
+    pruneDestinations(map, OWNER, [], { s1: ['n2'] });
     expect(pinsOf(map, OWNER, 's1')).toEqual(['n2']);
   });
 });

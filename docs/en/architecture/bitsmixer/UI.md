@@ -1439,6 +1439,11 @@ Code's custom editor).
     shows. With the panel closed a selection still chooses the tab, but doesn't open the panel;
   - **pinning** (a double-click on the temporary tab, the tab's pin, the tab's menu)
     keeps the tab; pinned tabs stay in pin order. **Unpin** makes a pinned tab the temporary one;
+  - **a Report tab's mode** (Edit, Split, Preview) is the tab's own. A pinned tab's is kept on
+    this device with its pin (the per-device map, DOCUMENT.md), never in the document, so it comes
+    back when the document opens again or the app restarts; unpinning removes it. A temporary
+    tab's, and any tab's in an Untitled document or a chain's definition, is the session's, as
+    the pins there are;
   - **closing** (its × when not pinned, a middle click, Delete, its menu) activates the tab to its
     right, else the one to its left; with none the panel says "Select a monitor to show it here.";
   - a deleted monitor's tab closes (an undo brings the monitor back, not its tab). A monitor
@@ -1532,7 +1537,7 @@ Their node and sidebar views use the monitor's input and sheet actions by defaul
 | What | Where it lives |
 | --- | --- |
 | Settings that change what's shown, copied, saved or output (encoding, view options, the stepper's item, pins, a Report's text, syntax and slot options) | The node: both places edit it through the same graph edits, undoable |
-| A Report's mode (Edit, Split, Preview): how this place looks at it, as scroll is, changing nothing the Report outputs | The place: the canvas keeps the node's saved `mode`; a sidebar tab its own (`sidebar-store.ts`), starting from the node's when the tab is first drawn, kept while the tab stays open and never saved |
+| A Report's mode (Edit, Split, Preview): how this place looks at it, as scroll is, changing nothing the Report outputs | The place: the canvas keeps the node's saved `mode`; a sidebar tab its own (`sidebar-store.ts`), starting from the node's when the tab is first drawn and kept while the tab stays open; a pinned tab's is stored with its pin on this device, never in the document |
 | A Tree's folds, white space and comments shown | Shared live by the monitor's views (`tree/tree-folds.ts`), the session's only. A selection a fold in the other view hides moves to the row that hides it |
 | Scroll, Hex jump offset, selection, hover, menus, focus | Each view. A tab's reading position comes back while the tab stays open and the value is the same |
 | A menu's hidden requests (a pin's query, a path check) | Owned per view (`pin-drafts.ts`, `queryOwners`): one view closing its menu doesn't drop the other's |

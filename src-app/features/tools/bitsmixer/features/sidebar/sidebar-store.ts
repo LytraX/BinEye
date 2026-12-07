@@ -13,7 +13,8 @@
  *   file isn't one); a tab whose monitor is gone is dropped.
  * - **A tab's own mode** (a Report's Edit, Split or Preview): how this place looks at the
  *   monitor, so it's the tab's and not the node's. It starts from the node's when the tab is
- *   first drawn, and stays while the tab is open; never stored.
+ *   first drawn, and stays while the tab is open. A pinned tab's is stored with its pin (in the
+ *   same entry, so it goes when the pin does); a temporary tab's is the session's.
  * The active and temporary tabs are never stored.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -29,6 +30,7 @@ import {
   unpinTab,
   type SheetTabs,
 } from './tab-model';
+import { pinEntry, readPinEntry } from '@shared/tools/bitsmixer/links/save-bindings';
 import type { ReportMode } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** Where pins are kept on this device: the shown document's, by its identity */
@@ -38,6 +40,7 @@ export interface PinsBackend {
    * its pins are the session's then
    */
   scope(): string | null;
+  /** A sheet's pins as stored: each a monitor's id, a Report's with its mode (`pinEntry`) */
   read(scope: string, sheet: string): Promise<readonly string[] | null>;
   write(scope: string, sheet: string, pins: readonly string[]): Promise<void>;
 }
@@ -74,6 +77,8 @@ export class SidebarTabs {
   }));
   /** Each document sheet's tabs this session, by `keyOf` */
   private session = new Map<string, SheetTabs>();
+  /** The modes the user picked, by `tabKey`: stored ones read later don't replace them */
+  private picked = new Set<string>();
   /** The pins last written per scope and sheet, so a write happens only on a change */
   private written = new Map<string, string>();
   /** The writes, one after the other per scope and sheet */
@@ -142,12 +147,19 @@ export class SidebarTabs {
 
   /** The mode the tab starts with, once: later calls leave what it has */
   startMode(key: string, mode: ReportMode): void {
-    if (!(key in this.state.modes)) this.setMode(key, mode);
+    if (!(key in this.state.modes)) this.putMode(key, mode);
   }
 
+  /** The user's choice of a tab's mode */
   setMode(key: string, mode: ReportMode): void {
+    this.picked.add(key);
+    this.putMode(key, mode);
+  }
+
+  private putMode(key: string, mode: ReportMode): void {
     if (this.state.modes[key] === mode) return;
     this.store.setState({ modes: { ...this.state.modes, [key]: mode } });
+    this.persist();
   }
 
   /**
@@ -166,6 +178,11 @@ export class SidebarTabs {
     this.lastScope = this.backend.scope();
   }
 
+  /** A sheet's pinned tabs as stored, each with its mode where it has one */
+  private entries(sheet: ShownSheet, pinned: readonly string[]): string[] {
+    return pinned.map(id => pinEntry(id, this.state.modes[tabKey(sheet, id)]));
+  }
+
   /**
    * The pins of every sheet of the shown document this session, by sheet. A sheet whose stored
    * pins are still being read is left out: it writes them when they come
@@ -177,7 +194,8 @@ export class SidebarTabs {
     this.session.set(keyOf(shown), tabs);
     for (const [key, t] of this.session) {
       const [doc, sheet, level] = key.split('\n');
-      if (doc === shown.doc && level === '' && !this.reading.has(key)) out[sheet] = [...t.pinned];
+      if (doc === shown.doc && level === '' && !this.reading.has(key))
+        out[sheet] = this.entries({ doc, sheet, level }, t.pinned);
     }
     return out;
   }
@@ -204,7 +222,10 @@ export class SidebarTabs {
     const gone = Object.keys(modes).filter(key => key.startsWith(prefix) && !open.has(key));
     if (!gone.length) return {};
     const kept = { ...modes };
-    for (const key of gone) delete kept[key];
+    for (const key of gone) {
+      delete kept[key];
+      this.picked.delete(key);
+    }
     return { modes: kept };
   }
 
@@ -214,7 +235,7 @@ export class SidebarTabs {
     if (!shown || shown.level !== '') return;
     // Its stored pins aren't read yet: they'd be overwritten
     if (this.reading.has(keyOf(shown))) return;
-    this.write(shown.sheet, tabs.pinned);
+    this.write(shown.sheet, this.entries(shown, tabs.pinned));
   }
 
   private write(sheet: string, pins: readonly string[]): void {
@@ -248,7 +269,21 @@ export class SidebarTabs {
         const shown = this.state.shown;
         const here = shown && keyOf(shown) === key;
         const tabs = here ? this.state.tabs : (this.session.get(key) ?? NO_TABS);
-        const restored = restoredTabs(stored ?? [], here ? this.live : () => true);
+        const live = here ? this.live : () => true;
+        const read = (stored ?? []).map(entry =>
+          readPinEntry(entry, here ? this.live : () => false)
+        );
+        const restored = restoredTabs(
+          read.map(pin => pin.id),
+          live
+        );
+        // The stored modes first, so a tab is never drawn without its own
+        const modes = { ...this.state.modes };
+        for (const { id, mode } of read) {
+          const at = tabKey(sheet, id);
+          if (mode && restored.pinned.includes(id) && !this.picked.has(at)) modes[at] = mode;
+        }
+        this.store.setState({ modes });
         // Choices made while the pins were read stay: their temporary tab, their active one
         const merged: SheetTabs = {
           pinned: [...restored.pinned, ...tabs.pinned.filter(p => !restored.pinned.includes(p))],
