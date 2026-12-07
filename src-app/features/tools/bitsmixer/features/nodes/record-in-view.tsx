@@ -105,10 +105,11 @@ export function RecordChip({ facts, className }: { facts: RecordFacts; className
 export function addFromRecord(
   engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'> | null,
   monitor: string,
-  kind: 'tree' | 'format'
+  kind: 'tree' | 'format',
+  inputPort = MONITOR_IN
 ): string | null {
   const store = useSheetStore.getState();
-  const from = store.edges.find(e => e.to.node === monitor && e.to.port === MONITOR_IN)?.from;
+  const from = store.edges.find(e => e.to.node === monitor && e.to.port === inputPort)?.from;
   const view = store.nodes.find(n => n.id === monitor);
   if (!from || !view) return null;
   const node: NewNode =
@@ -149,8 +150,8 @@ interface RecordInViewProps {
   height: number;
   /** While the facts are read */
   loading: string;
-  onTree: () => void;
-  onFormat: () => void;
+  onTree?: () => void;
+  onFormat?: () => void;
 }
 
 /** The view's content for a record: its line and the two actions */
@@ -178,23 +179,27 @@ export function RecordInView({ facts, height, loading, onTree, onFormat }: Recor
         {recordLineText(facts)}
         <HoverHint hint={() => t('tools.bitsmixer.record.why')} />
       </span>
-      <span className={styles.monitorRecordActions}>
-        {action(
-          t('tools.bitsmixer.record.tree'),
-          t('tools.bitsmixer.record.treeHint'),
-          onTree,
-          'tree'
-        )}
-        {/* XML and HTML have no single JSON form: Format JSON refuses them */}
-        {facts.format !== FORMAT.xml &&
-          facts.format !== FORMAT.html &&
-          action(
-            t('tools.bitsmixer.record.format'),
-            t('tools.bitsmixer.record.formatHint'),
-            onFormat,
-            'format'
-          )}
-      </span>
+      {(onTree || onFormat) && (
+        <span className={styles.monitorRecordActions}>
+          {onTree &&
+            action(
+              t('tools.bitsmixer.record.tree'),
+              t('tools.bitsmixer.record.treeHint'),
+              onTree,
+              'tree'
+            )}
+          {/* XML and HTML have no single JSON form: Format JSON refuses them */}
+          {onFormat &&
+            facts.format !== FORMAT.xml &&
+            facts.format !== FORMAT.html &&
+            action(
+              t('tools.bitsmixer.record.format'),
+              t('tools.bitsmixer.record.formatHint'),
+              onFormat,
+              'format'
+            )}
+        </span>
+      )}
     </div>
   );
 }

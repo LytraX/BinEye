@@ -8,12 +8,13 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { monitorSaveBlocked, saveMonitorDataFromMenu, useMonitorTexts } from './save-monitor';
+import type { BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 
-export function useMonitorSaveBlocked(node: string) {
-  useSheetStore(() => monitorSaveBlocked(node));
-  useSourceStore(() => monitorSaveBlocked(node));
-  useMonitorTexts(() => monitorSaveBlocked(node));
-  return useEngineStore(() => monitorSaveBlocked(node));
+export function useMonitorSaveBlocked(node: string, input?: BmEdge['to']) {
+  useSheetStore(() => monitorSaveBlocked(node, input));
+  useSourceStore(() => monitorSaveBlocked(node, input));
+  useMonitorTexts(() => monitorSaveBlocked(node, input));
+  return useEngineStore(() => monitorSaveBlocked(node, input));
 }
 
 interface SaveFormat {
@@ -25,12 +26,14 @@ interface SaveFormat {
 export function MonitorSaveButton({
   node,
   formats,
+  input,
 }: {
   node: string;
   formats?: readonly SaveFormat[];
+  input?: BmEdge['to'];
 }) {
   const { t } = useTranslation();
-  const reasonCode = useMonitorSaveBlocked(node);
+  const reasonCode = useMonitorSaveBlocked(node, input);
   const blocked = formats ? null : reasonCode;
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const label = t('tools.bitsmixer.sources.actions.saveDataAs');
@@ -49,7 +52,7 @@ export function MonitorSaveButton({
         onMouseDown={e => e.stopPropagation()}
         onClick={event => {
           if (formats) setAnchor(event.currentTarget);
-          else if (!blocked) saveMonitorDataFromMenu(node);
+          else if (!blocked) saveMonitorDataFromMenu(node, input);
         }}
       >
         <LuSave />

@@ -25,13 +25,13 @@ import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { missingInput, wiredPort } from '@/bitsmixer/stores/ports';
+import { missingInput, wiredPort, wiredSource } from '@/bitsmixer/stores/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
+import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   copyInChunks,
   extensionOf,
@@ -287,14 +287,14 @@ export function saveMonitorText(text: MonitorText): Promise<string | null> {
 }
 
 /** The menu's entry: the save, its failure shown rather than lost; its offer the value's */
-export function saveMonitorDataFromMenu(monitor: string): void {
-  const text = useMonitorTexts.getState().texts[monitor];
+export function saveMonitorDataFromMenu(monitor: string, input?: BmEdge['to']): void {
+  const text = input ? undefined : useMonitorTexts.getState().texts[monitor];
   if (text) {
     if (text.pieces) settleSave(saveMonitorText(text));
     return;
   }
-  settleSave(saveMonitorData(monitor), () => {
-    const v = valueOf(monitor);
+  settleSave(saveMonitorData(monitor, input), () => {
+    const v = valueOf(monitor, input);
     return [v ? windowValueKey(useEngineStore.getState().keys, v.node, v.port) : null];
   });
 }
@@ -308,8 +308,19 @@ interface MonitorValue {
   missing: boolean;
 }
 
-function valueOf(monitor: string): MonitorValue | null {
+function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
   const s = useSheetStore.getState();
+  if (input) {
+    const wire = wiredSource(s, input);
+    const edge = s.edges.find(e => e.to.node === input.node && e.to.port === input.port);
+    if (!wire || !edge || edge.converter?.raw) return null;
+    return {
+      node: wire.resultId,
+      port: wire.first ? undefined : wire.port,
+      upstream: nodeTitle(s.nodes.find(n => n.id === edge.from.node)),
+      missing: missingInput(s, edge.from.node) !== null,
+    };
+  }
   const view = s.nodes.find(n => n.id === monitor);
   const inputs = s.edges.filter(x => x.to.node === monitor);
   // Check has lettered inputs. Its save follows the first wired letter in the view's order.
@@ -337,10 +348,10 @@ function valueOf(monitor: string): MonitorValue | null {
 }
 
 /** Why the monitor's save is greyed now, or null */
-export function monitorSaveBlocked(monitor: string): SaveBlocked {
-  const text = useMonitorTexts.getState().texts[monitor];
+export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveBlocked {
+  const text = input ? undefined : useMonitorTexts.getState().texts[monitor];
   if (text) return text.pieces ? null : 'noValue';
-  const v = valueOf(monitor);
+  const v = valueOf(monitor, input);
   const engine = useEngineStore.getState();
   return saveBlocked({
     wired: v !== null,
@@ -441,9 +452,14 @@ function startRun(total: number | null, stop: AbortController) {
  * generation unchanged and synced); otherwise the save waits for the sync, compares the keys and
  * reads the window again.
  */
-async function prepareMonitorSave(monitor: string, title?: string, signal?: AbortSignal) {
-  const v = valueOf(monitor);
-  if (!v || monitorSaveBlocked(monitor)) return null;
+async function prepareMonitorSave(
+  monitor: string,
+  title?: string,
+  signal?: AbortSignal,
+  input?: BmEdge['to']
+) {
+  const v = valueOf(monitor, input);
+  if (!v || monitorSaveBlocked(monitor, input)) return null;
   const client = await runtime.ensureClient();
   const keyNow = () => windowValueKey(useEngineStore.getState().keys, v.node, v.port);
   const readWindow = (offset: number, length: number) =>
@@ -487,17 +503,21 @@ export async function monitorSaveName(monitor: string, title?: string): Promise<
   return prepared?.name ?? suggestedName(title, valueOf(monitor)?.upstream, '.bin');
 }
 
-export async function saveMonitorData(monitor: string): Promise<string | null> {
-  return (await writeMonitorValue(monitor))?.path ?? null;
+export async function saveMonitorData(
+  monitor: string,
+  input?: BmEdge['to']
+): Promise<string | null> {
+  return (await writeMonitorValue(monitor, undefined, undefined, input))?.path ?? null;
 }
 
 export async function writeMonitorValue(
   monitor: string,
   title?: string,
-  target: (name: string, fill: FillFile, watch?: SaveWatch) => Promise<string | null> = saveBytesAs
+  target: (name: string, fill: FillFile, watch?: SaveWatch) => Promise<string | null> = saveBytesAs,
+  input?: BmEdge['to']
 ): Promise<{ path: string | null; size: number } | null> {
   const stop = new AbortController();
-  const prepared = await prepareMonitorSave(monitor, title, stop.signal);
+  const prepared = await prepareMonitorSave(monitor, title, stop.signal, input);
   if (!prepared) return null;
   const { client, settledWindow, same, size, bytes, name } = prepared;
   let run: ReturnType<typeof startRun> | null = null;

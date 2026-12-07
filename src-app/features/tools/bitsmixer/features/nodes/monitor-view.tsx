@@ -11,6 +11,10 @@
  * a view's scroll, selection, hover, menus and focus are its own.
  */
 import React, { useEffect, useState, type ReactNode } from 'react';
+import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
+import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
+import { missingInput, outputTypeOf, wiredSource } from '@/bitsmixer/stores/ports';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import styles from './bm-node.module.scss';
 
 export interface MonitorViewSize {
@@ -22,10 +26,16 @@ export interface MonitorViewSize {
   resizing: boolean;
 }
 
-export interface MonitorViewProps<N> {
+export interface MonitorViewProps<N, S = never> {
   node: N;
   /** Where it's drawn: in its node on the canvas, or in the sidebar */
-  place: 'node' | 'sidebar';
+  place: 'node' | 'sidebar' | 'slot';
+  /** Receiving end of the wire, when the view is drawn outside its own monitor. */
+  input?: BmEdge['to'];
+  /** Whether this view can read its input. */
+  visible?: boolean;
+  /** Settings and their write path, when the enclosing surface owns them. */
+  settings?: MonitorSettings<S>;
   size: MonitorViewSize;
   /** The bar's element: the node anchors its input's port to it */
   barRef?: React.RefObject<HTMLDivElement | null>;
@@ -33,6 +43,43 @@ export interface MonitorViewProps<N> {
   corner?: ReactNode;
   /** The sidebar tab's key, for its reading position */
   viewKey?: string;
+}
+
+export interface MonitorSettings<T> {
+  value: T;
+  set: (change: Partial<T>) => void;
+  readOnly?: boolean;
+}
+
+export function useMonitorInput(id: string, input?: BmEdge['to'], visible = true) {
+  const node = input?.node ?? id;
+  const port = input?.port ?? MONITOR_IN;
+  const edge = useSheetStore(s => s.edges.find(e => e.to.node === node && e.to.port === port));
+  const noInput = useSheetStore(
+    s =>
+      !visible ||
+      (input
+        ? !edge || !!edge.converter?.raw || missingInput(s, edge.from.node) !== null
+        : missingInput(s, id) !== null)
+  );
+  const endNode = useSheetStore(s =>
+    input
+      ? (wiredSource(s, input)?.resultId ?? null)
+      : edge
+        ? (engineEndOf(s, edge.from)?.node ?? null)
+        : null
+  );
+  const endPort = useSheetStore(s =>
+    input ? wiredSource(s, input)?.port : edge ? engineEndOf(s, edge.from)?.port : undefined
+  );
+  const source = useSheetStore(s => {
+    const wire = wiredSource(s, { node, port });
+    return wire && !wire.first ? wire.port : undefined;
+  });
+  const type = useSheetStore(s =>
+    input ? wiredSource(s, input)?.type : edge ? outputTypeOf(s, edge.from) : undefined
+  );
+  return { edge, noInput, endNode, endPort, sourcePort: source, type };
 }
 
 /** The node's corner handle */

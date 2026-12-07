@@ -16,10 +16,8 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
-import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput, wiredPort } from '@/bitsmixer/stores/ports';
 import { IMAGE_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
 import {
   IMAGE_ZOOM_MAX,
@@ -31,7 +29,11 @@ import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-nod
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
-import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
+import {
+  CornerHandle,
+  useMonitorInput,
+  type MonitorViewProps,
+} from '@/bitsmixer/features/nodes/monitor-view';
 import type { ImageCopyActions } from '@/bitsmixer/features/nodes/node-menu';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ImageCanvas } from './image-canvas';
@@ -56,30 +58,30 @@ const BAR_HEIGHT = 30;
 /** The Image view's bar and picture: its node's, and the sidebar's (monitor-view.tsx) */
 export function ImageMonitorView({
   node,
+  input,
+  visible,
+  settings,
   size: corner,
   barRef: nodeBar,
   corner: cornerHandle,
   copyActions,
-}: MonitorViewProps<ImageMonitorModel> & {
+}: MonitorViewProps<ImageMonitorModel, Pick<ImageMonitorModel, 'zoom'>> & {
   /** The node's menu's Copy image: the view's actions, as it has them now */
   copyActions?: React.MutableRefObject<ImageCopyActions | null>;
 }) {
   const { t, i18n } = useTranslation();
   const ownBar = useRef<HTMLDivElement>(null);
   const barRef = nodeBar ?? ownBar;
-  const source = useSheetStore(
-    s => s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)?.from.node ?? null
-  );
+  const {
+    edge,
+    noInput,
+    endNode: engineSource,
+    sourcePort,
+  } = useMonitorInput(node.id, input, visible);
+  const source = edge?.from.node ?? null;
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  const engineSource = useSheetStore(s => {
-    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
-    return e ? (engineEndOf(s, e.from)?.node ?? null) : null;
-  });
-  // Another output than its node's first: its own port (Generate QR's Text)
-  const sourcePort = useSheetStore(s => wiredPort(s, { node: node.id, port: MONITOR_IN }));
-  const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
   const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
@@ -98,7 +100,8 @@ export function ImageMonitorView({
   const viewHeight = corner.height - BAR_HEIGHT;
   const fit =
     data.state === 'ready' ? fitScale(data.dims, { width: viewWidth, height: viewHeight }) : 1;
-  const scale = scaleOf(node.zoom, fit);
+  const zoom = settings?.value.zoom ?? node.zoom;
+  const scale = scaleOf(zoom, fit);
 
   const empty = ((): string | null => {
     if (!source) return t('tools.bitsmixer.nodes.image.noInput');
@@ -187,8 +190,9 @@ export function ImageMonitorView({
       (error: unknown) => feedback(control, clipboardStatus(error))
     );
   };
-  const zoomText = node.zoom === 'fit' ? t('tools.bitsmixer.nodes.image.fit') : `${node.zoom}×`;
-  const setZoom = (zoom: ImageModelZoom) => useSheetStore.getState().setImageZoom(node.id, zoom);
+  const zoomText = zoom === 'fit' ? t('tools.bitsmixer.nodes.image.fit') : `${zoom}×`;
+  const setZoom = (zoom: ImageModelZoom) =>
+    settings ? settings.set({ zoom }) : useSheetStore.getState().setImageZoom(node.id, zoom);
 
   if (copyActions) copyActions.current = { reason: copyReason, copy, copyText };
 
@@ -220,7 +224,7 @@ export function ImageMonitorView({
           <button
             type="button"
             className={styles.monitorIcon}
-            disabled={!ready || node.zoom === 'fit'}
+            disabled={!ready || settings?.readOnly || zoom === 'fit'}
             aria-label={t('tools.bitsmixer.nodes.image.fitHint')}
             data-bm-image-fit
             onMouseDown={e => e.stopPropagation()}
@@ -232,7 +236,7 @@ export function ImageMonitorView({
           <button
             type="button"
             className={`${styles.monitorIcon} ${styles.imageOneToOne}`}
-            disabled={!ready || node.zoom === 1}
+            disabled={!ready || settings?.readOnly || zoom === 1}
             aria-label={t('tools.bitsmixer.nodes.image.actualHint')}
             data-bm-image-actual
             onMouseDown={e => e.stopPropagation()}
@@ -244,11 +248,11 @@ export function ImageMonitorView({
           <button
             type="button"
             className={styles.monitorIcon}
-            disabled={!ready || node.zoom === 'fit'}
+            disabled={!ready || settings?.readOnly || zoom === 'fit'}
             aria-label={t('tools.bitsmixer.nodes.image.zoomOut')}
             data-bm-image-zoom-out
             onMouseDown={e => e.stopPropagation()}
-            onClick={() => setZoom(zoomOut(node.zoom))}
+            onClick={() => setZoom(zoomOut(zoom))}
           >
             <LuZoomOut />
             <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomOut')} />
@@ -256,11 +260,11 @@ export function ImageMonitorView({
           <button
             type="button"
             className={styles.monitorIcon}
-            disabled={!ready || node.zoom === IMAGE_ZOOM_MAX}
+            disabled={!ready || settings?.readOnly || zoom === IMAGE_ZOOM_MAX}
             aria-label={t('tools.bitsmixer.nodes.image.zoomIn')}
             data-bm-image-zoom-in
             onMouseDown={e => e.stopPropagation()}
-            onClick={() => setZoom(zoomIn(node.zoom, fit))}
+            onClick={() => setZoom(zoomIn(zoom, fit))}
           >
             <LuZoomIn />
             <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
@@ -281,7 +285,7 @@ export function ImageMonitorView({
             </CopyIndicator>
             <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
           </button>
-          <MonitorSaveButton node={node.id} />
+          <MonitorSaveButton node={node.id} input={input} />
         </span>
       </div>
       {empty !== null || data.state !== 'ready' ? (
@@ -295,7 +299,7 @@ export function ImageMonitorView({
           picture={data.picture}
           dims={data.dims}
           scale={scale}
-          resetKey={`${valueKey ?? ''}|${String(node.zoom)}`}
+          resetKey={`${valueKey ?? ''}|${String(zoom)}`}
         />
       )}
       {cornerHandle}

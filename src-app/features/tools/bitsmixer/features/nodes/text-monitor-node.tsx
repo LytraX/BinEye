@@ -52,14 +52,7 @@ import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import {
-  firstOutputPort,
-  isNamedChainOutput,
-  missingInput,
-  outputTypeOf,
-  portOf,
-  wiredPort,
-} from '@/bitsmixer/stores/ports';
+import { firstOutputPort, isNamedChainOutput, portOf } from '@/bitsmixer/stores/ports';
 import {
   MONITOR_IN,
   TEXT_AUTO,
@@ -85,7 +78,12 @@ import { useRecordJson } from './record-json';
 import { ScalarCopy, ScalarInView } from './scalar-value';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { useCornerResize } from './use-corner-resize';
-import { CornerHandle, useReadingAnchor, type MonitorViewProps } from './monitor-view';
+import {
+  CornerHandle,
+  useReadingAnchor,
+  useMonitorInput,
+  type MonitorViewProps,
+} from './monitor-view';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -113,31 +111,34 @@ interface Cached {
 /** The text monitor's bar and view: its node's, and the sidebar's (monitor-view.tsx) */
 export function TextMonitorView({
   node,
+  input,
+  visible,
+  settings,
   size: corner,
   barRef: nodeBar,
   corner: cornerHandle,
   viewKey,
-}: MonitorViewProps<TextMonitorModel>) {
+}: MonitorViewProps<TextMonitorModel, Pick<TextMonitorModel, 'encoding'>>) {
   const { t } = useTranslation();
   const ownBar = useRef<HTMLDivElement>(null);
   const barRef = nodeBar ?? ownBar;
   const bodyRef = useRef<HTMLDivElement>(null);
-  const edge = useSheetStore(s =>
-    s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)
-  );
+  const {
+    edge,
+    noInput,
+    endNode: engineSource,
+    endPort: inputPort,
+    sourcePort,
+    type,
+  } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
   // The type the wire carries (a list's, item by item)
-  const sourceType = useSheetStore(s => (edge ? outputTypeOf(s, edge.from) : 'bytes'));
+  const sourceType = type ?? 'bytes';
   const sourceIsText = (itemOf(sourceType) ?? sourceType) === 'text';
   const isListValue = isList(sourceType);
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  // Where its value is in the engine: a Tree monitor's pin is a hidden op
-  const engineSource = useSheetStore(s =>
-    edge ? (engineEndOf(s, { node: edge.from.node, port: edge.from.port })?.node ?? null) : null
-  );
-  const sourcePort = useSheetStore(s => wiredPort(s, { node: node.id, port: MONITOR_IN }));
   const independentOutput = useSheetStore(s => isNamedChainOutput(s, engineSource, sourcePort));
   const sourceResult = useEngineStore(s =>
     engineSource && !independentOutput ? s.results[engineSource] : undefined
@@ -145,7 +146,6 @@ export function TextMonitorView({
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
-  const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
   // A record: no text drawn, what it is in its place
   const sourceKind = useSheetStore(s => {
     const from = edge ? s.nodes.find(n => n.id === edge.from.node) : undefined;
@@ -158,7 +158,10 @@ export function TextMonitorView({
   // is, in words
   const engineEnd = useSheetStore(s => {
     if (!edge || !isRecord) return null;
-    const e = engineEndOf(s, { node: edge.from.node, port: edge.from.port });
+    const e =
+      input && engineSource && inputPort
+        ? { node: engineSource, port: inputPort }
+        : engineEndOf(s, edge.from);
     return e ? `${e.node} ${e.port}` : null;
   });
   const [endNode, endPort] = engineEnd ? engineEnd.split(' ') : [null, null];
@@ -182,11 +185,12 @@ export function TextMonitorView({
   const canvas = useNodeCanvasEngine();
   // Auto: on bytes only; a text (and a record's JSON) is UTF-8, as it always was
   const utf8Only = sourceIsText || jsonText;
+  const encoding = settings?.value.encoding ?? node.encoding;
   const autoOn =
-    node.encoding === TEXT_AUTO && !utf8Only && !!source && !noInput && !recordMode && !scalar;
+    encoding === TEXT_AUTO && !utf8Only && !!source && !noInput && !recordMode && !scalar;
   const auto = useAutoEncoding(node.id, autoOn);
   const enc: TextEncoding = encodingOrDefault(
-    utf8Only ? 'utf-8' : autoOn ? autoEncodingId(auto) : node.encoding
+    utf8Only ? 'utf-8' : autoOn ? autoEncodingId(auto) : encoding
   );
   // A CJK encoding's codec is a chunk of its own: nothing is laid out until it's here, nor until
   // Auto has its answer
@@ -211,7 +215,10 @@ export function TextMonitorView({
   // view and its line index read just that item
   const listPort = useSheetStore(s => {
     if (!edge || !isListValue) return undefined;
-    const end = engineEndOf(s, edge.from);
+    const end =
+      input && engineSource && inputPort
+        ? { node: engineSource, port: inputPort }
+        : engineEndOf(s, edge.from);
     if (!end) return undefined;
     const n = s.nodes.find(x => x.id === end.node);
     const first = firstOutputPort(n);
@@ -418,7 +425,7 @@ export function TextMonitorView({
 
   // A Tree monitor's selected row on this value: selected here, and jumped to
   const range = useHighlight(s =>
-    engineSource && s.range?.values.includes(engineSource) ? s.range : null
+    !input && engineSource && s.range?.values.includes(engineSource) ? s.range : null
   );
   useEffect(() => {
     if (!range) return;
@@ -430,7 +437,8 @@ export function TextMonitorView({
 
   // The bar's size and lines
   let sizeText = '';
-  if (recordMode || scalar) sizeText = '';
+  const failed = !!(sourceResult?.error || windows.error || listFacts.state === 'error');
+  if (recordMode || scalar || failed) sizeText = '';
   else if (source && !sourceCancelled && size !== null) sizeText = formatSize(size);
   else if (source && !sourceCancelled && extent > 0) {
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(extent) });
@@ -449,7 +457,7 @@ export function TextMonitorView({
   // Not counted yet: the bar keeps what it showed (the last item's lines, stepping a list) and
   // says "Counting lines…" only after half a second (never flashing on every step)
   const linesPending = active && !scalar && !(index.total !== null && size !== null);
-  const linesShown = useSteadyText(linesText, linesPending, source);
+  const linesShown = useSteadyText(failed ? '' : linesText, !failed && linesPending, source);
   const offsetsShown = active && !scalar && index.before(anchor.block) === null && extent > 0;
 
   let empty: string | null = null;
@@ -504,11 +512,15 @@ export function TextMonitorView({
             >
               <EncodingPicker
                 variant="field"
-                value={!utf8Only && node.encoding === TEXT_AUTO ? TEXT_AUTO : enc.id}
+                value={!utf8Only && encoding === TEXT_AUTO ? TEXT_AUTO : enc.id}
                 label={t('tools.bitsmixer.nodes.text.encoding')}
-                disabled={utf8Only}
+                disabled={utf8Only || settings?.readOnly}
                 extras={utf8Only ? undefined : autoExtras(t, autoOn ? auto : null)}
-                onPick={id => useSheetStore.getState().setMonitorEncoding(node.id, id)}
+                onPick={id =>
+                  settings
+                    ? settings.set({ encoding: id })
+                    : useSheetStore.getState().setMonitorEncoding(node.id, id)
+                }
               />
             </span>
             <button
@@ -556,7 +568,7 @@ export function TextMonitorView({
               selected={selected}
             />
           </span>
-          <MonitorSaveButton node={node.id} />
+          <MonitorSaveButton node={node.id} input={input} />
         </span>
       </div>
       {empty !== null ? (
@@ -576,8 +588,8 @@ export function TextMonitorView({
           facts={facts}
           height={viewHeight}
           loading={t('tools.bitsmixer.nodes.text.loading')}
-          onTree={() => addFromRecord(canvas, node.id, 'tree')}
-          onFormat={() => addFromRecord(canvas, node.id, 'format')}
+          onTree={() => addFromRecord(canvas, input?.node ?? node.id, 'tree', input?.port)}
+          onFormat={() => addFromRecord(canvas, input?.node ?? node.id, 'format', input?.port)}
         />
       ) : (
         <TextView

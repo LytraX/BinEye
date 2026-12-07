@@ -39,10 +39,8 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   firstOutputPort,
   isNamedChainOutput,
-  missingInput,
   outputTypeOf,
   portOf,
-  wiredPort,
 } from '@/bitsmixer/stores/ports';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -67,7 +65,12 @@ import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import { ScalarCopy, ScalarInView } from './scalar-value';
 import { useCornerResize, useSettled } from './use-corner-resize';
-import { CornerHandle, useReadingAnchor, type MonitorViewProps } from './monitor-view';
+import {
+  CornerHandle,
+  useReadingAnchor,
+  useMonitorInput,
+  type MonitorViewProps,
+} from './monitor-view';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -76,6 +79,8 @@ const BAR_HEIGHT = 30;
 /** The hex monitor's bar and view: its node's, and the sidebar's (monitor-view.tsx) */
 export function HexMonitorView({
   node,
+  input,
+  visible,
   size: corner,
   barRef: nodeBar,
   corner: cornerHandle,
@@ -86,26 +91,24 @@ export function HexMonitorView({
   const ownBar = useRef<HTMLDivElement>(null);
   const barRef = nodeBar ?? ownBar;
   const bodyRef = useRef<HTMLDivElement>(null);
-  const source = useSheetStore(
-    s => s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)?.from.node ?? null
-  );
+  const {
+    edge,
+    noInput,
+    endNode: engineSource,
+    sourcePort,
+  } = useMonitorInput(node.id, input, visible);
+  const source = edge?.from.node ?? null;
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
   // Where its value is in the engine: a Tree monitor's pin is a hidden op
-  const engineSource = useSheetStore(s => {
-    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
-    // A wire through a Reroute with nothing on it has no engine source
-    return e ? (engineEndOf(s, e.from)?.node ?? null) : null;
-  });
   // A list: one item at a time, the stepper in the bar. Its port in the engine (Query's
   // Values isn't its first output)
   const listPort = useSheetStore(s => {
-    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
+    const e = edge;
     if (!e || !isList(outputTypeOf(s, e.from))) return null;
     return engineEndOf(s, e.from)?.port ?? null;
   });
-  const sourcePort = useSheetStore(s => wiredPort(s, { node: node.id, port: MONITOR_IN }));
   const independentOutput = useSheetStore(s => isNamedChainOutput(s, engineSource, sourcePort));
   const sourceResult = useEngineStore(s =>
     engineSource && !independentOutput ? s.results[engineSource] : undefined
@@ -113,10 +116,9 @@ export function HexMonitorView({
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
-  const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
   // A record: no bytes drawn, what it is in their place
   const sourceKind = useSheetStore(s => {
-    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
+    const e = edge;
     const from = e ? s.nodes.find(n => n.id === e.from.node) : undefined;
     if (!e || !from || portOf(from, e.from.port)?.type !== 'record') return 'value';
     return from.kind === 'op' && from.op === QUERY_OP ? 'query' : 'record';
@@ -125,7 +127,7 @@ export function HexMonitorView({
   // A number or a bool, or a list's item of one: its value in one line, not the
   // bytes of its internal form
   const scalar = useSheetStore(s => {
-    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
+    const e = edge;
     if (!e) return null;
     const type = outputTypeOf(s, e.from);
     const base = itemOf(type) ?? type;
@@ -134,7 +136,7 @@ export function HexMonitorView({
   // The record's own output: another than its node's first is read by its own
   // windows (Detect encoding's Candidates), never the first's
   const recordPort = useSheetStore(s => {
-    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
+    const e = edge;
     if (!e || !isRecord) return undefined;
     const end = engineEndOf(s, e.from);
     if (!end) return undefined;
@@ -190,7 +192,7 @@ export function HexMonitorView({
     corner.width - 2 - SCROLLBAR_WIDTH,
     digits,
     undefined,
-    place === 'sidebar' ? 4 : 8
+    place === 'node' ? 8 : 4
   ).rowBytes;
   const totalRows = rowCount(bytes, rowBytes);
   const shownFirst = clampFirstRow(Math.floor(top / rowBytes), rows, totalRows);
@@ -205,7 +207,7 @@ export function HexMonitorView({
   // A Tree monitor's selected row on this value: marked, and scrolled to when it's
   // off screen. On a list's item, in the item's own offsets
   const range = useHighlight(s =>
-    engineSource && s.range?.values.includes(engineSource) ? s.range : null
+    !input && engineSource && s.range?.values.includes(engineSource) ? s.range : null
   );
   const sliceOffset = isListValue ? (listView.slice?.offset ?? 0) : 0;
   const treeHighlight = useMemo(
@@ -221,7 +223,7 @@ export function HexMonitorView({
     (range: ByteRange | null) => setPicked(range && { epoch: windows.epoch, range }),
     [windows.epoch]
   );
-  const copyBlocked = useMonitorSaveBlocked(node.id);
+  const copyBlocked = useMonitorSaveBlocked(node.id, input);
   const size = listView.slice?.length ?? windows.size;
   const { start, end } = copyRange(highlight, size ?? windows.extent);
   const selected = !!highlight && highlight.start < end && highlight.end > start && end > start;
@@ -244,9 +246,9 @@ export function HexMonitorView({
   }, [range]);
   const onPick = useCallback(
     (offset: number) => {
-      if (engineSource) useHighlight.getState().pickByte(engineSource, offset);
+      if (!input && engineSource) useHighlight.getState().pickByte(engineSource, offset);
     },
-    [engineSource]
+    [engineSource, input]
   );
 
   // Go to offset: the edit popper, opened from its icon button, so the bar has no field in it
@@ -367,7 +369,7 @@ export function HexMonitorView({
               disabled={bytes === 0 || (isListValue && !listView.slice)}
             />
           )}
-          <MonitorSaveButton node={node.id} />
+          <MonitorSaveButton node={node.id} input={input} />
         </span>
       </div>
       {empty !== null ? (
@@ -387,8 +389,8 @@ export function HexMonitorView({
           facts={facts}
           height={viewHeight}
           loading={t('tools.bitsmixer.nodes.hex.loading')}
-          onTree={() => addFromRecord(canvas, node.id, 'tree')}
-          onFormat={() => addFromRecord(canvas, node.id, 'format')}
+          onTree={() => addFromRecord(canvas, input?.node ?? node.id, 'tree', input?.port)}
+          onFormat={() => addFromRecord(canvas, input?.node ?? node.id, 'format', input?.port)}
         />
       ) : (
         <HexView

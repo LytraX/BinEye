@@ -63,7 +63,6 @@ import { errorText, opTitle } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { isBuiltRecord, madeByOp } from '@/bitsmixer/features/tree/record-origin';
 import { useBuiltFacts } from '@/bitsmixer/features/tree/use-record-origin';
-import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { nodeAt, type TreeRow } from '@/bitsmixer/features/tree/tree-rows';
 import { keyChoice } from '@/bitsmixer/features/tree/pin-key';
 import {
@@ -110,7 +109,7 @@ import { useRecord, type RecordEnd, type RecordView } from '@/bitsmixer/features
 import treeStyles from '@/bitsmixer/features/tree/tree-view.module.scss';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { firstOutputPort, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { firstOutputPort, outputTypeOf } from '@/bitsmixer/stores/ports';
 import {
   MONITOR_IN,
   type PinType,
@@ -125,7 +124,12 @@ import { monitorHeader } from './monitor-header';
 import { MonitorCopyButton, useMonitorCopy } from './monitor-copy-button';
 import { formatName } from './record-facts';
 import { useCornerResize, useSettled } from './use-corner-resize';
-import { CornerHandle, useReadingAnchor, type MonitorViewProps } from './monitor-view';
+import {
+  CornerHandle,
+  useReadingAnchor,
+  useMonitorInput,
+  type MonitorViewProps,
+} from './monitor-view';
 import { useTreeShown } from '@/bitsmixer/features/tree/tree-folds';
 import styles from './bm-node.module.scss';
 
@@ -245,6 +249,8 @@ function BuiltBar({ facts }: { facts: ReturnType<typeof useBuiltFacts> }) {
 /** The Tree monitor's bar, rows and pins: its node's, and the sidebar's (monitor-view.tsx) */
 export function TreeMonitorView({
   node,
+  input,
+  visible,
   place,
   size: corner,
   barRef: nodeBar,
@@ -279,22 +285,16 @@ export function TreeMonitorView({
   }, [place]);
   const noAnchors = useMemo(() => new Map<string, React.RefObject<HTMLElement | null>>(), []);
   // Shared by the monitor's views: the folds, and the white space and comments shown
+  const slot = place === 'slot';
   const foldsKey = pageStateKey(node.id);
-  const edge = useSheetStore(s =>
-    s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)
-  );
-  const endNode = useSheetStore(s =>
-    edge ? (engineEndOf(s, { node: edge.from.node, port: edge.from.port })?.node ?? null) : null
-  );
-  const endPort = useSheetStore(s =>
-    edge ? engineEndOf(s, { node: edge.from.node, port: edge.from.port })?.port : undefined
-  );
+  const [slotSpace, setSlotSpace] = useState(false);
+  const [slotComments, setSlotComments] = useState(false);
+  const { edge, noInput, endNode, endPort } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
   const sourceResult = useEngineStore(s => (endNode ? s.results[endNode] : undefined));
-  const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
   const active = endNode !== null && !noInput;
   // A list: an array of its items, read from its index (ListTree), not a record
   const isListValue = useSheetStore(s => (edge ? isList(outputTypeOf(s, edge.from)) : false));
@@ -323,10 +323,10 @@ export function TreeMonitorView({
     built
   );
   // XML's white space between elements: hidden by default, the row menu shows it
-  const showSpace = useTreeShown(s => s.space[foldsKey] === true);
+  const showSpace = useTreeShown(s => (slot ? slotSpace : s.space[foldsKey] === true));
   // The file's comments as rows: off by default, from the row menu; not saved
-  const showComments = useTreeShown(s => s.comments[foldsKey] === true);
-  const tree = useOpenTree(record, !showSpace, showComments, foldsKey);
+  const showComments = useTreeShown(s => (slot ? slotComments : s.comments[foldsKey] === true));
+  const tree = useOpenTree(record, !showSpace, showComments, slot ? undefined : foldsKey);
   // A sidebar tab's first row, kept while it stays open on the same value
   const valueKey = useValueKey(endNode, endPort);
   const latestRowScope = useRef({ end, record });
@@ -388,7 +388,7 @@ export function TreeMonitorView({
   // ---- highlighting (part 5): the selected row's bytes in the hex and text monitors ----
   // The values the offsets are in: the record, the records a Query read (its matches
   // share their source), and the bytes Parse JSON read (a record starts with them)
-  const valuesKey = useSheetStore(s => recordSources(s, endNode).join('|'));
+  const valuesKey = useSheetStore(s => (slot ? '' : recordSources(s, endNode).join('|')));
   const selOffset = sel?.item.offset ?? -1;
   const selLength = sel?.item.length ?? 0;
   // A value the op wrote: its range is in the record's own block, past the input, so
@@ -518,7 +518,7 @@ export function TreeMonitorView({
   // ---- queries from the row (): the menu's Query group, each with its count ----
   const canvas = useNodeCanvasEngine();
   const menuQueries = useMemo(() => {
-    if (!menu || menu.comment) return [];
+    if (slot || !menu || menu.comment) return [];
     if (xml) {
       const x = xmlPathOf(record, tree.root, menu.path);
       if (!x || !('xpath' in x)) return [];
@@ -541,14 +541,15 @@ export function TreeMonitorView({
   // Inside a definition they're the version's (its row counts are computed there); the key is
   // read when they're written, so an edit just made has them on its new version
   useEffect(() => {
+    if (slot) return;
     const list = JSON.parse(queryKey) as string[];
     usePinDrafts
       .getState()
       .setQueries(pageStateKey(node.id), list.length ? list : null, queryOwner);
-  }, [queryKey, node.id, queryOwner]);
+  }, [queryKey, node.id, queryOwner, slot]);
   useEffect(
-    () => () => usePinDrafts.getState().dropQueries(node.id, queryOwner),
-    [node.id, queryOwner]
+    () => (slot ? undefined : () => usePinDrafts.getState().dropQueries(node.id, queryOwner)),
+    [node.id, queryOwner, slot]
   );
   // Each entry's hidden op: its place in the monitor's merged list (the views' menus together)
   const mergedQueries = usePinDrafts(s => s.queries[pageStateKey(node.id)]);
@@ -803,7 +804,7 @@ export function TreeMonitorView({
   };
 
   const trailer = record.trailer;
-  const copyBlocked = useMonitorSaveBlocked(node.id);
+  const copyBlocked = useMonitorSaveBlocked(node.id, input);
   const listInfo = isListValue && listFacts.state === 'value' ? listFacts.facts.info : null;
   // A parser indexes the original text at the beginning of its record.
   const parsedDocument = builtFacts?.parsedDocument;
@@ -859,11 +860,11 @@ export function TreeMonitorView({
   else if (!trailer || !tree.root) empty = t('tools.bitsmixer.nodes.tree.loading');
 
   return (
-    <div className={place === 'sidebar' ? treeStyles.monitorLayout : treeStyles.canvasLayout}>
+    <div className={place === 'node' ? treeStyles.canvasLayout : treeStyles.monitorLayout}>
       <div
         ref={bodyRef}
         className={styles.monitorBody}
-        style={{ height: corner.height, minHeight: MIN_BODY_HEIGHT }}
+        style={{ height: corner.height, minHeight: slot ? undefined : MIN_BODY_HEIGHT }}
         data-bm-tree-monitor={node.id}
       >
         <div
@@ -919,7 +920,7 @@ export function TreeMonitorView({
           )}
           <span className={styles.monitorTools} data-bm-monitor-tools>
             {/* Writing a query is easy to find: a new Query node on this record */}
-            {trailer && empty === null && !isListValue && (
+            {!slot && trailer && empty === null && !isListValue && (
               <NodeActionButton
                 data-bm-tree-query
                 hint={t('tools.bitsmixer.nodes.tree.queryActionHint')}
@@ -934,7 +935,7 @@ export function TreeMonitorView({
               blocked={copyBlocked}
               disabled={!copy.ready}
             />
-            <MonitorSaveButton node={node.id} />
+            <MonitorSaveButton node={node.id} input={input} />
           </span>
         </div>
         {listInfo && empty === null && endNode ? (
@@ -944,7 +945,7 @@ export function TreeMonitorView({
             port={listPort}
             info={listInfo}
             pinned={listPinned}
-            onPin={onPinItem}
+            onPin={slot ? undefined : onPinItem}
             width={bodySize.width}
             height={bodySize.height - BAR_HEIGHT}
           />
@@ -966,8 +967,8 @@ export function TreeMonitorView({
             matched={isMatched}
             onSelect={tree.select}
             onToggle={tree.toggleRow}
-            onPin={onPin}
-            onDropPin={onDropPin}
+            onPin={slot ? undefined : onPin}
+            onDropPin={slot ? undefined : onDropPin}
             onCopy={(row, item, target) =>
               void copyRow(row.path, item, target, 'value', record.valueKey)
             }
@@ -1170,13 +1171,15 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
           html={html}
           showSpace={showSpace}
           onShowSpace={() => {
-            useTreeShown.getState().toggle('space', foldsKey);
+            if (slot) setSlotSpace(value => !value);
+            else useTreeShown.getState().toggle('space', foldsKey);
             setMenu(null);
           }}
           comments={xml ? 0 : (trailer?.comments ?? 0)}
           showComments={showComments}
           onShowComments={() => {
-            useTreeShown.getState().toggle('comments', foldsKey);
+            if (slot) setSlotComments(value => !value);
+            else useTreeShown.getState().toggle('comments', foldsKey);
             setMenu(null);
           }}
           onClose={() => setMenu(null)}
@@ -1192,16 +1195,18 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
         {copy.prepared}
         {cornerHandle}
       </div>
-      <PinsSection
-        tree={node.id}
-        pins={node.pins}
-        xml={xml}
-        hasInput={isListValue ? !!listInfo && empty === null : !!trailer && empty === null}
-        item={isListValue ? listItem : undefined}
-        anchors={pinAnchors ?? noAnchors}
-        asWritten={!!trailer && !jsonItems(trailer.format)}
-        built={built}
-      />
+      {!slot && (
+        <PinsSection
+          tree={node.id}
+          pins={node.pins}
+          xml={xml}
+          hasInput={isListValue ? !!listInfo && empty === null : !!trailer && empty === null}
+          item={isListValue ? listItem : undefined}
+          anchors={pinAnchors ?? noAnchors}
+          asWritten={!!trailer && !jsonItems(trailer.format)}
+          built={built}
+        />
+      )}
     </div>
   );
 }
