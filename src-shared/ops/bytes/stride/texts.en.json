@@ -1,0 +1,43 @@
+{
+  "title": "Take or drop every nth",
+  "description": "Starts at the byte offset and selects the first Length bytes in each stride of N bytes, including any available bytes in the last partial stride. Take keeps selected bytes. Drop removes them and keeps the prefix before the offset.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The raw bytes"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The bytes that remain"
+    }
+  },
+  "params": {
+    "mode": {
+      "label": "Mode",
+      "tooltip": "Keep or remove the selected bytes",
+      "values": {
+        "take": "Take",
+        "drop": "Drop"
+      }
+    },
+    "offset": {
+      "label": "Offset",
+      "tooltip": "Bytes before the first stride"
+    },
+    "n": {
+      "label": "Stride (n)",
+      "tooltip": "Bytes in each stride"
+    },
+    "length": {
+      "label": "Length",
+      "tooltip": "Number of bytes selected at the start of each stride"
+    }
+  },
+  "errors": {
+    "zeroStride": "The stride (n) must be at least 1 byte.",
+    "longLength": "The selection length ({{length}} bytes) must not exceed the stride ({{n}} bytes)."
+  },
+  "examples": {
+    "demo": "Take the right channel from interleaved 16-bit stereo"
+  }
+}

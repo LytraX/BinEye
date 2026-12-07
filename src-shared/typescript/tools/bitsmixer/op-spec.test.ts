@@ -88,6 +88,9 @@ describe('BitsMixer ops', () => {
         'bridge.number.read offset',
         'bytes.range.slice length',
         'bytes.range.slice start',
+        'bytes.range.stride length',
+        'bytes.range.stride n',
+        'bytes.range.stride offset',
         'cipher.rc4.crypt drop',
         'compress.archive.extract maxOutput',
         'compress.bzip2.decompress maxOutput',
@@ -428,8 +431,10 @@ describe('BitsMixer ops', () => {
   // repeatable ones listed here so a new op's answer is a choice; `failsWith` names a parameter
   it('knows which repeatable ops fail on some inputs', () => {
     const FAILS = [
+      'bits.arithmetic.add-key',
       'bytes.pad.unpad',
       'bytes.range.slice',
+      'bytes.range.stride',
       'cipher.aes.decrypt',
       'cipher.chacha20.crypt',
       'cipher.chacha20.poly1305-decrypt',
@@ -444,8 +449,12 @@ describe('BitsMixer ops', () => {
       'encode.base32.decode',
       'encode.base58.decode',
       'encode.base64.decode',
+      'encode.base85.decode',
+      'encode.base85.encode',
       'encode.hex.decode',
       'encode.qp.decode',
+      'encode.radix.decode',
+      'encode.radix.encode',
       'encode.url.decode',
       // Text that isn't UTF-8, an escape a style doesn't have, a code past U+10FFFF
       'encode.charcode.decode',

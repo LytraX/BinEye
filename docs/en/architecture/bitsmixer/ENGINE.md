@@ -2920,6 +2920,20 @@ under way, `memchr` skips to the pattern's first byte). An empty pattern is refu
   order, the templates' parser, I-Regexp's translation) and `text` (`tests/fuzz_text.cpp`: Trim,
   Pad text, Change case and Replace on random UTF-8, every output valid UTF-8, each op's own rule).
 
+## Take or drop every nth
+
+`bytes.range.stride` considers successive strides of `n` bytes starting at a zero-based offset.
+It selects the first `length` bytes of every stride, including the available bytes of the last
+partial stride. Take keeps those bytes. Drop removes them and keeps the prefix before the offset.
+Zero stride or a length greater than the stride is refused. The defaults take every other byte
+starting at zero. For 16-bit stereo, use a stride of four, a length of two and offsets of zero
+and two to split the channels. The op reads one piece at a time and carries the current stride
+position across pieces.
+
+The standard-library oracle `scripts/bitsmixer/byte-ops-oracle.py` checks these byte ops' fixtures.
+Their engine vectors exercise every piece size from 1 through 17 as well as the usual larger cuts.
+The Radix, Base85 and keyed arithmetic round trips also use generated inputs larger than 1 MiB.
+
 ## Arithmetic on bytes
 
 `bits.arithmetic.add-key` adds or subtracts a repeating key using 8-, 16-, 32- or 64-bit

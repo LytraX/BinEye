@@ -17,6 +17,7 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer can convert raw bytes and byte groups to and from numbers in bases 2 through 36.
 - BitsMixer can encode and decode Ascii85, ZeroMQ Z85 and Base85 with the RFC 1924 alphabet.
 - BitsMixer can add or subtract a repeating key over 8-, 16-, 32- or 64-bit byte groups.
+- BitsMixer can take or drop repeated byte ranges, including de-interleaving stereo channels.
 - BitsMixer: a node with two or more outputs names each one before its value.
 - BitsMixer: JSON Web Tokens in a new Tokens category. JWT Decode reads a token's header and
   claims (not verified). JWT Verify checks the signature with a secret, a PEM, a JWK or a JWK Set

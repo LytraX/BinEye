@@ -61,7 +61,7 @@ struct VectorCase {
     std::map<std::string, VectorValue> outputs; // by output id
     std::string errorKey;                       // expected error ("" when an output is expected)
     std::optional<std::map<std::string, std::string>> errorValues;
-    uint64_t budget = 0; // a memory budget for this case (0: the runner's)
+    uint64_t budget = 0;     // a memory budget for this case (0: the runner's)
     bool finePieces = false; // also feed each fixed piece size from 1 to 17
     // A case proven by its way back (a compressor's bytes are never expected as they
     // are): `back` runs on the first output and must give the main input again. The output's
