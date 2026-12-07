@@ -66,25 +66,31 @@ private:
     // A slot whose name runs from `from` up to the closing mark `close`; the index past it
     size_t closed(size_t start, size_t from, std::string_view close, bool trim) {
         size_t end = text_.find(close, from);
-        const size_t pipe = occurrenceOptions_ ? text_.find('|', from) : std::string_view::npos;
-        if (close == "%" && pipe < end && pipe != std::string_view::npos) {
+        if (end == std::string_view::npos) throw SlotError{"slotUnclosed", start};
+        const auto first = text_.substr(from, end - from);
+        const size_t pipeAt = occurrenceOptions_ ? first.find('|') : std::string_view::npos;
+        const bool hasPipe = pipeAt != std::string_view::npos;
+        const size_t pipe = hasPipe ? from + pipeAt : end;
+        if (close == "%" && hasPipe) {
             while (end != std::string_view::npos && text_[end - 1] >= '0' &&
                    text_[end - 1] <= '9') {
                 const size_t next = text_.find_first_not_of(" \t", end + 1);
                 if (next == std::string_view::npos || (text_[next] != '%' && text_[next] != ','))
                     break;
-                const size_t comma = text_.rfind(',', end);
-                const size_t key = text_.find_first_not_of(
-                    " \t", comma == std::string_view::npos || comma < pipe ? pipe + 1 : comma + 1);
-                if (key >= end) break;
-                const size_t keyEnd = text_.find_first_of(" \t=", key);
-                const auto option = text_.substr(key, keyEnd - key);
+                auto tail = text_.substr(pipe + 1, end - pipe - 1);
+                const size_t comma = tail.rfind(',');
+                if (comma != std::string_view::npos) tail.remove_prefix(comma + 1);
+                const size_t key = tail.find_first_not_of(" \t");
+                if (key == std::string_view::npos) break;
+                tail.remove_prefix(key);
+                const auto option = tail.substr(0, tail.find_first_of(" \t="));
                 if (option != "width" && option != "height") break;
                 end = text_.find(close, end + 1);
             }
         }
         if (end == std::string_view::npos) throw SlotError{"slotUnclosed", start};
-        const bool options = pipe < end && text_.find_first_of("\r\n", from) >= end;
+        const bool options =
+            hasPipe && text_.substr(from, end - from).find_first_of("\r\n") == std::string_view::npos;
         std::string_view name = text_.substr(from, (options ? pipe : end) - from);
         if (trim || options) {
             while (!name.empty() && (name.front() == ' ' || name.front() == '\t'))
