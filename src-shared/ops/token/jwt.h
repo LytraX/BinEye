@@ -486,9 +486,8 @@ inline const Alg kAlgs[] = {
      "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC7634D81F4372DDF581A0DB248B0A77AECEC196ACCC52"
      "973"},
     {"ES512", Family::ecdsa, "SHA2-512", 64, "secp521r1", "P-521", 66,
-     "01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
-     "A51868783"
-     "BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409"},
+     "01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+     "A51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409"},
     {"ES256K", Family::ecdsa, "SHA2-256", 32, "secp256k1", "secp256k1", 32,
      "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141"},
     {"EdDSA", Family::eddsa, nullptr, 0, nullptr, "Ed25519", 64, nullptr},
@@ -696,8 +695,48 @@ inline std::string_view trimmed(std::string_view s) {
     return s;
 }
 
-inline bool looksPem(std::string_view s) {
-    return trimmed(s).substr(0, 11) == "-----BEGIN ";
+// A key's text without a leading UTF-8 byte order mark, which editors write at a file's start
+inline std::string_view withoutBom(std::string_view s) {
+    if (s.size() >= 3 && static_cast<uint8_t>(s[0]) == 0xEF && static_cast<uint8_t>(s[1]) == 0xBB &&
+        static_cast<uint8_t>(s[2]) == 0xBF)
+        s.remove_prefix(3);
+    return s;
+}
+
+// The PEM labels (RFC 7468) that carry a key, a certificate's included
+inline constexpr std::string_view kKeyPemLabels[] = {
+    "PUBLIC KEY",      "RSA PUBLIC KEY", "CERTIFICATE",          "PRIVATE KEY",
+    "RSA PRIVATE KEY", "EC PRIVATE KEY", "ENCRYPTED PRIVATE KEY"};
+
+// Whether the text holds a key's BEGIN line anywhere: real files put text before the block
+// (openssl pkcs12's Bag Attributes, x509 -text's dump, comment lines)
+inline bool holdsKeyPem(std::string_view s) {
+    for (std::string_view label : kKeyPemLabels) {
+        std::string line = "-----BEGIN " + std::string(label) + "-----";
+        if (s.find(line) != std::string_view::npos) return true;
+    }
+    return false;
+}
+
+// Whether the text is a JWK or a JWK Set: a JSON object with kty or keys
+inline bool looksJwk(std::string_view s) {
+    s = trimmed(withoutBom(s));
+    if (s.empty() || s.front() != '{') return false;
+    try {
+        record::JsonValue v = record::parseJsonValue(s, 16);
+        return v.isObject() && (v.find("kty") || v.find("keys"));
+    } catch (const record::JsonValueError&) {
+        return false;
+    }
+}
+
+// What an HMAC secret really is when it's a key: "a PEM", "a JWK", or empty for a secret. An HS*
+// token is never checked or made with one (RFC 8725 3.1): a public key's bytes are no secret
+inline std::string secretIsKey(const std::vector<uint8_t>& secret) {
+    std::string_view s(reinterpret_cast<const char*>(secret.data()), secret.size());
+    if (holdsKeyPem(s)) return "a PEM";
+    if (looksJwk(s)) return "a JWK";
+    return {};
 }
 
 // The key labels a PEM block may carry (RFC 7468), and whether each holds a private key
@@ -1040,24 +1079,22 @@ struct KeyInput {
 inline KeyInput readKeyInput(const std::vector<uint8_t>& bytes, KeyFormat f, bool forSigning) {
     if (bytes.size() > kMaxKey)
         throw InputError(kKeyTooLarge, {{"max", std::to_string(kMaxKey >> 20) + " MiB"}});
-    std::string_view s(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    std::string_view s =
+        withoutBom(std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
     std::string_view t = trimmed(s);
     KeyInput in;
     if (f == KeyFormat::automatic) {
-        if (looksPem(t)) {
+        // A key's block anywhere, or any block first (refused below with its label's words)
+        if (holdsKeyPem(t) || t.substr(0, 11) == "-----BEGIN ")
             f = KeyFormat::pem;
-        } else if (!t.empty() && t.front() == '{') {
-            try {
-                record::JsonValue v = record::parseJsonValue(t, 16);
-                if (v.isObject() && (v.find("kty") || v.find("keys"))) f = KeyFormat::jwk;
-            } catch (const record::JsonValueError&) {
-            }
-        }
-        if (f == KeyFormat::automatic) f = KeyFormat::secret;
+        else if (looksJwk(t))
+            f = KeyFormat::jwk;
+        else
+            f = KeyFormat::secret;
     }
     switch (f) {
     case KeyFormat::pem:
-        if (!looksPem(t)) throw InputError(kKeyNotPem);
+        if (t.find("-----BEGIN ") == std::string_view::npos) throw InputError(kKeyNotPem);
         in.key = keyFromPem(t);
         break;
     case KeyFormat::jwk: {
@@ -1072,7 +1109,7 @@ inline KeyInput readKeyInput(const std::vector<uint8_t>& bytes, KeyFormat f, boo
         Key k;
         k.kind = KeyKind::secret;
         k.isPrivate = true;
-        k.secret = bytes;
+        k.secret.assign(s.begin(), s.end());
         in.key = std::move(k);
         break;
     }

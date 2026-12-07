@@ -4214,17 +4214,21 @@ PS512 (RSA-PSS, MGF1 with the same hash, a salt as long as the hash); ES256, ES3
   part not base64url (`badPart`: the URL alphabet, no padding, no white space, and the bits past
   the last byte zero, so one token has one spelling), a header not a JSON object. A payload that
   isn't JSON fails Payload alone (RFC 8037 A.4's is text); its bytes are on Payload bytes.
-- **Reading a key** (Verify; Sign takes a private one, Auto only). Auto decides by the content: a
-  `-----BEGIN` start is a PEM, a JSON object with `kty` or `keys` a JWK or a JWK Set, anything else
-  an HMAC secret's bytes. A PEM: the first block that is a PUBLIC KEY, RSA PUBLIC KEY,
+- **Reading a key** (Verify; Sign takes a private one, Auto only). A leading UTF-8 byte order mark
+  is skipped under every format. Auto decides by the content: a key's `-----BEGIN <label>-----`
+  line anywhere (real files put text before the block: `openssl pkcs12 -nokeys`'s Bag Attributes,
+  `openssl x509 -text`'s dump, comment lines), or any `-----BEGIN` start, is a PEM; a JSON object
+  with `kty` or `keys` a JWK or a JWK Set; anything else an HMAC secret's bytes. A PEM: the first block that is a PUBLIC KEY, RSA PUBLIC KEY,
   CERTIFICATE (its public key), PRIVATE KEY, RSA PRIVATE KEY or EC PRIVATE KEY (the public half
   verifies); an encrypted one is refused (`keyPemEncrypted`). A JWK: RSA (`n`, `e`; `d` and the CRT
   members for signing), EC (`crv` P-256, P-384, P-521 or secp256k1; `x` and `y` of the curve's
   length, the point checked on the curve: an invalid-curve key is refused), OKP Ed25519, oct (`k`).
   Each member is strict base64url. Keys over 1 MiB are refused. The key's errors are the node's.
 - **The algorithm rule** (RFC 8725 3.1): Verify takes the header's `alg` only when it fits the
-  key, so an RSA public key's PEM can never be an HMAC secret (and Key format Secret refuses a
-  PEM-looking secret for HS*). `alg: none` never verifies. A fixed Algorithm also refuses a token
+  key, so an RSA public key's PEM can never be an HMAC secret. Under every Key format, Secret
+  included, an HS* token is refused when the secret holds a key's PEM block or is a JWK or a JWK
+  Set ("the key is a PEM", "the key is a JWK"), or is empty ("the key is empty"); Sign refuses the
+  same secrets for HS* (`keyNotFit`, `keyEmpty`). `alg: none` never verifies. A fixed Algorithm also refuses a token
   that names another. ES* need the algorithm's curve. A JWK's own `alg` and `use: enc` count; a JWK
   Set's key is picked by the header's `kid` (its type must fit), or, with no `kid`, the one key that
   fits (several: refused). Keys in the header (`jwk`, `jku`, `x5u`, `x5c`, `x5t`) are never used or
@@ -4232,7 +4236,7 @@ PS512 (RSA-PSS, MGF1 with the same hash, a salt as long as the hash); ES256, ES3
   lacks, or any extension but `b64: true` fails; `b64: false` (RFC 7797) isn't supported.
 - **The signatures through EVP only.** HMAC compares with `CRYPTO_memcmp`. ECDSA's JOSE r ‖ s (each
   of the curve's length; another length, or r or s zero or not below the order, is refused before
-  OpenSSL) is DER for OpenSSL and back; signing uses RFC 6979's nonces (`nonce-type` 1). RSA-PSS
+  OpenSSL; the orders written in `jwt.h` are checked against OpenSSL's in `graph_tests.cpp`) is DER for OpenSSL and back; signing uses RFC 6979's nonces (`nonce-type` 1). RSA-PSS
   signs EMSA-PSS encoded here (RFC 8017 9.1.1) with Rnd's first bytes as the salt, then OpenSSL's
   raw RSA; verifying is OpenSSL's PSS with the salt as long as the hash. So **the same inputs give
   the same token** for every algorithm, and nothing in the ops reads a clock or draws a random
@@ -4265,14 +4269,16 @@ that every file is as it writes it.
 | Decode `rfc.json` | 10 | the same tokens and RFC 7515 A.5 (alg none) |
 | Sign `oracle.json` | 51 | the oracle's token byte for byte, every algorithm, from each form of the private key |
 | Verify `oracle.json` | 89 | the oracle's tokens under each form of the key (public and private PEM, certificate, RSA PUBLIC KEY, JWK, JWK Set by kid), each changed (false), a fixed algorithm |
-| Verify `attacks.json` | 37 | algorithm confusion, alg none, a header jwk, jku and x5u, crit and b64, kid to a key of another type, ECDSA's DER and out-of-range r and s, the curve, short keys |
+| Verify `attacks.json` | 61 | algorithm confusion (the public key as a PEM, a JWK, and as real files hold it: after a byte order mark, Bag Attributes, `x509 -text`'s dump, comments; under Auto and Secret, and each file verifying its own RS256 token), an empty secret, alg none, a header jwk, jku and x5u, crit and b64, kid to a key of another type, ECDSA's DER and out-of-range r and s on every curve, the curve, short keys |
 | Verify `claims.json` | 54 | exp and nbf at the edges with and without leeway, offsets and fractions, iss, sub, aud, required, Time's refusals, tokens it can't read |
-| Decode `made.json`, Sign `made.json` | 19, 30 | each refusal with its words |
+| Decode `made.json`, Sign `made.json` | 19, 35 | each refusal with its words |
 
 The scenario `graphs/jwt.json`: Decode of a pasted `Bearer` token, Sign into Verify for HMAC,
 Ed25519, P-256 (a JWK Set by kid) and RSA-PSS (a traditional PEM), Now wired into Verify's Time.
 The fuzz target `jwt` (`tests/fuzz_jwt.cpp`): hostile tokens, keys and headers, Sign into Verify
-under each algorithm, a signed token changed at one place (never valid).
+under each algorithm, a signed token changed at one place (never valid), Valid only with an alg
+for the key's kind, and HS* tokens MACed with a public key's own text (the PEM after hostile bytes
+or a byte order mark, the JWK after a byte order mark: never valid, by key or as a Secret).
 
 **The size** (`wasm-size.mjs`, Emscripten 7.0.0, gzip 9, 2026-12-07): the whole engine went from
 2,405.7 KB to 2,607.6 KB gzipped (6,423.7 KB to 6,896.3 KB), 201.9 KB more. The ops' own shares:

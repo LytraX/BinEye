@@ -270,6 +270,119 @@
       }
     },
     {
+      "name": "HS256 with openssl pkcs12 -nokeys output (Bag Attributes): refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "Bag Attributes\n    localKeyID: B5 0F 97 D7 21 6F 61 3A 21 3F E6 A3 5F 6B C9 7C 2D 62 FA F0 \nsubject=CN=jwt-oracle\nissuer=CN=jwt-oracle\n-----BEGIN CERTIFICATE-----\nMIICxjCCAa6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAVMRMwEQYDVQQDDApqd3Qt\nb3JhY2xlMB4XDTI2MTIwNzEyMTMzNVoXDTM2MTIwNDEyMTMzNVowFTETMBEGA1UE\nAwwKand0LW9yYWNsZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMeP\nqRhS71+jwAIRl1Z+n22Sx0OrKhtRLdlnVpVVmbTtwge7YjtMaxNfsZyKz/Ff219O\nKLIXOmYT9bNYuYy7UfUQHr8knkOo8zn4RvKP+zDlLXUi9acXyRpjoX8nRlMg3s0s\n7B1HpHy9OjddOmBY4LxQ2PoEUAmTGF94btw8l+AEPspiRZUl38hcrcRqmP+Ajm/z\nXfzVKxfC87XxoMKQWScSJKQEyhvO5sWGottqUldLLTdu7gEaoP53mCNwQtNE3bqt\n78d0vmifXq5C3+UESIw5SSCvrLS++ioFOJ4ULmt/wnDUEUwBTddARk6sPXOnH6SJ\nmmz42h83ggzISsp2vhkCAwEAAaMhMB8wHQYDVR0OBBYEFOzuWAk93Lhb8FjgRZly\n5sqJ+tUYMA0GCSqGSIb3DQEBCwUAA4IBAQC84rw8oaoOpDunk9eo1e71e94EF+h9\niUyhapc+oY3CDNvRO5l6LBC8mgq7qoDGimiXcKUwW6QpnY5GQFdcRk8+XSdN5aAu\nU3w+4dWtWwq1A9iXhezES72FV9N48DIOY4uGjCYW1KFL3576d+rhqgPPmfdBW9/7\njaFSecLVORxH2zMCv49is9+J+C/76tbK3aHbMPFfoOxyb2zveRd+I3TDX232+ryL\nX5x3FtHBdrP+LUPo0/ttCSY9gSH4kvH57P6ao+FLrDiRDrPeQ45EXBKas0Ea+TXL\nVYq5SV7o3OlCynGeZf/Mu/XeCLl13it8x7emG4dmCRoddj+iJzX70+iZ\n-----END CERTIFICATE-----\n"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "HS256",
+          "need": "a secret",
+          "key": "an RSA public key of 2048 bits"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with a public JWK after a byte order mark: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "﻿{\"kty\":\"RSA\",\"n\":\"x4-pGFLvX6PAAhGXVn6fbZLHQ6sqG1Et2WdWlVWZtO3CB7tiO0xrE1-xnIrP8V_bX04oshc6ZhP1s1i5jLtR9RAevySeQ6jzOfhG8o_7MOUtdSL1pxfJGmOhfydGUyDezSzsHUekfL06N106YFjgvFDY-gRQCZMYX3hu3DyX4AQ-ymJFlSXfyFytxGqY_4COb_Nd_NUrF8LztfGgwpBZJxIkpATKG87mxYai22pSV0stN27uARqg_neYI3BC00Tduq3vx3S-aJ9erkLf5QRIjDlJIK-stL76KgU4nhQua3_CcNQRTAFN10BGTqw9c6cfpImabPjaHzeCDMhKyna-GQ\",\"e\":\"AQAB\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "HS256",
+          "need": "a secret",
+          "key": "an RSA public key of 2048 bits"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with a JWK of kty oct whose k is a PEM: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"oct\",\"k\":\"LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0NCk1JSUJJakFOQmdrcWhraUc5dzBCQVFFRkFBT0NBUThBTUlJQkNnS0NBUUVBeDQrcEdGTHZYNlBBQWhHWFZuNmYNCmJaTEhRNnNxRzFFdDJXZFdsVldadE8zQ0I3dGlPMHhyRTEreG5JclA4Vi9iWDA0b3NoYzZaaFAxczFpNWpMdFINCjlSQWV2eVNlUTZqek9maEc4by83TU9VdGRTTDFweGZKR21PaGZ5ZEdVeURlelN6c0hVZWtmTDA2TjEwNllGamcNCnZGRFkrZ1JRQ1pNWVgzaHUzRHlYNEFRK3ltSkZsU1hmeUZ5dHhHcVkvNENPYi9OZC9OVXJGOEx6dGZHZ3dwQloNCkp4SWtwQVRLRzg3bXhZYWkyMnBTVjBzdE4yN3VBUnFnL25lWUkzQkMwMFRkdXEzdngzUythSjllcmtMZjVRUkkNCmpEbEpJSytzdEw3NktnVTRuaFF1YTMvQ2NOUVJUQUZOMTBCR1RxdzljNmNmcEltYWJQamFIemVDRE1oS3luYSsNCkdRSURBUUFCDQotLS0tLUVORCBQVUJMSUMgS0VZLS0tLS0NCg\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyNotFit",
+        "values": {
+          "alg": "HS256",
+          "need": "a secret",
+          "key": "a PEM"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS256 with an empty key: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": ""
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyEmpty",
+        "values": {
+          "alg": "HS256"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
+      "name": "HS384 with a JWK of kty oct whose k is empty: refused",
+      "params": {
+        "alg": "hs384"
+      },
+      "in": {
+        "in": {
+          "text": "{\"sub\":\"1234567890\",\"name\":\"Ada\",\"iat\":1516239022}"
+        },
+        "key": {
+          "text": "{\"kty\":\"oct\",\"k\":\"\"}"
+        }
+      },
+      "error": {
+        "key": "token.jwt.sign.errors.keyEmpty",
+        "values": {
+          "alg": "HS384"
+        }
+      },
+      "types": {
+        "in": "text"
+      }
+    },
+    {
       "name": "RS256 with a secret: refused",
       "params": {
         "alg": "rs256"

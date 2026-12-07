@@ -78,6 +78,7 @@
     "badTime": "Time takes an ISO 8601 date and time with Z or an offset (2026-12-07T09:14:03Z), or Unix seconds",
     "keyNotFit": "{{alg}} needs {{need}}; the key is {{key}}",
     "keyPublic": "{{alg}} signs with a private key; this one is public",
+    "keyEmpty": "{{alg}} needs a secret; the key is empty",
     "keySet": "Sign takes one key, not a JWK Set",
     "keyRefused": "The key can't make an {{alg}} signature",
     "keyPem": "The PEM can't be read as a key",

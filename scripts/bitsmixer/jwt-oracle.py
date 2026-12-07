@@ -589,7 +589,23 @@ def oracle_cases(keys, cert):
     return sign_cases, verify_cases
 
 
-def attack_cases(keys):
+def key_files(rsa, cert):
+    """The RSA key's public half as real files hold it, with something before its PEM block: a
+    byte order mark, openssl pkcs12 -nokeys's Bag Attributes, openssl x509 -text's dump, comment
+    lines"""
+    p12 = tmp(b"", ".p12")
+    ossl("pkcs12", "-export", "-in", tmp(cert, ".pem"), "-inkey", rsa.path, "-passout", "pass:x",
+         "-out", p12)
+    bag = ossl("pkcs12", "-in", p12, "-nokeys", "-passin", "pass:x").decode()
+    dump = ossl("x509", "-in", tmp(cert, ".pem"), "-text").decode()
+    return [("a byte order mark before the PEM", "﻿" + rsa.public_pem),
+            ("openssl pkcs12 -nokeys output (Bag Attributes)", bag.replace("\r\n", "\n")),
+            ("openssl x509 -text output", dump.replace("\r\n", "\n")),
+            ("a PEM after # comment lines",
+             "# The API's token key\n# rotated yearly\n" + rsa.public_pem)]
+
+
+def attack_cases(keys, cert):
     """RFC 8725's attacks and the algorithm rule, each with its refusal's words"""
     cases = []
     p256, rsa = keys["p256"], keys["rsa2048"]
@@ -615,6 +631,29 @@ def attack_cases(keys):
          {"keyFormat": "secret"})
     case("HS256 keyed with the RSA public JWK: refused", conf, text(compact(rsa.jwk())),
          ("failed", "an HS256 token needs a secret; the key is " + rsa.describe()))
+    # The same confusion with the public key as files hold it, text before the block: found under
+    # Auto, refused under Secret; each file still verifies its own RS256 token
+    rs = token("RS256", rsa, compact({"alg": "RS256", "typ": "JWT"}), PAYLOAD)
+    jwk_bom = "﻿" + compact(rsa.jwk())
+    for what, body in key_files(rsa, cert) + [("a public JWK after a byte order mark", jwk_bom)]:
+        forged = token("HS256", body.encode(), compact({"alg": "HS256", "typ": "JWT"}), PAYLOAD)
+        is_jwk = body is jwk_bom
+        case("HS256 forged with %s as its secret: refused by key" % what, forged, text(body),
+             ("failed", "an HS256 token needs a secret; the key is " + rsa.describe()))
+        case("HS256 forged with %s, under Key format Secret: refused" % what, forged, text(body),
+             ("failed", "an HS256 token needs a secret; the key is "
+              + ("a JWK" if is_jwk else "a PEM")), {"keyFormat": "secret"})
+        case("RS256 under %s: valid" % what, rs, text(body),
+             ("passed", "RS256 with " + rsa.describe()))
+    # An empty secret keys HMAC with nothing: never valid
+    empty = token("HS256", b"", compact({"alg": "HS256", "typ": "JWT"}), PAYLOAD)
+    case("HS256 MACed with no key, under an empty key: refused", empty, text(""),
+         ("failed", "an HS256 token needs a secret; the key is empty"))
+    case("HS256 MACed with no key, under an empty key as a Secret: refused", empty, text(""),
+         ("failed", "an HS256 token needs a secret; the key is empty"), {"keyFormat": "secret"})
+    case("HS256 MACed with no key, under a JWK of kty oct with k empty: refused", empty,
+         text('{"kty":"oct","k":""}'),
+         ("failed", "an HS256 token needs a secret; the key is empty"))
     # A header jwk with the attacker's key: never used
     attacker = keys["p256b"]
     tok = token("ES256", attacker, compact({"alg": "ES256", "jwk": attacker.jwk()}), PAYLOAD)
@@ -693,6 +732,16 @@ def attack_cases(keys):
         tok = si + "." + b64e((r + n).to_bytes(32, "big") + jose[32:])
         case("ES256 with r + n (the same r modulo n): refused", tok, text(p256.public_pem),
              ("failed", "the signature's r or s is zero or not below the curve's order"))
+    # r or s equal to the order on the other curves (P-521's is 66 bytes with a leading 01)
+    for alg in ("ES384", "ES512", "ES256K"):
+        key, size, n2 = key_for(alg, keys), COORD[alg], ORDER[alg]
+        si2 = b64e(compact({"alg": alg}).encode()) + "." + b64e(PAYLOAD.encode())
+        j2 = sign(alg, key, si2.encode())
+        r2, s2 = int.from_bytes(j2[:size], "big"), int.from_bytes(j2[size:], "big")
+        for what, r, s in (("r the group's order", n2, s2), ("s the group's order", r2, n2)):
+            tok = si2 + "." + b64e(r.to_bytes(size, "big") + s.to_bytes(size, "big"))
+            case("%s with %s: refused" % (alg, what), tok, text(key.public_pem),
+                 ("failed", "the signature's r or s is zero or not below the curve's order"))
     tok = si + "." + b64e(jose)
     case("the same signature as r and s: valid", tok, text(p256.public_pem),
          ("passed", "ES256 with " + p256.describe()))
@@ -958,7 +1007,7 @@ def decode_rfc():
     return cases
 
 
-def sign_refusals(keys):
+def sign_refusals(keys, cert):
     cases = []
     rsa = keys["rsa2048"]
 
@@ -989,6 +1038,20 @@ def sign_refusals(keys):
             PAYLOAD, s, "badTime")
     refused("HS256 with an RSA private PEM", {}, PAYLOAD, text(rsa.private_pem), "keyNotFit",
             {"alg": "HS256", "need": "a secret", "key": rsa.describe(True)})
+    # HS* takes a secret only: never a key's text, wherever its block starts, and never nothing
+    bag_file = key_files(rsa, cert)[1][1]
+    refused("HS256 with openssl pkcs12 -nokeys output (Bag Attributes)", {}, PAYLOAD,
+            text(bag_file), "keyNotFit",
+            {"alg": "HS256", "need": "a secret", "key": rsa.describe()})
+    refused("HS256 with a public JWK after a byte order mark", {}, PAYLOAD,
+            text("﻿" + compact(rsa.jwk())), "keyNotFit",
+            {"alg": "HS256", "need": "a secret", "key": rsa.describe()})
+    refused("HS256 with a JWK of kty oct whose k is a PEM", {}, PAYLOAD,
+            text(compact({"kty": "oct", "k": b64e(rsa.public_pem.encode())})), "keyNotFit",
+            {"alg": "HS256", "need": "a secret", "key": "a PEM"})
+    refused("HS256 with an empty key", {}, PAYLOAD, text(""), "keyEmpty", {"alg": "HS256"})
+    refused("HS384 with a JWK of kty oct whose k is empty", {"alg": "hs384"}, PAYLOAD,
+            text('{"kty":"oct","k":""}'), "keyEmpty", {"alg": "HS384"})
     refused("RS256 with a secret", {"alg": "rs256"}, PAYLOAD, s, "keyNotFit",
             {"alg": "RS256", "need": "an RSA key", "key": "a secret of 32 bytes"})
     refused("ES256 with a P-384 key", {"alg": "es256"}, PAYLOAD,
@@ -1287,7 +1350,7 @@ def files(keys, cert):
                             "form of the key", "made": made, "cases": sign_cases + sign_made(keys)},
         FOLDER[SIGN] / "vectors/made.json": {
             "source": "Made for JWT Sign's refusals, each with its words (" + SOURCE + ")." + words,
-            "made": made, "cases": sign_refusals(keys)},
+            "made": made, "cases": sign_refusals(keys, cert)},
         FOLDER[VERIFY] / "vectors/oracle.json": {
             "source": src + ": JWT Verify must accept each, under each form of the key, and "
                             "refuse it changed", "made": made, "cases": verify_cases},
@@ -1295,7 +1358,7 @@ def files(keys, cert):
             "source": "RFC 8725's attacks (algorithm confusion, alg none, keys in the header, "
                       "crit, the ECDSA signature's form and range) and the algorithm rule, the "
                       "tokens made by " + SOURCE + "." + words,
-            "made": made, "cases": attack_cases(keys)},
+            "made": made, "cases": attack_cases(keys, cert)},
         FOLDER[VERIFY] / "vectors/claims.json": {
             "source": "RFC 7519 4.1's claims against the time and values given, the tokens "
                       "signed by Python's hmac (" + SOURCE + "); the dates from Python's "

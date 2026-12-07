@@ -34,7 +34,7 @@
   "params": {
     "keyFormat": {
       "label": "Key format",
-      "tooltip": "Auto reads the key by its content: a PEM, a JWK or JWK Set, else an HMAC secret as its bytes",
+      "tooltip": "Auto reads the key by its content: a PEM (a key's BEGIN line anywhere), a JWK or JWK Set, else an HMAC secret as its bytes. An HS* token never verifies with a key's text or an empty secret",
       "values": {
         "auto": "Auto",
         "secret": "Secret",

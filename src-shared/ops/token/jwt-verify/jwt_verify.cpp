@@ -5,10 +5,10 @@
 // values it compared.
 //
 // - The algorithm (RFC 8725 3.1, 3.2): the header's alg is taken only when it fits the key (HS*
-//   only with a secret, RS* and PS* with RSA, ES256 with P-256, ES384 with P-384, ES512 with
-//   P-521, ES256K with secp256k1, EdDSA with Ed25519), or only the one fixed by the Algorithm
-//   parameter. alg none never verifies. Keys in the header (jwk, jku, x5u, x5c) are never used,
-//   and nothing is fetched.
+//   only with a secret that isn't empty, a PEM or a JWK, RS* and PS* with RSA, ES256 with P-256,
+//   ES384 with P-384, ES512 with P-521, ES256K with secp256k1, EdDSA with Ed25519), or only the one
+//   fixed by the Algorithm parameter. alg none never verifies. Keys in the header (jwk, jku, x5u,
+//   x5c) are never used, and nothing is fetched.
 // - crit (RFC 7515 4.1.11): a name these ops don't implement fails the token; b64 false (RFC 7797)
 //   is refused.
 // - A key that can't be read (a broken PEM, a JWK with bad values) is the node's error; a key that
@@ -189,11 +189,13 @@ private:
             if (!key->alg.empty() && key->alg != a->name)
                 return "the key is for " + key->alg + "; the token's alg is " + a->name;
         }
+        // Under every key format: a secret that is a key's text, or nothing, never checks an HS*
+        // token
         if (a->family == jwt::Family::hmac && key->kind == jwt::KeyKind::secret) {
-            std::string_view s(reinterpret_cast<const char*>(key->secret.data()),
-                               key->secret.size());
-            if (jwt::looksPem(s))
-                return jwt::article(a->name) + " token needs a secret; the key is a PEM";
+            if (std::string is = jwt::secretIsKey(key->secret); !is.empty())
+                return jwt::article(a->name) + " token needs a secret; the key is " + is;
+            if (key->secret.empty())
+                return jwt::article(a->name) + " token needs a secret; the key is empty";
         }
         if (!jwt::fits(*a, *key))
             return jwt::article(a->name) + " token needs " + jwt::needs(*a) + "; the key is " +

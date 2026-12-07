@@ -126,7 +126,14 @@ private:
             throw InputError(spec::errors::keyNotFit,
                              {{"alg", a.name}, {"need", jwt::needs(a)}, {"key", jwt::describe(k)}});
         }
-        if (a.family == jwt::Family::hmac) return jwt::hmacOf(a, k.secret, msg);
+        if (a.family == jwt::Family::hmac) {
+            // A key's text (a JWK of kty oct whose k holds one) or no bytes is no secret
+            if (std::string is = jwt::secretIsKey(k.secret); !is.empty())
+                throw InputError(spec::errors::keyNotFit,
+                                 {{"alg", a.name}, {"need", jwt::needs(a)}, {"key", is}});
+            if (k.secret.empty()) throw InputError(spec::errors::keyEmpty, {{"alg", a.name}});
+            return jwt::hmacOf(a, k.secret, msg);
+        }
         if (!k.isPrivate) throw InputError(spec::errors::keyPublic, {{"alg", a.name}});
         switch (a.family) {
         case jwt::Family::pss:
