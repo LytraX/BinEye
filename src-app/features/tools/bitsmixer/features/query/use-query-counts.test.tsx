@@ -160,3 +160,16 @@ it('asks each probe once per settled batch, though the batch publishes the sync 
   expect(mockEnsureClient).toHaveBeenCalledTimes(1);
   expect(mockRequest).toHaveBeenCalledTimes(1);
 });
+
+it('draws nothing again for a settled sync while there is nothing to count', () => {
+  let draws = 0;
+  const none: QueryProbe[] = [];
+  renderHook(() => {
+    draws++;
+    return useQueryCounts(none, false);
+  });
+  const first = draws;
+  sync();
+  sync();
+  expect(draws).toBe(first);
+});

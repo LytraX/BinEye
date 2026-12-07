@@ -101,7 +101,9 @@ export interface QueryProbe {
 export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): QueryCount[] {
   // Asked again once per settled batch: the sync's new generation comes with it, published just
   // before it, so following both would ask twice
-  const settled = useEngineStore(s => s.settled);
+  // With nothing to count, a settled sync changes nothing here: the view holding this isn't drawn
+  // again for it
+  const settled = useEngineStore(s => (probes.length ? s.settled : 0));
   const refused = useEngineStore(s => s.refusedProbes);
   const key = JSON.stringify(probes.map(p => [p.id, p.expression]));
   const [counts, setCounts] = useState<Record<string, QueryCount>>({});
@@ -129,7 +131,7 @@ export function useQueryCounts(probes: readonly QueryProbe[], active: boolean): 
     }
     if (Object.keys(refusals).length) setCounts(c => ({ ...c, ...refusals }));
     if (!active || !list.length) {
-      setCounts({});
+      setCounts(c => (Object.keys(c).length ? {} : c));
       return;
     }
     let gone = false;
