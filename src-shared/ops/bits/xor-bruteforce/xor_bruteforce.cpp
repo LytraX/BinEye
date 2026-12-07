@@ -6,12 +6,14 @@
 // score; a crib keeps only the keys whose result contains it.
 //
 // Auto's length: the normalised Hamming distance between consecutive blocks, averaged over every
-// pair of the sample, for lengths 1 to 40. A length and its multiples all compare text with text,
-// so their distances sit together near the lowest; every length within a fifth of the lowest is a
-// candidate. Each candidate is solved, and the smallest whose decryption scores at most twice the
-// lowest candidate score wins: a wrong length's key decrypts to bytes that score many times the
-// right one's, while a multiple of the right length can only fit its narrower columns somewhat
-// better.
+// pair of the sample, for the lengths 1 to 40 whose columns hold at least 25 bytes (length 1 when
+// none does). A length and its multiples all compare text with text, so their distances sit
+// together near the lowest; every length within a fifth of the lowest is a candidate. Each
+// candidate is solved, and the smallest whose decryption scores at most twice the lowest candidate
+// score wins: a wrong length's key decrypts to bytes that score many times the right one's. The
+// columns' floor is what keeps a multiple of the right length from winning: narrower columns fit
+// their bytes better and better, and below about 25 bytes a column's best byte value is often not
+// the key's.
 //
 // A whole op in steps: Auto's distances a length at a time, the solve in (column, 16 values)
 // chunks, a one-byte key's scores, the crib a key at a time, then the record and the key, then the
@@ -39,6 +41,8 @@ constexpr int kAutoMax = 40;
 constexpr uint64_t kAutoNum = 5, kAutoDen = 6;
 // Auto's choice: the smallest candidate scoring at most this many times the lowest candidate score
 constexpr double kAutoScoreRatio = 2.0;
+// Auto's lengths: only those whose columns hold at least this many bytes of the sample
+constexpr size_t kMinColumn = 25;
 // The sample scored: at most 1 MiB, and never past the input
 constexpr size_t kSampleMax = size_t{1} << 20;
 // A candidate's preview: 64 bytes of its decryption
@@ -130,13 +134,14 @@ private:
     // Auto, one length per step: the bits differing between every pair of consecutive blocks, over
     // the bytes compared. After the last length, the candidates: every length whose distance is
     // within a fifth of the lowest, in increasing order (the comparisons in integers, cross-
-    // multiplied). A length with fewer than two blocks has no distance; with none at all, length 1
+    // multiplied). Only a length whose columns hold at least kMinColumn bytes is measured; with
+    // none at all, length 1
     bool distanceStep(OpContext& ctx) {
         ctx.checkCancel();
         ++length_;
         const size_t len = static_cast<size_t>(length_);
         const size_t blocks = sampleLen_ / len;
-        if (blocks >= 2) {
+        if (blocks >= kMinColumn) {
             uint64_t bits = 0;
             const size_t compared = (blocks - 1) * len;
             for (size_t i = 0; i < compared; ++i)

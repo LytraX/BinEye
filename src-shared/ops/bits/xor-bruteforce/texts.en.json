@@ -1,6 +1,6 @@
 {
   "title": "XOR brute force",
-  "description": "The repeating key's bytes, found column by column: each key position is solved on its own column — the byte value 0 to 255 giving the best text-likeness score over that column (the letters' and the byte classes' chi-squared plus a penalty for the bytes that aren't text), ties to the lowest value — and the key found is collapsed to its shortest period, so ICEICE comes back as ICE. Auto measures the normalised Hamming distance between blocks for lengths 1 to 40, over every pair of the sample's blocks; each length within a fifth of the lowest is solved, and the smallest whose decryption scores at most twice the lowest score wins. A crib keeps only the keys whose result contains it. A one-byte key lists every key by score up to Results; a longer key lists the one best. The empty input is refused, and so is a crib no kept key's result contains",
+  "description": "The repeating key's bytes, found column by column: each key position is solved on its own column — the byte value 0 to 255 giving the best text-likeness score over that column (the letters' and the byte classes' chi-squared plus a penalty for the bytes that aren't text), ties to the lowest value — and the key found is collapsed to its shortest period, so ICEICE comes back as ICE. Auto measures the normalised Hamming distance between blocks for the lengths 1 to 40 whose columns hold at least 25 bytes, over every pair of the sample's blocks; each length within a fifth of the lowest is solved, and the smallest whose decryption scores at most twice the lowest score wins. A crib keeps only the keys whose result contains it. A one-byte key lists every key by score up to Results; a longer key lists the one best. Very short inputs, letter counts unusually flat, key columns under about 25 bytes, or text in capitals whose key column holds only letters may not put the right key first: look down Results for a one-byte key, or try a fixed length. The empty input is refused, and so is a crib no kept key's result contains",
   "ports": {
     "in": { "label": "Input", "tooltip": "The cipher text's bytes" },
     "results": {
@@ -19,7 +19,7 @@
   "params": {
     "keyLength": {
       "label": "Key length",
-      "tooltip": "Auto: the lengths 1 to 40 whose block distance is near the lowest are each solved, and the smallest that decrypts to text wins. Fixed: the length you give. Either way the key found is collapsed to its shortest period",
+      "tooltip": "Auto: of the lengths 1 to 40 whose columns hold at least 25 bytes, those whose block distance is near the lowest are each solved, and the smallest that decrypts to text wins. Fixed: the length you give. Either way the key found is collapsed to its shortest period",
       "values": {
         "auto": "Auto",
         "fixed": "Fixed"

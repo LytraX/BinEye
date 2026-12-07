@@ -22,10 +22,25 @@
                 [
                   "score",
                   {
-                    "number": "483.3746487081159"
+                    "number": "450.667372377013"
                   }
                 ],
                 ["preview", "We hold these truths to be self-evident, that all men are create"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "7a"],
+                [
+                  "score",
+                  {
+                    "number": "7266.865477845763"
+                  }
+                ],
+                [
+                  "preview",
+                  "wE\u0000HOLD\u0000THESE\u0000TRUTHS\u0000TO\u0000BE\u0000SELF\rEVIDENT\f\u0000THAT\u0000ALL\u0000MEN\u0000ARE\u0000CREATE"
+                ]
               ]
             },
             {
@@ -34,7 +49,7 @@
                 [
                   "score",
                   {
-                    "number": "13101.17222352702"
+                    "number": "13058.677086636217"
                   }
                 ],
                 ["preview", "Vd!inme!uidrd!ustuir!un!cd!rdmg,dwhedou-!ui`u!`mm!ldo!`sd!bsd`ud"]
@@ -46,10 +61,40 @@
                 [
                   "score",
                   {
-                    "number": "13614.417671791492"
+                    "number": "13578.813487283493"
                   }
                 ],
                 ["preview", "Pb'ohkc'sobtb'sursot'sh'eb'tbka*bqncbis+'sofs'fkk'jbi'fub'dubfsb"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "7b"],
+                [
+                  "score",
+                  {
+                    "number": "15889.378258511217"
+                  }
+                ],
+                [
+                  "preview",
+                  "vD\u0001INME\u0001UIDRD\u0001USTUIR\u0001UN\u0001CD\u0001RDMG\fDWHEDOU\r\u0001UI@U\u0001@MM\u0001LDO\u0001@SD\u0001BSD@UD"
+                ]
+              ]
+            },
+            {
+              "object": [
+                ["key", "7d"],
+                [
+                  "score",
+                  {
+                    "number": "16565.725596658493"
+                  }
+                ],
+                [
+                  "preview",
+                  "pB\u0007OHKC\u0007SOBTB\u0007SURSOT\u0007SH\u0007EB\u0007TBKA\nBQNCBIS\u000b\u0007SOFS\u0007FKK\u0007JBI\u0007FUB\u0007DUBFSB"
+                ]
               ]
             },
             {
@@ -58,10 +103,25 @@
                 [
                   "score",
                   {
-                    "number": "17214.745034837702"
+                    "number": "17178.528317062828"
                   }
                 ],
                 ["preview", "Qc&nijb&rncuc&rtsrnu&ri&dc&ucj`+cpobchr*&rngr&gjj&kch&gtc&etcgrc"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "7c"],
+                [
+                  "score",
+                  {
+                    "number": "19773.420895187828"
+                  }
+                ],
+                [
+                  "preview",
+                  "qC\u0006NIJB\u0006RNCUC\u0006RTSRNU\u0006RI\u0006DC\u0006UCJ@\u000bCPOBCHR\n\u0006RNGR\u0006GJJ\u0006KCH\u0006GTC\u0006ETCGRC"
+                ]
               ]
             },
             {
@@ -70,7 +130,7 @@
                 [
                   "score",
                   {
-                    "number": "20658.28962325358"
+                    "number": "20635.80778795346"
                   }
                 ],
                 ["preview", "Zh-ebai-yeh~h-yxye~-yb-oh-~hak h{dihcy!-yely-laa-`hc-lh-nhlyh"]
@@ -78,62 +138,17 @@
             },
             {
               "object": [
-                ["key", "5e"],
+                ["key", "77"],
                 [
                   "score",
                   {
-                    "number": "20843.59657092824"
+                    "number": "20694.56169420346"
                   }
                 ],
-                ["preview", "Sa$lkh`$plawa$pvqplw$pk$fa$wahb)arm`ajp($plep$ehh$iaj$eva$gvaepa"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "46"],
                 [
-                  "score",
-                  {
-                    "number": "21947.763845947193"
-                  }
-                ],
-                ["preview", "Ky<tspx<htyoy<hnihto<hs<~y<oypz1yjuxyrh0<ht}h<}pp<qyr<}ny<ny}hy"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "4b"],
-                [
-                  "score",
-                  {
-                    "number": "24378.841468416907"
-                  }
-                ],
-                ["preview", "Ft1y~}u1eytbt1ecdeyb1e~1st1bt}w<tgxute=1eype1p}}1|t1pct1rctpet"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "4d"],
-                [
-                  "score",
-                  {
-                    "number": "27625.436525036726"
-                  }
-                ],
-                ["preview", "@r7x{s7crdr7cebcd7cx7ur7dr{q:ra~sryc;7cvc7v{{7zry7ver7tervcr"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "40"],
-                [
-                  "score",
-                  {
-                    "number": "30319.028361475204"
-                  }
-                ],
-                ["preview", "M:ruv~:nri:nhonri:nu:x:iv|7ls~tn6:nr{n:{vv:wt:{h:yh{n"]
+                  "preview",
+                  "zH\rEBAI\rYEH^H\rY_XYE^\rYB\rOH\r^HAK\u0000H[DIHCY\u0001\rYELY\rLAA\r@HC\rL_H\rN_HLYH"
+                ]
               ]
             }
           ]
@@ -166,7 +181,7 @@
                 [
                   "score",
                   {
-                    "number": "483.3746487081159"
+                    "number": "450.667372377013"
                   }
                 ],
                 ["preview", "We hold these truths to be self-evident, that all men are create"]
@@ -202,7 +217,7 @@
                 [
                   "score",
                   {
-                    "number": "483.3746487081159"
+                    "number": "450.667372377013"
                   }
                 ],
                 ["preview", "We hold these truths to be self-evident, that all men are create"]
@@ -238,7 +253,7 @@
                 [
                   "score",
                   {
-                    "number": "483.3746487081159"
+                    "number": "450.667372377013"
                   }
                 ],
                 ["preview", "We hold these truths to be self-evident, that all men are create"]
@@ -271,7 +286,7 @@
                 [
                   "score",
                   {
-                    "number": "483.3746487081159"
+                    "number": "450.667372377013"
                   }
                 ],
                 ["preview", "We hold these truths to be self-evident, that all men are create"]
@@ -307,7 +322,7 @@
                 [
                   "score",
                   {
-                    "number": "483.3746487081159"
+                    "number": "450.667372377013"
                   }
                 ],
                 ["preview", "We hold these truths to be self-evident, that all men are create"]
@@ -464,10 +479,10 @@
       },
       "out": {
         "key": {
-          "hex": "4f6c64266b657920666f7220786f7221"
+          "hex": "6d687220"
         },
         "text": {
-          "sha256": "8311574ebde8544e865d2a6177cedf5055070e7144bd06a3b8922879f253ab0b"
+          "sha256": "e07975c76cb1978e21b6eb03ca275dd0baf199824d76e93f1945a0086c3320dd"
         }
       }
     },
@@ -1212,6 +1227,270 @@
       }
     },
     {
+      "name": "Recovery: the capitals text, 300 B, the 1-byte key, fixed: the key and the text back",
+      "params": {
+        "keyLength": "fixed",
+        "keyLengthNumber": 1
+      },
+      "in": {
+        "in": {
+          "hex": "1f030e6b1803021b6b180a0207186b0a1f6b06020f05020c031f6b0d1904066b1f030e6b0504191f036b1b020e19656b091902050c6b1f030e6b0f04081e060e051f186b0a050f6b1f0e07076b05046b04050e6b0a09041e1f6b1f030e6b1b070a05656b1f030e6b1803021b6b180a0207186b0a1f6b06020f05020c031f6b0d1904066b1f030e6b0504191f036b1b020e19656b091902050c6b1f030e6b0f04081e060e051f186b0a050f6b1f0e07076b05046b04050e6b0a09041e1f6b1f030e6b1b070a05656b1f030e6b1803021b6b180a0207186b0a1f6b06020f05020c031f6b0d1904066b1f030e6b0504191f036b1b020e19656b091902050c6b1f030e6b0f04081e060e051f186b0a050f6b1f0e07076b05046b04050e6b0a09041e1f6b1f030e6b1b070a05656b"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "4b"
+        },
+        "text": {
+          "sha256": "7f494c967ff394473acb54836108d6be5d45726b3e39d7c64a27ad270ad2e9dd"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the capitals text, 300 B, the 1-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "1f030e6b1803021b6b180a0207186b0a1f6b06020f05020c031f6b0d1904066b1f030e6b0504191f036b1b020e19656b091902050c6b1f030e6b0f04081e060e051f186b0a050f6b1f0e07076b05046b04050e6b0a09041e1f6b1f030e6b1b070a05656b1f030e6b1803021b6b180a0207186b0a1f6b06020f05020c031f6b0d1904066b1f030e6b0504191f036b1b020e19656b091902050c6b1f030e6b0f04081e060e051f186b0a050f6b1f0e07076b05046b04050e6b0a09041e1f6b1f030e6b1b070a05656b1f030e6b1803021b6b180a0207186b0a1f6b06020f05020c031f6b0d1904066b1f030e6b0504191f036b1b020e19656b091902050c6b1f030e6b0f04081e060e051f186b0a050f6b1f0e07076b05046b04050e6b0a09041e1f6b1f030e6b1b070a05656b"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "4b"
+        },
+        "text": {
+          "sha256": "7f494c967ff394473acb54836108d6be5d45726b3e39d7c64a27ad270ad2e9dd"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the capitals text, 300 B, the 3-byte key, fixed: the key and the text back",
+      "params": {
+        "keyLength": "fixed",
+        "keyLengthNumber": 3
+      },
+      "in": {
+        "in": {
+          "hex": "1f0d1c6b16110215791804100716790a1179060c1d050c1e0311790d171606650d030079050a0b1f0d791b0c1c196b790917100502791f0d1c6b01160810140e0b0d1865180501791f00150765170465160500790a07161e11791f0d1c6b15150a0b776b11110e650a030c096b161802090a6b040d6b08100f0b100c0d0d6b030b0408791f0d1c6b0b161911116b15100e17776b070b020b1e6b11110e651d04060c0600171f16790a0b1d6b111c070979050a79040b1c6b041b04100d6b11110e650907041765650d030079180d101b650a0a0c151865181f65140201170202111f651f190a146b11110e651704170d03650902000b65651b190c170c650d0300790f0a1a1e081c05110a6b04170f650d0e09156b0b166b0a170e6518090a0c1f650d0300791b0918056b79"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "4b4559"
+        },
+        "text": {
+          "sha256": "7f494c967ff394473acb54836108d6be5d45726b3e39d7c64a27ad270ad2e9dd"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the capitals text, 300 B, the 3-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "1f0d1c6b16110215791804100716790a1179060c1d050c1e0311790d171606650d030079050a0b1f0d791b0c1c196b790917100502791f0d1c6b01160810140e0b0d1865180501791f00150765170465160500790a07161e11791f0d1c6b15150a0b776b11110e650a030c096b161802090a6b040d6b08100f0b100c0d0d6b030b0408791f0d1c6b0b161911116b15100e17776b070b020b1e6b11110e651d04060c0600171f16790a0b1d6b111c070979050a79040b1c6b041b04100d6b11110e650907041765650d030079180d101b650a0a0c151865181f65140201170202111f651f190a146b11110e651704170d03650902000b65651b190c170c650d0300790f0a1a1e081c05110a6b04170f650d0e09156b0b166b0a170e6518090a0c1f650d0300791b0918056b79"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "4b4559"
+        },
+        "text": {
+          "sha256": "7f494c967ff394473acb54836108d6be5d45726b3e39d7c64a27ad270ad2e9dd"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the capitals text, 300 B, the 7-byte key, fixed: the key and the text back",
+      "params": {
+        "keyLength": "fixed",
+        "keyLengthNumber": 7
+      },
+      "in": {
+        "in": {
+          "hex": "070d0672161c68036510130c187273041772081d651d0c041a117467010a0e72111c64730b0c00111c01030c06006b7463010c0d156500691665071d06016c160b170165156f176517170918011d0a631d0b110112070c071174751b00630209156f7d65171a0074721b0c13721615681f16631311746c1a010d1b021c757303111d0874751b00631c0a06751b65131b00060f7307111b0b1301070d0672011b620608061c110701120b077211116d1f650d1d651b6f166502100a017573110b1765046d120b6d72111c6473160b1b157472120c0f0165157573080a160b1d661b116314171b6c73110b17651a6e01110b72151d64016b6310171d6f1465171a0074651c06161f001a750065021c01747516090f720b1b011c0b067204166e061163060d11010309021c6b74"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "53454352455421"
+        },
+        "text": {
+          "sha256": "7f494c967ff394473acb54836108d6be5d45726b3e39d7c64a27ad270ad2e9dd"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the capitals text, 300 B, the 7-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "070d0672161c68036510130c187273041772081d651d0c041a117467010a0e72111c64730b0c00111c01030c06006b7463010c0d156500691665071d06016c160b170165156f176517170918011d0a631d0b110112070c071174751b00630209156f7d65171a0074721b0c13721615681f16631311746c1a010d1b021c757303111d0874751b00631c0a06751b65131b00060f7307111b0b1301070d0672011b620608061c110701120b077211116d1f650d1d651b6f166502100a017573110b1765046d120b6d72111c6473160b1b157472120c0f0165157573080a160b1d661b116314171b6c73110b17651a6e01110b72151d64016b6310171d6f1465171a0074651c06161f001a750065021c01747516090f720b1b011c0b067204166e061163060d11010309021c6b74"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "53454352455421"
+        },
+        "text": {
+          "sha256": "7f494c967ff394473acb54836108d6be5d45726b3e39d7c64a27ad270ad2e9dd"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the Gettysburg opening, 300 B, the 2-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "1715240871093215231f711b3f1e7109340c34147103341b2309711b361571152408711c300e391f230971182315241d390e711c3e08251271153f5a2512380971193e1425133f1f3f0e7d5a305a3f1f265a3f1b25133e147d5a32153f193413271f355a381471363818340825037d5a3014355a351f3513321b251f355a2515710e391f710a23152115221325133e14710e391b255a30163d5a3c1f3f5a3008345a3208341b251f355a340b241b3d5471343e0d710d345a3008345a3414361b361f355a3814711b711d231f300e7119380c3816710d30087d5a251f220e3814365a2612340e391f235a2512300e7114300e38153f567115235a3014285a3f1b25133e1471093e5a32153f193413271f355a3014355a2215711e341e3819300e341e7d5a321b3f5a3d153f1d"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "517a"
+        },
+        "text": {
+          "sha256": "0e6f85a63b124ed7870f5e935fcd5d8d5c39e79b7776578a531f4b066d98b441"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the Gettysburg opening, 300 B, the 4-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "31001914571c0f09050a4c07190b4c151219090857160907051c4c0710004c09021d4c00161b0403051c4c04050019011f1b4c00181d180e5700024603070515570c030803060203191b4046164f0203004f0207030603085b4f0f09190c090f010a08461e014c2a1e0d09140316404616010846130a080f140e1803134f1809571b0403571f1e0907001f0f03060308571b0407034f0d0a1b4f0103194f0d14124f0f14120e1803134f0917020e00485721031157180946161d094612010b07100a08461e014c0757081e03161b4c051e19050a57180d145b4f1803041b0508104f1b0e121b0403054f180e161b4c08161b050919434c09054f0d080e4f020703060308571c03461400020512061a03134f0d08134f1f09570b09021e0c0d12120b4046140e02461b000201"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "776f6c66"
+        },
+        "text": {
+          "sha256": "0e6f85a63b124ed7870f5e935fcd5d8d5c39e79b7776578a531f4b066d98b441"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the Gettysburg opening, 300 B, the 5-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0b0e1b154f3e0201150a6d0000034f3e041802016d180b061d3e410f00006d0e1b154f2b001a0f0a3f124e051d2214090f1b6d0701151b254101094f390907144f2e0e00130623040013436d004e090a3a4100061b240e004b4f2e0e00040a24170b034f240f4e2b062f041c131661410f090b6d050b03062e001a020b6d1501471b25044e171d2211011406390801094f39090f134f2c0d024702280f4e061d28410d150a2c150b034f28101b060363412008186d160b470e3f044e02012a0009020b6d0800470e6d061c020e39410d0e19240d4e100e3f4d4e130a3e150709086d1606021b25041c471b25001a47012c15070801614101154f2c0f1747012c150708016d1201470c220f0d02063b040a470e23054e14006d050b03062e001a020b61410d06016d0d010908"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "4d616e676f"
+        },
+        "text": {
+          "sha256": "0e6f85a63b124ed7870f5e935fcd5d8d5c39e79b7776578a531f4b066d98b441"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the Gettysburg opening, 300 B, the 10-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "2a06121a541b0c1a01004c08090c541b0a03160b4c100209061b4f14140a4c06121a540e0e011b001e1a470a06071a121b114c0f081a00004f1a1d4518010e1b540b001b070c020c091c58480e551d001b4909090001001b5f450f06090b110119101745050747241d0a0a07071c4049060610480b10170c0f08130d10481b1a5311040c471806071f1a000c18000806541c071407450d050b48190d015512170949041a11091b1017450918120918464f3b1c124c1e0248151a0a55160b0b08000d1048061b53044c0e150d151c4f161a130505471f151a435507001f1d0e061348181d1611040c154800000e01530b0d1d0e071a444f1a01450d071e481a091b1c1c0b4c1a084817070116160c1a0c034815060b55000a4c0d020c1d0b0e011601404904091a48031a1d02"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "6c69676874686f757365"
+        },
+        "text": {
+          "sha256": "0e6f85a63b124ed7870f5e935fcd5d8d5c39e79b7776578a531f4b066d98b441"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the Gettysburg opening, 400 B, the 2-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "1715240871093215231f711b3f1e7109340c34147103341b2309711b361571152408711c300e391f230971182315241d390e711c3e08251271153f5a2512380971193e1425133f1f3f0e7d5a305a3f1f265a3f1b25133e147d5a32153f193413271f355a381471363818340825037d5a3014355a351f3513321b251f355a2515710e391f710a23152115221325133e14710e391b255a30163d5a3c1f3f5a3008345a3208341b251f355a340b241b3d5471343e0d710d345a3008345a3414361b361f355a3814711b711d231f300e7119380c3816710d30087d5a251f220e3814365a2612340e391f235a2512300e7114300e38153f567115235a3014285a3f1b25133e1471093e5a32153f193413271f355a3014355a2215711e341e3819300e341e7d5a321b3f5a3d153f1d711f3f1e24083454712d345a3008345a3c1f255a3e14711b711d231f300e7118300e2516345737133416355a3e1c710e391b255a261b2354712d345a391b271f71193e17345a2515711e341e3819300e345a305a2115230e38153f5a3e1c710e391b255a"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "517a"
+        },
+        "text": {
+          "sha256": "32814dcd80944bde5f13347b98d2f9a8475b48c5fe80e0213b8d188f85bc3feb"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the Gettysburg opening, 400 B, the 4-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "31001914571c0f09050a4c07190b4c151219090857160907051c4c0710004c09021d4c00161b0403051c4c04050019011f1b4c00181d180e5700024603070515570c030803060203191b4046164f0203004f0207030603085b4f0f09190c090f010a08461e014c2a1e0d09140316404616010846130a080f140e1803134f1809571b0403571f1e0907001f0f03060308571b0407034f0d0a1b4f0103194f0d14124f0f14120e1803134f0917020e00485721031157180946161d094612010b07100a08461e014c0757081e03161b4c051e19050a57180d145b4f1803041b0508104f1b0e121b0403054f180e161b4c08161b050919434c09054f0d080e4f020703060308571c03461400020512061a03134f0d08134f1f09570b09021e0c0d12120b4046140e02461b000201570a0202021d094857380946161d09461a0a184618014c0757081e03161b4c04161b180a12420a0f1203084618094c121f0e1846000e1e48573809461f0e1a03570c030b124f1809570b09021e0c0d12124f0d4607001e121e00024618094c121f0e1846"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "776f6c66"
+        },
+        "text": {
+          "sha256": "32814dcd80944bde5f13347b98d2f9a8475b48c5fe80e0213b8d188f85bc3feb"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the Gettysburg opening, 400 B, the 5-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0b0e1b154f3e0201150a6d0000034f3e041802016d180b061d3e410f00006d0e1b154f2b001a0f0a3f124e051d2214090f1b6d0701151b254101094f390907144f2e0e00130623040013436d004e090a3a4100061b240e004b4f2e0e00040a24170b034f240f4e2b062f041c131661410f090b6d050b03062e001a020b6d1501471b25044e171d2211011406390801094f39090f134f2c0d024702280f4e061d28410d150a2c150b034f28101b060363412008186d160b470e3f044e02012a0009020b6d0800470e6d061c020e39410d0e19240d4e100e3f4d4e130a3e150709086d1606021b25041c471b25001a47012c15070801614101154f2c0f1747012c150708016d1201470c220f0d02063b040a470e23054e14006d050b03062e001a020b61410d06016d0d0109086d0400031a3f0440473828410f150a6d0c0b134f220f4e064f2a130b061b6d030f131b2104430106280d0a47002b411a0f0e394119061d634139024f250018024f2e0e03024f390e4e030a29080d061b28410f471f22131a0e00234101014f39090f134f"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "4d616e676f"
+        },
+        "text": {
+          "sha256": "32814dcd80944bde5f13347b98d2f9a8475b48c5fe80e0213b8d188f85bc3feb"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the Gettysburg opening, 400 B, the 10-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "2a06121a541b0c1a01004c08090c541b0a03160b4c100209061b4f14140a4c06121a540e0e011b001e1a470a06071a121b114c0f081a00004f1a1d4518010e1b540b001b070c020c091c58480e551d001b4909090001001b5f450f06090b110119101745050747241d0a0a07071c4049060610480b10170c0f08130d10481b1a5311040c471806071f1a000c18000806541c071407450d050b48190d015512170949041a11091b1017450918120918464f3b1c124c1e0248151a0a55160b0b08000d1048061b53044c0e150d151c4f161a130505471f151a435507001f1d0e061348181d1611040c154800000e01530b0d1d0e071a444f1a01450d071e481a091b1c1c0b4c1a084817070116160c1a0c034815060b55000a4c0d020c1d0b0e011601404904091a48031a1d024c0c090c011a0a5b53320949061a11480210074503074709540f1d1012114c0b061c00040a58150c090503481b0e4f011b041849100906464f2216450408110d540b001816451806470c110c061612110949064804071d011a0a0249080e541c07140745"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "6c69676874686f757365"
+        },
+        "text": {
+          "sha256": "32814dcd80944bde5f13347b98d2f9a8475b48c5fe80e0213b8d188f85bc3feb"
+        }
+      }
+    },
+    {
+      "name": "Recovery: the short sentence, 26 B, the 1-byte key, Auto: the key and the text back",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "082a27276b262e6b3c232e256b32243e6b2c2e3f6b2324262e65"
+        }
+      },
+      "out": {
+        "key": {
+          "hex": "4b"
+        },
+        "text": {
+          "sha256": "33f3dd52e27a194f486e6f42423d0c2b2501394138226e448edca066238a3ef7"
+        }
+      }
+    },
+    {
       "name": "Recovery with the crib 'unalienable': the paragraph, the 7-byte key, fixed",
       "params": {
         "crib": "unalienable",
@@ -1312,7 +1591,7 @@
                 [
                   "score",
                   {
-                    "number": "483.3746487081159"
+                    "number": "450.667372377013"
                   }
                 ],
                 ["preview", "We hold these truths to be self-evident, that all men are create"]
@@ -1405,10 +1684,22 @@
                 [
                   "score",
                   {
-                    "number": "7.149951441862825"
+                    "number": "7.123287861464785"
                   }
                 ],
                 ["preview", "e"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "04"],
+                [
+                  "score",
+                  {
+                    "number": "7.124264423964785"
+                  }
+                ],
+                ["preview", "E"]
               ]
             },
             {
@@ -1417,10 +1708,22 @@
                 [
                   "score",
                   {
-                    "number": "10.319578327921223"
+                    "number": "10.292914747523183"
                   }
                 ],
                 ["preview", "t"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "15"],
+                [
+                  "score",
+                  {
+                    "number": "10.293891310023183"
+                  }
+                ],
+                ["preview", "T"]
               ]
             },
             {
@@ -1429,10 +1732,22 @@
                 [
                   "score",
                   {
-                    "number": "11.521573688895167"
+                    "number": "11.494910108497127"
                   }
                 ],
                 ["preview", "a"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "00"],
+                [
+                  "score",
+                  {
+                    "number": "11.495886670997127"
+                  }
+                ],
+                ["preview", "A"]
               ]
             },
             {
@@ -1441,10 +1756,22 @@
                 [
                   "score",
                   {
-                    "number": "12.598075993939418"
+                    "number": "12.571412413541378"
                   }
                 ],
                 ["preview", "o"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "0e"],
+                [
+                  "score",
+                  {
+                    "number": "12.572388976041378"
+                  }
+                ],
+                ["preview", "O"]
               ]
             },
             {
@@ -1453,10 +1780,22 @@
                 [
                   "score",
                   {
-                    "number": "13.632616213095957"
+                    "number": "13.605952632697917"
                   }
                 ],
                 ["preview", "i"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "08"],
+                [
+                  "score",
+                  {
+                    "number": "13.606929195197917"
+                  }
+                ],
+                ["preview", "I"]
               ]
             },
             {
@@ -1465,10 +1804,22 @@
                 [
                   "score",
                   {
-                    "number": "14.09418542846275"
+                    "number": "14.06752184806471"
                   }
                 ],
                 ["preview", "n"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "0f"],
+                [
+                  "score",
+                  {
+                    "number": "14.06849841056471"
+                  }
+                ],
+                ["preview", "N"]
               ]
             },
             {
@@ -1477,10 +1828,22 @@
                 [
                   "score",
                   {
-                    "number": "15.082454464239797"
+                    "number": "15.055790883841757"
                   }
                 ],
                 ["preview", "s"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "12"],
+                [
+                  "score",
+                  {
+                    "number": "15.056767446341757"
+                  }
+                ],
+                ["preview", "S"]
               ]
             },
             {
@@ -1489,10 +1852,22 @@
                 [
                   "score",
                   {
-                    "number": "15.686758697652907"
+                    "number": "15.660095117254867"
                   }
                 ],
                 ["preview", "h"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "09"],
+                [
+                  "score",
+                  {
+                    "number": "15.661071679754867"
+                  }
+                ],
+                ["preview", "H"]
               ]
             },
             {
@@ -1501,10 +1876,22 @@
                 [
                   "score",
                   {
-                    "number": "15.980031689474316"
+                    "number": "15.953368109076276"
                   }
                 ],
                 ["preview", "r"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "13"],
+                [
+                  "score",
+                  {
+                    "number": "15.954344671576276"
+                  }
+                ],
+                ["preview", "R"]
               ]
             },
             {
@@ -1513,10 +1900,22 @@
                 [
                   "score",
                   {
-                    "number": "22.789989984959817"
+                    "number": "22.76332640456178"
                   }
                 ],
                 ["preview", "d"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "05"],
+                [
+                  "score",
+                  {
+                    "number": "22.76430296706178"
+                  }
+                ],
+                ["preview", "D"]
               ]
             },
             {
@@ -1525,10 +1924,22 @@
                 [
                   "score",
                   {
-                    "number": "24.121895997960504"
+                    "number": "24.095232417562467"
                   }
                 ],
                 ["preview", "l"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "0d"],
+                [
+                  "score",
+                  {
+                    "number": "24.096208980062467"
+                  }
+                ],
+                ["preview", "L"]
               ]
             },
             {
@@ -2454,138 +2865,6 @@
                 ],
                 ["preview", "�"]
               ]
-            },
-            {
-              "object": [
-                ["key", "82"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "83"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "84"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "85"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "86"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "87"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "88"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "89"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "8a"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "8b"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "8c"],
-                [
-                  "score",
-                  {
-                    "number": "32.95"
-                  }
-                ],
-                ["preview", "�"]
-              ]
             }
           ]
         },
@@ -2618,10 +2897,25 @@
                 [
                   "score",
                   {
-                    "number": "483.3746487081159"
+                    "number": "450.667372377013"
                   }
                 ],
                 ["preview", "We hold these truths to be self-evident, that all men are create"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "7a"],
+                [
+                  "score",
+                  {
+                    "number": "7266.865477845763"
+                  }
+                ],
+                [
+                  "preview",
+                  "wE\u0000HOLD\u0000THESE\u0000TRUTHS\u0000TO\u0000BE\u0000SELF\rEVIDENT\f\u0000THAT\u0000ALL\u0000MEN\u0000ARE\u0000CREATE"
+                ]
               ]
             },
             {
@@ -2630,22 +2924,10 @@
                 [
                   "score",
                   {
-                    "number": "13101.17222352702"
+                    "number": "13058.677086636217"
                   }
                 ],
                 ["preview", "Vd!inme!uidrd!ustuir!un!cd!rdmg,dwhedou-!ui`u!`mm!ldo!`sd!bsd`ud"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "5d"],
-                [
-                  "score",
-                  {
-                    "number": "13614.417671791492"
-                  }
-                ],
-                ["preview", "Pb'ohkc'sobtb'sursot'sh'eb'tbka*bqncbis+'sofs'fkk'jbi'fub'dubfsb"]
               ]
             }
           ]
@@ -2691,10 +2973,22 @@
                 [
                   "score",
                   {
-                    "number": "57.1996115349026"
+                    "number": "56.98630289171828"
                   }
                 ],
                 ["preview", "eeeeeeee"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "04"],
+                [
+                  "score",
+                  {
+                    "number": "56.99411539171828"
+                  }
+                ],
+                ["preview", "EEEEEEEE"]
               ]
             },
             {
@@ -2703,10 +2997,22 @@
                 [
                   "score",
                   {
-                    "number": "82.55662662336978"
+                    "number": "82.34331798018546"
                   }
                 ],
                 ["preview", "tttttttt"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "15"],
+                [
+                  "score",
+                  {
+                    "number": "82.35113048018546"
+                  }
+                ],
+                ["preview", "TTTTTTTT"]
               ]
             },
             {
@@ -2715,10 +3021,22 @@
                 [
                   "score",
                   {
-                    "number": "92.17258951116133"
+                    "number": "91.95928086797701"
                   }
                 ],
                 ["preview", "aaaaaaaa"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "00"],
+                [
+                  "score",
+                  {
+                    "number": "91.96709336797701"
+                  }
+                ],
+                ["preview", "AAAAAAAA"]
               ]
             },
             {
@@ -2727,10 +3045,22 @@
                 [
                   "score",
                   {
-                    "number": "100.78460795151534"
+                    "number": "100.57129930833102"
                   }
                 ],
                 ["preview", "oooooooo"]
+              ]
+            },
+            {
+              "object": [
+                ["key", "0e"],
+                [
+                  "score",
+                  {
+                    "number": "100.57911180833102"
+                  }
+                ],
+                ["preview", "OOOOOOOO"]
               ]
             },
             {
@@ -2739,58 +3069,10 @@
                 [
                   "score",
                   {
-                    "number": "109.06092970476766"
+                    "number": "108.84762106158334"
                   }
                 ],
                 ["preview", "iiiiiiii"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "2f"],
-                [
-                  "score",
-                  {
-                    "number": "112.753483427702"
-                  }
-                ],
-                ["preview", "nnnnnnnn"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "32"],
-                [
-                  "score",
-                  {
-                    "number": "120.65963571391838"
-                  }
-                ],
-                ["preview", "ssssssss"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "29"],
-                [
-                  "score",
-                  {
-                    "number": "125.49406958122326"
-                  }
-                ],
-                ["preview", "hhhhhhhh"]
-              ]
-            },
-            {
-              "object": [
-                ["key", "33"],
-                [
-                  "score",
-                  {
-                    "number": "127.84025351579453"
-                  }
-                ],
-                ["preview", "rrrrrrrr"]
               ]
             }
           ]

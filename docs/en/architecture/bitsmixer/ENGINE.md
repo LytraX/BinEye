@@ -7099,40 +7099,61 @@ Every byte counts, in three terms:
 
 ```
 score = Σ over A..Z of (O − L·p)² / (L·p)          the letters' chi-squared
-      + Σ over 4 classes of (C − n·q)² / (n·q)     the byte classes' chi-squared
-      + kPenalty · B                               the bytes that aren't text
+      + Σ over 3 classes of (C − n·q)² / (n·q)     the byte classes' chi-squared
+      + 4 · B  +  K / 1024                         the costs
 ```
 
 O is a letter's count (letters case-folded to A–Z), L the letters' total and p the letter's share of
-all letters. The classes split all n bytes into lowercase letters, capitals, spaces and every other
-byte; C is a class's count and q its share of English text. B counts the bytes that are neither
-printable ASCII (0x20 to 0x7E) nor tab, line feed or carriage return; `kPenalty` is 4.
+all letters. The classes split all n bytes into letters of either case, spaces and every other byte;
+C is a class's count and q its share of English text. B counts the bytes that are neither printable
+ASCII (0x20 to 0x7E) nor tab, line feed or carriage return, and K the capitals.
 
 The letter term alone can't rank a candidate with few letters: it is 0 for none, so a wrong key
 byte that turns letters into punctuation would beat English. The class term is what makes that
-cost: punctuation, digits or capitals in place of lowercase letters and spaces score far above
-English, and so does English in capitals only (ROT47 has such a twin among its shifts). The penalty
-keeps control bytes dearer than punctuation.
+cost: punctuation or digits in place of letters and spaces score far above English. The penalty, 4
+points a byte, keeps control bytes dearer than punctuation.
 
 | Class | Weight (per 100 words) | Reason |
 | --- | --- | --- |
-| Lowercase letters | 469 | A word is 4.79 letters on average (Peter Norvig, "English Letter Frequency Counts: Mayzner Revisited", 2013, over the Google Books corpus), less the capitals |
-| Capitals | 10 | About one word in ten opens with one (sentence starts and names) |
+| Letters | 479 | A word is 4.79 letters on average (Peter Norvig, "English Letter Frequency Counts: Mayzner Revisited", 2013, over the Google Books corpus) |
 | Space | 100 | One after each word |
 | Other | 20 | About one byte every five words: punctuation, digits, line ends |
 
 q is a weight over their sum, 599. The weights are rounded estimates of ordinary prose, not fitted
-to the test texts: the oracle's recovery matrix (below) holds with any one of them halved or
-doubled, except Other doubled, where one byte of the 16-byte key is lost at 418 bytes.
+to the test texts: the oracle's matrix and ROT rows (below) hold with any one of them halved or
+doubled, with two exceptions. Letters halved (239) sends ROT47's `attack at dawn` to shift 32.
+Other doubled (40) does the same, and loses one byte of the 16-byte key over 418 bytes.
+
+**Capitals: a tie-breaker, 1/1024 of a point each.** Case changes neither the letter term nor the
+class term, so the score can't tell `attack at dawn` from `ATTACK AT DAWN` — and ROT47 holds that
+twin 32 shifts away, mapping only letters to letters. A capital's cost decides such a tie for
+lowercase. It must stay that small. Text in capitals has to beat its case-flipped twin under XOR,
+whose spaces become NUL bytes at 4 points each. A whole point per capital outweighs those wherever
+a column holds few spaces, and under ROT47 it hands text in capitals to its lowercase twin (shift
+79 for shift 47), whose only other difference is a few punctuation bytes turned into letters.
+1/1024 is far inside that range: the matrix and the ROT rows hold with the cost 16 or 64 times
+higher too.
 
 The letter frequencies are Robert Lewand's, *Cryptological Mathematics* (Mathematical Association
 of America, 2000), p. 36, as tabulated by Wikipedia's "Letter frequency" (from Pavel Mička's
 table). They sum to 0.99999. The arithmetic is FMA-free by construction: the letter term's products
 are each divided before they are added; the class term is `(T·C − n·w)² / (T·n·w)`, its difference
-an exact integer, squared and divided once; the penalty is an integer count. No double is ever
-`a * b + c`, so every platform gives the same bits, and `scripts/bitsmixer/analysis-oracle.py`
-computes it the same way in Python (each chi-squared also checked against exact rational
-arithmetic).
+an exact integer, squared and divided once; the costs are one integer count of 1/1024ths (4,096 a
+non-text byte, 1 a capital), divided once by 1024, which is exact. No double is ever `a * b + c`, so
+every platform gives the same bits, and `scripts/bitsmixer/analysis-oracle.py` computes it the same
+way in Python (each chi-squared also checked against exact rational arithmetic).
+
+**What the score can't do.** It ranks by how English the letters, spaces and punctuation look, so
+it may not put the right answer first:
+- on very short inputs, a few letters, where letter counts say little;
+- on texts with unusually flat letter counts — a pangram under ROT47 has rotations that look as
+  English as it does;
+- on key columns of fewer than about 25 bytes, where a wrong byte can fit a column better;
+- on text in capitals where a key column holds only letters: case is then the only difference
+  between the key byte and its case-flipped twin, and the column comes back in lowercase.
+
+In those cases, look down the Results list (ROT's every shift, XOR's every one-byte key), where the
+right answer is usually near the top, or give XOR brute force a fixed length.
 
 ### Index of Coincidence
 
@@ -7169,18 +7190,21 @@ pass over the sample and 256 scorings per column. The key found is collapsed to 
 score; a crib keeps only the keys whose result contains it.
 
 - **Key length:** Auto (default) or fixed 1–64. **Auto** measures the normalised Hamming distance
-  between consecutive blocks — the classic method — for lengths 1 to 40, averaged over every pair
-  of blocks in the sample (a length with fewer than two blocks has none). A length and its
-  multiples all compare text with text, so their distances sit together near the lowest, and
-  which of them is lowest is chance; a key with inner repeats (`Old key for xor!`, its 4-byte
-  blocks alike) can bring a divisor close too. So the distance only names the candidates — every
-  length within a fifth of the lowest (`5 · d ≤ 6 · lowest`, in integers) — and the score decides:
-  each candidate is solved and collapsed, its decryption of the sample scored, and the **smallest
-  length scoring at most twice the lowest candidate score** wins. A wrong length's key decrypts to
-  bytes that score many times the right one's (4.9 times and more over the oracle's matrix), while
-  a multiple of the right length can only fit its narrower columns somewhat better (the right key's
-  score at most 1.53 times a multiple's there). On text with many line ends and quotation marks
-  the distances spread less, and all 40 lengths can be candidates; each costs one solve.
+  between consecutive blocks — the classic method — averaged over every pair of blocks in the
+  sample, for the lengths 1 to 40 **whose columns hold at least 25 bytes** (`sample ÷ length ≥ 25`;
+  length 1 when none does). A length and its multiples all compare text with text, so their
+  distances sit together near the lowest, and which of them is lowest is chance; a key with inner
+  repeats (`Old key for xor!`, its 4-byte blocks alike) can bring a divisor close too. So the
+  distance only names the candidates — every length within a fifth of the lowest (`5 · d ≤ 6 ·
+  lowest`, in integers) — and the score decides: each candidate is solved and collapsed, its
+  decryption of the sample scored, and the **smallest length scoring at most twice the lowest
+  candidate score** wins. A wrong length's key decrypts to bytes that score many times the right
+  one's. A multiple of the right length fits its narrower columns better the narrower they are:
+  over 300 bytes the key `Mango` scores 44 at its own length, 32 at 15 and 16 at 20, so without the
+  columns' floor Auto would pick a multiple. The floor keeps only lengths whose columns are wide
+  enough to solve, and the matrix's 300- and 400-byte rows come back right with it. On text with
+  many line ends and quotation marks the distances spread less, and every measured length can be a
+  candidate; each costs one solve.
 - **Crib** (optional text): only keys whose result contains it are kept.
 - **Results:** how many keys to list for a one-byte key, 1–100, 10 by default.
 - **Sample:** the bytes scored, the input's first 4 KiB by default, at most 1 MiB; the whole input is
@@ -7193,12 +7217,19 @@ key). An empty input is refused (`empty`), and so is a crib no kept key's result
 time, a one-byte key's 256 scores, the crib one key at a time, then the record, then the text in
 chunks.
 
-**Recovery** (the oracle's matrix, asserted): two public-domain texts of different styles — the
-Declaration of Independence's paragraph and a dialogue from *Pride and Prejudice* — each once, twice
-and lengthened to 4 KiB, XORed with keys of 1, 3, 7 and 16 bytes and solved both at the key's own
-length and on Auto. Wherever each key column holds at least 25 bytes, the planted key comes back
-exactly, and the text. Below that it is measured: the 16-byte key over the 209-byte paragraph (13
-bytes a column) loses one byte at either length.
+**Recovery** (the oracle's matrix, asserted wherever each key column holds at least 25 bytes: the
+planted key back exactly, and the text):
+- two public-domain texts of different styles — the Declaration of Independence's paragraph and a
+  dialogue from *Pride and Prejudice* — each once, twice and lengthened to 4 KiB, XORed with keys of
+  1, 3, 7 and 16 bytes, fixed and Auto;
+- text in capitals (300 bytes) with keys of 1, 3 and 7 bytes, fixed and Auto;
+- the opening of the Gettysburg Address cut to 300 and 400 bytes, with keys of 2, 4, 5 and 10 bytes
+  on Auto;
+- a 26-byte sentence with a one-byte key on Auto.
+
+Below the floor the cells are measured: over the 209-byte paragraph with the 16-byte key (13 bytes a
+column), the fixed length loses one byte and Auto, which can't measure 16 there, returns a shorter
+key.
 
 ### ROT brute force
 
@@ -7209,7 +7240,9 @@ alphabets. Outputs: **Results** (a record: every shift, best first — the lowes
 lowest shift — each its shift, its score and a 64-byte preview of its rotation), **Shift** (number,
 the best) and **Text** (bytes, the whole input rotated by it). An empty input is accepted: every
 shift scores 0, so shift 1 wins. ROT47 of a short sentence (`attack at dawn`, `Hello, World! Meet me
-at noon.`) comes back at its own shift, not the all-capitals twin a shift away.
+at noon.`) comes back at its own shift, not its all-capitals twin 32 shifts away; text in capitals
+comes back in capitals under both alphabets (the oracle's ROT rows). What the score can't do (above)
+holds here too: on a few letters or flat letter counts, look down the Results list.
 
 ## Distance
 

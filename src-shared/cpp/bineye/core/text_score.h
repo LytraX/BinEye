@@ -1,27 +1,30 @@
 #pragma once
 // The text-likeness score (ENGINE.md, "Index of Coincidence, Chi Square and the score"): how much
 // a byte string looks like English text, lower being more text-like. The brute-force ops rank
-// candidates by it; Chi Square's letter statistic is its first term. Every byte counts, in three
-// terms:
+// candidates by it; Chi Square's letter statistic is its first term. Every byte counts:
 //
 //   score = Σ over A..Z of (O − L·p)² / (L·p)          the letters' chi-squared
-//         + Σ over the 4 classes of (C − n·q)² / (n·q)   the classes' chi-squared
-//         + kPenalty · B                                 the bytes that aren't text
+//         + Σ over the 3 classes of (C − n·q)² / (n·q)   the classes' chi-squared
+//         + 4 · B  +  K / 1024                           the costs
 //
 // O is a letter's count (case-folded to A–Z), L the letters' total and p the letter's share of all
-// letters (kLetterFreq). The classes split all n bytes into lowercase letters, capitals, spaces and
+// letters (kLetterFreq). The classes split all n bytes into letters of either case, spaces and
 // everything else, C a class's count and q its share of English text (kClassWeight). B counts the
-// bytes that are neither printable ASCII (0x20 to 0x7E) nor tab, line feed or carriage return.
+// bytes that are neither printable ASCII (0x20 to 0x7E) nor tab, line feed or carriage return, and
+// K the capitals.
 //
 // The letter term alone says nothing about a candidate with few letters (it is 0 for none), so the
-// class term is what makes punctuation, digits or capitals in place of letters cost: a candidate
-// with few or no letters scores far above English, and so does English in capitals only. The
-// penalty keeps control bytes dearer than punctuation.
+// class term is what makes punctuation or digits in place of letters and spaces cost. The penalty
+// keeps control bytes dearer than punctuation. A capital costs only a tie-breaker's 1/1024 of a
+// point: case changes no other term, so it decides only between candidates that differ in case
+// alone — ROT47's lowercase and capital twins — and then prefers lowercase, while text in capitals
+// still beats its case-flipped twin, whose spaces turn into control bytes at 4 points each.
 //
 // The letter term's products are each divided before they are added; the class term is exact in
-// integers until one square and one division; the penalty is an integer count. No double is ever
-// a * b + c, so no fused multiply-add can form and every platform gives the same bits.
-// scripts/bitsmixer/analysis-oracle.py computes it the same way in Python.
+// integers until one square and one division; the costs are one integer count of 1/1024ths,
+// divided once by a power of two (exact). No double is ever a * b + c, so no fused multiply-add
+// can form and every platform gives the same bits. scripts/bitsmixer/analysis-oracle.py computes
+// it the same way in Python.
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -37,19 +40,22 @@ inline constexpr double kLetterFreq[26] = {
     0.06327, 0.09056, 0.02758, 0.00978, 0.02360, 0.00150, 0.01974, 0.00074};
 
 // The byte classes of the class term
-enum Class : int { kLower = 0, kUpper = 1, kSpace = 2, kOther = 3 };
+enum Class : int { kLetter = 0, kSpace = 1, kOther = 2 };
 
 // Each class's share of English text, as bytes per 100 words: a word is 4.79 letters on average
 // (Peter Norvig, "English Letter Frequency Counts: Mayzner Revisited", 2013, over the Google Books
-// corpus), of which about one in ten words opens with a capital (sentence starts and names), so 469
-// lowercase and 10 capitals; one space after each word, 100; and about one other byte every five
-// words (punctuation, digits, line ends), 20. Rounded estimates of ordinary prose, not fitted to
-// any test text: recovery holds with any one of them halved or doubled (ENGINE.md)
-inline constexpr int64_t kClassWeight[4] = {469, 10, 100, 20};
+// corpus), 479; one space after each word, 100; and about one other byte every five words
+// (punctuation, digits, line ends), 20. Rounded estimates of ordinary prose, not fitted to any test
+// text: the oracle's recovery holds with any one of them halved or doubled, except letters halved
+// and other doubled (ENGINE.md says which cases those lose)
+inline constexpr int64_t kClassWeight[3] = {479, 100, 20};
 inline constexpr int64_t kClassTotal = 599;
 
-// What each byte that isn't text adds to the score
-inline constexpr int kPenalty = 4;
+// The costs' unit, 1/1024 of a point, and each cost in units: a byte that isn't text 4 points, a
+// capital 1/1024 of one
+inline constexpr uint64_t kCostUnit = 1024;
+inline constexpr uint64_t kPenaltyUnits = 4 * kCostUnit;
+inline constexpr uint64_t kCapitalUnits = 1;
 
 // Whether a byte is text for the score: printable ASCII (0x20 to 0x7E) or common white space
 // (tab, line feed, carriage return)
@@ -57,10 +63,9 @@ inline constexpr bool isTextByte(uint8_t b) {
     return (b >= 0x20 && b <= 0x7E) || b == 0x09 || b == 0x0A || b == 0x0D;
 }
 
-// A byte's class: lowercase letter, capital, space or any other byte
+// A byte's class: a letter of either case, a space or any other byte
 inline constexpr int classOf(uint8_t b) {
-    if (b >= 'a' && b <= 'z') return kLower;
-    if (b >= 'A' && b <= 'Z') return kUpper;
+    if ((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')) return kLetter;
     if (b == ' ') return kSpace;
     return kOther;
 }
@@ -84,10 +89,10 @@ inline double chiSquared(const uint64_t counts[26], uint64_t letters) {
 // kClassWeight / kClassTotal. Multiplied through by kClassTotal it is (T·C − n·w)² / (T·n·w), so
 // the difference is an exact integer (|T·C − n·w| stays far below 2^63 for any input), squared and
 // divided once. 0 for no bytes
-inline double classChiSquared(const uint64_t classes[4], uint64_t n) {
+inline double classChiSquared(const uint64_t classes[3], uint64_t n) {
     if (n == 0) return 0.0;
     double total = 0.0;
-    for (int k = 0; k < 4; ++k) {
+    for (int k = 0; k < 3; ++k) {
         int64_t d = kClassTotal * static_cast<int64_t>(classes[k]) -
                     static_cast<int64_t>(n) * kClassWeight[k];
         double dd = static_cast<double>(d);
@@ -100,27 +105,30 @@ inline double classChiSquared(const uint64_t classes[4], uint64_t n) {
 // The counts the score reads, added byte by byte or a histogram bin at a time
 struct Tally {
     uint64_t letters[26] = {};
-    uint64_t classes[4] = {};
-    uint64_t total = 0, nonText = 0;
+    uint64_t classes[3] = {};
+    uint64_t total = 0, nonText = 0, capitals = 0;
 
     // `times` bytes of value b
     void add(uint8_t b, uint64_t times = 1) {
         total += times;
         classes[classOf(b)] += times;
         if (!isTextByte(b)) nonText += times;
+        if (b >= 'A' && b <= 'Z') capitals += times;
         uint8_t l = static_cast<uint8_t>(b | 0x20);
         if (l >= 'a' && l <= 'z') letters[l - 'a'] += times;
     }
 
-    // The score: the letters' chi-squared, then the classes', then the penalty, added in that order
+    // The score: the letters' chi-squared, then the classes', then the costs, added in that order
     double score() const {
         uint64_t n = 0;
         for (int i = 0; i < 26; ++i) n += letters[i];
         double chi = chiSquared(letters, n);
         double cls = classChiSquared(classes, total);
-        // The penalty as an integer count turned into a double once: no double multiply
-        double pen = static_cast<double>(kPenalty * nonText);
-        return chi + cls + pen;
+        // The costs as one integer count of units, turned into a double once and divided by a
+        // power of two: exact, and no double multiply
+        uint64_t units = kPenaltyUnits * nonText + kCapitalUnits * capitals;
+        double costs = static_cast<double>(units) / static_cast<double>(kCostUnit);
+        return chi + cls + costs;
     }
 };
 

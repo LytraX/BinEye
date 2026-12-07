@@ -5,22 +5,24 @@ Python's standard library.
 
 - IoC, Chi Square and the score: written plainly here — the letter histogram case-folded, the
   chi-squared sums in core/text_score.h's order (each product divided before it is added, so the
-  bits are the engine's), the byte classes' chi-squared, the penalty for the bytes that aren't
-  text. Each chi-squared is also checked against the same sum in exact rational arithmetic, to
-  1e-9.
+  bits are the engine's), the byte classes' chi-squared, the costs (a byte that isn't text, a
+  capital) as one integer count of 1/1024ths. Each chi-squared is also checked against the same
+  sum in exact rational arithmetic, to 1e-9.
 - XOR brute force: the columns solved one by one (the byte value 0 to 255 giving the best score
   over the column, ties to the lowest), the key collapsed to its shortest period, Auto's candidate
   lengths by the normalised Hamming distance over every pair of the sample's blocks and its choice
-  by their scores, the crib, and the record's tree. The recovery matrix — two texts, three sizes,
-  keys of 1, 3, 7 and 16 bytes, fixed and Auto — asserts the planted key and the text back
-  wherever each key column holds at least 25 bytes (--matrix prints it).
+  by their scores (only lengths whose columns hold 25 bytes or more), the crib, and the record's
+  tree. The recovery matrix — two texts at three sizes with keys of 1, 3, 7 and 16 bytes, text in
+  capitals, 300- and 400-byte texts with keys of 2 to 10 bytes, a 26-byte sentence — asserts the
+  planted key and the text back wherever each key column holds at least 25 bytes; the ROT rows
+  assert the shift (--matrix prints both).
 - ROT brute force: every shift scored over the sample (the input's first 1 MiB) and sorted by
   (score, shift); the rotations are the ROT13 and ROT47 ops' own tables.
 - Distance: Hamming by popcount, Levenshtein by the dynamic program's table, row by row.
 
 The paragraph is the opening of the Declaration of Independence (the United States, 1776; public
 domain); the second text a dialogue from Jane Austen's Pride and Prejudice (1813, chapter 1; public
-domain). The record numbers' text is core/floats.cpp's shortest, ported step for step; the
+domain); the short texts the opening of the Gettysburg Address (1863; public domain). The record numbers' text is core/floats.cpp's shortest, ported step for step; the
 previews are core/text_score.h's preview's.
 
     python -I -B scripts/bitsmixer/analysis-oracle.py --check    checks the made files
@@ -51,12 +53,18 @@ FREQ = [
     0.00772, 0.04025, 0.02406, 0.06749, 0.07507, 0.01929, 0.00095, 0.05987, 0.06327, 0.09056,
     0.02758, 0.00978, 0.02360, 0.00150, 0.01974, 0.00074,
 ]
-# Each byte class's share of English text, as bytes per 100 words: lowercase letters, capitals,
+# Each byte class's share of English text, as bytes per 100 words: letters of either case,
 # spaces, every other byte (core/text_score.h's kClassWeight and its reasons)
-CLASS_WEIGHT = [469, 10, 100, 20]
+CLASS_WEIGHT = [479, 100, 20]
 CLASS_TOTAL = 599
 # What each byte that isn't text adds to the score
 PENALTY = 4
+# The costs' unit: 1/1024 of a score point, so every cost is a whole number of units and the sum
+# of the costs is one integer, divided once by a power of two (exact)
+COST_UNIT = 1024
+# What each byte that isn't text and each capital add, in units: 4 points, and 1/1024 of one
+PENALTY_UNITS = PENALTY * COST_UNIT
+CAPITAL_UNITS = 1
 
 
 def is_text_byte(b):
@@ -65,14 +73,12 @@ def is_text_byte(b):
 
 
 def class_of(b):
-    """A byte's class: 0 lowercase letter, 1 capital, 2 space, 3 any other byte"""
-    if 0x61 <= b <= 0x7A:
+    """A byte's class: 0 a letter of either case, 1 space, 2 any other byte"""
+    if 0x61 <= b <= 0x7A or 0x41 <= b <= 0x5A:
         return 0
-    if 0x41 <= b <= 0x5A:
-        return 1
     if b == 0x20:
-        return 2
-    return 3
+        return 1
+    return 2
 
 
 # Each byte's place in the counts: its letter (case-folded, or -1), its class, whether it isn't text
@@ -83,19 +89,21 @@ NON_TEXT = [0 if is_text_byte(b) else 1 for b in range(256)]
 
 def tally_items(items):
     """The counts the score reads, from (byte, times) pairs: the letter histogram (case-folded),
-    the class counts, the bytes that aren't text, and all the bytes"""
+    the class counts, the bytes that aren't text, the capitals, and all the bytes"""
     letters = [0] * 26
-    classes = [0, 0, 0, 0]
-    non_text = total = 0
+    classes = [0, 0, 0]
+    non_text = capitals = total = 0
     for b, k in items:
         total += k
         classes[CLASS_OF[b]] += k
         if NON_TEXT[b]:
             non_text += k
+        if 0x41 <= b <= 0x5A:
+            capitals += k
         l = LETTER_OF[b]
         if l >= 0:
             letters[l] += k
-    return letters, classes, non_text, total
+    return letters, classes, non_text, capitals, total
 
 
 def tally(bs):
@@ -137,7 +145,7 @@ def class_chi_squared(classes, n):
     if n == 0:
         return 0.0
     total = 0.0
-    for k in range(4):
+    for k in range(3):
         d = float(CLASS_TOTAL * classes[k] - n * CLASS_WEIGHT[k])
         total += d * d / float(CLASS_TOTAL * n * CLASS_WEIGHT[k])
     return total
@@ -148,17 +156,18 @@ def class_chi_squared_exact(classes, n):
     if n == 0:
         return 0.0
     total = Fraction(0)
-    for k in range(4):
+    for k in range(3):
         e = Fraction(n * CLASS_WEIGHT[k], CLASS_TOTAL)
         total += (classes[k] - e) ** 2 / e
     return float(total)
 
 
 def score_tally(t):
-    """The text-likeness score: the letter chi-squared, the class chi-squared, the penalty, added
-    in that order. Lower is more text-like"""
-    letters, classes, non_text, total = t
-    return chi_squared(letters) + class_chi_squared(classes, total) + float(PENALTY * non_text)
+    """The text-likeness score: the letter chi-squared, the class chi-squared, then the costs —
+    the penalty and the capitals' as one integer — added in that order. Lower is more text-like"""
+    letters, classes, non_text, capitals, total = t
+    costs = PENALTY_UNITS * non_text + CAPITAL_UNITS * capitals
+    return chi_squared(letters) + class_chi_squared(classes, total) + float(costs) / COST_UNIT
 
 
 def score(bs):
@@ -247,6 +256,22 @@ AUSTEN = (
     'no objection to hearing it."\nThis was invitation enough.\n'
 )
 A = AUSTEN.encode("utf-8")
+# Text in capitals only: a hand-written notice, three times over (300 bytes)
+CAPS = (b"THE SHIP SAILS AT MIDNIGHT FROM THE NORTH PIER. BRING THE DOCUMENTS AND TELL NO ONE "
+        b"ABOUT THE PLAN. ") * 3
+# The short texts of 300 and 400 bytes: the opening of the Gettysburg Address (Abraham Lincoln,
+# 1863; public domain, the Bliss copy), cut to each size
+GETTYSBURG = (
+    b"Four score and seven years ago our fathers brought forth on this continent, a new nation, "
+    b"conceived in Liberty, and dedicated to the proposition that all men are created equal. Now "
+    b"we are engaged in a great civil war, testing whether that nation, or any nation so conceived "
+    b"and so dedicated, can long endure. We are met on a great battle-field of that war. We have "
+    b"come to dedicate a portion of that field, as a final resting place for those who here gave "
+    b"their lives that that nation might live. It is altogether fitting and proper that we should "
+    b"do this."
+)
+# A sentence of 26 bytes: one key column of 26 bytes, just past the 25
+SHORT = b"Call me when you get home."
 
 
 def random_bytes(size, seed):
@@ -364,6 +389,9 @@ AUTO_MAX = 40
 AUTO_NUM, AUTO_DEN = 5, 6
 # Auto's choice: the smallest candidate scoring at most twice the lowest candidate score
 AUTO_SCORE_RATIO = 2.0
+# Auto's lengths: only those whose columns hold at least this many bytes (len // length >= 25);
+# the matrix's line between required and measured, too
+MIN_COLUMN = 25
 # The sample scored: at most 1 MiB, and never past the input; 4 KiB by default (the op's)
 SAMPLE_MAX = 1 << 20
 SAMPLE_DEFAULT = 4096
@@ -397,10 +425,11 @@ def distances(sample):
 
 
 def auto_candidates(sample):
-    """Auto's candidates, in increasing order: every length whose distance is within a fifth of
-    the lowest, compared in integers as the op does (cross-multiplied); length 1 when no length has
-    two blocks"""
-    ds = distances(sample)
+    """Auto's candidates, in increasing order: of the lengths whose columns hold at least
+    MIN_COLUMN bytes (len // length >= MIN_COLUMN), every one whose distance is within a fifth of
+    the lowest, compared in integers as the op does (cross-multiplied); length 1 when no length
+    qualifies"""
+    ds = [d for d in distances(sample) if len(sample) // d[0] >= MIN_COLUMN]
     if not ds:
         return [1]
     low = ds[0]
@@ -722,19 +751,36 @@ CRIB = "unalienable"
 # back, byte for byte, and the text — is required where each key column holds at least 25 bytes
 # (size // length >= 25); a smaller cell is measured and reported, not asserted
 TEXTS = [("the paragraph", P), ("the Austen dialogue", A)]
-MIN_COLUMN = 25
 # Each text's crib for the matrix's crib cases
 CRIBS = {"the paragraph": "unalienable", "the Austen dialogue": "Netherfield"}
 
 
+# The capitals rows' keys (lengths 1, 3 and 7) and the short texts' (2, 4, 5 and 10, on Auto)
+CAPS_KEYS = [b"K", b"KEY", b"SECRET!"]
+SHORT_KEYS = [b"Qz", b"wolf", b"Mango", b"lighthouse"]
+
+
 def matrix_cells():
-    """Every cell: (text name, size, key, mode, required), mode "fixed" or "auto" """
+    """Every cell: (text name, text, size, key, mode, required), mode "fixed" or "auto". The two
+    texts at three sizes with every planted key; the capitals text with keys of 1, 3 and 7 bytes;
+    the Gettysburg opening cut to 300 and 400 bytes with keys of 2, 4, 5 and 10 bytes on Auto; the
+    short sentence with one byte on Auto"""
     cells = []
     for name, t in TEXTS:
         for size in (len(t), 2 * len(t), 4096):
             for key, length in XOR_KEYS:
                 for mode in ("fixed", "auto"):
                     cells.append((name, t, size, key, mode, size // length >= MIN_COLUMN))
+    for key in CAPS_KEYS:
+        for mode in ("fixed", "auto"):
+            cells.append(("the capitals text", CAPS, len(CAPS), key, mode,
+                          len(CAPS) // len(key) >= MIN_COLUMN))
+    for size in (300, 400):
+        for key in SHORT_KEYS:
+            cells.append(("the Gettysburg opening", GETTYSBURG, size, key, "auto",
+                          size // len(key) >= MIN_COLUMN))
+    cells.append(("the short sentence", SHORT, len(SHORT), b"K", "auto",
+                  len(SHORT) >= MIN_COLUMN))
     return cells
 
 
@@ -904,6 +950,17 @@ def rot_cases():
             {"results": {"tree": rot_tree(order, scores, rotated, "rot47")},
              "shift": {"hex": int_value(47)},
              "text": {"hex": sentence.hex()}}))
+    # The capitals text under both alphabets: its own shift, not its lowercase twin
+    for alphabet, shift in (("rot13", 13), ("rot47", 47)):
+        rotated = rot_bytes(CAPS, alphabet, shift)
+        order, scores, best, text = rot_solve(rotated, alphabet)
+        assert best == shift and text == CAPS, (alphabet, best)
+        cases.append(case(
+            f"The capitals text under {alphabet.upper()}: shift {shift}, the text back in capitals",
+            {"alphabet": alphabet}, {"in": in_hex(rotated.hex())},
+            {"results": {"tree": rot_tree(order, scores, rotated, alphabet)},
+             "shift": {"hex": int_value(shift)},
+             "text": {"hex": CAPS.hex()}}))
     # Ties: digits — every shift leaves them alone, every score is the same, the lowest shift wins
     order, scores, best, text = rot_solve(b"1234567890", "rot13")
     assert best == 1 and len(set(scores.values())) == 1
@@ -1150,6 +1207,21 @@ def recovery_matrix():
     return rows
 
 
+# The ROT rows: (text name, text, alphabet, shift)
+ROT_ROWS = [("the paragraph", P, "rot13", 13), ("the paragraph", P, "rot47", 47),
+            ("the capitals text", CAPS, "rot13", 13), ("the capitals text", CAPS, "rot47", 47)] + [
+    (repr(s.decode()), s, "rot47", 47) for s in ROT47_SENTENCES]
+
+
+def rot_matrix():
+    """The ROT rows' results: (text name, alphabet, shift, shift found, text back)"""
+    rows = []
+    for name, t, alphabet, shift in ROT_ROWS:
+        _, _, best, text = rot_solve(rot_bytes(t, alphabet, shift), alphabet)
+        rows.append((name, alphabet, shift, best, text == t))
+    return rows
+
+
 def verify():
     """The oracle's own checks: the index's known values, the chi-squareds against exact rational
     arithmetic, the score's claims, the distances' known values, and the brute force's recovery"""
@@ -1165,7 +1237,7 @@ def verify():
         counts = letter_counts(bs)
         got, want = chi_squared(counts), chi_squared_exact(counts)
         assert abs(got - want) <= 1e-9 * max(1.0, abs(want)), (bs[:8], got, want)
-        _, classes, _, n = tally(bs)
+        _, classes, _, _, n = tally(bs)
         got, want = class_chi_squared(classes, n), class_chi_squared_exact(classes, n)
         assert abs(got - want) <= 1e-9 * max(1.0, abs(want)), (bs[:8], got, want)
     # The score: a candidate with few or no letters never beats English — the paragraph against
@@ -1176,6 +1248,10 @@ def verify():
         assert english < score(bytes(0x31 if 0x61 <= b <= 0x7A else b for b in text))
         assert english < score(bytes(0x0D if 0x61 <= b <= 0x7A else b for b in text))
         assert english < score(text.upper())
+        # A capital costs a tie-breaker's 1/1024 of a point: the text in capitals scores within
+        # one point per 1024 capitals of the same text in lowercase, above it
+        capitals = sum(1 for b in text.upper() if 0x41 <= b <= 0x5A)
+        assert 0 < score(text.upper()) - score(text.lower()) <= capitals / 1024 + 1e-9
         assert english < score(b"!" * len(text)) and english < score(b" " * len(text))
     assert score(b"") == 0.0
     # The column the old score lost: the 7-byte key SECRET! over the paragraph once, column 0 —
@@ -1202,12 +1278,10 @@ def verify():
     # The periods: ICEICE is ICE, a key with no shorter period stays
     assert shortest_period(b"ICEICE") == b"ICE" and shortest_period(b"ICEIC") == b"ICEIC"
     assert shortest_period(b"\x5a" * 5) == b"\x5a"
-    # ROT: the short ROT47 sentences recover shift 47; ROT13's paragraph shift 13; digits tie at 1
-    for sentence in ROT47_SENTENCES:
-        _, _, best, text = rot_solve(rot_bytes(sentence, "rot47", 47), "rot47")
-        assert best == 47 and text == sentence, (sentence, best)
-    _, _, best, _ = rot_solve(rot_bytes(P, "rot13", 13), "rot13")
-    assert best == 13
+    # ROT: every ROT row recovers its shift and the text (the paragraph, the capitals text under
+    # both alphabets, the short ROT47 sentences); digits tie at 1
+    for name, alphabet, shift, best, back in rot_matrix():
+        assert best == shift and back, (name, alphabet, best)
     order, scores, best, _ = rot_solve(b"1234567890", "rot13")
     assert best == 1 and order[0] == 1
 
@@ -1247,6 +1321,11 @@ def main():
             print(f"| {name} | {size} B | {length} B | {'Fixed' if mode == 'fixed' else 'Auto'} | "
                   f"{'yes' if required else 'no'} | {'yes' if recovered else 'no'} | "
                   f"`{best.hex()}` |")
+        print()
+        print("| Text | Alphabet | Shift | Found | Text back |")
+        print("| --- | --- | --- | --- | --- |")
+        for name, alphabet, shift, best, back in rot_matrix():
+            print(f"| {name} | {alphabet.upper()} | {shift} | {best} | {'yes' if back else 'no'} |")
         return
 
     verify()
