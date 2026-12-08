@@ -572,6 +572,66 @@
       }
     },
     {
+      "name": "an IPv6 address with a space: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1 x\", \"ipv6\": true}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.ipLiteralChar",
+        "values": {
+          "host": "fe80::1 x",
+          "char": "a space (U+0020)"
+        }
+      }
+    },
+    {
+      "name": "an IPv6 address with Unicode: refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe79::é4%eth0\", \"ipv6\": true}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.ipLiteralChar",
+        "values": {
+          "host": "fe79::é4%eth0",
+          "char": "\"é\" (U+00E9)"
+        }
+      }
+    },
+    {
+      "name": "an IPv6 zone with Unicode: encoded",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%25é\", \"ipv6\": true, \"path\": \"/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25%C3%A9]/"
+        }
+      }
+    },
+    {
+      "name": "an IPvFuture host with a space: encoded",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"v1.a b\", \"ipvFuture\": true}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[v1.a%20b]"
+        }
+      }
+    },
+    {
       "name": "an IPv6 zone written %25",
       "params": {},
       "in": {
@@ -582,6 +642,149 @@
       "out": {
         "out": {
           "text": "http://[fe80::1%25eth0]/"
+        }
+      }
+    },
+    {
+      "name": "an IPv6 zone %12",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%12\", \"ipv6\": true, \"path\": \"/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%2512]/"
+        }
+      }
+    },
+    {
+      "name": "Parse URI's record back: zone %12",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%12\", \"ipv6\": true, \"path\": \"/\", \"decoded\": {\"host\": \"fe80::1%12\", \"path\": \"/\"}, \"problems\": [\"the host's zone isn't written as RFC 6874 writes it: \\\"%25\\\" and then the zone\"]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%2512]/"
+        }
+      }
+    },
+    {
+      "name": "an IPv6 zone %ab",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%ab\", \"ipv6\": true, \"path\": \"/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25ab]/"
+        }
+      }
+    },
+    {
+      "name": "Parse URI's record back: zone %ab",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%ab\", \"ipv6\": true, \"path\": \"/\", \"decoded\": {\"host\": \"fe80::1%ab\", \"path\": \"/\"}, \"problems\": [\"the host's zone isn't written as RFC 6874 writes it: \\\"%25\\\" and then the zone\"]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25ab]/"
+        }
+      }
+    },
+    {
+      "name": "an IPv6 zone %eth0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%eth0\", \"ipv6\": true, \"path\": \"/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25eth0]/"
+        }
+      }
+    },
+    {
+      "name": "Parse URI's record back: zone %eth0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%eth0\", \"ipv6\": true, \"path\": \"/\", \"decoded\": {\"host\": \"fe80::1%eth0\", \"path\": \"/\"}, \"problems\": [\"the host's zone isn't written as RFC 6874 writes it: \\\"%25\\\" and then the zone\", \"the host has a \\\"%\\\" at byte 15 without two hex digits after it\"]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25eth0]/"
+        }
+      }
+    },
+    {
+      "name": "an IPv6 zone %25eth0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%25eth0\", \"ipv6\": true, \"path\": \"/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25eth0]/"
+        }
+      }
+    },
+    {
+      "name": "Parse URI's record back: zone %25eth0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%25eth0\", \"ipv6\": true, \"path\": \"/\", \"decoded\": {\"host\": \"fe80::1%eth0\", \"path\": \"/\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25eth0]/"
+        }
+      }
+    },
+    {
+      "name": "a query that wasn't UTF-8: the record's query keeps its bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/\", \"query\": \"q=caf%E9\", \"decoded\": {\"host\": \"h\", \"path\": \"/\"}, \"problems\": [\"the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes that aren't (the query member keeps them)\"]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/?q=caf%E9"
+        }
+      }
+    },
+    {
+      "name": "a query that wasn't UTF-8: Query's pairs write U+FFFD",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/\", \"query\": \"q=caf%E9\", \"decoded\": {\"host\": \"h\", \"path\": \"/\"}, \"problems\": [\"the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes that aren't (the query member keeps them)\"]}"
+        },
+        "query": {
+          "text": "[{\"name\": \"q\", \"value\": \"caf�\"}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/?q=caf%EF%BF%BD"
         }
       }
     },

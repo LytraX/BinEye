@@ -1,6 +1,6 @@
 {
   "title": "Parse cookies",
-  "description": "Reads cookies as HTTP headers, logs and captures hold them (RFC 6265), the way a browser reads them, and lists what breaks the syntax a server must write in each cookie's problems instead of refusing it. A Cookie header (a=1; b=2) gives its pairs. Set-Cookie headers, one a line, give a record each: name, value (its quotes kept, as browsers keep them), and the attributes in their written order: expires (the text and the date in UTC), maxAge, domain (a leading dot dropped), path, secure, httpOnly, sameSite, partitioned, and other for the rest. An attribute given twice counts by its last, and the earlier one, an Expires that isn't a date, a Max-Age that isn't a number or an empty Domain (which browsers ignore) go to other, so nothing is dropped. A part with no = is a cookie with no name, as browsers read it. Auto reads Set-Cookie when a line starts with Set-Cookie:, a Cookie header when one starts with Cookie:, else Set-Cookie when some line has Expires, Max-Age, Domain, Path, Secure, HttpOnly, SameSite or Partitioned after its first ;, else a Cookie header. A leading Cookie: or Set-Cookie: is skipped. Nothing is fetched or sent",
+  "description": "Reads cookies as HTTP headers, logs and captures hold them (RFC 6265), the way a browser reads them, and lists what breaks the syntax a server must write in each cookie's problems instead of refusing it. A Cookie header (a=1; b=2) gives its pairs. Set-Cookie headers, one a line, give a record each: name, value (its quotes kept, as browsers keep them), and the attributes in their written order: expires (the text and the date in UTC), maxAge, domain (a leading dot dropped), path, secure, httpOnly, sameSite, partitioned, and other for the rest, each with at, its place among the attributes; then form (Set-Cookie or Cookie, the header it was read as) and, when an attribute's name is written in another case (path for Path), spelling, so Compose cookie writes the text back as it was. An attribute given twice counts by its last, and the earlier one, an Expires that isn't a date, a Max-Age that isn't a number or an empty Domain (which browsers ignore) go to other, so nothing is dropped. A part with no = is a cookie with no name, as browsers read it (an empty one, which browsers ignore, is noted as such). Auto reads Set-Cookie when a line starts with Set-Cookie:, a Cookie header when one starts with Cookie:, else Set-Cookie when some line has Expires, Max-Age, Domain, Path, Secure, HttpOnly, SameSite or Partitioned after its first ;, else a Cookie header. A leading Cookie: or Set-Cookie: is skipped. Nothing is fetched or sent",
   "ports": {
     "in": {
       "label": "Text",
@@ -8,7 +8,7 @@
     },
     "cookies": {
       "label": "Cookies",
-      "tooltip": "A list of records, one a cookie: name, value, its attributes and problems"
+      "tooltip": "A list of records, one a cookie: name, value, its attributes, form, spelling and problems"
     },
     "pairs": {
       "label": "Pairs",

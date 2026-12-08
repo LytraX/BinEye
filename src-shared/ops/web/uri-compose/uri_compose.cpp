@@ -91,7 +91,7 @@ public:
                 out += "@";
             }
             if (ipLiteral || host->find(':') != std::string::npos)
-                out += "[" + encodePart(*host, Part::ipLiteral) + "]";
+                out += "[" + ipLiteralText(*host) + "]";
             else
                 out += encodePart(*host, Part::host);
             if (port) out += ":" + *port;
@@ -115,6 +115,29 @@ public:
     }
 
 private:
+    // An IP literal: an IPv6 zone's "%" as RFC 6874's "%25" unless it's written so already
+    // (fe80::1%12, a Windows zone number, isn't an escape); a "%" in what isn't an address and a
+    // zone is encoded as anywhere else
+    static std::string ipLiteralText(const std::string& host) {
+        // An IPv6 address holds no escape (only a zone does), and one written here would make
+        // the text before it read as an address and a zone: what needs encoding is refused
+        if (host.empty() || (host.front() != 'v' && host.front() != 'V')) {
+            const size_t end = host.find('%');
+            for (size_t k = 0; k < host.size() && k < end;) {
+                size_t len = 1;
+                codePointAt(host, k, len);
+                if (len > 1 || !allowedIn(Part::ipLiteral, host[k]))
+                    throw InputError(spec::errors::ipLiteralChar,
+                                     {{"host", shortText(host)}, {"char", charWords(host, k)}});
+                k += len;
+            }
+        }
+        const Zone z = ipv6Zone(host);
+        if (z.at == std::string_view::npos) return encodePart(host, Part::ipLiteral);
+        return encodePart(host.substr(0, z.at), Part::ipLiteral) + "%25" +
+               encodePart(host.substr(z.at + (z.written ? 3 : 1)), Part::ipLiteral);
+    }
+
     // A port: a whole number 0 to 65535, or text of digits
     static std::string portOf(const record::Reader& r, const record::Item& m) {
         std::string t;

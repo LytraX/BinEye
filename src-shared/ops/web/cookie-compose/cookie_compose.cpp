@@ -3,17 +3,20 @@
 // (RFC 6265 4.1, 4.2). Strict: a character the syntax doesn't allow is refused with its field and
 // the character named, never encoded here.
 //
-// - Set-Cookie: name=value, then the attributes in the record's member order with RFC 6265's
-//   spelling ("; " between), `other`'s in their order where it stands. Expires is written as
-//   IMF-fixdate in UTC from a date in the date ops' form. A list of cookies gives a line each.
+// - Set-Cookie: name=value, then the attributes in the record's member order ("; " between),
+//   named as `spelling` writes them or else with RFC 6265's spelling; `other`'s where it stands,
+//   or each at its `at` among them all. Expires is written as IMF-fixdate in UTC from a date in
+//   the date ops' form. A list of cookies gives a line each.
 // - Cookie header: name=value pairs joined by "; ".
-// - Auto: a record is one Set-Cookie cookie, and so is each item of a list whose items carry
-//   attributes (Parse cookies' Cookies); any other list is a Cookie header's pairs.
+// - Auto: by `form` (Parse cookies writes it); else a record is one Set-Cookie cookie, and so is
+//   each item of a list whose items carry attributes; any other list is a Cookie header's pairs.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
 #include "../web.h"
 
+#include <algorithm>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -48,45 +51,65 @@ public:
         if (!valueItem) throw InputError(spec::errors::noValue, {{"name", q}});
         const std::string value = stringOf(*valueItem, "value");
         checkValue(value, q);
-        std::string out = name + "=" + value;
+        std::array<std::string, kAttrCount> names;
+        for (int k = 0; k < kAttrCount; ++k) names[k] = kAttrNames[k];
         each(obj, [&](const record::Item& m, const std::string& key) {
-            if (key == "name" || key == "value" || key == "problems") return;
+            if (key == "spelling") spelling(m, names);
+            if (key == "form") formOf(m);
+        });
+        auto named = [&](const char* member) {
+            for (int k = 0; k < kAttrCount; ++k)
+                if (std::string_view(kAttrMembers[k]) == member) return names[k];
+            return std::string();
+        };
+        // The attributes in the record's order; other's with `at` are placed after
+        std::vector<std::string> avs;
+        std::vector<std::pair<uint64_t, std::string>> placed;
+        each(obj, [&](const record::Item& m, const std::string& key) {
+            if (key == "name" || key == "value" || key == "problems" || key == "spelling" ||
+                key == "form")
+                return;
             if (key == "expires") {
-                out += "; Expires=" + expires(m, q);
+                avs.push_back(named("expires") + "=" + expires(m, q));
             } else if (key == "maxAge") {
-                out += "; Max-Age=" + maxAge(m, q);
+                avs.push_back(named("maxAge") + "=" + maxAge(m, q));
             } else if (key == "domain") {
-                out += "; Domain=" + attrValue(m, key, "Domain", q);
+                avs.push_back(named("domain") + "=" + attrValue(m, key, "Domain", q));
             } else if (key == "path") {
-                out += "; Path=" + attrValue(m, key, "Path", q);
+                avs.push_back(named("path") + "=" + attrValue(m, key, "Path", q));
             } else if (key == "secure" || key == "httpOnly" || key == "partitioned") {
                 if (m.kind != record::Kind::True && m.kind != record::Kind::False)
                     throw InputError(
                         spec::errors::memberType,
                         {{"member", key}, {"kind", kindWords(m.kind)}, {"want", "a bool"}});
-                if (m.kind == record::Kind::True)
-                    out += key == "secure"     ? "; Secure"
-                           : key == "httpOnly" ? "; HttpOnly"
-                                               : "; Partitioned";
+                if (m.kind == record::Kind::True) avs.push_back(named(key.c_str()));
             } else if (key == "sameSite") {
                 std::string v = stringOf(m, key);
                 if (!sameNoCase(v, "Strict") && !sameNoCase(v, "Lax") && !sameNoCase(v, "None"))
                     throw InputError(spec::errors::sameSite, {{"name", q}, {"value", quoted(v)}});
-                out += "; SameSite=" + v;
+                avs.push_back(named("sameSite") + "=" + v);
             } else if (key == "other") {
-                other(m, q, out);
+                other(m, q, avs, placed);
             } else {
                 throw InputError(spec::errors::unknownMember, {{"member", quoted(key)}});
             }
         });
+        std::stable_sort(placed.begin(), placed.end(),
+                         [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (auto& [at, text] : placed)
+            avs.insert(
+                avs.begin() + static_cast<std::ptrdiff_t>(std::min<uint64_t>(at, avs.size())),
+                std::move(text));
+        std::string out = name + "=" + value;
+        for (const auto& a : avs) out += "; " + a;
         return out;
     }
 
-    // A Cookie header of pairs
-    std::string cookieHeader(const record::Item& list) {
+    // A Cookie header of pairs (`one`: the record alone, one pair)
+    std::string cookieHeader(const record::Item& list, uint32_t one = 0) {
         std::string out;
-        for (uint32_t k = 0; k < list.count; ++k) {
-            const record::Item it = r_.child(list, k);
+        for (uint32_t k = 0; k < (one ? one : list.count); ++k) {
+            const record::Item it = one ? list : r_.child(list, k);
             if (it.kind != record::Kind::Object)
                 throw InputError(spec::errors::itemNotRecord,
                                  {{"number", std::to_string(k + 1)}, {"kind", kindWords(it.kind)}});
@@ -215,8 +238,39 @@ private:
         return imfFixdate(CookieDate{v.day, v.nano / date::kSecond});
     }
 
-    // Other attributes, pairs: a name (av-octets without "=", not empty) and a value or null
-    void other(const record::Item& m, const std::string& q, std::string& out) {
+    // spelling: an attribute's name as written, its member's own spelling in another case
+    void spelling(const record::Item& m, std::array<std::string, kAttrCount>& names) {
+        if (m.kind != record::Kind::Object)
+            throw InputError(spec::errors::memberType,
+                             {{"member", "spelling"},
+                              {"kind", kindWords(m.kind)},
+                              {"want", "a record of attribute names as written"}});
+        each(m, [&](const record::Item& s, const std::string& key) {
+            int k = 0;
+            while (k < kAttrCount && key != kAttrMembers[k]) ++k;
+            const std::string v = stringOf(s, "spelling's " + key);
+            if (k == kAttrCount || !sameNoCase(v, kAttrNames[k]))
+                throw InputError(spec::errors::spelling,
+                                 {{"member", quoted(key)}, {"spelling", quoted(v)}});
+            names[k] = v;
+        });
+    }
+
+    // form: the header the record was read from
+    void formOf(const record::Item& m) {
+        if (m.kind != record::Kind::String ||
+            (r_.text(m) != "Set-Cookie" && r_.text(m) != "Cookie"))
+            throw InputError(
+                spec::errors::memberType,
+                {{"member", "form"},
+                 {"kind", m.kind == record::Kind::String ? quoted(r_.text(m)) : kindWords(m.kind)},
+                 {"want", "\"Set-Cookie\" or \"Cookie\""}});
+    }
+
+    // Other attributes, pairs: a name (av-octets without "=", not empty), a value or null, and
+    // `at`, the attribute's place among them all, or none: where `other` stands
+    void other(const record::Item& m, const std::string& q, std::vector<std::string>& avs,
+               std::vector<std::pair<uint64_t, std::string>>& placed) {
         if (m.kind != record::Kind::Array)
             throw InputError(spec::errors::memberType,
                              {{"member", "other"},
@@ -229,10 +283,11 @@ private:
                                  {{"member", "other"},
                                   {"kind", "a list holding " + std::string(kindWords(it.kind))},
                                   {"want", "a list of { name, value } records"}});
-            std::optional<record::Item> n, v;
+            std::optional<record::Item> n, v, at;
             each(it, [&](const record::Item& c, const std::string& key) {
                 if (key == "name") n = c;
                 if (key == "value") v = c;
+                if (key == "at") at = c;
             });
             if (!n) throw InputError(spec::errors::otherNoName, {{"name", q}});
             std::string name = stringOf(*n, "other's name");
@@ -244,27 +299,56 @@ private:
                                       {"name", q},
                                       {"char", charWords(name, i)}});
             checkAv(name, "The name of other attribute " + quoted(name), q);
-            out += "; " + name;
+            std::string text = name;
             if (v && v->kind != record::Kind::Null) {
                 std::string value = stringOf(*v, "other's value");
                 checkAv(value, "Other attribute " + quoted(name), q);
-                out += "=" + value;
+                text += "=" + value;
             }
+            if (!at) {
+                avs.push_back(std::move(text));
+                continue;
+            }
+            const bool whole = at->kind == record::Kind::Number && (at->flags & record::kInteger);
+            std::string n2 = whole ? r_.numberText(*at) : std::string();
+            if (n2 == "-0") n2 = "0";
+            if (!whole || n2.empty() || n2.front() == '-')
+                throw InputError(spec::errors::memberType, {{"member", "other's at"},
+                                                            {"kind", kindWords(at->kind)},
+                                                            {"want", "a whole number 0 or more"}});
+            // Past the attributes' count it's the end: no place that large is written
+            placed.emplace_back(n2.size() > 9 ? UINT64_MAX : std::stoull(n2), std::move(text));
         }
     }
 
     const record::Reader& r_;
 };
 
-// A list whose items carry members beside name, value and problems is Parse cookies' Cookies of
-// Set-Cookie headers, not pairs
-bool hasAttributes(const record::Reader& r, const record::Item& list) {
-    for (uint32_t k = 0; k < list.count; ++k) {
-        const record::Item it = r.child(list, k);
+// A record's form member, when it's "Set-Cookie" or "Cookie"
+std::optional<bool> formSet(const record::Reader& r, const record::Item& obj) {
+    for (uint32_t m = 0; m < obj.count; ++m) {
+        const record::Item c = r.child(obj, m);
+        if (c.flags & record::kDupShadowed || r.key(c) != "form" || c.kind != record::Kind::String)
+            continue;
+        const std::string v = r.text(c);
+        if (v == "Set-Cookie") return true;
+        if (v == "Cookie") return false;
+    }
+    return std::nullopt;
+}
+
+// Set-Cookie for Auto: a record unless its form says Cookie; a list when an item says Set-Cookie
+// (Parse cookies' Cookies of Set-Cookie headers) or carries a member beside name, value, form and
+// problems
+bool autoSet(const record::Reader& r, const record::Item& root) {
+    if (root.kind == record::Kind::Object) return formSet(r, root).value_or(true);
+    for (uint32_t k = 0; k < root.count; ++k) {
+        const record::Item it = r.child(root, k);
         if (it.kind != record::Kind::Object) continue;
+        if (formSet(r, it) == std::optional<bool>(true)) return true;
         for (uint32_t m = 0; m < it.count; ++m) {
             const std::string key = r.key(r.child(it, m));
-            if (key != "name" && key != "value" && key != "problems") return true;
+            if (key != "name" && key != "value" && key != "problems" && key != "form") return true;
         }
     }
     return false;
@@ -282,14 +366,15 @@ public:
         const record::Item root = r.root();
         if (root.kind != record::Kind::Object && root.kind != record::Kind::Array)
             throw InputError(spec::errors::notCookie, {{"kind", kindWords(root.kind)}});
-        const bool set = p.form == spec::Form::setCookie ||
-                         (p.form == spec::Form::auto_ &&
-                          (root.kind == record::Kind::Object || hasAttributes(r, root)));
+        const bool set =
+            p.form == spec::Form::setCookie || (p.form == spec::Form::auto_ && autoSet(r, root));
         Writer w(r);
         std::string out;
         if (!set) {
-            if (root.kind != record::Kind::Array) throw InputError(spec::errors::headerNeedsPairs);
-            out = w.cookieHeader(root);
+            // A record alone is a pair only when its form says so (Parse cookies' Cookie record)
+            if (root.kind != record::Kind::Array && formSet(r, root) != std::optional<bool>(false))
+                throw InputError(spec::errors::headerNeedsPairs);
+            out = root.kind == record::Kind::Array ? w.cookieHeader(root) : w.cookieHeader(root, 1);
         } else if (root.kind == record::Kind::Object) {
             out = w.setCookie(root, 0);
         } else {

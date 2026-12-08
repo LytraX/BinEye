@@ -288,9 +288,11 @@ def pair_of(part):
     t = trim(part)
     probs = []
     if "=" not in t:
-        probs.append('it has no "=": browsers read it as a cookie with no name and this value (RFC 6265bis 5.6)')
+        probs.append("it's empty: a cookie with no name and no value, which browsers ignore (RFC 6265bis 5.6)"
+                     if not t else
+                     'it has no "=": browsers read it as a cookie with no name and this value (RFC 6265bis 5.6)')
         return "", t, probs
-    raw_name, raw_value = t.split("=", 1)
+    raw_name, raw_value = part.lstrip(" \t").split("=", 1)
     name, value = trim(raw_name), trim(raw_value)
     if not name:
         probs.append("its name and value are empty: browsers ignore it" if not value else "its name is empty")
@@ -371,7 +373,7 @@ def parse_cookies(text, form="auto"):
                 pending = []
                 made.append((name, value, probs))
         for name, value, probs in made:
-            cookies.append(obj(("name", name), ("value", value), ("problems", probs)))
+            cookies.append(obj(("name", name), ("value", value), ("form", "Cookie"), ("problems", probs)))
             pairs.append((name, value))
     return cookies, pairs_tree(pairs)
 
@@ -393,6 +395,8 @@ def set_cookie(h, t):
         has_eq = "=" in tt
         an = trim(tt.split("=", 1)[0])
         av = trim(tt.split("=", 1)[1]) if has_eq else ""
+        if len(ps[k].lstrip(" \t")) != len(an) + (1 + len(av) if has_eq else 0):
+            probs.append("white space around the name or value of %s, which a server doesn't write" % quoted(an))
         a = attr_of(an)
         avs.append({"name": an, "value": av, "eq": has_eq, "attr": a, "other": a is None})
     for a in avs:
@@ -422,6 +426,8 @@ def set_cookie(h, t):
             digits = ds.lstrip("0") or "0"
             if len(digits) != len(ds):
                 probs.append("Max-Age %s has leading zeros" % quoted(v))
+            elif neg and digits == "0":
+                probs.append('Max-Age "-0" is 0, which a server writes without the sign')
             a["maxAge"] = ("-" if neg and digits != "0" else "") + digits
         elif kind == "Domain":
             if not v:
@@ -450,8 +456,8 @@ def set_cookie(h, t):
         if a["other"]:
             if not other_done:
                 other_done = True
-                members.append(("other", pairs_tree((b["name"], b["value"] if b["eq"] else None)
-                                                    for b in avs if b["other"])))
+                members.append(("other", [obj(("name", b["name"]), ("value", b["value"] if b["eq"] else None),
+                                              ("at", num(k))) for k, b in enumerate(avs) if b["other"]]))
             continue
         kind, m = ATTRS[a["attr"]], MEMBERS[a["attr"]]
         if kind == "Expires":
@@ -464,6 +470,10 @@ def set_cookie(h, t):
             members.append((m, a["value"]))
         else:
             members.append((m, True))
+    members.append(("form", "Set-Cookie"))
+    spelled = [(MEMBERS[a["attr"]], a["name"]) for a in avs if not a["other"] and a["name"] != ATTRS[a["attr"]]]
+    if spelled:
+        members.append(("spelling", obj(*spelled)))
     members.append(("problems", probs))
     return obj(*members), name, value
 
@@ -493,14 +503,22 @@ def compose_cookie(value, form="auto"):
     """The text Compose cookie writes for a JSON value"""
     if not isinstance(value, (dict, list)):
         raise Refused("notCookie", kind=kind_words(value))
+    def form_of(it):
+        f = it.get("form") if isinstance(it, dict) else None
+        return {"Set-Cookie": True, "Cookie": False}.get(f) if isinstance(f, str) else None
     if form == "auto":
-        is_set = isinstance(value, dict) or any(
-            isinstance(it, dict) and any(k not in ("name", "value", "problems") for k in it) for it in value)
+        if isinstance(value, dict):
+            is_set = form_of(value) is not False
+        else:
+            is_set = any(isinstance(it, dict) and (form_of(it) is True or any(
+                k not in ("name", "value", "problems", "form") for k in it)) for it in value)
     else:
         is_set = form == "setCookie"
     if not is_set:
         if isinstance(value, dict):
-            raise Refused("headerNeedsPairs")
+            if form_of(value) is not False:
+                raise Refused("headerNeedsPairs")
+            value = [value]
         out = []
         for k, it in enumerate(value):
             if not isinstance(it, dict):
@@ -592,9 +610,24 @@ def one_set_cookie(c, item):
         raise Refused("noValue", name=q)
     value = string_of(c["value"], "value")
     check_cookie_value(value, q)
-    out = name + "=" + value
+    names = dict(zip(MEMBERS, ATTRS))
     for key, m in c.items():
-        if key in ("name", "value", "problems"):
+        if key == "spelling":
+            if not isinstance(m, dict):
+                raise Refused("memberType", member="spelling", kind=kind_words(m),
+                              want="a record of attribute names as written")
+            for sk, sv in m.items():
+                sv = string_of(sv, "spelling's " + sk)
+                if sk not in names or not same_no_case(sv, dict(zip(MEMBERS, ATTRS))[sk]):
+                    raise Refused("spelling", member=quoted(sk), spelling=quoted(sv))
+                names[sk] = sv
+        elif key == "form":
+            if m not in ("Set-Cookie", "Cookie"):
+                raise Refused("memberType", member="form", kind=quoted(m) if isinstance(m, str) else kind_words(m),
+                              want=chr(34) + "Set-Cookie" + chr(34) + " or " + chr(34) + "Cookie" + chr(34))
+    avs, placed = [], []
+    for key, m in c.items():
+        if key in ("name", "value", "problems", "spelling", "form"):
             continue
         if key == "expires":
             if isinstance(m, dict):
@@ -613,27 +646,27 @@ def one_set_cookie(c, item):
                 raise Refused("expiresFraction", name=q)
             if not 1601 <= dt[0] <= 9999:
                 raise Refused("expiresYear", name=q, value=quoted(text))
-            out += "; Expires=" + imf(dt)
+            avs.append(names["expires"] + "=" + imf(dt))
         elif key == "maxAge":
             if isinstance(m, bool) or not isinstance(m, (int, float)):
                 raise Refused("memberType", member="maxAge", kind=kind_words(m), want="a number")
             if not isinstance(m, int):
                 raise Refused("maxAge", name=q, value=json.dumps(m))
-            out += "; Max-Age=" + str(m)
+            avs.append(names["maxAge"] + "=" + str(m))
         elif key in ("domain", "path"):
             v = string_of(m, key)
             check_av(v, key.capitalize(), q)
-            out += "; %s=%s" % (key.capitalize(), v)
+            avs.append("%s=%s" % (names[key], v))
         elif key in ("secure", "httpOnly", "partitioned"):
             if not isinstance(m, bool):
                 raise Refused("memberType", member=key, kind=kind_words(m), want="a bool")
             if m:
-                out += "; " + {"secure": "Secure", "httpOnly": "HttpOnly", "partitioned": "Partitioned"}[key]
+                avs.append(names[key])
         elif key == "sameSite":
             v = string_of(m, key)
             if not any(same_no_case(v, x) for x in ("Strict", "Lax", "None")):
                 raise Refused("sameSite", name=q, value=quoted(v))
-            out += "; SameSite=" + v
+            avs.append(names["sameSite"] + "=" + v)
         elif key == "other":
             if not isinstance(m, list):
                 raise Refused("memberType", member="other", kind=kind_words(m), want="a list of { name, value } records")
@@ -650,14 +683,24 @@ def one_set_cookie(c, item):
                     raise Refused("attrChar", attribute="The name of other attribute " + quoted(an), name=q,
                                   char=char_words("="))
                 check_av(an, "The name of other attribute " + quoted(an), q)
-                out += "; " + an
+                text = an
                 if it.get("value") is not None:
                     v = string_of(it["value"], "other's value")
                     check_av(v, "Other attribute " + quoted(an), q)
-                    out += "=" + v
+                    text += "=" + v
+                if "at" not in it:
+                    avs.append(text)
+                    continue
+                a = it["at"]
+                if isinstance(a, bool) or not isinstance(a, int) or a < 0:
+                    raise Refused("memberType", member="other's at", kind=kind_words(a),
+                                  want="a whole number 0 or more")
+                placed.append((a, text))
         else:
             raise Refused("unknownMember", member=quoted(key))
-    return out
+    for a, text in sorted(placed, key=lambda x: x[0]):
+        avs.insert(min(a, len(avs)), text)
+    return name + "=" + value + "".join("; " + a for a in avs)
 
 
 # ---- URIs (RFC 3986) ----------------------------------------------------------------------------
@@ -696,11 +739,15 @@ def parse_uri(raw, plus=True):
     if not_utf8:
         probs.append("the text isn't all UTF-8: U+FFFD stands for the bytes that aren't")
     lo, hi = 0, len(all_text)
+    if all_text.startswith("\ufeff"):
+        lo = 1
+        probs.append("a byte order mark before the URI is left out")
+    bom = lo
     while lo < hi and ord(all_text[lo]) <= 0x20:
         lo += 1
     while hi > lo and ord(all_text[hi - 1]) <= 0x20:
         hi -= 1
-    if lo != 0 or hi != len(all_text):
+    if lo != bom or hi != len(all_text):
         probs.append("white space around the URI is left out")
     t = all_text[lo:hi]
     base = byte_at(all_text, lo)
@@ -754,6 +801,27 @@ def parse_uri(raw, plus=True):
             if count > 1:
                 w += " and %d more" % (count - 1)
             probs.append(w + ", which RFC 3986 doesn't allow there unencoded")
+    pairs = []
+    query_bad = False
+    if "query" in u:
+        for part in u["query"].split("&"):
+            if not part:
+                continue
+            n, eq, v = part.partition("=")
+            dn, bn = fix_utf8(pct_decode(n, plus))
+            dv, bv = fix_utf8(pct_decode(v, plus)) if eq else (None, False)
+            query_bad = query_bad or bn or bv
+            pairs.append((dn, dv))
+        # parse_qsl agrees where every escape is valid UTF-8
+        if "%" not in u["query"] or all(escape_at(u["query"], k) for k, c in enumerate(u["query"]) if c == "%"):
+            want = urllib.parse.parse_qsl(u["query"], keep_blank_values=True, errors="replace")
+            if not plus:
+                want = [(urllib.parse.unquote(n, errors="replace"), urllib.parse.unquote(v, errors="replace"))
+                        for n, _, v in (p.partition("=") for p in u["query"].split("&") if p)]
+            assert want == [(n, v if v is not None else "") for n, v in pairs], (raw, want, pairs)
+    if query_bad:
+        probs.append("the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes that aren't "
+                     "(the query member keeps them)")
     members = []
     for key in ("scheme", "user", "password", "host"):
         if key in u:
@@ -772,27 +840,21 @@ def parse_uri(raw, plus=True):
                        ("path", "the path"), ("fragment", "the fragment")):
         if key in u:
             d, bad = fix_utf8(pct_decode(u[key], False))
-            if "%" not in u[key] or all(escape_at(u[key], k) for k, c in enumerate(u[key]) if c == "%"):
+            s = u[key]
+            z = ipv6_zone(s) if key == "host" and u.get("ipv6") else None
+            if z is not None:
+                # An IPv6 zone: "%25" or a lone "%" before it, as Compose URI writes it
+                k, written = z
+                d, bad = fix_utf8(s[:k].encode() + b"%" + pct_decode(s[k + (3 if written else 1):], False))
+                if written and "%" not in s[k + 3:] and "%" not in s[:k]:
+                    assert d == urllib.parse.unquote(s, errors="replace"), (raw, key)
+            elif "%" not in s or all(escape_at(s, k) for k, c in enumerate(s) if c == "%"):
                 assert d == urllib.parse.unquote(u[key], errors="replace"), (raw, key)
             dec.append((key, d))
             if bad:
                 probs.append("%s decoded isn't UTF-8: U+FFFD stands for the bytes that aren't" % words)
     members.append(("decoded", obj(*dec)))
     members.append(("problems", probs))
-    pairs = []
-    if "query" in u:
-        for part in u["query"].split("&"):
-            if not part:
-                continue
-            n, eq, v = part.partition("=")
-            pairs.append((fix_utf8(pct_decode(n, plus))[0], fix_utf8(pct_decode(v, plus))[0] if eq else None))
-        # parse_qsl agrees where every escape is valid UTF-8
-        if "%" not in u["query"] or all(escape_at(u["query"], k) for k, c in enumerate(u["query"]) if c == "%"):
-            want = urllib.parse.parse_qsl(u["query"], keep_blank_values=True, errors="replace")
-            if not plus:
-                want = [(urllib.parse.unquote(n, errors="replace"), urllib.parse.unquote(v, errors="replace"))
-                        for n, _, v in (p.partition("=") for p in u["query"].split("&") if p)]
-            assert want == [(n, v if v is not None else "") for n, v in pairs], (raw, want, pairs)
     urlsplit_check(t, u)
     return obj(*members), pairs_tree(pairs)
 
@@ -916,6 +978,32 @@ def encode_query_text(s, plus, name):
     return out
 
 
+def ipv6_zone(h):
+    """(the zone's "%", whether "%25" is written there) when the text before it is an IPv6 address"""
+    k = h.find("%")
+    if k < 0:
+        return None
+    try:
+        ipaddress.IPv6Address(h[:k])
+    except ValueError:
+        return None
+    return k, h[k:k + 3] == "%25" and k + 3 < len(h)
+
+
+def ip_literal(h):
+    """An IP literal's text: an IPv6 zone's "%" as "%25" unless written so already; what needs
+    encoding in an IPv6 address (before any "%") refused"""
+    if h[:1] not in ("v", "V"):
+        for c in h.split("%")[0]:
+            if ord(c) >= 0x80 or c not in ALLOWED["ip"]:
+                raise Refused("ipLiteralChar", host=short(h), char=char_words(c))
+    z = ipv6_zone(h)
+    if z is None:
+        return encode_part(h, "ip")
+    k, written = z
+    return encode_part(h[:k], "ip") + "%25" + encode_part(h[k + (3 if written else 1):], "ip")
+
+
 def compose_uri(rec, pairs=None, plus=True):
     if not isinstance(rec, dict):
         raise Refused("notUri", kind=kind_words(rec))
@@ -976,7 +1064,7 @@ def compose_uri(rec, pairs=None, plus=True):
                 out += ":" + encode_part(parts["password"], "password")
             out += "@"
         h = parts["host"]
-        out += "[" + encode_part(h, "ip") + "]" if ip or ":" in h else encode_part(h, "host")
+        out += "[" + ip_literal(h) + "]" if ip or ":" in h else encode_part(h, "host")
         if "port" in parts:
             out += ":" + parts["port"]
         if path and not path.startswith("/"):
@@ -1132,6 +1220,14 @@ def cookie_parse_cases():
     add("Partitioned", "Set-Cookie: __Host-p=1; Path=/; Secure; Partitioned")
     add("unknown attributes in other, in order", "Set-Cookie: s=1; Priority=High; Path=/; Comment; Version=1")
     add("attribute names in any case", "Set-Cookie: s=1; path=/; DOMAIN=example.com; secure; HTTPONLY; max-age=60")
+    for spelled in SPELLINGS:
+        add("attribute names spelled " + spelled[0], spelled[1])
+    add("PHP's lowercase path", "Set-Cookie: PHPSESSID=abc; path=/; HttpOnly")
+    add("unknown attributes keep their places", "Set-Cookie: a=1; Comment=x; Path=/; Version=1")
+    add("white space around an attribute's =", "Set-Cookie: a=1; Path = /; Comment= x")
+    add("white space before a ;", "Set-Cookie: a=1 ; Path=/ ; Secure ; Comment ; HttpOnly")
+    add("white space before a ; in a Cookie header", "a=1 ; b=2")
+    add("an empty first part: a cookie browsers ignore", "Set-Cookie: ; Path=/")
     add("Path twice: the last counts", "Set-Cookie: s=1; Path=/a; Path=/b")
     add("Expires twice, the last not a date", "Set-Cookie: s=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Expires=never")
     add("Expires twice, both dates", "Set-Cookie: s=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Expires=Thu, 10 Jun 2021 10:18:14 GMT")
@@ -1169,7 +1265,20 @@ COMPOSE_TRIPS = [
     "s=1; Max-Age=0; Path=/",
     "s=1; HttpOnly; Path=/docs; Secure; Partitioned; SameSite=None",
     "s=1; Priority=High; Comment; Path=/",
+    "PHPSESSID=abc; path=/; HttpOnly",
+    "a=1; Comment=x; Path=/; Version=1",
 ]
+
+# Every attribute in lower case, in capitals and mixed: the names come back as written
+SPELLINGS = [
+    ("in lower case", "Set-Cookie: s=1; expires=Wed, 09 Jun 2027 10:18:14 GMT; max-age=60; domain=example.com; "
+                      "path=/; secure; httponly; samesite=Lax; partitioned"),
+    ("in capitals", "Set-Cookie: s=1; EXPIRES=Wed, 09 Jun 2027 10:18:14 GMT; MAX-AGE=60; DOMAIN=example.com; "
+                    "PATH=/; SECURE; HTTPONLY; SAMESITE=Lax; PARTITIONED"),
+    ("mixed", "Set-Cookie: s=1; ExPiReS=Wed, 09 Jun 2027 10:18:14 GMT; mAx-AgE=60; Domain=example.com; "
+              "pAtH=/; sEcUrE; httpOnly; SameSITE=Lax; Partitioned"),
+]
+COMPOSE_TRIPS += [s[1][len("Set-Cookie: "):] for s in SPELLINGS]
 
 
 def cookie_compose_cases():
@@ -1204,6 +1313,36 @@ def cookie_compose_cases():
     assert out == BROWSER, out
     add("the Cookie header's Cookies list (no attributes): a Cookie header", [to_json(c) for c in cookies][:3])
     add("pairs as Set-Cookie lines", [{"name": "a", "value": "1"}, {"name": "b", "value": "2"}], "setCookie")
+    text = "a=1; Version=1; path=/a; Comment; Path=/b; Domain=example.com"
+    cookies, _ = parse_cookies(text, "setCookie")
+    out = add("a repeated Path and unknown attributes come back in their places", to_json(cookies[0]))
+    assert out == text, out
+    cookies, _ = parse_cookies("Set-Cookie: a=1\nSet-Cookie: b=2")
+    out = add("Set-Cookie headers without attributes come back as Set-Cookie (their form)",
+              [to_json(c) for c in cookies])
+    assert out == "a=1\nb=2", out
+    cookies, _ = parse_cookies("Cookie: a=1")
+    out = add("a Cookie header's one record alone: a Cookie header (its form)", to_json(cookies[0]))
+    assert out == "a=1", out
+    add("a record without form, Cookie header chosen", {"name": "a", "value": "1"}, "cookie")
+    add("form that isn't Set-Cookie or Cookie", {"name": "a", "value": "1", "form": "set-cookie"})
+    add("spelling of a member in another case", {"name": "s", "value": "1", "path": "/", "secure": True,
+                                                 "spelling": {"path": "PATH", "secure": "secure"}})
+    add("spelling for a member that isn't there is unused", {"name": "s", "value": "1", "spelling": {"path": "path"}})
+    add("spelling that isn't the attribute's name", {"name": "s", "value": "1", "path": "/",
+                                                     "spelling": {"path": "Paths"}})
+    add("spelling of an unknown member", {"name": "s", "value": "1", "spelling": {"comment": "Comment"}})
+    add("spelling not a record", {"name": "s", "value": "1", "spelling": "path"})
+    add("other placed by at", {"name": "s", "value": "1", "path": "/", "secure": True,
+                               "other": [{"name": "A", "value": "1", "at": 0}, {"name": "B", "value": None, "at": 2}]})
+    add("other's at past the end: at the end", {"name": "s", "value": "1", "path": "/",
+                                                "other": [{"name": "A", "value": "1", "at": 99}]})
+    add("other's at and none together", {"name": "s", "value": "1",
+                                         "other": [{"name": "A", "value": "1"}, {"name": "B", "value": "2", "at": 0}],
+                                         "path": "/"})
+    add("other's at negative", {"name": "s", "value": "1", "other": [{"name": "A", "value": "1", "at": -1}]})
+    add("other's at a fraction", {"name": "s", "value": "1", "other": [{"name": "A", "value": "1", "at": 1.5}]})
+    add("other's at a string", {"name": "s", "value": "1", "other": [{"name": "A", "value": "1", "at": "1"}]})
     add("Expires from a date with an offset, written in UTC",
         {"name": "s", "value": "1", "expires": "2021-06-09T12:18:14+02:00"})
     add("Expires from the basic form", {"name": "s", "value": "1", "expires": "20210609T101814Z"})
@@ -1316,6 +1455,12 @@ def uri_parse_cases():
     add("IPv6", "http://[2001:db8::1]:8080/x")
     add("IPv6 with a zone", "http://[fe80::1%25eth0]:8080/")
     add("IPv6 with a zone not written %25", "http://[fe80::1%eth0]/")
+    for z in ZONES:
+        add("IPv6 zone " + z, "http://[fe80::1" + z + "]/")
+    add("a byte order mark before the URI", None, raw=b"\xef\xbb\xbfhttp://example.com/")
+    add("a byte order mark and white space", None, raw=b"\xef\xbb\xbf  http://example.com/ ")
+    add("a query value that isn't UTF-8 (Latin-1)", "http://h/?q=caf%E9")
+    add("a query name that isn't UTF-8", "http://h/?caf%E9=1&b=2")
     add("IPv6 with IPv4 at its end", "http://[::ffff:192.0.2.1]/")
     add("not an IPv6 address", "http://[1:2:3]/")
     add("IPvFuture", "http://[v1.fe80::a+en1]/")
@@ -1356,6 +1501,9 @@ def uri_parse_cases():
     add("an unclosed [", "http://[::1/x")
     add("text after ]", "http://[::1]x/")
     return cases
+
+
+ZONES = ["%12", "%ab", "%eth0", "%25eth0"]
 
 
 def uri_compose_cases():
@@ -1422,7 +1570,22 @@ def uri_compose_cases():
     add("? and / kept in the query and fragment, # encoded",
         {"scheme": "http", "host": "h", "path": "/", "query": "a=/b?c d#e", "fragment": "f/g?h#i"})
     add("an IPv6 host in brackets", {"scheme": "http", "host": "::1", "port": 8080, "path": "/"})
+    add("an IPv6 address with a space: refused", {"scheme": "http", "host": "fe80::1 x", "ipv6": True})
+    add("an IPv6 address with Unicode: refused", {"scheme": "http", "host": "fe79::é4%eth0", "ipv6": True})
+    add("an IPv6 zone with Unicode: encoded", {"scheme": "http", "host": "fe80::1%25é", "ipv6": True, "path": "/"})
+    add("an IPvFuture host with a space: encoded", {"scheme": "http", "host": "v1.a b", "ipvFuture": True})
     add("an IPv6 zone written %25", {"scheme": "http", "host": "fe80::1%eth0", "path": "/"})
+    for z in ZONES:
+        out = add("an IPv6 zone " + z, {"scheme": "http", "host": "fe80::1" + z, "ipv6": True, "path": "/"})
+        assert out == "http://[fe80::1%25" + z.lstrip("%").removeprefix("25") + "]/", out
+        u, _ = parse_uri(("http://[fe80::1" + z + "]/").encode())
+        out = add("Parse URI's record back: zone " + z, to_json(u))
+        assert out == "http://[fe80::1%25" + z.lstrip("%").removeprefix("25") + "]/", out
+    u, q = parse_uri(b"http://h/?q=caf%E9")
+    out = add("a query that wasn't UTF-8: the record's query keeps its bytes", to_json(u))
+    assert out == "http://h/?q=caf%E9", out
+    out = add("a query that wasn't UTF-8: Query's pairs write U+FFFD", to_json(u), to_json(q))
+    assert out == "http://h/?q=caf%EF%BF%BD", out
     add("a host with a space", {"scheme": "http", "host": "my host", "path": "/"})
     add("a port as a string", {"scheme": "http", "host": "h", "port": "080"})
     add("null parts are absent", {"scheme": "http", "host": "h", "query": None, "fragment": None})

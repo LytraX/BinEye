@@ -3,9 +3,10 @@
 // (RFC 6265) and URIs (RFC 3986) as headers, logs and captures hold it, read and written offline:
 // nothing is fetched, resolved or followed.
 //
-// - Pairs: a list of { name, value } records in their order, names repeated as written. A value
-//   is null when its part has no "=" (a query's "a" beside "a="), so writing it back gives the
-//   same text.
+// - Pairs: a list of { name, value } records in their order, names repeated as written. In a
+//   query's pairs a value is null when its part has no "=" ("a" beside "a="), so writing it back
+//   gives the same text; a cookie's pair always has a value (a cookie part with no "=" is a
+//   nameless cookie, its text the value).
 // - Characters in messages: a printable one quoted with its code point, a space, a double quote
 //   and a control character by name, so a refusal names the character it found.
 // - Percent-encoding (RFC 3986 2.1): a "%" and two hex digits; a "%" without them stays as it is
@@ -81,7 +82,7 @@ inline std::string validUtf8(std::string_view s, bool* changed = nullptr) {
         appendUtf8(out, 0xFFFD);
         bad = true;
     }
-    if (changed) *changed = bad;
+    if (changed && bad) *changed = true;
     return out;
 }
 
@@ -469,8 +470,9 @@ inline constexpr const char* kAttrNames[] = {"Expires", "Max-Age",  "Domain",   
                                              "Secure",  "HttpOnly", "SameSite", "Partitioned"};
 inline constexpr const char* kAttrMembers[] = {"expires", "maxAge",   "domain",   "path",
                                                "secure",  "httpOnly", "sameSite", "partitioned"};
+inline constexpr int kAttrCount = 8;
 inline std::optional<Attr> attrOf(std::string_view name) {
-    for (int k = 0; k < 8; ++k)
+    for (int k = 0; k < kAttrCount; ++k)
         if (sameNoCase(name, kAttrNames[k])) return static_cast<Attr>(k);
     return std::nullopt;
 }
@@ -636,6 +638,21 @@ inline bool ipv6Address(std::string_view s) {
     if (gap == std::string_view::npos) return side(s, a, true) && a == 8;
     if (!side(s.substr(0, gap), a, false) || !side(s.substr(gap + 2), b, true)) return false;
     return a + b <= 7;
+}
+
+// An IPv6 literal's zone (RFC 6874): the place of its first "%" when the text before it is an IPv6
+// address, and whether "%25" is written there (with a zone after it); a "%" elsewhere is an escape
+struct Zone {
+    size_t at = std::string_view::npos;
+    bool written = false;
+};
+inline Zone ipv6Zone(std::string_view host) {
+    Zone z;
+    const size_t pct = host.find('%');
+    if (pct == host.npos || !ipv6Address(host.substr(0, pct))) return z;
+    z.at = pct;
+    z.written = host.substr(pct, 3) == "%25" && pct + 3 < host.size();
+    return z;
 }
 
 } // namespace bineye::bitsmixer::web

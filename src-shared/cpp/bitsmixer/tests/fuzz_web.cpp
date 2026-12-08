@@ -7,14 +7,17 @@
 //   cookie's name and value.
 // - Mode 1: Parse cookies, then its Cookies wired into Compose cookie in the same form: a text or
 //   a refusal of the strict syntax. A text it writes reads back (Parse cookies, the same form) to
-//   the same names and values, and composes again to the same text.
+//   the same names and values, and composes again to the same text. When no cookie has a problem
+//   noted, the text written is the input's lines byte for byte (each attribute's spelling, the
+//   places of the ones in other, the separators).
 // - Mode 2: the bytes as JSON text into Compose cookie (a form from the parameter): a text or one
 //   of its errors; a text reads back and composes again to the same text.
 // uri:
 // - Mode 0: the bytes as text into Parse URI (+ as a space or not): its two records or one of
 //   its errors, whole and in pieces the same.
 // - Mode 1: Parse URI, then its URI record wired into Compose URI: never refused (a record Parse
-//   URI makes always composes), and the text reads back to the same scheme, port, IPv6 flag and
+//   URI makes composes, but an IPv6 host whose address holds a character an IP literal can't,
+//   which Parse URI notes), and the text reads back to the same scheme, port, IPv6 flag and
 //   decoded parts, and composes again to the same text.
 // - Mode 2: the same with Parse URI's Query wired into Compose URI's Query: the pairs read back
 //   the same.
@@ -25,9 +28,11 @@
 #include "record/record.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -225,7 +230,7 @@ bool composeError(const std::string& e) {
             "memberType",  "noName",        "noValue",          "nameEmpty",     "nameChar",
             "valueChar",   "valueQuote",    "attrChar",         "attrSpace",     "otherNoName",
             "maxAge",      "expiresNoDate", "expiresDate",      "expiresOffset", "expiresFraction",
-            "expiresYear", "sameSite",      "limitOutput",      "limitInput"});
+            "expiresYear", "sameSite",      "spelling",         "limitOutput",   "limitInput"});
 }
 
 // The names and values of a Pairs record, in order
@@ -244,6 +249,54 @@ std::string namesAndValues(const std::vector<uint8_t>& cookies) {
         s += r.text(n) + "\x01" + r.text(val) + "\x02";
     }
     return s;
+}
+
+// Whether every cookie of a Cookies record has an empty problems list
+bool noProblems(const std::vector<uint8_t>& cookies) {
+    Rope v = ropeFromBytesCut(store(), cookies.data(), cookies.size(), {});
+    record::Reader r(v);
+    const record::Item root = r.root();
+    for (uint32_t k = 0; k < root.count; ++k) {
+        const record::Item c = r.child(root, k);
+        for (uint32_t m = 0; m < c.count; ++m) {
+            const record::Item it = r.child(c, m);
+            if (r.key(it) == "problems" && it.count) return false;
+        }
+    }
+    return true;
+}
+
+// The text's lines as Parse cookies reads them (a byte order mark, blank lines and header names
+// left out), joined as Compose cookie writes them; none when a byte isn't ASCII
+std::optional<std::string> linesWritten(const std::vector<uint8_t>& in, bool set) {
+    std::string t(in.begin(), in.end());
+    for (char c : t)
+        if (static_cast<uint8_t>(c) >= 0x80) return std::nullopt;
+    auto trim = [](std::string s) {
+        size_t a = s.find_first_not_of(" \t"), b = s.find_last_not_of(" \t");
+        return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
+    };
+    std::string out;
+    size_t i = 0;
+    while (i <= t.size()) {
+        size_t j = t.find_first_of("\r\n", i);
+        if (j == std::string::npos) j = t.size();
+        std::string l = trim(t.substr(i, j - i));
+        for (std::string name : {"set-cookie", "cookie"}) {
+            if (l.size() <= name.size()) continue;
+            std::string head = l.substr(0, name.size());
+            for (char& c : head) c = static_cast<char>(std::tolower(static_cast<uint8_t>(c)));
+            std::string rest = trim(l.substr(name.size()));
+            if (head == name && !rest.empty() && rest.front() == ':') {
+                l = trim(rest.substr(1));
+                break;
+            }
+        }
+        if (!l.empty()) out += (out.empty() ? "" : set ? "\n" : "; ") + l;
+        if (j < t.size() && t[j] == '\r' && j + 1 < t.size() && t[j + 1] == '\n') ++j;
+        i = j + 1;
+    }
+    return out;
 }
 
 // A composed text read back in the same form: the same names and values, and the same text again
@@ -301,6 +354,13 @@ void fuzz(uint8_t mode, uint8_t a, const std::vector<uint8_t>& in, size_t pieces
             break;
         }
         readBack(f, c.values.at(0), namesAndValues(w.values.at(0)));
+        // Text with no problem noted comes back byte for byte: each attribute's spelling, other's
+        // places, the separators
+        if (noProblems(w.values.at(0))) {
+            auto want = linesWritten(in, f == "setCookie");
+            if (want && std::string(c.values.at(0).begin(), c.values.at(0).end()) != *want)
+                fail("text with no problem noted composes to other text");
+        }
         break;
     }
     case 2: {
@@ -330,6 +390,18 @@ bool parseError(const std::string& e) {
                      "portIpv6", "portRange", "limitOutput", "limitInput"});
 }
 
+// Whether a URI record lists problems
+bool problemsNoted(const std::vector<uint8_t>& uri) {
+    Rope v = ropeFromBytesCut(store(), uri.data(), uri.size(), {});
+    record::Reader r(v);
+    const record::Item root = r.root();
+    for (uint32_t m = 0; m < root.count; ++m) {
+        const record::Item it = r.child(root, m);
+        if (r.key(it) == "problems") return it.count > 0;
+    }
+    return false;
+}
+
 void fuzz(uint8_t mode, uint8_t a, const std::vector<uint8_t>& in, size_t pieces) {
     RawParams p;
     p["plus"] = RawParam::ofBool(a & 1);
@@ -351,7 +423,11 @@ void fuzz(uint8_t mode, uint8_t a, const std::vector<uint8_t>& in, size_t pieces
         types["query"] = kRecord;
     }
     Out c = run("web.uri.compose", p, ports, types);
-    if (!c.error.empty()) fail("Compose URI refused what Parse URI made");
+    if (!c.error.empty()) {
+        // An IPv6 host whose address holds what an IP literal can't, which Parse URI notes
+        if (c.error == "ipLiteralChar" && problemsNoted(uri)) return;
+        fail("Compose URI refused what Parse URI made");
+    }
     Out back = run("web.uri.parse", p, {{"in", c.values.at(0)}}, {{"in", kText}});
     if (!back.error.empty()) fail("a composed URI doesn't read back");
     for (const char* m : {"scheme", "port", "ipv6", "ipvFuture"})

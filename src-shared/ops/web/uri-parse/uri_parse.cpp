@@ -43,17 +43,49 @@ public:
             problems.push_back(
                 "the text isn't all UTF-8: U+FFFD stands for the bytes that "
                 "aren't");
-        // White space and controls around it (a log line's end) are left out, and noted
+        // A byte order mark, and white space and controls around the text (a log line's end), are
+        // left out, and noted
         size_t from = 0, to = all.size();
+        if (std::string_view(all).substr(0, 3) == "\xEF\xBB\xBF") {
+            from = 3;
+            problems.push_back("a byte order mark before the URI is left out");
+        }
+        const size_t bom = from;
         auto space = [](char c) { return static_cast<uint8_t>(c) <= 0x20; };
         while (from < to && space(all[from])) ++from;
         while (to > from && space(all[to - 1])) --to;
-        if (from != 0 || to != all.size())
+        if (from != bom || to != all.size())
             problems.push_back("white space around the URI is left out");
         const std::string_view text = std::string_view(all).substr(from, to - from);
 
         Uri u = split(text, from, problems);
         check(u, problems);
+
+        // The query's pairs: "&"-separated, empty parts left out, each split at its first "="
+        std::vector<Pair> pairs;
+        bool queryBad = false;
+        if (u.query) {
+            std::string_view q = *u.query;
+            size_t i = 0;
+            while (i <= q.size()) {
+                size_t j = q.find('&', i);
+                if (j == q.npos) j = q.size();
+                std::string_view part = q.substr(i, j - i);
+                if (!part.empty()) {
+                    const size_t eq = part.find('=');
+                    Pair pr;
+                    pr.name = validUtf8(percentDecode(part.substr(0, eq), p.plus), &queryBad);
+                    if (eq != part.npos)
+                        pr.value = validUtf8(percentDecode(part.substr(eq + 1), p.plus), &queryBad);
+                    pairs.push_back(std::move(pr));
+                }
+                i = j + 1;
+            }
+        }
+        if (queryBad)
+            problems.push_back(
+                "the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes "
+                "that aren't (the query member keeps them)");
 
         record::TreeRecord tr(ctx.store(), Rope(), ctx.limits.outputBudget);
         record::TreeBuilder b(tr);
@@ -70,10 +102,18 @@ public:
         if (u.fragment) b.string("fragment", *u.fragment);
         b.beginObject("decoded");
         auto decoded = [&](const char* member, const std::optional<std::string>& part,
-                           const char* words) {
+                           const char* words, bool host = false) {
             if (!part) return;
             bool bad = false;
             std::string d = validUtf8(percentDecode(*part, false), &bad);
+            // An IPv6 zone: "%25" (RFC 6874) or a lone "%" before it, as Compose URI writes it
+            if (const Zone z = host && u.ipv6 ? ipv6Zone(*part) : Zone();
+                z.at != std::string_view::npos) {
+                bad = false;
+                d = validUtf8(part->substr(0, z.at) + "%" +
+                                  percentDecode(part->substr(z.at + (z.written ? 3 : 1)), false),
+                              &bad);
+            }
             b.string(member, d);
             if (bad)
                 problems.push_back(std::string(words) +
@@ -82,7 +122,7 @@ public:
         };
         decoded("user", u.user, "the user");
         decoded("password", u.password, "the password");
-        decoded("host", u.host, "the host");
+        decoded("host", u.host, "the host", true);
         decoded("path", u.path, "the path");
         decoded("fragment", u.fragment, "the fragment");
         b.end();
@@ -91,26 +131,6 @@ public:
         b.end();
         b.end();
 
-        // The query's pairs: "&"-separated, empty parts left out, each split at its first "="
-        std::vector<Pair> pairs;
-        if (u.query) {
-            std::string_view q = *u.query;
-            size_t i = 0;
-            while (i <= q.size()) {
-                size_t j = q.find('&', i);
-                if (j == q.npos) j = q.size();
-                std::string_view part = q.substr(i, j - i);
-                if (!part.empty()) {
-                    const size_t eq = part.find('=');
-                    Pair pr;
-                    pr.name = validUtf8(percentDecode(part.substr(0, eq), p.plus));
-                    if (eq != part.npos)
-                        pr.value = validUtf8(percentDecode(part.substr(eq + 1), p.plus));
-                    pairs.push_back(std::move(pr));
-                }
-                i = j + 1;
-            }
-        }
         record::TreeRecord qr(ctx.store(), Rope(), ctx.limits.outputBudget);
         record::TreeBuilder qb(qr);
         qb.beginRoot(0, 0, true);

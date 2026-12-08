@@ -19,6 +19,7 @@
               "object": [
                 ["name", "SID"],
                 ["value", "31d4d96e407aad42"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -53,6 +54,7 @@
                 ["value", "31d4d96e407aad42"],
                 ["path", "/"],
                 ["domain", "example.com"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -88,6 +90,7 @@
                 ["path", "/"],
                 ["secure", true],
                 ["httpOnly", true],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -123,6 +126,7 @@
                 ["path", "/"],
                 ["secure", true],
                 ["httpOnly", true],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             },
@@ -132,6 +136,7 @@
                 ["value", "en-US"],
                 ["path", "/"],
                 ["domain", "example.com"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -170,6 +175,7 @@
               "object": [
                 ["name", "SID"],
                 ["value", "31d4d96e407aad42"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -177,6 +183,7 @@
               "object": [
                 ["name", "lang"],
                 ["value", "en-US"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -224,6 +231,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -265,6 +273,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -297,6 +306,7 @@
               "object": [
                 ["name", "SID"],
                 ["value", "31d4d96e407aad42"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -304,6 +314,7 @@
               "object": [
                 ["name", "lang"],
                 ["value", "en-US"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -351,6 +362,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -397,6 +409,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -443,6 +456,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -489,6 +503,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -535,6 +550,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -581,6 +597,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -627,6 +644,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -673,6 +691,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -719,6 +738,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -757,11 +777,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Wed, 09 Jun 2021 10:18 GMT"]
+                        ["value", "Wed, 09 Jun 2021 10:18 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -805,11 +832,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Thu, 31 Jun 2021 10:18:14 GMT"]
+                        ["value", "Thu, 31 Jun 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -853,11 +887,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Wed, 32 Jun 2021 10:18:14 GMT"]
+                        ["value", "Wed, 32 Jun 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -901,11 +942,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Mon, 29 Feb 2021 10:18:14 GMT"]
+                        ["value", "Mon, 29 Feb 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -949,11 +997,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Wed, 09 Jun 2021 24:00:00 GMT"]
+                        ["value", "Wed, 09 Jun 2021 24:00:00 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -997,11 +1052,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Wed, 09 Jun 1600 10:18:14 GMT"]
+                        ["value", "Wed, 09 Jun 1600 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -1045,11 +1107,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Wed, 09 2021 10:18:14 GMT"]
+                        ["value", "Wed, 09 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -1093,11 +1162,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Wed, 09 Jun 10:18:14 GMT"]
+                        ["value", "Wed, 09 Jun 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -1141,11 +1217,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Jun 2021 10:18:14"]
+                        ["value", "Jun 2021 10:18:14"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -1189,11 +1272,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Wed, 09 Jun 202 10:18:14 GMT"]
+                        ["value", "Wed, 09 Jun 202 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -1231,6 +1321,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -1238,6 +1329,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -1245,6 +1337,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "3"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -1289,6 +1382,7 @@
               "object": [
                 ["name", "a"],
                 ["value", ""],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -1296,6 +1390,7 @@
               "object": [
                 ["name", "b"],
                 ["value", ""],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -1335,6 +1430,7 @@
                 ["name", "q"],
                 ["value", "\"abc\""],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -1367,6 +1463,7 @@
               "object": [
                 ["name", "q"],
                 ["value", "\"a b\""],
+                ["form", "Cookie"],
                 ["problems", ["its value holds a space (U+0020), which a cookie value can't hold"]]
               ]
             },
@@ -1374,6 +1471,7 @@
               "object": [
                 ["name", "r"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -1412,6 +1510,7 @@
               "object": [
                 ["name", "q"],
                 ["value", "\"abc"],
+                ["form", "Cookie"],
                 ["problems", ["its value opens a double quote it doesn't close"]]
               ]
             },
@@ -1419,6 +1518,7 @@
               "object": [
                 ["name", "r"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -1457,6 +1557,7 @@
               "object": [
                 ["name", "q"],
                 ["value", "abc\""],
+                ["form", "Cookie"],
                 ["problems", ["its value closes a double quote it doesn't open"]]
               ]
             },
@@ -1464,6 +1565,7 @@
               "object": [
                 ["name", "r"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -1502,6 +1604,7 @@
               "object": [
                 ["name", "token"],
                 ["value", "a=b=c"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -1509,6 +1612,7 @@
               "object": [
                 ["name", "x"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -1547,6 +1651,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -1554,6 +1659,7 @@
               "object": [
                 ["name", ""],
                 ["value", "flag"],
+                ["form", "Cookie"],
                 [
                   "problems",
                   [
@@ -1566,6 +1672,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -1611,6 +1718,7 @@
                 ["name", ""],
                 ["value", "abc"],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -1649,6 +1757,7 @@
                 ["name", ""],
                 ["value", ""],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 ["problems", ["its name and value are empty: browsers ignore it"]]
               ]
             }
@@ -1681,6 +1790,7 @@
               "object": [
                 ["name", ""],
                 ["value", "abc"],
+                ["form", "Cookie"],
                 ["problems", ["its name is empty"]]
               ]
             },
@@ -1688,6 +1798,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -1726,6 +1837,7 @@
               "object": [
                 ["name", "user name"],
                 ["value", "x"],
+                ["form", "Cookie"],
                 ["problems", ["its name holds a space (U+0020), which a token can't hold"]]
               ]
             },
@@ -1733,6 +1845,7 @@
               "object": [
                 ["name", "a@b"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", ["its name holds \"@\" (U+0040), which a token can't hold"]]
               ]
             }
@@ -1771,6 +1884,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", ["white space around its name or value, which a server doesn't write"]]
               ]
             },
@@ -1778,6 +1892,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Cookie"],
                 ["problems", ["white space around its name or value, which a server doesn't write"]]
               ]
             }
@@ -1816,6 +1931,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -1823,6 +1939,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Cookie"],
                 ["problems", ["the \";\" before it isn't followed by one space"]]
               ]
             }
@@ -1861,6 +1978,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -1868,6 +1986,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Cookie"],
                 ["problems", ["the \";\" before it isn't followed by one space"]]
               ]
             }
@@ -1906,6 +2025,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -1913,6 +2033,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Cookie"],
                 ["problems", ["a \";\" ends its line, which a Cookie header doesn't write"]]
               ]
             }
@@ -1951,6 +2072,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", ["an empty part (two \";\" together) follows it"]]
               ]
             },
@@ -1958,6 +2080,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -1997,6 +2120,13 @@
                 ["name", "list"],
                 ["value", "a,b"],
                 ["path", "c\\d"],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [["path", "path"]]
+                  }
+                ],
                 [
                   "problems",
                   [
@@ -2035,6 +2165,7 @@
               "object": [
                 ["name", "name"],
                 ["value", "Αθήνα"],
+                ["form", "Cookie"],
                 ["problems", ["its value holds \"Α\" (U+0391), which a cookie value can't hold"]]
               ]
             },
@@ -2042,6 +2173,7 @@
               "object": [
                 ["name", "x"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -2080,6 +2212,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "b\tc"],
+                ["form", "Cookie"],
                 [
                   "problems",
                   ["its value holds a control character (U+0009), which a cookie value can't hold"]
@@ -2090,6 +2223,7 @@
               "object": [
                 ["name", "x"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -2134,6 +2268,7 @@
                     "number": "3600"
                   }
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -2172,6 +2307,7 @@
                     "number": "0"
                   }
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -2210,6 +2346,7 @@
                     "number": "-1"
                   }
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -2248,6 +2385,7 @@
                     "number": "7"
                   }
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", ["Max-Age \"007\" has leading zeros"]]
               ]
             }
@@ -2286,7 +2424,8 @@
                     "number": "0"
                   }
                 ],
-                ["problems", []]
+                ["form", "Set-Cookie"],
+                ["problems", ["Max-Age \"-0\" is 0, which a server writes without the sign"]]
               ]
             }
           ]
@@ -2324,6 +2463,7 @@
                     "number": "99999999999999999999999"
                   }
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -2362,12 +2502,19 @@
                     {
                       "object": [
                         ["name", "Max-Age"],
-                        ["value", "abc"]
+                        ["value", "abc"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   ["Max-Age \"abc\" isn't a number: browsers ignore it, so it's in other"]
@@ -2409,11 +2556,18 @@
                     {
                       "object": [
                         ["name", "Max-Age"],
-                        ["value", ""]
+                        ["value", ""],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", ["Max-Age \"\" isn't a number: browsers ignore it, so it's in other"]]
               ]
             }
@@ -2452,11 +2606,18 @@
                     {
                       "object": [
                         ["name", "Max-Age"],
-                        ["value", "+5"]
+                        ["value", "+5"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   ["Max-Age \"+5\" isn't a number: browsers ignore it, so it's in other"]
@@ -2493,6 +2654,7 @@
                 ["name", "s"],
                 ["value", "1"],
                 ["domain", "example.com"],
+                ["form", "Set-Cookie"],
                 ["problems", ["Domain \".example.com\" starts with a dot, which RFC 6265 drops"]]
               ]
             }
@@ -2531,12 +2693,19 @@
                     {
                       "object": [
                         ["name", "Domain"],
-                        ["value", ""]
+                        ["value", ""],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 ["problems", ["an empty Domain: browsers ignore it, so it's in other"]]
               ]
             }
@@ -2570,6 +2739,7 @@
                 ["name", "s"],
                 ["value", "1"],
                 ["path", "docs"],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -2608,6 +2778,7 @@
                 ["name", "s"],
                 ["value", "1"],
                 ["path", ""],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -2646,6 +2817,7 @@
                 ["name", "s"],
                 ["value", "1"],
                 ["secure", true],
+                ["form", "Set-Cookie"],
                 ["problems", ["Secure takes no value: \"yes\" is ignored"]]
               ]
             }
@@ -2679,6 +2851,7 @@
                 ["name", "s"],
                 ["value", "1"],
                 ["sameSite", "lax"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             },
@@ -2687,6 +2860,7 @@
                 ["name", "t"],
                 ["value", "2"],
                 ["sameSite", "Strict"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             },
@@ -2696,6 +2870,7 @@
                 ["value", "3"],
                 ["sameSite", "None"],
                 ["secure", true],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -2741,6 +2916,7 @@
                 ["name", "s"],
                 ["value", "1"],
                 ["sameSite", "Bogus"],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   ["SameSite \"Bogus\" isn't Strict, Lax or None: browsers use their default"]
@@ -2779,6 +2955,7 @@
                 ["path", "/"],
                 ["secure", true],
                 ["partitioned", true],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -2817,24 +2994,43 @@
                     {
                       "object": [
                         ["name", "Priority"],
-                        ["value", "High"]
+                        ["value", "High"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     },
                     {
                       "object": [
                         ["name", "Comment"],
-                        ["value", null]
+                        ["value", null],
+                        [
+                          "at",
+                          {
+                            "number": "2"
+                          }
+                        ]
                       ]
                     },
                     {
                       "object": [
                         ["name", "Version"],
-                        ["value", "1"]
+                        ["value", "1"],
+                        [
+                          "at",
+                          {
+                            "number": "3"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -2877,6 +3073,19 @@
                     "number": "60"
                   }
                 ],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [
+                      ["path", "path"],
+                      ["domain", "DOMAIN"],
+                      ["secure", "secure"],
+                      ["httpOnly", "HTTPONLY"],
+                      ["maxAge", "max-age"]
+                    ]
+                  }
+                ],
                 ["problems", []]
               ]
             }
@@ -2888,6 +3097,519 @@
               "object": [
                 ["name", "s"],
                 ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "attribute names spelled in lower case",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; expires=Wed, 09 Jun 2027 10:18:14 GMT; max-age=60; domain=example.com; path=/; secure; httponly; samesite=Lax; partitioned"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2027 10:18:14 GMT"],
+                      ["date", "2027-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                [
+                  "maxAge",
+                  {
+                    "number": "60"
+                  }
+                ],
+                ["domain", "example.com"],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["sameSite", "Lax"],
+                ["partitioned", true],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [
+                      ["expires", "expires"],
+                      ["maxAge", "max-age"],
+                      ["domain", "domain"],
+                      ["path", "path"],
+                      ["secure", "secure"],
+                      ["httpOnly", "httponly"],
+                      ["sameSite", "samesite"],
+                      ["partitioned", "partitioned"]
+                    ]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "attribute names spelled in capitals",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; EXPIRES=Wed, 09 Jun 2027 10:18:14 GMT; MAX-AGE=60; DOMAIN=example.com; PATH=/; SECURE; HTTPONLY; SAMESITE=Lax; PARTITIONED"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2027 10:18:14 GMT"],
+                      ["date", "2027-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                [
+                  "maxAge",
+                  {
+                    "number": "60"
+                  }
+                ],
+                ["domain", "example.com"],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["sameSite", "Lax"],
+                ["partitioned", true],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [
+                      ["expires", "EXPIRES"],
+                      ["maxAge", "MAX-AGE"],
+                      ["domain", "DOMAIN"],
+                      ["path", "PATH"],
+                      ["secure", "SECURE"],
+                      ["httpOnly", "HTTPONLY"],
+                      ["sameSite", "SAMESITE"],
+                      ["partitioned", "PARTITIONED"]
+                    ]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "attribute names spelled mixed",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: s=1; ExPiReS=Wed, 09 Jun 2027 10:18:14 GMT; mAx-AgE=60; Domain=example.com; pAtH=/; sEcUrE; httpOnly; SameSITE=Lax; Partitioned"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"],
+                [
+                  "expires",
+                  {
+                    "object": [
+                      ["text", "Wed, 09 Jun 2027 10:18:14 GMT"],
+                      ["date", "2027-06-09T10:18:14Z"]
+                    ]
+                  }
+                ],
+                [
+                  "maxAge",
+                  {
+                    "number": "60"
+                  }
+                ],
+                ["domain", "example.com"],
+                ["path", "/"],
+                ["secure", true],
+                ["httpOnly", true],
+                ["sameSite", "Lax"],
+                ["partitioned", true],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [
+                      ["expires", "ExPiReS"],
+                      ["maxAge", "mAx-AgE"],
+                      ["path", "pAtH"],
+                      ["secure", "sEcUrE"],
+                      ["httpOnly", "httpOnly"],
+                      ["sameSite", "SameSITE"]
+                    ]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "s"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "PHP's lowercase path",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: PHPSESSID=abc; path=/; HttpOnly"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "PHPSESSID"],
+                ["value", "abc"],
+                ["path", "/"],
+                ["httpOnly", true],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [["path", "path"]]
+                  }
+                ],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "PHPSESSID"],
+                ["value", "abc"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown attributes keep their places",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: a=1; Comment=x; Path=/; Version=1"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Comment"],
+                        ["value", "x"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["name", "Version"],
+                        ["value", "1"],
+                        [
+                          "at",
+                          {
+                            "number": "2"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "white space around an attribute's =",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: a=1; Path = /; Comment= x"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["path", "/"],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Comment"],
+                        ["value", "x"],
+                        [
+                          "at",
+                          {
+                            "number": "1"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "white space around the name or value of \"Path\", which a server doesn't write",
+                    "white space around the name or value of \"Comment\", which a server doesn't write"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "white space before a ;",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: a=1 ; Path=/ ; Secure ; Comment ; HttpOnly"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["path", "/"],
+                ["secure", true],
+                [
+                  "other",
+                  [
+                    {
+                      "object": [
+                        ["name", "Comment"],
+                        ["value", null],
+                        [
+                          "at",
+                          {
+                            "number": "2"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                ["httpOnly", true],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "white space around its name or value, which a server doesn't write",
+                    "white space around the name or value of \"Path\", which a server doesn't write",
+                    "white space around the name or value of \"Secure\", which a server doesn't write",
+                    "white space around the name or value of \"Comment\", which a server doesn't write"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "white space before a ; in a Cookie header",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a=1 ; b=2"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"],
+                ["form", "Cookie"],
+                ["problems", ["white space around its name or value, which a server doesn't write"]]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"],
+                ["form", "Cookie"],
+                ["problems", []]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", "a"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an empty first part: a cookie browsers ignore",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "Set-Cookie: ; Path=/"
+        }
+      },
+      "out": {
+        "cookies": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", ""],
+                ["path", "/"],
+                ["form", "Set-Cookie"],
+                [
+                  "problems",
+                  [
+                    "it's empty: a cookie with no name and no value, which browsers ignore (RFC 6265bis 5.6)"
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pairs": {
+          "tree": [
+            {
+              "object": [
+                ["name", ""],
+                ["value", ""]
               ]
             }
           ]
@@ -2915,12 +3637,19 @@
                     {
                       "object": [
                         ["name", "Path"],
-                        ["value", "/a"]
+                        ["value", "/a"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
                 ["path", "/b"],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   ["Path is given more than once: the last counts, the others are in other"]
@@ -2971,11 +3700,18 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "never"]
+                        ["value", "never"],
+                        [
+                          "at",
+                          {
+                            "number": "1"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -3019,7 +3755,13 @@
                     {
                       "object": [
                         ["name", "Expires"],
-                        ["value", "Wed, 09 Jun 2021 10:18:14 GMT"]
+                        ["value", "Wed, 09 Jun 2021 10:18:14 GMT"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
@@ -3033,6 +3775,7 @@
                     ]
                   }
                 ],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   ["Expires is given more than once: the last counts, the others are in other"]
@@ -3069,6 +3812,7 @@
                 ["name", "s"],
                 ["value", "1"],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -3109,6 +3853,7 @@
                 ["value", "1"],
                 ["path", "/"],
                 ["secure", true],
+                ["form", "Set-Cookie"],
                 [
                   "problems",
                   [
@@ -3148,6 +3893,13 @@
                 ["name", "s"],
                 ["value", "1"],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
+                [
+                  "spelling",
+                  {
+                    "object": [["path", "path"]]
+                  }
+                ],
                 ["problems", []]
               ]
             }
@@ -3180,6 +3932,7 @@
               "object": [
                 ["name", "s"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3187,6 +3940,7 @@
               "object": [
                 ["name", "foo"],
                 ["value", "bar"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -3227,6 +3981,7 @@
               "object": [
                 ["name", "s"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3234,6 +3989,7 @@
               "object": [
                 ["name", "Path"],
                 ["value", "/"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3241,6 +3997,7 @@
               "object": [
                 ["name", ""],
                 ["value", "Secure"],
+                ["form", "Cookie"],
                 [
                   "problems",
                   [
@@ -3298,11 +4055,18 @@
                     {
                       "object": [
                         ["name", "b"],
-                        ["value", "2"]
+                        ["value", "2"],
+                        [
+                          "at",
+                          {
+                            "number": "0"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -3335,6 +4099,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3342,6 +4107,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Cookie"],
                 ["problems", ["its line starts with \"Set-Cookie:\", read as a Cookie header"]]
               ]
             },
@@ -3349,6 +4115,7 @@
               "object": [
                 ["name", "Path"],
                 ["value", "/"],
+                ["form", "Cookie"],
                 ["problems", ["its line starts with \"Set-Cookie:\", read as a Cookie header"]]
               ]
             }
@@ -3394,6 +4161,7 @@
                 ["name", "a"],
                 ["value", "1"],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             },
@@ -3401,6 +4169,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Set-Cookie"],
                 ["problems", ["its line starts with \"Cookie:\", read as Set-Cookie"]]
               ]
             }
@@ -3440,6 +4209,7 @@
                 ["name", "a"],
                 ["value", "1"],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             },
@@ -3448,6 +4218,7 @@
                 ["name", "b"],
                 ["value", "2"],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -3486,6 +4257,7 @@
               "object": [
                 ["name", "a"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3493,6 +4265,7 @@
               "object": [
                 ["name", "b"],
                 ["value", "2"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3500,6 +4273,7 @@
               "object": [
                 ["name", "c"],
                 ["value", "3"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -3545,6 +4319,7 @@
                 ["name", "a"],
                 ["value", "1"],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }
@@ -3577,6 +4352,7 @@
               "object": [
                 ["name", "_ga"],
                 ["value", "GA1.1.1234567890.1765000000"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3584,6 +4360,7 @@
               "object": [
                 ["name", "_gid"],
                 ["value", "GA1.1.987654321.1765100000"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3591,6 +4368,7 @@
               "object": [
                 ["name", "sid"],
                 ["value", "8f3a9c1e2b7d4f60"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3598,6 +4376,7 @@
               "object": [
                 ["name", "csrftoken"],
                 ["value", "QmFzZTY0VG9rZW4"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3605,6 +4384,7 @@
               "object": [
                 ["name", "lang"],
                 ["value", "en-US"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3612,6 +4392,7 @@
               "object": [
                 ["name", "theme"],
                 ["value", "dark"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3619,6 +4400,7 @@
               "object": [
                 ["name", "tz"],
                 ["value", "Europe%2FAthens"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3626,6 +4408,7 @@
               "object": [
                 ["name", "consent"],
                 ["value", "yes"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3633,6 +4416,7 @@
               "object": [
                 ["name", "ab_test"],
                 ["value", "variant_b"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3640,6 +4424,7 @@
               "object": [
                 ["name", "cart"],
                 ["value", "3"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3647,6 +4432,7 @@
               "object": [
                 ["name", "last_seen"],
                 ["value", "1765187200"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3654,6 +4440,7 @@
               "object": [
                 ["name", "remember_me"],
                 ["value", "1"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3661,6 +4448,7 @@
               "object": [
                 ["name", "prefs"],
                 ["value", "%7B%22a%22%3A1%7D"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3668,6 +4456,7 @@
               "object": [
                 ["name", "region"],
                 ["value", "eu-west"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3675,6 +4464,7 @@
               "object": [
                 ["name", "beta"],
                 ["value", ""],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3682,6 +4472,7 @@
               "object": [
                 ["name", "visits"],
                 ["value", "42"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3689,6 +4480,7 @@
               "object": [
                 ["name", "utm_source"],
                 ["value", "newsletter"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3696,6 +4488,7 @@
               "object": [
                 ["name", "utm_medium"],
                 ["value", "email"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3703,6 +4496,7 @@
               "object": [
                 ["name", "session_start"],
                 ["value", "1765187000"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             },
@@ -3710,6 +4504,7 @@
               "object": [
                 ["name", "_ga"],
                 ["value", "GA1.1.dup"],
+                ["form", "Cookie"],
                 ["problems", []]
               ]
             }
@@ -3860,6 +4655,7 @@
                 ["secure", true],
                 ["httpOnly", true],
                 ["sameSite", "Lax"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             },
@@ -3884,6 +4680,7 @@
                 ],
                 ["path", "/"],
                 ["sameSite", "Lax"],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             },
@@ -3903,6 +4700,7 @@
                 ["path", "/"],
                 ["secure", true],
                 ["httpOnly", true],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             },
@@ -3921,6 +4719,7 @@
                 ],
                 ["domain", "example.test"],
                 ["path", "/"],
+                ["form", "Set-Cookie"],
                 ["problems", ["Domain \".example.test\" starts with a dot, which RFC 6265 drops"]]
               ]
             },
@@ -3932,6 +4731,7 @@
                 ["sameSite", "Strict"],
                 ["partitioned", true],
                 ["secure", true],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             },
@@ -3947,11 +4747,18 @@
                     {
                       "object": [
                         ["name", "Priority"],
-                        ["value", "High"]
+                        ["value", "High"],
+                        [
+                          "at",
+                          {
+                            "number": "2"
+                          }
+                        ]
                       ]
                     }
                   ]
                 ],
+                ["form", "Set-Cookie"],
                 ["problems", []]
               ]
             }

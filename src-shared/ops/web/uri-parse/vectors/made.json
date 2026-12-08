@@ -1984,6 +1984,324 @@
       }
     },
     {
+      "name": "IPv6 zone %12",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%12]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%12"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%12"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                ["the host's zone isn't written as RFC 6874 writes it: \"%25\" and then the zone"]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 zone %ab",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%ab]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%ab"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%ab"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                ["the host's zone isn't written as RFC 6874 writes it: \"%25\" and then the zone"]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 zone %eth0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%eth0]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%eth0"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%eth0"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the host's zone isn't written as RFC 6874 writes it: \"%25\" and then the zone",
+                  "the host has a \"%\" at byte 15 without two hex digits after it"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "IPv6 zone %25eth0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://[fe80::1%25eth0]/"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "fe80::1%25eth0"],
+              ["ipv6", true],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "fe80::1%eth0"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", []]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a byte order mark before the URI",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "efbbbf687474703a2f2f6578616d706c652e636f6d2f"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "example.com"],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "example.com"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              ["problems", ["a byte order mark before the URI is left out"]]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a byte order mark and white space",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "efbbbf2020687474703a2f2f6578616d706c652e636f6d2f20"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "example.com"],
+              ["path", "/"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "example.com"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "a byte order mark before the URI is left out",
+                  "white space around the URI is left out"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": []
+        }
+      }
+    },
+    {
+      "name": "a query value that isn't UTF-8 (Latin-1)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/?q=caf%E9"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["query", "q=caf%E9"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes that aren't (the query member keeps them)"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "q"],
+                ["value", "caf�"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a query name that isn't UTF-8",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/?caf%E9=1&b=2"
+        }
+      },
+      "out": {
+        "uri": {
+          "tree": {
+            "object": [
+              ["scheme", "http"],
+              ["host", "h"],
+              ["path", "/"],
+              ["query", "caf%E9=1&b=2"],
+              [
+                "decoded",
+                {
+                  "object": [
+                    ["host", "h"],
+                    ["path", "/"]
+                  ]
+                }
+              ],
+              [
+                "problems",
+                [
+                  "the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes that aren't (the query member keeps them)"
+                ]
+              ]
+            ]
+          }
+        },
+        "query": {
+          "tree": [
+            {
+              "object": [
+                ["name", "caf�"],
+                ["value", "1"]
+              ]
+            },
+            {
+              "object": [
+                ["name", "b"],
+                ["value", "2"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "IPv6 with IPv4 at its end",
       "params": {},
       "in": {
@@ -3050,7 +3368,12 @@
                   ]
                 }
               ],
-              ["problems", []]
+              [
+                "problems",
+                [
+                  "the query's pairs decoded aren't all UTF-8: U+FFFD stands for the bytes that aren't (the query member keeps them)"
+                ]
+              ]
             ]
           }
         },

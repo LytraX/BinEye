@@ -8,6 +8,8 @@
 // - Set-Cookie attributes: written order kept in the record; the last of a name counts (5.3), an
 //   earlier one and any attribute a user agent ignores (an Expires that isn't a date, a Max-Age
 //   that isn't a number, an empty Domain) go to `other` with the rest, so nothing is dropped.
+// - The record keeps what writing it back needs: each other attribute's place (`at`), the attribute
+//   names written in another case (`spelling`), and the form it was read as (`form`).
 // - A part with no "=": a nameless cookie, its text the value, as RFC 6265bis 5.6 and browsers
 //   read it; noted. A Cookie header whose very first part has no "=" is refused: nothing in it
 //   reads as a pair.
@@ -76,9 +78,11 @@ struct Cookie {
 // A name=value pair's problems against the server syntax
 void pairProblems(Cookie& c, std::string_view rawName, std::string_view rawValue, bool hasEq) {
     if (!hasEq) {
-        c.problems.push_back(
-            "it has no \"=\": browsers read it as a cookie with no name and "
-            "this value (RFC 6265bis 5.6)");
+        c.problems.push_back(c.value.empty()
+                                 ? "it's empty: a cookie with no name and no value, which "
+                                   "browsers ignore (RFC 6265bis 5.6)"
+                                 : "it has no \"=\": browsers read it as a cookie with no name "
+                                   "and this value (RFC 6265bis 5.6)");
         return;
     }
     if (c.name.empty())
@@ -101,13 +105,20 @@ void pairProblems(Cookie& c, std::string_view rawName, std::string_view rawValue
                              ", which a cookie value can't hold");
 }
 
+// White space at the start of a part left out (the one after a ";" is the separator)
+std::string_view leftTrimmed(std::string_view s) {
+    size_t i = 0;
+    while (i < s.size() && isWsp(s[i])) ++i;
+    return s.substr(i);
+}
+
 // The pair of a part: its name and value trimmed; with no "=", no name and the part as the value
 Cookie pairOf(std::string_view part) {
     Cookie c;
-    const std::string_view t = trimWsp(part);
+    const std::string_view t = leftTrimmed(part);
     const size_t eq = t.find('=');
     if (eq == t.npos) {
-        c.value = std::string(t);
+        c.value = std::string(trimWsp(t));
         pairProblems(c, {}, {}, false);
         return c;
     }
@@ -239,6 +250,7 @@ private:
             b.beginObject("");
             b.string("name", c.name);
             b.string("value", c.value);
+            b.string("form", "Cookie");
             problems(b, c.problems);
             b.end();
         }
@@ -272,6 +284,11 @@ private:
             a.hasEq = eq != t.npos;
             a.name = std::string(trimWsp(t.substr(0, eq)));
             if (a.hasEq) a.value = std::string(trimWsp(t.substr(eq + 1)));
+            // Its text as written but the separator's space, against its name and value trimmed
+            const std::string_view lt = leftTrimmed(ps[k]);
+            if (lt.size() != a.name.size() + (a.hasEq ? 1 + a.value.size() : 0))
+                c.problems.push_back("white space around the name or value of " + quoted(a.name) +
+                                     ", which a server doesn't write");
             a.attr = attrOf(a.name);
             if (!a.attr) a.other = true;
             avs.push_back(std::move(a));
@@ -318,6 +335,10 @@ private:
                 std::string digits = z == ds.npos ? "0" : std::string(ds.substr(z));
                 if (digits.size() != ds.size())
                     c.problems.push_back("Max-Age " + quoted(a.value) + " has leading zeros");
+                else if (neg && digits == "0")
+                    c.problems.push_back(
+                        "Max-Age \"-0\" is 0, which a server writes without "
+                        "the sign");
                 a.maxAge = (neg && digits != "0" ? "-" : "") + digits;
                 break;
             }
@@ -370,7 +391,8 @@ private:
     static std::string quoted(std::string_view s) { return "\"" + shortText(s) + "\""; }
 
     // The cookie's record: name, value, its attributes in their written order (other where its
-    // first attribute stood), problems
+    // first attribute stood, each with `at`, its place among the attributes), form, spelling (the
+    // attribute names written in another case than RFC 6265's), problems
     static void writeSetCookie(record::TreeBuilder& b, const Cookie& c,
                                const std::vector<Av>& avs) {
         b.beginObject("");
@@ -382,12 +404,18 @@ private:
                 if (otherWritten) continue;
                 otherWritten = true;
                 b.beginArray("other");
-                std::vector<Pair> others;
-                for (const Av& o : avs)
-                    if (o.other)
-                        others.push_back(
-                            {o.name, o.hasEq ? std::optional<std::string>(o.value) : std::nullopt});
-                pairItems(b, others);
+                for (size_t k = 0; k < avs.size(); ++k) {
+                    const Av& o = avs[k];
+                    if (!o.other) continue;
+                    b.beginObject("");
+                    b.string("name", o.name);
+                    if (o.hasEq)
+                        b.string("value", o.value);
+                    else
+                        b.null("value");
+                    b.number("at", static_cast<uint64_t>(k));
+                    b.end();
+                }
                 b.end();
                 continue;
             }
@@ -416,6 +444,15 @@ private:
                 break;
             }
         }
+        b.string("form", "Set-Cookie");
+        bool spelled = false;
+        for (const Av& a : avs) {
+            if (a.other || a.name == kAttrNames[static_cast<int>(*a.attr)]) continue;
+            if (!spelled) b.beginObject("spelling");
+            spelled = true;
+            b.string(kAttrMembers[static_cast<int>(*a.attr)], a.name);
+        }
+        if (spelled) b.end();
         problems(b, c.problems);
         b.end();
     }

@@ -7,7 +7,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "{\"name\": \"SID\", \"value\": \"31d4d96e407aad42\", \"problems\": []}"
+          "text": "{\"name\": \"SID\", \"value\": \"31d4d96e407aad42\", \"form\": \"Set-Cookie\", \"problems\": []}"
         }
       },
       "out": {
@@ -21,7 +21,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "{\"name\": \"SID\", \"value\": \"31d4d96e407aad42\", \"path\": \"/\", \"domain\": \"example.com\", \"problems\": []}"
+          "text": "{\"name\": \"SID\", \"value\": \"31d4d96e407aad42\", \"path\": \"/\", \"domain\": \"example.com\", \"form\": \"Set-Cookie\", \"problems\": []}"
         }
       },
       "out": {
@@ -35,7 +35,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "{\"name\": \"SID\", \"value\": \"31d4d96e407aad42\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"problems\": []}"
+          "text": "{\"name\": \"SID\", \"value\": \"31d4d96e407aad42\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"form\": \"Set-Cookie\", \"problems\": []}"
         }
       },
       "out": {
@@ -49,7 +49,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "{\"name\": \"lang\", \"value\": \"en-US\", \"expires\": {\"text\": \"Wed, 09 Jun 2021 10:18:14 GMT\", \"date\": \"2021-06-09T10:18:14Z\"}, \"problems\": []}"
+          "text": "{\"name\": \"lang\", \"value\": \"en-US\", \"expires\": {\"text\": \"Wed, 09 Jun 2021 10:18:14 GMT\", \"date\": \"2021-06-09T10:18:14Z\"}, \"form\": \"Set-Cookie\", \"problems\": []}"
         }
       },
       "out": {
@@ -63,7 +63,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "{\"name\": \"lang\", \"value\": \"\", \"expires\": {\"text\": \"Sun, 06 Nov 1994 08:49:37 GMT\", \"date\": \"1994-11-06T08:49:37Z\"}, \"problems\": []}"
+          "text": "{\"name\": \"lang\", \"value\": \"\", \"expires\": {\"text\": \"Sun, 06 Nov 1994 08:49:37 GMT\", \"date\": \"1994-11-06T08:49:37Z\"}, \"form\": \"Set-Cookie\", \"problems\": []}"
         }
       },
       "out": {
@@ -77,7 +77,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "{\"name\": \"q\", \"value\": \"\\\"abc\\\"\", \"maxAge\": 3600, \"sameSite\": \"Lax\", \"problems\": []}"
+          "text": "{\"name\": \"q\", \"value\": \"\\\"abc\\\"\", \"maxAge\": 3600, \"sameSite\": \"Lax\", \"form\": \"Set-Cookie\", \"problems\": []}"
         }
       },
       "out": {
@@ -91,7 +91,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "{\"name\": \"s\", \"value\": \"1\", \"maxAge\": 0, \"path\": \"/\", \"problems\": []}"
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"maxAge\": 0, \"path\": \"/\", \"form\": \"Set-Cookie\", \"problems\": []}"
         }
       },
       "out": {
@@ -105,7 +105,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "{\"name\": \"s\", \"value\": \"1\", \"httpOnly\": true, \"path\": \"/docs\", \"secure\": true, \"partitioned\": true, \"sameSite\": \"None\", \"problems\": []}"
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"httpOnly\": true, \"path\": \"/docs\", \"secure\": true, \"partitioned\": true, \"sameSite\": \"None\", \"form\": \"Set-Cookie\", \"problems\": []}"
         }
       },
       "out": {
@@ -119,7 +119,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"Priority\", \"value\": \"High\"}, {\"name\": \"Comment\", \"value\": null}], \"path\": \"/\", \"problems\": []}"
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"Priority\", \"value\": \"High\", \"at\": 0}, {\"name\": \"Comment\", \"value\": null, \"at\": 1}], \"path\": \"/\", \"form\": \"Set-Cookie\", \"problems\": []}"
         }
       },
       "out": {
@@ -129,11 +129,81 @@
       }
     },
     {
+      "name": "round trip: PHPSESSID=abc; path=/; HttpOnly",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"PHPSESSID\", \"value\": \"abc\", \"path\": \"/\", \"httpOnly\": true, \"form\": \"Set-Cookie\", \"spelling\": {\"path\": \"path\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "PHPSESSID=abc; path=/; HttpOnly"
+        }
+      }
+    },
+    {
+      "name": "round trip: a=1; Comment=x; Path=/; Version=1",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"a\", \"value\": \"1\", \"other\": [{\"name\": \"Comment\", \"value\": \"x\", \"at\": 0}, {\"name\": \"Version\", \"value\": \"1\", \"at\": 2}], \"path\": \"/\", \"form\": \"Set-Cookie\", \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a=1; Comment=x; Path=/; Version=1"
+        }
+      }
+    },
+    {
+      "name": "round trip: s=1; expires=Wed, 09 Jun 2027 10:18:14 GMT; max-age=60; domain=example.com; path=/; secure; httponly; samesite=Lax; partitioned",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": {\"text\": \"Wed, 09 Jun 2027 10:18:14 GMT\", \"date\": \"2027-06-09T10:18:14Z\"}, \"maxAge\": 60, \"domain\": \"example.com\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"sameSite\": \"Lax\", \"partitioned\": true, \"form\": \"Set-Cookie\", \"spelling\": {\"expires\": \"expires\", \"maxAge\": \"max-age\", \"domain\": \"domain\", \"path\": \"path\", \"secure\": \"secure\", \"httpOnly\": \"httponly\", \"sameSite\": \"samesite\", \"partitioned\": \"partitioned\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; expires=Wed, 09 Jun 2027 10:18:14 GMT; max-age=60; domain=example.com; path=/; secure; httponly; samesite=Lax; partitioned"
+        }
+      }
+    },
+    {
+      "name": "round trip: s=1; EXPIRES=Wed, 09 Jun 2027 10:18:14 GMT; MAX-AGE=60; DOMAIN=example.com; PATH=/; SECURE; HTTPONLY; SAMESITE=Lax; PARTITIONED",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": {\"text\": \"Wed, 09 Jun 2027 10:18:14 GMT\", \"date\": \"2027-06-09T10:18:14Z\"}, \"maxAge\": 60, \"domain\": \"example.com\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"sameSite\": \"Lax\", \"partitioned\": true, \"form\": \"Set-Cookie\", \"spelling\": {\"expires\": \"EXPIRES\", \"maxAge\": \"MAX-AGE\", \"domain\": \"DOMAIN\", \"path\": \"PATH\", \"secure\": \"SECURE\", \"httpOnly\": \"HTTPONLY\", \"sameSite\": \"SAMESITE\", \"partitioned\": \"PARTITIONED\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; EXPIRES=Wed, 09 Jun 2027 10:18:14 GMT; MAX-AGE=60; DOMAIN=example.com; PATH=/; SECURE; HTTPONLY; SAMESITE=Lax; PARTITIONED"
+        }
+      }
+    },
+    {
+      "name": "round trip: s=1; ExPiReS=Wed, 09 Jun 2027 10:18:14 GMT; mAx-AgE=60; Domain=example.com; pAtH=/; sEcUrE; httpOnly; SameSITE=Lax; Partitioned",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": {\"text\": \"Wed, 09 Jun 2027 10:18:14 GMT\", \"date\": \"2027-06-09T10:18:14Z\"}, \"maxAge\": 60, \"domain\": \"example.com\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"sameSite\": \"Lax\", \"partitioned\": true, \"form\": \"Set-Cookie\", \"spelling\": {\"expires\": \"ExPiReS\", \"maxAge\": \"mAx-AgE\", \"path\": \"pAtH\", \"secure\": \"sEcUrE\", \"httpOnly\": \"httpOnly\", \"sameSite\": \"SameSITE\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; ExPiReS=Wed, 09 Jun 2027 10:18:14 GMT; mAx-AgE=60; Domain=example.com; pAtH=/; sEcUrE; httpOnly; SameSITE=Lax; Partitioned"
+        }
+      }
+    },
+    {
       "name": "the login response's Cookies list, a line each (Auto: they carry attributes)",
       "params": {},
       "in": {
         "in": {
-          "text": "[{\"name\": \"__Host-session\", \"value\": \"8f3a9c1e2b7d4f60a1c9e3b5d7f20864\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"sameSite\": \"Lax\", \"problems\": []}, {\"name\": \"csrftoken\", \"value\": \"QmFzZTY0VG9rZW5Gb3JUZXN0czEyMzQ1Njc4\", \"expires\": {\"text\": \"Thu, 09 Dec 2027 10:15:00 GMT\", \"date\": \"2027-12-09T10:15:00Z\"}, \"maxAge\": 31449600, \"path\": \"/\", \"sameSite\": \"Lax\", \"problems\": []}, {\"name\": \"remember_me\", \"value\": \"1\", \"expires\": {\"text\": \"Wed, 09 Jun 2027 10:15:00 GMT\", \"date\": \"2027-06-09T10:15:00Z\"}, \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"problems\": []}, {\"name\": \"tracking\", \"value\": \"\", \"expires\": {\"text\": \"Thu, 01 Jan 1970 00:00:00 GMT\", \"date\": \"1970-01-01T00:00:00Z\"}, \"domain\": \"example.test\", \"path\": \"/\", \"problems\": [\"Domain \\\".example.test\\\" starts with a dot, which RFC 6265 drops\"]}, {\"name\": \"theme\", \"value\": \"dark\", \"path\": \"/\", \"sameSite\": \"Strict\", \"partitioned\": true, \"secure\": true, \"problems\": []}, {\"name\": \"lang\", \"value\": \"en-US\", \"path\": \"/\", \"domain\": \"example.test\", \"other\": [{\"name\": \"Priority\", \"value\": \"High\"}], \"problems\": []}]"
+          "text": "[{\"name\": \"__Host-session\", \"value\": \"8f3a9c1e2b7d4f60a1c9e3b5d7f20864\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"sameSite\": \"Lax\", \"form\": \"Set-Cookie\", \"problems\": []}, {\"name\": \"csrftoken\", \"value\": \"QmFzZTY0VG9rZW5Gb3JUZXN0czEyMzQ1Njc4\", \"expires\": {\"text\": \"Thu, 09 Dec 2027 10:15:00 GMT\", \"date\": \"2027-12-09T10:15:00Z\"}, \"maxAge\": 31449600, \"path\": \"/\", \"sameSite\": \"Lax\", \"form\": \"Set-Cookie\", \"problems\": []}, {\"name\": \"remember_me\", \"value\": \"1\", \"expires\": {\"text\": \"Wed, 09 Jun 2027 10:15:00 GMT\", \"date\": \"2027-06-09T10:15:00Z\"}, \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"form\": \"Set-Cookie\", \"problems\": []}, {\"name\": \"tracking\", \"value\": \"\", \"expires\": {\"text\": \"Thu, 01 Jan 1970 00:00:00 GMT\", \"date\": \"1970-01-01T00:00:00Z\"}, \"domain\": \"example.test\", \"path\": \"/\", \"form\": \"Set-Cookie\", \"problems\": [\"Domain \\\".example.test\\\" starts with a dot, which RFC 6265 drops\"]}, {\"name\": \"theme\", \"value\": \"dark\", \"path\": \"/\", \"sameSite\": \"Strict\", \"partitioned\": true, \"secure\": true, \"form\": \"Set-Cookie\", \"problems\": []}, {\"name\": \"lang\", \"value\": \"en-US\", \"path\": \"/\", \"domain\": \"example.test\", \"other\": [{\"name\": \"Priority\", \"value\": \"High\", \"at\": 2}], \"form\": \"Set-Cookie\", \"problems\": []}]"
         }
       },
       "out": {
@@ -161,7 +231,7 @@
       "params": {},
       "in": {
         "in": {
-          "text": "[{\"name\": \"_ga\", \"value\": \"GA1.1.1234567890.1765000000\", \"problems\": []}, {\"name\": \"_gid\", \"value\": \"GA1.1.987654321.1765100000\", \"problems\": []}, {\"name\": \"sid\", \"value\": \"8f3a9c1e2b7d4f60\", \"problems\": []}]"
+          "text": "[{\"name\": \"_ga\", \"value\": \"GA1.1.1234567890.1765000000\", \"form\": \"Cookie\", \"problems\": []}, {\"name\": \"_gid\", \"value\": \"GA1.1.987654321.1765100000\", \"form\": \"Cookie\", \"problems\": []}, {\"name\": \"sid\", \"value\": \"8f3a9c1e2b7d4f60\", \"form\": \"Cookie\", \"problems\": []}]"
         }
       },
       "out": {
@@ -183,6 +253,249 @@
       "out": {
         "out": {
           "text": "a=1\nb=2"
+        }
+      }
+    },
+    {
+      "name": "a repeated Path and unknown attributes come back in their places",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"a\", \"value\": \"1\", \"other\": [{\"name\": \"Version\", \"value\": \"1\", \"at\": 0}, {\"name\": \"path\", \"value\": \"/a\", \"at\": 1}, {\"name\": \"Comment\", \"value\": null, \"at\": 2}], \"path\": \"/b\", \"domain\": \"example.com\", \"form\": \"Set-Cookie\", \"problems\": [\"Path is given more than once: the last counts, the others are in other\"]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a=1; Version=1; path=/a; Comment; Path=/b; Domain=example.com"
+        }
+      }
+    },
+    {
+      "name": "Set-Cookie headers without attributes come back as Set-Cookie (their form)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[{\"name\": \"a\", \"value\": \"1\", \"form\": \"Set-Cookie\", \"problems\": []}, {\"name\": \"b\", \"value\": \"2\", \"form\": \"Set-Cookie\", \"problems\": []}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a=1\nb=2"
+        }
+      }
+    },
+    {
+      "name": "a Cookie header's one record alone: a Cookie header (its form)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"a\", \"value\": \"1\", \"form\": \"Cookie\", \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a=1"
+        }
+      }
+    },
+    {
+      "name": "a record without form, Cookie header chosen",
+      "params": {
+        "form": "cookie"
+      },
+      "in": {
+        "in": {
+          "text": "{\"name\": \"a\", \"value\": \"1\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.headerNeedsPairs"
+      }
+    },
+    {
+      "name": "form that isn't Set-Cookie or Cookie",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"a\", \"value\": \"1\", \"form\": \"set-cookie\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.memberType",
+        "values": {
+          "member": "form",
+          "kind": "\"set-cookie\"",
+          "want": "\"Set-Cookie\" or \"Cookie\""
+        }
+      }
+    },
+    {
+      "name": "spelling of a member in another case",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"path\": \"/\", \"secure\": true, \"spelling\": {\"path\": \"PATH\", \"secure\": \"secure\"}}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; PATH=/; secure"
+        }
+      }
+    },
+    {
+      "name": "spelling for a member that isn't there is unused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"spelling\": {\"path\": \"path\"}}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1"
+        }
+      }
+    },
+    {
+      "name": "spelling that isn't the attribute's name",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"path\": \"/\", \"spelling\": {\"path\": \"Paths\"}}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.spelling",
+        "values": {
+          "member": "\"path\"",
+          "spelling": "\"Paths\""
+        }
+      }
+    },
+    {
+      "name": "spelling of an unknown member",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"spelling\": {\"comment\": \"Comment\"}}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.spelling",
+        "values": {
+          "member": "\"comment\"",
+          "spelling": "\"Comment\""
+        }
+      }
+    },
+    {
+      "name": "spelling not a record",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"spelling\": \"path\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.memberType",
+        "values": {
+          "member": "spelling",
+          "kind": "a string",
+          "want": "a record of attribute names as written"
+        }
+      }
+    },
+    {
+      "name": "other placed by at",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"path\": \"/\", \"secure\": true, \"other\": [{\"name\": \"A\", \"value\": \"1\", \"at\": 0}, {\"name\": \"B\", \"value\": null, \"at\": 2}]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; A=1; Path=/; B; Secure"
+        }
+      }
+    },
+    {
+      "name": "other's at past the end: at the end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"path\": \"/\", \"other\": [{\"name\": \"A\", \"value\": \"1\", \"at\": 99}]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Path=/; A=1"
+        }
+      }
+    },
+    {
+      "name": "other's at and none together",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"A\", \"value\": \"1\"}, {\"name\": \"B\", \"value\": \"2\", \"at\": 0}], \"path\": \"/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; B=2; A=1; Path=/"
+        }
+      }
+    },
+    {
+      "name": "other's at negative",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"A\", \"value\": \"1\", \"at\": -1}]}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.memberType",
+        "values": {
+          "member": "other's at",
+          "kind": "a number",
+          "want": "a whole number 0 or more"
+        }
+      }
+    },
+    {
+      "name": "other's at a fraction",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"A\", \"value\": \"1\", \"at\": 1.5}]}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.memberType",
+        "values": {
+          "member": "other's at",
+          "kind": "a number",
+          "want": "a whole number 0 or more"
+        }
+      }
+    },
+    {
+      "name": "other's at a string",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"A\", \"value\": \"1\", \"at\": \"1\"}]}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.memberType",
+        "values": {
+          "member": "other's at",
+          "kind": "a string",
+          "want": "a whole number 0 or more"
         }
       }
     },
