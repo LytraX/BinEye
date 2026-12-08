@@ -35,7 +35,7 @@ import { useSourceReason } from '@/bitsmixer/features/nodes/status/source-status
 import { formatSize } from '@/bitsmixer/utils/format';
 import type { EditState } from './hex-edit-model';
 import { HexEditor } from './hex-editor';
-import { lookOf, type InputLook, type InputMode } from './input-value';
+import { exactText, lookOf, type InputLook, type InputMode } from './input-value';
 import { LineEndsChip } from './line-ends-chip';
 import { defaultEnter, lineEndsKind, splitLineEnds, joinLineEnds, type LineEnd } from './line-ends';
 import { hexCopyText } from './paste';
@@ -99,9 +99,9 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   const convert = (to: LineEnd) => {
     const b = value.bytes?.toBytes();
     if (!b) return;
-    const d = encoding.decode(b);
-    if (d.badBytes) return;
-    const { text, ends } = splitLineEnds(d.text);
+    const exact = exactText(b, encoding.id);
+    if (exact === null) return;
+    const { text, ends } = splitLineEnds(exact);
     const r = encoding.encode(
       joinLineEnds(
         text,
@@ -293,7 +293,11 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
                 enter={enter}
                 convertible={lineEnds.convertible}
                 encodingName={encoding.name}
-                onEnter={end => value.setLook(withEnter({ ...look, mode }, end))}
+                onEnter={end => {
+                  // A pick that leaves the stored Enter as it is writes nothing (no undo step)
+                  const next = withEnter({ ...look, mode }, end);
+                  if (next.enter !== look.enter) value.setLook(next);
+                }}
                 onConvert={convert}
               />
             )}

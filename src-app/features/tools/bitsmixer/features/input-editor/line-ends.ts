@@ -73,6 +73,15 @@ function countLf(s: string, from: number, to: number): number {
   return n;
 }
 
+/** A stretch of the area's text (from `start` to `end`) and its line ends' kinds */
+export function stretchOf(text: string, ends: readonly LineEnd[], start: number, end: number) {
+  const first = countLf(text, 0, start);
+  return {
+    text: text.slice(start, end),
+    ends: ends.slice(first, first + countLf(text, start, end)),
+  };
+}
+
 /** The selection the edit replaced (the area's before it), when the page saw it */
 export interface Replaced {
   start: number;
@@ -84,6 +93,8 @@ export interface Replaced {
  * the caret is after the edit (the end of what was typed or pasted), when known. `replaced`: the
  * selection the edit typed over, when known: with the caret it gives the stretch exactly, so a
  * line end selected and typed over is a new one even where the new text has an LF at its place.
+ * `inserted`: a text the edit may have put in (copied from this text), with its kinds: when the
+ * changed stretch is exactly that text, its line ends take those kinds and not Enter's.
  */
 export function editLineEnds(
   before: string,
@@ -91,7 +102,8 @@ export function editLineEnds(
   after: string,
   enter: LineEnd,
   caret?: number,
-  replaced?: Replaced
+  replaced?: Replaced,
+  inserted?: SplitText
 ): LineEnd[] {
   if (before === after) return [...ends];
   const max = Math.min(before.length, after.length);
@@ -136,9 +148,13 @@ export function editLineEnds(
   const kept = countLf(before, 0, prefix);
   const removed = countLf(before, prefix, before.length - suffix);
   const added = countLf(after, prefix, after.length - suffix);
+  const known =
+    inserted &&
+    inserted.ends.length === added &&
+    after.slice(prefix, after.length - suffix) === inserted.text;
   const next = [
     ...ends.slice(0, kept),
-    ...new Array<LineEnd>(added).fill(enter),
+    ...(known ? inserted.ends : new Array<LineEnd>(added).fill(enter)),
     ...ends.slice(kept + removed),
   ];
   keepApart(after, next, kept, kept + added);

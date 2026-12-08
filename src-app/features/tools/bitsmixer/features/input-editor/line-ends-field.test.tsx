@@ -1,9 +1,11 @@
 /**
  * The Input's Text mode and line ends (UI.md, "Line ends in Text mode"): an edit keeps the line
  * ends the user didn't type; Enter and a paste type the chosen kind; Convert rewrites them all as
- * one undo step. A seeded model test drives the real field (typing, Enter, deletes, pastes, the
- * chip's menu, the sheet's undo and redo) on LF, CRLF, CR and mixed texts, and checks the source's
- * bytes against a plain model after every step.
+ * one undo step; the field's own undo and redo, and a copied text pasted back, give the line ends
+ * back as they were. A seeded model test drives the real field (typing, Enter, deletes, copies,
+ * cuts and pastes, the field's own undo and redo, the chip's menu, the sheet's undo and redo) on
+ * LF, CRLF, CR and mixed texts, and checks the source's bytes against a plain model after every
+ * step.
  */
 import { act, fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
@@ -14,6 +16,7 @@ import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/his
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { InputField } from './input-field';
 import { lookOf } from './input-value';
+import { loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import { defaultEnter, editLineEnds, type LineEnd } from './line-ends';
 
 void i18n;
@@ -54,18 +57,22 @@ const BYTES: Record<LineEnd, string> = { lf: '\n', crlf: '\r\n', cr: '\r' };
 const hexOf = (s: string) =>
   Array.from(new TextEncoder().encode(s), x => x.toString(16).padStart(2, '0')).join('');
 
-/** An Input in Text mode over this text (inline, as hex), on the sheet */
-function field(full: string) {
-  const hex = hexOf(full);
+/**
+ * An Input in Text mode over this text (inline, as hex), on the sheet; `bytes`: the bytes as hex
+ * in place of the text's UTF-8, in `encoding`
+ */
+function field(full: string, bytes?: { hex: string; encoding: string }) {
+  const hex = bytes?.hex ?? hexOf(full);
   useSourceStore.getState().put('src-1', {
     ref: {
       id: 'src-1',
       kind: 'data',
-      kindVersion: 1,
+      kindVersion: bytes ? 2 : 1,
       mode: 'inline',
       form: 'hex',
       view: 'text',
       value: hex,
+      ...(bytes ? { encoding: bytes.encoding } : {}),
     },
     state: 'ready',
     value: { hex },
@@ -107,18 +114,66 @@ function edit(
   from: number,
   to: number,
   text: string,
-  collapsed = false
+  collapsed = false,
+  inputType = text ? 'insertText' : 'deleteContentBackward'
 ) {
   const before = area.value;
   const after = before.slice(0, from) + text + before.slice(to);
   act(() => {
     area.focus();
     area.setSelectionRange(collapsed ? to : from, to);
-    area.dispatchEvent(new Event('beforeinput', { bubbles: true, cancelable: true }));
+    area.dispatchEvent(
+      new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType })
+    );
     setValue(area, after);
     area.setSelectionRange(from + text.length, from + text.length);
     fireEvent.change(area);
   });
+}
+
+/**
+ * The field's own undo or redo (Ctrl+Z, Ctrl+Y in the area): the browser puts back a text the
+ * area held, as one input of that type
+ */
+function areaHistory(
+  area: HTMLTextAreaElement,
+  text: string,
+  inputType: 'historyUndo' | 'historyRedo'
+) {
+  act(() => {
+    area.focus();
+    area.dispatchEvent(
+      new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType })
+    );
+    setValue(area, text);
+    area.setSelectionRange(text.length, text.length);
+    fireEvent.change(area);
+  });
+}
+
+/** A copy or a cut of the area's selection: the event the browser fires first, then the cut */
+function clip(area: HTMLTextAreaElement, from: number, to: number, kind: 'copy' | 'cut') {
+  act(() => {
+    area.focus();
+    area.setSelectionRange(from, to);
+    area.dispatchEvent(new Event(kind, { bubbles: true, cancelable: true }));
+  });
+  if (kind === 'cut') edit(area, from, to, '', false, 'deleteByCut');
+}
+
+/** The line-ends menu's Convert items, opened by a click: each greyed or not, and its words */
+function convertItems(container: HTMLElement) {
+  const chip = container.querySelector('[data-bm-check-chip="line-ends"]') as HTMLElement;
+  act(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.mouseDown(chip);
+    fireEvent.click(chip);
+  });
+  const items = [...document.querySelectorAll<HTMLElement>('[data-bm-check-choice^="convert:"]')];
+  return items.map(i => ({
+    off: i.getAttribute('aria-disabled') === 'true',
+    detail: i.lastElementChild?.textContent ?? '',
+  }));
 }
 
 /** A pick in the line-ends chip's menu, by real clicks */
@@ -204,6 +259,66 @@ describe('the Input field keeps line ends through an edit', () => {
       applyHistory('redo');
     });
     expect(sourceHex()).toBe(hexOf('a\r\nb\r\nc\r\nd'));
+  });
+
+  it('the field’s own undo gives a deleted line end back as it was', () => {
+    // 61 0D 0A 62: the line end selected, Backspace, Ctrl+Z
+    const { area } = field('a\r\nb');
+    edit(area(), 1, 2, '');
+    expect(sourceHex()).toBe('6162');
+    areaHistory(area(), 'a\nb', 'historyUndo');
+    expect(sourceHex()).toBe('610d0a62');
+    // Ctrl+Y: deleted again; Ctrl+Z: back again
+    areaHistory(area(), 'ab', 'historyRedo');
+    expect(sourceHex()).toBe('6162');
+    areaHistory(area(), 'a\nb', 'historyUndo');
+    expect(sourceHex()).toBe('610d0a62');
+  });
+
+  it('with Enter set to LF, lines deleted and undone in the field come back CRLF', () => {
+    const { area, container } = field('one\r\ntwo\r\nthree\r\nfour');
+    pick(container, 'enter:lf');
+    // "two\nthree\n" deleted, then Ctrl+Z
+    edit(area(), 4, 14, '');
+    expect(sourceHex()).toBe(hexOf('one\r\nfour'));
+    areaHistory(area(), 'one\ntwo\nthree\nfour', 'historyUndo');
+    expect(sourceHex()).toBe(hexOf('one\r\ntwo\r\nthree\r\nfour'));
+    // Enter still types LF
+    edit(area(), 3, 3, '\n');
+    expect(sourceHex()).toBe(hexOf('one\n\r\ntwo\r\nthree\r\nfour'));
+  });
+
+  it('Ctrl+A, Ctrl+X, Ctrl+V gives the same bytes back; another paste types Enter’s', () => {
+    const { area } = field('a\r\nb\rc\n');
+    clip(area(), 0, 6, 'cut');
+    expect(sourceHex()).toBe('');
+    edit(area(), 0, 0, 'a\nb\nc\n', false, 'insertFromPaste');
+    expect(sourceHex()).toBe(hexOf('a\r\nb\rc\n'));
+    edit(area(), 6, 6, 'd\n', false, 'insertFromPaste');
+    expect(sourceHex()).toBe(hexOf('a\r\nb\rc\nd\r\n'));
+  });
+
+  it('no Convert on a text without line ends, Enter set', () => {
+    const { area, container } = field('a\nb');
+    pick(container, 'enter:crlf');
+    edit(area(), 1, 2, '');
+    expect(sourceHex()).toBe('6162');
+    // The chip stays (Enter was chosen); its Convert items are greyed
+    expect(chipText(container)).toBe('CRLF');
+    expect(convertItems(container).every(i => i.off)).toBe(true);
+  });
+
+  it('no Convert where a text has a second byte form (ISO-2022-JP’s ESC ( J)', async () => {
+    await loadEncoding('iso-2022-jp');
+    // ESC ( J, A CR LF B, ESC ( B: JIS X 0201 Roman reads as ASCII and encodes back without the
+    // escape, so rewriting the line ends would change other bytes
+    const hex = '1b284a' + '410d0a42' + '1b2842';
+    const { container } = field('', { hex, encoding: 'iso-2022-jp' });
+    expect(chipText(container)).toBe('CRLF');
+    const items = convertItems(container);
+    expect(items.map(i => i.off)).toEqual([true, true, true]);
+    expect(items[0].detail).toBe('Not valid Japanese (ISO-2022-JP)');
+    expect(sourceHex()).toBe(hex);
   });
 
   it('no chip until the text has a line end', () => {
@@ -297,11 +412,78 @@ describe('the Input field against a model of its bytes', () => {
         }
         m = next;
       };
+      // The field's own undo and redo (the browser's, in the area): the states its edits left.
+      // A change from elsewhere (Convert, the sheet's undo) puts the area's text in place anew,
+      // which ends them
+      let areaPast: ModelState[] = [];
+      let areaFuture: ModelState[] = [];
+      const fieldEdit = () => {
+        areaPast.push(m);
+        areaFuture = [];
+      };
+      const fromElsewhere = () => {
+        areaPast = [];
+        areaFuture = [];
+      };
+      // The text last copied or cut in the field, as tokens
+      let copied: (string | LineEnd)[] | null = null;
+      const range = (len: number) => {
+        const at = Math.floor(rand() * len);
+        return [at, Math.min(len, at + 1 + Math.floor(rand() * 4))] as const;
+      };
       const log: string[] = [];
       for (let k = 0; k < 40; k++) {
         const r = rand();
         const len = m.tokens.length;
-        if (r < 0.45) {
+        if (r < 0.47 && r >= 0.33 && len > 0) {
+          // A copy, or a cut, of a stretch
+          const [at, to] = range(len);
+          copied = m.tokens.slice(at, to);
+          if (rand() < 0.5) {
+            log.push(`copy ${at}..${to}`);
+            clip(area(), at, to, 'copy');
+            continue;
+          }
+          log.push(`cut ${at}..${to}`);
+          fieldEdit();
+          clip(area(), at, to, 'cut');
+          act(() => flushHistory());
+          const tokens = apart([...m.tokens.slice(0, at), ...m.tokens.slice(to)], 0, 0);
+          step({ tokens, chosen: m.chosen });
+        } else if (r < 0.55 && r >= 0.47 && copied) {
+          // The copied text pasted back: its line ends keep their kinds
+          const at = Math.floor(rand() * (len + 1));
+          const to = rand() < 0.3 ? Math.min(len, at + Math.floor(rand() * 3)) : at;
+          const text = copied.map(t => (isEnd(t) ? '\n' : t)).join('');
+          const was = modelArea(m);
+          if (was.slice(0, at) + text + was.slice(to) === was) continue;
+          log.push(`paste ${JSON.stringify(text)} at ${at}..${to}`);
+          const tokens = apart(
+            [...m.tokens.slice(0, at), ...copied, ...m.tokens.slice(to)],
+            at,
+            at + copied.length
+          );
+          fieldEdit();
+          edit(area(), at, to, text, false, 'insertFromPaste');
+          act(() => flushHistory());
+          step({ tokens, chosen: m.chosen });
+        } else if (r < 0.62 && r >= 0.55 && areaPast.length) {
+          // Ctrl+Z in the field: the text before its last edit, with its line ends
+          const back = areaPast.pop() as ModelState;
+          areaFuture.push(m);
+          log.push('field undo');
+          areaHistory(area(), modelArea(back), 'historyUndo');
+          act(() => flushHistory());
+          step({ tokens: back.tokens, chosen: m.chosen });
+        } else if (r < 0.66 && r >= 0.62 && areaFuture.length) {
+          // Ctrl+Y in the field
+          const on = areaFuture.pop() as ModelState;
+          areaPast.push(m);
+          log.push('field redo');
+          areaHistory(area(), modelArea(on), 'historyRedo');
+          act(() => flushHistory());
+          step({ tokens: on.tokens, chosen: m.chosen });
+        } else if (r < 0.33) {
           // Typing: characters with or without Enter, or a paste with line ends (as LF)
           const at = Math.floor(rand() * (len + 1));
           const to = rand() < 0.3 ? Math.min(len, at + Math.floor(rand() * 3)) : at;
@@ -323,34 +505,39 @@ describe('the Input field against a model of its bytes', () => {
             at,
             at + text.length
           );
+          fieldEdit();
           edit(area(), at, to, text);
           act(() => flushHistory());
           step({ tokens, chosen: m.chosen });
-        } else if (r < 0.6 && len > 0) {
+        } else if (r < 0.75 && len > 0) {
           // A delete (Backspace over a stretch)
           const at = Math.floor(rand() * len);
           const to = Math.min(len, at + 1 + Math.floor(rand() * 3));
           const collapsed = rand() < 0.5;
           log.push(`delete ${at}..${to}${collapsed ? ' (Backspace)' : ''}`);
+          fieldEdit();
           edit(area(), at, to, '', collapsed);
           act(() => flushHistory());
           const tokens = apart([...m.tokens.slice(0, at), ...m.tokens.slice(to)], 0, 0);
           step({ tokens, chosen: m.chosen });
-        } else if (r < 0.72 && chipText(container) !== null) {
+        } else if (r < 0.82 && chipText(container) !== null) {
           const end = (['lf', 'crlf', 'cr'] as const)[Math.floor(rand() * 3)];
           log.push(`enter ${end}`);
           pick(container, `enter:${end}`);
           const chosen = end === defaultEnter(modelEnds(m)) ? undefined : end;
           step({ tokens: m.tokens, chosen });
-        } else if (r < 0.82 && chipText(container) !== null) {
+        } else if (r < 0.88 && chipText(container) !== null) {
           const end = (['lf', 'crlf', 'cr'] as const)[Math.floor(rand() * 3)];
           const ends = modelEnds(m);
-          if (ends.length && ends.every(e => e === end)) continue;
+          // Greyed: no line end, or all of that kind already
+          if (!ends.length || ends.every(e => e === end)) continue;
           log.push(`convert ${end}`);
+          fromElsewhere();
           pick(container, `convert:${end}`);
           step({ tokens: m.tokens.map(t => (isEnd(t) ? end : t)), chosen: undefined });
-        } else if (r < 0.93 && past.length) {
+        } else if (r < 0.95 && past.length) {
           log.push('undo');
+          fromElsewhere();
           act(() => {
             (document.activeElement as HTMLElement | null)?.blur();
             applyHistory('undo');
@@ -359,6 +546,7 @@ describe('the Input field against a model of its bytes', () => {
           m = past.pop() ?? m;
         } else if (future.length) {
           log.push('redo');
+          fromElsewhere();
           act(() => {
             (document.activeElement as HTMLElement | null)?.blur();
             applyHistory('redo');

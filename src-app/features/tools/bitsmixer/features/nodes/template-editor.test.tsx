@@ -347,3 +347,29 @@ it('keeps a template’s CR LF line ends when a character is typed, and Enter ty
   expect(node(id).params.template).toBe('Dear ${name},\r\nThanks\r\n!\r\n');
   view.unmount();
 });
+
+it('gives a deleted CR LF back as it was on the field’s own undo and redo', () => {
+  const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
+  store().editTemplate(id, 'a\r\nb\nc');
+  flushHistory();
+  const view = render(field(id));
+  const a = area(view.container);
+  const input = (inputType: string, value: string, from: number, to: number) => {
+    a.setSelectionRange(from, to);
+    a.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType }));
+    Reflect.set(HTMLTextAreaElement.prototype, 'value', value, a);
+    // The caret where the edit left it: after a delete, where the selection started
+    a.setSelectionRange(from, from);
+    fireEvent.change(a);
+    act(() => jest.advanceTimersByTime(600));
+  };
+  fireEvent.focus(a);
+  // The CR LF selected and deleted, then Ctrl+Z in the field: CR LF again, not Enter's kind
+  input('deleteContentBackward', 'ab\nc', 1, 2);
+  expect(node(id).params.template).toBe('ab\nc');
+  input('historyUndo', 'a\nb\nc', 0, 0);
+  expect(node(id).params.template).toBe('a\r\nb\nc');
+  input('historyRedo', 'ab\nc', 0, 0);
+  expect(node(id).params.template).toBe('ab\nc');
+  view.unmount();
+});

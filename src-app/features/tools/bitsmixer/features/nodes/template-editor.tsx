@@ -11,7 +11,8 @@
  *   (a click outside, Escape), and the node then says how many wires went (Ctrl+Z brings them back).
  * - **Line ends kept:** the area holds LF alone, so a template's CR LF or CR line ends are kept by
  *   their places through an edit (input-editor/line-ends.ts); Enter types the template's own kind
- *   (LF when it has none, the most common one when it has several).
+ *   (LF when it has none, the most common one when it has several). The field's own undo and
+ *   redo, and a text copied in it and pasted back, keep their kinds (use-line-ends-edit.ts).
  * - **On the bottom edge:** the Syntax chip (`${name}`, `$name`, `{name}`, `{{name}}`, `%name%`).
  *   A syntax that refuses the template is greyed, its words saying what it refuses and where.
  * - **Inside a chain's definition:** a right-click opens the row menu with *Show on the chain*
@@ -141,7 +142,7 @@ function TemplateFieldComponent({
   const problem = useMemo(() => problemWords(text, syntax), [text, syntax]);
   // The text as the area holds it (LF alone), and its line ends' kinds
   const split = useMemo(() => splitLineEnds(text), [text]);
-  const editEnds = useLineEndsEdit(areaRef);
+  const editEnds = useLineEndsEdit(areaRef, split.text, split.ends);
 
   const setDraft = useCallback(
     (next: string | null) => {

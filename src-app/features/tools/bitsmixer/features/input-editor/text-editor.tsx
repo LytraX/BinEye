@@ -10,7 +10,8 @@
  *
  * Line ends (line-ends.ts): the text area holds LF alone, so the editor keeps each line end's kind
  * beside it. An edit keeps the kinds of the line ends it didn't touch; one typed (Enter) or pasted
- * is `enter`'s kind.
+ * is `enter`'s kind; the field's own undo and redo give back the kinds they had
+ * (use-line-ends-edit.ts).
  */
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,8 +49,8 @@ export interface TextEditorProps {
   /** The line end Enter types (and a paste's line ends become) */
   enter: LineEnd;
   /**
-   * The text's line ends' kinds, in order, each time they change, and whether the bytes are all
-   * valid in the encoding (then every line end can be rewritten)
+   * The text's line ends' kinds, in order, each time they change, and whether the bytes are
+   * exactly the text in the encoding (then every line end can be rewritten)
    */
   onLineEnds: (ends: readonly LineEnd[], convertible: boolean) => void;
 }
@@ -135,9 +136,20 @@ function TextEditorComponent({
     }
   }, [editing]);
 
-  const editEnds = useLineEndsEdit(areaRef);
+  const editEnds = useLineEndsEdit(areaRef, text, ends);
 
-  const convertible = decoded.badBytes === 0;
+  // Every line end can be rewritten when the text encodes back to these very bytes: with bad
+  // bytes, or in an encoding where one text has several byte forms (ISO-2022-JP's ESC ( J,
+  // Shift_JIS's duplicate codes), a rewrite would change bytes away from the line ends
+  const convertible = useMemo(() => {
+    if (decoded.badBytes > 0) return false;
+    const b = bytes?.toBytes();
+    if (!b) return true;
+    const back = enc.encode(decoded.text);
+    return back.ok && back.bytes.length === b.length && back.bytes.every((x, i) => x === b[i]);
+    // value.version stands for the bytes' changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decoded, enc]);
   useEffect(() => onLineEnds(ends, convertible), [ends, convertible, onLineEnds]);
 
   useEffect(() => {

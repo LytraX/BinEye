@@ -3,9 +3,10 @@
  * mode"): the text's line ends (LF, CRLF, CR or Mixed) on the field's edge, and a menu that is the
  * edge's dropdown (`ChoiceChip` in the pill):
  * - **Enter types** LF, CRLF or CR, the current one checked;
- * - **Convert all to** LF, CRLF or CR: every line end rewritten at once. Greyed when the text is
- *   already all of that kind, or holds bytes that aren't valid in its encoding (a rewrite would
- *   lose them).
+ * - **Convert all to** LF, CRLF or CR: every line end rewritten at once. Greyed when the text has
+ *   no line end or is already all of that kind, or when its bytes aren't exactly the text in its
+ *   encoding (bytes that aren't valid, or a second byte form of a character: a rewrite would
+ *   change them).
  */
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -59,7 +60,7 @@ function LineEndsChipComponent({
             ? t('tools.bitsmixer.nodes.input.lineEnds.already', { end: NAMES[end] })
             : BYTES[end],
         group: i === 0 ? t('tools.bitsmixer.nodes.input.lineEnds.convert') : undefined,
-        disabled: !convertible || done,
+        disabled: !convertible || done || kind === 'none',
       };
     }),
   ];
