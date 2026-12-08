@@ -1202,6 +1202,40 @@
       }
     },
     {
+      "name": "bytes: ignore case, a class ending in \\\\- 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[a\\\\-]+"
+      },
+      "in": {
+        "in": {
+          "hex": "58415c2d59412078612d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, a range ending in - 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[a+--]+"
+      },
+      "in": {
+        "in": {
+          "hex": "412b2c2d2e2f4020612e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
       "name": "bytes: refused, a character past U+00FF",
       "params": {
         "pattern": "aΩ"

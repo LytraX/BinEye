@@ -147,6 +147,10 @@ BYTES = [
     # A [: with no :] after it is a [ of the class, folded with the rest (the
     # fuzzer's case; RE2 and re read it alike, re with a FutureWarning)
     ("ignore case, a [: with no :] after it", "x[[:a-c]+", {"ignoreCase": True}, [b"X[:aBc] x:Ca[ xy"]),
+    # A class's last - after \\ is a lone -, and one ending a range is the range's end: the
+    # other case of the class's letters goes beside it, never into a range with it
+    ("ignore case, a class ending in \\\\-", "[a\\\\-]+", {"ignoreCase": True}, [b"XA\\-YA xa-"]),
+    ("ignore case, a range ending in -", "[a+--]+", {"ignoreCase": True}, [b"A+,-./@ a."]),
 ]
 BYTES_REPLACE = [
     ("NULs to dots", "\\x00", ".", [b"a\x00b\x00\x00c"]),

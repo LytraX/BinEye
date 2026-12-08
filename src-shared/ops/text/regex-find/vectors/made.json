@@ -2193,6 +2193,69 @@
       }
     },
     {
+      "name": "bytes: ignore case, a class ending in \\\\- 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[a\\\\-]+"
+      },
+      "in": {
+        "in": {
+          "hex": "58415c2d59412078612d"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "415c2d"
+              },
+              {
+                "hex": "41"
+              },
+              {
+                "hex": "612d"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, a range ending in - 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[a+--]+"
+      },
+      "in": {
+        "in": {
+          "hex": "412b2c2d2e2f4020612e"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "412b2c2d"
+              },
+              {
+                "hex": "61"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "bytes: refused, a character past U+00FF",
       "params": {
         "pattern": "aΩ"

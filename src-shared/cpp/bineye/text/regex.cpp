@@ -839,9 +839,8 @@ std::string foldAsciiLetters(std::string_view p) {
                 out += '^';
                 ++j;
             }
-            size_t clsStart = out.size();
             std::vector<std::pair<uint32_t, uint32_t>> ranges;
-            bool firstItem = true;
+            bool firstItem = true, lastDash = false;
             std::string extra;
             while (j < p.size() && (firstItem || p[j] != ']')) {
                 firstItem = false;
@@ -856,6 +855,7 @@ std::string foldAsciiLetters(std::string_view p) {
                     out.append(p.substr(j, end + 2 - j));
                     if (name == "upper" || name == "^upper") extra += "[:lower:]";
                     if (name == "lower" || name == "^lower") extra += "[:upper:]";
+                    lastDash = false;
                     j = end + 2;
                     continue;
                 }
@@ -909,6 +909,9 @@ std::string foldAsciiLetters(std::string_view p) {
                 out.append(p.substr(j, k - j));
                 if (lo >= 0)
                     ranges.emplace_back(static_cast<uint32_t>(lo), static_cast<uint32_t>(hi));
+                // A lone - as typed, not a range's end and not \-, read from the item itself: the
+                // text before it can't tell (\\- is a backslash, then a lone -)
+                lastDash = k == j + 1 && p[j] == '-';
                 j = k;
             }
             // The other case of the letters in each item, as ranges
@@ -924,9 +927,8 @@ std::string foldAsciiLetters(std::string_view p) {
                     }
                 }
             }
-            // Before a last literal - (else it and the first added letter would be a range)
-            bool lastDash = out.size() > clsStart && out.back() == '-' &&
-                            !(out.size() - clsStart >= 2 && out[out.size() - 2] == '\\');
+            // Before a last lone - (else it and the first added letter would be a range); after
+            // anything else, a range ending in - included (before its - they'd widen the range)
             if (lastDash)
                 out.insert(out.size() - 1, extra);
             else
