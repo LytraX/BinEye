@@ -3495,6 +3495,10 @@ from their specs. What's new on the page:
   after Tokens in the picker; task 216) holds Parse X.509 and Public key; PEM and OID encode and
   decode are in Encode, Parse ASN.1 in Parse. Parse ASN.1's record is over its input, so a Tree
   row marks its element's bytes in a Hex view; Parse X.509's and Key details are `ownBytes`.
+- **The category `web`** ("Web values", its colour `#4ade80` in the category palette, after
+  Keys and certificates in the picker; task 217) holds Parse cookies, Compose cookie, Parse URI and
+  Compose URI (ENGINE.md, "Web values"). Their records are `ownBytes`; Cookies and Pairs are
+  lists of records, so a Tree view shows them and Path record (`$[1]`) takes one.
 - **The picker** finds them by the specs' aliases: "aes", "rijndael", "gcm", "ctr", "cbc", "chacha",
   "poly1305", "kyber", "ml-kem", "kem", "dilithium", "ml-dsa", "signature". The hovers: ECB's (in
   the ops' description and the Mode's tooltip) that equal blocks give equal ciphertext; CTR's and

@@ -1,0 +1,39 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "web.cookie.compose",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "web",
+  "aliases": [
+    "cookie",
+    "set-cookie",
+    "set cookie",
+    "cookie header",
+    "make cookie",
+    "build cookie",
+    "write cookie",
+    "rfc 6265",
+    "samesite",
+    "httponly"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text", "accepts": ["record"] }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "form",
+      "type": "enum",
+      "values": ["auto", "setCookie", "cookie"],
+      "default": "auto",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

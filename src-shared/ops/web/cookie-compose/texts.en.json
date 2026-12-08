@@ -1,0 +1,53 @@
+{
+  "title": "Compose cookie",
+  "description": "Writes a Set-Cookie header's value from a cookie's record (the shape Parse cookies gives), or a Cookie header from pairs, as a server must write them (RFC 6265 4.1). Strict: the name is a token, the value cookie-octets (in double quotes or not), Domain, Path and other attributes printable US-ASCII without ; and Max-Age a whole number; anything else is refused with the field and the character named, never encoded here (URL encode makes a value safe). The attributes are written in the record's order with RFC 6265's spelling, other's where it stands; Expires from a date in the date ops' form, written in UTC as IMF-fixdate (Wed, 09 Jun 2021 10:18:14 GMT). A list of cookies gives a line each. SameSite=None without Secure is written as asked, though browsers refuse that cookie. The header name (Set-Cookie: or Cookie:) isn't written",
+  "ports": {
+    "in": {
+      "label": "Cookie",
+      "tooltip": "A cookie's record (name, value, expires, maxAge, domain, path, secure, httpOnly, sameSite, partitioned, other), a list of them, or pairs; or JSON text holding one"
+    },
+    "out": {
+      "label": "Header",
+      "tooltip": "The Set-Cookie header's value (a line a cookie), or the Cookie header's"
+    }
+  },
+  "params": {
+    "form": {
+      "label": "Form",
+      "tooltip": "Auto: a record, or a list of records with attributes, is Set-Cookie; any other list is a Cookie header's pairs. Or the form chosen",
+      "values": {
+        "auto": "Auto",
+        "setCookie": "Set-Cookie",
+        "cookie": "Cookie header"
+      }
+    }
+  },
+  "errors": {
+    "notJson": "The text isn't JSON: Compose cookie takes a record, or JSON text holding one",
+    "notCookie": "Compose cookie takes a cookie's record or a list of them or of pairs; this is {{kind}}",
+    "headerNeedsPairs": "A Cookie header is written from pairs, a list of records of a name and a value; this is one record (choose Set-Cookie, or Auto)",
+    "itemNotRecord": "Item {{number}} is {{kind}}, not a cookie's record",
+    "unknownMember": "{{member}} isn't a cookie's member: name, value, expires, maxAge, domain, path, secure, httpOnly, sameSite, partitioned and other (any other attribute, as pairs); problems isn't read",
+    "memberType": "{{member}} is {{kind}}; it takes {{want}}",
+    "noName": "A cookie has no name: its record needs name and value",
+    "noValue": "Cookie {{name}} has no value: a cookie is name=value",
+    "nameEmpty": "A cookie's name is empty: a name is a token of one character or more",
+    "nameChar": "The name {{name}} holds {{char}}, which a token can't hold: URL encode makes it safe",
+    "valueChar": "The value of {{name}} holds {{char}}, which a cookie value can't hold: URL encode makes a value safe",
+    "valueQuote": "The value of {{name}} has a double quote at one end only: a value is in double quotes at both ends or at neither",
+    "attrChar": "{{attribute}} of cookie {{name}} holds {{char}}, which an attribute can't hold (printable US-ASCII without ;): URL encode makes a value safe",
+    "attrSpace": "{{attribute}} of cookie {{name}} starts or ends with white space, which reading it would drop",
+    "otherNoName": "An attribute in other of cookie {{name}} has no name",
+    "maxAge": "maxAge of cookie {{name}} is {{value}}: Max-Age is a whole number of seconds",
+    "expiresNoDate": "expires of cookie {{name}} has no date: give a date in the date ops' form (2021-06-09T10:18:14Z)",
+    "expiresDate": "expires of cookie {{name}}, {{value}}, isn't a date in the date ops' form (2021-06-09T10:18:14Z)",
+    "expiresOffset": "expires of cookie {{name}} has no offset: Expires is an instant, so add Z or an offset (Parse date's Offset if none)",
+    "expiresFraction": "expires of cookie {{name}} has a fraction of a second: Expires is written in whole seconds",
+    "expiresYear": "expires of cookie {{name}}, {{value}}, is outside the years 1601 to 9999 that Expires writes",
+    "sameSite": "sameSite of cookie {{name}} is {{value}}: SameSite is Strict, Lax or None"
+  },
+  "examples": {
+    "set-cookie": "A session cookie's Set-Cookie header from its record",
+    "refused": "A value with a space is refused: URL encode it first"
+  }
+}

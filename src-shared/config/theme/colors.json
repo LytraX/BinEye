@@ -290,6 +290,10 @@
           "dark": "#e879f9",
           "light": "#fff"
         },
+        "web": {
+          "dark": "#4ade80",
+          "light": "#fff"
+        },
         "compress": {
           "dark": "#2dd4bf",
           "light": "#fff"

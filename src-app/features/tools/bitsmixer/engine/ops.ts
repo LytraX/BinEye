@@ -34,6 +34,7 @@ export const CATEGORY_ORDER: readonly OpCategory[] = [
   'pq',
   'token',
   'pki',
+  'web',
   'compress',
   'analyse',
   'extract',

@@ -35,6 +35,7 @@ export const CATEGORIES = [
   'pq',
   'token',
   'pki',
+  'web',
   'compress',
   'analyse',
   'extract',

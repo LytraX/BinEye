@@ -1,0 +1,876 @@
+{
+  "source": "scripts/bitsmixer/web-oracle.py: cookies read by RFC 6265 5.2 and 5.4 and URIs by RFC 3986, by the script's own code, checked with http.cookies, email.utils, urllib.parse and ipaddress",
+  "made": "python -I -B scripts/bitsmixer/web-oracle.py --write",
+  "cases": [
+    {
+      "name": "round trip: SID=31d4d96e407aad42",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"SID\", \"value\": \"31d4d96e407aad42\", \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "SID=31d4d96e407aad42"
+        }
+      }
+    },
+    {
+      "name": "round trip: SID=31d4d96e407aad42; Path=/; Domain=example.com",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"SID\", \"value\": \"31d4d96e407aad42\", \"path\": \"/\", \"domain\": \"example.com\", \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "SID=31d4d96e407aad42; Path=/; Domain=example.com"
+        }
+      }
+    },
+    {
+      "name": "round trip: SID=31d4d96e407aad42; Path=/; Secure; HttpOnly",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"SID\", \"value\": \"31d4d96e407aad42\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "SID=31d4d96e407aad42; Path=/; Secure; HttpOnly"
+        }
+      }
+    },
+    {
+      "name": "round trip: lang=en-US; Expires=Wed, 09 Jun 2021 10:18:14 GMT",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"lang\", \"value\": \"en-US\", \"expires\": {\"text\": \"Wed, 09 Jun 2021 10:18:14 GMT\", \"date\": \"2021-06-09T10:18:14Z\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "lang=en-US; Expires=Wed, 09 Jun 2021 10:18:14 GMT"
+        }
+      }
+    },
+    {
+      "name": "round trip: lang=; Expires=Sun, 06 Nov 1994 08:49:37 GMT",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"lang\", \"value\": \"\", \"expires\": {\"text\": \"Sun, 06 Nov 1994 08:49:37 GMT\", \"date\": \"1994-11-06T08:49:37Z\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "lang=; Expires=Sun, 06 Nov 1994 08:49:37 GMT"
+        }
+      }
+    },
+    {
+      "name": "round trip: q=\"abc\"; Max-Age=3600; SameSite=Lax",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"q\", \"value\": \"\\\"abc\\\"\", \"maxAge\": 3600, \"sameSite\": \"Lax\", \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "q=\"abc\"; Max-Age=3600; SameSite=Lax"
+        }
+      }
+    },
+    {
+      "name": "round trip: s=1; Max-Age=0; Path=/",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"maxAge\": 0, \"path\": \"/\", \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Max-Age=0; Path=/"
+        }
+      }
+    },
+    {
+      "name": "round trip: s=1; HttpOnly; Path=/docs; Secure; Partitioned; SameSite=None",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"httpOnly\": true, \"path\": \"/docs\", \"secure\": true, \"partitioned\": true, \"sameSite\": \"None\", \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; HttpOnly; Path=/docs; Secure; Partitioned; SameSite=None"
+        }
+      }
+    },
+    {
+      "name": "round trip: s=1; Priority=High; Comment; Path=/",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"Priority\", \"value\": \"High\"}, {\"name\": \"Comment\", \"value\": null}], \"path\": \"/\", \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Priority=High; Comment; Path=/"
+        }
+      }
+    },
+    {
+      "name": "the login response's Cookies list, a line each (Auto: they carry attributes)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[{\"name\": \"__Host-session\", \"value\": \"8f3a9c1e2b7d4f60a1c9e3b5d7f20864\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"sameSite\": \"Lax\", \"problems\": []}, {\"name\": \"csrftoken\", \"value\": \"QmFzZTY0VG9rZW5Gb3JUZXN0czEyMzQ1Njc4\", \"expires\": {\"text\": \"Thu, 09 Dec 2027 10:15:00 GMT\", \"date\": \"2027-12-09T10:15:00Z\"}, \"maxAge\": 31449600, \"path\": \"/\", \"sameSite\": \"Lax\", \"problems\": []}, {\"name\": \"remember_me\", \"value\": \"1\", \"expires\": {\"text\": \"Wed, 09 Jun 2027 10:15:00 GMT\", \"date\": \"2027-06-09T10:15:00Z\"}, \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"problems\": []}, {\"name\": \"tracking\", \"value\": \"\", \"expires\": {\"text\": \"Thu, 01 Jan 1970 00:00:00 GMT\", \"date\": \"1970-01-01T00:00:00Z\"}, \"domain\": \"example.test\", \"path\": \"/\", \"problems\": [\"Domain \\\".example.test\\\" starts with a dot, which RFC 6265 drops\"]}, {\"name\": \"theme\", \"value\": \"dark\", \"path\": \"/\", \"sameSite\": \"Strict\", \"partitioned\": true, \"secure\": true, \"problems\": []}, {\"name\": \"lang\", \"value\": \"en-US\", \"path\": \"/\", \"domain\": \"example.test\", \"other\": [{\"name\": \"Priority\", \"value\": \"High\"}], \"problems\": []}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "__Host-session=8f3a9c1e2b7d4f60a1c9e3b5d7f20864; Path=/; Secure; HttpOnly; SameSite=Lax\ncsrftoken=QmFzZTY0VG9rZW5Gb3JUZXN0czEyMzQ1Njc4; Expires=Thu, 09 Dec 2027 10:15:00 GMT; Max-Age=31449600; Path=/; SameSite=Lax\nremember_me=1; Expires=Wed, 09 Jun 2027 10:15:00 GMT; Path=/; Secure; HttpOnly\ntracking=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Domain=example.test; Path=/\ntheme=dark; Path=/; SameSite=Strict; Partitioned; Secure\nlang=en-US; Path=/; Domain=example.test; Priority=High"
+        }
+      }
+    },
+    {
+      "name": "the browser's 20 pairs as a Cookie header",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[{\"name\": \"_ga\", \"value\": \"GA1.1.1234567890.1765000000\"}, {\"name\": \"_gid\", \"value\": \"GA1.1.987654321.1765100000\"}, {\"name\": \"sid\", \"value\": \"8f3a9c1e2b7d4f60\"}, {\"name\": \"csrftoken\", \"value\": \"QmFzZTY0VG9rZW4\"}, {\"name\": \"lang\", \"value\": \"en-US\"}, {\"name\": \"theme\", \"value\": \"dark\"}, {\"name\": \"tz\", \"value\": \"Europe%2FAthens\"}, {\"name\": \"consent\", \"value\": \"yes\"}, {\"name\": \"ab_test\", \"value\": \"variant_b\"}, {\"name\": \"cart\", \"value\": \"3\"}, {\"name\": \"last_seen\", \"value\": \"1765187200\"}, {\"name\": \"remember_me\", \"value\": \"1\"}, {\"name\": \"prefs\", \"value\": \"%7B%22a%22%3A1%7D\"}, {\"name\": \"region\", \"value\": \"eu-west\"}, {\"name\": \"beta\", \"value\": \"\"}, {\"name\": \"visits\", \"value\": \"42\"}, {\"name\": \"utm_source\", \"value\": \"newsletter\"}, {\"name\": \"utm_medium\", \"value\": \"email\"}, {\"name\": \"session_start\", \"value\": \"1765187000\"}, {\"name\": \"_ga\", \"value\": \"GA1.1.dup\"}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "_ga=GA1.1.1234567890.1765000000; _gid=GA1.1.987654321.1765100000; sid=8f3a9c1e2b7d4f60; csrftoken=QmFzZTY0VG9rZW4; lang=en-US; theme=dark; tz=Europe%2FAthens; consent=yes; ab_test=variant_b; cart=3; last_seen=1765187200; remember_me=1; prefs=%7B%22a%22%3A1%7D; region=eu-west; beta=; visits=42; utm_source=newsletter; utm_medium=email; session_start=1765187000; _ga=GA1.1.dup"
+        }
+      }
+    },
+    {
+      "name": "the Cookie header's Cookies list (no attributes): a Cookie header",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[{\"name\": \"_ga\", \"value\": \"GA1.1.1234567890.1765000000\", \"problems\": []}, {\"name\": \"_gid\", \"value\": \"GA1.1.987654321.1765100000\", \"problems\": []}, {\"name\": \"sid\", \"value\": \"8f3a9c1e2b7d4f60\", \"problems\": []}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "_ga=GA1.1.1234567890.1765000000; _gid=GA1.1.987654321.1765100000; sid=8f3a9c1e2b7d4f60"
+        }
+      }
+    },
+    {
+      "name": "pairs as Set-Cookie lines",
+      "params": {
+        "form": "setCookie"
+      },
+      "in": {
+        "in": {
+          "text": "[{\"name\": \"a\", \"value\": \"1\"}, {\"name\": \"b\", \"value\": \"2\"}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "a=1\nb=2"
+        }
+      }
+    },
+    {
+      "name": "Expires from a date with an offset, written in UTC",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": \"2021-06-09T12:18:14+02:00\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT"
+        }
+      }
+    },
+    {
+      "name": "Expires from the basic form",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": \"20210609T101814Z\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT"
+        }
+      }
+    },
+    {
+      "name": "Expires from Parse cookies' record",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": {\"text\": \"Wednesday, 09-Jun-21 10:18:14 GMT\", \"date\": \"2021-06-09T10:18:14Z\"}}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT"
+        }
+      }
+    },
+    {
+      "name": "Max-Age negative",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"maxAge\": -1}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Max-Age=-1"
+        }
+      }
+    },
+    {
+      "name": "Max-Age -0 is 0",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"maxAge\": -0}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Max-Age=0"
+        }
+      }
+    },
+    {
+      "name": "Max-Age past 2^64",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"maxAge\": 123456789012345678901234567890}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Max-Age=123456789012345678901234567890"
+        }
+      }
+    },
+    {
+      "name": "false flags aren't written",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"secure\": false, \"httpOnly\": true}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; HttpOnly"
+        }
+      }
+    },
+    {
+      "name": "SameSite=None without Secure is written as asked",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"sameSite\": \"None\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; SameSite=None"
+        }
+      }
+    },
+    {
+      "name": "problems aren't read",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"problems\": [\"anything\"]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1"
+        }
+      }
+    },
+    {
+      "name": "other with a null value: the name alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"Flag\", \"value\": null}]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "s=1; Flag"
+        }
+      }
+    },
+    {
+      "name": "a value with a space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"sid\", \"value\": \"a b\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.valueChar",
+        "values": {
+          "name": "\"sid\"",
+          "char": "a space (U+0020)"
+        }
+      }
+    },
+    {
+      "name": "a value with a comma",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"sid\", \"value\": \"a,b\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.valueChar",
+        "values": {
+          "name": "\"sid\"",
+          "char": "\",\" (U+002C)"
+        }
+      }
+    },
+    {
+      "name": "a value with Unicode",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"city\", \"value\": \"Αθήνα\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.valueChar",
+        "values": {
+          "name": "\"city\"",
+          "char": "\"Α\" (U+0391)"
+        }
+      }
+    },
+    {
+      "name": "a value with an opening quote alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"q\", \"value\": \"\\\"abc\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.valueQuote",
+        "values": {
+          "name": "\"q\""
+        }
+      }
+    },
+    {
+      "name": "a quoted value with a space inside",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"q\", \"value\": \"\\\"a b\\\"\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.valueChar",
+        "values": {
+          "name": "\"q\"",
+          "char": "a space (U+0020)"
+        }
+      }
+    },
+    {
+      "name": "a name with @",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"a@b\", \"value\": \"1\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.nameChar",
+        "values": {
+          "name": "\"a@b\"",
+          "char": "\"@\" (U+0040)"
+        }
+      }
+    },
+    {
+      "name": "a name with a space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"my name\", \"value\": \"1\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.nameChar",
+        "values": {
+          "name": "\"my name\"",
+          "char": "a space (U+0020)"
+        }
+      }
+    },
+    {
+      "name": "an empty name",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"\", \"value\": \"1\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.nameEmpty"
+      }
+    },
+    {
+      "name": "no name",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"value\": \"1\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.noName"
+      }
+    },
+    {
+      "name": "no value",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"a\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.noValue",
+        "values": {
+          "name": "\"a\""
+        }
+      }
+    },
+    {
+      "name": "a name that's a number",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": 5, \"value\": \"1\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.memberType",
+        "values": {
+          "member": "name",
+          "kind": "a number",
+          "want": "a string"
+        }
+      }
+    },
+    {
+      "name": "Domain with ;",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"domain\": \"a;b\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.attrChar",
+        "values": {
+          "attribute": "Domain",
+          "name": "\"s\"",
+          "char": "\";\" (U+003B)"
+        }
+      }
+    },
+    {
+      "name": "Path with a control character",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"path\": \"/a\\u0001\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.attrChar",
+        "values": {
+          "attribute": "Path",
+          "name": "\"s\"",
+          "char": "a control character (U+0001)"
+        }
+      }
+    },
+    {
+      "name": "Path with Unicode",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"path\": \"/café\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.attrChar",
+        "values": {
+          "attribute": "Path",
+          "name": "\"s\"",
+          "char": "\"é\" (U+00E9)"
+        }
+      }
+    },
+    {
+      "name": "Path with a space at its end",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"path\": \"/a \"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.attrSpace",
+        "values": {
+          "attribute": "Path",
+          "name": "\"s\""
+        }
+      }
+    },
+    {
+      "name": "Max-Age with a fraction",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"maxAge\": 1.5}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.maxAge",
+        "values": {
+          "name": "\"s\"",
+          "value": "1.5"
+        }
+      }
+    },
+    {
+      "name": "Max-Age as a string",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"maxAge\": \"10\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.memberType",
+        "values": {
+          "member": "maxAge",
+          "kind": "a string",
+          "want": "a number"
+        }
+      }
+    },
+    {
+      "name": "Expires without an offset",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": \"2021-06-09T10:18:14\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.expiresOffset",
+        "values": {
+          "name": "\"s\""
+        }
+      }
+    },
+    {
+      "name": "Expires with a fraction",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": \"2021-06-09T10:18:14.5Z\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.expiresFraction",
+        "values": {
+          "name": "\"s\""
+        }
+      }
+    },
+    {
+      "name": "Expires in 1500",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": \"1500-06-09T10:18:14Z\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.expiresYear",
+        "values": {
+          "name": "\"s\"",
+          "value": "\"1500-06-09T10:18:14Z\""
+        }
+      }
+    },
+    {
+      "name": "Expires that isn't a date",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": \"next week\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.expiresDate",
+        "values": {
+          "name": "\"s\"",
+          "value": "\"next week\""
+        }
+      }
+    },
+    {
+      "name": "Expires record without date",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"expires\": {\"text\": \"never\"}}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.expiresNoDate",
+        "values": {
+          "name": "\"s\""
+        }
+      }
+    },
+    {
+      "name": "SameSite Bogus",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"sameSite\": \"Bogus\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.sameSite",
+        "values": {
+          "name": "\"s\"",
+          "value": "\"Bogus\""
+        }
+      }
+    },
+    {
+      "name": "Secure as a string",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"secure\": \"yes\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.memberType",
+        "values": {
+          "member": "secure",
+          "kind": "a string",
+          "want": "a bool"
+        }
+      }
+    },
+    {
+      "name": "an unknown member",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"comment\": \"x\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.unknownMember",
+        "values": {
+          "member": "\"comment\""
+        }
+      }
+    },
+    {
+      "name": "other with = in a name",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"a=b\", \"value\": \"1\"}]}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.attrChar",
+        "values": {
+          "attribute": "The name of other attribute \"a=b\"",
+          "name": "\"s\"",
+          "char": "\"=\" (U+003D)"
+        }
+      }
+    },
+    {
+      "name": "other with no name",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"value\": \"1\"}]}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.otherNoName",
+        "values": {
+          "name": "\"s\""
+        }
+      }
+    },
+    {
+      "name": "other with ; in a value",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": [{\"name\": \"X\", \"value\": \"a;b\"}]}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.attrChar",
+        "values": {
+          "attribute": "Other attribute \"X\"",
+          "name": "\"s\"",
+          "char": "\";\" (U+003B)"
+        }
+      }
+    },
+    {
+      "name": "other not a list",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\", \"other\": {\"name\": \"X\"}}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.memberType",
+        "values": {
+          "member": "other",
+          "kind": "a record",
+          "want": "a list of { name, value } records"
+        }
+      }
+    },
+    {
+      "name": "a Cookie header from one record",
+      "params": {
+        "form": "cookie"
+      },
+      "in": {
+        "in": {
+          "text": "{\"name\": \"s\", \"value\": \"1\"}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.headerNeedsPairs"
+      }
+    },
+    {
+      "name": "a pair with a null value",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[{\"name\": \"a\", \"value\": null}]"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.noValue",
+        "values": {
+          "name": "\"a\""
+        }
+      }
+    },
+    {
+      "name": "an item that isn't a record",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[{\"name\": \"a\", \"value\": \"1\"}, 7]"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.itemNotRecord",
+        "values": {
+          "number": "2",
+          "kind": "a number"
+        }
+      }
+    },
+    {
+      "name": "a Set-Cookie list with an item that isn't a record",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[{\"name\": \"a\", \"value\": \"1\", \"path\": \"/\"}, \"x\"]"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.itemNotRecord",
+        "values": {
+          "number": "2",
+          "kind": "a string"
+        }
+      }
+    },
+    {
+      "name": "not JSON",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{name: a}"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.notJson"
+      }
+    },
+    {
+      "name": "a number",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "42"
+        }
+      },
+      "error": {
+        "key": "web.cookie.compose.errors.notCookie",
+        "values": {
+          "kind": "a number"
+        }
+      }
+    }
+  ]
+}

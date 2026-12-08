@@ -1,0 +1,87 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "set-cookie",
+      "source": "scripts/bitsmixer/web-oracle.py",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "{\"name\": \"sid\", \"value\": \"8f3a9c1e\", \"expires\": \"2027-12-09T10:15:00Z\", \"path\": \"/\", \"secure\": true, \"httpOnly\": true, \"sameSite\": \"Lax\"}",
+              "valueType": "text"
+            }
+          },
+          "compose": {
+            "type": "op",
+            "op": "web.cookie.compose",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "compose.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The Set-Cookie header's value",
+          "request": {
+            "node": "compose"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "sid=8f3a9c1e; Expires=Thu, 09 Dec 2027 10:15:00 GMT; Path=/; Secure; HttpOnly; SameSite=Lax"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "refused",
+      "source": "scripts/bitsmixer/web-oracle.py",
+      "graph": {
+        "nodes": {
+          "json": {
+            "type": "input",
+            "value": {
+              "text": "{\"name\": \"sid\", \"value\": \"a b\"}",
+              "valueType": "text"
+            }
+          },
+          "compose": {
+            "type": "op",
+            "op": "web.cookie.compose",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "json.out",
+            "to": "compose.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "A space in the value is refused",
+          "request": {
+            "node": "compose"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "web.cookie.compose.errors.valueChar",
+            "errorValues": {
+              "name": "\"sid\"",
+              "char": "a space (U+0020)"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
