@@ -323,78 +323,94 @@ describe('the Diff monitor’s reads', () => {
         await jest.advanceTimersByTimeAsync(200);
       });
   };
+  // Seconds of rendering, or tens of seconds of retries on the fake clock: up to about 4 s alone,
+  // much more on a loaded machine
+  const READS_TIMEOUT = 30_000;
 
-  it('ask again only while a status says the diff runs or waits; idle or none ends them', async () => {
-    jest.useFakeTimers();
-    for (const state of [undefined, 'idle', 'done'] as const) {
-      useEngineStore.setState({ status: state ? { d: { state } } : {} });
+  it(
+    'ask again only while a status says the diff runs or waits; idle or none ends them',
+    async () => {
+      jest.useFakeTimers();
+      for (const state of [undefined, 'idle', 'done'] as const) {
+        useEngineStore.setState({ status: state ? { d: { state } } : {} });
+        let calls = 0;
+        const read = untilAnswer(
+          () => {
+            calls++;
+            return Promise.reject(gone);
+          },
+          ['d'],
+          () => false
+        );
+        const ended = read.catch((e: unknown) => e);
+        await jest.advanceTimersByTimeAsync(10_000);
+        expect(await ended).toBe(gone);
+        expect(calls).toBe(40);
+      }
+      // Running: asked again past the tries, until its status ends
+      useEngineStore.setState({ status: { d: { state: 'running' } } });
       let calls = 0;
-      const read = untilAnswer(
+      const ended = untilAnswer(
         () => {
           calls++;
           return Promise.reject(gone);
         },
         ['d'],
         () => false
-      );
-      const ended = read.catch((e: unknown) => e);
+      ).catch((e: unknown) => e);
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(calls).toBeGreaterThan(90);
+      useEngineStore.setState({ status: { d: { state: 'done' } } });
       await jest.advanceTimersByTimeAsync(10_000);
       expect(await ended).toBe(gone);
-      expect(calls).toBe(40);
-    }
-    // Running: asked again past the tries, until its status ends
-    useEngineStore.setState({ status: { d: { state: 'running' } } });
-    let calls = 0;
-    const ended = untilAnswer(
-      () => {
-        calls++;
-        return Promise.reject(gone);
-      },
-      ['d'],
-      () => false
-    ).catch((e: unknown) => e);
-    await jest.advanceTimersByTimeAsync(10_000);
-    expect(calls).toBeGreaterThan(90);
-    useEngineStore.setState({ status: { d: { state: 'done' } } });
-    await jest.advanceTimersByTimeAsync(10_000);
-    expect(await ended).toBe(gone);
-  });
+    },
+    READS_TIMEOUT
+  );
 
-  it('take a side with no value as the answer: said so, read once', async () => {
-    const missing = new BmError('op-error', 'no input', {
-      key: 'engine.errors.inputMissing',
-      values: { name: 'b' },
-    });
-    let calls = 0;
-    CLIENT = {
-      request: () => {
-        calls++;
-        return { result: Promise.reject(missing) };
-      },
-    };
-    wiredDiff();
-    await screen.findAllByText('B has no value');
-    // One try (the detection's two reads), never asked again
-    const tried = calls;
-    await act(() => new Promise(r => setTimeout(r, 500)));
-    expect(calls).toBe(tried);
-    expect(tried).toBeLessThanOrEqual(2);
-    expect(missingSideOf(missing, { a: null, b: null })).toBe('b');
-    expect(screen.queryByText('Comparing…')).toBeNull();
-  });
+  it(
+    'take a side with no value as the answer: said so, read once',
+    async () => {
+      const missing = new BmError('op-error', 'no input', {
+        key: 'engine.errors.inputMissing',
+        values: { name: 'b' },
+      });
+      let calls = 0;
+      CLIENT = {
+        request: () => {
+          calls++;
+          return { result: Promise.reject(missing) };
+        },
+      };
+      wiredDiff();
+      await screen.findAllByText('B has no value');
+      // One try (the detection's two reads), never asked again
+      const tried = calls;
+      await act(() => new Promise(r => setTimeout(r, 500)));
+      expect(calls).toBe(tried);
+      expect(tried).toBeLessThanOrEqual(2);
+      expect(missingSideOf(missing, { a: null, b: null })).toBe('b');
+      expect(screen.queryByText('Comparing…')).toBeNull();
+    },
+    READS_TIMEOUT
+  );
 
-  it('show the engine’s own problem once a read it ended is over', async () => {
-    jest.useFakeTimers();
-    CLIENT = { request: () => ({ result: Promise.reject(gone) }) };
-    act(() => useEngineStore.getState().setProblem({ kind: 'failing', reason: 'restarts' }));
-    wiredDiff();
-    await settle(10_000);
-    expect(
-      screen.getAllByText('The engine stopped twice in a row. Results come back once it runs again')
-        .length
-    ).toBeGreaterThan(0);
-    expect(screen.queryByText('Comparing…')).toBeNull();
-  });
+  it(
+    'show the engine’s own problem once a read it ended is over',
+    async () => {
+      jest.useFakeTimers();
+      CLIENT = { request: () => ({ result: Promise.reject(gone) }) };
+      act(() => useEngineStore.getState().setProblem({ kind: 'failing', reason: 'restarts' }));
+      wiredDiff();
+      await settle(10_000);
+      expect(
+        screen.getAllByText(
+          'The engine stopped twice in a row. Results come back once it runs again'
+        ).length
+      ).toBeGreaterThan(0);
+      expect(screen.queryByText('Comparing…')).toBeNull();
+    },
+    READS_TIMEOUT
+  );
 
   it('never read a diff under the key it had gated off in Auto, once a mode is picked', async () => {
     const asked: string[] = [];
