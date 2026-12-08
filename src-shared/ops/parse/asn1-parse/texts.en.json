@@ -1,0 +1,33 @@
+{
+  "title": "Parse ASN.1",
+  "description": "BER or DER bytes (X.690) as a tree: each element's class, tag number, type, constructed or primitive, offset, header and content lengths, and its value — an INTEGER in decimal and hex, an OID dotted with OpenSSL's name for it, the string types as text, UTCTime and GeneralizedTime as written and as a date, a BOOLEAN, a NULL, a BIT STRING's unused bits and hex, any other primitive in hex. Definite and indefinite lengths. Each element's row marks its bytes in a Hex view. Bytes after the last whole element are listed as a last item with a note, so a bundle of DER certificates reads as several elements",
+  "ports": {
+    "in": { "label": "DER", "tooltip": "The BER or DER bytes: PEM decode gives them from a PEM" },
+    "out": {
+      "label": "Tree",
+      "tooltip": "An array of the top-level elements, each with its children; trailing bytes as a last item with trailing: true and a note"
+    }
+  },
+  "params": {
+    "nested": {
+      "label": "Nested",
+      "tooltip": "On: an OCTET STRING, or a BIT STRING with no unused bits, whose content is itself whole ASN.1 elements also shows them as children (an extension's value, a public key). Off: hex only"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: there's no element to read",
+    "headerCut": "The input ends inside the header of the element at byte {{offset}}",
+    "tagHuge": "The element at byte {{offset}} has a tag number past 2^64",
+    "lengthReserved": "The element at byte {{offset}} has a length starting with FF, which X.690 reserves",
+    "lengthHuge": "The element at byte {{offset}} has a length past 2^64",
+    "indefinitePrimitive": "The element at byte {{offset}} is primitive with an indefinite length, which only a constructed element may have",
+    "lengthPastEnd": "The element at byte {{offset}} has a length of {{length}}, past the input's end at byte {{end}}",
+    "lengthPastParent": "The element at byte {{offset}} has a length of {{length}}, past its parent's end at byte {{end}}",
+    "eocMissing": "The element at byte {{offset}} has an indefinite length and no end-of-contents (00 00) before its parent's or the input's end",
+    "depth": "The element at byte {{offset}} is nested deeper than 64 levels",
+    "limitElements": "More than 1,000,000 elements: the limit is passed at byte {{offset}}"
+  },
+  "examples": {
+    "certificate-subject": "A certificate's DER as a tree, and its subject's common name picked by place"
+  }
+}

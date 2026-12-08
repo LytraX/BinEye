@@ -88,6 +88,8 @@ describe('the Query node', () => {
       'date.calendar.parts',
       // Strings: its Matches are Find all's
       'extract.strings.find',
+      // Parse ASN.1: each element's offset and lengths are the bytes it read
+      'parse.asn1.parse',
       'parse.csv.parse',
       'parse.html.parse',
       'parse.json.parse',

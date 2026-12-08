@@ -1,0 +1,66 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "certificate-subject",
+      "source": "scripts/bitsmixer/pki-oracle.py",
+      "graph": {
+        "nodes": {
+          "pem": {
+            "type": "input",
+            "value": {
+              "text": "-----BEGIN CERTIFICATE-----\nMIIBKjCB3aADAgECAgIgATAFBgMrZXAwHjEcMBoGA1UEAwwTQmluRXllIFRlc3Qg\nRWQyNTUxOTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMB4xHDAaBgNV\nBAMME0JpbkV5ZSBUZXN0IEVkMjU1MTkwKjAFBgMrZXADIQAJ4+UH6Y5LTOiJlgkF\nRpFb8RZx0xYhFG1MIS63fvR5F6M/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8E\nBAMCB4AwHQYDVR0OBBYEFO8JdnGvhf+FHRo9Mik8HfRdYELaMAUGAytlcANBAKwA\ncqP1KFHTZE69plmrZqxtsN9J9lt8QYZNSGhp9rF6zW1jx5C4IhtEoPlsHoVq3r6W\nCJ+mKYRlog90gGkbawk=\n-----END CERTIFICATE-----\n",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.pem.decode",
+            "opVersion": 1
+          },
+          "parse": {
+            "type": "op",
+            "op": "parse.asn1.parse",
+            "opVersion": 1
+          },
+          "cn": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 7,
+            "params": {
+              "path": "$[0].children[0].children[5].children[0].children[0].children[1].value"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "pem.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "decode.out",
+            "to": "parse.in"
+          },
+          {
+            "from": "parse.out",
+            "to": "cn.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The subject's common name, by its place in the tree",
+          "request": {
+            "node": "cn"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BinEye Test Ed25519"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
