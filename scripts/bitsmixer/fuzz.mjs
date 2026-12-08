@@ -513,6 +513,17 @@ async function fuzzOne(id) {
         Buffer.concat([Buffer.from([0, pb.length]), pb, Buffer.from(t)])
       );
     }
+    // Every flag on, bytes and Ignore case among them, and a class ending in \\- among octal
+    // escapes and runs of \\ (Ignore case's fold on bytes puts letters beside a class's last -)
+    fs.writeFileSync(
+      path.join(fresh, `seed-${k++}`),
+      Buffer.from(
+        'X1xeYQRcXFxcXFxcYnxeYQRcXFxcXFxdLVtvW29uJ2JeXDEyAHJlcGVhdEFyZ3VtZW5iXDExIAAAAFxcLV1cXBxcXFxc' +
+          'XDMzMzMzMyUzMzMzMyUzMzMzXDMzXDMzAV9fXFxeYQRcXFxcXFxcYnxcXFwzMzMzMyUzMzMzM/////////////////8z' +
+          'XDMzMw==',
+        'base64'
+      )
+    );
     seeds = k;
   } else if (id === TEXT_TARGET) {
     // An op byte and two parameter bytes, then a text as pairs of bytes (tests/fuzz_text.cpp):
