@@ -4338,6 +4338,170 @@ or a byte order mark, the JWK after a byte order mark: never valid, by key or as
 Decode 1.5 KB, Sign 10.1 KB, Verify 25.8 KB; the rest, about 164 KB, is OpenSSL's EC and X25519
 coming back ("OpenSSL, trimmed") with the code the three ops share.
 
+## Keys and certificates (task 216)
+
+PEM, OIDs and ASN.1 read and written, and X.509 certificates, CRLs, CSRs and keys read, in a new
+category `pki` ("Keys and certificates") and in Encode and Parse. The shared pieces are a library,
+`src-shared/cpp/bineye/pki/` (no OpenSSL in it): `pem.h` (RFC 7468's blocks, and the loose reader
+JWT's key reading has always used, moved there unchanged from `jwt.h`), `oid.h` (X.690 8.19 with
+arbitrary-precision arcs, `bignat.h`), `der.h` (headers, names of types, INTEGERs as decimal,
+times, strings, a strict DER reader) and `error.h` (a refusal's name and values, turned into each
+op's own error). The X.509 ops share `src-shared/ops/pki/pki.h` (OpenSSL's objects, names, keys,
+the extensions).
+
+| Op | Id | In, parameters | Out |
+| --- | --- | --- | --- |
+| PEM decode | `encode.pem.decode` | text; *Block* (1-based, 1) | the block's bytes, *Label* (text) |
+| PEM encode | `encode.pem.encode` | bytes; *Label* (CERTIFICATE) | the PEM text |
+| OID encode | `encode.oid.encode` | dotted text; *With tag* (off) | the content bytes, or the whole 06 element |
+| OID decode | `encode.oid.decode` | bytes; *With tag* (off) | the dotted text |
+| Parse ASN.1 | `parse.asn1.parse` | BER or DER bytes; *Nested* (on) | a record, over its input |
+| Parse X.509 | `pki.x509.parse` | PEM or DER; *Kind* (Auto, Certificate, CRL, CSR) | a record (`ownBytes`) |
+| Public key | `pki.key.public` | a certificate, a CSR, a private or a public key, PEM or DER | *PEM* (SPKI), *DER*, *Key details* (a record, `ownBytes`) |
+
+- **PEM decode** reads lines ended by CR LF, LF or CR. A UTF-8 byte order mark on the first line,
+  any text before and between blocks (openssl's `subject=` lines, PKCS #12's Bag Attributes), white
+  space around each line and blank lines are allowed; RFC 1421's header lines (`Proc-Type:`,
+  `DEK-Info:`, any line with a colon before the Base64) are skipped. The Base64 is strict (the
+  standard alphabet, padding only at the end, at most two, a multiple of four), lax only on the
+  bits after the last byte. Refused, with the line: no BEGIN line (`noBegin`), a block without its
+  END or with a second BEGIN inside (`noEnd`), an END of another label (`endMismatch`), a character
+  outside Base64 (`badBase64`, the character in quotes or as `0xNN`), padding misplaced
+  (`badPadding`), Base64 not whole (`badLength`), a block past the last (`noBlock`, with the count).
+  An `ENCRYPTED PRIVATE KEY` block or one with `Proc-Type: 4,ENCRYPTED` is refused (`encrypted`:
+  "it needs its passphrase, and BinEye doesn't take passphrases yet"); Parse X.509 and Public key
+  refuse it with the same words.
+- **PEM encode** writes `-----BEGIN <label>-----`, the Base64 in lines of 64 characters, `-----END
+  <label>-----`, each line ended by LF, the last too (openssl's and Python's `DER_cert_to_PEM_cert`
+  layout, byte for byte). A label is letters, digits and single spaces between words (`badLabel`).
+- **OIDs.** Arcs of any size (no 64-bit cut: 2.25's UUID arcs and longer). The first arc is 0, 1 or
+  2; under 0 and 1 the second is 0 to 39; the first two are one subidentifier (first × 40 +
+  second), so under 2 the second may be any size. Encode trims white space around the text and
+  refuses an empty text, a single arc, anything but decimal arcs without leading zeros and single
+  dots, a first arc past 2, a second past 39. Decode refuses an empty input, an arc starting with
+  0x80 (not minimal) and a cut last arc, each with its byte offset (the tag and length counted, with
+  tag). With tag, decode takes exactly one 06 element (a long-form length is read).
+- **Parse ASN.1** takes BER: definite and indefinite lengths, constructed strings, the high tag
+  number form, long-form lengths longer than needed. Each top-level element is checked whole first
+  (its headers, lengths, depth and the element count), then written; the first one that can't be
+  read is refused with the offset, a later one starts the trailing bytes.
+
+**Parse ASN.1's tree.** The root is an array of the top-level elements; each element is an object
+over its own bytes (the Tree view's row marks them in a Hex view of the input):
+
+| Member | What |
+| --- | --- |
+| `class` | universal, application, context or private |
+| `tag`, `type` | the tag number; its name (`SEQUENCE`, `UTF8String`…), `[3]` for context, `[APPLICATION 1]`, `[PRIVATE 2]`, `[UNIVERSAL 99]` for a number X.680 doesn't name |
+| `constructed`, `offset`, `headerLength`, `length` | the header: the content's length without the end-of-contents |
+| `indefinite` | true for BER's indefinite length (else left out) |
+| `children` | a constructed element's elements |
+| `value` | BOOLEAN true or false; NULL null; INTEGER and ENUMERATED as decimal text; OBJECT IDENTIFIER and RELATIVE-OID dotted, with OpenSSL's long name in `name` when it has one; a time as written, with `date` (ISO 8601: UTCTime's years 1950 to 2049, a GeneralizedTime's fraction and offset kept, no zone a local time); a string type's characters (UTF8String checked; TeletexString as Latin-1, BMPString as UTF-16, UniversalString as UTF-32; the others 7-bit) |
+| `hex` | an INTEGER's two's complement, a BIT STRING's bits after `unusedBits`, an OCTET STRING's bytes, a non-universal primitive's or any other primitive's content, and any value that isn't its type's (with a `note`) |
+| `encapsulates`, `children` | an OCTET STRING, or a BIT STRING with no unused bits, whose content is whole elements within the limits: they are written as children too (an extension's value, a public key). *Nested* off writes none |
+| `note` | why a value is hex: a BOOLEAN not one byte, a NULL with content, an INTEGER of no byte, a non-minimal or cut OID, bytes not the string type's, a time the type doesn't allow, more than 7 unused bits |
+
+A last item `{trailing: true, offset, length, note, hex}` lists bytes after the last whole element
+that don't parse, the note saying why. **Limits:** depth 64 (`depth`), 1,000,000 elements
+(`limitElements`), a length past the input's end or its parent's (`lengthPastEnd`,
+`lengthPastParent`, with the length and the end), an indefinite length on a primitive
+(`indefinitePrimitive`), no end-of-contents (`eocMissing`), a cut header (`headerCut`), a tag number
+or a length past 2^64 (`tagHuge`, `lengthHuge`), the reserved length byte FF (`lengthReserved`);
+each with the element's offset. A nested reading that would pass a limit isn't nested. A value's hex
+shows at most 65,536 bytes (`hexCut` true; the row still marks them all); an INTEGER's decimal and an
+OID's dotted form are left out past 4,096 bytes (the conversion is quadratic in the length).
+
+**Parse X.509's records.** Auto reads a PEM block by its label (CERTIFICATE, TRUSTED CERTIFICATE,
+X509 CERTIFICATE, X509 CRL, CERTIFICATE REQUEST, NEW CERTIFICATE REQUEST; another label is refused,
+`otherLabel`) and DER as a certificate, else a CRL, else a CSR (`notPki`); a fixed Kind reads every
+item as that (`notKind`). Each refusal names the item (its block, or its DER element, 1-based) and
+what OpenSSL said: this build has no error strings (`no-err`), so the words are OpenSSL's packed
+code, `error:068000A8:lib(13)::reason(168)` (a certificate read as a CRL). One item gives an object; several (a PEM bundle, DER
+elements one after another) an array of objects, in their order.
+
+| Kind | Members |
+| --- | --- |
+| certificate | `kind`, `version`, `serial` {`hex`, `decimal`}, `signatureAlgorithm` {`oid`, `name`}, `issuer` and `subject` {`text`, `attributes`}, `validity` {`notBefore`, `notAfter`}, `publicKey`, `extensions`, `signature` (hex), `fingerprints` {`sha1`, `sha256`} of the DER, `selfSigned` |
+| crl | `kind`, `version`, `signatureAlgorithm`, `issuer`, `thisUpdate`, `nextUpdate` (when there), `extensions`, `revoked` [{`serial`, `date`, `reason`, `invalidityDate`}], `signature` |
+| csr | `kind`, `version`, `signatureAlgorithm`, `subject`, `publicKey`, `extensions` (the requested ones), `signature`, `signatureValid` |
+
+- A name's `text` is RFC 4514's (OpenSSL's RFC 2253 form: the last RDN first, short names, `+`
+  between an RDN's values, `,` `+` `"` `\` `<` `>` `;` escaped, UTF-8 as it is); `attributes` lists
+  each value as written: `oid`, `name`, `short`, and `value` (or `hex` for bytes not its type's).
+- Times are ISO 8601 as Parse ASN.1's `date`.
+- `publicKey`: `algorithm` (OpenSSL's type name: RSA, RSA-PSS, EC, ED25519, ED448, X25519, X448),
+  `oid`, `name`, `bits` (OpenSSL's: Ed25519 256, X25519 253, Ed448 456, X448 448), `curve` (P-256,
+  P-384, P-521, or OpenSSL's group name, secp256k1), `pem` (the SubjectPublicKeyInfo); a key this
+  build's OpenSSL doesn't read (DSA) gives `oid`, `name` and a `note` instead.
+- Each extension: `oid`, `name`, `critical`, `hex` (its value's DER), and `value` decoded for
+  subject and issuer alternative names (`names` [{`type`, `value`}]: email, dns, uri, ip as
+  RFC 5952 text, directoryName as RFC 4514 text, registeredId, otherName's `typeId` and `hex`), key
+  usage (`usages`), extended key usage (`usages` [{`oid`, `name`}]), basic constraints (`ca`,
+  `pathLength`), subject and authority key identifiers (`keyId`, `issuer`, `serial`), CRL
+  distribution points and freshest CRL (`points` [{`names`, `reasons`, `crlIssuer`}]), authority and
+  subject information access (`access` [{`method`, `location`}]), certificate policies (`policies`
+  [{`oid`, `name`, `qualifiers` [{`oid`, `name`, `cps` or `hex`}]}]), CRL number and delta CRL
+  indicator (`number`). A known extension whose value isn't its structure has a `note` instead of
+  `value`; any other extension is its hex.
+- A revoked entry's `reason` is RFC 5280 5.3.1's name; `invalidityDate` its date.
+- **What is verified, and what isn't.** `selfSigned` is true when the issuer equals the subject
+  (OpenSSL's `X509_NAME_cmp`) and the certificate's own key verifies its signature
+  (`X509_verify`); `signatureValid` is a CSR's proof of possession (`X509_REQ_verify`). Nothing else
+  is checked: no chain, no trust store, no clock (a certificate out of its validity reads as any
+  other), no revocation, no key usage, no name constraints, and nothing is fetched (AIA's and CRL
+  distribution points' URLs are text). A CRL's signature isn't checked.
+- A CRL of 100,000 entries is read (a vector; the cancel is checked every 4,096 entries).
+
+**Public key** takes, as PEM (the first block holding a key or a certificate) or DER (tried in turn:
+an encrypted PKCS #8 is refused first, then a certificate, a CSR, PKCS #8, a SubjectPublicKeyInfo,
+a traditional RSA or EC private key, PKCS #1's RSA public key): certificates, CSRs, PKCS #8 and
+traditional (RSA, EC) private keys, SubjectPublicKeyInfo and RSA PUBLIC KEY. The algorithms: RSA,
+RSA-PSS, EC on P-256, P-384, P-521 and secp256k1, Ed25519, Ed448, X25519, X448; another is refused by
+name before OpenSSL reads the key (`unsupported`: "dsaEncryption (1.2.840.10040.4.1) keys aren't
+supported", this build being `no-dsa`). The outputs: the SubjectPublicKeyInfo as a PUBLIC KEY block
+and as DER, and *Key details* {`from`, `algorithm`, `bits`, `curve`}. **A private key never leaves
+the op:** its input bytes and DER are held in buffers cleansed (`OPENSSL_cleanse`) when they go, the
+PEM's decoded bytes reserved at once so no reallocation leaves a copy, and OpenSSL's key freed by
+`EVP_PKEY_free`, which cleanses it; no output and no error holds any of its values.
+
+**JWT.** The JWT ops read keys with the loose PEM reader they always had, now in `pki/pem.h`: the
+same behaviour, and their outputs and versions unchanged (their vectors pass as they were).
+
+**The tests.** `scripts/bitsmixer/pki-fixtures.py` makes the fixtures once with Git for Windows'
+`openssl.exe` (3.5.x; nothing downloaded): RSA, P-256, P-384, P-521, secp256k1, Ed25519, Ed448,
+X25519 and X448 keys as PKCS #8 and their public keys, traditional and DER forms, a PKCS #1 public
+key, encrypted keys (PKCS #8 and `Proc-Type`, under the test passphrase
+`test-passphrase-not-a-secret`, a test value), a DSA key, an RSA CA, an EC leaf (SAN of every kind,
+EKU, AIA, CRL distribution point, two policies with a CPS, a critical key usage), an Ed25519
+self-signed certificate, a P-384 CSR with requested extensions, a CRL of three entries with reasons,
+a bundle with openssl's `subject=` lines, and a certificate built by hand (a long-form length where
+a short one would do, UTCTime 2049, GeneralizedTime 2099, a BMPString name, two private extensions)
+signed with `openssl dgst` and checked with `openssl verify`. `scripts/bitsmixer/pki-oracle.py`
+(`python -I -B`, the standard library only; `--check`, `--write`) works out every expected output by
+its own readers: the DER tree, PEM's lines and Base64 (checked against `ssl.PEM_cert_to_DER_cert`
+and `DER_cert_to_PEM_cert`), OIDs with Python's integers, the X.509 records (every certificate
+also read by `ssl._ssl._test_decode_cert`, whose subject, issuer, dates, serial and SAN must agree;
+RSA PKCS #1 v1.5, ECDSA P-384 and Ed25519 signatures verified by hand), the public keys against
+`openssl pkey -pubout`'s. A refusal quoting OpenSSL is checked by its key alone.
+
+| Op | Cases |
+| --- | ---: |
+| PEM decode | 33 |
+| PEM encode | 17, and a round trip through PEM decode at 15 sizes from 0 to 4,100 bytes |
+| OID encode, OID decode | 51, 53 |
+| Parse ASN.1 | 35 (the 1,000,001-element refusal on 3 MB made at test time) |
+| Parse X.509 | 24 (the 100,000-entry CRL made at test time) |
+| Public key | 39 |
+
+The scenario `graphs/pki.json`: PEM decode into Parse ASN.1 (the serial number), a bundle into
+Parse X.509 (its three records), the CA's private key into Public key, the same PEM as the CA
+certificate's key. The fuzz target `pki` (`tests/fuzz_pki.cpp`, "The fuzz job").
+
+**The size.** The seven ops add about 76 KB to the engine's wasm gzipped (2,673,789 to 2,751,295
+bytes) and 68 KB to the worker's (2,808,679 to 2,878,657), with the same build without them. Most of
+it is Parse X.509 (42 KB by `wasm-size.mjs`'s shares: OpenSSL's X.509, X509V3 and CRL readers);
+Public key 6.9 KB, Parse ASN.1 5.4 KB, the PEM and OID ops 1 to 2 KB each.
+
 ## Compression, Entropy and Strings (task 140)
 
 `bitsmixer-nodes.md` section 6's rows 44 to 47, 50 and 51: eight compression ops in the `compress`
@@ -8494,8 +8658,18 @@ cipher and `pq.*` ops change; `--op cipher` runs it.
 
 **The JWT ops** are a target beside the ops, `jwt` (`tests/fuzz_jwt.cpp`, `bm-fuzz-jwt`, task
 212; above in "JSON Web Tokens"). It runs with every op when the core changes, and alone when its
-harness or `src-shared/ops/token/` changes; `--op jwt` runs it. Its seeds: tokens of each
-algorithm and each refusal's shape, keys of each form, payloads and headers.
+harness, `src-shared/ops/token/` or `bineye/pki/` (its PEM reader) changes; `--op jwt` runs it.
+Its seeds: tokens of each algorithm and each refusal's shape, keys of each form, payloads and
+headers.
+
+**The keys and certificates ops** are a target beside the ops, `pki` (`tests/fuzz_pki.cpp`,
+`bm-fuzz-pki`, task 216; above in "Keys and certificates"): hostile bytes into Parse ASN.1 (whole
+and in pieces the same), PEM decode then PEM encode then decode again (the same bytes and label),
+PEM encode then decode, OID decode then encode and encode then decode (the same bytes, the same
+text), Parse X.509 and Public key (a record or their errors; the key's PEM read back is its DER).
+It runs with every op when the core changes, and alone when its harness, `bineye/pki/` or one of
+the seven ops changes; `--op pki` runs it. Its seeds: the vectors' certificates, CSR, CRL and keys,
+PEM and DER, in each mode, and OIDs.
 
 **The compression ops** are a target beside the ops, `compress` (`tests/fuzz_compress.cpp`,
 `bm-fuzz-compress`, task 140; above in "Compression, Entropy and Strings"). It runs with every op

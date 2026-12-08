@@ -428,7 +428,27 @@ export const FUZZ_CIPHER = [
  */
 export const JWT_TARGET = 'jwt';
 /** Files only the jwt target depends on (the core's changes run it with every op) */
-export const FUZZ_JWT = ['src-shared/cpp/bitsmixer/tests/fuzz_jwt.cpp', 'src-shared/ops/token/'];
+export const FUZZ_JWT = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_jwt.cpp',
+  'src-shared/ops/token/',
+  'src-shared/cpp/bineye/pki/',
+];
+/**
+ * The keys and certificates ops: Parse ASN.1, PEM and OIDs read and written back, Parse X.509 and
+ * Public key on hostile bytes (tests/fuzz_pki.cpp)
+ */
+export const PKI_TARGET = 'pki';
+/** Files only the pki target depends on (the core's changes run it with every op) */
+export const FUZZ_PKI = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_pki.cpp',
+  'src-shared/cpp/bineye/pki/',
+  'src-shared/ops/pki/',
+  'src-shared/ops/encode/pem-decode/',
+  'src-shared/ops/encode/pem-encode/',
+  'src-shared/ops/encode/oid-decode/',
+  'src-shared/ops/encode/oid-encode/',
+  'src-shared/ops/parse/asn1-parse/',
+];
 /** The compression ops: round trips in pieces, hostile input (tests/fuzz_compress.cpp) */
 export const COMPRESS_TARGET = 'compress';
 /** Files only the compress target depends on (the core's changes run it with every op) */
@@ -547,6 +567,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_HASH,
     ...FUZZ_CIPHER,
     ...FUZZ_JWT,
+    ...FUZZ_PKI,
     ...FUZZ_COMPRESS,
     ...FUZZ_ARCHIVE,
     ...FUZZ_MEDIA,
@@ -599,6 +620,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         HASH_TARGET,
         CIPHER_TARGET,
         JWT_TARGET,
+        PKI_TARGET,
         COMPRESS_TARGET,
         ARCHIVE_TARGET,
         MEDIA_TARGET,
@@ -680,6 +702,11 @@ export function fuzzPlan(base, ops, repo = REPO) {
   if (jwt.length) {
     picked.push(JWT_TARGET);
     reasons.push(...jwt);
+  }
+  const pki = files.filter(f => FUZZ_PKI.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c)));
+  if (pki.length) {
+    picked.push(PKI_TARGET);
+    reasons.push(...pki);
   }
   const cmp = files.filter(f =>
     FUZZ_COMPRESS.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

@@ -3491,6 +3491,10 @@ from their specs. What's new on the page:
   verify's wrong signature gives _Valid_ false and _Reason_ in words.
 - **The category `pq`** ("Post-quantum", its colour `#a78bfa` in the category palette, between
   Key derivation and Compress in the picker) holds ML-KEM's and ML-DSA's ops.
+- **The category `pki`** ("Keys and certificates", its colour `#e879f9` in the category palette,
+  after Tokens in the picker; task 216) holds Parse X.509 and Public key; PEM and OID encode and
+  decode are in Encode, Parse ASN.1 in Parse. Parse ASN.1's record is over its input, so a Tree
+  row marks its element's bytes in a Hex view; Parse X.509's and Key details are `ownBytes`.
 - **The picker** finds them by the specs' aliases: "aes", "rijndael", "gcm", "ctr", "cbc", "chacha",
   "poly1305", "kyber", "ml-kem", "kem", "dilithium", "ml-dsa", "signature". The hovers: ECB's (in
   the ops' description and the Mode's tooltip) that equal blocks give equal ciphertext; CTR's and

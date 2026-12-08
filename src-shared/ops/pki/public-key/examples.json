@@ -1,0 +1,46 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "ed25519-private",
+      "source": "scripts/bitsmixer/pki-oracle.py",
+      "graph": {
+        "nodes": {
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n",
+              "valueType": "text"
+            }
+          },
+          "public": {
+            "type": "op",
+            "op": "pki.key.public",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "key.out",
+            "to": "public.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The public key, PEM",
+          "request": {
+            "node": "public",
+            "port": "pem"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACePlB+mOS0zoiZYJBUaRW/EWcdMWIRRtTCEut370eRc=\n-----END PUBLIC KEY-----\n"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

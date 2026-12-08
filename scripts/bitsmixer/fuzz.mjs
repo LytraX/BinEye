@@ -25,7 +25,7 @@
 // (tests/fuzz_template.cpp), and `charcode`, `string-escape` and `unicode-escape`
 // (tests/fuzz_escapes.cpp, a build each), `normalize` (tests/fuzz_normalize.cpp), and
 // `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each), `plist`
-// (tests/fuzz_plist.cpp) and `jwt` (tests/fuzz_jwt.cpp).
+// (tests/fuzz_plist.cpp), `jwt` (tests/fuzz_jwt.cpp) and `pki` (tests/fuzz_pki.cpp).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -62,6 +62,7 @@ import {
   HASH_TARGET,
   CIPHER_TARGET,
   JWT_TARGET,
+  PKI_TARGET,
   COMPRESS_TARGET,
   ARCHIVE_TARGET,
   MEDIA_TARGET,
@@ -146,6 +147,7 @@ function plan() {
     id === HASH_TARGET ||
     id === CIPHER_TARGET ||
     id === JWT_TARGET ||
+    id === PKI_TARGET ||
     id === COMPRESS_TARGET ||
     id === ARCHIVE_TARGET ||
     id === MEDIA_TARGET ||
@@ -195,6 +197,7 @@ function plan() {
       HASH_TARGET,
       CIPHER_TARGET,
       JWT_TARGET,
+      PKI_TARGET,
       COMPRESS_TARGET,
       ARCHIVE_TARGET,
       MEDIA_TARGET,
@@ -798,6 +801,35 @@ async function fuzzOne(id) {
       fs.writeFileSync(path.join(fresh, `seed-${k}`), Buffer.concat([head, Buffer.from(rest)]));
     }
     seeds = made.length;
+  } else if (id === PKI_TARGET) {
+    // A mode byte (tests/fuzz_pki.cpp: Parse ASN.1, PEM decode, PEM encode, OIDs, Parse X.509 and
+    // Public key), three parameter bytes, then the input: the vectors' certificates, CSR, CRL and
+    // keys (PEM and DER), and OIDs as text and bytes
+    fs.mkdirSync(fresh, { recursive: true });
+    const rests = [];
+    for (const sub of ['x509-parse', 'public-key']) {
+      const dir = path.join(REPO, 'src-shared', 'ops', 'pki', sub, 'vectors');
+      for (const f of fs.readdirSync(dir).sort()) {
+        if (f.endsWith('.pem') || f.endsWith('.der'))
+          rests.push(fs.readFileSync(path.join(dir, f)));
+      }
+    }
+    rests.push(
+      Buffer.from('1.2.840.113549.1.1.11'),
+      Buffer.from('2.25.329800735698586629295641978511506172918')
+    );
+    rests.push(
+      Buffer.from('06092a864886f70d01010b', 'hex'),
+      Buffer.from('3080020101000030800000', 'hex')
+    );
+    let k = 0;
+    for (let mode = 0; mode < 5; mode++) {
+      for (const [i, r] of rests.entries()) {
+        const head = Buffer.from([mode, (i * 37 + 5) & 255, (i * 11 + 7) & 255, (i * 7 + 3) & 255]);
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
+      }
+    }
+    seeds = k;
   } else if (id === COMPRESS_TARGET) {
     // A mode byte (tests/fuzz_compress.cpp: 0 to 7 a round trip, 8 to 14 hostile bytes into a
     // decompressor), three parameter bytes (the level, the pieces), then the input: each mode on

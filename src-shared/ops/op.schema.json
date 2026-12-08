@@ -21,6 +21,7 @@
         "kdf",
         "pq",
         "token",
+        "pki",
         "compress",
         "analyse",
         "extract",

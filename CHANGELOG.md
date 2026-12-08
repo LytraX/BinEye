@@ -28,6 +28,12 @@ own; their changes are listed under the release they lead to. Versions follow
   (HS*, RS*, PS*, ES256/384/512, ES256K, EdDSA) and the exp, nbf, iss, aud, sub and required
   claims against a time a Now node can give, and says why a token fails. JWT Sign makes the same
   token for the same inputs.
+- BitsMixer: keys and certificates. Parse X.509 reads certificates, CRLs and CSRs (PEM, DER or a
+  bundle) into their fields: names, validity, the public key, the extensions decoded, fingerprints
+  and whether a certificate is self-signed; nothing else is verified. Public key gives the public
+  key of a certificate, a CSR or a private key as PEM and DER. Parse ASN.1 shows any BER or DER as
+  a tree whose rows mark their bytes, and PEM encode/decode and OID encode/decode convert between
+  the forms. Encrypted private keys are refused: passphrases aren't taken yet.
 - BitsMixer: Report combines GitHub-flavored Markdown with live slots wired to sheet outputs.
   Its code blocks are coloured by their language, in the preview and the saved HTML.
 - BitsMixer: Report slots can show live Hex, Text, Tree, Entropy and Image views. Report blocks

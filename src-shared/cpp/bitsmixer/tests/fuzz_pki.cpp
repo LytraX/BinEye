@@ -1,0 +1,254 @@
+// The keys and certificates ops: a libFuzzer target. The fuzzer's bytes: a mode byte, three
+// parameter bytes, then the rest.
+// - Mode 0: the bytes into Parse ASN.1, nested on or off: a record or one of its errors, whole and
+//   in pieces the same.
+// - Mode 1: the bytes as text into PEM decode (a block from the parameters): bytes and a label or
+//   one of its errors, the same in pieces; a block it reads, written again by PEM encode under a
+//   label it takes, reads back to the same bytes and label.
+// - Mode 2: the bytes into PEM encode (a label from the parameters), then PEM decode: the same
+//   bytes and label.
+// - Mode 3: the bytes into OID decode, with tag or not: dotted text or one of its errors; text it
+//   gives goes back through OID encode to the same bytes. The bytes as text into OID encode: an
+//   element or one of its errors; one it gives decodes to the text without its white space.
+// - Mode 4: the bytes into Parse X.509 (a kind from the parameters) and Public key: a record (and
+//   the key's PEM and DER) or one of their errors, the same in pieces; a key's PEM output, read by
+//   PEM decode, is its DER output.
+// The rules: no crash, no leak, no hang.
+#include "engine/op_spec.h"
+#include "engine/run.h"
+#include "core/store.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+using namespace bineye;
+using namespace bineye::bitsmixer;
+
+namespace {
+
+[[noreturn]] void fail(const char* what) {
+    std::fprintf(stderr, "pki: %s\n", what);
+    std::abort();
+}
+
+Store* gStore = nullptr;
+void closeStore() {
+    if (gStore && gStore->stats().chunksLive == 0) {
+        delete gStore;
+        gStore = nullptr;
+    }
+}
+Store& store() {
+    static Store* s = [] {
+        StoreConfig c;
+        c.memoryBudget = 32u << 20;
+        c.chunkSize = 4u << 10;
+        c.spillLimit = 64u << 20;
+        gStore = new Store(c);
+        std::atexit(closeStore);
+        return gStore;
+    }();
+    return *s;
+}
+
+std::vector<uint8_t> readAll(const Rope& r) {
+    std::vector<uint8_t> b(static_cast<size_t>(r.size()));
+    if (!b.empty()) r.read(0, b.size(), b.data());
+    return b;
+}
+
+std::vector<size_t> cutsOf(size_t n, uint64_t seed) {
+    std::vector<size_t> cuts;
+    if (n < 2) return cuts;
+    uint64_t x = seed * 0x9E3779B97F4A7C15ull + 1;
+    size_t count = static_cast<size_t>(seed % 9);
+    for (size_t k = 0; k < count; ++k) {
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        cuts.push_back(1 + static_cast<size_t>((x * 0x2545F4914F6CDD1Dull) % (n - 1)));
+    }
+    std::sort(cuts.begin(), cuts.end());
+    cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+    return cuts;
+}
+
+struct Out {
+    std::vector<std::vector<uint8_t>> values; // by output, in the spec's order
+    std::string error;                        // an OpError's name, else empty
+};
+
+// One run: the input whole (`pieces` 0) or fed in pieces on a rope cut at places
+Out run(const char* id, const RawParams& params, const std::vector<uint8_t>& in, ValueType type,
+        size_t pieces, uint8_t seed) {
+    const OpSpec* op = findOp(id);
+    if (!op) fail("an op isn't in the table");
+    RunInputs inputs;
+    inputs["in"] = ropeFromBytesCut(store(), in.data(), in.size(),
+                                    pieces ? cutsOf(in.size(), seed) : std::vector<size_t>{});
+    RunOptions o;
+    o.inputTypes["in"] = VType(type);
+    if (pieces) {
+        o.feed.kind = FeedPlan::Kind::Random;
+        o.feed.size = pieces;
+        o.feed.seed = seed;
+    }
+    Out r;
+    try {
+        RunResult res = runOp(store(), *op, params, inputs, o);
+        for (auto& v : res.outputs) r.values.push_back(readAll(v));
+    } catch (const OpError& e) {
+        r.error = e.id().name;
+    }
+    return r;
+}
+
+bool oneOf(const std::string& e, std::initializer_list<const char*> names) {
+    for (const char* n : names)
+        if (e == n) return true;
+    return false;
+}
+
+// Whole and in pieces: the same outputs or the same error
+Out both(const char* id, const RawParams& p, const std::vector<uint8_t>& in, ValueType type,
+         size_t pieces, uint8_t seed, const char* differs) {
+    Out w = run(id, p, in, type, 0, seed);
+    Out q = run(id, p, in, type, pieces, seed);
+    if (w.error != q.error || w.values != q.values) fail(differs);
+    return w;
+}
+
+const char* const kPemErrors[] = {"noBegin",    "noEnd",     "endMismatch", "badBase64",
+                                  "badPadding", "badLength", "encrypted"};
+bool pemError(const std::string& e) {
+    for (const char* n : kPemErrors)
+        if (e == n) return true;
+    return false;
+}
+
+const char* const kLabels[] = {"CERTIFICATE", "PUBLIC KEY", "X509 CRL", "PRIVATE KEY", "A", "z 9"};
+
+std::vector<uint8_t> bytesOf(const std::string& s) {
+    return {s.begin(), s.end()};
+}
+
+} // namespace
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
+    if (size < 4) return 0;
+    uint8_t mode = data[0] % 5, a = data[1], b = data[2], c = data[3];
+    std::vector<uint8_t> in(data + 4, data + size);
+    size_t pieces = 1 + (static_cast<size_t>(b) * 13 + c) % 300;
+
+    switch (mode) {
+    case 0: {
+        RawParams p;
+        p["nested"] = RawParam::ofBool(a & 1);
+        Out w = both("parse.asn1.parse", p, in, ValueType::Bytes, pieces, c,
+                     "Parse ASN.1 in pieces differs");
+        if (!w.error.empty() &&
+            !oneOf(w.error, {"empty", "headerCut", "tagHuge", "lengthReserved", "lengthHuge",
+                             "indefinitePrimitive", "lengthPastEnd", "lengthPastParent",
+                             "eocMissing", "depth", "limitElements", "limitInput", "limitOutput"}))
+            fail("Parse ASN.1 refused with another error");
+        break;
+    }
+    case 1: {
+        RawParams p;
+        p["block"] = RawParam::ofInt(1 + a % 4);
+        Out w = both("encode.pem.decode", p, in, ValueType::Text, pieces, c,
+                     "PEM decode in pieces differs");
+        if (!w.error.empty()) {
+            if (!pemError(w.error) && w.error != "noBlock")
+                fail("PEM decode refused with another error");
+            break;
+        }
+        // A label PEM encode takes: written again, read back the same
+        const std::string label(w.values.at(1).begin(), w.values.at(1).end());
+        RawParams e;
+        e["label"] = RawParam::ofString(label);
+        Out enc = run("encode.pem.encode", e, w.values.at(0), ValueType::Bytes, 0, c);
+        if (!enc.error.empty()) {
+            if (enc.error != "badLabel") fail("PEM encode refused with another error");
+            break;
+        }
+        Out back = run("encode.pem.decode", {}, enc.values.at(0), ValueType::Text, 0, c);
+        if (!back.error.empty() || back.values != w.values)
+            fail("PEM decode of PEM encode differs");
+        break;
+    }
+    case 2: {
+        RawParams e;
+        e["label"] = RawParam::ofString(kLabels[a % 6]);
+        Out enc = both("encode.pem.encode", e, in, ValueType::Bytes, pieces, c,
+                       "PEM encode in pieces differs");
+        if (!enc.error.empty()) fail("PEM encode refused a label it takes");
+        Out back = run("encode.pem.decode", {}, enc.values.at(0), ValueType::Text, 0, c);
+        if (!back.error.empty() || back.values.at(0) != in ||
+            back.values.at(1) != bytesOf(kLabels[a % 6]))
+            fail("PEM encode then decode isn't the bytes and the label");
+        break;
+    }
+    case 3: {
+        RawParams t;
+        t["withTag"] = RawParam::ofBool(a & 1);
+        Out d = both("encode.oid.decode", t, in, ValueType::Bytes, pieces, c,
+                     "OID decode in pieces differs");
+        if (d.error.empty()) {
+            // The content again (with tag, after a header whose length may be BER's long form)
+            Out e = run("encode.oid.encode", {}, d.values.at(0), ValueType::Text, 0, c);
+            size_t header = !(a & 1) ? 0 : in.at(1) < 0x80 ? 2 : 2 + (in[1] & 0x7F);
+            if (!e.error.empty() ||
+                e.values.at(0) !=
+                    std::vector<uint8_t>(in.begin() + static_cast<long>(header), in.end()))
+                fail("OID encode of OID decode differs");
+        } else if (!oneOf(d.error, {"empty", "nonMinimal", "truncated", "notOidTag", "headerCut",
+                                    "lengthUnread", "elementLength", "limitInput"})) {
+            fail("OID decode refused with another error");
+        }
+        Out e = both("encode.oid.encode", t, in, ValueType::Text, pieces, c,
+                     "OID encode in pieces differs");
+        if (e.error.empty()) {
+            Out back = run("encode.oid.decode", t, e.values.at(0), ValueType::Bytes, 0, c);
+            std::string text(in.begin(), in.end());
+            const char* space = " \t\r\n";
+            size_t from = text.find_first_not_of(space), to = text.find_last_not_of(space);
+            text = from == std::string::npos ? "" : text.substr(from, to - from + 1);
+            if (!back.error.empty() || back.values.at(0) != bytesOf(text))
+                fail("OID decode of OID encode isn't the text");
+        } else if (!oneOf(e.error, {"empty", "oneArc", "badDotted", "firstArc", "secondArc",
+                                    "limitInput"})) {
+            fail("OID encode refused with another error");
+        }
+        break;
+    }
+    default: {
+        static const char* const kinds[] = {"auto", "certificate", "crl", "csr"};
+        RawParams k;
+        k["kind"] = RawParam::ofString(kinds[a % 4]);
+        Out x = both("pki.x509.parse", k, in, ValueType::Bytes, pieces, c,
+                     "Parse X.509 in pieces differs");
+        if (!x.error.empty() && !pemError(x.error) &&
+            !oneOf(x.error, {"empty", "trailingBytes", "otherLabel", "notPki", "notKind",
+                             "limitInput", "limitOutput"}))
+            fail("Parse X.509 refused with another error");
+        Out key = both("pki.key.public", {}, in, ValueType::Bytes, pieces, c,
+                       "Public key in pieces differs");
+        if (key.error.empty()) {
+            Out pem = run("encode.pem.decode", {}, key.values.at(0), ValueType::Text, 0, c);
+            if (!pem.error.empty() || pem.values.at(0) != key.values.at(1) ||
+                pem.values.at(1) != bytesOf("PUBLIC KEY"))
+                fail("Public key's PEM isn't its DER");
+        } else if (!pemError(key.error) &&
+                   !oneOf(key.error, {"empty", "trailingBytes", "noKey", "unsupported", "badKey",
+                                      "notKey", "limitInput"})) {
+            fail("Public key refused with another error");
+        }
+        break;
+    }
+    }
+    return 0;
+}

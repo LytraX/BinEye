@@ -286,6 +286,10 @@
           "dark": "#fb7185",
           "light": "#fff"
         },
+        "pki": {
+          "dark": "#e879f9",
+          "light": "#fff"
+        },
         "compress": {
           "dark": "#2dd4bf",
           "light": "#fff"

@@ -1,0 +1,230 @@
+{
+  "source": "scripts/bitsmixer/pki-oracle.py: fixtures made by scripts/bitsmixer/pki-fixtures.py with openssl.exe; each expected output worked out by the script's own DER, PEM and OID readers, checked with Python's ssl module",
+  "graph": {
+    "nodes": {
+      "leafPem": {
+        "type": "input",
+        "value": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIEHTCCAwWgAwIBAgIJASNFZ4mrze8BMA0GCSqGSIb3DQEBCwUAMEExCzAJBgNV\nBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEcMBoGA1UEAwwTQmluRXllIFRl\nc3QgUm9vdCBDQTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMFYxCzAJ\nBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEVMBMGA1UECwwMzpTOv866\nzrnOvM6uMRowGAYDVQQDDBFsZWFmLmV4YW1wbGUudGVzdDBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/A\nmBubJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejggHMMIIByDAJBgNVHRMEAjAA\nMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIw\nbwYDVR0RBGgwZoIRbGVhZi5leGFtcGxlLnRlc3SCDiouZXhhbXBsZS50ZXN0hwTA\nAAIBhxAgAQ24AAAAAAAAAAAAAAABgRJhZG1pbkBleGFtcGxlLnRlc3SGFWh0dHBz\nOi8vZXhhbXBsZS50ZXN0LzBgBggrBgEFBQcBAQRUMFIwJQYIKwYBBQUHMAGGGWh0\ndHA6Ly9vY3NwLmV4YW1wbGUudGVzdC8wKQYIKwYBBQUHMAKGHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY2VyMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY3JsMEkGA1UdIARCMEAwCAYGZ4EMAQIBMDQGCisGAQQB\ng7IDAQEwJjAkBggrBgEFBQcCARYYaHR0cHM6Ly9leGFtcGxlLnRlc3QvY3BzMB0G\nA1UdDgQWBBS3sgk3QKwRThLSOrpvGsmK8lyYDzAfBgNVHSMEGDAWgBSyIcsxPBG0\nmNK2OyiMK1WZs7VTMTANBgkqhkiG9w0BAQsFAAOCAQEAoBsPRIT9jBw4P8uBs+8E\nWGXZK1gOw/bW8MakwmsN8HgnlxeckX64wRV0KsK/TZIJKlphd6lhKsdLhbC2rPCo\nR64pr34ttQ9auAIErOqnZMXfnx3iVYOPbKnhn07nLrIBMeWpdG1JS8M1G0Agves3\nlw3YjNIFcdcupKqqa4amlzsblKBVu5gsam6wBLW/mQb7kZI355MnxFugluyP8pMc\nwUNq3Ei89AsMliFh3Nph4W+rXM7I5R1JzhGJExVZl86STbZBwlFyAdeP0HhOqXKg\nAC2eAfih3cU3Whn/CNodlABRn9xOoiXFUG+y4Xi7XWb0MUEkO1NSOkbPlEkpaKOk\nJQ==\n-----END CERTIFICATE-----\n",
+          "valueType": "text"
+        }
+      },
+      "pemDecode": {
+        "type": "op",
+        "op": "encode.pem.decode",
+        "opVersion": 1
+      },
+      "asn1": {
+        "type": "op",
+        "op": "parse.asn1.parse",
+        "opVersion": 1
+      },
+      "serial": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$[0].children[0].children[1].value"
+        }
+      },
+      "bundle": {
+        "type": "input",
+        "value": {
+          "text": "subject=C=GR, O=BinEye Test, OU=Δοκιμή, CN=leaf.example.test\nissuer=C=GR, O=BinEye Test, CN=BinEye Test Root CA\n-----BEGIN CERTIFICATE-----\nMIIEHTCCAwWgAwIBAgIJASNFZ4mrze8BMA0GCSqGSIb3DQEBCwUAMEExCzAJBgNV\nBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEcMBoGA1UEAwwTQmluRXllIFRl\nc3QgUm9vdCBDQTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMFYxCzAJ\nBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEVMBMGA1UECwwMzpTOv866\nzrnOvM6uMRowGAYDVQQDDBFsZWFmLmV4YW1wbGUudGVzdDBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/A\nmBubJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejggHMMIIByDAJBgNVHRMEAjAA\nMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIw\nbwYDVR0RBGgwZoIRbGVhZi5leGFtcGxlLnRlc3SCDiouZXhhbXBsZS50ZXN0hwTA\nAAIBhxAgAQ24AAAAAAAAAAAAAAABgRJhZG1pbkBleGFtcGxlLnRlc3SGFWh0dHBz\nOi8vZXhhbXBsZS50ZXN0LzBgBggrBgEFBQcBAQRUMFIwJQYIKwYBBQUHMAGGGWh0\ndHA6Ly9vY3NwLmV4YW1wbGUudGVzdC8wKQYIKwYBBQUHMAKGHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY2VyMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY3JsMEkGA1UdIARCMEAwCAYGZ4EMAQIBMDQGCisGAQQB\ng7IDAQEwJjAkBggrBgEFBQcCARYYaHR0cHM6Ly9leGFtcGxlLnRlc3QvY3BzMB0G\nA1UdDgQWBBS3sgk3QKwRThLSOrpvGsmK8lyYDzAfBgNVHSMEGDAWgBSyIcsxPBG0\nmNK2OyiMK1WZs7VTMTANBgkqhkiG9w0BAQsFAAOCAQEAoBsPRIT9jBw4P8uBs+8E\nWGXZK1gOw/bW8MakwmsN8HgnlxeckX64wRV0KsK/TZIJKlphd6lhKsdLhbC2rPCo\nR64pr34ttQ9auAIErOqnZMXfnx3iVYOPbKnhn07nLrIBMeWpdG1JS8M1G0Agves3\nlw3YjNIFcdcupKqqa4amlzsblKBVu5gsam6wBLW/mQb7kZI355MnxFugluyP8pMc\nwUNq3Ei89AsMliFh3Nph4W+rXM7I5R1JzhGJExVZl86STbZBwlFyAdeP0HhOqXKg\nAC2eAfih3cU3Whn/CNodlABRn9xOoiXFUG+y4Xi7XWb0MUEkO1NSOkbPlEkpaKOk\nJQ==\n-----END CERTIFICATE-----\nsubject=C=GR, O=BinEye Test, CN=BinEye Test Root CA\nissuer=C=GR, O=BinEye Test, CN=BinEye Test Root CA\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\nsubject=CN=BinEye Test Ed25519\nissuer=CN=BinEye Test Ed25519\n-----BEGIN CERTIFICATE-----\nMIIBKjCB3aADAgECAgIgATAFBgMrZXAwHjEcMBoGA1UEAwwTQmluRXllIFRlc3Qg\nRWQyNTUxOTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMB4xHDAaBgNV\nBAMME0JpbkV5ZSBUZXN0IEVkMjU1MTkwKjAFBgMrZXADIQAJ4+UH6Y5LTOiJlgkF\nRpFb8RZx0xYhFG1MIS63fvR5F6M/MD0wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8E\nBAMCB4AwHQYDVR0OBBYEFO8JdnGvhf+FHRo9Mik8HfRdYELaMAUGAytlcANBAKwA\ncqP1KFHTZE69plmrZqxtsN9J9lt8QYZNSGhp9rF6zW1jx5C4IhtEoPlsHoVq3r6W\nCJ+mKYRlog90gGkbawk=\n-----END CERTIFICATE-----\n",
+          "valueType": "text"
+        }
+      },
+      "x509": {
+        "type": "op",
+        "op": "pki.x509.parse",
+        "opVersion": 1
+      },
+      "first": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$[0].subject.text"
+        }
+      },
+      "second": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$[1].subject.text"
+        }
+      },
+      "third": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$[2].publicKey.algorithm"
+        }
+      },
+      "key": {
+        "type": "input",
+        "value": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDPAGS0j5CGlllx\n+4wVAq8RrXThR4J0BUvqKU+sxwMcOdYmQxKXMdGzgClBRbEmjuXmswrwp8Ejun/p\nuzQUzj5NVnkB61Mfju76aHXeOYS2LMmhJWxooH3NceTviGc/QrzaS6ZzZSEBCG6M\nsPYsQc9B0WNlx0tlfxNARuTkWypfbu8bILm+P73ohf5K6uXyKmq81av3K7euLUYW\ndLUMd3/Cuq+c34eiKOtDFIDWQEFj9LgvR1rVQ6UIint7TCS0vPThUs+C9tzHVpbh\nAHb7Vm39vE7wYevswR/MxyqHPhv+qlHL4jKrGboAot+J44QZOkodYxzkHkcwECtx\niplXyYPXAgMBAAECgf81i+SBCYWuoFJKDXKg4Em+gcrWtIxfr6m6sBF6Z1X02shR\nyCRcTWpjPW6LAibRJ+z7TqqiQMLR0IkNQnw2c84bwZf9kcW18l/fSkLBclhwVdBE\nUPgr35EdIiBPZE7fKtYhMBsz92bLFn+7On1XLlmLHtfs0WgE2UwhjVGoa0IY+3dl\nio3AT9FbHejLL24HzQZbzRmOcRhOS408VSzZCFeQh3qTSCe7xe4AeRcR0LnG7Hps\n8VhYHEIoHE1f+0cao8IAGFIpkM/LKuvM73mH12qVklQnL4+FPsidNRpAfAGDM5Bp\nr0q7f1CY0XsWuohkVBk0kPE74Ac4Tef95IN50oECgYEA8jVGg7q58MQmgHBkREvl\ngiDUlFvMp1yVtBfy+b944hZzcmboda3lSfAR+g+AisXc1M5Wi7kUmWPH2327y/bW\nICAw+JTRqeVroEXFqwYr+azJxMLMH7vtB6Z91ZLs8U20JbBztul6HKPkq9Isu80/\nIVQwOi4dFztqlPOMo0YAXYcCgYEA2snnSe4i9RWXl/ioIT64PQo1AuVN8RRhJCFQ\n5SBhGoFktYEy9R3Gpn1D45rfblBqOvDsipCLNmxan2b9gFttztgJZx3U+hWKkBJV\npu83+Yr7CYY6IDm9cS0xg7cz0jhSOaANsR+lcgt6CR+1qw1gWdYXrxTHC+/s1OsC\n4VDquzECgYEAldCAOlDQXG1nh0B9tIThhDj8ZHvXvZmV+5xorTRS+D180UF3/fo+\n/hnhdLQMBUpXysWKYMhtRmeiolBGTeXzElH3GHssqJMAnFUr7BpYLwpCj1MSYXqj\nJX1FDkrgBm3SxRE8seH+pyJ0+hZ5lvxgVSQ25HXLhqg4x8NRtVhCN5cCgYEAg1zY\nnt35ZTfKpjdpE1TqH9QiEhQFoSsATEYooPm488Ye5o+lPeDb5hiuC1lwr3Ze4fbH\nv0acH1gdbTnUGR5MJvY1ZxFVT7ZhVLF9ddaJwC2/Hm/WNIUWhn6BDTmRRrYEQI8l\nyWRb3MahRhsg44wLfsT5wWhzPmqWwxw7xXblCPECgYEAuzmXLzd8cZXfetuR02Xs\ntBJpzEUPcgM2W6nLbYvL97Lzaz0E5fRrOpD69QR7nsaCfyr7vWt2ecyOCD3zYNbx\nAAx4EzAUgN+IpiJoaCJre90c0EwyZiJKVe7cyc7Y+191k2DdUJzDno3a2CfuqJjF\np06LAKL833pEnHmCLDQkmn8=\n-----END PRIVATE KEY-----\n",
+          "valueType": "text"
+        }
+      },
+      "publicKey": {
+        "type": "op",
+        "op": "pki.key.public",
+        "opVersion": 1
+      },
+      "caPem": {
+        "type": "input",
+        "value": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n",
+          "valueType": "text"
+        }
+      },
+      "caParse": {
+        "type": "op",
+        "op": "pki.x509.parse",
+        "opVersion": 1
+      },
+      "caSpki": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$.publicKey.pem"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "leafPem.out",
+        "to": "pemDecode.in"
+      },
+      {
+        "from": "pemDecode.out",
+        "to": "asn1.in"
+      },
+      {
+        "from": "asn1.out",
+        "to": "serial.in"
+      },
+      {
+        "from": "bundle.out",
+        "to": "x509.in"
+      },
+      {
+        "from": "x509.out",
+        "to": "first.in"
+      },
+      {
+        "from": "x509.out",
+        "to": "second.in"
+      },
+      {
+        "from": "x509.out",
+        "to": "third.in"
+      },
+      {
+        "from": "key.out",
+        "to": "publicKey.in"
+      },
+      {
+        "from": "caPem.out",
+        "to": "caParse.in"
+      },
+      {
+        "from": "caParse.out",
+        "to": "caSpki.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "PEM decode, then Parse ASN.1: the serial number as decimal",
+      "request": {
+        "node": "serial"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "20988295479420645121"
+        }
+      }
+    },
+    {
+      "name": "PEM decode's label beside the bytes",
+      "request": {
+        "node": "pemDecode",
+        "port": "label"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "CERTIFICATE"
+        }
+      }
+    },
+    {
+      "name": "A bundle in Parse X.509: the first record's subject",
+      "request": {
+        "node": "first"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "CN=leaf.example.test,OU=Δοκιμή,O=BinEye Test,C=GR"
+        }
+      }
+    },
+    {
+      "name": "the second record's subject",
+      "request": {
+        "node": "second"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "CN=BinEye Test Root CA,O=BinEye Test,C=GR"
+        }
+      }
+    },
+    {
+      "name": "the third record's key algorithm",
+      "request": {
+        "node": "third"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ED25519"
+        }
+      }
+    },
+    {
+      "name": "The CA's private key in Public key: its public key, PEM",
+      "request": {
+        "node": "publicKey",
+        "port": "pem"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZcfuMFQKv\nEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+\nTVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHP\nQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/\nwrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt\n/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD\n1wIDAQAB\n-----END PUBLIC KEY-----\n"
+        }
+      }
+    },
+    {
+      "name": "the same as the CA certificate's own key",
+      "request": {
+        "node": "caSpki"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZcfuMFQKv\nEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+\nTVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHP\nQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/\nwrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt\n/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD\n1wIDAQAB\n-----END PUBLIC KEY-----\n"
+        }
+      }
+    }
+  ]
+}

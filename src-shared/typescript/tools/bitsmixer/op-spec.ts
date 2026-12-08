@@ -34,6 +34,7 @@ export const CATEGORIES = [
   'kdf',
   'pq',
   'token',
+  'pki',
   'compress',
   'analyse',
   'extract',
