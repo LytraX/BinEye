@@ -420,6 +420,10 @@ describe('BitsMixer ops', () => {
       'parse.asn1.parse': 'bytes in, record out',
       'pki.x509.parse': 'bytes in, record out',
       'pki.key.public': 'several ports, no passThrough',
+      // The web values ops: the parsers' two records, Compose URI's Query beside its URI
+      'web.cookie.parse': 'several ports, no passThrough',
+      'web.uri.parse': 'several ports, no passThrough',
+      'web.uri.compose': 'several ports, no passThrough',
     };
     const found: Record<string, string> = {};
     for (const { spec } of ops) {
@@ -502,6 +506,8 @@ describe('BitsMixer ops', () => {
       'record.path.delete',
       'record.tree.merge',
       'record.path.set',
+      // Compose cookie's text in and out: its own header isn't JSON, a value it can't write
+      'web.cookie.compose',
     ];
     const found = ops
       .filter(({ spec }) => isBypassPair(repeatPair(spec)) && spec.failsOnInput)

@@ -1,0 +1,36 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "web.uri.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "web",
+  "aliases": [
+    "url",
+    "uri",
+    "parse url",
+    "parse uri",
+    "split url",
+    "query string",
+    "query parameters",
+    "url parameters",
+    "rfc 3986",
+    "host",
+    "port",
+    "fragment"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [
+    { "id": "uri", "type": "record", "ownBytes": true },
+    { "id": "query", "type": "record", "ownBytes": true }
+  ],
+  "params": [{ "id": "plus", "type": "bool", "default": true, "control": "toggle" }],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

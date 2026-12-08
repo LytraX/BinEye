@@ -1,0 +1,993 @@
+{
+  "source": "scripts/bitsmixer/web-oracle.py: cookies read by RFC 6265 5.2 and 5.4 and URIs by RFC 3986, by the script's own code, checked with http.cookies, email.utils, urllib.parse and ipaddress",
+  "made": "python -I -B scripts/bitsmixer/web-oracle.py --write",
+  "cases": [
+    {
+      "name": "round trip: http://a/b/c/d;p?q",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"a\", \"path\": \"/b/c/d;p\", \"query\": \"q\", \"decoded\": {\"host\": \"a\", \"path\": \"/b/c/d;p\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://a/b/c/d;p?q"
+        }
+      }
+    },
+    {
+      "name": "round trip: ftp://ftp.is.co.za/rfc/rfc1808.txt",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"ftp\", \"host\": \"ftp.is.co.za\", \"path\": \"/rfc/rfc1808.txt\", \"decoded\": {\"host\": \"ftp.is.co.za\", \"path\": \"/rfc/rfc1808.txt\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ftp://ftp.is.co.za/rfc/rfc1808.txt"
+        }
+      }
+    },
+    {
+      "name": "round trip: http://www.ietf.org/rfc/rfc2396.txt",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"www.ietf.org\", \"path\": \"/rfc/rfc2396.txt\", \"decoded\": {\"host\": \"www.ietf.org\", \"path\": \"/rfc/rfc2396.txt\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://www.ietf.org/rfc/rfc2396.txt"
+        }
+      }
+    },
+    {
+      "name": "round trip: ldap://[2001:db8::7]/c=GB?objectClass?one",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"ldap\", \"host\": \"2001:db8::7\", \"ipv6\": true, \"path\": \"/c=GB\", \"query\": \"objectClass?one\", \"decoded\": {\"host\": \"2001:db8::7\", \"path\": \"/c=GB\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ldap://[2001:db8::7]/c=GB?objectClass?one"
+        }
+      }
+    },
+    {
+      "name": "round trip: mailto:John.Doe@example.com",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"mailto\", \"path\": \"John.Doe@example.com\", \"decoded\": {\"path\": \"John.Doe@example.com\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "mailto:John.Doe@example.com"
+        }
+      }
+    },
+    {
+      "name": "round trip: news:comp.infosystems.www.servers.unix",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"news\", \"path\": \"comp.infosystems.www.servers.unix\", \"decoded\": {\"path\": \"comp.infosystems.www.servers.unix\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "news:comp.infosystems.www.servers.unix"
+        }
+      }
+    },
+    {
+      "name": "round trip: tel:+1-816-555-1212",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"tel\", \"path\": \"+1-816-555-1212\", \"decoded\": {\"path\": \"+1-816-555-1212\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "tel:+1-816-555-1212"
+        }
+      }
+    },
+    {
+      "name": "round trip: telnet://192.0.2.16:80/",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"telnet\", \"host\": \"192.0.2.16\", \"port\": 80, \"path\": \"/\", \"decoded\": {\"host\": \"192.0.2.16\", \"path\": \"/\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "telnet://192.0.2.16:80/"
+        }
+      }
+    },
+    {
+      "name": "round trip: urn:oasis:names:specification:docbook:dtd:xml:4.1.2",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"urn\", \"path\": \"oasis:names:specification:docbook:dtd:xml:4.1.2\", \"decoded\": {\"path\": \"oasis:names:specification:docbook:dtd:xml:4.1.2\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "urn:oasis:names:specification:docbook:dtd:xml:4.1.2"
+        }
+      }
+    },
+    {
+      "name": "round trip: foo://example.com:8042/over/there?name=ferret#nose",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"foo\", \"host\": \"example.com\", \"port\": 8042, \"path\": \"/over/there\", \"query\": \"name=ferret\", \"fragment\": \"nose\", \"decoded\": {\"host\": \"example.com\", \"path\": \"/over/there\", \"fragment\": \"nose\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "foo://example.com:8042/over/there?name=ferret#nose"
+        }
+      }
+    },
+    {
+      "name": "round trip: https://alice:s3cret@example.com:8443/a/b?x=1#top",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"https\", \"user\": \"alice\", \"password\": \"s3cret\", \"host\": \"example.com\", \"port\": 8443, \"path\": \"/a/b\", \"query\": \"x=1\", \"fragment\": \"top\", \"decoded\": {\"user\": \"alice\", \"password\": \"s3cret\", \"host\": \"example.com\", \"path\": \"/a/b\", \"fragment\": \"top\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "https://alice:s3cret@example.com:8443/a/b?x=1#top"
+        }
+      }
+    },
+    {
+      "name": "round trip: file:///C:/Windows/win.ini",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"file\", \"host\": \"\", \"path\": \"/C:/Windows/win.ini\", \"decoded\": {\"host\": \"\", \"path\": \"/C:/Windows/win.ini\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "file:///C:/Windows/win.ini"
+        }
+      }
+    },
+    {
+      "name": "round trip: http://h/?",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/\", \"query\": \"\", \"decoded\": {\"host\": \"h\", \"path\": \"/\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/?"
+        }
+      }
+    },
+    {
+      "name": "round trip: http://h/#",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/\", \"fragment\": \"\", \"decoded\": {\"host\": \"h\", \"path\": \"/\", \"fragment\": \"\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/#"
+        }
+      }
+    },
+    {
+      "name": "round trip: http://[fe80::1%25eth0]:8080/",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%25eth0\", \"ipv6\": true, \"port\": 8080, \"path\": \"/\", \"decoded\": {\"host\": \"fe80::1%eth0\", \"path\": \"/\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25eth0]:8080/"
+        }
+      }
+    },
+    {
+      "name": "round trip: http://[v1.fe80::a+en1]/",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"v1.fe80::a+en1\", \"ipvFuture\": true, \"path\": \"/\", \"decoded\": {\"host\": \"v1.fe80::a+en1\", \"path\": \"/\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[v1.fe80::a+en1]/"
+        }
+      }
+    },
+    {
+      "name": "round trip: //cdn.example.com/lib.js?v=3",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"host\": \"cdn.example.com\", \"path\": \"/lib.js\", \"query\": \"v=3\", \"decoded\": {\"host\": \"cdn.example.com\", \"path\": \"/lib.js\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "//cdn.example.com/lib.js?v=3"
+        }
+      }
+    },
+    {
+      "name": "round trip: ?q=1&r=2",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"\", \"query\": \"q=1&r=2\", \"decoded\": {\"path\": \"\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "?q=1&r=2"
+        }
+      }
+    },
+    {
+      "name": "round trip: /a?b",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"/a\", \"query\": \"b\", \"decoded\": {\"path\": \"/a\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "/a?b"
+        }
+      }
+    },
+    {
+      "name": "round trip: g;x?y#s",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"g;x\", \"query\": \"y\", \"fragment\": \"s\", \"decoded\": {\"path\": \"g;x\", \"fragment\": \"s\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "g;x?y#s"
+        }
+      }
+    },
+    {
+      "name": "round trip: ./g:h",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"./g:h\", \"decoded\": {\"path\": \"./g:h\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "./g:h"
+        }
+      }
+    },
+    {
+      "name": "round trip: (empty)",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"\", \"decoded\": {\"path\": \"\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "round trip: https://example.com/search?q=caf%C3%A9&cur=%E2%82%AC",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"https\", \"host\": \"example.com\", \"path\": \"/search\", \"query\": \"q=caf%C3%A9&cur=%E2%82%AC\", \"decoded\": {\"host\": \"example.com\", \"path\": \"/search\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "https://example.com/search?q=caf%C3%A9&cur=%E2%82%AC"
+        }
+      }
+    },
+    {
+      "name": "round trip: http://h:0/",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"port\": 0, \"path\": \"/\", \"decoded\": {\"host\": \"h\", \"path\": \"/\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h:0/"
+        }
+      }
+    },
+    {
+      "name": "round trip: http://h:65535/",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"port\": 65535, \"path\": \"/\", \"decoded\": {\"host\": \"h\", \"path\": \"/\"}, \"problems\": []}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h:65535/"
+        }
+      }
+    },
+    {
+      "name": "Query's pairs back: the same query",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"https\", \"host\": \"example.com\", \"path\": \"/search\", \"query\": \"q=caf%C3%A9&page=2&lang=en\", \"fragment\": \"results\", \"decoded\": {\"host\": \"example.com\", \"path\": \"/search\", \"fragment\": \"results\"}, \"problems\": []}"
+        },
+        "query": {
+          "text": "[{\"name\": \"q\", \"value\": \"café\"}, {\"name\": \"page\", \"value\": \"2\"}, {\"name\": \"lang\", \"value\": \"en\"}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "https://example.com/search?q=caf%C3%A9&page=2&lang=en#results"
+        }
+      }
+    },
+    {
+      "name": "a changed pair",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"https\", \"host\": \"example.com\", \"path\": \"/search\", \"query\": \"q=caf%C3%A9&page=2&lang=en\", \"fragment\": \"results\", \"decoded\": {\"host\": \"example.com\", \"path\": \"/search\", \"fragment\": \"results\"}, \"problems\": []}"
+        },
+        "query": {
+          "text": "[{\"name\": \"q\", \"value\": \"café\"}, {\"name\": \"page\", \"value\": \"3\"}, {\"name\": \"lang\", \"value\": \"en\"}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "https://example.com/search?q=caf%C3%A9&page=3&lang=en#results"
+        }
+      }
+    },
+    {
+      "name": "pairs with &, =, +, % and a space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/\"}"
+        },
+        "query": {
+          "text": "[{\"name\": \"a&b\", \"value\": \"c=d\"}, {\"name\": \"e=f\", \"value\": \"1+1 = 2\"}, {\"name\": \"pct\", \"value\": \"100%\"}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/?a%26b=c=d&e%3Df=1%2B1+=+2&pct=100%25"
+        }
+      }
+    },
+    {
+      "name": "pairs with + kept and a space as %20",
+      "params": {
+        "plus": false
+      },
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/\"}"
+        },
+        "query": {
+          "text": "[{\"name\": \"q\", \"value\": \"a b+c\"}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/?q=a%20b+c"
+        }
+      }
+    },
+    {
+      "name": "a pair with a null value: the name alone",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\"}"
+        },
+        "query": {
+          "text": "[{\"name\": \"flag\", \"value\": null}, {\"name\": \"x\"}, {\"name\": \"e\", \"value\": \"\"}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h?flag&x&e="
+        }
+      }
+    },
+    {
+      "name": "no pairs: an empty query",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/\"}"
+        },
+        "query": {
+          "text": "[]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/?"
+        }
+      }
+    },
+    {
+      "name": "Unicode pairs",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"/s\"}"
+        },
+        "query": {
+          "text": "[{\"name\": \"q\", \"value\": \"καφές\"}]"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "/s?q=%CE%BA%CE%B1%CF%86%CE%AD%CF%82"
+        }
+      }
+    },
+    {
+      "name": "a space in the path",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/a b/c\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/a%20b/c"
+        }
+      }
+    },
+    {
+      "name": "an escape kept, a lone % encoded",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/a%2Fb/100%/%zz\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/a%2Fb/100%25/%25zz"
+        }
+      }
+    },
+    {
+      "name": "Unicode in the path",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/café\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/caf%C3%A9"
+        }
+      }
+    },
+    {
+      "name": "@ and : encoded in the user",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"ftp\", \"user\": \"a:b@c\", \"password\": \"p@ss:w\", \"host\": \"h\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ftp://a%3Ab%40c:p%40ss:w@h"
+        }
+      }
+    },
+    {
+      "name": "a password without a user",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"ftp\", \"password\": \"x\", \"host\": \"h\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ftp://:x@h"
+        }
+      }
+    },
+    {
+      "name": "? and / kept in the query and fragment, # encoded",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/\", \"query\": \"a=/b?c d#e\", \"fragment\": \"f/g?h#i\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/?a=/b?c%20d%23e#f/g?h%23i"
+        }
+      }
+    },
+    {
+      "name": "an IPv6 host in brackets",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"::1\", \"port\": 8080, \"path\": \"/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[::1]:8080/"
+        }
+      }
+    },
+    {
+      "name": "an IPv6 zone written %25",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"fe80::1%eth0\", \"path\": \"/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://[fe80::1%25eth0]/"
+        }
+      }
+    },
+    {
+      "name": "a host with a space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"my host\", \"path\": \"/\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://my%20host/"
+        }
+      }
+    },
+    {
+      "name": "a port as a string",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"port\": \"080\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h:80"
+        }
+      }
+    },
+    {
+      "name": "null parts are absent",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"query\": null, \"fragment\": null}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h"
+        }
+      }
+    },
+    {
+      "name": "a relative path with : after ./",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"./a:b\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "./a:b"
+        }
+      }
+    },
+    {
+      "name": "a scheme and a path with :",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"urn\", \"path\": \"isbn:0451450523\"}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "urn:isbn:0451450523"
+        }
+      }
+    },
+    {
+      "name": "decoded and problems aren't read",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"/\", \"decoded\": {\"path\": \"/x\"}, \"problems\": [\"x\"]}"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "http://h/"
+        }
+      }
+    },
+    {
+      "name": "a scheme starting with a digit",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"1http\", \"host\": \"h\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.badScheme",
+        "values": {
+          "scheme": "1http",
+          "char": "\"1\" (U+0031)"
+        }
+      }
+    },
+    {
+      "name": "a scheme with a space",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"ht tp\", \"host\": \"h\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.badScheme",
+        "values": {
+          "scheme": "ht tp",
+          "char": "a space (U+0020)"
+        }
+      }
+    },
+    {
+      "name": "an empty scheme",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"\", \"path\": \"x\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.emptyScheme"
+      }
+    },
+    {
+      "name": "a port past 65535",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"port\": 65536}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.portRange",
+        "values": {
+          "port": "\"65536\""
+        }
+      }
+    },
+    {
+      "name": "a negative port",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"port\": -1}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.portRange",
+        "values": {
+          "port": "\"-1\""
+        }
+      }
+    },
+    {
+      "name": "a port with a fraction",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"port\": 80.5}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.memberType",
+        "values": {
+          "member": "port",
+          "kind": "a number",
+          "want": "a whole number 0 to 65535"
+        }
+      }
+    },
+    {
+      "name": "a port that isn't digits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"port\": \"8o\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.portRange",
+        "values": {
+          "port": "\"8o\""
+        }
+      }
+    },
+    {
+      "name": "a port without a host",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"port\": 80, \"path\": \"/\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.noHost"
+      }
+    },
+    {
+      "name": "a user without a host",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"user\": \"a\", \"path\": \"/\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.noHost"
+      }
+    },
+    {
+      "name": "a relative path after a host",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"path\": \"a/b\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.pathNotAbsolute",
+        "values": {
+          "path": "a/b"
+        }
+      }
+    },
+    {
+      "name": "// without a host",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"path\": \"//a/b\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.pathDoubleSlash",
+        "values": {
+          "path": "//a/b"
+        }
+      }
+    },
+    {
+      "name": "a relative path with : in its first segment",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"a:b/c\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.colonFirstSegment",
+        "values": {
+          "path": "a:b/c"
+        }
+      }
+    },
+    {
+      "name": "an unknown member",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"h\", \"pathname\": \"/\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.unknownMember",
+        "values": {
+          "member": "\"pathname\""
+        }
+      }
+    },
+    {
+      "name": "a part that isn't a string",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": 5}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.memberType",
+        "values": {
+          "member": "host",
+          "kind": "a number",
+          "want": "a string"
+        }
+      }
+    },
+    {
+      "name": "ipv6 as a string",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"scheme\": \"http\", \"host\": \"::1\", \"ipv6\": \"yes\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.memberType",
+        "values": {
+          "member": "ipv6",
+          "kind": "a string",
+          "want": "a bool"
+        }
+      }
+    },
+    {
+      "name": "not a record",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "[1, 2]"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.notUri",
+        "values": {
+          "kind": "a list"
+        }
+      }
+    },
+    {
+      "name": "not JSON",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "http://h/"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.notJson"
+      }
+    },
+    {
+      "name": "Query isn't pairs",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"/\"}"
+        },
+        "query": {
+          "text": "{\"a\": \"1\"}"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.queryNotPairs",
+        "values": {
+          "kind": "a record"
+        }
+      }
+    },
+    {
+      "name": "Query's item without a name",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"/\"}"
+        },
+        "query": {
+          "text": "[{\"value\": \"1\"}]"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.queryItem",
+        "values": {
+          "number": "1"
+        }
+      }
+    },
+    {
+      "name": "Query's value a number",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"/\"}"
+        },
+        "query": {
+          "text": "[{\"name\": \"a\", \"value\": 1}]"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.queryItem",
+        "values": {
+          "number": "1"
+        }
+      }
+    },
+    {
+      "name": "Query isn't JSON",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "{\"path\": \"/\"}"
+        },
+        "query": {
+          "text": "a=1"
+        }
+      },
+      "error": {
+        "key": "web.uri.compose.errors.queryNotJson"
+      }
+    }
+  ]
+}

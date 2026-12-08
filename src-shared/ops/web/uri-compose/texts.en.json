@@ -1,0 +1,44 @@
+{
+  "title": "Compose URI",
+  "description": "Writes a URI from a record of its parts (the shape Parse URI gives: scheme, user, password, host, port, path, query, fragment), each part percent-encoded as RFC 3986 requires for its place: a / stays in the path, ? and / in the query and fragment, @ and : are encoded in the user; a valid %XX is kept as it is, never encoded twice. An IPv6 host (flagged ipv6, or holding :) is written in brackets. A Query input of pairs replaces the record's query: name=value joined by &, the pairs' text encoded in full (a % is written %25), a space as + with + is a space on. The record's decoded and problems members aren't read. Refused: a scheme with a bad character, a port out of 0 to 65535, a user, password or port without a host, and a path that would read back as something else: not starting with / after a host, starting with // without one, or a relative path with : in its first segment (it would read as a scheme)",
+  "ports": {
+    "in": {
+      "label": "URI",
+      "tooltip": "A record of the URI's parts, or JSON text holding one"
+    },
+    "query": {
+      "label": "Query",
+      "tooltip": "Pairs, a list of records of a name and a value (decoded text; a null value writes the name alone): replaces the record's query"
+    },
+    "out": {
+      "label": "Text",
+      "tooltip": "The URI"
+    }
+  },
+  "params": {
+    "plus": {
+      "label": "+ is a space",
+      "tooltip": "Write a space in the Query pairs as +, as forms send them, and a + as %2B; off: a space as %20"
+    }
+  },
+  "errors": {
+    "notJson": "The text isn't JSON: Compose URI takes a record of a URI's parts, or JSON text holding one",
+    "notUri": "Compose URI takes a record of a URI's parts; this is {{kind}}",
+    "unknownMember": "{{member}} isn't a URI's part: scheme, user, password, host, ipv6, ipvFuture, port, path, query and fragment; decoded and problems aren't read",
+    "memberType": "{{member}} is {{kind}}; it takes {{want}}",
+    "emptyScheme": "The scheme is empty: a scheme is a letter and then letters, digits, +, - or .",
+    "badScheme": "The scheme \"{{scheme}}\" holds {{char}}: a scheme is a letter and then letters, digits, +, - or .",
+    "portRange": "The port {{port}} isn't a whole number from 0 to 65535",
+    "noHost": "A user, a password or a port needs a host",
+    "pathNotAbsolute": "After a host the path is empty or starts with /; \"{{path}}\" doesn't",
+    "pathDoubleSlash": "Without a host the path can't start with //: \"{{path}}\" would read as a host",
+    "colonFirstSegment": "The relative path \"{{path}}\" has : in its first segment, so it would read as a scheme: write ./ before it",
+    "queryNotJson": "The Query text isn't JSON: it takes pairs, a list of records of a name and a value",
+    "queryNotPairs": "Query takes pairs, a list of records of a name and a value; this is {{kind}}",
+    "queryItem": "Query's item {{number}} isn't a record of a name and a value: name is a string and value a string or null"
+  },
+  "examples": {
+    "parts": "A URL from its parts, the path and query encoded",
+    "query": "A URL's query replaced by changed pairs"
+  }
+}
