@@ -54,6 +54,8 @@ export interface ChoiceChipProps<V extends string> {
   disabled?: boolean;
   /** Keeps the popover open after a pick (an editor under the choices), or after this one */
   stayOpen?: boolean | ((value: V) => boolean);
+  /** As the menu opens, before it is drawn (choices that cost something worked out only then) */
+  onOpen?: () => void;
 }
 
 export function ChoiceChip<V extends string>({
@@ -71,8 +73,15 @@ export function ChoiceChip<V extends string>({
   openRequest,
   disabled,
   stayOpen,
+  onOpen,
 }: ChoiceChipProps<V>) {
   const [open, setOpen] = useState(false);
+  const onOpenRef = useRef(onOpen);
+  onOpenRef.current = onOpen;
+  const openMenu = () => {
+    onOpenRef.current?.();
+    setOpen(true);
+  };
   const [active, setActive] = useState(0);
   const chipRef = useRef<HTMLButtonElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -90,7 +99,9 @@ export function ChoiceChip<V extends string>({
   };
 
   useEffect(() => {
-    if (openRequest) setOpen(true);
+    if (!openRequest) return;
+    onOpenRef.current?.();
+    setOpen(true);
   }, [openRequest]);
 
   useEffect(() => {
@@ -166,7 +177,7 @@ export function ChoiceChip<V extends string>({
     if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       e.stopPropagation();
-      setOpen(true);
+      openMenu();
     }
   };
   // The hover text: the chip's own, after its label read whole when the chip cuts it
@@ -198,7 +209,7 @@ export function ChoiceChip<V extends string>({
       aria-haspopup="listbox"
       aria-expanded={open}
       onMouseDown={e => e.stopPropagation()}
-      onClick={() => (open ? close(false) : setOpen(true))}
+      onClick={() => (open ? close(false) : openMenu())}
       onKeyDown={onChipKeyDown}
     >
       {chipText}
@@ -214,7 +225,7 @@ export function ChoiceChip<V extends string>({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => (open ? close(false) : setOpen(true))}
+        onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={onChipKeyDown}
       >
         {chipText}

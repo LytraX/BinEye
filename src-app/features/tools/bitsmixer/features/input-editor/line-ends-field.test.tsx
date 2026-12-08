@@ -16,7 +16,7 @@ import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/his
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { InputField } from './input-field';
 import { lookOf } from './input-value';
-import { loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
+import { encodingOrDefault, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import { defaultEnter, editLineEnds, type LineEnd } from './line-ends';
 
 void i18n;
@@ -327,6 +327,29 @@ describe('the Input field keeps line ends through an edit', () => {
     edit(area(), 3, 3, '\n');
     expect(sourceHex()).toBe(hexOf('abc\n'));
     expect(chipText(container)).toBe('LF');
+  });
+
+  it('works out Convert only as the menu opens, not at every keystroke', () => {
+    const utf8 = encodingOrDefault('utf-8');
+    const { area, container } = field('a\r\nb');
+    // Where each encode came from: a render of the field, or an event (the write, the menu)
+    const real = utf8.encode.bind(utf8);
+    const calls: boolean[] = [];
+    const encode = jest.spyOn(utf8, 'encode').mockImplementation((...a) => {
+      calls.push((new Error().stack ?? '').includes('renderWithHooks'));
+      return real(...a);
+    });
+    for (let k = 0; k < 5; k++) edit(area(), 4 + k, 4 + k, 'c');
+    expect(sourceHex()).toBe(hexOf('a\r\nbccccc'));
+    // Typing encodes only in its events (the bytes it writes), never as the field draws
+    const typed = calls.length;
+    expect(typed).toBeGreaterThan(0);
+    expect(calls.filter(Boolean)).toEqual([]);
+    // The menu opened: one encode more, and Convert is there
+    expect(convertItems(container).map(i => i.off)).toEqual([false, true, false]);
+    expect(calls.length).toBe(typed + 1);
+    expect(calls.filter(Boolean)).toEqual([]);
+    encode.mockRestore();
   });
 });
 

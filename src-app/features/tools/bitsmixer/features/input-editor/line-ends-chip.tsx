@@ -8,7 +8,7 @@
  *   encoding (bytes that aren't valid, or a second byte form of a character: a rewrite would
  *   change them).
  */
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChoiceChip, type Choice } from '@/bitsmixer/features/check/choice-chip';
 import { LINE_ENDS, type LineEnd, type LineEndsKind } from './line-ends';
@@ -19,8 +19,11 @@ export interface LineEndsChipProps {
   /** The text's line ends ('none': the chip shows what Enter types) */
   kind: LineEndsKind;
   enter: LineEnd;
-  /** Every line end can be rewritten (no bytes the encoding can't read) */
-  convertible: boolean;
+  /**
+   * Every line end can be rewritten (the bytes are exactly the text): asked as the menu opens,
+   * since it encodes the whole text again
+   */
+  isConvertible: () => boolean;
   encodingName: string;
   onEnter: (end: LineEnd) => void;
   onConvert: (end: LineEnd) => void;
@@ -32,12 +35,13 @@ const BYTES: Record<LineEnd, string> = { lf: '0A', crlf: '0D 0A', cr: '0D' };
 function LineEndsChipComponent({
   kind,
   enter,
-  convertible,
+  isConvertible,
   encodingName,
   onEnter,
   onConvert,
 }: LineEndsChipProps) {
   const { t } = useTranslation();
+  const [convertible, setConvertible] = useState(true);
   const shown =
     kind === 'mixed'
       ? t('tools.bitsmixer.nodes.input.lineEnds.mixed')
@@ -72,6 +76,7 @@ function LineEndsChipComponent({
       choices={choices}
       current={`enter:${enter}`}
       data="line-ends"
+      onOpen={() => setConvertible(isConvertible())}
       ariaLabel={t('tools.bitsmixer.nodes.input.lineEnds.label', {
         ends: shown,
         enter: NAMES[enter],

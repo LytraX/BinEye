@@ -79,12 +79,13 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   const mode: InputMode = textOff ? 'hex' : look.mode;
 
   // The text's line ends (Text mode reports them), and the kind Enter types
-  const [lineEnds, setLineEnds] = useState<{ ends: readonly LineEnd[]; convertible: boolean }>({
-    ends: [],
-    convertible: true,
-  });
+  const [lineEnds, setLineEnds] = useState<{
+    ends: readonly LineEnd[];
+    isConvertible: () => boolean;
+  }>({ ends: [], isConvertible: () => true });
   const onLineEnds = useCallback(
-    (ends: readonly LineEnd[], convertible: boolean) => setLineEnds({ ends, convertible }),
+    (ends: readonly LineEnd[], isConvertible: () => boolean) =>
+      setLineEnds({ ends, isConvertible }),
     []
   );
   const endsKind = lineEndsKind(lineEnds.ends);
@@ -291,7 +292,7 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
               <LineEndsChip
                 kind={endsKind}
                 enter={enter}
-                convertible={lineEnds.convertible}
+                isConvertible={lineEnds.isConvertible}
                 encodingName={encoding.name}
                 onEnter={end => {
                   // A pick that leaves the stored Enter as it is writes nothing (no undo step)

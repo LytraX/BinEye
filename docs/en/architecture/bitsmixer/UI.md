@@ -1955,12 +1955,19 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
   field keeps the copied stretch's kinds; Ctrl+A, Ctrl+X, Ctrl+V gives the same bytes back).
 - **The field's own undo and redo** (Ctrl+Z and Ctrl+Y in the area, the browser's) give back a text
   the area held before, so they give back its kinds: the field keeps the states its edits went
-  through (`use-line-ends-edit.ts`, up to 100), and at the browser's `historyUndo` or `historyRedo`
-  takes the nearest earlier (or later) one with that text. One not found (older than that) falls
-  back to the rule above. A change from elsewhere (new bytes, Convert, the sheet's undo) starts the
-  states again, as it starts the browser's own undo of the area. Kept beside the browser's undo
-  rather than replacing it: the browser's steps (its grouping of keys, the caret it restores) stay
-  as users know them.
+  through (`use-line-ends-edit.ts`), and at the browser's `historyUndo` or `historyRedo` takes the
+  nearest earlier (or later) one with that text. One not found (dropped) falls back to the rule
+  above. A change from elsewhere (new bytes, Convert, the sheet's undo) starts the states again, as
+  it starts the browser's own undo of the area. Kept beside the browser's undo rather than
+  replacing it: the browser's steps (the caret it restores) stay as users know them.
+  - **A state keeps no copy of the text**: its length and a hash of it (all an undo needs to tell
+    which state the browser went back to), and its kinds as runs (a text of one kind is one run).
+    The states are bounded by their size together (2^18 numbers, about 2 MB), the oldest dropped
+    first, so a 1 MiB text typed in costs a few bytes a keystroke.
+  - **Each edit is one step of the browser's undo** in these areas: React writes a controlled
+    area's `defaultValue` at every change, and that ends Chrome's run of typing (a plain textarea
+    undoes a run of typed keys at once). So the text an undo gives back is the one before the
+    last edit.
 - **Selecting a line end and pressing Enter** leaves the area's text as it was, so the browser
   sends no change and the line end keeps its bytes.
 - **The chip**, after the encoding: `LF`, `CRLF`, `CR` or `Mixed`, shown once the text has a line
@@ -1975,7 +1982,8 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
     text in the encoding ("Not valid …", the same words as bad bytes): bytes that aren't valid,
     or a second byte form of a character (ISO-2022-JP's `ESC ( J`, Shift_JIS's duplicate codes),
     which the whole text encoded again would change. Rewriting only the line-end bytes was the
-    other way; the Line ends op does that for any bytes.
+    other way; the Line ends op does that for any bytes. Worked out as the menu opens (it encodes
+    the whole text again), not at every keystroke.
 - **Mixed texts stay editable**: each line end keeps its bytes through an edit.
 - **A loaded file** (*Load file…*, a drop) keeps its exact bytes until it's edited. An edit encodes
   the whole text again, so it changes only the bytes it typed or deleted where the encoding gives a
@@ -1983,8 +1991,10 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
   `ESC ( J`, Shift_JIS's duplicate codes) bytes away from the edit can change too, as they did
   before line ends were kept.
 - The Template node's editor and the Report's share the text area and keep a text's line ends the
-  same way, its own undo and redo too (Enter types the text's own kind; no chip). The Report's
-  marks, slots and commands work on the area's text (LF alone), so their places are the area's.
+  same way (Enter types the text's own kind; no chip). The Template's area has the browser's undo
+  and redo, kept as above; the Report's Ctrl+Z and Ctrl+Y are the sheet's (its area is
+  `data-bm-input-keys`), which writes the text back whole with its line ends. The Report's marks,
+  slots and commands work on the area's text (LF alone), so their places are the area's.
 
 #### The Input node's states (task 141 fix 2)
 
