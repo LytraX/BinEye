@@ -832,6 +832,15 @@ async function fuzzOne(id) {
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
       }
     }
+    // PEM decode's and PEM encode's other paths on every PEM (the chains hold several blocks):
+    // CR LF line ends (8) and the label wired (16), the block picked again and the whole file
+    for (const [i, r] of rests.entries()) {
+      if (!r.subarray(0, 64).toString('latin1').includes('-----BEGIN')) continue;
+      for (const mode of [1, 2]) {
+        const head = Buffer.from([mode, 8 | 16 | (i & 3), (i * 11 + 7) & 255, (i * 7 + 3) & 255]);
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
+      }
+    }
     seeds = k;
   } else if (id === COMPRESS_TARGET) {
     // A mode byte (tests/fuzz_compress.cpp: 0 to 7 a round trip, 8 to 14 hostile bytes into a
@@ -972,6 +981,12 @@ async function fuzzOne(id) {
         );
       }
     }
+    // A failing input kept: its op byte picked PEM encode, whose input takes the list whole, in the
+    // op table it was found with (the pick moves as ops come), on bytes that aren't UTF-8
+    fs.writeFileSync(
+      path.join(fresh, `seed-${k++}`),
+      Buffer.from('AXJmYzkyNGZtd3d3AmkiXQBzig==', 'base64')
+    );
     seeds = k;
   } else if (id === TEMPLATE_TARGET) {
     // Mode, escapings and syntax bytes, a zero-terminated template, then zero-separated values.

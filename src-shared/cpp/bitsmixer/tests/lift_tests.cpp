@@ -670,6 +670,60 @@ void slowPerItem(Tally& t, const std::string& spillRoot, std::ofstream* report) 
                 static_cast<long long>(ms));
 }
 
+// A list into an input that accepts one isn't run per item (the `list` target's finding on PEM
+// encode, whose Bytes input accepts a list): the fuzzer's 19 bytes made Split by lines (one item of
+// bytes: the input isn't UTF-8) and PEM encode after it, and the target read PEM encode's text as a
+// list. The node is one run of the whole list: one PEM block, text, not a list.
+void wholeListInput(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    // mode (by lines), separator, Join's separator, the op, PEM encode's line ends, then the input
+    static const uint8_t kCrash[] = {0x01, 0x72, 0x66, 0x63, 0x39, 0x32, 0x34, 0x66, 0x6d, 0x77,
+                                     0x77, 0x77, 0x02, 0x69, 0x22, 0x5d, 0x00, 0x73, 0x8a};
+    Store store(liftStore(64u << 20, spillRoot));
+    SlicedExecutor exec(2, 1024);
+    Evaluator ev(store, exec);
+    Graph g;
+    addInputNode(g, "in",
+                 InputValue::bytes(store, kCrash + 6, sizeof kCrash - 6, ValueType::Bytes));
+    addOpNode(g, "split", "list.split.split",
+              {{"by", RawParam::ofString("lines")}, {"keepEmpty", RawParam::ofBool(false)}});
+    addOpNode(g, "pem", "encode.pem.encode");
+    g.connect({{"in", "out"}, {"split", "in"}});
+    g.connect({{"split", "out"}, {"pem", "in"}});
+    ev.load(g);
+    Got split = ask(ev, "split");
+    Got got = ask(ev, "pem");
+    auto bytesOf = [](const Rope& r) {
+        Bytes b(static_cast<size_t>(r.size()));
+        if (!b.empty()) r.read(0, b.size(), b.data());
+        return b;
+    };
+    Bytes text = bytesOf(got.value);
+    // The same as one run of PEM encode on the whole list
+    Bytes alone;
+    try {
+        RunOptions o;
+        o.inputTypes["in"] = VType::listOf(ValueType::Bytes);
+        alone = bytesOf(
+            runOp(store, *findOp("encode.pem.encode"), {}, {{"in", split.value}}, o).outputs.at(0));
+    } catch (const OpError&) {
+    }
+    const std::string begin = "-----BEGIN CERTIFICATE-----\n";
+    bool ok = got.outcome == Ticket::Outcome::Value && !got.status.lift.on &&
+              !list::readInfo(got.value) && text.size() > begin.size() &&
+              std::equal(begin.begin(), begin.end(), text.begin()) && text == alone;
+    t.check(ok,
+            "a list into PEM encode is taken whole: one PEM block, its separate run on the list");
+    if (report && *report) {
+        *report << json{{"op", "lift"},
+                        {"case", "a list into an input that accepts one, taken whole"},
+                        {"result", {{"bytes", text.size()}}},
+                        {"checks", {{"ok", ok}}}}
+                       .dump()
+                << "\n";
+    }
+    std::printf("a list into PEM encode, taken whole: %zu bytes of text\n", text.size());
+}
+
 // A 1 M-item list's cancel: Split a 1 M-line text, URL decode each; the run goes in slices between
 // items, and a cancel lands at the next one
 void bigCancel(Tally& t, const std::string& spillRoot, std::ofstream* report) {
@@ -1063,6 +1117,7 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
     edges(t, spillRoot, report);
     wrappedStride(t, spillRoot, report);
     slowPerItem(t, spillRoot, report);
+    wholeListInput(t, spillRoot, report);
     sourceItems(t, spillRoot, report);
     itemKeyDeadline(t, spillRoot, report);
     bigCancel(t, spillRoot, report);

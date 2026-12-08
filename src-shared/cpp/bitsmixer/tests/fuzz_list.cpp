@@ -1,9 +1,10 @@
 // Lists: a libFuzzer target for lists and the run per item in the evaluator. The
-// fuzzer's bytes pick Split's parameters, a separator for Join, an op to run per item (one of the
-// ops with one bytes or text input) and its parameters, then an input. The graph:
+// fuzzer's bytes pick Split's parameters, a separator for Join, an op after Split (one of the ops
+// with one bytes or text input, run per item, or with one input that takes a list whole) and its
+// parameters, then an input. The graph:
 //
 //   input -> Split -> Join
-//                  -> <the op, per item>
+//                  -> <the op, per item or on the whole list>
 //                  -> Text to number (Skip), per item, when the input is valid UTF-8
 //
 // The rules: no crash, no leak, no hang (libFuzzer's -timeout), every request ends with a value or
@@ -12,7 +13,9 @@
 //   no limit), and are each a slice of it;
 // - Join's output is the items with its separator between them;
 // - the lifting rule: the op per item gives a list whose items are its separate runs (runOp), in
-//   order, or the node fails naming an item whose separate run fails too;
+//   order, or the node fails naming an item whose separate run fails too; an op whose input takes
+//   the list whole (the engine's rule, PortSpec::takesList) isn't lifted: its value or its error is
+//   its one separate run's on the whole list;
 // - Text to number per item with Skip: its numbers and its skipped count add up to the items, each
 //   number the reader's (number::fromText) of its text.
 #include "engine/evaluator.h"
@@ -52,14 +55,32 @@ struct Reader {
     std::abort();
 }
 
-// The ops to run per item: one input of bytes or text, one output, pure
+// Whether the op's input takes Split's list whole rather than running per item: the engine's own
+// rule (graph.cpp's typing, runOp), a port whose type is list or that accepts one
+bool takesWhole(const OpSpec& s) {
+    return s.inputs[0].takesList();
+}
+
+// Whether the op's input takes a list of these items, by the port's own predicates as the graph's
+// typing asks them: a list port, the items it takes; a port that accepts a list, any list; a
+// single-value port, run per item, the item's type
+bool takesListOf(const OpSpec& s, ValueType item) {
+    const PortSpec& p = s.inputs[0];
+    if (p.takesList()) return p.type != ValueType::List || p.takesItems(item);
+    return p.takes(item);
+}
+
+// The ops wired after Split: one input, one output of bytes, text or a number, pure. An input of
+// bytes or text runs per item; an input that takes a list whole (whatever its own type) gets the
+// list as one value
 const std::vector<const OpSpec*>& candidates() {
     static const std::vector<const OpSpec*> list = [] {
         std::vector<const OpSpec*> out;
         for (auto& s : opTable()) {
             if (s.inputs.size() != 1 || s.outputs.size() != 1 || s.purity != Purity::Pure) continue;
             ValueType in = s.inputs[0].type, o = s.outputs[0].type;
-            if ((in == ValueType::Bytes || in == ValueType::Text) &&
+            bool fits = takesListOf(s, ValueType::Bytes) || takesListOf(s, ValueType::Text);
+            if ((in == ValueType::Bytes || in == ValueType::Text || (takesWhole(s) && fits)) &&
                 (o == ValueType::Bytes || o == ValueType::Text || o == ValueType::Number))
                 out.push_back(&s);
         }
@@ -154,11 +175,96 @@ Bytes readAll(const Rope& r) {
     return b;
 }
 
-std::vector<Bytes> items(const Rope& v) {
+// A list's items; a value that isn't a list where one is expected fails the target in words, never
+// as the reader's own throw
+std::vector<Bytes> items(const Rope& v, const char* whose) {
+    if (!list::readInfo(v)) {
+        std::fprintf(stderr, "list: %s\n", whose);
+        fail("a value that should be a list isn't one");
+    }
     list::Reader r(v);
     std::vector<Bytes> out;
     for (uint64_t i = 0; i < r.count(); ++i) out.push_back(r.itemBytes(i));
     return out;
+}
+
+// The lifting rule: the op per item is its separate runs (an item whose own error Skip leaves
+// out has no place in the list). False when a separate run passed its time limit: nothing to check
+bool liftedRunsAgree(const OpSpec& op, const RawParams& params, const std::vector<Bytes>& parts,
+                     const Answer& a) {
+    bool skip = false;
+    if (op.skipParam >= 0) {
+        const ParamSpec& sp = op.params[static_cast<size_t>(op.skipParam)];
+        auto it = params.find(sp.id);
+        skip = (it != params.end() ? it->second.s : sp.defaultValue.s) == op.skipEquals;
+    }
+    std::vector<Bytes> got = a.value ? items(a.rope, op.id.c_str()) : std::vector<Bytes>{};
+    size_t k = 0;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        RunInputs ri;
+        ri[op.inputs[0].id] = ropeFromBytes(store(), parts[i].data(), parts[i].size());
+        bool ok = true, own = false;
+        Bytes one;
+        try {
+            // The same time limit for the separate run
+            CancelToken deadline;
+            deadline.setDeadline(kTimeMs);
+            RunOptions opt;
+            opt.cancel = &deadline;
+            one = readAll(runOp(store(), op, params, ri, opt).outputs.at(0));
+        } catch (const LimitError& e) {
+            // Past its time: the rule can't be checked for this input
+            if (e.id().name == std::string("limitTime")) return false;
+            ok = false;
+            own = !e.id().engine && e.kind() == OpError::Kind::Input;
+        } catch (const OpError& e) {
+            ok = false;
+            own = !e.id().engine && e.kind() == OpError::Kind::Input;
+        }
+        if (!a.value) {
+            if (!ok) break; // the node failed at an item that fails alone: the rule holds
+            continue;
+        }
+        if (!ok && skip && own) continue; // left out
+        if (!ok) {
+            std::fprintf(stderr, "list: %s, item %zu of %zu\n", op.id.c_str(), i + 1, parts.size());
+            fail("a list although an item's run fails");
+        }
+        if (k >= got.size() || got[k] != one) fail("an item isn't its separate run");
+        ++k;
+    }
+    if (a.value && k != got.size()) fail("a list of another length");
+    if (a.value && got.size() + a.status.lift.skipped != parts.size())
+        fail("the items and the skipped don't add up");
+    return true;
+}
+
+// An input that takes the list whole: the node is one run of the whole list, the same value or
+// the same error. False when the separate run passed its time limit: nothing to check
+bool wholeRunAgrees(const OpSpec& op, const RawParams& params, const Rope& whole, const Answer& a) {
+    RunInputs ri;
+    ri[op.inputs[0].id] = whole;
+    CancelToken deadline;
+    deadline.setDeadline(kTimeMs);
+    RunOptions opt;
+    opt.cancel = &deadline;
+    opt.inputTypes[op.inputs[0].id] = VType::listOf(list::Reader(whole).itemType());
+    std::string key;
+    Bytes one;
+    try {
+        one = readAll(runOp(store(), op, params, ri, opt).outputs.at(0));
+    } catch (const OpError& e) {
+        if (e.id().name == std::string("limitTime")) return false;
+        key = e.key(op.id);
+    }
+    if (a.value != key.empty() || (a.value && readAll(a.rope) != one) ||
+        (!a.value && a.status.errorKey != key)) {
+        std::fprintf(stderr, "list: %s, the node: %s, its separate run: %s\n", op.id.c_str(),
+                     a.value ? "a value" : a.status.errorKey.c_str(),
+                     key.empty() ? "a value" : key.c_str());
+        fail("a list taken whole isn't its separate run");
+    }
+    return true;
 }
 
 } // namespace
@@ -217,7 +323,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             g.addNode(x);
             g.connect({{"in", "out"}, {"split", "in"}});
             g.connect({{"split", "out"}, {"join", "in"}});
-            if (op.inputs[0].type != ValueType::Text || text)
+            if (takesListOf(op, text ? ValueType::Text : ValueType::Bytes))
                 g.connect({{"split", "out"}, {"x", op.inputs[0].id}});
             if (text) {
                 Node num;
@@ -231,13 +337,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         } catch (const OpError& e) {
             // Only a list or a record per item is refused: an op that gives one
             std::string k = e.key("");
-            if (k != "engine.errors.listOfLists" && k != "engine.errors.listOfRecords")
+            if (k != "engine.errors.listOfLists" && k != "engine.errors.listOfRecords") {
+                std::fprintf(stderr, "list: %s, %s\n", op.id.c_str(), k.c_str());
                 fail("a graph refused for another reason");
+            }
             return 0;
         }
         Answer s = ask(ev, exec, "split");
         if (!s.value) return 0; // a limit
-        std::vector<Bytes> parts = items(s.rope);
+        std::vector<Bytes> parts = items(s.rope, "Split's output");
         // Each item a slice of the input (Split shares it)
         list::Reader lr(s.rope);
         for (uint64_t i = 0; i < lr.count(); ++i) {
@@ -270,56 +378,16 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             // Cut at its time limit: nothing to compare (the separate runs could end either way)
             if (a.status.cutLimit == "time" || a.status.errorKey == "engine.errors.limitTime")
                 return 0;
-            bool skip = false;
-            if (op.skipParam >= 0) {
-                const ParamSpec& sp = op.params[static_cast<size_t>(op.skipParam)];
-                auto it = params.find(sp.id);
-                skip = (it != params.end() ? it->second.s : sp.defaultValue.s) == op.skipEquals;
+            if (takesWhole(op)) {
+                if (!wholeRunAgrees(op, params, s.rope, a)) return 0;
+            } else {
+                if (!liftedRunsAgree(op, params, parts, a)) return 0;
             }
-            std::vector<Bytes> got = a.value ? items(a.rope) : std::vector<Bytes>{};
-            size_t k = 0;
-            for (size_t i = 0; i < parts.size(); ++i) {
-                RunInputs ri;
-                ri[op.inputs[0].id] = ropeFromBytes(store(), parts[i].data(), parts[i].size());
-                bool ok = true, own = false;
-                Bytes one;
-                try {
-                    // The same time limit for the separate run
-                    CancelToken deadline;
-                    deadline.setDeadline(kTimeMs);
-                    RunOptions opt;
-                    opt.cancel = &deadline;
-                    one = readAll(runOp(store(), op, params, ri, opt).outputs.at(0));
-                } catch (const LimitError& e) {
-                    // Past its time: the rule can't be checked for this input
-                    if (e.id().name == std::string("limitTime")) return 0;
-                    ok = false;
-                    own = !e.id().engine && e.kind() == OpError::Kind::Input;
-                } catch (const OpError& e) {
-                    ok = false;
-                    own = !e.id().engine && e.kind() == OpError::Kind::Input;
-                }
-                if (!a.value) {
-                    if (!ok) break; // the node failed at an item that fails alone: the rule holds
-                    continue;
-                }
-                if (!ok && skip && own) continue; // left out
-                if (!ok) {
-                    std::fprintf(stderr, "list: %s, item %zu of %zu\n", op.id.c_str(), i + 1,
-                                 parts.size());
-                    fail("a list although an item's run fails");
-                }
-                if (k >= got.size() || got[k] != one) fail("an item isn't its separate run");
-                ++k;
-            }
-            if (a.value && k != got.size()) fail("a list of another length");
-            if (a.value && got.size() + a.status.lift.skipped != parts.size())
-                fail("the items and the skipped don't add up");
         }
         if (text) {
             Answer n = ask(ev, exec, "num");
             if (!n.value) return 0;
-            std::vector<Bytes> nums = items(n.rope);
+            std::vector<Bytes> nums = items(n.rope, "Text to number's output");
             size_t k = 0;
             for (auto& part : parts) {
                 number::TextResult t =

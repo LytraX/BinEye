@@ -2,11 +2,16 @@
 // parameter bytes, then the rest.
 // - Mode 0: the bytes into Parse ASN.1, nested on or off: a record or one of its errors, whole and
 //   in pieces the same.
-// - Mode 1: the bytes as text into PEM decode (a block from the parameters): bytes and a label or
-//   one of its errors, the same in pieces; a block it reads, written again by PEM encode under a
-//   label it takes, reads back to the same bytes and label.
-// - Mode 2: the bytes into PEM encode (a label from the parameters), then PEM decode: the same
-//   bytes and label.
+// - Mode 1: the bytes as text into PEM decode (a block from the parameters): bytes, a label and
+//   the lists of every block and label, or one of its errors, the same in pieces. The block it
+//   picks, written again by PEM encode under its label (typed, or wired from Label) with LF or
+//   CR LF line ends, reads back to the same Bytes and Label, or PEM encode refuses the label in
+//   the words for where it came from. Unless a block it can't read fails Blocks alone (with a
+//   PEM refusal), the whole file, Blocks and Labels wired into PEM encode as lists, reads back to
+//   the same Blocks and Labels, or PEM encode refuses a label item.
+// - Mode 2: the bytes into PEM encode (a label from the parameters, LF or CR LF), then PEM
+//   decode: the same bytes and label. The label wired gives the same text; a list of labels for
+//   the one block is refused (labelsForOne).
 // - Mode 3: the bytes into OID decode as content or as an element: dotted text or one of its
 //   errors; text it gives goes back through OID encode to the same bytes. Auto gives what Element
 //   only gives when the bytes are one element by their header (06, then a length of at least 1
@@ -18,6 +23,7 @@
 //   the key's PEM and DER) or one of their errors, the same in pieces; a key's PEM output, read by
 //   PEM decode, is its DER output.
 // The rules: no crash, no leak, no hang.
+#include "engine/list.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/store.h"
@@ -26,7 +32,9 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace bineye;
@@ -84,7 +92,18 @@ std::vector<size_t> cutsOf(size_t n, uint64_t seed) {
 struct Out {
     std::vector<std::vector<uint8_t>> values; // by output, in the spec's order
     std::string error;                        // an OpError's name, else empty
+    // An output's own error by its index (OpContext::failOutput): its name. The output is empty
+    std::map<size_t, std::string> failed;
 };
+
+// A run's outputs, and the names of the outputs' own errors
+Out outOf(const RunResult& res) {
+    Out r;
+    for (auto& v : res.outputs) r.values.push_back(readAll(v));
+    for (const auto& [index, f] : res.failures)
+        r.failed[index] = f.first.substr(f.first.rfind('.') + 1);
+    return r;
+}
 
 // One run: the input whole (`pieces` 0) or fed in pieces on a rope cut at places
 Out run(const char* id, const RawParams& params, const std::vector<uint8_t>& in, ValueType type,
@@ -103,12 +122,44 @@ Out run(const char* id, const RawParams& params, const std::vector<uint8_t>& in,
     }
     Out r;
     try {
-        RunResult res = runOp(store(), *op, params, inputs, o);
-        for (auto& v : res.outputs) r.values.push_back(readAll(v));
+        r = outOf(runOp(store(), *op, params, inputs, o));
     } catch (const OpError& e) {
         r.error = e.id().name;
     }
     return r;
+}
+
+// One whole run with these values on these ports (a wired parameter by its id), of these types
+Out runPorts(const char* id, const RawParams& params,
+             const std::vector<std::pair<std::string, std::vector<uint8_t>>>& ports,
+             const std::map<std::string, VType>& types) {
+    const OpSpec* op = findOp(id);
+    if (!op) fail("an op isn't in the table");
+    RunInputs inputs;
+    for (const auto& [port, bytes] : ports)
+        inputs[port] = ropeFromBytesCut(store(), bytes.data(), bytes.size(), {});
+    RunOptions o;
+    o.inputTypes = types;
+    Out r;
+    try {
+        r = outOf(runOp(store(), *op, params, inputs, o));
+    } catch (const OpError& e) {
+        r.error = e.id().name;
+    }
+    return r;
+}
+
+// A list output's items; an output that isn't a list fails the target in words
+std::vector<std::vector<uint8_t>> itemsOf(const std::vector<uint8_t>& value, const char* whose) {
+    Rope v = ropeFromBytesCut(store(), value.data(), value.size(), {});
+    if (!list::readInfo(v)) {
+        std::fprintf(stderr, "pki: %s\n", whose);
+        fail("an output that should be a list isn't one");
+    }
+    list::Reader r(v);
+    std::vector<std::vector<uint8_t>> out;
+    for (uint64_t i = 0; i < r.count(); ++i) out.push_back(r.itemBytes(i));
+    return out;
 }
 
 bool oneOf(const std::string& e, std::initializer_list<const char*> names) {
@@ -122,7 +173,7 @@ Out both(const char* id, const RawParams& p, const std::vector<uint8_t>& in, Val
          size_t pieces, uint8_t seed, const char* differs) {
     Out w = run(id, p, in, type, 0, seed);
     Out q = run(id, p, in, type, pieces, seed);
-    if (w.error != q.error || w.values != q.values) fail(differs);
+    if (w.error != q.error || w.values != q.values || w.failed != q.failed) fail(differs);
     return w;
 }
 
@@ -171,23 +222,62 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
                 fail("PEM decode refused with another error");
             break;
         }
-        // A label PEM encode takes: written again, read back the same
-        const std::string label(w.values.at(1).begin(), w.values.at(1).end());
         RawParams e;
-        e["label"] = RawParam::ofString(label);
-        Out enc = run("encode.pem.encode", e, w.values.at(0), ValueType::Bytes, 0, c);
+        e["lineEnds"] = RawParam::ofString(a & 8 ? "crlf" : "lf");
+        // The picked block, under its label (typed, or wired from Label), written again: read
+        // back, its Bytes and Label are the same
+        const std::string label(w.values.at(1).begin(), w.values.at(1).end());
+        const bool wired = a & 16;
+        Out enc;
+        if (wired) {
+            enc = runPorts("encode.pem.encode", e,
+                           {{"in", w.values.at(0)}, {"label", w.values.at(1)}},
+                           {{"in", VType(ValueType::Bytes)}, {"label", VType(ValueType::Text)}});
+        } else {
+            RawParams typed = e;
+            typed["label"] = RawParam::ofString(label);
+            enc = run("encode.pem.encode", typed, w.values.at(0), ValueType::Bytes, 0, c);
+        }
         if (!enc.error.empty()) {
-            if (enc.error != "badLabel") fail("PEM encode refused with another error");
+            if (enc.error != (wired ? "badLabelWired" : "badLabel"))
+                fail("PEM encode of a block refused with another error");
+        } else {
+            Out back = run("encode.pem.decode", {}, enc.values.at(0), ValueType::Text, 0, c);
+            if (!back.error.empty() || back.values.at(0) != w.values.at(0) ||
+                back.values.at(1) != w.values.at(1))
+                fail("PEM decode of PEM encode differs");
+        }
+        // Only Blocks fails alone: a block other than the picked one PEM decode can't read
+        for (const auto& [index, name] : w.failed) {
+            if (index != 2 || !pemError(name)) {
+                std::fprintf(stderr, "pki: output %zu, %s\n", index, name.c_str());
+                fail("PEM decode failed an output with another error");
+            }
+        }
+        if (w.failed.count(2)) break;
+        // The whole file: Blocks and Labels into PEM encode as lists, read back the same lists
+        Out all = runPorts(
+            "encode.pem.encode", e, {{"in", w.values.at(2)}, {"label", w.values.at(3)}},
+            {{"in", VType::listOf(ValueType::Bytes)}, {"label", VType::listOf(ValueType::Text)}});
+        if (!all.error.empty()) {
+            // Only a label PEM decode reads that PEM encode doesn't write
+            if (all.error != "badLabelItem") {
+                std::fprintf(stderr, "pki: %s\n", all.error.c_str());
+                fail("PEM encode of the blocks refused with another error");
+            }
             break;
         }
-        Out back = run("encode.pem.decode", {}, enc.values.at(0), ValueType::Text, 0, c);
-        if (!back.error.empty() || back.values != w.values)
-            fail("PEM decode of PEM encode differs");
+        Out again = run("encode.pem.decode", {}, all.values.at(0), ValueType::Text, 0, c);
+        if (!again.error.empty() ||
+            itemsOf(again.values.at(2), "Blocks read again") != itemsOf(w.values.at(2), "Blocks") ||
+            itemsOf(again.values.at(3), "Labels read again") != itemsOf(w.values.at(3), "Labels"))
+            fail("PEM decode of PEM encode's blocks differs");
         break;
     }
     case 2: {
         RawParams e;
         e["label"] = RawParam::ofString(kLabels[a % 6]);
+        e["lineEnds"] = RawParam::ofString(a & 8 ? "crlf" : "lf");
         Out enc = both("encode.pem.encode", e, in, ValueType::Bytes, pieces, c,
                        "PEM encode in pieces differs");
         if (!enc.error.empty()) fail("PEM encode refused a label it takes");
@@ -195,6 +285,19 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         if (!back.error.empty() || back.values.at(0) != in ||
             back.values.at(1) != bytesOf(kLabels[a % 6]))
             fail("PEM encode then decode isn't the bytes and the label");
+        // The same label wired, which wins over the typed one: the same text
+        RawParams other = e;
+        other["label"] = RawParam::ofString("OTHER");
+        Out wired =
+            runPorts("encode.pem.encode", other, {{"in", in}, {"label", bytesOf(kLabels[a % 6])}},
+                     {{"in", VType(ValueType::Bytes)}, {"label", VType(ValueType::Text)}});
+        if (!wired.error.empty() || wired.values != enc.values)
+            fail("PEM encode with its label wired differs");
+        // A list of labels for one block: refused, it would have to guess which
+        Out many =
+            runPorts("encode.pem.encode", e, {{"in", in}, {"label", back.values.at(3)}},
+                     {{"in", VType(ValueType::Bytes)}, {"label", VType::listOf(ValueType::Text)}});
+        if (many.error != "labelsForOne") fail("PEM encode took a list of labels for one block");
         break;
     }
     case 3: {
