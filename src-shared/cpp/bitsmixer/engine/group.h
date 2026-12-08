@@ -63,6 +63,8 @@ struct GroupProgram {
         int mainIndex = -1;
         std::vector<VType> outTypes; // one run's (an item's, when it runs per item)
         std::vector<ValueType> inTypes;
+        // The wired parameters that take a list whole (Typing::listParams)
+        std::vector<std::string> listParams;
         // Run per item on a list inside the item: its lifted ports, its outputs' item types
         bool lifted = false;
         std::vector<std::string> liftedPorts;

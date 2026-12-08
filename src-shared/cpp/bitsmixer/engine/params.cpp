@@ -471,6 +471,15 @@ void ParamSet::setWired(const std::string& id) {
     if (!wired(id)) wired_.push_back(id);
 }
 
+const Rope* ParamSet::wiredList(const std::string& id) const {
+    auto it = wiredLists_.find(id);
+    return it == wiredLists_.end() ? nullptr : &it->second;
+}
+
+void ParamSet::setWiredList(const std::string& id, Rope list) {
+    wiredLists_[id] = std::move(list);
+}
+
 size_t ParamSet::enumIndex(size_t paramIndex) const {
     const ParamSpec& p = spec_->params[paramIndex];
     for (size_t i = 0; i < p.values.size(); ++i) {

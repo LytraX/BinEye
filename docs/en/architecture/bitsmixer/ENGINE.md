@@ -274,7 +274,12 @@ BM_OP(encode_base64_decode, Base64Decode)
   `ParamSet::validate` has already checked them against the spec: types, enum values, ranges, length
   constraints. A parameter with a `port` can be wired, and then the wire wins.
   `ctx.params.wired(id)` says whether it was, for an op whose refusal names the port (PEM encode's
-  `badLabelWired`): the same rule, the words saying where the value came from.
+  `badLabelWired`): the same rule, the words saying where the value came from. A parameter's
+  `port` can say `"accepts": ["list"]`, as an input can (`ParamSpec::portAccepts`, read as an
+  input's spec through `asPort()`): a list wired into it is taken whole, not run per item. The
+  typing names such parameters (`Typing::listParams`), `prepareRun` keeps the list for the op
+  (`ctx.params.wiredList(id)`, a list's value) and leaves the field's own value as the node's.
+  A port without `accepts` behaves as before: a list into it runs the op per item.
 - **Errors are typed:** `InputError`, `LimitError`, `Cancelled` (`core/errors.h`). Each carries an i18n
   key and its values, never English.
   - An op throws only the errors its `texts.en.json` names. The generated header has one constant
@@ -2376,7 +2381,8 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
 - **The types** (`Graph::typing`, memoised per graph): the type each wire carries, from the inputs'
   types up. A port's spec says whether it takes a list whole: its `type` is `list` (with its
   `items`, the item types it takes; Join's are bytes and text), or it `accepts` `list` (Format
-  JSON). Every other port takes a single value, so all of today's ops are lifted when given a list.
+  JSON; a parameter's port too, PEM encode's Label). Every other port takes a single value, so an
+  op is lifted when such a port is given a list.
   An output's type can follow an input (`typeOf`: Split's list of texts from a text, Join's text
   from a list of texts, Item at's item type) or an enum parameter (`itemParam`: Query's Values).
   An op learns its outputs' types in its run (`OpContext::outputType`: Split writes its item type
@@ -4385,7 +4391,8 @@ the extensions).
   the whole run; another block that can't be read (an encrypted key in a bundle) fails *Blocks*
   alone, with that block's words, and *Bytes*, *Label* and *Labels* keep their values. The page's
   *Block* field says "of N" from *Labels*' count, and takes no more than N (`OP_COUNTS`,
-  `op-choice.ts`); a run refused for a block past the last keeps the last count it read.
+  `op-choice.ts`). A run refused for a block past the last (`noBlock`) says N from that refusal's
+  own `count`; any other refusal, or an input not wired, shows no "of N".
 - **PEM encode** writes `-----BEGIN <label>-----`, the Base64 in lines of 64 characters, `-----END
   <label>-----`, each line ended by LF, the last too (openssl's and Python's `DER_cert_to_PEM_cert`
   layout, byte for byte), or by CR LF with *Line ends* CR LF (every line, the last too). A label is
@@ -4394,12 +4401,24 @@ the extensions).
   node for when the wire goes; a wired label is held to the same rule, and refused with words that
   name the port (`badLabelWired`). The usual wire is PEM decode's *Label*, so a block goes back
   under its own label.
+  **Lists.** *Bytes* (`"accepts": ["list"]`) and *Label*'s port (`"accepts": ["list"]`) each take
+  one value or a list, whole: one bytes and one label give one block, as before; a list of
+  blocks and one label (typed or wired) give every block under that label; a list of blocks and a
+  list of labels of the same length are paired in order. The output is one PEM text, every block
+  in order, each ended with the chosen line ends; an empty list of blocks gives an empty text.
+  Refused: lists of different lengths (`countMismatch`, both counts), one block with a list of
+  labels (`labelsForOne`: Bytes is one block, no guessing), a label in a list that isn't one
+  (`badLabelItem`, its place), a list of another item type (`bytesItemType`, `labelItemType`,
+  the item and its type). PEM decode's *Blocks* and *Labels* wired in give the file's blocks
+  back.
   **Round trips.** A PEM text that holds nothing but one block, written as openssl writes it (64
   columns, every line ended, the last too), comes back byte for byte through PEM decode and PEM
   encode with the matching *Line ends*. Text outside the block (openssl's `subject=` lines, Bag
   Attributes, a byte order mark) doesn't come back; a file of several blocks can't equal one
-  block encoded again: compare block by block. PEM encode takes one block, not a list: a list
-  wired into its Bytes or its Label runs it per item (one PEM text each).
+  block encoded again, though its *Blocks* and *Labels* give it back whole: a file of nothing
+  but blocks, as openssl writes them, comes back byte for byte in LF and in CR LF (a key and its
+  certificate, a chain of three certificates: `key-and-cert.pem`, `chain.pem` and their `-crlf`
+  forms, made by `pki-fixtures.py --derived`).
 - **OIDs.** Arcs of any size (no 64-bit cut: 2.25's UUID arcs and longer). The first arc is 0, 1 or
   2; under 0 and 1 the second is 0 to 39; the first two are one subidentifier (first × 40 +
   second), so under 2 the second may be any size. Encode trims white space around the text and
@@ -4563,8 +4582,8 @@ with the ops' own words by its values too.
 
 | Op | Cases |
 | --- | ---: |
-| PEM decode | 46 (Blocks and Labels in each, but where a block can't be read) |
-| PEM encode | 33, and round trips through PEM decode at 15 sizes from 0 to 4,100 bytes, LF and CR LF |
+| PEM decode | 50 (Blocks and Labels in each, but where a block can't be read) |
+| PEM encode | 51 (14 of lists, 4 files back byte for byte), and round trips through PEM decode at 15 sizes from 0 to 4,100 bytes, LF and CR LF |
 | OID encode, OID decode | 51, 82 |
 | Parse ASN.1 | 35 (the 1,000,001-element refusal on 3 MB made at test time) |
 | Parse X.509 | 47 (the 100,000-entry CRL made at test time) |
@@ -4575,7 +4594,12 @@ Parse X.509 (its three records), the CA's private key into Public key, the same 
 certificate's key; a CR LF key and certificate into PEM decode (Labels joined, Blocks' last item),
 its first block into PEM encode with the label wired and CR LF (the file's key lines, byte for
 byte), the wire removed (the typed label back), and a second block that can't be read (Bytes
-stays, Blocks fails with `badBase64`). The fuzz target `pki` (`tests/fuzz_pki.cpp`, "The fuzz job").
+stays, Blocks fails with `badBase64`); openssl's key and certificate with CR LF, and a chain of
+three with LF, through Blocks and Labels into PEM encode (each file again, byte for byte), then
+Labels' wire removed (the typed label for both blocks). The engine's `paramPortLists`
+(`lift_tests.cpp`) and the page's `lists.test.ts` type the same wires alike: a text into Label, lists
+into Bytes and Label (whole), a list of numbers into Label (whole, refused by the op), a list into
+XOR's Key (per item). The fuzz target `pki` (`tests/fuzz_pki.cpp`, "The fuzz job").
 
 **The size.** The seven ops add about 82 KB to the engine's wasm gzipped (2,673,789 to 2,757,499
 bytes) and 75 KB to the worker's (2,808,679 to 2,885,899), with the same build without them. Most of

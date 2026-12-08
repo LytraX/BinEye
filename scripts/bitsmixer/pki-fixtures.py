@@ -19,8 +19,9 @@ What it makes, beside the vectors that read it:
 - Made from those, without new keys (`--derived` makes only these, from the files already there):
   the CA as a TRUSTED CERTIFICATE (openssl x509 -trustout: trusted for server authentication,
   rejected for client authentication, an alias); a leaf with an empty subject and its name in a
-  critical SAN, as short-lived certificates are; and the leaf's certificate with its private key
-  in one PEM, as servers such as haproxy read them.
+  critical SAN, as short-lived certificates are; the leaf's certificate with its private key
+  in one PEM, as servers such as haproxy read them; and files of nothing but blocks as openssl
+  writes them, LF and CR LF: the CA's key and certificate, and a chain of three certificates.
 - DER that isn't a certificate, a CRL, a CSR or a key but has a layout like one, for the ops'
   words: DH parameters (RFC 7919's ffdhe2048 through `openssl dhparam -outform DER`: a prime and
   its generator 2, two INTEGERs as an RSA public key is), an ECDSA signature value (two INTEGERs), and a BasicOCSPResponse from
@@ -250,6 +251,17 @@ def derived(o, cnf, k, c):
     run(o, "verify", "-CAfile", c("ca-rsa.pem"), "-no_check_time", c("empty-subject.pem"))
     # The leaf and its private key in one file
     write(c("combined.pem"), read(c("leaf-ec.pem")) + read(k("ec-p256-pkcs8.pem")))
+    # Files of nothing but blocks, as openssl writes each one, and the same with CR LF line ends:
+    # the CA's key and certificate, and a chain of three certificates (PEM decode's lists and
+    # PEM encode's, back byte for byte), in PEM encode's vectors folder
+    key_cert = run(o, "pkey", "-in", k("rsa-pkcs8.pem")) + run(o, "x509", "-in", c("ca-rsa.pem"))
+    chain = b"".join(run(o, "x509", "-in", c(name)) for name in ("leaf-ec.pem", "ca-rsa.pem", "ed25519.pem"))
+    pem_dir = os.path.join(os.path.dirname(c("ca-rsa.pem")), "..", "..", "..", "encode", "pem-encode",
+                           "vectors")
+    for name, data in (("key-and-cert", key_cert), ("chain", chain)):
+        assert b"\r" not in data, "openssl wrote CR LF"
+        write(os.path.join(pem_dir, name + ".pem"), data)
+        write(os.path.join(pem_dir, name + "-crlf.pem"), data.replace(b"\n", b"\r\n"))
     look_alikes(o, os.path.dirname(cnf), k, c)
 
 

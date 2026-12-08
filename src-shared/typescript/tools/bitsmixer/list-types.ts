@@ -95,7 +95,9 @@ export function typing(
   const liftedPorts: string[] = [];
   const ports: (PortLike & { id: string })[] = [
     ...spec.inputs,
-    ...spec.params.flatMap(p => (p.port ? [{ id: p.id, type: p.port.type }] : [])),
+    ...spec.params.flatMap(p =>
+      p.port ? [{ id: p.id, type: p.port.type, accepts: p.port.accepts }] : []
+    ),
   ];
   for (const port of ports) {
     const got = inputs[port.id];

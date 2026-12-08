@@ -36,8 +36,9 @@ own; their changes are listed under the release they lead to. Versions follow
   key of a certificate, a CSR or a private key as PEM and DER. Parse ASN.1 shows any BER or DER as
   a tree whose rows mark their bytes, and PEM encode/decode and OID encode/decode convert between
   the forms. PEM decode also gives every block and label of a file as lists, and PEM encode takes
-  its label from a wire (PEM decode's Label) and writes LF or CR LF line ends. Encrypted private
-  keys are refused: passphrases aren't taken yet.
+  one block or a list of blocks, its label typed or wired (one label, or a list paired with the
+  blocks), and writes LF or CR LF line ends, so a file of PEM blocks goes back byte for byte.
+  Encrypted private keys are refused: passphrases aren't taken yet.
 - BitsMixer: the Check monitor's words show a CR as ␍, so texts that differ only in their line
   ends (CR LF against LF) no longer read the same.
 - BitsMixer: Report combines GitHub-flavored Markdown with live slots wired to sheet outputs.

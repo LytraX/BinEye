@@ -127,6 +127,8 @@ struct Stage {
     // node run per item, one item's run's
     std::vector<VType> outTypes;
     std::vector<ValueType> inTypes; // each input's type in one run
+    // The wired parameters that take a list whole (Typing::listParams)
+    std::vector<std::string> listParams;
 };
 
 // A repeating node's passes: its job runs one pass after another, each a job of its
@@ -890,6 +892,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st->mainIndex = mainInput(*n.spec);
         st->outTypes = stageTypes(n);
         st->inTypes = graph.typing(n).inputs;
+        st->listParams = graph.typing(n).listParams;
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
             auto r = std::make_shared<Run>();
             r->serial = nextRun++;
@@ -1234,6 +1237,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st->alsoCount = head.runKey;
         st->outTypes = stageTypes(n);
         st->inTypes = graph.typing(n).inputs;
+        st->listParams = graph.typing(n).listParams;
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
             auto r = std::make_shared<Run>();
@@ -3060,7 +3064,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
         }
         st.pr = std::make_unique<PreparedRun>(
-            prepareRun(*st.spec, st.params, given, st.limits, streamed));
+            prepareRun(*st.spec, st.params, given, st.limits, streamed, st.listParams));
         // A streamed main input that's already finished is checked now, before running (1.4)
         if (streamedMain && st.mainSize != kAll) {
             const PortSpec& port = st.spec->inputs[st.mainIndex];
@@ -3362,8 +3366,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         for (size_t k = 0; k < lj.ports.size(); ++k) given[lj.ports[k]] = lj.lists[k].itemRope(i);
         try {
-            lj.pr =
-                std::make_unique<PreparedRun>(prepareRun(*st.spec, st.params, given, st.limits));
+            lj.pr = std::make_unique<PreparedRun>(
+                prepareRun(*st.spec, st.params, given, st.limits, {}, st.listParams));
             for (size_t p = 0; p < lj.sinks.size(); ++p) {
                 lj.starts[p] = lj.sinks[p].written();
                 uint64_t own = lj.sinks[p].ownBytes(), b = lj.pr->limits.outputBudget;
@@ -4068,7 +4072,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         try {
             RunInputs given;
             for (auto& [port, r] : st.sides) given[port] = r->produced;
-            PreparedRun pr = prepareRun(*st.spec, st.params, given, st.limits);
+            PreparedRun pr = prepareRun(*st.spec, st.params, given, st.limits, {}, st.listParams);
             budget = pr.limits.outputBudget;
             std::vector<ChunkSink> sinks = makeSinks(store, *st.spec, pr.limits);
             Progress progress;

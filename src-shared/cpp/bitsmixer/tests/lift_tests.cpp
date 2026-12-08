@@ -920,6 +920,118 @@ void itemKeyDeadline(Tally& t, const std::string& spillRoot, std::ofstream* repo
 
 } // namespace
 
+// A parameter's port that accepts `list` (PEM encode's Label) takes a list whole, as an input that
+// accepts one does; a port without it (XOR's Key) runs the op per item. The typing's verdicts are
+// the page's too (list-types.ts, lists.test.ts: the same cases)
+void paramPortLists(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    auto line = [&](const std::string& name, const json& result, bool ok) {
+        if (report && *report)
+            *report << json{{"op", "lift"},
+                            {"case", name},
+                            {"result", result},
+                            {"checks", {{"ok", ok}}}}
+                           .dump()
+                    << "\n";
+    };
+    Store store(liftStore(512u << 20, spillRoot));
+    SlicedExecutor exec(4, 64 * 1024);
+    auto has = [](const std::vector<std::string>& v, const char* s) {
+        return std::find(v.begin(), v.end(), s) != v.end();
+    };
+    const std::string one = "-----BEGIN A-----\nAQID\n-----END A-----\n";
+    const std::string two = one + "-----BEGIN B C-----\nBAU=\n-----END B C-----\n";
+    auto label = [&](const char* s) {
+        return InputValue::bytes(store, reinterpret_cast<const uint8_t*>(s), std::strlen(s),
+                                 ValueType::Text);
+    };
+    // A single value into the port: as before, the wire wins
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "der", InputValue::bytes(store, Bytes{1, 2, 3}.data(), 3));
+        addInputNode(g, "lab", label("A"));
+        addOpNode(g, "pem", "encode.pem.encode", {{"label", RawParam::ofString("TYPED")}});
+        g.connect({{"der", "out"}, {"pem", "in"}});
+        g.connect({{"lab", "out"}, {"pem", "label"}});
+        ev.load(g);
+        const Typing& ty = g.typing(*g.node("pem"));
+        Got got = ask(ev, "pem");
+        bool ok = ty.ok && !ty.lifted && ty.listParams.empty() &&
+                  got.outcome == Ticket::Outcome::Value && readRope(got.value) == text(one);
+        t.check(ok, "a text into PEM encode's Label: one block under it, not lifted");
+        line("param port: a single value", {{"lifted", ty.lifted}}, ok);
+    }
+    // A list into the port that accepts one: taken whole, paired with the list of blocks
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "ders", listInput(store, ValueType::Bytes, {Bytes{1, 2, 3}, Bytes{4, 5}}));
+        addInputNode(g, "labs", listInput(store, ValueType::Text, {text("A"), text("B C")}));
+        addOpNode(g, "pem", "encode.pem.encode");
+        g.connect({{"ders", "out"}, {"pem", "in"}});
+        g.connect({{"labs", "out"}, {"pem", "label"}});
+        ev.load(g);
+        const Typing& ty = g.typing(*g.node("pem"));
+        Got got = ask(ev, "pem");
+        bool ok = ty.ok && !ty.lifted && has(ty.listParams, "label") && ty.outputs.size() == 1 &&
+                  !ty.outputs[0].list && ty.outputs[0].base == ValueType::Text &&
+                  got.outcome == Ticket::Outcome::Value && readRope(got.value) == text(two);
+        t.check(ok, "lists into PEM encode's Bytes and Label: taken whole, one text, two blocks");
+        line("param port: a list taken whole", {{"listParams", ty.listParams}}, ok);
+        // The label's wire gone: the typed label (the default) for both blocks
+        Edit e;
+        e.kind = Edit::Kind::Disconnect;
+        e.wire.to = {"pem", "label"};
+        ev.edit(e);
+        got = ask(ev, "pem");
+        const std::string typed =
+            "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n"
+            "-----BEGIN CERTIFICATE-----\nBAU=\n-----END CERTIFICATE-----\n";
+        ok = got.outcome == Ticket::Outcome::Value && readRope(got.value) == text(typed);
+        t.check(ok, "Label's list unwired: the typed label for every block");
+        line("param port: the list unwired", {}, ok);
+    }
+    // A list into a port without `accepts` (XOR's Key): the op runs per item, as before
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "data", InputValue::bytes(store, Bytes{0x0F}.data(), 1));
+        addInputNode(g, "keys", listInput(store, ValueType::Bytes, {Bytes{0x01}, Bytes{0xF0}}));
+        addOpNode(g, "xor", "bits.logic.xor");
+        g.connect({{"data", "out"}, {"xor", "in"}});
+        g.connect({{"keys", "out"}, {"xor", "key"}});
+        ev.load(g);
+        const Typing& ty = g.typing(*g.node("xor"));
+        Got got = ask(ev, "xor");
+        bool ok = ty.ok && ty.lifted && has(ty.liftedPorts, "key") && ty.listParams.empty() &&
+                  got.outcome == Ticket::Outcome::Value &&
+                  itemsOf(got.value) == std::vector<Bytes>{Bytes{0x0E}, Bytes{0xFF}};
+        t.check(ok, "a list into XOR's Key (no accepts): run per item, 0E and FF");
+        line("param port: lifted without accepts", {{"lifted", ty.lifted}}, ok);
+    }
+    // A list into the port of a type it doesn't take as items: still whole (the op refuses it
+    // with the item's place), as an input that accepts `list` takes any list
+    {
+        Evaluator ev(store, exec);
+        Graph g;
+        addInputNode(g, "ders", listInput(store, ValueType::Bytes, {Bytes{1}}));
+        Bytes n1 = number::writeFloat(1.5), n2 = number::writeFloat(2.5);
+        addInputNode(g, "nums", listInput(store, ValueType::Number, {n1, n2}));
+        addOpNode(g, "pem", "encode.pem.encode");
+        g.connect({{"ders", "out"}, {"pem", "in"}});
+        g.connect({{"nums", "out"}, {"pem", "label"}});
+        ev.load(g);
+        const Typing& ty = g.typing(*g.node("pem"));
+        Got got = ask(ev, "pem");
+        bool ok = ty.ok && !ty.lifted && has(ty.listParams, "label") &&
+                  errorOf(got) == "encode.pem.encode.errors.labelItemType" &&
+                  valueOf(got.status, "position") == "1" && valueOf(got.status, "type") == "number";
+        t.check(ok,
+                "a list of numbers into Label: whole, refused with item 1 (" + errorOf(got) + ")");
+        line("param port: a list of another item type", {{"error", errorOf(got)}}, ok);
+    }
+}
+
 void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
                   std::ofstream* report) {
     std::vector<OpVectors> all = loadVectors(opsDir);
@@ -954,6 +1066,7 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
     sourceItems(t, spillRoot, report);
     itemKeyDeadline(t, spillRoot, report);
     bigCancel(t, spillRoot, report);
+    paramPortLists(t, spillRoot, report);
 }
 
 } // namespace bineye::bitsmixer::test

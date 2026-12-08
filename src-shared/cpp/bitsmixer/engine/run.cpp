@@ -103,8 +103,12 @@ uint64_t outputBudget(const EffectiveLimits& lim, uint64_t total) {
 }
 
 PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs& given,
-                       const EffectiveLimits& lim, const StreamedInput& streamed) {
+                       const EffectiveLimits& lim, const StreamedInput& streamed,
+                       const std::vector<std::string>& listParams) {
     RawParams merged = raw;
+    auto wholeList = [&](const std::string& name) {
+        return std::find(listParams.begin(), listParams.end(), name) != listParams.end();
+    };
     for (auto& [name, rope] : given) {
         if (spec.inputIndex(name) >= 0) continue;
         const ParamSpec* p = spec.param(name);
@@ -114,6 +118,8 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
             throw LimitError(engine_errors::limitInput, {{"size", byteCount(rope.size())},
                                                          {"max", byteCount(kMaxWiredParam)}});
         }
+        // A list taken whole: the op reads it (ParamSet::wiredList); the field keeps its value
+        if (wholeList(name) && p->asPort().takesList()) continue;
         checkLength(name, p->portConstraint, rope.size());
         std::vector<uint8_t> bytes(static_cast<size_t>(rope.size()));
         rope.read(0, bytes.size(), bytes.data());
@@ -186,8 +192,12 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
         }
     }
     PreparedRun out{ParamSet::validate(spec, merged), {}, {}};
-    for (auto& [name, rope] : given)
-        if (spec.inputIndex(name) < 0) out.params.setWired(name);
+    for (auto& [name, rope] : given) {
+        if (spec.inputIndex(name) >= 0) continue;
+        out.params.setWired(name);
+        if (wholeList(name) && spec.param(name)->asPort().takesList())
+            out.params.setWiredList(name, rope);
+    }
     uint64_t total = 0;
     for (size_t k = 0; k < spec.inputs.size(); ++k) {
         const PortSpec& port = spec.inputs[k];
@@ -275,7 +285,16 @@ void feed(OpContext& ctx, StreamingOp& op, const Rope& rope, uint64_t from, cons
 
 RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
                 const RunOptions& options) {
-    PreparedRun pr = prepareRun(spec, params, inputs, effectiveLimits(spec, {}));
+    // A wired parameter given a list, whose port accepts one, takes it whole (as the graph's
+    // typing says); one that doesn't would be run per item by the evaluator
+    std::vector<std::string> listParams;
+    for (const ParamSpec& p : spec.params) {
+        auto it = options.inputTypes.find(p.id);
+        if (p.wirable && it != options.inputTypes.end() && it->second.list &&
+            p.asPort().takesList())
+            listParams.push_back(p.id);
+    }
+    PreparedRun pr = prepareRun(spec, params, inputs, effectiveLimits(spec, {}), {}, listParams);
     std::vector<ChunkSink> sinks = makeSinks(store, spec, pr.limits);
     CancelToken never;
     Progress progress;

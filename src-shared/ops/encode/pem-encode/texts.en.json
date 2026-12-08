@@ -1,14 +1,20 @@
 {
   "title": "PEM encode",
-  "description": "Bytes as a PEM block (RFC 7468): a -----BEGIN <label>----- line, the bytes in Base64 in lines of 64 characters, and the -----END <label>----- line, each line ending with a line feed, or with CR LF as Windows files are written. The label is typed, or wired from another node, such as PEM decode's Label. PEM decode reads it back",
+  "description": "Bytes as a PEM block (RFC 7468): a -----BEGIN <label>----- line, the bytes in Base64 in lines of 64 characters, and the -----END <label>----- line, each line ending with a line feed, or with CR LF as Windows files are written. Bytes is one block, or a list of blocks (PEM decode's Blocks): one text with every block in order. The label is typed, or wired from another node: one label (PEM decode's Label) for every block, or a list of labels (PEM decode's Labels) paired with the blocks in order. PEM decode reads it back",
   "ports": {
-    "in": { "label": "Bytes", "tooltip": "The bytes to wrap: a certificate's or a key's DER" },
-    "out": { "label": "PEM", "tooltip": "The PEM block, its last line ended too" }
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to wrap: a certificate's or a key's DER, or a list of them, one block each"
+    },
+    "out": {
+      "label": "PEM",
+      "tooltip": "The PEM text: every block in order, its last line ended too"
+    }
   },
   "params": {
     "label": {
       "label": "Label",
-      "tooltip": "The block's label: letters, digits and single spaces between words, such as CERTIFICATE, PUBLIC KEY or X509 CRL. It can be wired from another node (PEM decode's Label keeps the block's own), and the wire wins over the typed one"
+      "tooltip": "The block's label: letters, digits and single spaces between words, such as CERTIFICATE, PUBLIC KEY or X509 CRL. It can be wired from another node, and the wire wins over the typed one: one label for every block (PEM decode's Label), or a list of labels, one per block (PEM decode's Labels)"
     },
     "lineEnds": {
       "label": "Line ends",
@@ -21,7 +27,12 @@
   },
   "errors": {
     "badLabel": "A PEM label is letters, digits and single spaces between words: \"{{label}}\" isn't one",
-    "badLabelWired": "A PEM label is letters, digits and single spaces between words: \"{{label}}\", wired into Label, isn't one"
+    "badLabelWired": "A PEM label is letters, digits and single spaces between words: \"{{label}}\", wired into Label, isn't one",
+    "badLabelItem": "A PEM label is letters, digits and single spaces between words: label {{position}}, \"{{label}}\", wired into Label, isn't one",
+    "countMismatch": "{{blocks}} blocks in Bytes but {{labels}} labels in Label: a list of labels pairs with the blocks one to one",
+    "labelsForOne": "Bytes is one block, but Label has a list of {{labels}} labels: wire one label, or a list of blocks into Bytes",
+    "bytesItemType": "Bytes takes a list of bytes: item {{position}} is {{type}}",
+    "labelItemType": "Label takes a list of texts: item {{position}} is {{type}}"
   },
   "examples": {
     "algorithm-identifier": "DER bytes as a PEM block under a label of your own"

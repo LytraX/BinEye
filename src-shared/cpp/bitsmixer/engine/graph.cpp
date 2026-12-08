@@ -280,7 +280,7 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
     };
     // What each port gets, by id: the inputs' types decide the outputs' (typeOf)
     std::map<std::string, VType> got;
-    auto look = [&](const std::string& port, const PortSpec* ps, const ParamSpec* pp) {
+    auto look = [&](const std::string& port, const PortSpec* ps) {
         auto in = inputType(n.id, port);
         if (!in) return;
         got[port] = *in;
@@ -298,9 +298,8 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
                          ps->type == ValueType::List ? listPortName(*ps) : valueTypeName(ps->type));
             return;
         }
-        bool takes = ps ? ps->takes(v.base) : portTakes(pp->portType, v.base);
-        if (!takes) {
-            mismatch(port, v, valueTypeName(ps ? ps->type : pp->portType));
+        if (!ps->takes(v.base)) {
+            mismatch(port, v, valueTypeName(ps->type));
             return;
         }
         if (v.list) {
@@ -310,7 +309,7 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
         }
     };
     for (auto& p : s.inputs) {
-        look(p.id, &p, nullptr);
+        look(p.id, &p);
         if (!t.ok) return t;
         auto it = got.find(p.id);
         // A single-value port that takes a list whole besides its own type (accepts: list) gets
@@ -321,10 +320,14 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
                            : it != got.end() ? it->second.base
                                              : p.type);
     }
+    // A wired parameter's port reads as an input's: one that accepts `list` takes a list whole
     for (auto& p : s.params) {
         if (!p.wirable) continue;
-        look(p.id, nullptr, &p);
+        PortSpec port = p.asPort();
+        look(p.id, &port);
         if (!t.ok) return t;
+        auto it = got.find(p.id);
+        if (it != got.end() && it->second.list && port.takesList()) t.listParams.push_back(p.id);
     }
     for (auto& o : s.outputs) {
         VType one(o.type);

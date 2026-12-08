@@ -104,8 +104,11 @@ struct StreamedInput {
     int index = -1;
     uint64_t sizeBound = UINT64_MAX;
 };
+// `listParams`: the wired parameters that take a list whole (Typing::listParams); each one's
+// list is kept for the op (ParamSet::wiredList), its field's value left as the node's own
 PreparedRun prepareRun(const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
-                       const EffectiveLimits& limits, const StreamedInput& streamed = {});
+                       const EffectiveLimits& limits, const StreamedInput& streamed = {},
+                       const std::vector<std::string>& listParams = {});
 // The output budget for inputs totalling `total` bytes
 uint64_t outputBudget(const EffectiveLimits& limits, uint64_t total);
 std::vector<ChunkSink> makeSinks(Store& store, const OpSpec& spec, const Limits& limits);

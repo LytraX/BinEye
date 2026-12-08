@@ -274,9 +274,16 @@ export const paramSchema = z.strictObject({
    * row, never shown on a chain. The engine reads it as any other
    */
   internal: z.boolean().optional(),
-  /** The parameter can be wired: when it is, the wire wins (bitsmixer-nodes.md 3.2) */
+  /**
+   * The parameter can be wired: when it is, the wire wins (bitsmixer-nodes.md 3.2). `accepts`
+   * as an input's: `list` takes a list whole instead of running the op per item
+   */
   port: z
-    .strictObject({ type: z.enum(VALUE_TYPES), constraint: constraintSchema.optional() })
+    .strictObject({
+      type: z.enum(VALUE_TYPES),
+      constraint: constraintSchema.optional(),
+      accepts: z.array(z.enum(VALUE_TYPES)).min(1).optional(),
+    })
     .optional(),
   /**
    * An enum whose values are operations the picker lists one by one (the Math ops): each

@@ -69,6 +69,45 @@ describe('the typing rule (the engine’s Graph::computeTyping)', () => {
   });
 });
 
+describe('a parameter’s port that accepts a list (the engine’s paramPortLists, the same cases)', () => {
+  it('takes a list whole where its port accepts one, and runs per item where it doesn’t', () => {
+    const pem = specOf('encode.pem.encode');
+    const xor = specOf('bits.logic.xor');
+    if (!pem || !xor) throw new Error('specs');
+    // A single value into Label: not lifted
+    expect(typing(pem, { in: 'bytes', label: 'text' }, {})).toMatchObject({
+      ok: true,
+      lifted: false,
+      outputs: { out: 'text' },
+    });
+    // Lists into Bytes and Label: both whole, one text
+    expect(typing(pem, { in: 'list<bytes>', label: 'list<text>' }, {})).toMatchObject({
+      ok: true,
+      lifted: false,
+      liftedPorts: [],
+      outputs: { out: 'text' },
+    });
+    const labelPort = {
+      type: 'text',
+      accepts: pem.params.find(p => p.id === 'label')?.port?.accepts,
+    };
+    expect(howTaken(labelPort, 'list<text>')).toBe('whole');
+    expect(howTaken(labelPort, 'text')).toBe('single');
+    // Another item type is still taken whole: the op refuses it with the item's place
+    expect(typing(pem, { in: 'list<bytes>', label: 'list<number>' }, {})).toMatchObject({
+      ok: true,
+      lifted: false,
+    });
+    // XOR's Key has no accepts: a list runs XOR per item
+    expect(typing(xor, { in: 'bytes', key: 'list<bytes>' }, {})).toMatchObject({
+      ok: true,
+      lifted: true,
+      liftedPorts: ['key'],
+      outputs: { out: 'list<bytes>' },
+    });
+  });
+});
+
 describe('lists on the sheet', () => {
   it('flows a list on: Split, then URL decode per item, then Join', () => {
     const input = add({ kind: 'input' });

@@ -216,6 +216,8 @@ struct Typing {
     // Each input's type in one run: what's wired (an item's when it runs per item), or
     // the port's own when nothing is; by input index
     std::vector<ValueType> inputs;
+    // The wired parameters that take a list whole (their port accepts `list`) and get one
+    std::vector<std::string> listParams;
 };
 
 // An input node's one output port

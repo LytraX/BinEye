@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 
 /** By op: the parameter, the value that lets the op choose, and the output it names its choice on */
 export const OP_CHOICES: Readonly<
@@ -59,24 +60,50 @@ export function choiceParts(chosen: string): { value: string; how: string | null
 }
 
 /**
- * By op: a number parameter that picks one item of what the op found (PEM decode's Block), and
- * the list output that holds them all. The field says "of N" and takes no more than N.
+ * By op: a number parameter that picks one item of what the op found (PEM decode's Block), the
+ * list output that holds them all, and the refusal of a pick past the last, whose `count` value
+ * says how many there are. The field says "of N" and takes no more than N.
  */
-export const OP_COUNTS: Readonly<Record<string, { param: string; list: string }>> = {
-  'encode.pem.decode': { param: 'block', list: 'labels' },
-};
+export const OP_COUNTS: Readonly<Record<string, { param: string; list: string; refusal: string }>> =
+  {
+    'encode.pem.decode': {
+      param: 'block',
+      list: 'labels',
+      refusal: 'encode.pem.decode.errors.noBlock',
+    },
+  };
 
 /**
- * The count of the op's list on `port` (null: not watched, or not read yet). A run that fails
- * (a block past the end) keeps the last count, so the field still says how many there are.
+ * How many there are to pick from: the list's count when the node gave a value; when it was
+ * refused for a pick past the last, the count that refusal names; else none (another refusal, an
+ * input not wired, a source that failed: no count to trust)
  */
-export function useOpCount(nodeId: string, port: string | null): number | null {
+export function opCount(
+  nodeId: string,
+  result: { error?: BmErrorInfo } | undefined,
+  listCount: number | null,
+  refusal: string
+): number | null {
+  if (!result) return null;
+  if (!result.error) return listCount;
+  const e = result.error;
+  if (e.key !== refusal || (e.node !== undefined && e.node !== nodeId)) return null;
+  const n = Number(e.values.count);
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
+/** A pick's count for one node (null: not watched, or nothing to say), as `opCount` reads it */
+export function useOpCount(
+  nodeId: string,
+  counted: (typeof OP_COUNTS)[string] | null
+): number | null {
   const result = useEngineStore(s => s.results[nodeId]);
-  const list = useListFacts(nodeId, port ?? undefined, !!port && !!result && !result.error);
-  const [last, setLast] = useState<number | null>(null);
-  const count = list.state === 'value' ? list.facts.info.count : null;
-  useEffect(() => {
-    if (count !== null) setLast(count);
-  }, [count]);
-  return port ? (count ?? last) : null;
+  const list = useListFacts(nodeId, counted?.list, !!counted && !!result && !result.error);
+  if (!counted) return null;
+  return opCount(
+    nodeId,
+    result,
+    list.state === 'value' ? list.facts.info.count : null,
+    counted.refusal
+  );
 }

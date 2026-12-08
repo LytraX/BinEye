@@ -256,6 +256,7 @@ struct Compiler {
         }
         for (auto& t : ty.outputs) st.outTypes.push_back(ty.lifted ? VType(t.base) : t);
         st.inTypes = ty.inputs;
+        st.listParams = ty.listParams;
         st.lifted = ty.lifted;
         st.liftedPorts = ty.liftedPorts;
         for (auto& t : ty.outputs) st.outItems.push_back(t.base);
@@ -825,7 +826,7 @@ struct OpRun : Work {
                 spent += kRunCost;
                 timed.setDeadline(st.limits.timeMs);
                 pr = std::make_unique<PreparedRun>(
-                    prepareRun(*st.spec, st.params, given, st.limits));
+                    prepareRun(*st.spec, st.params, given, st.limits, {}, st.listParams));
                 if (lists) {
                     starts.reserve(lists->size());
                     for (auto& sink : *lists) {

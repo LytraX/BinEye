@@ -311,7 +311,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   const chosenText = choosing && chosen ? choiceText(chosen) : null;
   // A pick among what the op found (PEM decode's Block): "of N", and no more than N
   const counted = OP_COUNTS[opId];
-  const count = useOpCount(nodeId, counted?.param === param.id ? counted.list : null);
+  const count = useOpCount(nodeId, counted?.param === param.id ? counted : null);
   function choiceText(raw: string): string {
     const { value: picked, how } = choiceParts(raw);
     const named =

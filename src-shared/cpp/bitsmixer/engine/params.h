@@ -3,6 +3,7 @@
 // has every parameter, defaults filled in. The generated header gives each op a typed struct read
 // from a ParamSet (bineye::bitsmixer::ops::<op>::readParams), so op code never looks a parameter up
 // by name.
+#include "core/rope.h"
 #include "op_spec.h"
 
 #include <map>
@@ -50,11 +51,16 @@ public:
     // op whose words say where a refused value came from
     bool wired(const std::string& id) const;
     void setWired(const std::string& id);
+    // A list wired whole into a parameter whose port accepts one: the list itself (its field's
+    // value stays the node's own); null when the parameter got none
+    const Rope* wiredList(const std::string& id) const;
+    void setWiredList(const std::string& id, Rope list);
 
 private:
     const OpSpec* spec_ = nullptr;
     std::vector<ParamValue> values_;
     std::vector<std::string> wired_;
+    std::map<std::string, Rope> wiredLists_;
 };
 
 // Checks a bytes length against a constraint; throws InputError (engine.errors.constraint*)

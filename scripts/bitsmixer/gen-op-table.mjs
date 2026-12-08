@@ -358,6 +358,7 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
     if (p.port) {
       table += `            p.wirable = true;\n            p.portType = ValueType::${VALUE_TYPE[p.port.type]};\n`;
       table += `            p.portConstraint = ${constraint(p.port.constraint)};\n`;
+      if (p.port.accepts) table += `            p.portAccepts = ${types(p.port.accepts)};\n`;
     }
     if (p.visibleWhen) {
       // Hidden unless another parameter has a value: the cache key drops it while hidden (3.3)

@@ -43,6 +43,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OPS = os.path.join(REPO, "src-shared", "ops")
 X509_DIR = os.path.join(OPS, "pki", "x509-parse", "vectors")
 KEY_DIR = os.path.join(OPS, "pki", "public-key", "vectors")
+# Files of nothing but PEM blocks, as openssl writes them (pki-fixtures.py)
+PEM_DIR = os.path.join(OPS, "encode", "pem-encode", "vectors")
 MADE = "python -I -B scripts/bitsmixer/pki-oracle.py --write"
 SOURCE = ("scripts/bitsmixer/pki-oracle.py: fixtures made by scripts/bitsmixer/pki-fixtures.py with "
           "openssl.exe; each expected output worked out by the script's own DER, PEM and OID readers, "
@@ -1462,6 +1464,9 @@ def pem_decode_cases():
     case("a key and a certificate, CR LF: the second picked", pair, 2)
     case("three blocks of three labels", key + leaf_pem + pub, 3)
     case("a bundle of three certificates: one label three times", bundle, file="../../../pki/x509-parse/vectors/bundle.pem")
+    for name in ("key-and-cert.pem", "key-and-cert-crlf.pem", "chain.pem", "chain-crlf.pem"):
+        case(f"{name}, openssl's blocks alone: Blocks and Labels", fixture(PEM_DIR, name),
+             file=f"../../pem-encode/vectors/{name}")
     case("an encrypted key among the blocks, a certificate picked: Blocks fails alone",
          leaf_pem + fixture(KEY_DIR, "rsa-encrypted-pkcs8.pem"))
     return cases
@@ -1524,6 +1529,82 @@ def pem_encode_cases():
     assert pem_text("PRIVATE KEY", key_der, True).encode() == crlf_pem
     assert pem_decode_block(pem_blocks(crlf_pem)[0]) == key_der
     case("a key's DER back to the same PEM written with CR LF", key_der, "PRIVATE KEY", crlf=True)
+
+    # Lists: Bytes as one block or a list of blocks, Label as one label or a list of labels
+    def blocks_in(ders):
+        return {"list": {"type": "bytes", "items": [{"hex": d.hex()} for d in ders]}}
+
+    def labels_in(labs):
+        return {"list": {"type": "text", "items": [{"text": x} for x in labs]}}
+
+    def good(lab):
+        return lab and lab[0] != " " and lab[-1] != " " and "  " not in lab and \
+            all(ch.isascii() and (ch.isalnum() or ch == " ") for ch in lab)
+
+    def lcase(name, data, labels=None, typed=None, crlf=False, out_file=None):
+        """data: bytes (one block) or a list of bytes; labels: a wired list, a wired str or None"""
+        ins = {"in": blocks_in(data) if isinstance(data, list) else as_input(data)}
+        if isinstance(labels, list):
+            ins["label"] = labels_in(labels)
+        elif labels is not None:
+            ins["label"] = {"text": labels}
+        params = {}
+        if typed is not None:
+            params["label"] = typed
+        if crlf:
+            params["lineEnds"] = "crlf"
+
+        def out():
+            one = labels if isinstance(labels, str) else typed if typed is not None else "CERTIFICATE"
+            if isinstance(labels, list):
+                for k, lab in enumerate(labels):
+                    if not good(lab):
+                        raise Refused("badLabelItem", position=k + 1, label=lab)
+            elif not good(one):
+                raise Refused("badLabelWired" if labels is not None else "badLabel", label=one)
+            if not isinstance(data, list):
+                if isinstance(labels, list):
+                    raise Refused("labelsForOne", labels=len(labels))
+                return {"out": {"text": pem_text(one, data, crlf)}}
+            if isinstance(labels, list) and len(labels) != len(data):
+                raise Refused("countMismatch", blocks=len(data), labels=len(labels))
+            text = "".join(pem_text(labels[k] if isinstance(labels, list) else one, d, crlf)
+                           for k, d in enumerate(data))
+            return {"out": {"file": out_file} if out_file else {"text": text}}
+        cases.append(run_case(out, name, ins, params or None, op))
+
+    small = [bytes([1, 2, 3]), bytes(range(48)), bytes(range(49))]
+    lcase("two blocks, two labels, paired in order", [leaf, key_der], ["CERTIFICATE", "PRIVATE KEY"])
+    lcase("three blocks of mixed labels, CR LF", small, ["A", "B C", "X509 CRL"], crlf=True)
+    lcase("three blocks, one typed label for all", small, typed="DATA")
+    lcase("three blocks, one wired label for all", small, "PUBLIC KEY", typed="UNUSED")
+    lcase("a list of labels wins over the typed one", small[:2], ["ONE", "TWO"], typed="TYPED")
+    lcase("an empty list of blocks: an empty text", [], typed="CERTIFICATE")
+    lcase("an empty list of blocks and an empty list of labels: an empty text", [], [])
+    lcase("two blocks, three labels: refused with both counts", small[:2], ["A", "B", "C"])
+    lcase("three blocks, one label in a list: refused with both counts", small, ["A"])
+    lcase("one block and a list of labels: refused", leaf, ["CERTIFICATE", "PRIVATE KEY"])
+    lcase("a bad label in a list: refused, named by its place", small, ["GOOD", "BAD-ONE", "FINE"])
+    lcase("a typed label that isn't one, with a list of blocks: refused", small, typed="NO--NO")
+    cases.append({"name": "a list of texts into Bytes: refused, with the item",
+                  "in": {"in": {"list": {"type": "text", "items": [{"text": "MIIB"}, {"text": "MIIC"}]}}},
+                  "error": refused(f"{op}.errors.bytesItemType", {"position": "1", "type": "text"})})
+    cases.append({"name": "a list of numbers into Label: refused, with the item",
+                  "in": {"in": blocks_in(small[:2]),
+                         "label": {"list": {"type": "number", "items": [{"int": "1"}, {"int": "2"}]}}},
+                  "error": refused(f"{op}.errors.labelItemType", {"position": "1", "type": "number"})})
+    # Back byte for byte: files of nothing but blocks, as openssl writes them, LF and CR LF, from
+    # their blocks and labels (PEM decode's Blocks and Labels)
+    for name in ("key-and-cert", "chain"):
+        for crlf in (False, True):
+            fname = f"{name}{'-crlf' if crlf else ''}.pem"
+            data = fixture(PEM_DIR, fname)
+            bl = pem_blocks(data)
+            ders = [pem_decode_block(b) for b in bl]
+            labs = [b["label"] for b in bl]
+            assert "".join(pem_text(l, d, crlf) for l, d in zip(labs, ders)).encode() == data, fname
+            lcase(f"{fname}'s blocks and labels: the file again, byte for byte", ders, labs, crlf=crlf,
+                  out_file=fname)
     return cases
 
 
@@ -2226,6 +2307,10 @@ def scenario():
     key_crlf = key_lf.replace("\n", "\r\n")
     assert pem_text("PRIVATE KEY", pem_decode_block(pair_blocks[0]), True) == key_crlf
     bad_pair = leaf_pem + "-----BEGIN B-----\nAA!C\n-----END B-----\n"
+    # Files of nothing but blocks, as openssl writes them: back byte for byte through the lists
+    kc_crlf = fixture(PEM_DIR, "key-and-cert-crlf.pem").decode()
+    chain_lf = fixture(PEM_DIR, "chain.pem").decode()
+    kc_ders = [pem_decode_block(b) for b in pem_blocks(kc_crlf.encode())]
     nodes = {
         "leafPem": text_input(leaf_pem),
         "pemDecode": node("encode.pem.decode"),
@@ -2249,6 +2334,12 @@ def scenario():
         "badDecode": node("encode.pem.decode"),
         "labelsJoined": node("list.join.join"),
         "lastBlock": node("list.shape.last"),
+        "kcPem": text_input(kc_crlf),
+        "kcDecode": node("encode.pem.decode"),
+        "kcEncode": node("encode.pem.encode", {"label": "TYPED", "lineEnds": "crlf"}),
+        "chainPem": text_input(chain_lf),
+        "chainDecode": node("encode.pem.decode"),
+        "chainEncode": node("encode.pem.encode", {"label": "TYPED"}),
     }
     wires = [("leafPem.out", "pemDecode.in"), ("pemDecode.out", "asn1.in"), ("asn1.out", "serial.in"),
              ("bundle.out", "x509.in"), ("x509.out", "first.in"), ("x509.out", "second.in"), ("x509.out", "third.in"),
@@ -2256,7 +2347,11 @@ def scenario():
              ("pair.out", "pairDecode.in"), ("pairDecode.out", "pairEncode.in"), ("pairDecode.label", "pairEncode.label"),
              ("pairDecode.out", "pairEncodeLf.in"), ("pairDecode.label", "pairEncodeLf.label"),
              ("badPair.out", "badDecode.in"), ("pairDecode.labels", "labelsJoined.in"),
-             ("pairDecode.blocks", "lastBlock.in")]
+             ("pairDecode.blocks", "lastBlock.in"),
+             ("kcPem.out", "kcDecode.in"), ("kcDecode.blocks", "kcEncode.in"),
+             ("kcDecode.labels", "kcEncode.label"),
+             ("chainPem.out", "chainDecode.in"), ("chainDecode.blocks", "chainEncode.in"),
+             ("chainDecode.labels", "chainEncode.label")]
     return {
         "source": SOURCE,
         "graph": {"nodes": nodes, "wires": [{"from": a, "to": b} for a, b in wires]},
@@ -2283,6 +2378,14 @@ def scenario():
                  {"hex": pem_decode_block(pem_blocks(leaf_pem.encode())[0]).hex()}),
             {"name": "and Blocks alone fails, with that block's words", "request": {"node": "badDecode", "port": "blocks"},
              "expect": {"outcome": "error", "error": "encode.pem.decode.errors.badBase64", "errorNode": "badDecode"}},
+            step("openssl's key and certificate with CR LF: Blocks and Labels into PEM encode, CR LF, "
+                 "the file again byte for byte", "kcEncode", {"text": kc_crlf}),
+            step("a chain of three certificates with LF: the file again byte for byte", "chainEncode",
+                 {"text": chain_lf}),
+            {"name": "Labels' wire gone: the typed label for every block",
+             "edit": {"disconnect": {"to": "kcEncode.label"}}},
+            step("both blocks under the typed label", "kcEncode",
+                 {"text": "".join(pem_text("TYPED", d, True) for d in kc_ders)}),
         ],
     }
 

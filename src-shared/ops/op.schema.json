@@ -707,6 +707,14 @@
                       "multipleOf": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
                     },
                     "additionalProperties": false
+                  },
+                  "accepts": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": ["bytes", "text", "number", "bool", "record", "list", "image"]
+                    }
                   }
                 },
                 "required": ["type"],

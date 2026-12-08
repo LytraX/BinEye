@@ -6,7 +6,7 @@
   "category": "encode",
   "aliases": ["pem", "hex to pem", "der to pem", "to pem", "begin certificate", "rfc 7468"],
   "since": "4.3.0",
-  "inputs": [{ "id": "in", "type": "bytes" }],
+  "inputs": [{ "id": "in", "type": "bytes", "accepts": ["list"] }],
   "outputs": [{ "id": "out", "type": "text" }],
   "params": [
     {
@@ -14,7 +14,7 @@
       "type": "text",
       "default": "CERTIFICATE",
       "control": "text",
-      "port": { "type": "text" }
+      "port": { "type": "text", "accepts": ["list"] }
     },
     {
       "id": "lineEnds",

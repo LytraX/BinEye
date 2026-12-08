@@ -132,6 +132,18 @@ struct ParamSpec {
     bool wirable = false; // it has a port
     ValueType portType = ValueType::Bytes;
     Constraint portConstraint;
+    // Other types the port takes as they are ("accepts"), as an input's: `list` takes a list
+    // whole instead of running the op per item
+    std::vector<ValueType> portAccepts;
+    // The port as an input's spec, so the typing and the run read both alike
+    PortSpec asPort() const {
+        PortSpec p;
+        p.id = id;
+        p.type = portType;
+        p.constraint = portConstraint;
+        p.accepts = portAccepts;
+        return p;
+    }
     // "visibleWhen": shown only while another parameter has one of these values (`equals`, or
     // `in`'s list); -1: always shown. A hidden parameter doesn't count in the cache key
     // (bitsmixer-nodes.md 3.3).
