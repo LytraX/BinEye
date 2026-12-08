@@ -7126,13 +7126,19 @@ Other doubled (40) does the same, and loses one byte of the 16-byte key over 418
 
 **Capitals: a tie-breaker, 1/1024 of a point each.** Case changes neither the letter term nor the
 class term, so the score can't tell `attack at dawn` from `ATTACK AT DAWN` — and ROT47 holds that
-twin 32 shifts away, mapping only letters to letters. A capital's cost decides such a tie for
-lowercase. It must stay that small. Text in capitals has to beat its case-flipped twin under XOR,
-whose spaces become NUL bytes at 4 points each. A whole point per capital outweighs those wherever
-a column holds few spaces, and under ROT47 it hands text in capitals to its lowercase twin (shift
-79 for shift 47), whose only other difference is a few punctuation bytes turned into letters.
-1/1024 is far inside that range: the matrix and the ROT rows hold with the cost 16 or 64 times
-higher too.
+twin 32 shifts away, where `attack at dawn` maps letters to letters only. A capital's cost decides
+such a tie for lowercase. It must stay that small. Text in capitals has to beat its case-flipped
+twin under XOR, whose spaces become NUL bytes at 4 points each. A whole point per capital outweighs
+those wherever a column holds few spaces, and under ROT47 it hands text in capitals to its
+lowercase twin (shift 79 for shift 47), whose only other difference is a few punctuation bytes
+turned into letters. 1/1024 is far inside that range: the matrix and the ROT rows hold with the
+cost 16 or 64 times higher too.
+
+Most text's ROT47 twin is more than a case flip, so the capital's cost doesn't decide it. The twin
+turns lowercase into capitals, but capitals into `!` to `:`, and those (punctuation and digits)
+mostly into lowercase: a capital becomes punctuation and punctuation a letter (`Meet me at noon.`
+and `-EET ME AT NOONl`). Those moves change the letter and class terms by more than any capital's
+cost; on a short mixed-case sentence the twin can win (see the limits below).
 
 The letter frequencies are Robert Lewand's, *Cryptological Mathematics* (Mathematical Association
 of America, 2000), p. 36, as tabulated by Wikipedia's "Letter frequency" (from Pavel Mička's
@@ -7150,7 +7156,12 @@ it may not put the right answer first:
   English as it does;
 - on key columns of fewer than about 25 bytes, where a wrong byte can fit a column better;
 - on text in capitals where a key column holds only letters: case is then the only difference
-  between the key byte and its case-flipped twin, and the column comes back in lowercase.
+  between the key byte and its case-flipped twin, and the column comes back in lowercase;
+- on short mixed-case sentences under ROT47, which may come back as their capitals twin 32 shifts
+  away (`Meet me at the station at noon.` as `-EET ME AT THE STATION AT NOONl`): the capital turned
+  into punctuation and the punctuation turned into a letter barely move the class counts, and a
+  sentence has too few letters to tell the two apart (another mostly-capitals rotation can win the
+  same way). The oracle measures seven such sentences; each puts the right shift second in Results.
 
 In those cases, look down the Results list (ROT's every shift, XOR's every one-byte key), where the
 right answer is usually near the top, or give XOR brute force a fixed length.
@@ -7239,10 +7250,13 @@ printable ASCII 33 to 126 (shifts 1 to 93, `33 + (b − 33 + shift) mod 94`), as
 alphabets. Outputs: **Results** (a record: every shift, best first — the lowest score, ties to the
 lowest shift — each its shift, its score and a 64-byte preview of its rotation), **Shift** (number,
 the best) and **Text** (bytes, the whole input rotated by it). An empty input is accepted: every
-shift scores 0, so shift 1 wins. ROT47 of a short sentence (`attack at dawn`, `Hello, World! Meet me
-at noon.`) comes back at its own shift, not its all-capitals twin 32 shifts away; text in capitals
-comes back in capitals under both alphabets (the oracle's ROT rows). What the score can't do (above)
-holds here too: on a few letters or flat letter counts, look down the Results list.
+shift scores 0, so shift 1 wins. Text in capitals comes back in capitals under both alphabets, and
+the paragraph under both too (the oracle's ROT rows, asserted). Of short sentences under ROT47,
+`attack at dawn` and `Hello, World! Meet me at noon.` come back at their own shift, asserted; other
+short mixed-case sentences may come back as their capitals twin 32 shifts away, or another
+mostly-capitals rotation, with the right shift second in Results (seven measured, such as
+`Meet me at the station at noon.` and `Hello there`). What the score can't do (above) holds here
+too: on a short sentence, a few letters or flat letter counts, look down the Results list.
 
 ## Distance
 

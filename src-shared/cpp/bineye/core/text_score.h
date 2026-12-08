@@ -16,9 +16,12 @@
 // The letter term alone says nothing about a candidate with few letters (it is 0 for none), so the
 // class term is what makes punctuation or digits in place of letters and spaces cost. The penalty
 // keeps control bytes dearer than punctuation. A capital costs only a tie-breaker's 1/1024 of a
-// point: case changes no other term, so it decides only between candidates that differ in case
-// alone — ROT47's lowercase and capital twins — and then prefers lowercase, while text in capitals
-// still beats its case-flipped twin, whose spaces turn into control bytes at 4 points each.
+// point: case changes no other term, so it decides between candidates whose other terms (nearly)
+// tie — such as a lowercase text and its case-flipped twin — and then prefers lowercase, while text
+// in capitals still beats its case-flipped twin, whose spaces turn into control bytes at 4 points
+// each. ROT47's twin 32 shifts away is more than a case flip: it also turns some punctuation into
+// letters and back, which moves the other terms by more than any capital's cost, so on a short
+// mixed-case sentence that twin can win (ENGINE.md lists it among the score's limits).
 //
 // The letter term's products are each divided before they are added; the class term is exact in
 // integers until one square and one division; the costs are one integer count of 1/1024ths,

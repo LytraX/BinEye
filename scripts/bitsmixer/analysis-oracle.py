@@ -15,15 +15,16 @@ Python's standard library.
   tree. The recovery matrix — two texts at three sizes with keys of 1, 3, 7 and 16 bytes, text in
   capitals, 300- and 400-byte texts with keys of 2 to 10 bytes, a 26-byte sentence — asserts the
   planted key and the text back wherever each key column holds at least 25 bytes; the ROT rows
-  assert the shift (--matrix prints both).
+  assert the shift, and measure short mixed-case ROT47 sentences (--matrix prints both).
 - ROT brute force: every shift scored over the sample (the input's first 1 MiB) and sorted by
   (score, shift); the rotations are the ROT13 and ROT47 ops' own tables.
 - Distance: Hamming by popcount, Levenshtein by the dynamic program's table, row by row.
 
 The paragraph is the opening of the Declaration of Independence (the United States, 1776; public
 domain); the second text a dialogue from Jane Austen's Pride and Prejudice (1813, chapter 1; public
-domain); the short texts the opening of the Gettysburg Address (1863; public domain). The record numbers' text is core/floats.cpp's shortest, ported step for step; the
-previews are core/text_score.h's preview's.
+domain); the short texts the opening of the Gettysburg Address (1863; public domain). The record
+numbers' text is core/floats.cpp's shortest, ported step for step; the previews are
+core/text_score.h's preview's.
 
     python -I -B scripts/bitsmixer/analysis-oracle.py --check    checks the made files
     python -I -B scripts/bitsmixer/analysis-oracle.py --write    writes them
@@ -1207,18 +1208,28 @@ def recovery_matrix():
     return rows
 
 
-# The ROT rows: (text name, text, alphabet, shift)
-ROT_ROWS = [("the paragraph", P, "rot13", 13), ("the paragraph", P, "rot47", 47),
-            ("the capitals text", CAPS, "rot13", 13), ("the capitals text", CAPS, "rot47", 47)] + [
-    (repr(s.decode()), s, "rot47", 47) for s in ROT47_SENTENCES]
+# Short mixed-case sentences that ROT47 may hand to their twin 32 shifts away (mostly capitals,
+# its first capital turned into punctuation and its last punctuation into a letter): measured, not
+# asserted. The score sees too few bytes to tell them apart; ENGINE.md lists it among its limits
+ROT47_MEASURED = [b"Meet me at the station at noon.", b"Hello there", b"Buy milk, eggs and bread!",
+                  b"Don't forget the umbrella - it's raining.", b"We leave at dawn. Bring water.",
+                  b"Remember to lock the door.", b"flag{rot47_is_not_encryption}"]
+
+# The ROT rows: (text name, text, alphabet, shift, required)
+ROT_ROWS = [("the paragraph", P, "rot13", 13, True), ("the paragraph", P, "rot47", 47, True),
+            ("the capitals text", CAPS, "rot13", 13, True),
+            ("the capitals text", CAPS, "rot47", 47, True)] + [
+    (repr(s.decode()), s, "rot47", 47, True) for s in ROT47_SENTENCES] + [
+    (repr(s.decode()), s, "rot47", 47, False) for s in ROT47_MEASURED]
 
 
 def rot_matrix():
-    """The ROT rows' results: (text name, alphabet, shift, shift found, text back)"""
+    """The ROT rows' results: (text name, alphabet, shift, required, shift found, text back, the
+    right shift's place in Results)"""
     rows = []
-    for name, t, alphabet, shift in ROT_ROWS:
-        _, _, best, text = rot_solve(rot_bytes(t, alphabet, shift), alphabet)
-        rows.append((name, alphabet, shift, best, text == t))
+    for name, t, alphabet, shift, required in ROT_ROWS:
+        order, _, best, text = rot_solve(rot_bytes(t, alphabet, shift), alphabet)
+        rows.append((name, alphabet, shift, required, best, text == t, order.index(shift) + 1))
     return rows
 
 
@@ -1278,10 +1289,10 @@ def verify():
     # The periods: ICEICE is ICE, a key with no shorter period stays
     assert shortest_period(b"ICEICE") == b"ICE" and shortest_period(b"ICEIC") == b"ICEIC"
     assert shortest_period(b"\x5a" * 5) == b"\x5a"
-    # ROT: every ROT row recovers its shift and the text (the paragraph, the capitals text under
-    # both alphabets, the short ROT47 sentences); digits tie at 1
-    for name, alphabet, shift, best, back in rot_matrix():
-        assert best == shift and back, (name, alphabet, best)
+    # ROT: every required ROT row recovers its shift and the text (the paragraph, the capitals
+    # text under both alphabets, two short ROT47 sentences); digits tie at 1
+    for name, alphabet, shift, required, best, back, _ in rot_matrix():
+        assert not required or (best == shift and back), (name, alphabet, best)
     order, scores, best, _ = rot_solve(b"1234567890", "rot13")
     assert best == 1 and order[0] == 1
 
@@ -1322,10 +1333,11 @@ def main():
                   f"{'yes' if required else 'no'} | {'yes' if recovered else 'no'} | "
                   f"`{best.hex()}` |")
         print()
-        print("| Text | Alphabet | Shift | Found | Text back |")
-        print("| --- | --- | --- | --- | --- |")
-        for name, alphabet, shift, best, back in rot_matrix():
-            print(f"| {name} | {alphabet.upper()} | {shift} | {best} | {'yes' if back else 'no'} |")
+        print("| Text | Alphabet | Shift | Required | Found | Text back | Place in Results |")
+        print("| --- | --- | --- | --- | --- | --- | --- |")
+        for name, alphabet, shift, required, best, back, place in rot_matrix():
+            print(f"| {name} | {alphabet.upper()} | {shift} | {'yes' if required else 'no'} | "
+                  f"{best} | {'yes' if back else 'no'} | {place} |")
         return
 
     verify()
