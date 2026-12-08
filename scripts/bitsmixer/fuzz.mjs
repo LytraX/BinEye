@@ -25,7 +25,8 @@
 // (tests/fuzz_template.cpp), and `charcode`, `string-escape` and `unicode-escape`
 // (tests/fuzz_escapes.cpp, a build each), `normalize` (tests/fuzz_normalize.cpp), and
 // `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each), `plist`
-// (tests/fuzz_plist.cpp), `jwt` (tests/fuzz_jwt.cpp) and `pki` (tests/fuzz_pki.cpp).
+// (tests/fuzz_plist.cpp), `jwt` (tests/fuzz_jwt.cpp), `pki` (tests/fuzz_pki.cpp), and `cookie`
+// and `uri` (tests/fuzz_web.cpp, a build each).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -63,6 +64,8 @@ import {
   CIPHER_TARGET,
   JWT_TARGET,
   PKI_TARGET,
+  COOKIE_TARGET,
+  URI_TARGET,
   COMPRESS_TARGET,
   ARCHIVE_TARGET,
   MEDIA_TARGET,
@@ -148,6 +151,8 @@ function plan() {
     id === CIPHER_TARGET ||
     id === JWT_TARGET ||
     id === PKI_TARGET ||
+    id === COOKIE_TARGET ||
+    id === URI_TARGET ||
     id === COMPRESS_TARGET ||
     id === ARCHIVE_TARGET ||
     id === MEDIA_TARGET ||
@@ -198,6 +203,8 @@ function plan() {
       CIPHER_TARGET,
       JWT_TARGET,
       PKI_TARGET,
+      COOKIE_TARGET,
+      URI_TARGET,
       COMPRESS_TARGET,
       ARCHIVE_TARGET,
       MEDIA_TARGET,
@@ -838,6 +845,35 @@ async function fuzzOne(id) {
       if (!r.subarray(0, 64).toString('latin1').includes('-----BEGIN')) continue;
       for (const mode of [1, 2]) {
         const head = Buffer.from([mode, 8 | 16 | (i & 3), (i * 11 + 7) & 255, (i * 7 + 3) & 255]);
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
+      }
+    }
+    seeds = k;
+  } else if (id === COOKIE_TARGET || id === URI_TARGET) {
+    // A mode byte and a parameter byte (tests/fuzz_web.cpp), then the input: the parsers'
+    // vectors' texts in every mode, and Compose cookie's JSON in its own mode (2)
+    fs.mkdirSync(fresh, { recursive: true });
+    const inputs = sub =>
+      JSON.parse(
+        fs.readFileSync(
+          path.join(REPO, 'src-shared', 'ops', 'web', sub, 'vectors', 'made.json'),
+          'utf8'
+        )
+      ).cases.map(c =>
+        c.in.in.text !== undefined ? Buffer.from(c.in.in.text) : Buffer.from(c.in.in.hex, 'hex')
+      );
+    const parsed = inputs(id === COOKIE_TARGET ? 'cookie-parse' : 'uri-parse');
+    let k = 0;
+    for (const [i, r] of parsed.entries()) {
+      for (const mode of [0, 1, 2]) {
+        if (id === COOKIE_TARGET && mode === 2) continue;
+        const head = Buffer.from([mode, (i * 37 + mode) & 255]);
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
+      }
+    }
+    if (id === COOKIE_TARGET) {
+      for (const [i, r] of inputs('cookie-compose').entries()) {
+        const head = Buffer.from([2, i & 255]);
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
       }
     }

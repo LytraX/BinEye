@@ -449,6 +449,27 @@ export const FUZZ_PKI = [
   'src-shared/ops/encode/oid-encode/',
   'src-shared/ops/parse/asn1-parse/',
 ];
+/**
+ * The web values ops: Parse cookies and Parse URI on hostile text, and what they read composed and
+ * read back (tests/fuzz_web.cpp, a build each)
+ */
+export const COOKIE_TARGET = 'cookie';
+export const URI_TARGET = 'uri';
+/** Files only the cookie and uri targets depend on (the core's changes run them with every op) */
+export const FUZZ_WEB = {
+  [COOKIE_TARGET]: [
+    'src-shared/cpp/bitsmixer/tests/fuzz_web.cpp',
+    'src-shared/ops/web/web.h',
+    'src-shared/ops/web/cookie-parse/',
+    'src-shared/ops/web/cookie-compose/',
+  ],
+  [URI_TARGET]: [
+    'src-shared/cpp/bitsmixer/tests/fuzz_web.cpp',
+    'src-shared/ops/web/web.h',
+    'src-shared/ops/web/uri-parse/',
+    'src-shared/ops/web/uri-compose/',
+  ],
+};
 /** The compression ops: round trips in pieces, hostile input (tests/fuzz_compress.cpp) */
 export const COMPRESS_TARGET = 'compress';
 /** Files only the compress target depends on (the core's changes run it with every op) */
@@ -568,6 +589,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_CIPHER,
     ...FUZZ_JWT,
     ...FUZZ_PKI,
+    ...Object.values(FUZZ_WEB).flat(),
     ...FUZZ_COMPRESS,
     ...FUZZ_ARCHIVE,
     ...FUZZ_MEDIA,
@@ -621,6 +643,8 @@ export function fuzzPlan(base, ops, repo = REPO) {
         CIPHER_TARGET,
         JWT_TARGET,
         PKI_TARGET,
+        COOKIE_TARGET,
+        URI_TARGET,
         COMPRESS_TARGET,
         ARCHIVE_TARGET,
         MEDIA_TARGET,
@@ -707,6 +731,13 @@ export function fuzzPlan(base, ops, repo = REPO) {
   if (pki.length) {
     picked.push(PKI_TARGET);
     reasons.push(...pki);
+  }
+  for (const [target, list] of Object.entries(FUZZ_WEB)) {
+    const hit = files.filter(f => within(f, list));
+    if (hit.length) {
+      picked.push(target);
+      reasons.push(...hit);
+    }
   }
   const cmp = files.filter(f =>
     FUZZ_COMPRESS.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

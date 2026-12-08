@@ -39,6 +39,11 @@ own; their changes are listed under the release they lead to. Versions follow
   one block or a list of blocks, its label typed or wired (one label, or a list paired with the
   blocks), and writes LF or CR LF line ends, so a file of PEM blocks goes back byte for byte.
   Encrypted private keys are refused: passphrases aren't taken yet.
+- BitsMixer: cookies and URIs in a new Web values category. Parse cookies reads Cookie and
+  Set-Cookie headers as browsers do, the attributes and expiry dates included, and lists where a
+  header breaks the rules; Compose cookie writes one back strictly. Parse URI splits a URI into its
+  parts and its query into pairs, and Compose URI writes one, encoding each part for its place.
+  Nothing is fetched.
 - BitsMixer: the Check monitor's words show a CR as ␍, so texts that differ only in their line
   ends (CR LF against LF) no longer read the same.
 - BitsMixer: Report combines GitHub-flavored Markdown with live slots wired to sheet outputs.

@@ -1,0 +1,229 @@
+{
+  "source": "scripts/bitsmixer/web-oracle.py: cookies read by RFC 6265 5.2 and 5.4 and URIs by RFC 3986, by the script's own code, checked with http.cookies, email.utils, urllib.parse and ipaddress",
+  "graph": {
+    "nodes": {
+      "login": {
+        "type": "input",
+        "value": {
+          "text": "Set-Cookie: __Host-session=8f3a9c1e2b7d4f60a1c9e3b5d7f20864; Path=/; Secure; HttpOnly; SameSite=Lax\nSet-Cookie: csrftoken=QmFzZTY0VG9rZW5Gb3JUZXN0czEyMzQ1Njc4; Expires=Thu, 09 Dec 2027 10:15:00 GMT; Max-Age=31449600; Path=/; SameSite=Lax\nSet-Cookie: remember_me=1; Expires=Wed, 09 Jun 2027 10:15:00 GMT; Path=/; Secure; HttpOnly\nSet-Cookie: tracking=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Domain=.example.test; Path=/\nSet-Cookie: theme=dark; Path=/; SameSite=Strict; Partitioned; Secure\nSet-Cookie: lang=en-US; Path=/; Domain=example.test; Priority=High\n",
+          "valueType": "text"
+        }
+      },
+      "parse": {
+        "type": "op",
+        "op": "web.cookie.parse",
+        "opVersion": 1
+      },
+      "second": {
+        "type": "op",
+        "op": "record.path.record",
+        "opVersion": 6,
+        "params": {
+          "path": "$[1]"
+        }
+      },
+      "expires": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$.expires.date"
+        }
+      },
+      "expiresText": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$.expires.text"
+        }
+      },
+      "compose": {
+        "type": "op",
+        "op": "web.cookie.compose",
+        "opVersion": 1
+      },
+      "url": {
+        "type": "input",
+        "value": {
+          "text": "https://example.com/search?q=caf%C3%A9&page=2&lang=en#results",
+          "valueType": "text"
+        }
+      },
+      "parseUri": {
+        "type": "op",
+        "op": "web.uri.parse",
+        "opVersion": 1
+      },
+      "page": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$[1].value"
+        }
+      },
+      "same": {
+        "type": "op",
+        "op": "web.uri.compose",
+        "opVersion": 1
+      },
+      "newPairs": {
+        "type": "input",
+        "value": {
+          "text": "[{\"name\": \"q\", \"value\": \"caf\\u00e9\"}, {\"name\": \"page\", \"value\": \"3\"}, {\"name\": \"lang\", \"value\": \"en\"}]",
+          "valueType": "text"
+        }
+      },
+      "changed": {
+        "type": "op",
+        "op": "web.uri.compose",
+        "opVersion": 1
+      },
+      "host": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$.host"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "login.out",
+        "to": "parse.in"
+      },
+      {
+        "from": "parse.cookies",
+        "to": "second.in"
+      },
+      {
+        "from": "second.out",
+        "to": "expires.in"
+      },
+      {
+        "from": "second.out",
+        "to": "expiresText.in"
+      },
+      {
+        "from": "parse.cookies",
+        "to": "compose.in"
+      },
+      {
+        "from": "url.out",
+        "to": "parseUri.in"
+      },
+      {
+        "from": "parseUri.query",
+        "to": "page.in"
+      },
+      {
+        "from": "parseUri.uri",
+        "to": "same.in"
+      },
+      {
+        "from": "parseUri.query",
+        "to": "same.query"
+      },
+      {
+        "from": "parseUri.uri",
+        "to": "changed.in"
+      },
+      {
+        "from": "newPairs.out",
+        "to": "changed.query"
+      },
+      {
+        "from": "parseUri.uri",
+        "to": "host.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "A login response's Set-Cookie list: the second cookie's expiry, as a date",
+      "request": {
+        "node": "expires"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "2027-12-09T10:15:00Z"
+        }
+      }
+    },
+    {
+      "name": "and as written",
+      "request": {
+        "node": "expiresText"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Thu, 09 Dec 2027 10:15:00 GMT"
+        }
+      }
+    },
+    {
+      "name": "The Cookies list composed again: a line each, the leading dot of a Domain dropped",
+      "request": {
+        "node": "compose"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "__Host-session=8f3a9c1e2b7d4f60a1c9e3b5d7f20864; Path=/; Secure; HttpOnly; SameSite=Lax\ncsrftoken=QmFzZTY0VG9rZW5Gb3JUZXN0czEyMzQ1Njc4; Expires=Thu, 09 Dec 2027 10:15:00 GMT; Max-Age=31449600; Path=/; SameSite=Lax\nremember_me=1; Expires=Wed, 09 Jun 2027 10:15:00 GMT; Path=/; Secure; HttpOnly\ntracking=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Domain=example.test; Path=/\ntheme=dark; Path=/; SameSite=Strict; Partitioned; Secure\nlang=en-US; Path=/; Domain=example.test; Priority=High"
+        }
+      }
+    },
+    {
+      "name": "A URL's query: the second pair's value",
+      "request": {
+        "node": "page"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "2"
+        }
+      }
+    },
+    {
+      "name": "Parse URI into Compose URI with its own Query: the same URL",
+      "request": {
+        "node": "same"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "https://example.com/search?q=caf%C3%A9&page=2&lang=en#results"
+        }
+      }
+    },
+    {
+      "name": "with a changed pair",
+      "request": {
+        "node": "changed"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "https://example.com/search?q=caf%C3%A9&page=3&lang=en#results"
+        }
+      }
+    },
+    {
+      "name": "the host",
+      "request": {
+        "node": "host"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "example.com"
+        }
+      }
+    }
+  ]
+}

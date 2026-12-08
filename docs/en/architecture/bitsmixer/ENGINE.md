@@ -4609,6 +4609,176 @@ it is Parse X.509 (42 KB by `wasm-size.mjs`'s shares: OpenSSL's X.509, X509V3 an
 Public key 6.9 KB, Parse ASN.1 5.4 KB, the PEM and OID ops 1 to 2 KB each. TRUSTED CERTIFICATE
 (`d2i_X509_AUX`), the one-line PEM reader and the refusals in words added 6.2 KB of that.
 
+## Web values (task 217)
+
+The text of cookies (RFC 6265) and URIs (RFC 3986) as HTTP headers, logs and captures hold it,
+read into records and written back, in a new category `web` ("Web values"). The ops never fetch,
+resolve a host or follow anything. Their shared piece is `src-shared/ops/web/web.h`: the character
+classes, percent-encoding, the cookie date algorithm, IMF-fixdate, IPv6 literals, pairs, and a
+record input read from a record or from JSON text.
+
+| Op | Id | In, parameters | Out |
+| --- | --- | --- | --- |
+| Parse cookies | `web.cookie.parse` | text; *Form* (Auto, Cookie header, Set-Cookie) | *Cookies* (a list of records), *Pairs* |
+| Compose cookie | `web.cookie.compose` | a cookie's record, a list of them, or pairs (a record, or JSON text); *Form* (Auto, Set-Cookie, Cookie header) | the header's value (text) |
+| Parse URI | `web.uri.parse` | text; *+ is a space* (on) | *URI* (a record), *Query* (pairs) |
+| Compose URI | `web.uri.compose` | a URI record (or JSON text), *Query* (pairs, optional); *+ is a space* (on) | the URI (text) |
+
+All records are `ownBytes`. **Pairs** are one shape in all four ops: a list of `{ name, value }`
+records in their order, a name repeated as often as it's written (a record's keys can't repeat,
+and both cookies and queries repeat names). A part with no `=` has a `null` value, so `a&b=` and
+the pairs it gives write back to the same text.
+
+**Parse cookies** reads as a user agent does (RFC 6265 5.2 and 5.4) and lists, per cookie, where
+the text breaks the server syntax (4.1, 4.2) in `problems`, a list of words; these are notes, never
+refusals, since a capture is what it is.
+
+- **The text.** A UTF-8 byte order mark is skipped; lines end at LF, CR LF or CR; blank lines are
+  skipped; a leading `Cookie:` or `Set-Cookie:` (any case, white space before the colon) is
+  skipped on each line. A line whose header name isn't the form read gets a problem.
+- **Auto.** Set-Cookie when the first line with a header name says `Set-Cookie:`, a Cookie header
+  when it says `Cookie:`; with no header names, Set-Cookie when some line has, after its first
+  `;`, an attribute named Expires, Max-Age, Domain, Path, Secure, HttpOnly, SameSite or
+  Partitioned (any case), else a Cookie header.
+- **A Cookie header**: `;`-separated pairs, each name and value trimmed of white space; several
+  lines are one after another, as HTTP/2's several `cookie` fields. Cookies gives `{ name, value,
+  problems }` per pair (a Cookie header has no attributes). Problems: an empty part (`;;`, a final
+  `;`), a `;` not followed by exactly one space, white space around `=`, an empty name, a name that
+  isn't a token (the character named), a value with a character outside cookie-octet or a double
+  quote at one end only.
+- **Set-Cookie**: one cookie a line. The record: `name`, `value` (its double quotes kept, as
+  browsers keep them), the attributes **in their written order**, then `problems`:
+  `expires` (`{ text, date }`: as written, and 5.1.1's reading in the date ops' form, UTC), `maxAge`
+  (a number; leading zeros dropped, `-0` as 0), `domain` (a leading dot dropped, as 5.2.3 says),
+  `path`, `secure`, `httpOnly`, `partitioned` (true when present; absent otherwise), `sameSite`
+  (as written), and `other` (pairs, where its first attribute stood) for everything else.
+- **What a user agent ignores goes to `other`, never dropped**: an unknown attribute, an Expires
+  that isn't a date (5.2.1), a Max-Age that isn't `-`/digits then digits (5.2.2), an empty Domain
+  (5.2.3), and, when a name is given twice, the earlier ones (the last counts, 5.3). Each is noted
+  but the unknown attribute, which 4.1's extension-av allows.
+  Also noted: a date that reads but isn't IMF-fixdate (or names the wrong weekday), leading zeros
+  in Max-Age, a Domain's leading dot, a Path not starting with `/` (browsers use the request's
+  directory), a value after Secure, HttpOnly or Partitioned, a SameSite other than Strict, Lax or
+  None (browsers use their default), an empty attribute, a `;` not followed by one space.
+- **The date** (5.1.1): the delimiters split date-tokens; the first time (`h:m:s`, one or two
+  digits each), day of the month (one or two digits), month (its first three letters) and year
+  (two to four digits) are taken in that order; years 70–99 are 1970–1999 and 0–69 are 2000–2069.
+  Not a date: a part missing (so `10:18` without seconds), a day outside 1–31 or past the month's
+  last (`31 Jun`, `29 Feb 2021`), a year before 1601, an hour past 23, a minute or second past 59.
+  The words say which.
+- **A part with no `=`** is a nameless cookie: its text is the value, the name empty, as RFC
+  6265bis 5.6 and browsers read it (RFC 6265 ignored it), noted. An empty name and value (`=`) is
+  kept and noted (browsers ignore it). Refused only when there's nothing to read: no line left
+  (`empty`), or a Cookie header whose first part has no `=` (`noPair`).
+
+**Compose cookie** writes as a server must (RFC 6265 4.1); a character the syntax doesn't allow is
+refused with the field and the character named, and the words say that URL encode makes a value
+safe. Nothing is encoded here.
+
+- **Auto**: a record is one Set-Cookie cookie, and so is each item of a list whose items carry a
+  member beside `name`, `value` and `problems` (Parse cookies' Cookies of Set-Cookie headers), a
+  line each; any other list is a Cookie header's pairs, joined by `; `. The header name isn't
+  written.
+- **Set-Cookie**: `name=value`, then the members in the record's order with RFC 6265's spelling
+  (`Expires`, `Max-Age`, `Domain`, `Path`, `Secure`, `HttpOnly`, `SameSite`, `Partitioned`), `; `
+  between them, `other`'s pairs where `other` stands (a null value: the name alone); `false` flags
+  and `problems` aren't written. **Expires** takes a date in the date ops' form (or Parse cookies'
+  `{ text, date }`), which needs an offset, whole seconds and a year from 1601 to 9999, and is
+  written as IMF-fixdate in UTC (`Wed, 09 Jun 2021 10:18:14 GMT`).
+- **Strict**: the name a token; the value cookie-octets, in double quotes at both ends or neither;
+  Domain, Path and other's names and values printable US-ASCII without `;` (other's names without
+  `=`), with no white space at their ends; Max-Age an integer (any sign: `0` and negative values
+  are what servers send to delete a cookie, though 4.1's grammar writes a positive one); SameSite
+  Strict, Lax or None; the flags bools. An unknown member is refused by name. SameSite=None without
+  Secure is written as asked, though browsers refuse that cookie.
+- **The round trip**: Parse cookies, then Compose cookie, gives the same text for text that
+  follows 4.1 (no problems noted). What changes otherwise: an attribute's name in RFC 6265's
+  spelling, other's attributes together where the first stood, a Domain's dot, a date in
+  IMF-fixdate.
+
+**Parse URI** splits by RFC 3986: appendix B's reading, then 3.2's authority (the userinfo to the
+last `@`, the user to its first `:`, the host, the port after the host's first `:` or after `]`).
+
+- **The record**: `scheme`, `user`, `password`, `host`, `ipv6` or `ipvFuture` (true for an IP
+  literal), `port` (a number), `path`, `query` (as written), `fragment`, then `decoded` (the user,
+  password, host, path and fragment percent-decoded into UTF-8 text) and `problems`. **A part that
+  isn't there is absent; one that's there and empty is empty**: `http://h/?` has an empty query and
+  `http://h/` none; `file:///x` an empty host and `mailto:x` none. The path is always there.
+- **Only the scheme is lowercased** (3.1 makes it case-insensitive); the host is kept as written,
+  with no IDNA and no lowercasing. An IP literal's host is written without its brackets, its zone
+  (RFC 6874's `%25`) kept as written; `decoded.host` has the zone's `%`.
+- **Problems, not refusals**: a character a part doesn't allow (one note per part, the first named
+  and the rest counted; a space, a backslash, `"`, `<`, `[` in a path, non-ASCII), a `%` without
+  two hex digits (its byte offset), `@` inside the userinfo, an IPv6 literal that isn't one or a
+  zone not written `%25`, an empty port (left out), a port's leading zeros, white space or controls
+  around the text (left out), bytes that aren't UTF-8, a decoded part that isn't UTF-8 (U+FFFD for
+  its bytes).
+- **Refused**: a scheme with a bad character, or empty (`:foo`); a port that isn't digits (with an
+  IPv6 hint when it holds `:`) or is past 65535; a `[` never closed; anything but `:port` after `]`.
+- **Query**: the raw query split at `&`, empty parts left out, each at its first `=`; names and
+  values percent-decoded into UTF-8 (U+FFFD for bytes that aren't), `+` a space with *+ is a
+  space* on (URL decode's *plus*). A `%` without two hex digits stays as it is, as URL decode reads
+  it. No query: no pairs.
+- **Not the browsers' URL Standard (WHATWG)**: a backslash is a character like any other, not a
+  slash; a special scheme's default port (80 for http) is kept as written, not dropped; a host
+  isn't lowercased, IDNA-mapped or parsed as an IPv4 number; tabs and newlines inside aren't
+  removed; dot segments aren't removed; nothing is resolved against a base.
+- **Relative references** (`/a?b`, `?q`, `//host/x`, ``) parse with the parts they have.
+
+**Compose URI** writes `scheme ":" ["//" [user [":" password] "@"] host [":" port]] path ["?"
+query] ["#" fragment]`, each part encoded for its place: what the place takes stays, a valid `%XX`
+stays as it is (never encoded twice), any other byte (UTF-8 for non-ASCII) is `%XX` in capitals.
+The user keeps unreserved and sub-delims (so `:` and `@` are encoded), the password those and `:`,
+the path pchar and `/`, the query and fragment pchar, `/` and `?`. A host flagged `ipv6` or
+`ipvFuture`, or holding `:`, is written in brackets, a zone's `%` as `%25`. `decoded` and
+`problems` aren't read; a null part is absent.
+
+- **Query, when wired**, replaces the record's query: `name=value` joined by `&`, a null value the
+  name alone. The pairs are decoded text, so they're encoded in full: `%`, `&` and `#` always, `=`
+  in a name, a space as `+` and `+` as `%2B` with *+ is a space* on (a space as `%20` and `+` kept
+  with it off).
+- **Refused**: a scheme with a bad character or empty; a port that isn't a whole number from 0 to
+  65535 (a number, or text of digits); a user, password or port with no host; and paths that would
+  read back as something else: one not starting with `/` after a host, one starting with `//`
+  without a host, and a relative path (no scheme, no host) with `:` in its first segment, which
+  would read as a scheme (the words suggest `./`).
+- **The round trip**: Parse URI, then Compose URI, gives the same text for normalised input (a
+  lowercase scheme, no leading zeros in the port, no characters that need encoding); with Parse
+  URI's Query wired too, the same for a query whose pairs encode only what Compose URI encodes
+  (`+` for a space, `%XX` for `%`, `&`, `=` in a name, `+`, `#` and what a query doesn't take). A
+  browser's form encodes more (`,` as `%2C`, `/` as `%2F`); those come back as the characters,
+  the same URI by RFC 3986 6.2.2.2's equivalence, but other text.
+
+**The tests.** `scripts/bitsmixer/web-oracle.py` (Python's standard library, `--check`) reads
+cookies and URIs by its own code from the RFCs and checks that reading with Python's modules where
+they follow the RFCs: `http.cookies.SimpleCookie` for the cases that follow 4.1 (it is stricter than
+5.2 and differs from it elsewhere: it refuses a header with a bad character instead of reading on,
+keeps no nameless cookie and reads no lenient date), `email.utils.parsedate_to_datetime` and
+`format_datetime` for every IMF-fixdate, `urllib.parse.urlsplit` for each URI's parts (it can't
+tell an absent query or fragment from an empty one, and lowercases the host, so those come from the
+text), `parse_qsl` for the pairs, `unquote` for the decoded parts, `ipaddress.IPv6Address` for IPv6
+hosts. Every composed text is read back by the oracle (cookies) or `urlsplit` (URIs).
+
+| Op | Cases |
+| --- | ---: |
+| Parse cookies | 87: RFC 6265's examples, 19 dates (two-digit years, asctime, missing seconds, bad days, the wrong weekday), names, values and separators, every attribute, the forms, a browser's 20-pair Cookie header, a login response's Set-Cookie list, the refusals |
+| Compose cookie | 58: round trips of 4.1 text, the login list and the 20 pairs back, Expires from offsets and the basic form, each refusal |
+| Parse URI | 100: RFC 3986's examples and 5.4's 43 references, IPv6 with a zone, IPvFuture, ports 0 and 65535, Unicode in a query, pairs, problems, the refusals |
+| Compose URI | 67: round trips, a query from pairs and a changed pair, each part's encoding, each refusal |
+
+The scenario `graphs/web.json`: a login response's Set-Cookie list into Parse cookies, its second
+cookie (Path record `$[1]`, standing for Item at: there's no list of records yet) and its
+`expires` date and text, the Cookies list composed again; a URL into Parse URI, its Query's second
+value, its URI and Query into Compose URI (the same URL), and with a changed pair. The fuzz targets
+`cookie` and `uri` (`tests/fuzz_web.cpp`, a build each): the parsers whole and in pieces, their
+records composed and read back (the same names and values, the same text again; a URI record
+Parse URI makes always composes, and reads back to the same decoded parts and pairs).
+
+**The size.** The four ops add about 39 KB to the engine's wasm gzipped, by `wasm-size.mjs`'s
+shares (the same build without each): Parse cookies 13.3 KB, Compose cookie 10.3 KB, Parse URI
+9.0 KB, Compose URI 6.3 KB. No library: their code, `web.h`'s helpers and the date code they
+share with the date ops.
+
 ## Compression, Entropy and Strings (task 140)
 
 `bitsmixer-nodes.md` section 6's rows 44 to 47, 50 and 51: eight compression ops in the `compress`
