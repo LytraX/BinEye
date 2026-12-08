@@ -1,6 +1,7 @@
 // OID decode (ENGINE.md, "Keys and certificates"): DER bytes to dotted text (pki/oid.h). The
-// content alone, or with tag a whole element: the 06 tag, a length of at least 1 that covers
-// exactly the rest. Offsets in the words count the tag and length.
+// content alone, or a whole element: the 06 tag, a length of at least 1 that covers exactly the
+// rest. Auto reads an element when the bytes are one, else the content. Offsets in the words count
+// the tag and length.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 #include "pki/der.h"
@@ -21,8 +22,21 @@ public:
         if (!bytes.empty()) in.read(0, bytes.size(), bytes.data());
         const uint8_t* p = bytes.data();
         size_t n = bytes.size();
-        size_t base = 0; // the tag and length, with tag
-        if (spec::readParams(ctx.params).withTag) {
+        size_t base = 0; // the tag and length, read as an element
+        auto form = spec::readParams(ctx.params).form;
+        // Auto: an element when the bytes are one (06, then a length of at least 1 covering
+        // exactly the rest), else the content. Content that happens to look like an element
+        // (06 01 2A) reads as the element; Content only reads it as content
+        bool element = form == spec::Form::element;
+        if (form == spec::Form::auto_ && n >= 3 && p[0] == 0x06) {
+            try {
+                pki::Header h = pki::readHeader(p, 0, n, false);
+                element = h.length > 0 && h.headerLength + h.length == n;
+            } catch (const pki::PkiError&) {
+                element = false;
+            }
+        }
+        if (element) {
             if (n == 0) throw InputError(spec::errors::empty);
             if (p[0] != 0x06) {
                 static const char* kHex = "0123456789ABCDEF";

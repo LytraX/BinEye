@@ -19,28 +19,25 @@ using namespace pkiop;
 
 enum class Kind { certificate, crl, csr };
 
+// A kind's words, with its article
 const char* word(Kind k) {
-    return k == Kind::certificate ? "certificate" : k == Kind::crl ? "CRL" : "CSR";
+    return k == Kind::certificate ? "a certificate" : k == Kind::crl ? "a CRL" : "a CSR";
 }
 
-// A PEM label's kind, for Auto
-bool kindOfLabel(const std::string& label, Kind& k) {
-    if (label == "CERTIFICATE" || label == "TRUSTED CERTIFICATE" || label == "X509 CERTIFICATE") {
+// A shape's kind, when it's one this op reads
+bool kindOfShape(ItemShape s, Kind& k) {
+    if (s == ItemShape::certificate)
         k = Kind::certificate;
-        return true;
-    }
-    if (label == "X509 CRL") {
+    else if (s == ItemShape::crl)
         k = Kind::crl;
-        return true;
-    }
-    if (label == "CERTIFICATE REQUEST" || label == "NEW CERTIFICATE REQUEST") {
+    else if (s == ItemShape::csr)
         k = Kind::csr;
-        return true;
-    }
-    return false;
+    else
+        return false;
+    return true;
 }
 
-// One item read as a kind, its DER whole: nullptr (and OpenSSL's words) when it isn't one
+// One item read as a kind, its DER whole: nullptr (and why) when it isn't one
 template <typename T, T* (*D2i)(T**, const unsigned char**, long), void (*Free)(T*)>
 std::unique_ptr<T, void (*)(T*)> read(const std::vector<uint8_t>& der, std::string& said) {
     const unsigned char* q = der.data();
@@ -49,7 +46,8 @@ std::unique_ptr<T, void (*)(T*)> read(const std::vector<uint8_t>& der, std::stri
         Free(x);
         x = nullptr;
         ERR_clear_error();
-        said = "the element ends before the bytes do";
+        said = "it ends at byte " + std::to_string(q - der.data()) + " of the item's " +
+               std::to_string(der.size());
     } else if (!x) {
         said = opensslSaid();
     }
@@ -71,7 +69,32 @@ void signatureHex(record::TreeBuilder& b, const ASN1_BIT_STRING* sig) {
                                        static_cast<size_t>(ASN1_STRING_length(sig))));
 }
 
-void certificate(record::TreeBuilder& b, Store& store, X509* x, const std::vector<uint8_t>& der) {
+// A TRUSTED CERTIFICATE's trust settings (OpenSSL's X509_CERT_AUX after the certificate): the uses
+// trusted and rejected, and the alias
+void trustMembers(record::TreeBuilder& b, X509* x) {
+    b.beginObject("trust");
+    auto uses = [&](std::string_view member, STACK_OF(ASN1_OBJECT) * objects) {
+        b.beginArray(member);
+        int n = objects ? sk_ASN1_OBJECT_num(objects) : 0;
+        for (int i = 0; i < n; ++i) {
+            b.beginObject("");
+            oidMembers(b, oidOf(sk_ASN1_OBJECT_value(objects, i)));
+            b.end();
+        }
+        b.end();
+    };
+    uses("trusted", X509_get0_trust_objects(x));
+    uses("rejected", X509_get0_reject_objects(x));
+    int len = 0;
+    if (const unsigned char* alias = X509_alias_get0(x, &len); alias && len > 0) {
+        auto text = pki::stringText(12, alias, static_cast<size_t>(len));
+        if (text) b.string("alias", *text);
+    }
+    b.end();
+    ERR_clear_error();
+}
+
+void certificate(record::TreeBuilder& b, Store& store, X509* x, bool trusted) {
     b.string("kind", "certificate");
     b.number("version", static_cast<uint64_t>(X509_get_version(x) + 1));
     b.beginObject("serial");
@@ -90,6 +113,15 @@ void certificate(record::TreeBuilder& b, Store& store, X509* x, const std::vecto
     publicKeyMembers(b, "publicKey", X509_get_X509_PUBKEY(x));
     extensionsMembers(b, store, "extensions", X509_get0_extensions(x));
     signatureHex(b, sig);
+    // Over the certificate alone: a TRUSTED CERTIFICATE's trust settings aren't part of it
+    int len = i2d_X509(x, nullptr);
+    if (len <= 0) {
+        ERR_clear_error();
+        throw std::runtime_error("a certificate OpenSSL can't write");
+    }
+    std::vector<uint8_t> der(static_cast<size_t>(len));
+    unsigned char* w = der.data();
+    i2d_X509(x, &w);
     b.beginObject("fingerprints");
     b.string("sha1", digestHex("SHA1", der.data(), der.size()));
     b.string("sha256", digestHex("SHA256", der.data(), der.size()));
@@ -100,6 +132,7 @@ void certificate(record::TreeBuilder& b, Store& store, X509* x, const std::vecto
         if (EVP_PKEY* k = X509_get0_pubkey(x)) self = X509_verify(x, k) == 1;
     ERR_clear_error();
     b.boolean("selfSigned", self);
+    if (trusted) trustMembers(b, x);
 }
 
 void crl(OpContext& ctx, record::TreeBuilder& b, Store& store, X509_CRL* c) {
@@ -157,10 +190,15 @@ void csr(record::TreeBuilder& b, Store& store, X509_REQ* r) {
     signatureAlgorithm(b, alg);
     nameMembers(b, "subject", X509_REQ_get_subject_name(r));
     publicKeyMembers(b, "publicKey", X509_REQ_get_X509_PUBKEY(r));
-    STACK_OF(X509_EXTENSION)* exts = X509_REQ_get_extensions(r);
+    // The requested extensions are a copy this op owns: freed however the record's writing ends
+    struct FreeExtensions {
+        void operator()(STACK_OF(X509_EXTENSION) * s) const {
+            sk_X509_EXTENSION_pop_free(s, X509_EXTENSION_free);
+        }
+    };
+    std::unique_ptr<STACK_OF(X509_EXTENSION), FreeExtensions> exts(X509_REQ_get_extensions(r));
     ERR_clear_error();
-    extensionsMembers(b, store, "extensions", exts);
-    if (exts) sk_X509_EXTENSION_pop_free(exts, X509_EXTENSION_free);
+    extensionsMembers(b, store, "extensions", exts.get());
     signatureHex(b, sig);
     // The proof of possession: the request's own key verifies its signature
     bool valid = false;
@@ -175,32 +213,61 @@ public:
         auto p = spec::readParams(ctx.params);
         const Rope& in = ctx.input(spec::inputs::in).rope();
         if (in.size() == 0) throw InputError(spec::errors::empty);
-        std::vector<uint8_t> bytes(static_cast<size_t>(in.size()));
-        in.read(0, bytes.size(), bytes.data());
+        // Cleansed when it goes: a private key may be fed in
+        Secret bytes(std::vector<uint8_t>(static_cast<size_t>(in.size())));
+        in.read(0, bytes.bytes.size(), bytes.bytes.data());
         std::vector<Item> items;
         try {
-            items = readItems(bytes);
+            items = readItems(bytes.bytes);
         } catch (const pki::PkiError& e) {
             pki::refuse(e);
         }
+        bool autoKind = p.kind == spec::Kind::auto_;
+        // Auto with PEM: the blocks that aren't certificates, CRLs or CSRs (a server's key beside
+        // its certificate) are skipped, named by label and number, when any block is one
+        std::vector<const Item*> skipped;
+        if (autoKind && !items.front().label.empty()) {
+            bool any = false;
+            Kind k;
+            for (const Item& it : items) any = any || kindOfShape(shapeOfLabel(it.label), k);
+            if (any)
+                for (const Item& it : items)
+                    if (!kindOfShape(shapeOfLabel(it.label), k)) skipped.push_back(&it);
+        }
         // Each item's kind and object, all read before any is written
         struct Read {
+            const Item* item = nullptr;
             Kind kind = Kind::certificate;
+            bool trusted = false;
             X509Ptr cert;
             CrlPtr crl;
             ReqPtr req;
         };
         std::vector<Read> reads;
-        for (Item& it : items) {
-            if (it.encrypted) pki::refuse(pki::PkiError("encrypted"));
+        for (const Item& it : items) {
+            bool skip = false;
+            for (const Item* s : skipped) skip = skip || s == &it;
+            if (skip) continue;
             Read r;
+            r.item = &it;
             std::string block = std::to_string(it.block);
-            std::string said;
+            bool pem = !it.label.empty();
+            ItemShape shape = pem ? shapeOfLabel(it.label) : ItemShape::unknown;
+            if (it.encrypted || shape == ItemShape::encryptedKey)
+                pki::refuse(pki::PkiError("encrypted"));
+            // A key is Public key's input, never read here
+            if (shape == ItemShape::privateKey || shape == ItemShape::publicKey)
+                throw InputError(spec::errors::isKey,
+                                 {{"block", block}, {"what", shapeWords(shape)}});
             const std::vector<uint8_t>& der = it.der.bytes;
+            std::string said;
+            std::string saidOf[3]; // by kind
             auto tryKind = [&](Kind k) {
                 std::string s;
                 if (k == Kind::certificate) {
-                    auto x = read<X509, d2i_X509, X509_free>(der, s);
+                    r.trusted = it.label == "TRUSTED CERTIFICATE";
+                    auto x = r.trusted ? read<X509, d2i_X509_AUX, X509_free>(der, s)
+                                       : read<X509, d2i_X509, X509_free>(der, s);
                     if (x) r.cert.reset(x.release());
                 } else if (k == Kind::crl) {
                     auto x = read<X509_CRL, d2i_X509_CRL, X509_CRL_free>(der, s);
@@ -210,29 +277,56 @@ public:
                     if (x) r.req.reset(x.release());
                 }
                 if (said.empty()) said = s;
+                saidOf[static_cast<int>(k)] = s;
                 r.kind = k;
                 return r.cert || r.crl || r.req;
             };
-            if (p.kind == spec::Kind::auto_) {
+            // Not the kind wanted: what it is instead, by its label or its DER's layout
+            auto refuse = [&](Kind wanted, bool anyKind) {
+                ItemShape is = pem ? shape : shapeOf(der.data(), der.size());
                 Kind k;
-                if (!it.label.empty()) {
-                    if (!kindOfLabel(it.label, k))
+                if (is == ItemShape::privateKey || is == ItemShape::publicKey)
+                    throw InputError(spec::errors::isKey,
+                                     {{"block", block}, {"what", shapeWords(is)}});
+                if (is == ItemShape::encryptedKey) pki::refuse(pki::PkiError("encrypted"));
+                // DER laid out as a kind every reading refused: that kind's reason
+                if (anyKind && kindOfShape(is, k))
+                    throw InputError(spec::errors::notKind,
+                                     {{"block", block},
+                                      {"kind", word(k)},
+                                      {"reason", saidOf[static_cast<int>(k)]}});
+                if (kindOfShape(is, k) && k != wanted)
+                    throw InputError(
+                        spec::errors::otherKind,
+                        {{"block", block},
+                         {"what", shapeWords(is)},
+                         {"how", pem ? "its PEM label says " + it.label : "by its DER's layout"},
+                         {"kind", word(wanted)}});
+                if (anyKind)
+                    throw InputError(spec::errors::notPki, {{"block", block}, {"reason", said}});
+                throw InputError(spec::errors::notKind,
+                                 {{"block", block}, {"kind", word(wanted)}, {"reason", said}});
+            };
+            if (autoKind) {
+                Kind k;
+                if (pem) {
+                    if (!kindOfShape(shape, k))
                         throw InputError(spec::errors::otherLabel,
                                          {{"block", block}, {"label", it.label}});
                     if (!tryKind(k))
                         throw InputError(spec::errors::notKind,
-                                         {{"block", block}, {"kind", word(k)}, {"openssl", said}});
+                                         {{"block", block}, {"kind", word(k)}, {"reason", said}});
                 } else if (!tryKind(Kind::certificate) && !tryKind(Kind::crl) &&
                            !tryKind(Kind::csr)) {
-                    throw InputError(spec::errors::notPki, {{"block", block}, {"openssl", said}});
+                    refuse(Kind::certificate, true);
                 }
             } else {
                 Kind k = p.kind == spec::Kind::certificate ? Kind::certificate
                          : p.kind == spec::Kind::crl       ? Kind::crl
                                                            : Kind::csr;
-                if (!tryKind(k))
-                    throw InputError(spec::errors::notKind,
-                                     {{"block", block}, {"kind", word(k)}, {"openssl", said}});
+                Kind labelled;
+                if (pem && kindOfShape(shape, labelled) && labelled != k) refuse(k, false);
+                if (!tryKind(k)) refuse(k, false);
             }
             reads.push_back(std::move(r));
         }
@@ -244,11 +338,22 @@ public:
             if (bundle) b.beginObject("");
             Read& r = reads[i];
             if (r.kind == Kind::certificate)
-                certificate(b, ctx.store(), r.cert.get(), items[i].der.bytes);
+                certificate(b, ctx.store(), r.cert.get(), r.trusted);
             else if (r.kind == Kind::crl)
                 crl(ctx, b, ctx.store(), r.crl.get());
             else
                 csr(b, ctx.store(), r.req.get());
+            // The skipped blocks, by number and label only (never their contents), on the first
+            if (i == 0 && !skipped.empty()) {
+                b.beginArray("skipped");
+                for (const Item* s : skipped) {
+                    b.beginObject("");
+                    b.number("block", static_cast<uint64_t>(s->block));
+                    b.string("label", s->label);
+                    b.end();
+                }
+                b.end();
+            }
             if (bundle) b.end();
         }
         b.end();

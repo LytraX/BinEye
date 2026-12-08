@@ -79,15 +79,39 @@ struct Secret {
     }
 };
 
-// What OpenSSL said about its last failure, its error queue then cleared: the packed code and,
-// in this build without OpenSSL's error strings (no-err), the library's and the reason's numbers
-inline std::string opensslSaid() {
+// Why OpenSSL refused, its error queue then cleared: "OpenSSL said <words> (<code>)". This build
+// has no error strings (no-err), so the code is the packed one with the library's and the
+// reason's numbers; the common ASN.1 reasons get words here, any other stays a code. `otherwise`
+// is the reason when nothing is queued (a refusal of the ops' own, such as bytes left over)
+inline std::string opensslSaid(const std::string& otherwise = "it can't read these bytes") {
     unsigned long code = ERR_peek_error();
     ERR_clear_error();
-    if (code == 0) return "nothing (no error queued)";
+    if (code == 0) return otherwise;
     char buf[256] = {};
     ERR_error_string_n(code, buf, sizeof buf);
-    return buf;
+    const char* words = nullptr;
+    if (ERR_GET_LIB(code) == ERR_LIB_ASN1) {
+        switch (ERR_GET_REASON(code)) {
+        case ASN1_R_WRONG_TAG:
+            words = "a field has another ASN.1 tag than the structure needs";
+            break;
+        case ASN1_R_HEADER_TOO_LONG:
+            words = "an element's header runs past the bytes";
+            break;
+        case ASN1_R_TOO_LONG:
+            words = "an element is longer than the bytes that hold it";
+            break;
+        case ASN1_R_NOT_ENOUGH_DATA:
+            words = "the bytes end inside an element";
+            break;
+        case ERR_R_NESTED_ASN1_ERROR:
+            words = "a field inside doesn't read";
+            break;
+        default:
+            break;
+        }
+    }
+    return std::string("OpenSSL said ") + (words ? std::string(words) + " (" + buf + ")" : buf);
 }
 
 // ---- the input ----------------------------------------------------------------------------------
@@ -100,10 +124,12 @@ struct Item {
     Secret der; // cleansed when it goes: it may be a private key's
 };
 
-// The input's items. A text with a BEGIN line at a line's start is PEM (its blocks, each decoded:
+// The input's items. A text with a BEGIN marker anywhere is PEM (its blocks, each decoded:
 // pki/pem.h's words); else the bytes are DER, split into their top-level elements. An encrypted
-// block is listed, not decoded. Throws PkiError (PEM's), or trailingBytes {offset} when the
-// bytes after a DER element aren't one
+// block is listed, not decoded. Throws PkiError: PEM's; notDer {byte} when the first byte isn't a
+// SEQUENCE's 30 (every certificate, CRL, CSR and key starts with one); derHeader {offset} when the
+// first element's header can't be read; derCut {offset, length, have} when its length runs past
+// the input; trailingBytes {offset} when the bytes after an element aren't one
 inline std::vector<Item> readItems(const std::vector<uint8_t>& in) {
     std::string_view text(reinterpret_cast<const char*>(in.data()), in.size());
     std::vector<Item> items;
@@ -119,15 +145,25 @@ inline std::vector<Item> readItems(const std::vector<uint8_t>& in) {
         }
         return items;
     }
+    if (!in.empty() && in[0] != 0x30) {
+        static const char* kHex = "0123456789ABCDEF";
+        throw pki::PkiError("notDer", {{"byte", std::string{kHex[in[0] >> 4], kHex[in[0] & 15]}}});
+    }
     size_t at = 0;
     while (at < in.size()) {
         size_t total = in.size() - at;
         try {
             pki::Header h = pki::readHeader(in.data(), at, in.size(), false);
             if (!h.indefinite) total = h.headerLength + static_cast<size_t>(h.length);
-        } catch (const pki::PkiError&) {
-            // The first element goes to OpenSSL whole, for its words; a later one is trailing
+        } catch (const pki::PkiError& e) {
             if (at > 0) throw pki::PkiError("trailingBytes", {{"offset", std::to_string(at)}});
+            if (std::string_view(e.why) != "lengthPastEnd")
+                throw pki::PkiError("derHeader", {{"offset", "0"}});
+            // The header reads: its length, and the bytes after it
+            size_t header = in.size() > 1 && in[1] >= 0x80 ? 2 + (in[1] & 0x7F) : 2;
+            throw pki::PkiError("derCut", {{"offset", "0"},
+                                           {"length", e.values[1].second},
+                                           {"have", std::to_string(in.size() - header)}});
         }
         Item it;
         it.block = items.size() + 1;
@@ -137,6 +173,89 @@ inline std::vector<Item> readItems(const std::vector<uint8_t>& in) {
         at += total;
     }
     return items;
+}
+
+// What DER holds by the outer SEQUENCE's layout, for a refusal's words: OpenSSL's own reading
+// says only that the bytes aren't the kind it tried
+enum class ItemShape { unknown, certificate, crl, csr, privateKey, publicKey, encryptedKey };
+
+inline const char* shapeWords(ItemShape s) {
+    switch (s) {
+    case ItemShape::certificate:
+        return "a certificate";
+    case ItemShape::crl:
+        return "a CRL";
+    case ItemShape::csr:
+        return "a CSR";
+    case ItemShape::privateKey:
+        return "a private key";
+    case ItemShape::publicKey:
+        return "a public key";
+    case ItemShape::encryptedKey:
+        return "an encrypted private key";
+    default:
+        return "";
+    }
+}
+
+// A PEM label's shape (RFC 7468's labels, and OpenSSL's traditional key labels)
+inline ItemShape shapeOfLabel(const std::string& l) {
+    if (l == "CERTIFICATE" || l == "TRUSTED CERTIFICATE" || l == "X509 CERTIFICATE")
+        return ItemShape::certificate;
+    if (l == "X509 CRL") return ItemShape::crl;
+    if (l == "CERTIFICATE REQUEST" || l == "NEW CERTIFICATE REQUEST") return ItemShape::csr;
+    if (l == "PRIVATE KEY" || l == "RSA PRIVATE KEY" || l == "EC PRIVATE KEY")
+        return ItemShape::privateKey;
+    if (l == "PUBLIC KEY" || l == "RSA PUBLIC KEY") return ItemShape::publicKey;
+    if (l == "ENCRYPTED PRIVATE KEY") return ItemShape::encryptedKey;
+    return ItemShape::unknown;
+}
+
+// DER's shape. Signed objects are a SEQUENCE of three (the signed part, the algorithm, the
+// signature's BIT STRING), told apart by the signed part: a certificate's starts with [0] (its
+// version) or has six or more fields; a CRL's holds a time (thisUpdate) directly; a CSR's is four
+// fields ending with [0] (its attributes). Keys: SubjectPublicKeyInfo {algorithm, BIT STRING},
+// EncryptedPrivateKeyInfo {algorithm, OCTET STRING}, PKCS #8 {INTEGER, algorithm, OCTET STRING},
+// SEC 1 {INTEGER, OCTET STRING, ...}, PKCS #1's private key (nine INTEGERs or more) and public key
+// (two INTEGERs)
+inline ItemShape shapeOf(const uint8_t* p, size_t n) {
+    auto fields = [](const pki::Tlv& t) {
+        std::vector<pki::Tlv> out;
+        pki::Reader r(t.content, t.length);
+        pki::Tlv c;
+        while (r.next(c)) out.push_back(c);
+        return out;
+    };
+    auto is = [](const pki::Tlv& t, uint64_t tag) {
+        return t.cls == pki::kUniversal && t.tag == tag;
+    };
+    try {
+        pki::Reader top(p, n);
+        pki::Tlv outer = top.expect(16, true);
+        std::vector<pki::Tlv> c = fields(outer);
+        if (c.size() == 3 && is(c[0], 16) && is(c[1], 16) && is(c[2], 3)) {
+            std::vector<pki::Tlv> t = fields(c[0]);
+            if (t.empty()) return ItemShape::unknown;
+            if (t[0].cls == pki::kContext && t[0].tag == 0) return ItemShape::certificate;
+            for (const pki::Tlv& f : t)
+                if (is(f, 23) || is(f, 24)) return ItemShape::crl;
+            if (t.size() == 4 && is(t[0], 2) && t[3].cls == pki::kContext && t[3].tag == 0)
+                return ItemShape::csr;
+            if (t.size() >= 6 && is(t[0], 2)) return ItemShape::certificate;
+            return ItemShape::unknown;
+        }
+        if (c.size() == 2 && is(c[0], 16) && is(c[1], 3)) return ItemShape::publicKey;
+        if (c.size() == 2 && is(c[0], 16) && is(c[1], 4)) return ItemShape::encryptedKey;
+        if (c.size() >= 3 && is(c[0], 2) && is(c[1], 16) && is(c[2], 4))
+            return ItemShape::privateKey;
+        if (c.size() >= 2 && is(c[0], 2) && is(c[1], 4)) return ItemShape::privateKey;
+        bool integers = !c.empty();
+        for (const pki::Tlv& f : c) integers = integers && is(f, 2);
+        if (integers && c.size() >= 9) return ItemShape::privateKey;
+        if (integers && c.size() == 2) return ItemShape::publicKey;
+    } catch (const pki::PkiError&) {
+    }
+    return ItemShape::unknown;
 }
 
 // ---- names, numbers and times
@@ -231,6 +350,8 @@ inline std::string nameText(const X509_NAME* n) {
     }
     char* data = nullptr;
     long len = BIO_get_mem_data(bio.get(), &data);
+    // An empty name (a certificate whose subject is all in its SAN) writes nothing
+    if (len <= 0 || !data) return "";
     return std::string(data, static_cast<size_t>(len));
 }
 

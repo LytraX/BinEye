@@ -366,15 +366,125 @@
       }
     },
     {
-      "name": "a BEGIN line inside a sentence isn't one: refused",
+      "name": "a BEGIN marker inside a sentence starts a block: no END, refused",
       "in": {
         "in": {
           "text": "see -----BEGIN X----- here\n"
         }
       },
       "error": {
+        "key": "encode.pem.decode.errors.noEnd",
+        "values": {
+          "label": "X",
+          "line": "1"
+        }
+      }
+    },
+    {
+      "name": "a whole PEM on one line",
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERTIFICATE-----MIIEHTCCAwWgAwIBAgIJASNFZ4mrze8BMA0GCSqGSIb3DQEBCwUAMEExCzAJBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEcMBoGA1UEAwwTQmluRXllIFRlc3QgUm9vdCBDQTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMFYxCzAJBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEVMBMGA1UECwwMzpTOv866zrnOvM6uMRowGAYDVQQDDBFsZWFmLmV4YW1wbGUudGVzdDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBubJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejggHMMIIByDAJBgNVHRMEAjAAMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwbwYDVR0RBGgwZoIRbGVhZi5leGFtcGxlLnRlc3SCDiouZXhhbXBsZS50ZXN0hwTAAAIBhxAgAQ24AAAAAAAAAAAAAAABgRJhZG1pbkBleGFtcGxlLnRlc3SGFWh0dHBzOi8vZXhhbXBsZS50ZXN0LzBgBggrBgEFBQcBAQRUMFIwJQYIKwYBBQUHMAGGGWh0dHA6Ly9vY3NwLmV4YW1wbGUudGVzdC8wKQYIKwYBBQUHMAKGHWh0dHA6Ly9jYS5leGFtcGxlLnRlc3QvY2EuY2VyMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly9jYS5leGFtcGxlLnRlc3QvY2EuY3JsMEkGA1UdIARCMEAwCAYGZ4EMAQIBMDQGCisGAQQBg7IDAQEwJjAkBggrBgEFBQcCARYYaHR0cHM6Ly9leGFtcGxlLnRlc3QvY3BzMB0GA1UdDgQWBBS3sgk3QKwRThLSOrpvGsmK8lyYDzAfBgNVHSMEGDAWgBSyIcsxPBG0mNK2OyiMK1WZs7VTMTANBgkqhkiG9w0BAQsFAAOCAQEAoBsPRIT9jBw4P8uBs+8EWGXZK1gOw/bW8MakwmsN8HgnlxeckX64wRV0KsK/TZIJKlphd6lhKsdLhbC2rPCoR64pr34ttQ9auAIErOqnZMXfnx3iVYOPbKnhn07nLrIBMeWpdG1JS8M1G0Agves3lw3YjNIFcdcupKqqa4amlzsblKBVu5gsam6wBLW/mQb7kZI355MnxFugluyP8pMcwUNq3Ei89AsMliFh3Nph4W+rXM7I5R1JzhGJExVZl86STbZBwlFyAdeP0HhOqXKgAC2eAfih3cU3Whn/CNodlABRn9xOoiXFUG+y4Xi7XWb0MUEkO1NSOkbPlEkpaKOkJQ==-----END CERTIFICATE-----"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f306006082b0601050507010104543052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572302e0603551d1f042730253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c30490603551d20044230403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b55331300d06092a864886f70d01010b05000382010100a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+        },
+        "label": {
+          "text": "CERTIFICATE"
+        }
+      }
+    },
+    {
+      "name": "two PEMs on one line, the second picked",
+      "params": {
+        "block": 2
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN A-----AAEC-----END A----------BEGIN B-----AAED-----END B-----"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000103"
+        },
+        "label": {
+          "text": "B"
+        }
+      }
+    },
+    {
+      "name": "a BEGIN marker after text on its line, the END marker before text on its line",
+      "in": {
+        "in": {
+          "text": "key: -----BEGIN A-----\nAAEC\nAAED-----END A----- (end)\n"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000102000103"
+        },
+        "label": {
+          "text": "A"
+        }
+      }
+    },
+    {
+      "name": "a PEM whose line breaks are \\n, two characters: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERTIFICATE-----\\nMIIEHTCCAwWgAwIBAgIJASNFZ4mrze8BMA0GCSqGSIb3DQEBCwUAMEExCzAJBgNV\\nBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEcMBoGA1UEAwwTQmluRXllIFRl\\nc3QgUm9vdCBDQTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMFYxCzAJ\\nBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEVMBMGA1UECwwMzpTOv866\\nzrnOvM6uMRowGAYDVQQDDBFsZWFmLmV4YW1wbGUudGVzdDBZMBMGByqGSM49AgEG\\nCCqGSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/A\\nmBubJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejggHMMIIByDAJBgNVHRMEAjAA\\nMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIw\\nbwYDVR0RBGgwZoIRbGVhZi5leGFtcGxlLnRlc3SCDiouZXhhbXBsZS50ZXN0hwTA\\nAAIBhxAgAQ24AAAAAAAAAAAAAAABgRJhZG1pbkBleGFtcGxlLnRlc3SGFWh0dHBz\\nOi8vZXhhbXBsZS50ZXN0LzBgBggrBgEFBQcBAQRUMFIwJQYIKwYBBQUHMAGGGWh0\\ndHA6Ly9vY3NwLmV4YW1wbGUudGVzdC8wKQYIKwYBBQUHMAKGHWh0dHA6Ly9jYS5l\\neGFtcGxlLnRlc3QvY2EuY2VyMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly9jYS5l\\neGFtcGxlLnRlc3QvY2EuY3JsMEkGA1UdIARCMEAwCAYGZ4EMAQIBMDQGCisGAQQB\\ng7IDAQEwJjAkBggrBgEFBQcCARYYaHR0cHM6Ly9leGFtcGxlLnRlc3QvY3BzMB0G\\nA1UdDgQWBBS3sgk3QKwRThLSOrpvGsmK8lyYDzAfBgNVHSMEGDAWgBSyIcsxPBG0\\nmNK2OyiMK1WZs7VTMTANBgkqhkiG9w0BAQsFAAOCAQEAoBsPRIT9jBw4P8uBs+8E\\nWGXZK1gOw/bW8MakwmsN8HgnlxeckX64wRV0KsK/TZIJKlphd6lhKsdLhbC2rPCo\\nR64pr34ttQ9auAIErOqnZMXfnx3iVYOPbKnhn07nLrIBMeWpdG1JS8M1G0Agves3\\nlw3YjNIFcdcupKqqa4amlzsblKBVu5gsam6wBLW/mQb7kZI355MnxFugluyP8pMc\\nwUNq3Ei89AsMliFh3Nph4W+rXM7I5R1JzhGJExVZl86STbZBwlFyAdeP0HhOqXKg\\nAC2eAfih3cU3Whn/CNodlABRn9xOoiXFUG+y4Xi7XWb0MUEkO1NSOkbPlEkpaKOk\\nJQ==\\n-----END CERTIFICATE-----"
+        }
+      },
+      "error": {
+        "key": "encode.pem.decode.errors.escapedLineEnd",
+        "values": {
+          "line": "1"
+        }
+      }
+    },
+    {
+      "name": "a PEM whose line breaks are \\r\\n: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN A-----\\r\\nAAEC\\r\\n-----END A-----"
+        }
+      },
+      "error": {
+        "key": "encode.pem.decode.errors.escapedLineEnd",
+        "values": {
+          "line": "1"
+        }
+      }
+    },
+    {
+      "name": "a BEGIN label with two hyphens together isn't one: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN A--B-----\nAAEC\n-----END A--B-----\n"
+        }
+      },
+      "error": {
         "key": "encode.pem.decode.errors.noBegin",
         "values": {}
+      }
+    },
+    {
+      "name": "the END marker's own label, read to its dashes, of another label: refused",
+      "in": {
+        "in": {
+          "text": "-----BEGIN A-----AAEC-----END B-----\n"
+        }
+      },
+      "error": {
+        "key": "encode.pem.decode.errors.endMismatch",
+        "values": {
+          "label": "A",
+          "end": "B",
+          "line": "1"
+        }
       }
     },
     {

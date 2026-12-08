@@ -10,7 +10,10 @@
       "label": "PEM",
       "tooltip": "The public key as a PUBLIC KEY block (SubjectPublicKeyInfo)"
     },
-    "der": { "label": "DER", "tooltip": "The SubjectPublicKeyInfo's DER bytes" },
+    "der": {
+      "label": "DER",
+      "tooltip": "The SubjectPublicKeyInfo's DER bytes"
+    },
     "info": {
       "label": "Key details",
       "tooltip": "What the key was read from, its algorithm, its size in bits and an EC key's curve"
@@ -19,18 +22,23 @@
   "params": {},
   "errors": {
     "empty": "The input is empty: there's no key or certificate to read",
-    "noBegin": "No PEM block: the text has no -----BEGIN <label>----- line",
-    "noEnd": "The {{label}} block that begins on line {{line}} has no -----END {{label}}----- line",
+    "noBegin": "No PEM block: the text has no -----BEGIN <label>----- marker",
+    "noEnd": "The {{label}} block that begins on line {{line}} has no -----END {{label}}----- marker",
     "endMismatch": "Line {{line}} ends the {{label}} block with -----END {{end}}-----: the labels differ",
+    "escapedLineEnd": "Line {{line}} holds \\n as two characters, a backslash and an n, not a line break (text copied out of JSON or YAML): unescape it first (Unescape string)",
     "badBase64": "Line {{line}} isn't Base64: {{char}} is outside its alphabet (A–Z, a–z, 0–9, + and /)",
     "badPadding": "Line {{line}} has Base64 padding (=) before the block's end, or more than two",
     "badLength": "The Base64 ending on line {{line}} isn't whole: its characters aren't a multiple of four",
     "encrypted": "This private key is encrypted: it needs its passphrase, and BinEye doesn't take passphrases yet",
     "trailingBytes": "The bytes from byte {{offset}} on aren't a whole DER element",
+    "notDer": "The input is neither PEM (no -----BEGIN <label>----- marker) nor DER: certificates, CRLs, CSRs and keys start with byte 30, and this starts with {{byte}}",
+    "derHeader": "The DER element at byte {{offset}} has a header that can't be read: it's cut, or its length starts with FF or is past 2^64",
+    "derCut": "The DER is cut: the element at byte {{offset}} says {{length}} bytes, and the input has {{have}} after its header",
     "noKey": "No PEM block holds a key or a certificate: the labels are {{labels}}",
     "unsupported": "{{algorithm}} keys aren't supported: this build reads RSA, RSA-PSS, EC, Ed25519, Ed448, X25519 and X448",
-    "badKey": "The {{label}} isn't one OpenSSL reads: OpenSSL said {{openssl}}",
-    "notKey": "Not a certificate, a CSR, a private key or a public key: OpenSSL said {{openssl}}"
+    "badKey": "The {{label}} isn't one OpenSSL reads: {{reason}}",
+    "notKey": "Not a certificate, a CSR, a private key or a public key: {{reason}}",
+    "isCrl": "This is a CRL: it holds no key (Parse X.509 reads it)"
   },
   "examples": {
     "ed25519-private": "An Ed25519 private key's public key, as PEM"

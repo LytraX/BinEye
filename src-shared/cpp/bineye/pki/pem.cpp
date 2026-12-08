@@ -50,27 +50,40 @@ private:
     bool ended_ = false;
 };
 
-// A BEGIN line's label: printable ASCII, not empty, between "-----BEGIN " and "-----"
-bool beginLabel(std::string_view t, std::string& label) {
-    if (t.size() < kBegin.size() + kDashes.size() + 1 || t.substr(0, kBegin.size()) != kBegin ||
-        t.substr(t.size() - kDashes.size()) != kDashes)
-        return false;
-    std::string_view l = t.substr(kBegin.size(), t.size() - kBegin.size() - kDashes.size());
-    if (l.empty()) return false;
-    for (char c : l)
-        if (static_cast<uint8_t>(c) < 0x20 || static_cast<uint8_t>(c) > 0x7E) return false;
-    label.assign(l);
+// A marker ("-----BEGIN " or "-----END ") at `at` in s: its label runs to the first "-----" after
+// it, and `end` is past those dashes. False when no "-----" follows. The loose reading and the
+// line reading both find markers this way
+struct Marker {
+    std::string_view label;
+    size_t end = 0;
+};
+bool markerAt(std::string_view s, size_t at, std::string_view kind, Marker& m) {
+    size_t from = at + kind.size();
+    size_t close = s.find(kDashes, from);
+    if (close == std::string_view::npos) return false;
+    m.label = s.substr(from, close - from);
+    m.end = close + kDashes.size();
     return true;
 }
 
-// An END line's label: after "-----END ", without the dashes that close it
-bool endLabel(std::string_view t, std::string& label) {
-    if (t.substr(0, kEnd.size()) != kEnd) return false;
-    std::string_view l = t.substr(kEnd.size());
-    if (l.size() >= kDashes.size() && l.substr(l.size() - kDashes.size()) == kDashes)
-        l.remove_suffix(kDashes.size());
-    label.assign(l);
+// RFC 7468's label: printable ASCII, not empty, no "--" (its labelchars with single hyphens or
+// spaces between them)
+bool goodLabel(std::string_view l) {
+    if (l.empty() || l.find("--") != std::string_view::npos) return false;
+    for (char c : l)
+        if (static_cast<uint8_t>(c) < 0x20 || static_cast<uint8_t>(c) > 0x7E) return false;
     return true;
+}
+
+// The first BEGIN marker in s with a good label: its position and the marker
+bool findBegin(std::string_view s, size_t& pos, Marker& m) {
+    for (size_t at = s.find(kBegin); at != std::string_view::npos; at = s.find(kBegin, at + 1)) {
+        if (markerAt(s, at, kBegin, m) && goodLabel(m.label)) {
+            pos = at;
+            return true;
+        }
+    }
+    return false;
 }
 
 int base64Value(char c) {
@@ -115,11 +128,11 @@ std::vector<LooseBlock> looseBlocks(std::string_view s) {
     while (true) {
         size_t b = s.find(kBegin, at);
         if (b == std::string_view::npos) break;
-        size_t le = s.find(kDashes, b + 11);
-        if (le == std::string_view::npos) break;
-        std::string label(s.substr(b + 11, le - b - 11));
+        Marker m;
+        if (!markerAt(s, b, kBegin, m)) break;
+        std::string label(m.label);
         std::string end = "-----END " + label + "-----";
-        size_t e = s.find(end, le + 5);
+        size_t e = s.find(end, m.end);
         if (e == std::string_view::npos) break;
         out.push_back({label, s.substr(b, e + end.size() - b)});
         at = e + end.size();
@@ -135,45 +148,75 @@ std::vector<Block> blocks(std::string_view text) {
     bool inside = false;
     bool data = false; // a Base64 line seen in the open block: no more headers
     Block b;
-    std::string label;
+    // A part of the line's offset in the whole text
+    auto at = [&](std::string_view part) {
+        return offset + static_cast<size_t>(part.data() - line.data());
+    };
     while (lines.next(line, offset, number)) {
         // The first line may start with a byte order mark
-        std::string_view t = trimmed(number == 1 ? withoutBom(line) : line);
-        if (!inside) {
-            if (beginLabel(t, label)) {
+        std::string_view t = number == 1 ? withoutBom(line) : line;
+        // A line may hold several markers: a PEM on one line holds its BEGIN marker, its Base64
+        // and its END marker. Text before a BEGIN marker is not the PEM's
+        while (true) {
+            Marker m;
+            size_t pos = 0;
+            if (!inside) {
+                if (!findBegin(t, pos, m)) break;
                 b = Block{};
-                b.label = label;
+                b.label.assign(m.label);
                 b.beginLine = number;
-                b.beginOffset = offset + static_cast<size_t>(t.data() - line.data());
-                b.bodyOffset = lines.offset();
-                b.encrypted = label == "ENCRYPTED PRIVATE KEY";
+                b.beginOffset = at(t.substr(pos));
+                b.encrypted = b.label == "ENCRYPTED PRIVATE KEY";
                 inside = true;
                 data = false;
+                t = t.substr(m.end);
+                if (trimmed(t).empty()) {
+                    b.bodyOffset = lines.offset();
+                    b.bodyLine = number + 1;
+                    break;
+                }
+                b.bodyOffset = at(t);
+                b.bodyLine = number;
+                continue;
             }
-            continue;
-        }
-        if (beginLabel(t, label))
-            throw PkiError("noEnd", {{"label", b.label}, {"line", std::to_string(b.beginLine)}});
-        if (endLabel(t, label)) {
+            size_t e = t.find(kEnd);
+            std::string_view before = trimmed(e == std::string_view::npos ? t : t.substr(0, e));
+            if (findBegin(before, pos, m))
+                throw PkiError("noEnd",
+                               {{"label", b.label}, {"line", std::to_string(b.beginLine)}});
+            // RFC 1421's headers come before the Base64: "Proc-Type: 4,ENCRYPTED", "DEK-Info: ..."
+            if (!before.empty()) {
+                if (!data && before.find(':') != std::string_view::npos) {
+                    if (before.substr(0, 10) == "Proc-Type:" &&
+                        before.find("ENCRYPTED") != std::string_view::npos)
+                        b.encrypted = true;
+                } else {
+                    data = true;
+                }
+            }
+            if (e == std::string_view::npos) break;
+            // The END marker's label: to its closing dashes, or to the line's end without them
+            std::string_view rest = t.substr(e);
+            std::string_view label;
+            size_t length = 0;
+            if (markerAt(rest, 0, kEnd, m)) {
+                label = m.label;
+                length = m.end;
+            } else {
+                label = trimmed(rest.substr(kEnd.size()));
+                length = static_cast<size_t>(label.data() - rest.data()) + label.size();
+            }
             if (label != b.label)
-                throw PkiError(
-                    "endMismatch",
-                    {{"label", b.label}, {"end", label}, {"line", std::to_string(number)}});
+                throw PkiError("endMismatch", {{"label", b.label},
+                                               {"end", std::string(label)},
+                                               {"line", std::to_string(number)}});
             b.endLine = number;
-            b.bodyEnd = offset;
-            b.endOffset = offset + static_cast<size_t>(t.data() - line.data()) + t.size();
+            b.bodyEnd = at(rest);
+            b.endOffset = at(rest) + length;
             out.push_back(b);
             inside = false;
-            continue;
+            t = rest.substr(length);
         }
-        if (t.empty()) continue;
-        // RFC 1421's headers come before the Base64: "Proc-Type: 4,ENCRYPTED", "DEK-Info: ..."
-        if (!data && t.find(':') != std::string_view::npos) {
-            if (t.substr(0, 10) == "Proc-Type:" && t.find("ENCRYPTED") != std::string_view::npos)
-                b.encrypted = true;
-            continue;
-        }
-        data = true;
     }
     if (inside)
         throw PkiError("noEnd", {{"label", b.label}, {"line", std::to_string(b.beginLine)}});
@@ -187,7 +230,7 @@ std::vector<uint8_t> decode(std::string_view text, const Block& b) {
     // leave behind in freed memory
     std::vector<uint8_t> out;
     out.reserve((b.bodyEnd - b.bodyOffset) / 4 * 3 + 3);
-    Lines lines(text.substr(b.bodyOffset, b.bodyEnd - b.bodyOffset), b.bodyOffset, b.beginLine + 1);
+    Lines lines(text.substr(b.bodyOffset, b.bodyEnd - b.bodyOffset), b.bodyOffset, b.bodyLine);
     std::string_view line;
     size_t offset = 0, number = 0;
     bool data = false;
@@ -200,13 +243,17 @@ std::vector<uint8_t> decode(std::string_view text, const Block& b) {
         if (!data && t.find(':') != std::string_view::npos) continue;
         data = true;
         last = number;
-        for (char c : t) {
+        for (size_t i = 0; i < t.size(); ++i) {
+            char c = t[i];
             if (blank(c)) continue;
             if (c == '=') {
                 if (++pad > 2) throw PkiError("badPadding", {{"line", std::to_string(number)}});
                 continue;
             }
             int v = base64Value(c);
+            // Text copied out of JSON or YAML holds its line breaks as \n, two characters
+            if (v < 0 && c == '\\' && i + 1 < t.size() && (t[i + 1] == 'n' || t[i + 1] == 'r'))
+                throw PkiError("escapedLineEnd", {{"line", std::to_string(number)}});
             if (v < 0)
                 throw PkiError("badBase64", {{"line", std::to_string(number)}, {"char", shown(c)}});
             if (pad) throw PkiError("badPadding", {{"line", std::to_string(number)}});

@@ -16,8 +16,13 @@ What it makes, beside the vectors that read it:
   certificates with text before them; and a certificate built here by hand with unusual but valid
   DER (long-form lengths, a GeneralizedTime past 2050, a BMPString, a 20-byte serial), signed by
   the CA's key.
+- Made from those, without new keys (`--derived` makes only these, from the files already there):
+  the CA as a TRUSTED CERTIFICATE (openssl x509 -trustout: trusted for server authentication,
+  rejected for client authentication, an alias); a leaf with an empty subject and its name in a
+  critical SAN, as short-lived certificates are; and the leaf's certificate with its private key
+  in one PEM, as servers such as haproxy read them.
 
-    python -I -B scripts/bitsmixer/pki-fixtures.py [--openssl <openssl>] [--work <dir>]
+    python -I -B scripts/bitsmixer/pki-fixtures.py [--openssl <openssl>] [--work <dir>] [--derived]
 
 The default OpenSSL is Git for Windows' (`C:/Program Files/Git/usr/bin/openssl.exe`); any
 OpenSSL 3.4 or later works (`-not_before`, `-crl_lastupdate`).
@@ -84,6 +89,13 @@ crlDistributionPoints = URI:http://ca.example.test/ca.crl
 certificatePolicies = 2.23.140.1.2.1, @policy_cps
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid, issuer
+
+[v3_short]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectAltName = critical, DNS:short.example.test
+authorityKeyIdentifier = keyid
 
 [policy_cps]
 policyIdentifier = 1.3.6.1.4.1.55555.1.1
@@ -218,10 +230,28 @@ def hand_certificate(openssl, work, ca_der, ed_der, ca_key):
     return seq(tbs, sha256_rsa, tlv(0x03, b"\x00" + sig))
 
 
+def derived(o, cnf, k, c):
+    """The fixtures made from the CA, the leaf and their keys, with no new key"""
+    dates = ["-not_before", NOT_BEFORE, "-not_after", NOT_AFTER]
+    # The CA with OpenSSL's trust settings after it (X509_CERT_AUX)
+    run(o, "x509", "-in", c("ca-rsa.pem"), "-trustout", "-addtrust", "serverAuth",
+        "-addreject", "clientAuth", "-setalias", "BinEye Test Root", "-out", c("trusted.pem"))
+    # A leaf whose subject is empty: its name is only in the SAN, which is then critical
+    # (RFC 5280 4.2.1.6)
+    run(o, "x509", "-new", "-subj", "/", "-force_pubkey", k("ec-p256.pub.pem"), "-CA", c("ca-rsa.pem"),
+        "-CAkey", k("rsa-pkcs8.pem"), "-set_serial", "0x3001", *dates, "-extfile", cnf,
+        "-extensions", "v3_short", "-sha256", "-out", c("empty-subject.pem"))
+    run(o, "verify", "-CAfile", c("ca-rsa.pem"), "-no_check_time", c("empty-subject.pem"))
+    # The leaf and its private key in one file
+    write(c("combined.pem"), read(c("leaf-ec.pem")) + read(k("ec-p256-pkcs8.pem")))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--openssl", default="C:/Program Files/Git/usr/bin/openssl.exe")
     parser.add_argument("--work")
+    parser.add_argument("--derived", action="store_true",
+                        help="make only the files made from the ones already there")
     args = parser.parse_args()
     o = args.openssl
     work = args.work or tempfile.mkdtemp(prefix="pki-fixtures-")
@@ -238,6 +268,11 @@ def main():
 
     k = lambda name: os.path.join(KEYS, name)
     c = lambda name: os.path.join(CERTS, name)
+    if args.derived:
+        derived(o, cnf, k, c)
+        if not args.work:
+            shutil.rmtree(work)
+        return
 
     # The keys, each with its public half as OpenSSL writes it
     gen = [
@@ -340,6 +375,7 @@ def main():
     run(o, "verify", "-CAfile", c("ca-rsa.pem"), "-no_check_time", "-partial_chain",
         os.path.join(work, "hand.pem"))
     run(o, "verify", "-CAfile", c("ca-rsa.pem"), "-no_check_time", c("leaf-ec.pem"))
+    derived(o, cnf, k, c)
     if not args.work:
         shutil.rmtree(work)
     for folder in (KEYS, CERTS):

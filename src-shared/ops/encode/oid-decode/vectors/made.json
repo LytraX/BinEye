@@ -16,9 +16,22 @@
       }
     },
     {
-      "name": "1.2.840.113549.1.1.11, with tag",
+      "name": "1.2.840.113549.1.1.11, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06092a864886f70d01010b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.840.113549.1.1.11"
+        }
+      }
+    },
+    {
+      "name": "1.2.840.113549.1.1.11, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -45,9 +58,22 @@
       }
     },
     {
-      "name": "2.5.4.3, with tag",
+      "name": "2.5.4.3, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "0603550403"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.5.4.3"
+        }
+      }
+    },
+    {
+      "name": "2.5.4.3, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -74,9 +100,22 @@
       }
     },
     {
-      "name": "0.0, with tag",
+      "name": "0.0, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060100"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "name": "0.0, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -103,9 +142,22 @@
       }
     },
     {
-      "name": "0.39, with tag",
+      "name": "0.39, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060127"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.39"
+        }
+      }
+    },
+    {
+      "name": "0.39, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -132,9 +184,22 @@
       }
     },
     {
-      "name": "1.39, with tag",
+      "name": "1.39, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06014f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.39"
+        }
+      }
+    },
+    {
+      "name": "1.39, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -161,9 +226,22 @@
       }
     },
     {
-      "name": "2.0, with tag",
+      "name": "2.0, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060150"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.0"
+        }
+      }
+    },
+    {
+      "name": "2.0, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -190,9 +268,22 @@
       }
     },
     {
-      "name": "2.39, with tag",
+      "name": "2.39, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060177"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.39"
+        }
+      }
+    },
+    {
+      "name": "2.39, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -219,9 +310,22 @@
       }
     },
     {
-      "name": "2.40, with tag",
+      "name": "2.40, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060178"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.40"
+        }
+      }
+    },
+    {
+      "name": "2.40, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -248,9 +352,22 @@
       }
     },
     {
-      "name": "2.47, with tag",
+      "name": "2.47, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06017f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.47"
+        }
+      }
+    },
+    {
+      "name": "2.47, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -277,9 +394,22 @@
       }
     },
     {
-      "name": "2.48, with tag",
+      "name": "2.48, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06028100"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.48"
+        }
+      }
+    },
+    {
+      "name": "2.48, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -306,9 +436,22 @@
       }
     },
     {
-      "name": "2.999, with tag",
+      "name": "2.999, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06028837"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.999"
+        }
+      }
+    },
+    {
+      "name": "2.999, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -335,9 +478,22 @@
       }
     },
     {
-      "name": "2.999.3, with tag",
+      "name": "2.999.3, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "0603883703"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.999.3"
+        }
+      }
+    },
+    {
+      "name": "2.999.3, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -364,9 +520,22 @@
       }
     },
     {
-      "name": "1.3.6.1.4.1.55555.1.1, with tag",
+      "name": "1.3.6.1.4.1.55555.1.1, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060a2b0601040183b2030101"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.3.6.1.4.1.55555.1.1"
+        }
+      }
+    },
+    {
+      "name": "1.3.6.1.4.1.55555.1.1, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -393,9 +562,22 @@
       }
     },
     {
-      "name": "2.25.329800735698586629295641978511506172918, with tag",
+      "name": "2.25.329800735698586629295641978511506172918, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06146983f09da7ebcfdee0c7a1a7b2c0948cc8f9d776"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.25.329800735698586629295641978511506172918"
+        }
+      }
+    },
+    {
+      "name": "2.25.329800735698586629295641978511506172918, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -422,9 +604,22 @@
       }
     },
     {
-      "name": "1.2.9999999999999999999999999999999999999999, with tag",
+      "name": "1.2.9999999999999999999999999999999999999999, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06142af5c6a9f8f0ebcaa5fed7b9fad89fffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.9999999999999999999999999999999999999999"
+        }
+      }
+    },
+    {
+      "name": "1.2.9999999999999999999999999999999999999999, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -451,9 +646,22 @@
       }
     },
     {
-      "name": "2.111111111111111111111111111111.5, with tag",
+      "name": "2.111111111111111111111111111111.5, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "060facf0a7d3f5b2bfb1a3a0b8f1e41705"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.111111111111111111111111111111.5"
+        }
+      }
+    },
+    {
+      "name": "2.111111111111111111111111111111.5, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -480,9 +688,22 @@
       }
     },
     {
-      "name": "1.2.3, with tag",
+      "name": "1.2.3, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "06022a03"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.3"
+        }
+      }
+    },
+    {
+      "name": "1.2.3, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -509,9 +730,22 @@
       }
     },
     {
-      "name": "2.16.840.1.101.3.4.2.1, with tag",
+      "name": "2.16.840.1.101.3.4.2.1, a whole element: Auto",
+      "in": {
+        "in": {
+          "hex": "0609608648016503040201"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "2.16.840.1.101.3.4.2.1"
+        }
+      }
+    },
+    {
+      "name": "2.16.840.1.101.3.4.2.1, Element only",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -525,9 +759,9 @@
       }
     },
     {
-      "name": "200 arcs, with tag (a long-form length)",
+      "name": "200 arcs, Element only (a long-form length)",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -541,7 +775,23 @@
       }
     },
     {
-      "name": "content that starts with 06 isn't a tag without the toggle",
+      "name": "060105: Auto reads the element",
+      "in": {
+        "in": {
+          "hex": "060105"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.5"
+        }
+      }
+    },
+    {
+      "name": "060105: Content only reads the content",
+      "params": {
+        "form": "content"
+      },
       "in": {
         "in": {
           "hex": "060105"
@@ -550,6 +800,103 @@
       "out": {
         "out": {
           "text": "0.6.1.5"
+        }
+      }
+    },
+    {
+      "name": "06012a: Auto reads the element",
+      "in": {
+        "in": {
+          "hex": "06012a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2"
+        }
+      }
+    },
+    {
+      "name": "06012a: Content only reads the content",
+      "params": {
+        "form": "content"
+      },
+      "in": {
+        "in": {
+          "hex": "06012a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.1.42"
+        }
+      }
+    },
+    {
+      "name": "06092a864886f70d01010b: Auto reads the element",
+      "in": {
+        "in": {
+          "hex": "06092a864886f70d01010b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.840.113549.1.1.11"
+        }
+      }
+    },
+    {
+      "name": "06092a864886f70d01010b: Content only reads the content",
+      "params": {
+        "form": "content"
+      },
+      "in": {
+        "in": {
+          "hex": "06092a864886f70d01010b"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.9.42.840.113549.1.1.11"
+        }
+      }
+    },
+    {
+      "name": "06 and a length past the end: Auto reads the content",
+      "in": {
+        "in": {
+          "hex": "0601"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.1"
+        }
+      }
+    },
+    {
+      "name": "06 and a length past the end, one byte: Auto reads the content",
+      "in": {
+        "in": {
+          "hex": "06022a"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.2.42"
+        }
+      }
+    },
+    {
+      "name": "06 and bytes after the element: Auto reads the content",
+      "in": {
+        "in": {
+          "hex": "06012a03"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "0.6.1.42.3"
         }
       }
     },
@@ -622,9 +969,9 @@
       }
     },
     {
-      "name": "with tag, a non-minimal arc: its offset counts the header",
+      "name": "an element, a non-minimal arc: its offset counts the header",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -639,9 +986,9 @@
       }
     },
     {
-      "name": "with tag, empty: refused",
+      "name": "Element only, empty: refused",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -653,9 +1000,9 @@
       }
     },
     {
-      "name": "with tag, an OCTET STRING: refused",
+      "name": "Element only, an OCTET STRING: refused",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -670,9 +1017,9 @@
       }
     },
     {
-      "name": "with tag, the tag alone: refused",
+      "name": "Element only, the tag alone: refused",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -684,9 +1031,9 @@
       }
     },
     {
-      "name": "with tag, a cut long length: refused",
+      "name": "Element only, a cut long length: refused",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -698,9 +1045,9 @@
       }
     },
     {
-      "name": "with tag, the reserved length FF: refused",
+      "name": "Element only, the reserved length FF: refused",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -712,9 +1059,9 @@
       }
     },
     {
-      "name": "with tag, a length past the end: refused",
+      "name": "Element only, a length past the end: refused",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -730,9 +1077,9 @@
       }
     },
     {
-      "name": "with tag, bytes after the element: refused",
+      "name": "Element only, bytes after the element: refused",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -748,9 +1095,9 @@
       }
     },
     {
-      "name": "with tag, a length of 0: refused",
+      "name": "Element only, a length of 0: refused",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {
@@ -766,9 +1113,22 @@
       }
     },
     {
-      "name": "with tag, a long-form length (BER, still read)",
+      "name": "an element with a long-form length (BER, still read): Auto",
+      "in": {
+        "in": {
+          "hex": "068200022a03"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "1.2.3"
+        }
+      }
+    },
+    {
+      "name": "Element only, a long-form length (BER, still read)",
       "params": {
-        "withTag": true
+        "form": "element"
       },
       "in": {
         "in": {

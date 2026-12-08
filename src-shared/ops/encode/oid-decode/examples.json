@@ -15,10 +15,7 @@
           "decode": {
             "type": "op",
             "op": "encode.oid.decode",
-            "opVersion": 1,
-            "params": {
-              "withTag": true
-            }
+            "opVersion": 1
           }
         },
         "wires": [

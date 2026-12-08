@@ -17,6 +17,24 @@ namespace {
 namespace spec = bineye::bitsmixer::ops::pki_key_public;
 using namespace pkiop;
 
+// Why the last reading of a whole form failed when OpenSSL queued nothing: bytes left over. One
+// per thread: ops may run side by side
+thread_local std::string leftOver;
+
+// The reason a key, a certificate or a CSR was refused: bytes left over, else OpenSSL's words
+std::string reasonNow() {
+    std::string why = opensslSaid(leftOver.empty() ? "it can't read these bytes" : leftOver);
+    leftOver.clear();
+    return why;
+}
+
+// Notes bytes left over after an element OpenSSL read: the form needs them all
+void noteLeftOver(const std::vector<uint8_t>& der, const unsigned char* q) {
+    ERR_clear_error();
+    leftOver = "it ends at byte " + std::to_string(q - der.data()) + " of the item's " +
+               std::to_string(der.size());
+}
+
 // A key read from its DER whole: nullptr when it isn't that form (the bytes must all be used)
 template <typename F>
 PkeyPtr whole(const std::vector<uint8_t>& der, F d2i) {
@@ -25,6 +43,7 @@ PkeyPtr whole(const std::vector<uint8_t>& der, F d2i) {
     if (k && q != der.data() + der.size()) {
         EVP_PKEY_free(k);
         k = nullptr;
+        noteLeftOver(der, q);
     }
     return PkeyPtr(k);
 }
@@ -47,18 +66,27 @@ PkeyPtr rsaPublic(const std::vector<uint8_t>& der) {
     });
 }
 
-// A certificate's or a CSR's key, its algorithm checked first
-PkeyPtr fromCertificate(const std::vector<uint8_t>& der, bool request, bool& isIt) {
+// A certificate's or a CSR's key, its algorithm checked first. A TRUSTED CERTIFICATE (`trusted`)
+// has OpenSSL's trust settings after the certificate, read with it
+PkeyPtr fromCertificate(const std::vector<uint8_t>& der, bool request, bool& isIt,
+                        bool trusted = false) {
     const unsigned char* q = der.data();
     X509_PUBKEY* pub = nullptr;
     X509Ptr cert;
     ReqPtr req;
     if (request) {
         req.reset(d2i_X509_REQ(nullptr, &q, static_cast<long>(der.size())));
-        if (req && q == der.data() + der.size()) pub = X509_REQ_get_X509_PUBKEY(req.get());
+        if (req && q == der.data() + der.size())
+            pub = X509_REQ_get_X509_PUBKEY(req.get());
+        else if (req)
+            noteLeftOver(der, q);
     } else {
-        cert.reset(d2i_X509(nullptr, &q, static_cast<long>(der.size())));
-        if (cert && q == der.data() + der.size()) pub = X509_get_X509_PUBKEY(cert.get());
+        cert.reset(trusted ? d2i_X509_AUX(nullptr, &q, static_cast<long>(der.size()))
+                           : d2i_X509(nullptr, &q, static_cast<long>(der.size())));
+        if (cert && q == der.data() + der.size())
+            pub = X509_get_X509_PUBKEY(cert.get());
+        else if (cert)
+            noteLeftOver(der, q);
     }
     isIt = pub != nullptr;
     if (!pub) return nullptr;
@@ -86,6 +114,7 @@ public:
         Secret bytes(std::vector<uint8_t>(static_cast<size_t>(in.size())));
         in.read(0, bytes.bytes.size(), bytes.bytes.data());
         std::vector<Item> items;
+        leftOver.clear();
         try {
             items = readItems(bytes.bytes);
         } catch (const pki::PkiError& e) {
@@ -122,7 +151,7 @@ public:
             const std::string& l = use->label;
             bool isIt = false;
             if (l == "CERTIFICATE" || l == "TRUSTED CERTIFICATE" || l == "X509 CERTIFICATE") {
-                key = fromCertificate(der, false, isIt);
+                key = fromCertificate(der, false, isIt, l == "TRUSTED CERTIFICATE");
                 from = "certificate";
             } else if (l == "CERTIFICATE REQUEST" || l == "NEW CERTIFICATE REQUEST") {
                 key = fromCertificate(der, true, isIt);
@@ -147,17 +176,20 @@ public:
             }
             if (!key)
                 throw InputError(spec::errors::badKey,
-                                 {{"label", l + " block"}, {"openssl", opensslSaid()}});
+                                 {{"label", l + " block"}, {"reason", reasonNow()}});
         } else {
             // DER: each form in turn, an encrypted PKCS #8 first
             const std::vector<uint8_t>& der = items.front().der.bytes;
             if (encryptedPkcs8(der.data(), der.size())) throw InputError(spec::errors::encrypted);
+            // A CRL holds no key: said by its layout, before OpenSSL's readings say less
+            if (shapeOf(der.data(), der.size()) == ItemShape::crl)
+                throw InputError(spec::errors::isCrl);
             bool isIt = false;
             std::string said;
             key = fromCertificate(der, false, isIt);
             from = "certificate";
             if (!isIt) {
-                said = opensslSaid();
+                said = reasonNow();
                 key = fromCertificate(der, true, isIt);
                 from = "CSR";
             }
@@ -181,8 +213,8 @@ public:
                 }
             }
             if (!key) {
-                std::string now = opensslSaid();
-                throw InputError(spec::errors::notKey, {{"openssl", said.empty() ? now : said}});
+                std::string now = reasonNow();
+                throw InputError(spec::errors::notKey, {{"reason", said.empty() ? now : said}});
             }
         }
         ERR_clear_error();

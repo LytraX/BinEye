@@ -29,8 +29,10 @@ own; their changes are listed under the release they lead to. Versions follow
   claims against a time a Now node can give, and says why a token fails. JWT Sign makes the same
   token for the same inputs.
 - BitsMixer: keys and certificates. Parse X.509 reads certificates, CRLs and CSRs (PEM, DER or a
-  bundle) into their fields: names, validity, the public key, the extensions decoded, fingerprints
-  and whether a certificate is self-signed; nothing else is verified. Public key gives the public
+  bundle, OpenSSL's TRUSTED CERTIFICATE with its trust settings) into their fields: names,
+  validity, the public key, the extensions decoded, fingerprints and whether a certificate is
+  self-signed; nothing else is verified. A certificate and its key in one PEM read as the
+  certificate, and input of another kind is named in words. Public key gives the public
   key of a certificate, a CSR or a private key as PEM and DER. Parse ASN.1 shows any BER or DER as
   a tree whose rows mark their bytes, and PEM encode/decode and OID encode/decode convert between
   the forms. Encrypted private keys are refused: passphrases aren't taken yet.

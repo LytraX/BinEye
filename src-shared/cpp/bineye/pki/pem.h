@@ -3,10 +3,13 @@
 // "-----BEGIN <label>-----" and "-----END <label>-----" lines, read and written. Shared by the PEM
 // ops, the PKI ops and the JWT ops' key reading (ENGINE.md, "Keys and certificates").
 //
-// - **Lax where real files are:** a UTF-8 byte order mark, any text before the first BEGIN line
+// - **Lax where real files are:** a UTF-8 byte order mark, any text before the first BEGIN marker
 //   and between blocks (openssl pkcs12's Bag Attributes, x509 -text's dump), white space around
-//   lines and inside them, CR LF, CR or LF line ends, and RFC 1421's header lines before the Base64
-//   ("Proc-Type: 4,ENCRYPTED", "DEK-Info: ...").
+//   lines and inside them, CR LF, CR or LF line ends, RFC 1421's header lines before the Base64
+//   ("Proc-Type: 4,ENCRYPTED", "DEK-Info: ..."), and markers anywhere in a line: a whole PEM on one
+//   line, its BEGIN marker, Base64 and END marker side by side, reads as on several.
+// - A marker's label runs to the first "-----" after "-----BEGIN " or "-----END "; a BEGIN label
+//   holding "--" (outside RFC 7468's labelchars) isn't one.
 // - **Strict where the bytes are:** Base64's alphabet, padding only at the block's end, and whole
 //   groups of four characters, each refused with its line.
 // - A block's encryption is read (its label ENCRYPTED PRIVATE KEY, or a Proc-Type header saying
@@ -24,8 +27,9 @@ namespace bineye::pki {
 // The text without a leading UTF-8 byte order mark, which editors write at a file's start
 std::string_view withoutBom(std::string_view s);
 
-// Whether the text holds a BEGIN line of any label anywhere (RFC 7468's printable label between
-// "-----BEGIN " and "-----"): every PEM block is public text, whatever it carries
+// Whether the text holds a BEGIN marker of any label anywhere, at a line's start or not (a
+// printable label without hyphens between "-----BEGIN " and "-----"): every PEM block is public
+// text, whatever it carries
 bool holdsAnyPem(std::string_view s);
 
 // Each "-----BEGIN <label>-----" with the first "-----END <label>-----" after it, its text from the
@@ -42,20 +46,21 @@ struct Block {
     std::string label;
     size_t beginLine = 0; // 1-based, in the text as given (a byte order mark included)
     size_t endLine = 0;
-    size_t beginOffset = 0; // the BEGIN line's first byte
-    size_t endOffset = 0;   // past the END line's last byte (before its line end)
+    size_t beginOffset = 0; // the BEGIN marker's first byte
+    size_t endOffset = 0;   // past the END marker's last byte
     bool encrypted = false; // ENCRYPTED PRIVATE KEY, or Proc-Type: 4,ENCRYPTED
-    // The lines between: from the line after BEGIN's to the END line's first byte
-    size_t bodyOffset = 0, bodyEnd = 0;
+    // Between the markers: from past the BEGIN marker (the next line's start when nothing follows
+    // it) to the END marker's first byte; bodyLine is the line the body starts on
+    size_t bodyOffset = 0, bodyEnd = 0, bodyLine = 0;
 };
 
-// Every block of the text, in order. Throws PkiError: noBegin (no BEGIN line), noEnd {label,
-// line} (a BEGIN line with no END line before the next BEGIN or the text's end), endMismatch
-// {label, end, line} (an END line of another label)
+// Every block of the text, in order. Throws PkiError: noBegin (no BEGIN marker), noEnd {label,
+// line} (a BEGIN marker with no END marker before the next BEGIN or the text's end), endMismatch
+// {label, end, line} (an END marker of another label)
 std::vector<Block> blocks(std::string_view text);
 
-// A block's bytes. Throws PkiError: encrypted, badBase64 {line, char}, badPadding {line},
-// badLength {line}
+// A block's bytes. Throws PkiError: encrypted, escapedLineEnd {line} (a backslash before n or r:
+// line breaks written as \n), badBase64 {line, char}, badPadding {line}, badLength {line}
 std::vector<uint8_t> decode(std::string_view text, const Block& b);
 
 // Whether a label is letters, digits and single spaces between words (what PEM encode writes)

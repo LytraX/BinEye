@@ -1,26 +1,37 @@
 {
   "title": "OID decode",
-  "description": "An object identifier's DER bytes as dotted text, such as 1.2.840.113549.1.1.11 (X.690 8.19). The content alone by default, as most tools write an OID's hex; With tag takes a whole DER element, its 06 tag and length first. Arcs of any size",
+  "description": "An object identifier's DER bytes as dotted text, such as 1.2.840.113549.1.1.11 (X.690 8.19). Auto reads a whole DER element (the 06 tag, then a length covering exactly the rest) as one, and any other bytes as the content alone, as most tools write an OID's hex; Content only and Element only force either reading. Arcs of any size",
   "ports": {
-    "in": { "label": "Bytes", "tooltip": "The OID's content bytes, or the whole element with tag" },
-    "out": { "label": "OID", "tooltip": "The dotted text" }
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The OID's content bytes, or the whole element"
+    },
+    "out": {
+      "label": "OID",
+      "tooltip": "The dotted text"
+    }
   },
   "params": {
-    "withTag": {
-      "label": "With tag",
-      "tooltip": "On: the input is a whole DER element, the 06 tag and the length before the content"
+    "form": {
+      "label": "Form",
+      "tooltip": "Auto: an element when the bytes are one, else the content. Bytes that read as both (06 01 2A) read as the element; Content only reads them as content",
+      "values": {
+        "auto": "Auto",
+        "content": "Content only",
+        "element": "Element only"
+      }
     }
   },
   "errors": {
     "empty": "The input is empty: an OID has at least one byte",
-    "notOidTag": "With tag, the input starts with the OBJECT IDENTIFIER tag 06; this starts with {{byte}}",
-    "headerCut": "With tag, the input ends inside the element's header",
-    "lengthUnread": "With tag, the element's length can't be read: its first byte is FF, which X.690 reserves, or the length is past 2^64",
-    "elementLength": "With tag, the element's length is at least 1 and covers exactly the bytes after its header: its length is {{length}}, and {{rest}} bytes follow the header",
+    "notOidTag": "As an element, the input starts with the OBJECT IDENTIFIER tag 06; this starts with {{byte}}",
+    "headerCut": "As an element, the input ends inside the element's header",
+    "lengthUnread": "As an element, its length can't be read: its first byte is FF, which X.690 reserves, or the length is past 2^64",
+    "elementLength": "As an element, its length is at least 1 and covers exactly the bytes after its header: its length is {{length}}, and {{rest}} bytes follow the header",
     "nonMinimal": "The arc at byte {{offset}} starts with 0x80: DER writes each arc in the fewest bytes",
     "truncated": "The last arc, from byte {{offset}}, is cut: its last byte has the high bit set"
   },
   "examples": {
-    "ec-public-key": "A whole OID element, with tag: id-ecPublicKey"
+    "ec-public-key": "A whole OID element, read as one by Auto: id-ecPublicKey"
   }
 }

@@ -1,8 +1,11 @@
 {
   "title": "PEM decode",
-  "description": "The bytes of a PEM block (RFC 7468): the Base64 between a -----BEGIN <label>----- line and its -----END <label>----- line, and the label. A file can hold several blocks, as a bundle of certificates does: Block picks one. A byte order mark, any text before and between the blocks (openssl's Bag Attributes and subject lines), white space and CR LF line ends are allowed. An encrypted private key is refused: BinEye doesn't take passphrases yet",
+  "description": "The bytes of a PEM block (RFC 7468): the Base64 between a -----BEGIN <label>----- marker and its -----END <label>----- marker, and the label. A file can hold several blocks, as a bundle of certificates does: Block picks one. A byte order mark, any text before and between the blocks (openssl's Bag Attributes and subject lines), white space, CR LF line ends and a whole PEM on one line are allowed. An encrypted private key is refused: BinEye doesn't take passphrases yet",
   "ports": {
-    "in": { "label": "PEM", "tooltip": "Text holding one or more PEM blocks" },
+    "in": {
+      "label": "PEM",
+      "tooltip": "Text holding one or more PEM blocks"
+    },
     "out": {
       "label": "Bytes",
       "tooltip": "The block's bytes: the DER of a certificate, a key, a CRL or a CSR"
@@ -19,10 +22,11 @@
     }
   },
   "errors": {
-    "noBegin": "No PEM block: the text has no -----BEGIN <label>----- line",
-    "noEnd": "The {{label}} block that begins on line {{line}} has no -----END {{label}}----- line",
+    "noBegin": "No PEM block: the text has no -----BEGIN <label>----- marker",
+    "noEnd": "The {{label}} block that begins on line {{line}} has no -----END {{label}}----- marker",
     "endMismatch": "Line {{line}} ends the {{label}} block with -----END {{end}}-----: the labels differ",
     "noBlock": "There is no block {{block}}: the text holds {{count}} in all",
+    "escapedLineEnd": "Line {{line}} holds \\n as two characters, a backslash and an n, not a line break (text copied out of JSON or YAML): unescape it first (Unescape string)",
     "badBase64": "Line {{line}} isn't Base64: {{char}} is outside its alphabet (A–Z, a–z, 0–9, + and /)",
     "badPadding": "Line {{line}} has Base64 padding (=) before the block's end, or more than two",
     "badLength": "The Base64 ending on line {{line}} isn't whole: its characters aren't a multiple of four",

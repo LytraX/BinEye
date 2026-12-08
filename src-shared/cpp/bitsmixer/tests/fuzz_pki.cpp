@@ -7,9 +7,11 @@
 //   label it takes, reads back to the same bytes and label.
 // - Mode 2: the bytes into PEM encode (a label from the parameters), then PEM decode: the same
 //   bytes and label.
-// - Mode 3: the bytes into OID decode, with tag or not: dotted text or one of its errors; text it
-//   gives goes back through OID encode to the same bytes. The bytes as text into OID encode: an
-//   element or one of its errors; one it gives decodes to the text without its white space.
+// - Mode 3: the bytes into OID decode as content or as an element: dotted text or one of its
+//   errors; text it gives goes back through OID encode to the same bytes. Auto gives what Element
+//   only gives when that reads, else what Content only gives. The bytes as text into OID encode,
+//   with tag or not: bytes or one of its errors; bytes it gives decode to the text without its
+//   white space.
 // - Mode 4: the bytes into Parse X.509 (a kind from the parameters) and Public key: a record (and
 //   the key's PEM and DER) or one of their errors, the same in pieces; a key's PEM output, read by
 //   PEM decode, is its DER output.
@@ -162,7 +164,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         Out w = both("encode.pem.decode", p, in, ValueType::Text, pieces, c,
                      "PEM decode in pieces differs");
         if (!w.error.empty()) {
-            if (!pemError(w.error) && w.error != "noBlock")
+            if (!pemError(w.error) && w.error != "noBlock" && w.error != "escapedLineEnd")
                 fail("PEM decode refused with another error");
             break;
         }
@@ -193,10 +195,27 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         break;
     }
     case 3: {
+        bool element = a & 1;
         RawParams t;
-        t["withTag"] = RawParam::ofBool(a & 1);
-        Out d = both("encode.oid.decode", t, in, ValueType::Bytes, pieces, c,
+        t["withTag"] = RawParam::ofBool(element);
+        RawParams form;
+        form["form"] = RawParam::ofString(element ? "element" : "content");
+        Out d = both("encode.oid.decode", form, in, ValueType::Bytes, pieces, c,
                      "OID decode in pieces differs");
+        // Auto: the element's reading when there is one, else the content's
+        {
+            RawParams other;
+            other["form"] = RawParam::ofString(element ? "content" : "element");
+            Out o = run("encode.oid.decode", other, in, ValueType::Bytes, 0, c);
+            const Out& asElement = element ? d : o;
+            const Out& asContent = element ? o : d;
+            RawParams au;
+            au["form"] = RawParam::ofString("auto");
+            Out a2 = run("encode.oid.decode", au, in, ValueType::Bytes, 0, c);
+            const Out& want = asElement.error.empty() ? asElement : asContent;
+            if (a2.error != want.error || a2.values != want.values)
+                fail("OID decode's Auto isn't the element's reading or the content's");
+        }
         if (d.error.empty()) {
             // The content again (with tag, after a header whose length may be BER's long form)
             Out e = run("encode.oid.encode", {}, d.values.at(0), ValueType::Text, 0, c);
@@ -212,7 +231,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         Out e = both("encode.oid.encode", t, in, ValueType::Text, pieces, c,
                      "OID encode in pieces differs");
         if (e.error.empty()) {
-            Out back = run("encode.oid.decode", t, e.values.at(0), ValueType::Bytes, 0, c);
+            Out back = run("encode.oid.decode", form, e.values.at(0), ValueType::Bytes, 0, c);
             std::string text(in.begin(), in.end());
             const char* space = " \t\r\n";
             size_t from = text.find_first_not_of(space), to = text.find_last_not_of(space);
@@ -233,7 +252,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
                      "Parse X.509 in pieces differs");
         if (!x.error.empty() && !pemError(x.error) &&
             !oneOf(x.error, {"empty", "trailingBytes", "otherLabel", "notPki", "notKind",
-                             "limitInput", "limitOutput"}))
+                             "otherKind", "isKey", "notDer", "derHeader", "derCut",
+                             "escapedLineEnd", "limitInput", "limitOutput"}))
             fail("Parse X.509 refused with another error");
         Out key = both("pki.key.public", {}, in, ValueType::Bytes, pieces, c,
                        "Public key in pieces differs");
@@ -244,7 +264,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
                 fail("Public key's PEM isn't its DER");
         } else if (!pemError(key.error) &&
                    !oneOf(key.error, {"empty", "trailingBytes", "noKey", "unsupported", "badKey",
-                                      "notKey", "limitInput"})) {
+                                      "notKey", "isCrl", "notDer", "derHeader", "derCut",
+                                      "escapedLineEnd", "limitInput"})) {
             fail("Public key refused with another error");
         }
         break;

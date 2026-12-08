@@ -4354,7 +4354,7 @@ the extensions).
 | PEM decode | `encode.pem.decode` | text; *Block* (1-based, 1) | the block's bytes, *Label* (text) |
 | PEM encode | `encode.pem.encode` | bytes; *Label* (CERTIFICATE) | the PEM text |
 | OID encode | `encode.oid.encode` | dotted text; *With tag* (off) | the content bytes, or the whole 06 element |
-| OID decode | `encode.oid.decode` | bytes; *With tag* (off) | the dotted text |
+| OID decode | `encode.oid.decode` | bytes; *Form* (Auto, Content only, Element only) | the dotted text |
 | Parse ASN.1 | `parse.asn1.parse` | BER or DER bytes; *Nested* (on) | a record, over its input |
 | Parse X.509 | `pki.x509.parse` | PEM or DER; *Kind* (Auto, Certificate, CRL, CSR) | a record (`ownBytes`) |
 | Public key | `pki.key.public` | a certificate, a CSR, a private or a public key, PEM or DER | *PEM* (SPKI), *DER*, *Key details* (a record, `ownBytes`) |
@@ -4362,12 +4362,18 @@ the extensions).
 - **PEM decode** reads lines ended by CR LF, LF or CR. A UTF-8 byte order mark on the first line,
   any text before and between blocks (openssl's `subject=` lines, PKCS #12's Bag Attributes), white
   space around each line and blank lines are allowed; RFC 1421's header lines (`Proc-Type:`,
-  `DEK-Info:`, any line with a colon before the Base64) are skipped. The Base64 is strict (the
-  standard alphabet, padding only at the end, at most two, a multiple of four), lax only on the
-  bits after the last byte. Refused, with the line: no BEGIN line (`noBegin`), a block without its
-  END or with a second BEGIN inside (`noEnd`), an END of another label (`endMismatch`), a character
-  outside Base64 (`badBase64`, the character in quotes or as `0xNN`), padding misplaced
-  (`badPadding`), Base64 not whole (`badLength`), a block past the last (`noBlock`, with the count).
+  `DEK-Info:`, any line with a colon before the Base64) are skipped. Markers are found anywhere in a
+  line, as the loose reader finds them: a marker's label runs to the first `-----` after
+  `-----BEGIN ` or `-----END `, so a whole PEM on one line (`-----BEGIN X-----MIIB…-----END X-----`)
+  reads as on several, and text before a BEGIN marker or after an END marker on its line is
+  skipped. A BEGIN label holding `--` (outside RFC 7468's labelchars) isn't one. The Base64 is
+  strict (the standard alphabet, padding only at the end, at most two, a multiple of four), lax only
+  on the bits after the last byte. Refused, with the line: no BEGIN marker (`noBegin`), a block
+  without its END or with a second BEGIN inside (`noEnd`), an END of another label
+  (`endMismatch`), line breaks written as `\n` or `\r`, two characters (`escapedLineEnd`: text
+  copied out of JSON or YAML; "unescape it first (Unescape string)"), a character outside Base64
+  (`badBase64`, the character in quotes or as `0xNN`), padding misplaced (`badPadding`), Base64 not
+  whole (`badLength`), a block past the last (`noBlock`, with the count).
   An `ENCRYPTED PRIVATE KEY` block or one with `Proc-Type: 4,ENCRYPTED` is refused (`encrypted`:
   "it needs its passphrase, and BinEye doesn't take passphrases yet"); Parse X.509 and Public key
   refuse it with the same words.
@@ -4379,8 +4385,14 @@ the extensions).
   second), so under 2 the second may be any size. Encode trims white space around the text and
   refuses an empty text, a single arc, anything but decimal arcs without leading zeros and single
   dots, a first arc past 2, a second past 39. Decode refuses an empty input, an arc starting with
-  0x80 (not minimal) and a cut last arc, each with its byte offset (the tag and length counted, with
-  tag). With tag, decode takes exactly one 06 element (a long-form length is read).
+  0x80 (not minimal) and a cut last arc, each with its byte offset (the tag and length counted for
+  an element). Decode's *Form*: Auto reads the bytes as one 06 element when they are one (06, then
+  a length of at least 1, short or long form, covering exactly the rest), else as the content;
+  Content only and Element only force either reading (Element only refuses bytes that aren't one
+  element). **The rule for bytes that read both ways:** content whose first byte is 06 and whose
+  next byte counts exactly the bytes after it (`06 01 2A`: the content `0.6.1.42`, the element
+  `1.2`) reads as the element under Auto, as DER dumps write an OID; Content only reads it as
+  content.
 - **Parse ASN.1** takes BER: definite and indefinite lengths, constructed strings, the high tag
   number form, long-form lengths longer than needed. Each top-level element is checked whole first
   (its headers, lengths, depth and the element count), then written; the first one that can't be
@@ -4412,22 +4424,45 @@ shows at most 65,536 bytes (`hexCut` true; the row still marks them all); an INT
 OID's dotted form are left out past 4,096 bytes (the conversion is quadratic in the length).
 
 **Parse X.509's records.** Auto reads a PEM block by its label (CERTIFICATE, TRUSTED CERTIFICATE,
-X509 CERTIFICATE, X509 CRL, CERTIFICATE REQUEST, NEW CERTIFICATE REQUEST; another label is refused,
-`otherLabel`) and DER as a certificate, else a CRL, else a CSR (`notPki`); a fixed Kind reads every
-item as that (`notKind`). Each refusal names the item (its block, or its DER element, 1-based) and
-what OpenSSL said: this build has no error strings (`no-err`), so the words are OpenSSL's packed
-code, `error:068000A8:lib(13)::reason(168)` (a certificate read as a CRL). One item gives an object; several (a PEM bundle, DER
-elements one after another) an array of objects, in their order.
+X509 CERTIFICATE, X509 CRL, CERTIFICATE REQUEST, NEW CERTIFICATE REQUEST) and DER as a certificate,
+else a CRL, else a CSR; a fixed Kind reads every item as that. One item gives an object; several (a
+PEM bundle, DER elements one after another) an array of objects, in their order.
+
+- **Blocks of other labels.** Under Auto, when any block is a certificate, a CRL or a CSR, the
+  blocks that aren't (a server's private key beside its certificate, as haproxy and nginx read
+  them) are skipped: the first record gets `skipped` [{`block`, `label`}], the block's number and
+  label only, never its contents. With no such block, a key's label is refused (`isKey`) and any
+  other label too (`otherLabel`).
+- **TRUSTED CERTIFICATE** (OpenSSL's `x509 -trustout`) is read with `d2i_X509_AUX`: the
+  certificate, then OpenSSL's X509_CERT_AUX. The record adds `trust` {`trusted`, `rejected`
+  ([{`oid`, `name`}], the uses), `alias`}; the fingerprints are over the certificate alone.
+- **The refusals say what the input is.** The DER reader runs first: a first byte other than a
+  SEQUENCE's 30 (`notDer`: "neither PEM nor DER"), a header it can't read (`derHeader`), a length
+  past the input (`derCut`: "the element at byte 0 says N bytes, and the input has M after its
+  header"), bytes after an element that aren't one (`trailingBytes`). An item of another kind is
+  named by its PEM label, else by its DER's layout (the outer SEQUENCE: a signed object's signed
+  part, a key's fields): `otherKind` ("Item 1 is a certificate (its PEM label says CERTIFICATE),
+  not a CRL"), `isKey` ("Item 1 is a private key, … Public key reads its public key"). Else
+  `notKind` or, under Auto for DER, `notPki`, with the reason: bytes left over after the item
+  ("it ends at byte 888 of the item's 932"), or OpenSSL's. This build has no error strings
+  (`no-err`), so OpenSSL's reason is its packed code; the common ASN.1 reasons (library 13) get
+  words with the code kept: 168 WRONG_TAG "a field has another ASN.1 tag than the structure needs",
+  123 HEADER_TOO_LONG, 155 TOO_LONG, 142 NOT_ENOUGH_DATA, 58 NESTED_ASN1_ERROR; any other stays a
+  code (`error:068000A8:lib(13)::reason(168)` is WRONG_TAG's).
 
 | Kind | Members |
 | --- | --- |
-| certificate | `kind`, `version`, `serial` {`hex`, `decimal`}, `signatureAlgorithm` {`oid`, `name`}, `issuer` and `subject` {`text`, `attributes`}, `validity` {`notBefore`, `notAfter`}, `publicKey`, `extensions`, `signature` (hex), `fingerprints` {`sha1`, `sha256`} of the DER, `selfSigned` |
+| certificate | `kind`, `version`, `serial` {`hex`, `decimal`}, `signatureAlgorithm` {`oid`, `name`}, `issuer` and `subject` {`text`, `attributes`}, `validity` {`notBefore`, `notAfter`}, `publicKey`, `extensions`, `signature` (hex), `fingerprints` {`sha1`, `sha256`} of the certificate's DER, `selfSigned`, `trust` (a TRUSTED CERTIFICATE) |
 | crl | `kind`, `version`, `signatureAlgorithm`, `issuer`, `thisUpdate`, `nextUpdate` (when there), `extensions`, `revoked` [{`serial`, `date`, `reason`, `invalidityDate`}], `signature` |
 | csr | `kind`, `version`, `signatureAlgorithm`, `subject`, `publicKey`, `extensions` (the requested ones), `signature`, `signatureValid` |
 
 - A name's `text` is RFC 4514's (OpenSSL's RFC 2253 form: the last RDN first, short names, `+`
   between an RDN's values, `,` `+` `"` `\` `<` `>` `;` escaped, UTF-8 as it is); `attributes` lists
   each value as written: `oid`, `name`, `short`, and `value` (or `hex` for bytes not its type's).
+- An empty name (a subject left empty, the name in a critical SAN, as short-lived certificates
+  are) has the `text` "" and no attributes.
+- A serial's `hex` is the INTEGER's DER content, two's complement as written: a positive serial
+  whose top bit is set keeps DER's leading `00` (`00 80 81 …`); `decimal` is its value.
 - Times are ISO 8601 as Parse ASN.1's `date`.
 - `publicKey`: `algorithm` (OpenSSL's type name: RSA, RSA-PSS, EC, ED25519, ED448, X25519, X448),
   `oid`, `name`, `bits` (OpenSSL's: Ed25519 256, X25519 253, Ed448 456, X448 448), `curve` (P-256,
@@ -4452,9 +4487,13 @@ elements one after another) an array of objects, in their order.
   distribution points' URLs are text). A CRL's signature isn't checked.
 - A CRL of 100,000 entries is read (a vector; the cancel is checked every 4,096 entries).
 
-**Public key** takes, as PEM (the first block holding a key or a certificate) or DER (tried in turn:
-an encrypted PKCS #8 is refused first, then a certificate, a CSR, PKCS #8, a SubjectPublicKeyInfo,
-a traditional RSA or EC private key, PKCS #1's RSA public key): certificates, CSRs, PKCS #8 and
+**Public key** takes, as PEM (the first block holding a key or a certificate; a TRUSTED
+CERTIFICATE read with its trust settings) or DER (tried in turn: an encrypted PKCS #8 is refused
+first, and a CRL by its layout, `isCrl`; then a certificate, a CSR, PKCS #8, a
+SubjectPublicKeyInfo, a traditional RSA or EC private key, PKCS #1's RSA public key). Its DER and
+PEM refusals are Parse X.509's (`notDer`, `derHeader`, `derCut`, `escapedLineEnd`); `badKey` and
+`notKey` give bytes left over or OpenSSL's reason in the same words. It reads certificates, CSRs,
+PKCS #8 and
 traditional (RSA, EC) private keys, SubjectPublicKeyInfo and RSA PUBLIC KEY. The algorithms: RSA,
 RSA-PSS, EC on P-256, P-384, P-521 and secp256k1, Ed25519, Ed448, X25519, X448; another is refused by
 name before OpenSSL reads the key (`unsupported`: "dsaEncryption (1.2.840.10040.4.1) keys aren't
@@ -4476,31 +4515,37 @@ EKU, AIA, CRL distribution point, two policies with a CPS, a critical key usage)
 self-signed certificate, a P-384 CSR with requested extensions, a CRL of three entries with reasons,
 a bundle with openssl's `subject=` lines, and a certificate built by hand (a long-form length where
 a short one would do, UTCTime 2049, GeneralizedTime 2099, a BMPString name, two private extensions)
-signed with `openssl dgst` and checked with `openssl verify`. `scripts/bitsmixer/pki-oracle.py`
+signed with `openssl dgst` and checked with `openssl verify`. Made from those without new keys
+(`--derived` makes only these): the CA as a TRUSTED CERTIFICATE (trusted for server
+authentication, rejected for client authentication, an alias), a leaf with an empty subject and a
+critical SAN, and the leaf with its private key in one PEM. `scripts/bitsmixer/pki-oracle.py`
 (`python -I -B`, the standard library only; `--check`, `--write`) works out every expected output by
 its own readers: the DER tree, PEM's lines and Base64 (checked against `ssl.PEM_cert_to_DER_cert`
 and `DER_cert_to_PEM_cert`), OIDs with Python's integers, the X.509 records (every certificate
 also read by `ssl._ssl._test_decode_cert`, whose subject, issuer, dates, serial and SAN must agree;
 RSA PKCS #1 v1.5, ECDSA P-384 and Ed25519 signatures verified by hand), the public keys against
-`openssl pkey -pubout`'s. A refusal quoting OpenSSL is checked by its key alone.
+`openssl pkey -pubout`'s, and no 8-byte run of the private key, in hex or Base64, in the record of
+a certificate and its key. A refusal quoting OpenSSL's reason is checked by its key alone; one
+with the ops' own words by its values too.
 
 | Op | Cases |
 | --- | ---: |
-| PEM decode | 33 |
+| PEM decode | 40 |
 | PEM encode | 17, and a round trip through PEM decode at 15 sizes from 0 to 4,100 bytes |
-| OID encode, OID decode | 51, 53 |
+| OID encode, OID decode | 51, 80 |
 | Parse ASN.1 | 35 (the 1,000,001-element refusal on 3 MB made at test time) |
-| Parse X.509 | 24 (the 100,000-entry CRL made at test time) |
-| Public key | 39 |
+| Parse X.509 | 42 (the 100,000-entry CRL made at test time) |
+| Public key | 47 |
 
 The scenario `graphs/pki.json`: PEM decode into Parse ASN.1 (the serial number), a bundle into
 Parse X.509 (its three records), the CA's private key into Public key, the same PEM as the CA
 certificate's key. The fuzz target `pki` (`tests/fuzz_pki.cpp`, "The fuzz job").
 
-**The size.** The seven ops add about 76 KB to the engine's wasm gzipped (2,673,789 to 2,751,295
-bytes) and 68 KB to the worker's (2,808,679 to 2,878,657), with the same build without them. Most of
+**The size.** The seven ops add about 82 KB to the engine's wasm gzipped (2,673,789 to 2,757,499
+bytes) and 75 KB to the worker's (2,808,679 to 2,885,899), with the same build without them. Most of
 it is Parse X.509 (42 KB by `wasm-size.mjs`'s shares: OpenSSL's X.509, X509V3 and CRL readers);
-Public key 6.9 KB, Parse ASN.1 5.4 KB, the PEM and OID ops 1 to 2 KB each.
+Public key 6.9 KB, Parse ASN.1 5.4 KB, the PEM and OID ops 1 to 2 KB each. TRUSTED CERTIFICATE
+(`d2i_X509_AUX`), the one-line PEM reader and the refusals in words added 6.2 KB of that.
 
 ## Compression, Entropy and Strings (task 140)
 

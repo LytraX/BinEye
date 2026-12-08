@@ -23,7 +23,8 @@ scripts/bitsmixer/pki-fixtures.py with Git's openssl.exe; this script only reads
 - **Public keys.** The expected SubjectPublicKeyInfo of each key is openssl.exe's (the fixtures'
   .pub.pem files, from `openssl pkey -pubout`); its record is read here from the DER.
 
-A refusal whose words quote OpenSSL (notPki, notKind, badKey, notKey) is checked by its key alone:
+A refusal whose words quote OpenSSL (notPki, notKind, badKey, notKey) is checked by its key alone
+when OpenSSL's reason is in it; with the ops' own reason (bytes left over) its values are checked too:
 OpenSSL's packed error code isn't something this script can work out.
 
 Without --write the vectors, examples, round trips and the graph scenario must hold what this
@@ -984,6 +985,7 @@ def verify(spki, alg_oid, tbs, sig):
 
 def signature_parts(top):
     tbs, alg, sig = expect(top, 16, True).kids()
+    expect(tbs, 16, True)
     alg_oid = oid_decode(expect(alg, 16, True).kids()[0].content)
     return tbs, alg_oid, expect(sig, 3, False).content[1:]
 
@@ -1094,53 +1096,74 @@ def trimmed(s):
     return s.strip(b" \t\r\n")
 
 
-def begin_label(t):
-    if len(t) < 17 or not t.startswith(b"-----BEGIN ") or not t.endswith(b"-----"):
+def marker_at(s, at, kind):
+    """A marker's (label, end past its closing dashes) at `at`: the label runs to the first "-----"
+    after the marker; None when none follows"""
+    close = s.find(b"-----", at + len(kind))
+    if close < 0:
         return None
-    lab = t[11:-5]
-    if not lab or any(b < 0x20 or b > 0x7E for b in lab):
-        return None
-    return lab.decode()
+    return s[at + len(kind):close], close + 5
 
 
-def end_label(t):
-    if not t.startswith(b"-----END "):
-        return None
-    lab = t[9:]
-    if lab.endswith(b"-----"):
-        lab = lab[:-5]
-    return lab.decode("latin-1")
+def good_label(lab):
+    """RFC 7468's label: printable ASCII, not empty, no two hyphens together"""
+    return bool(lab) and b"--" not in lab and all(0x20 <= c <= 0x7E for c in lab)
+
+
+def find_begin(s):
+    """The first BEGIN marker with a good label: (position, label, end), or None"""
+    at = s.find(b"-----BEGIN ")
+    while at >= 0:
+        m = marker_at(s, at, b"-----BEGIN ")
+        if m and good_label(m[0]):
+            return at, m[0].decode(), m[1]
+        at = s.find(b"-----BEGIN ", at + 1)
+    return None
 
 
 def pem_blocks(text):
-    """The blocks: dicts of label, beginLine, body (bytes), bodyFirstLine, encrypted"""
-    out, cur, data, body_lines = [], None, False, []
+    """The blocks: dicts of label, beginLine, lines [(segment, number)] between the markers,
+    encrypted. Markers may stand anywhere in a line, several to a line"""
+    out, cur, data = [], None, False
     for line, _off, number in lines(text, 0, 1):
-        t = trimmed(line[3:] if number == 1 and line.startswith(b"\xef\xbb\xbf") else line)
-        if cur is None:
-            lab = begin_label(t)
-            if lab is not None:
-                cur = {"label": lab, "beginLine": number, "encrypted": lab == "ENCRYPTED PRIVATE KEY"}
-                data, body_lines = False, []
-            continue
-        if begin_label(t) is not None:
-            raise Refused("noEnd", label=cur["label"], line=cur["beginLine"])
-        lab = end_label(t)
-        if lab is not None:
-            if lab != cur["label"]:
-                raise Refused("endMismatch", label=cur["label"], end=lab, line=number)
-            cur["lines"] = body_lines
+        t = line[3:] if number == 1 and line.startswith(b"\xef\xbb\xbf") else line
+        while True:
+            if cur is None:
+                found = find_begin(t)
+                if found is None:
+                    break
+                _pos, lab, end = found
+                cur = {"label": lab, "beginLine": number, "encrypted": lab == "ENCRYPTED PRIVATE KEY", "lines": []}
+                data = False
+                t = t[end:]
+                if not trimmed(t):
+                    break
+                continue
+            e = t.find(b"-----END ")
+            before = trimmed(t if e < 0 else t[:e])
+            if find_begin(before) is not None:
+                raise Refused("noEnd", label=cur["label"], line=cur["beginLine"])
+            cur["lines"].append((before, number))
+            if before:
+                if not data and b":" in before:
+                    if before.startswith(b"Proc-Type:") and b"ENCRYPTED" in before:
+                        cur["encrypted"] = True
+                else:
+                    data = True
+            if e < 0:
+                break
+            rest = t[e:]
+            m = marker_at(rest, 0, b"-----END ")
+            if m:
+                lab, length = m
+            else:
+                lab = trimmed(rest[9:])
+                length = len(rest[:9]) + (len(rest[9:]) - len(rest[9:].lstrip(b" \t\r\n"))) + len(lab)
+            if lab.decode("latin-1") != cur["label"]:
+                raise Refused("endMismatch", label=cur["label"], end=lab.decode("latin-1"), line=number)
             out.append(cur)
             cur = None
-            continue
-        body_lines.append((t, number))
-        if not t:
-            continue
-        if not data and b":" in t:
-            if t.startswith(b"Proc-Type:") and b"ENCRYPTED" in t:
-                cur["encrypted"] = True
-            continue
-        data = True
+            t = rest[length:]
     if cur is not None:
         raise Refused("noEnd", label=cur["label"], line=cur["beginLine"])
     if not out:
@@ -1161,7 +1184,7 @@ def pem_decode_block(b):
         if not data and b":" in t:
             continue
         data, last = True, number
-        for c in t:
+        for k, c in enumerate(t):
             if c in b" \t":
                 continue
             if c == ord("="):
@@ -1169,6 +1192,8 @@ def pem_decode_block(b):
                 if pad > 2:
                     raise Refused("badPadding", line=number)
                 continue
+            if c == 0x5C and k + 1 < len(t) and t[k + 1] in b"nr":
+                raise Refused("escapedLineEnd", line=number)
             if c not in B64:
                 raise Refused("badBase64", line=number, char=f'"{chr(c)}"' if 0x20 < c < 0x7F else "0x%02X" % c)
             if pad:
@@ -1207,6 +1232,8 @@ def read_items(data):
     if holds_any_pem(data):
         return [(b["label"], k + 1, b["encrypted"], None if b["encrypted"] else pem_decode_block(b))
                 for k, b in enumerate(pem_blocks(data))]
+    if data and data[0] != 0x30:
+        raise Refused("notDer", byte="%02X" % data[0])
     items, at = [], 0
     while at < len(data):
         total = len(data) - at
@@ -1214,12 +1241,83 @@ def read_items(data):
             _c, _k, _t, hl, indef, length = header(data, at, len(data), False)
             if not indef:
                 total = hl + length
-        except Refused:
+        except Refused as e:
             if at > 0:
                 raise Refused("trailingBytes", offset=at)
+            if e.key != "lengthPastEnd":
+                raise Refused("derHeader", offset=0)
+            hdr = 2 + (data[1] & 0x7F) if len(data) > 1 and data[1] >= 0x80 else 2
+            raise Refused("derCut", offset=0, length=e.values["length"], have=len(data) - hdr)
         items.append(("", len(items) + 1, False, data[at:at + total]))
         at += total
     return items
+
+
+LABEL_SHAPE = {"CERTIFICATE": "a certificate", "TRUSTED CERTIFICATE": "a certificate",
+               "X509 CERTIFICATE": "a certificate", "X509 CRL": "a CRL", "CERTIFICATE REQUEST": "a CSR",
+               "NEW CERTIFICATE REQUEST": "a CSR", "PRIVATE KEY": "a private key",
+               "RSA PRIVATE KEY": "a private key", "EC PRIVATE KEY": "a private key",
+               "PUBLIC KEY": "a public key", "RSA PUBLIC KEY": "a public key",
+               "ENCRYPTED PRIVATE KEY": "an encrypted private key"}
+KIND_OF = {"a certificate": "certificate", "a CRL": "crl", "a CSR": "csr"}
+KIND_WORD = {"certificate": "a certificate", "crl": "a CRL", "csr": "a CSR"}
+
+
+def shape_of(d):
+    """What DER holds by the outer SEQUENCE's layout (the ops' words), or None"""
+    def is_(x, tag):
+        return x.cls == 0 and x.tag == tag
+    try:
+        outer = Tlv(d, 0, len(d))
+        if not is_(outer, 16):
+            return None
+        c = outer.kids()
+        if len(c) == 3 and is_(c[0], 16) and is_(c[1], 16) and is_(c[2], 3):
+            f = c[0].kids()
+            if not f:
+                return None
+            if f[0].cls == 2 and f[0].tag == 0:
+                return "a certificate"
+            if any(is_(x, 23) or is_(x, 24) for x in f):
+                return "a CRL"
+            if len(f) == 4 and is_(f[0], 2) and f[3].cls == 2 and f[3].tag == 0:
+                return "a CSR"
+            if len(f) >= 6 and is_(f[0], 2):
+                return "a certificate"
+            return None
+        if len(c) == 2 and is_(c[0], 16) and is_(c[1], 3):
+            return "a public key"
+        if len(c) == 2 and is_(c[0], 16) and is_(c[1], 4):
+            return "an encrypted private key"
+        if len(c) >= 3 and is_(c[0], 2) and is_(c[1], 16) and is_(c[2], 4):
+            return "a private key"
+        if len(c) >= 2 and is_(c[0], 2) and is_(c[1], 4):
+            return "a private key"
+        if c and all(is_(x, 2) for x in c):
+            if len(c) >= 9:
+                return "a private key"
+            if len(c) == 2:
+                return "a public key"
+    except (Refused, IndexError, ValueError):
+        return None
+    return None
+
+
+def trust_record(aux):
+    """A TRUSTED CERTIFICATE's X509_CERT_AUX (OpenSSL's): the uses trusted and rejected, the alias"""
+    trusted, rejected, alias = [], [], None
+    if aux:
+        for k in expect(parse(aux), 16, True).kids():
+            if k.is_(16):
+                trusted = [obj(*oid_members(oid_decode(o.content))) for o in k.kids()]
+            elif k.cls == 2 and k.tag == 0:
+                rejected = [obj(*oid_members(oid_decode(o.content))) for o in k.kids()]
+            elif k.is_(12):
+                alias = string_text(12, k.content)
+    m = [("trusted", trusted), ("rejected", rejected)]
+    if alias:
+        m.append(("alias", alias))
+    return obj(*m)
 
 
 # ---- the cases ------------------------------------------------------------------------------------
@@ -1299,7 +1397,18 @@ def pem_decode_cases():
     case("RFC 1421's headers before the Base64", b"-----BEGIN DATA-----\nComment: made by hand\n\nAAEC\n-----END DATA-----\n")
     case("no BEGIN line: refused", b"just text\n")
     case("the empty text: refused", b"")
-    case("a BEGIN line inside a sentence isn't one: refused", b"see -----BEGIN X----- here\n")
+    case("a BEGIN marker inside a sentence starts a block: no END, refused", b"see -----BEGIN X----- here\n")
+    one = "".join(leaf_pem.decode().split("\n")).encode()
+    case("a whole PEM on one line", one)
+    case("two PEMs on one line, the second picked", b"-----BEGIN A-----AAEC-----END A----------BEGIN B-----AAED-----END B-----", 2)
+    case("a BEGIN marker after text on its line, the END marker before text on its line",
+         b"key: -----BEGIN A-----\nAAEC\nAAED-----END A----- (end)\n")
+    case("a PEM whose line breaks are \\n, two characters: refused",
+         "\\n".join(leaf_pem.decode().rstrip("\n").split("\n")).encode())
+    case("a PEM whose line breaks are \\r\\n: refused", b"-----BEGIN A-----\\r\\nAAEC\\r\\n-----END A-----")
+    case("a BEGIN label with two hyphens together isn't one: refused", b"-----BEGIN A--B-----\nAAEC\n-----END A--B-----\n")
+    case("the END marker's own label, read to its dashes, of another label: refused",
+         b"-----BEGIN A-----AAEC-----END B-----\n")
     case("no END line: refused", b"-----BEGIN CERTIFICATE-----\nAAEC\n")
     case("a second BEGIN before the END: refused", b"-----BEGIN A-----\nAAEC\n-----BEGIN B-----\nAAEC\n-----END B-----\n")
     case("an END of another label: refused", b"intro\n-----BEGIN CERTIFICATE-----\nAAEC\n-----END PRIVATE KEY-----\n")
@@ -1358,17 +1467,32 @@ def oid_cases():
         enc.append({"name": f"{t.strip()}, with tag", "params": {"withTag": True}, "in": {"in": {"text": t}},
                     "out": {"out": {"hex": (b"\x06" + der_length(len(content)) + content).hex()}}})
         dec.append({"name": f"{t.strip()}", "in": {"in": {"hex": content.hex()}}, "out": {"out": {"text": t.strip()}}})
-        dec.append({"name": f"{t.strip()}, with tag", "params": {"withTag": True},
+        dec.append({"name": f"{t.strip()}, a whole element: Auto", "in": {"in": {"hex": (b"\x06" + der_length(len(content)) + content).hex()}},
+                    "out": {"out": {"text": t.strip()}}})
+        dec.append({"name": f"{t.strip()}, Element only", "params": {"form": "element"},
                     "in": {"in": {"hex": (b"\x06" + der_length(len(content)) + content).hex()}},
                     "out": {"out": {"text": t.strip()}}})
     long_oid = "1.2." + ".".join(str(k * 7919) for k in range(200))
     content = oid_encode(long_oid)
     assert len(content) > 127
-    dec.append({"name": "200 arcs, with tag (a long-form length)", "params": {"withTag": True},
+    dec.append({"name": "200 arcs, Element only (a long-form length)", "params": {"form": "element"},
                 "in": {"in": {"hex": (b"\x06" + der_length(len(content)) + content).hex()}},
                 "out": {"out": {"text": long_oid}}})
-    dec.append({"name": "content that starts with 06 isn't a tag without the toggle",
-                "in": {"in": {"hex": "060105"}}, "out": {"out": {"text": "0.6.1.5"}}})
+    # Bytes that read both ways (06, then a length covering the rest): Auto reads the element
+    for hexs, auto, content in (("060105", "0.5", "0.6.1.5"), ("06012a", "1.2", "0.6.1.42"),
+                                ("06092a864886f70d01010b", "1.2.840.113549.1.1.11", "0.6.9.42.840.113549.1.1.11")):
+        assert oid_decode(bytes.fromhex(hexs)) == content and oid_decode(bytes.fromhex(hexs)[2:]) == auto
+        dec.append({"name": f"{hexs}: Auto reads the element", "in": {"in": {"hex": hexs}}, "out": {"out": {"text": auto}}})
+        dec.append({"name": f"{hexs}: Content only reads the content", "params": {"form": "content"},
+                    "in": {"in": {"hex": hexs}}, "out": {"out": {"text": content}}})
+    for hexs, name in (("0601", "06 and a length past the end"), ("06022a", "06 and a length past the end, one byte"),
+                       ("06012a03", "06 and bytes after the element")):
+        try:
+            text = oid_decode(bytes.fromhex(hexs))
+            dec.append({"name": f"{name}: Auto reads the content", "in": {"in": {"hex": hexs}}, "out": {"out": {"text": text}}})
+        except Refused as e:
+            dec.append({"name": f"{name}: Auto reads the content, refused",
+                        "in": {"in": {"hex": hexs}}, "error": refused(f"encode.oid.decode.errors.{e.key}", e.values)})
     for bad, name in (("", "empty"), ("   ", "white space alone"), ("1", "one arc"), ("1.", "a trailing dot"),
                       (".1.2", "a leading dot"), ("1..2", "two dots"), ("1.02", "a leading zero"),
                       ("1.2.x", "a letter"), ("1.2.-3", "a sign"), ("1.2 .3", "inner white space"),
@@ -1389,20 +1513,22 @@ def oid_cases():
             dec.append({"name": f"{name}: refused", "in": {"in": {"hex": hexs}},
                         "error": refused(f"encode.oid.decode.errors.{e.key}", e.values)})
     # With tag: the element's offsets count its header
-    dec.append({"name": "with tag, a non-minimal arc: its offset counts the header", "params": {"withTag": True},
+    dec.append({"name": "an element, a non-minimal arc: its offset counts the header", "params": {"form": "element"},
                 "in": {"in": {"hex": "06032a8048"}}, "error": refused("encode.oid.decode.errors.nonMinimal", {"offset": "3"})})
     for hexs, key, values, name in (
-            ("", "empty", None, "with tag, empty"),
-            ("0403010203", "notOidTag", {"byte": "04"}, "with tag, an OCTET STRING"),
-            ("06", "headerCut", None, "with tag, the tag alone"),
-            ("0681", "headerCut", None, "with tag, a cut long length"),
-            ("06ff", "lengthUnread", None, "with tag, the reserved length FF"),
-            ("06052a03", "elementLength", {"length": "5", "rest": "2"}, "with tag, a length past the end"),
-            ("06012a03", "elementLength", {"length": "1", "rest": "2"}, "with tag, bytes after the element"),
-            ("0600", "elementLength", {"length": "0", "rest": "0"}, "with tag, a length of 0")):
-        dec.append({"name": f"{name}: refused", "params": {"withTag": True}, "in": {"in": {"hex": hexs}},
+            ("", "empty", None, "Element only, empty"),
+            ("0403010203", "notOidTag", {"byte": "04"}, "Element only, an OCTET STRING"),
+            ("06", "headerCut", None, "Element only, the tag alone"),
+            ("0681", "headerCut", None, "Element only, a cut long length"),
+            ("06ff", "lengthUnread", None, "Element only, the reserved length FF"),
+            ("06052a03", "elementLength", {"length": "5", "rest": "2"}, "Element only, a length past the end"),
+            ("06012a03", "elementLength", {"length": "1", "rest": "2"}, "Element only, bytes after the element"),
+            ("0600", "elementLength", {"length": "0", "rest": "0"}, "Element only, a length of 0")):
+        dec.append({"name": f"{name}: refused", "params": {"form": "element"}, "in": {"in": {"hex": hexs}},
                     "error": refused(f"encode.oid.decode.errors.{key}", values)})
-    dec.append({"name": "with tag, a long-form length (BER, still read)", "params": {"withTag": True},
+    dec.append({"name": "an element with a long-form length (BER, still read): Auto", "in": {"in": {"hex": "068200022a03"}},
+                "out": {"out": {"text": "1.2.3"}}})
+    dec.append({"name": "Element only, a long-form length (BER, still read)", "params": {"form": "element"},
                 "in": {"in": {"hex": "068200022a03"}}, "out": {"out": {"text": "1.2.3"}}})
     return enc, dec
 
@@ -1566,6 +1692,9 @@ def check_with_ssl(der, rec):
     assert tuple(sans) == tuple(want), f"SAN {sans} {want}"
 
 
+OPENSSL = "(OpenSSL's words)"
+
+
 def x509_cases():
     op = "pki.x509.parse"
     cases = []
@@ -1573,36 +1702,83 @@ def x509_cases():
     label_kind = {"CERTIFICATE": "certificate", "TRUSTED CERTIFICATE": "certificate", "X509 CERTIFICATE": "certificate",
                   "X509 CRL": "crl", "CERTIFICATE REQUEST": "csr", "NEW CERTIFICATE REQUEST": "csr"}
 
+    def read(k, label, der):
+        """(record, reason): a kind read from an item's bytes, or None and why"""
+        first = Tlv(der, 0, len(der))
+        if k == "certificate" and label == "TRUSTED CERTIFICATE":
+            rec = certificate_record(der[:first.end])
+            return obj(*([tuple(m) for m in rec["object"]] + [("trust", trust_record(der[first.end:]))])), None
+        if first.end != len(der):
+            return None, f"it ends at byte {first.end} of the item's {len(der)}"
+        try:
+            return readers[k](der), None
+        except (Refused, ValueError, IndexError, KeyError):
+            return None, OPENSSL
+
     def records(data, kind="auto"):
         if not data:
             raise Refused("empty")
         items = read_items(data)
+        skipped = set()
+        if kind == "auto" and items[0][0]:
+            if any(LABEL_SHAPE.get(it[0]) in KIND_OF for it in items):
+                skipped = {it[1] for it in items if LABEL_SHAPE.get(it[0]) not in KIND_OF}
         recs = []
         for label, block, encrypted, der in items:
-            if encrypted:
+            if block in skipped:
+                continue
+            shape = LABEL_SHAPE.get(label) if label else None
+            if encrypted or shape == "an encrypted private key":
                 raise Refused("encrypted")
-            if kind != "auto":
-                k = kind
-            elif label:
-                if label not in label_kind:
-                    raise Refused("otherLabel", block=block, label=label)
-                k = label_kind[label]
+            if shape in ("a private key", "a public key"):
+                raise Refused("isKey", block=block, what=shape)
+            said = {}
+
+            def refuse(wanted, any_kind):
+                is_ = shape if label else shape_of(der)
+                if is_ in ("a private key", "a public key"):
+                    raise Refused("isKey", block=block, what=is_)
+                if is_ == "an encrypted private key":
+                    raise Refused("encrypted")
+                k = KIND_OF.get(is_)
+                if any_kind and k:
+                    raise Refused("notKind", block=block, kind=KIND_WORD[k], reason=said[k])
+                if k and k != wanted:
+                    raise Refused("otherKind", block=block, what=is_,
+                                  how=f"its PEM label says {label}" if label else "by its DER's layout",
+                                  kind=KIND_WORD[wanted])
+                if any_kind:
+                    raise Refused("notPki", block=block, reason=said["certificate"])
+                raise Refused("notKind", block=block, kind=KIND_WORD[wanted], reason=said[wanted])
+
+            rec = None
+            if kind == "auto":
+                if label:
+                    if KIND_OF.get(shape) is None:
+                        raise Refused("otherLabel", block=block, label=label)
+                    k = KIND_OF[shape]
+                    rec, said[k] = read(k, label, der)
+                    if rec is None:
+                        raise Refused("notKind", block=block, kind=KIND_WORD[k], reason=said[k])
+                else:
+                    for k in ("certificate", "crl", "csr"):
+                        rec, said[k] = read(k, label, der)
+                        if rec is not None:
+                            break
+                    else:
+                        refuse("certificate", True)
             else:
-                k = None
-                for guess in ("certificate", "crl", "csr"):
-                    try:
-                        readers[guess](der)
-                        k = guess
-                        break
-                    except (Refused, ValueError, IndexError, KeyError):
-                        continue
-                if k is None:
-                    raise Refused("notPki", block=block, openssl="(OpenSSL's words)")
-            try:
-                recs.append(readers[k](der))
-            except (Refused, ValueError, IndexError, KeyError):
-                raise Refused("notKind", block=block, kind={"crl": "CRL", "csr": "CSR"}.get(k, k),
-                              openssl="(OpenSSL's words)")
+                if label and KIND_OF.get(shape) and KIND_OF[shape] != kind:
+                    refuse(kind, False)
+                rec, said[kind] = read(kind, label, der)
+                if rec is None:
+                    refuse(kind, False)
+            recs.append(rec)
+        if skipped:
+            first = [tuple(m) for m in recs[0]["object"]]
+            first.append(("skipped", [obj(("block", num(it[1])), ("label", it[0]))
+                                      for it in items if it[1] in skipped]))
+            recs[0] = obj(*first)
         return recs[0] if len(recs) == 1 else recs
 
     def case(name, value, data, kind=None, limit=6000):
@@ -1611,9 +1787,10 @@ def x509_cases():
         def out():
             return {"out": record_out(records(data, kind or "auto"), limit)}
         c = run_case(out, name, {"in": value}, params, op)
-        if "error" in c and c["error"]["key"].split(".")[-1] in ("notPki", "notKind"):
+        if "error" in c and OPENSSL in c["error"].get("values", {}).values():
             del c["error"]["values"]
         cases.append(c)
+        return c
 
     def f(name):
         return {"file": f"{name}"}, fixture(X509_DIR, name)
@@ -1662,6 +1839,59 @@ def x509_cases():
     case("bad Base64 in the second block: refused", {"text": fixture(X509_DIR, "ed25519.pem").decode()
                                                      + "-----BEGIN CERTIFICATE-----\nMII*\n-----END CERTIFICATE-----\n"},
          fixture(X509_DIR, "ed25519.pem") + b"-----BEGIN CERTIFICATE-----\nMII*\n-----END CERTIFICATE-----\n")
+    # A TRUSTED CERTIFICATE: OpenSSL's trust settings after the certificate
+    trusted = fixture(X509_DIR, "trusted.pem")
+    tder = pem_decode_block(pem_blocks(trusted)[0])
+    assert tder.startswith(ssl.PEM_cert_to_DER_cert(fixture(X509_DIR, "ca-rsa.pem").decode())), "trusted.pem's certificate"
+    case("a TRUSTED CERTIFICATE: the CA, its trust settings, its fingerprints over the certificate alone",
+         *f("trusted.pem"))
+    case("a TRUSTED CERTIFICATE as Certificate", *f("trusted.pem"), kind="certificate")
+    relabelled = pem_text("CERTIFICATE", tder)
+    case("a TRUSTED CERTIFICATE's bytes under a CERTIFICATE label: refused, the bytes left over named",
+         {"text": relabelled}, relabelled.encode())
+    # A certificate whose subject is empty, its name in a critical SAN
+    der = pem_decode_block(pem_blocks(fixture(X509_DIR, "empty-subject.pem"))[0])
+    check_with_ssl(der, certificate_record(der))
+    case("an empty subject, the name in a critical SAN", *f("empty-subject.pem"))
+    # A whole PEM on one line, and one copied out of JSON with its line breaks as \n
+    ed = fixture(X509_DIR, "ed25519.pem").decode()
+    one = "".join(ed.split("\n"))
+    case("a PEM on one line: read as on several", {"text": one}, one.encode())
+    escaped = "\\n".join(ed.rstrip("\n").split("\n"))
+    case("a PEM whose line breaks are \\n, two characters: refused", {"text": escaped}, escaped.encode())
+    case("a BEGIN label with two hyphens together isn't one: refused",
+         {"text": "-----BEGIN CERT--IFICATE-----\nAAEC\n-----END CERT--IFICATE-----\n"},
+         b"-----BEGIN CERT--IFICATE-----\nAAEC\n-----END CERT--IFICATE-----\n")
+    # A server's certificate and key in one PEM: Auto skips the key, naming it only
+    combined = fixture(X509_DIR, "combined.pem")
+    c = case("a certificate and its private key in one PEM: the key skipped, named by block and label",
+             *f("combined.pem"))
+    key_der = pem_decode_block(pem_blocks(fixture(KEY_DIR, "ec-p256-pkcs8.pem"))[0])
+    out_text = json.dumps(c["out"], ensure_ascii=False)
+    for i in range(0, len(key_der) - 8):
+        window = key_der[i:i + 8]
+        assert window.hex() not in out_text and base64.b64encode(window).decode() not in out_text, \
+            "a private key's bytes reached the output"
+    three = fixture(X509_DIR, "leaf-ec.pem") + fixture(KEY_DIR, "ec-p256-pkcs8.pem") + fixture(X509_DIR, "ca-rsa.pem")
+    case("a certificate, a private key and a certificate: a list of two, the key skipped",
+         {"concat": [{"file": "leaf-ec.pem"}, {"file": "../../public-key/vectors/ec-p256-pkcs8.pem"},
+                     {"file": "ca-rsa.pem"}]}, three)
+    case("a certificate and its key as Certificate: the key refused", *f("combined.pem"), kind="certificate")
+    # The refusals in words: what the input is when it isn't the kind
+    case("a certificate's DER read as a CRL: refused, named by its layout", *f("leaf-ec.der"), kind="crl")
+    case("a CSR read as a certificate: refused, named by its label", *f("csr-ec.pem"), kind="certificate")
+    case("a private key's DER under Auto: refused, Public key named", {"file": "../../public-key/vectors/rsa-pkcs8.der"},
+         fixture(KEY_DIR, "rsa-pkcs8.der"))
+    case("a public key as Certificate: refused, Public key named", {"file": "../../public-key/vectors/ec-p256.pub.pem"},
+         fixture(KEY_DIR, "ec-p256.pub.pem"), kind="certificate")
+    leaf = fixture(X509_DIR, "leaf-ec.der")
+    case("a certificate's DER cut short: refused, the lengths said", {"hex": leaf[:400].hex()}, leaf[:400])
+    case("text that is neither PEM nor DER: refused", {"text": "hello"}, b"hello")
+    case("a DER header that can't be read: refused", {"hex": "30ff00"}, bytes.fromhex("30ff00"))
+    broken = bytearray(leaf)
+    broken[4] = 0x31
+    case("a certificate whose signed part has another tag: refused, OpenSSL's reason in words",
+         {"hex": bytes(broken).hex()}, bytes(broken), kind="certificate")
     return cases
 
 
@@ -1721,6 +1951,18 @@ def public_key_cases():
         cases.append({"name": name, "in": {"in": value},
                       "out": {"pem": {"text": pem}, "der": {"hex": der.hex()},
                               "info": {"tree": obj(("from", frm), ("algorithm", "EC"), ("bits", num(256)), ("curve", "P-256"))}}})
+    for name, value in (("the EC leaf and its key in one PEM: the certificate's", {"file": "../../x509-parse/vectors/combined.pem"}),
+                        ("the EC leaf on one line", {"text": "".join(fixture(X509_DIR, "leaf-ec.pem").decode().split("\n"))}),
+                        ("an empty subject's certificate", {"file": "../../x509-parse/vectors/empty-subject.pem"})):
+        cases.append({"name": name, "in": {"in": value},
+                      "out": {"pem": {"text": pem}, "der": {"hex": der.hex()},
+                              "info": {"tree": obj(("from", "certificate"), ("algorithm", "EC"), ("bits", num(256)), ("curve", "P-256"))}}})
+    ca = certificate_record(ssl.PEM_cert_to_DER_cert(fixture(X509_DIR, "ca-rsa.pem").decode()))
+    ca_pem = dict(dict(ca["object"])["publicKey"]["object"])["pem"]
+    assert ca_pem.encode() == fixture(KEY_DIR, "rsa.pub.pem"), "the CA's key is rsa-pkcs8.pem's"
+    cases.append({"name": "a TRUSTED CERTIFICATE: the CA's key", "in": {"in": {"file": "../../x509-parse/vectors/trusted.pem"}},
+                  "out": {"pem": {"file": "rsa.pub.pem"}, "der": {"hex": pem_decode_block(pem_blocks(ca_pem.encode())[0]).hex()},
+                          "info": {"tree": obj(("from", "certificate"), ("algorithm", "RSA"), ("bits", num(2048)))}}})
     csr = csr_record(fixture(X509_DIR, "csr-ec.der"))
     pem = dict(dict(csr["object"])["publicKey"]["object"])["pem"]
     der = pem_decode_block(pem_blocks(pem.encode())[0])
@@ -1737,7 +1979,19 @@ def public_key_cases():
              {"algorithm": "dsaEncryption (1.2.840.10040.4.1)"}),
             ("a CRL alone: refused", {"file": "../../x509-parse/vectors/crl.pem"}, "noKey", {"labels": "X509 CRL"}),
             ("the empty input: refused", {"hex": ""}, "empty", None),
-            ("no PEM block and not DER: refused", {"text": "not a key"}, "notKey", None),
+            ("no PEM block and not DER: refused", {"text": "not a key"}, "notDer", {"byte": "6E"}),
+            ("a CRL's DER: refused, Parse X.509 named", {"file": "../../x509-parse/vectors/crl.der"}, "isCrl", None),
+            ("a certificate's DER cut short: refused, the lengths said",
+             {"hex": fixture(X509_DIR, "leaf-ec.der")[:400].hex()}, "derCut",
+             {"offset": "0", "length": str(len(fixture(X509_DIR, "leaf-ec.der")) - 4), "have": "396"}),
+            ("a PEM whose line breaks are \\n, two characters: refused",
+             {"text": "\\n".join(fixture(KEY_DIR, "ec-p256.pub.pem").decode().rstrip("\n").split("\n"))},
+             "escapedLineEnd", {"line": "1"}),
+            ("a TRUSTED CERTIFICATE's bytes under a CERTIFICATE label: refused, the bytes left over named",
+             {"text": pem_text("CERTIFICATE", pem_decode_block(pem_blocks(fixture(X509_DIR, "trusted.pem"))[0]))},
+             "badKey", {"label": "CERTIFICATE block", "reason": "it ends at byte %d of the item's %d" % (
+                 len(ssl.PEM_cert_to_DER_cert(fixture(X509_DIR, "ca-rsa.pem").decode())),
+                 len(pem_decode_block(pem_blocks(fixture(X509_DIR, "trusted.pem"))[0])))}),
             ("a PRIVATE KEY block that isn't one: refused", {"text": "-----BEGIN PRIVATE KEY-----\nMAMCAQA=\n-----END PRIVATE KEY-----\n"},
              "badKey", None),
             ("a PEM block with bad Base64: refused", {"text": "-----BEGIN PUBLIC KEY-----\nMF*w\n-----END PUBLIC KEY-----\n"},
@@ -1814,7 +2068,7 @@ def examples():
                                + oid_encode("2.25.329800735698586629295641978511506172918")).hex()})])]
     out["encode/oid-decode"] = [
         example("ec-public-key", {"der": hex_input(bytes.fromhex("06072a8648ce3d0201")),
-                                  "decode": node("encode.oid.decode", {"withTag": True})},
+                                  "decode": node("encode.oid.decode")},
                 [("der.out", "decode.in")], [step("The dotted OID", "decode", {"text": "1.2.840.10045.2.1"})])]
     out["parse/asn1-parse"] = [
         example("certificate-subject", {"pem": text_input(cert_pem), "decode": node("encode.pem.decode"),

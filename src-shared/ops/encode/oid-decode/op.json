@@ -10,10 +10,11 @@
   "outputs": [{ "id": "out", "type": "text" }],
   "params": [
     {
-      "id": "withTag",
-      "type": "bool",
-      "default": false,
-      "control": "toggle"
+      "id": "form",
+      "type": "enum",
+      "values": ["auto", "content", "element"],
+      "default": "auto",
+      "control": "segmented"
     }
   ],
   "shape": "whole",
