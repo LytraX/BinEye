@@ -36,7 +36,7 @@ import { PromoteMenu, PromotedMark } from './promote-menu';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { pinStatus } from '@/bitsmixer/features/tree/pin-model';
 import { NumberParamField } from './number-param-field';
-import { OP_CHOICES, choiceParts, useOpChoice } from './op-choice';
+import { OP_CHOICES, OP_COUNTS, choiceParts, useOpChoice, useOpCount } from './op-choice';
 import { useWiredSource } from './use-wired-source';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -309,6 +309,9 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   const choosing = choice?.param === param.id && enumValue === choice.value && !wired;
   const chosen = useOpChoice(nodeId, choosing ? choice.port : null);
   const chosenText = choosing && chosen ? choiceText(chosen) : null;
+  // A pick among what the op found (PEM decode's Block): "of N", and no more than N
+  const counted = OP_COUNTS[opId];
+  const count = useOpCount(nodeId, counted?.param === param.id ? counted.list : null);
   function choiceText(raw: string): string {
     const { value: picked, how } = choiceParts(raw);
     const named =
@@ -541,6 +544,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           value={value}
           form={storedForm}
           locked={off}
+          count={count}
         />
       );
       break;

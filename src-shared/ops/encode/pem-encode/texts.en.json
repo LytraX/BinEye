@@ -1,18 +1,27 @@
 {
   "title": "PEM encode",
-  "description": "Bytes as a PEM block (RFC 7468): a -----BEGIN <label>----- line, the bytes in Base64 in lines of 64 characters, and the -----END <label>----- line, each line ending with a line feed. PEM decode reads it back",
+  "description": "Bytes as a PEM block (RFC 7468): a -----BEGIN <label>----- line, the bytes in Base64 in lines of 64 characters, and the -----END <label>----- line, each line ending with a line feed, or with CR LF as Windows files are written. The label is typed, or wired from another node, such as PEM decode's Label. PEM decode reads it back",
   "ports": {
     "in": { "label": "Bytes", "tooltip": "The bytes to wrap: a certificate's or a key's DER" },
-    "out": { "label": "PEM", "tooltip": "The PEM block, ending with a line feed" }
+    "out": { "label": "PEM", "tooltip": "The PEM block, its last line ended too" }
   },
   "params": {
     "label": {
       "label": "Label",
-      "tooltip": "The block's label: letters, digits and single spaces between words, such as CERTIFICATE, PUBLIC KEY or X509 CRL"
+      "tooltip": "The block's label: letters, digits and single spaces between words, such as CERTIFICATE, PUBLIC KEY or X509 CRL. It can be wired from another node (PEM decode's Label keeps the block's own), and the wire wins over the typed one"
+    },
+    "lineEnds": {
+      "label": "Line ends",
+      "tooltip": "LF, as most tools write PEM, or CR LF, as Windows files often are: every line ends with it, the last one too",
+      "values": {
+        "lf": "LF",
+        "crlf": "CR LF"
+      }
     }
   },
   "errors": {
-    "badLabel": "A PEM label is letters, digits and single spaces between words: \"{{label}}\" isn't one"
+    "badLabel": "A PEM label is letters, digits and single spaces between words: \"{{label}}\" isn't one",
+    "badLabelWired": "A PEM label is letters, digits and single spaces between words: \"{{label}}\", wired into Label, isn't one"
   },
   "examples": {
     "algorithm-identifier": "DER bytes as a PEM block under a label of your own"

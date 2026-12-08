@@ -463,6 +463,14 @@ const ParamValue& ParamSet::get(const std::string& id) const {
     throw std::logic_error("no parameter " + id + " in " + spec_->id);
 }
 
+bool ParamSet::wired(const std::string& id) const {
+    return std::find(wired_.begin(), wired_.end(), id) != wired_.end();
+}
+
+void ParamSet::setWired(const std::string& id) {
+    if (!wired(id)) wired_.push_back(id);
+}
+
 size_t ParamSet::enumIndex(size_t paramIndex) const {
     const ParamSpec& p = spec_->params[paramIndex];
     for (size_t i = 0; i < p.values.size(); ++i) {

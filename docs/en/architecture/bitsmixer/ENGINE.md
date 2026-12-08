@@ -273,6 +273,8 @@ BM_OP(encode_base64_decode, Base64Decode)
   per `enum`, `bool`, `int64_t`, `double`, `std::vector<uint8_t>` for bytes, and `std::string`.
   `ParamSet::validate` has already checked them against the spec: types, enum values, ranges, length
   constraints. A parameter with a `port` can be wired, and then the wire wins.
+  `ctx.params.wired(id)` says whether it was, for an op whose refusal names the port (PEM encode's
+  `badLabelWired`): the same rule, the words saying where the value came from.
 - **Errors are typed:** `InputError`, `LimitError`, `Cancelled` (`core/errors.h`). Each carries an i18n
   key and its values, never English.
   - An op throws only the errors its `texts.en.json` names. The generated header has one constant
@@ -4351,8 +4353,8 @@ the extensions).
 
 | Op | Id | In, parameters | Out |
 | --- | --- | --- | --- |
-| PEM decode | `encode.pem.decode` | text; *Block* (1-based, 1) | the block's bytes, *Label* (text) |
-| PEM encode | `encode.pem.encode` | bytes; *Label* (CERTIFICATE) | the PEM text |
+| PEM decode | `encode.pem.decode` | text; *Block* (1-based, 1) | the block's bytes, *Label* (text), *Blocks* (list of bytes), *Labels* (list of text) |
+| PEM encode | `encode.pem.encode` | bytes; *Label* (CERTIFICATE, wirable), *Line ends* (LF, CR LF) | the PEM text |
 | OID encode | `encode.oid.encode` | dotted text; *With tag* (off) | the content bytes, or the whole 06 element |
 | OID decode | `encode.oid.decode` | bytes; *Form* (Auto, Content only, Element only) | the dotted text |
 | Parse ASN.1 | `parse.asn1.parse` | BER or DER bytes; *Nested* (on) | a record, over its input |
@@ -4379,9 +4381,25 @@ the extensions).
   An `ENCRYPTED PRIVATE KEY` block or one with `Proc-Type: 4,ENCRYPTED` is refused (`encrypted`:
   "it needs its passphrase, and BinEye doesn't take passphrases yet"); Parse X.509 and Public key
   refuse it with the same words.
+  *Blocks* and *Labels* hold every block, in the text's order. The picked block's refusal refuses
+  the whole run; another block that can't be read (an encrypted key in a bundle) fails *Blocks*
+  alone, with that block's words, and *Bytes*, *Label* and *Labels* keep their values. The page's
+  *Block* field says "of N" from *Labels*' count, and takes no more than N (`OP_COUNTS`,
+  `op-choice.ts`); a run refused for a block past the last keeps the last count it read.
 - **PEM encode** writes `-----BEGIN <label>-----`, the Base64 in lines of 64 characters, `-----END
   <label>-----`, each line ended by LF, the last too (openssl's and Python's `DER_cert_to_PEM_cert`
-  layout, byte for byte). A label is letters, digits and single spaces between words (`badLabel`).
+  layout, byte for byte), or by CR LF with *Line ends* CR LF (every line, the last too). A label is
+  letters, digits and single spaces between words (`badLabel`). *Label* takes a wire (`"port":
+  {"type": "text"}`, as XOR's Key): a wired label wins over the typed one, which stays in the
+  node for when the wire goes; a wired label is held to the same rule, and refused with words that
+  name the port (`badLabelWired`). The usual wire is PEM decode's *Label*, so a block goes back
+  under its own label.
+  **Round trips.** A PEM text that holds nothing but one block, written as openssl writes it (64
+  columns, every line ended, the last too), comes back byte for byte through PEM decode and PEM
+  encode with the matching *Line ends*. Text outside the block (openssl's `subject=` lines, Bag
+  Attributes, a byte order mark) doesn't come back; a file of several blocks can't equal one
+  block encoded again: compare block by block. PEM encode takes one block, not a list: a list
+  wired into its Bytes or its Label runs it per item (one PEM text each).
 - **OIDs.** Arcs of any size (no 64-bit cut: 2.25's UUID arcs and longer). The first arc is 0, 1 or
   2; under 0 and 1 the second is 0 to 39; the first two are one subidentifier (first × 40 +
   second), so under 2 the second may be any size. Encode trims white space around the text and
@@ -4545,8 +4563,8 @@ with the ops' own words by its values too.
 
 | Op | Cases |
 | --- | ---: |
-| PEM decode | 40 |
-| PEM encode | 17, and a round trip through PEM decode at 15 sizes from 0 to 4,100 bytes |
+| PEM decode | 46 (Blocks and Labels in each, but where a block can't be read) |
+| PEM encode | 33, and round trips through PEM decode at 15 sizes from 0 to 4,100 bytes, LF and CR LF |
 | OID encode, OID decode | 51, 82 |
 | Parse ASN.1 | 35 (the 1,000,001-element refusal on 3 MB made at test time) |
 | Parse X.509 | 47 (the 100,000-entry CRL made at test time) |
@@ -4554,7 +4572,10 @@ with the ops' own words by its values too.
 
 The scenario `graphs/pki.json`: PEM decode into Parse ASN.1 (the serial number), a bundle into
 Parse X.509 (its three records), the CA's private key into Public key, the same PEM as the CA
-certificate's key. The fuzz target `pki` (`tests/fuzz_pki.cpp`, "The fuzz job").
+certificate's key; a CR LF key and certificate into PEM decode (Labels joined, Blocks' last item),
+its first block into PEM encode with the label wired and CR LF (the file's key lines, byte for
+byte), the wire removed (the typed label back), and a second block that can't be read (Bytes
+stays, Blocks fails with `badBase64`). The fuzz target `pki` (`tests/fuzz_pki.cpp`, "The fuzz job").
 
 **The size.** The seven ops add about 82 KB to the engine's wasm gzipped (2,673,789 to 2,757,499
 bytes) and 75 KB to the worker's (2,808,679 to 2,885,899), with the same build without them. Most of

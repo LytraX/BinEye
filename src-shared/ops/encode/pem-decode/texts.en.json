@@ -1,6 +1,6 @@
 {
   "title": "PEM decode",
-  "description": "The bytes of a PEM block (RFC 7468): the Base64 between a -----BEGIN <label>----- marker and its -----END <label>----- marker, and the label. A file can hold several blocks, as a bundle of certificates does: Block picks one. A byte order mark, any text before and between the blocks (openssl's Bag Attributes and subject lines), white space, CR LF line ends and a whole PEM on one line are allowed. An encrypted private key is refused: BinEye doesn't take passphrases yet",
+  "description": "The bytes of a PEM block (RFC 7468): the Base64 between a -----BEGIN <label>----- marker and its -----END <label>----- marker, and the label. A file can hold several blocks, as a bundle of certificates does: Block picks one for Bytes and Label; Blocks and Labels give them all, as lists. A byte order mark, any text before and between the blocks (openssl's Bag Attributes and subject lines), white space, CR LF line ends and a whole PEM on one line are allowed. An encrypted private key is refused: BinEye doesn't take passphrases yet",
   "ports": {
     "in": {
       "label": "PEM",
@@ -13,12 +13,20 @@
     "label": {
       "label": "Label",
       "tooltip": "The block's label, the words between BEGIN and the dashes: CERTIFICATE, PRIVATE KEY, X509 CRL…"
+    },
+    "blocks": {
+      "label": "Blocks",
+      "tooltip": "Every block's bytes, in the text's order. A block that can't be read fails this output alone"
+    },
+    "labels": {
+      "label": "Labels",
+      "tooltip": "Every block's label, in the text's order"
     }
   },
   "params": {
     "block": {
       "label": "Block",
-      "tooltip": "Which block to decode, counting from 1 in the text's order"
+      "tooltip": "Which block Bytes and Label give, counting from 1 in the text's order: the field shows how many the text holds"
     }
   },
   "errors": {

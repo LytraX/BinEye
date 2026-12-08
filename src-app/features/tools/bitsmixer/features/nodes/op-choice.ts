@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 
 /** By op: the parameter, the value that lets the op choose, and the output it names its choice on */
 export const OP_CHOICES: Readonly<
@@ -55,4 +56,27 @@ export function choiceParts(chosen: string): { value: string; how: string | null
   return space < 0
     ? { value: chosen, how: null }
     : { value: chosen.slice(0, space), how: chosen.slice(space + 1) };
+}
+
+/**
+ * By op: a number parameter that picks one item of what the op found (PEM decode's Block), and
+ * the list output that holds them all. The field says "of N" and takes no more than N.
+ */
+export const OP_COUNTS: Readonly<Record<string, { param: string; list: string }>> = {
+  'encode.pem.decode': { param: 'block', list: 'labels' },
+};
+
+/**
+ * The count of the op's list on `port` (null: not watched, or not read yet). A run that fails
+ * (a block past the end) keeps the last count, so the field still says how many there are.
+ */
+export function useOpCount(nodeId: string, port: string | null): number | null {
+  const result = useEngineStore(s => s.results[nodeId]);
+  const list = useListFacts(nodeId, port ?? undefined, !!port && !!result && !result.error);
+  const [last, setLast] = useState<number | null>(null);
+  const count = list.state === 'value' ? list.facts.info.count : null;
+  useEffect(() => {
+    if (count !== null) setLast(count);
+  }, [count]);
+  return port ? (count ?? last) : null;
 }

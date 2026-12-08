@@ -30,14 +30,19 @@ export function hexWords(b: Uint8Array, max = BYTES_SHOWN): string {
   return shown.join(' ') + (b.byteLength > max ? ' …' : '');
 }
 
-/** A text as the words show it: quoted, its line breaks and tabs drawn, cut */
+/**
+ * A text as the words show it: quoted, its line breaks and tabs drawn, cut. A CR has its own glyph
+ * (CR LF shows as `␍⏎`, LF as `⏎`), as the Tree view draws it, so two texts that differ only in
+ * their line ends don't read the same
+ */
 export function textWords(s: string, max = TEXT_SHOWN): string {
   const chars = [...s];
   const cut = chars.length > max;
   const shown = chars
     .slice(0, max)
     .join('')
-    .replace(/\r\n|\n|\r/g, '⏎')
+    .replace(/\r/g, '␍')
+    .replace(/\n/g, '⏎')
     .replace(/\t/g, '→');
   return `“${shown}${cut ? '…' : ''}”`;
 }

@@ -94,6 +94,57 @@
         "params": {
           "path": "$.publicKey.pem"
         }
+      },
+      "pair": {
+        "type": "input",
+        "value": {
+          "text": "-----BEGIN PRIVATE KEY-----\r\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDPAGS0j5CGlllx\r\n+4wVAq8RrXThR4J0BUvqKU+sxwMcOdYmQxKXMdGzgClBRbEmjuXmswrwp8Ejun/p\r\nuzQUzj5NVnkB61Mfju76aHXeOYS2LMmhJWxooH3NceTviGc/QrzaS6ZzZSEBCG6M\r\nsPYsQc9B0WNlx0tlfxNARuTkWypfbu8bILm+P73ohf5K6uXyKmq81av3K7euLUYW\r\ndLUMd3/Cuq+c34eiKOtDFIDWQEFj9LgvR1rVQ6UIint7TCS0vPThUs+C9tzHVpbh\r\nAHb7Vm39vE7wYevswR/MxyqHPhv+qlHL4jKrGboAot+J44QZOkodYxzkHkcwECtx\r\niplXyYPXAgMBAAECgf81i+SBCYWuoFJKDXKg4Em+gcrWtIxfr6m6sBF6Z1X02shR\r\nyCRcTWpjPW6LAibRJ+z7TqqiQMLR0IkNQnw2c84bwZf9kcW18l/fSkLBclhwVdBE\r\nUPgr35EdIiBPZE7fKtYhMBsz92bLFn+7On1XLlmLHtfs0WgE2UwhjVGoa0IY+3dl\r\nio3AT9FbHejLL24HzQZbzRmOcRhOS408VSzZCFeQh3qTSCe7xe4AeRcR0LnG7Hps\r\n8VhYHEIoHE1f+0cao8IAGFIpkM/LKuvM73mH12qVklQnL4+FPsidNRpAfAGDM5Bp\r\nr0q7f1CY0XsWuohkVBk0kPE74Ac4Tef95IN50oECgYEA8jVGg7q58MQmgHBkREvl\r\ngiDUlFvMp1yVtBfy+b944hZzcmboda3lSfAR+g+AisXc1M5Wi7kUmWPH2327y/bW\r\nICAw+JTRqeVroEXFqwYr+azJxMLMH7vtB6Z91ZLs8U20JbBztul6HKPkq9Isu80/\r\nIVQwOi4dFztqlPOMo0YAXYcCgYEA2snnSe4i9RWXl/ioIT64PQo1AuVN8RRhJCFQ\r\n5SBhGoFktYEy9R3Gpn1D45rfblBqOvDsipCLNmxan2b9gFttztgJZx3U+hWKkBJV\r\npu83+Yr7CYY6IDm9cS0xg7cz0jhSOaANsR+lcgt6CR+1qw1gWdYXrxTHC+/s1OsC\r\n4VDquzECgYEAldCAOlDQXG1nh0B9tIThhDj8ZHvXvZmV+5xorTRS+D180UF3/fo+\r\n/hnhdLQMBUpXysWKYMhtRmeiolBGTeXzElH3GHssqJMAnFUr7BpYLwpCj1MSYXqj\r\nJX1FDkrgBm3SxRE8seH+pyJ0+hZ5lvxgVSQ25HXLhqg4x8NRtVhCN5cCgYEAg1zY\r\nnt35ZTfKpjdpE1TqH9QiEhQFoSsATEYooPm488Ye5o+lPeDb5hiuC1lwr3Ze4fbH\r\nv0acH1gdbTnUGR5MJvY1ZxFVT7ZhVLF9ddaJwC2/Hm/WNIUWhn6BDTmRRrYEQI8l\r\nyWRb3MahRhsg44wLfsT5wWhzPmqWwxw7xXblCPECgYEAuzmXLzd8cZXfetuR02Xs\r\ntBJpzEUPcgM2W6nLbYvL97Lzaz0E5fRrOpD69QR7nsaCfyr7vWt2ecyOCD3zYNbx\r\nAAx4EzAUgN+IpiJoaCJre90c0EwyZiJKVe7cyc7Y+191k2DdUJzDno3a2CfuqJjF\r\np06LAKL833pEnHmCLDQkmn8=\r\n-----END PRIVATE KEY-----\r\n-----BEGIN CERTIFICATE-----\r\nMIIEHTCCAwWgAwIBAgIJASNFZ4mrze8BMA0GCSqGSIb3DQEBCwUAMEExCzAJBgNV\r\nBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEcMBoGA1UEAwwTQmluRXllIFRl\r\nc3QgUm9vdCBDQTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMFYxCzAJ\r\nBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEVMBMGA1UECwwMzpTOv866\r\nzrnOvM6uMRowGAYDVQQDDBFsZWFmLmV4YW1wbGUudGVzdDBZMBMGByqGSM49AgEG\r\nCCqGSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/A\r\nmBubJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejggHMMIIByDAJBgNVHRMEAjAA\r\nMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIw\r\nbwYDVR0RBGgwZoIRbGVhZi5leGFtcGxlLnRlc3SCDiouZXhhbXBsZS50ZXN0hwTA\r\nAAIBhxAgAQ24AAAAAAAAAAAAAAABgRJhZG1pbkBleGFtcGxlLnRlc3SGFWh0dHBz\r\nOi8vZXhhbXBsZS50ZXN0LzBgBggrBgEFBQcBAQRUMFIwJQYIKwYBBQUHMAGGGWh0\r\ndHA6Ly9vY3NwLmV4YW1wbGUudGVzdC8wKQYIKwYBBQUHMAKGHWh0dHA6Ly9jYS5l\r\neGFtcGxlLnRlc3QvY2EuY2VyMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly9jYS5l\r\neGFtcGxlLnRlc3QvY2EuY3JsMEkGA1UdIARCMEAwCAYGZ4EMAQIBMDQGCisGAQQB\r\ng7IDAQEwJjAkBggrBgEFBQcCARYYaHR0cHM6Ly9leGFtcGxlLnRlc3QvY3BzMB0G\r\nA1UdDgQWBBS3sgk3QKwRThLSOrpvGsmK8lyYDzAfBgNVHSMEGDAWgBSyIcsxPBG0\r\nmNK2OyiMK1WZs7VTMTANBgkqhkiG9w0BAQsFAAOCAQEAoBsPRIT9jBw4P8uBs+8E\r\nWGXZK1gOw/bW8MakwmsN8HgnlxeckX64wRV0KsK/TZIJKlphd6lhKsdLhbC2rPCo\r\nR64pr34ttQ9auAIErOqnZMXfnx3iVYOPbKnhn07nLrIBMeWpdG1JS8M1G0Agves3\r\nlw3YjNIFcdcupKqqa4amlzsblKBVu5gsam6wBLW/mQb7kZI355MnxFugluyP8pMc\r\nwUNq3Ei89AsMliFh3Nph4W+rXM7I5R1JzhGJExVZl86STbZBwlFyAdeP0HhOqXKg\r\nAC2eAfih3cU3Whn/CNodlABRn9xOoiXFUG+y4Xi7XWb0MUEkO1NSOkbPlEkpaKOk\r\nJQ==\r\n-----END CERTIFICATE-----\r\n",
+          "valueType": "text"
+        }
+      },
+      "pairDecode": {
+        "type": "op",
+        "op": "encode.pem.decode",
+        "opVersion": 1
+      },
+      "pairEncode": {
+        "type": "op",
+        "op": "encode.pem.encode",
+        "opVersion": 1,
+        "params": {
+          "label": "TYPED",
+          "lineEnds": "crlf"
+        }
+      },
+      "pairEncodeLf": {
+        "type": "op",
+        "op": "encode.pem.encode",
+        "opVersion": 1,
+        "params": {
+          "label": "TYPED"
+        }
+      },
+      "badPair": {
+        "type": "input",
+        "value": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIEHTCCAwWgAwIBAgIJASNFZ4mrze8BMA0GCSqGSIb3DQEBCwUAMEExCzAJBgNV\nBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEcMBoGA1UEAwwTQmluRXllIFRl\nc3QgUm9vdCBDQTAeFw0yNjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMFYxCzAJ\nBgNVBAYTAkdSMRQwEgYDVQQKDAtCaW5FeWUgVGVzdDEVMBMGA1UECwwMzpTOv866\nzrnOvM6uMRowGAYDVQQDDBFsZWFmLmV4YW1wbGUudGVzdDBZMBMGByqGSM49AgEG\nCCqGSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/A\nmBubJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejggHMMIIByDAJBgNVHRMEAjAA\nMA4GA1UdDwEB/wQEAwIDiDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIw\nbwYDVR0RBGgwZoIRbGVhZi5leGFtcGxlLnRlc3SCDiouZXhhbXBsZS50ZXN0hwTA\nAAIBhxAgAQ24AAAAAAAAAAAAAAABgRJhZG1pbkBleGFtcGxlLnRlc3SGFWh0dHBz\nOi8vZXhhbXBsZS50ZXN0LzBgBggrBgEFBQcBAQRUMFIwJQYIKwYBBQUHMAGGGWh0\ndHA6Ly9vY3NwLmV4YW1wbGUudGVzdC8wKQYIKwYBBQUHMAKGHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY2VyMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly9jYS5l\neGFtcGxlLnRlc3QvY2EuY3JsMEkGA1UdIARCMEAwCAYGZ4EMAQIBMDQGCisGAQQB\ng7IDAQEwJjAkBggrBgEFBQcCARYYaHR0cHM6Ly9leGFtcGxlLnRlc3QvY3BzMB0G\nA1UdDgQWBBS3sgk3QKwRThLSOrpvGsmK8lyYDzAfBgNVHSMEGDAWgBSyIcsxPBG0\nmNK2OyiMK1WZs7VTMTANBgkqhkiG9w0BAQsFAAOCAQEAoBsPRIT9jBw4P8uBs+8E\nWGXZK1gOw/bW8MakwmsN8HgnlxeckX64wRV0KsK/TZIJKlphd6lhKsdLhbC2rPCo\nR64pr34ttQ9auAIErOqnZMXfnx3iVYOPbKnhn07nLrIBMeWpdG1JS8M1G0Agves3\nlw3YjNIFcdcupKqqa4amlzsblKBVu5gsam6wBLW/mQb7kZI355MnxFugluyP8pMc\nwUNq3Ei89AsMliFh3Nph4W+rXM7I5R1JzhGJExVZl86STbZBwlFyAdeP0HhOqXKg\nAC2eAfih3cU3Whn/CNodlABRn9xOoiXFUG+y4Xi7XWb0MUEkO1NSOkbPlEkpaKOk\nJQ==\n-----END CERTIFICATE-----\n-----BEGIN B-----\nAA!C\n-----END B-----\n",
+          "valueType": "text"
+        }
+      },
+      "badDecode": {
+        "type": "op",
+        "op": "encode.pem.decode",
+        "opVersion": 1
+      },
+      "labelsJoined": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1
+      },
+      "lastBlock": {
+        "type": "op",
+        "op": "list.shape.last",
+        "opVersion": 1
       }
     },
     "wires": [
@@ -136,6 +187,38 @@
       {
         "from": "caParse.out",
         "to": "caSpki.in"
+      },
+      {
+        "from": "pair.out",
+        "to": "pairDecode.in"
+      },
+      {
+        "from": "pairDecode.out",
+        "to": "pairEncode.in"
+      },
+      {
+        "from": "pairDecode.label",
+        "to": "pairEncode.label"
+      },
+      {
+        "from": "pairDecode.out",
+        "to": "pairEncodeLf.in"
+      },
+      {
+        "from": "pairDecode.label",
+        "to": "pairEncodeLf.label"
+      },
+      {
+        "from": "badPair.out",
+        "to": "badDecode.in"
+      },
+      {
+        "from": "pairDecode.labels",
+        "to": "labelsJoined.in"
+      },
+      {
+        "from": "pairDecode.blocks",
+        "to": "lastBlock.in"
       }
     ]
   },
@@ -224,6 +307,98 @@
         "out": {
           "text": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZcfuMFQKv\nEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+\nTVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHP\nQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/\nwrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt\n/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD\n1wIDAQAB\n-----END PUBLIC KEY-----\n"
         }
+      }
+    },
+    {
+      "name": "A CR LF key and certificate: Labels, in the file's order (joined by line feeds)",
+      "request": {
+        "node": "labelsJoined"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "PRIVATE KEY\nCERTIFICATE"
+        }
+      }
+    },
+    {
+      "name": "and Blocks: its last item, the certificate's DER",
+      "request": {
+        "node": "lastBlock"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f306006082b0601050507010104543052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572302e0603551d1f042730253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c30490603551d20044230403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b55331300d06092a864886f70d01010b05000382010100a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+        }
+      }
+    },
+    {
+      "name": "block 1 encoded again with CR LF and the wired label: the key's lines of the file, byte for byte",
+      "request": {
+        "node": "pairEncode"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "-----BEGIN PRIVATE KEY-----\r\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDPAGS0j5CGlllx\r\n+4wVAq8RrXThR4J0BUvqKU+sxwMcOdYmQxKXMdGzgClBRbEmjuXmswrwp8Ejun/p\r\nuzQUzj5NVnkB61Mfju76aHXeOYS2LMmhJWxooH3NceTviGc/QrzaS6ZzZSEBCG6M\r\nsPYsQc9B0WNlx0tlfxNARuTkWypfbu8bILm+P73ohf5K6uXyKmq81av3K7euLUYW\r\ndLUMd3/Cuq+c34eiKOtDFIDWQEFj9LgvR1rVQ6UIint7TCS0vPThUs+C9tzHVpbh\r\nAHb7Vm39vE7wYevswR/MxyqHPhv+qlHL4jKrGboAot+J44QZOkodYxzkHkcwECtx\r\niplXyYPXAgMBAAECgf81i+SBCYWuoFJKDXKg4Em+gcrWtIxfr6m6sBF6Z1X02shR\r\nyCRcTWpjPW6LAibRJ+z7TqqiQMLR0IkNQnw2c84bwZf9kcW18l/fSkLBclhwVdBE\r\nUPgr35EdIiBPZE7fKtYhMBsz92bLFn+7On1XLlmLHtfs0WgE2UwhjVGoa0IY+3dl\r\nio3AT9FbHejLL24HzQZbzRmOcRhOS408VSzZCFeQh3qTSCe7xe4AeRcR0LnG7Hps\r\n8VhYHEIoHE1f+0cao8IAGFIpkM/LKuvM73mH12qVklQnL4+FPsidNRpAfAGDM5Bp\r\nr0q7f1CY0XsWuohkVBk0kPE74Ac4Tef95IN50oECgYEA8jVGg7q58MQmgHBkREvl\r\ngiDUlFvMp1yVtBfy+b944hZzcmboda3lSfAR+g+AisXc1M5Wi7kUmWPH2327y/bW\r\nICAw+JTRqeVroEXFqwYr+azJxMLMH7vtB6Z91ZLs8U20JbBztul6HKPkq9Isu80/\r\nIVQwOi4dFztqlPOMo0YAXYcCgYEA2snnSe4i9RWXl/ioIT64PQo1AuVN8RRhJCFQ\r\n5SBhGoFktYEy9R3Gpn1D45rfblBqOvDsipCLNmxan2b9gFttztgJZx3U+hWKkBJV\r\npu83+Yr7CYY6IDm9cS0xg7cz0jhSOaANsR+lcgt6CR+1qw1gWdYXrxTHC+/s1OsC\r\n4VDquzECgYEAldCAOlDQXG1nh0B9tIThhDj8ZHvXvZmV+5xorTRS+D180UF3/fo+\r\n/hnhdLQMBUpXysWKYMhtRmeiolBGTeXzElH3GHssqJMAnFUr7BpYLwpCj1MSYXqj\r\nJX1FDkrgBm3SxRE8seH+pyJ0+hZ5lvxgVSQ25HXLhqg4x8NRtVhCN5cCgYEAg1zY\r\nnt35ZTfKpjdpE1TqH9QiEhQFoSsATEYooPm488Ye5o+lPeDb5hiuC1lwr3Ze4fbH\r\nv0acH1gdbTnUGR5MJvY1ZxFVT7ZhVLF9ddaJwC2/Hm/WNIUWhn6BDTmRRrYEQI8l\r\nyWRb3MahRhsg44wLfsT5wWhzPmqWwxw7xXblCPECgYEAuzmXLzd8cZXfetuR02Xs\r\ntBJpzEUPcgM2W6nLbYvL97Lzaz0E5fRrOpD69QR7nsaCfyr7vWt2ecyOCD3zYNbx\r\nAAx4EzAUgN+IpiJoaCJre90c0EwyZiJKVe7cyc7Y+191k2DdUJzDno3a2CfuqJjF\r\np06LAKL833pEnHmCLDQkmn8=\r\n-----END PRIVATE KEY-----\r\n"
+        }
+      }
+    },
+    {
+      "name": "and with LF: the same key, its line ends LF",
+      "request": {
+        "node": "pairEncodeLf"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDPAGS0j5CGlllx\n+4wVAq8RrXThR4J0BUvqKU+sxwMcOdYmQxKXMdGzgClBRbEmjuXmswrwp8Ejun/p\nuzQUzj5NVnkB61Mfju76aHXeOYS2LMmhJWxooH3NceTviGc/QrzaS6ZzZSEBCG6M\nsPYsQc9B0WNlx0tlfxNARuTkWypfbu8bILm+P73ohf5K6uXyKmq81av3K7euLUYW\ndLUMd3/Cuq+c34eiKOtDFIDWQEFj9LgvR1rVQ6UIint7TCS0vPThUs+C9tzHVpbh\nAHb7Vm39vE7wYevswR/MxyqHPhv+qlHL4jKrGboAot+J44QZOkodYxzkHkcwECtx\niplXyYPXAgMBAAECgf81i+SBCYWuoFJKDXKg4Em+gcrWtIxfr6m6sBF6Z1X02shR\nyCRcTWpjPW6LAibRJ+z7TqqiQMLR0IkNQnw2c84bwZf9kcW18l/fSkLBclhwVdBE\nUPgr35EdIiBPZE7fKtYhMBsz92bLFn+7On1XLlmLHtfs0WgE2UwhjVGoa0IY+3dl\nio3AT9FbHejLL24HzQZbzRmOcRhOS408VSzZCFeQh3qTSCe7xe4AeRcR0LnG7Hps\n8VhYHEIoHE1f+0cao8IAGFIpkM/LKuvM73mH12qVklQnL4+FPsidNRpAfAGDM5Bp\nr0q7f1CY0XsWuohkVBk0kPE74Ac4Tef95IN50oECgYEA8jVGg7q58MQmgHBkREvl\ngiDUlFvMp1yVtBfy+b944hZzcmboda3lSfAR+g+AisXc1M5Wi7kUmWPH2327y/bW\nICAw+JTRqeVroEXFqwYr+azJxMLMH7vtB6Z91ZLs8U20JbBztul6HKPkq9Isu80/\nIVQwOi4dFztqlPOMo0YAXYcCgYEA2snnSe4i9RWXl/ioIT64PQo1AuVN8RRhJCFQ\n5SBhGoFktYEy9R3Gpn1D45rfblBqOvDsipCLNmxan2b9gFttztgJZx3U+hWKkBJV\npu83+Yr7CYY6IDm9cS0xg7cz0jhSOaANsR+lcgt6CR+1qw1gWdYXrxTHC+/s1OsC\n4VDquzECgYEAldCAOlDQXG1nh0B9tIThhDj8ZHvXvZmV+5xorTRS+D180UF3/fo+\n/hnhdLQMBUpXysWKYMhtRmeiolBGTeXzElH3GHssqJMAnFUr7BpYLwpCj1MSYXqj\nJX1FDkrgBm3SxRE8seH+pyJ0+hZ5lvxgVSQ25HXLhqg4x8NRtVhCN5cCgYEAg1zY\nnt35ZTfKpjdpE1TqH9QiEhQFoSsATEYooPm488Ye5o+lPeDb5hiuC1lwr3Ze4fbH\nv0acH1gdbTnUGR5MJvY1ZxFVT7ZhVLF9ddaJwC2/Hm/WNIUWhn6BDTmRRrYEQI8l\nyWRb3MahRhsg44wLfsT5wWhzPmqWwxw7xXblCPECgYEAuzmXLzd8cZXfetuR02Xs\ntBJpzEUPcgM2W6nLbYvL97Lzaz0E5fRrOpD69QR7nsaCfyr7vWt2ecyOCD3zYNbx\nAAx4EzAUgN+IpiJoaCJre90c0EwyZiJKVe7cyc7Y+191k2DdUJzDno3a2CfuqJjF\np06LAKL833pEnHmCLDQkmn8=\n-----END PRIVATE KEY-----\n"
+        }
+      }
+    },
+    {
+      "name": "the wire gone, the typed label is back",
+      "edit": {
+        "disconnect": {
+          "to": "pairEncodeLf.label"
+        }
+      }
+    },
+    {
+      "name": "the typed label",
+      "request": {
+        "node": "pairEncodeLf"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "-----BEGIN TYPED-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDPAGS0j5CGlllx\n+4wVAq8RrXThR4J0BUvqKU+sxwMcOdYmQxKXMdGzgClBRbEmjuXmswrwp8Ejun/p\nuzQUzj5NVnkB61Mfju76aHXeOYS2LMmhJWxooH3NceTviGc/QrzaS6ZzZSEBCG6M\nsPYsQc9B0WNlx0tlfxNARuTkWypfbu8bILm+P73ohf5K6uXyKmq81av3K7euLUYW\ndLUMd3/Cuq+c34eiKOtDFIDWQEFj9LgvR1rVQ6UIint7TCS0vPThUs+C9tzHVpbh\nAHb7Vm39vE7wYevswR/MxyqHPhv+qlHL4jKrGboAot+J44QZOkodYxzkHkcwECtx\niplXyYPXAgMBAAECgf81i+SBCYWuoFJKDXKg4Em+gcrWtIxfr6m6sBF6Z1X02shR\nyCRcTWpjPW6LAibRJ+z7TqqiQMLR0IkNQnw2c84bwZf9kcW18l/fSkLBclhwVdBE\nUPgr35EdIiBPZE7fKtYhMBsz92bLFn+7On1XLlmLHtfs0WgE2UwhjVGoa0IY+3dl\nio3AT9FbHejLL24HzQZbzRmOcRhOS408VSzZCFeQh3qTSCe7xe4AeRcR0LnG7Hps\n8VhYHEIoHE1f+0cao8IAGFIpkM/LKuvM73mH12qVklQnL4+FPsidNRpAfAGDM5Bp\nr0q7f1CY0XsWuohkVBk0kPE74Ac4Tef95IN50oECgYEA8jVGg7q58MQmgHBkREvl\ngiDUlFvMp1yVtBfy+b944hZzcmboda3lSfAR+g+AisXc1M5Wi7kUmWPH2327y/bW\nICAw+JTRqeVroEXFqwYr+azJxMLMH7vtB6Z91ZLs8U20JbBztul6HKPkq9Isu80/\nIVQwOi4dFztqlPOMo0YAXYcCgYEA2snnSe4i9RWXl/ioIT64PQo1AuVN8RRhJCFQ\n5SBhGoFktYEy9R3Gpn1D45rfblBqOvDsipCLNmxan2b9gFttztgJZx3U+hWKkBJV\npu83+Yr7CYY6IDm9cS0xg7cz0jhSOaANsR+lcgt6CR+1qw1gWdYXrxTHC+/s1OsC\n4VDquzECgYEAldCAOlDQXG1nh0B9tIThhDj8ZHvXvZmV+5xorTRS+D180UF3/fo+\n/hnhdLQMBUpXysWKYMhtRmeiolBGTeXzElH3GHssqJMAnFUr7BpYLwpCj1MSYXqj\nJX1FDkrgBm3SxRE8seH+pyJ0+hZ5lvxgVSQ25HXLhqg4x8NRtVhCN5cCgYEAg1zY\nnt35ZTfKpjdpE1TqH9QiEhQFoSsATEYooPm488Ye5o+lPeDb5hiuC1lwr3Ze4fbH\nv0acH1gdbTnUGR5MJvY1ZxFVT7ZhVLF9ddaJwC2/Hm/WNIUWhn6BDTmRRrYEQI8l\nyWRb3MahRhsg44wLfsT5wWhzPmqWwxw7xXblCPECgYEAuzmXLzd8cZXfetuR02Xs\ntBJpzEUPcgM2W6nLbYvL97Lzaz0E5fRrOpD69QR7nsaCfyr7vWt2ecyOCD3zYNbx\nAAx4EzAUgN+IpiJoaCJre90c0EwyZiJKVe7cyc7Y+191k2DdUJzDno3a2CfuqJjF\np06LAKL833pEnHmCLDQkmn8=\n-----END TYPED-----\n"
+        }
+      }
+    },
+    {
+      "name": "A second block that can't be read: the first one's bytes stay",
+      "request": {
+        "node": "badDecode"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "3082041d30820305a00302010202090123456789abcdef01300d06092a864886f70d01010b05003041310b300906035504061302475231143012060355040a0c0b42696e4579652054657374311c301a06035504030c1342696e457965205465737420526f6f74204341301e170d3236303130313030303030305a170d3336303130313030303030305a3056310b300906035504061302475231143012060355040a0c0b42696e457965205465737431153013060355040b0c0cce94cebfcebaceb9cebcceae311a301806035504030c116c6561662e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a38201cc308201c830090603551d1304023000300e0603551d0f0101ff040403020388301d0603551d250416301406082b0601050507030106082b06010505070302306f0603551d110468306682116c6561662e6578616d706c652e74657374820e2a2e6578616d706c652e746573748704c0000201871020010db8000000000000000000000001811261646d696e406578616d706c652e74657374861568747470733a2f2f6578616d706c652e746573742f306006082b0601050507010104543052302506082b060105050730018619687474703a2f2f6f6373702e6578616d706c652e746573742f302906082b06010505073002861d687474703a2f2f63612e6578616d706c652e746573742f63612e636572302e0603551d1f042730253023a021a01f861d687474703a2f2f63612e6578616d706c652e746573742f63612e63726c30490603551d20044230403008060667810c0102013034060a2b0601040183b20301013026302406082b06010505070201161868747470733a2f2f6578616d706c652e746573742f637073301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f301f0603551d23041830168014b221cb313c11b498d2b63b288c2b5599b3b55331300d06092a864886f70d01010b05000382010100a01b0f4484fd8c1c383fcb81b3ef045865d92b580ec3f6d6f0c6a4c26b0df0782797179c917eb8c115742ac2bf4d92092a5a6177a9612ac74b85b0b6acf0a847ae29af7e2db50f5ab80204aceaa764c5df9f1de255838f6ca9e19f4ee72eb20131e5a9746d494bc3351b4020bdeb37970dd88cd20571d72ea4aaaa6b86a6973b1b94a055bb982c6a6eb004b5bf9906fb919237e79327c45ba096ec8ff2931cc1436adc48bcf40b0c962161dcda61e16fab5ccec8e51d49ce118913155997ce924db641c2517201d78fd0784ea972a0002d9e01f8a1ddc5375a19ff08da1d9400519fdc4ea225c5506fb2e178bb5d66f43141243b53523a46cf94492968a3a425"
+        }
+      }
+    },
+    {
+      "name": "and Blocks alone fails, with that block's words",
+      "request": {
+        "node": "badDecode",
+        "port": "blocks"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.pem.decode.errors.badBase64",
+        "errorNode": "badDecode"
       }
     }
   ]

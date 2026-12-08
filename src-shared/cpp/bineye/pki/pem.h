@@ -67,7 +67,8 @@ std::vector<uint8_t> decode(std::string_view text, const Block& b);
 // Whether a label is letters, digits and single spaces between words (what PEM encode writes)
 bool plainLabel(std::string_view label);
 
-// The block: BEGIN line, Base64 in lines of 64 characters, END line, each ending with LF
-std::string encode(std::string_view label, const uint8_t* p, size_t n);
+// The block: BEGIN line, Base64 in lines of 64 characters, END line, each ending with LF, or with
+// CR LF when crlf is set (the last line too)
+std::string encode(std::string_view label, const uint8_t* p, size_t n, bool crlf = false);
 
 } // namespace bineye::pki

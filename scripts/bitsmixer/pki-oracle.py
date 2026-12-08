@@ -631,10 +631,11 @@ def name_record(t):
     return obj(("text", ",".join(reversed(parts))), ("attributes", attrs)), t.whole
 
 
-def pem_text(label, der):
+def pem_text(label, der, crlf=False):
     b = base64.b64encode(der).decode()
     lines = [b[i:i + 64] for i in range(0, len(b), 64)]
-    return f"-----BEGIN {label}-----\n" + "".join(x + "\n" for x in lines) + f"-----END {label}-----\n"
+    eol = "\r\n" if crlf else "\n"
+    return f"-----BEGIN {label}-----{eol}" + "".join(x + eol for x in lines) + f"-----END {label}-----{eol}"
 
 
 CURVES = {"1.2.840.10045.3.1.7": ("P-256", 256), "1.3.132.0.34": ("P-384", 384), "1.3.132.0.35": ("P-521", 521),
@@ -1390,7 +1391,14 @@ def pem_decode_cases():
             if k > len(blocks):
                 raise Refused("noBlock", block=k, count=len(blocks))
             der = pem_decode_block(blocks[k - 1])
-            return {"out": {"hex": der.hex()}, "label": {"text": blocks[k - 1]["label"]}}
+            o = {"out": {"hex": der.hex()}, "label": {"text": blocks[k - 1]["label"]},
+                 "labels": {"list": {"type": "text", "items": [{"text": b["label"]} for b in blocks]}}}
+            # A block that can't be read fails Blocks alone (graphs/pki.json shows its error)
+            try:
+                o["blocks"] = {"list": {"type": "bytes", "items": [{"hex": pem_decode_block(b).hex()} for b in blocks]}}
+            except Refused:
+                pass
+            return o
         cases.append(run_case(out, name, ins, params, op))
 
     der = ssl.PEM_cert_to_DER_cert(leaf_pem.decode())
@@ -1444,6 +1452,18 @@ def pem_decode_cases():
     case("Base64 not a multiple of four: refused", b"-----BEGIN A-----\nAAEC\nAAE\n\n-----END A-----\n")
     case("the second block's error, the first fine: refused", b"-----BEGIN A-----\nAAEC\n-----END A-----\n"
          b"-----BEGIN B-----\nAA!C\n-----END B-----\n", 2)
+    case("the first block picked, the second unreadable: Bytes, Label and Labels stay",
+         b"-----BEGIN A-----\nAAEC\n-----END A-----\n-----BEGIN B-----\nAA!C\n-----END B-----\n")
+    # Lists: every block and every label, in the text's order
+    key = fixture(KEY_DIR, "rsa-pkcs8.pem")
+    pub = fixture(KEY_DIR, "ed25519.pub.pem")
+    pair = (key + leaf_pem).replace(b"\n", b"\r\n")
+    case("a key and a certificate, CR LF: two blocks, two labels", pair)
+    case("a key and a certificate, CR LF: the second picked", pair, 2)
+    case("three blocks of three labels", key + leaf_pem + pub, 3)
+    case("a bundle of three certificates: one label three times", bundle, file="../../../pki/x509-parse/vectors/bundle.pem")
+    case("an encrypted key among the blocks, a certificate picked: Blocks fails alone",
+         leaf_pem + fixture(KEY_DIR, "rsa-encrypted-pkcs8.pem"))
     return cases
 
 
@@ -1451,16 +1471,24 @@ def pem_encode_cases():
     op = "encode.pem.encode"
     cases = []
 
-    def case(name, data, label=None):
-        lab = "CERTIFICATE" if label is None else label
+    def case(name, data, label=None, wired=None, crlf=False):
+        # A wired label wins over the typed one
+        lab = wired if wired is not None else "CERTIFICATE" if label is None else label
         ins = {"in": as_input(data)}
+        if wired is not None:
+            ins["label"] = {"text": wired}
+        params = {}
+        if label is not None:
+            params["label"] = label
+        if crlf:
+            params["lineEnds"] = "crlf"
 
         def out():
             if not lab or lab[0] == " " or lab[-1] == " " or "  " in lab or \
                     any(not (ch.isascii() and (ch.isalnum() or ch == " ")) for ch in lab):
-                raise Refused("badLabel", label=lab)
-            return {"out": {"text": pem_text(lab, data if isinstance(data, bytes) else b"")}}
-        cases.append(run_case(out, name, ins, {"label": label} if label is not None else None, op))
+                raise Refused("badLabelWired" if wired is not None else "badLabel", label=lab)
+            return {"out": {"text": pem_text(lab, data if isinstance(data, bytes) else b"", crlf)}}
+        cases.append(run_case(out, name, ins, params or None, op))
 
     leaf = fixture(X509_DIR, "leaf-ec.der")
     assert pem_text("CERTIFICATE", leaf) == ssl.DER_cert_to_PEM_cert(leaf), "PEM encode disagrees with ssl"
@@ -1477,6 +1505,25 @@ def pem_encode_cases():
     case("a lower-case label with digits", b"\x01\x02", "my data 2")
     for bad in ("", " LEADING", "TRAILING ", "TWO  SPACES", "DASH-ED", "ÉLAN", "TAB\tBED"):
         case(f"the label {json.dumps(bad, ensure_ascii=False)}: refused", b"\x01", bad)
+    # The label from a port
+    case("a wired label, nothing typed", leaf, wired="PRIVATE KEY")
+    case("a wired label wins over the typed one", b"\x01\x02\x03", "TYPED", wired="PUBLIC KEY")
+    case("a typed label, nothing wired", b"\x01\x02\x03", "TYPED")
+    for bad in ("", "DASH-ED", "TWO  SPACES", "ENCRYPTED\nKEY"):
+        case(f"the wired label {json.dumps(bad, ensure_ascii=False)}: refused, the port named", b"\x01", "GOOD", wired=bad)
+    # CR LF: every line, the last one too
+    for n in (0, 1, 47, 48, 49, 96):
+        case(f"{n} bytes, CR LF", bytes(range(n)), crlf=True)
+    case("CR LF with a wired label", b"\x30\x00", wired="PRIVATE KEY", crlf=True)
+    # Round trips: openssl's PEM, decoded and encoded again, byte for byte in LF and in CR LF
+    key_pem = fixture(KEY_DIR, "rsa-pkcs8.pem")
+    key_der = pem_decode_block(pem_blocks(key_pem)[0])
+    assert pem_text("PRIVATE KEY", key_der).encode() == key_pem, "openssl's key PEM differs"
+    case("a key's DER back to openssl's PEM, LF", key_der, "PRIVATE KEY")
+    crlf_pem = key_pem.replace(b"\n", b"\r\n")
+    assert pem_text("PRIVATE KEY", key_der, True).encode() == crlf_pem
+    assert pem_decode_block(pem_blocks(crlf_pem)[0]) == key_der
+    case("a key's DER back to the same PEM written with CR LF", key_der, "PRIVATE KEY", crlf=True)
     return cases
 
 
@@ -2172,6 +2219,13 @@ def scenario():
     tbs = dict(first["children"][0]["object"])
     serial = dict(tbs["children"][1]["object"])
     path = "record.path.text"
+    # A key and a certificate in one file with CR LF line ends, as Windows tools write them
+    key_lf = fixture(KEY_DIR, "rsa-pkcs8.pem").decode()
+    pair = (key_lf + leaf_pem).replace("\n", "\r\n")
+    pair_blocks = pem_blocks(pair.encode())
+    key_crlf = key_lf.replace("\n", "\r\n")
+    assert pem_text("PRIVATE KEY", pem_decode_block(pair_blocks[0]), True) == key_crlf
+    bad_pair = leaf_pem + "-----BEGIN B-----\nAA!C\n-----END B-----\n"
     nodes = {
         "leafPem": text_input(leaf_pem),
         "pemDecode": node("encode.pem.decode"),
@@ -2187,10 +2241,22 @@ def scenario():
         "caPem": text_input(ca_pem),
         "caParse": node("pki.x509.parse"),
         "caSpki": node(path, {"path": "$.publicKey.pem"}),
+        "pair": text_input(pair),
+        "pairDecode": node("encode.pem.decode"),
+        "pairEncode": node("encode.pem.encode", {"label": "TYPED", "lineEnds": "crlf"}),
+        "pairEncodeLf": node("encode.pem.encode", {"label": "TYPED"}),
+        "badPair": text_input(bad_pair),
+        "badDecode": node("encode.pem.decode"),
+        "labelsJoined": node("list.join.join"),
+        "lastBlock": node("list.shape.last"),
     }
     wires = [("leafPem.out", "pemDecode.in"), ("pemDecode.out", "asn1.in"), ("asn1.out", "serial.in"),
              ("bundle.out", "x509.in"), ("x509.out", "first.in"), ("x509.out", "second.in"), ("x509.out", "third.in"),
-             ("key.out", "publicKey.in"), ("caPem.out", "caParse.in"), ("caParse.out", "caSpki.in")]
+             ("key.out", "publicKey.in"), ("caPem.out", "caParse.in"), ("caParse.out", "caSpki.in"),
+             ("pair.out", "pairDecode.in"), ("pairDecode.out", "pairEncode.in"), ("pairDecode.label", "pairEncode.label"),
+             ("pairDecode.out", "pairEncodeLf.in"), ("pairDecode.label", "pairEncodeLf.label"),
+             ("badPair.out", "badDecode.in"), ("pairDecode.labels", "labelsJoined.in"),
+             ("pairDecode.blocks", "lastBlock.in")]
     return {
         "source": SOURCE,
         "graph": {"nodes": nodes, "wires": [{"from": a, "to": b} for a, b in wires]},
@@ -2203,6 +2269,20 @@ def scenario():
             step("the third record's key algorithm", "third", {"text": "ED25519"}),
             step("The CA's private key in Public key: its public key, PEM", "publicKey", {"text": ca_spki}, "pem"),
             step("the same as the CA certificate's own key", "caSpki", {"text": ca_spki}),
+            step("A CR LF key and certificate: Labels, in the file's order (joined by line feeds)", "labelsJoined",
+                 {"text": "PRIVATE KEY\nCERTIFICATE"}),
+            step("and Blocks: its last item, the certificate's DER", "lastBlock",
+                 {"hex": pem_decode_block(pair_blocks[1]).hex()}),
+            step("block 1 encoded again with CR LF and the wired label: the key's lines of the file, byte for byte",
+                 "pairEncode", {"text": key_crlf}),
+            step("and with LF: the same key, its line ends LF", "pairEncodeLf", {"text": key_lf}),
+            {"name": "the wire gone, the typed label is back",
+             "edit": {"disconnect": {"to": "pairEncodeLf.label"}}},
+            step("the typed label", "pairEncodeLf", {"text": pem_text("TYPED", pem_decode_block(pair_blocks[0]))}),
+            step("A second block that can't be read: the first one's bytes stay", "badDecode",
+                 {"hex": pem_decode_block(pem_blocks(leaf_pem.encode())[0]).hex()}),
+            {"name": "and Blocks alone fails, with that block's words", "request": {"node": "badDecode", "port": "blocks"},
+             "expect": {"outcome": "error", "error": "encode.pem.decode.errors.badBase64", "errorNode": "badDecode"}},
         ],
     }
 
@@ -2211,7 +2291,10 @@ def roundtrips():
     return {"source": "Made: random bytes as PEM and back (scripts/bitsmixer/pki-oracle.py)",
             "trips": [{"name": "PEM and back", "there": {"params": {"label": "CERTIFICATE"}},
                        "back": {"op": "encode.pem.decode"},
-                       "sizes": [0, 1, 2, 3, 4, 47, 48, 49, 63, 64, 65, 4095, 4096, 4097, 4100], "seed": 216}]}
+                       "sizes": [0, 1, 2, 3, 4, 47, 48, 49, 63, 64, 65, 4095, 4096, 4097, 4100], "seed": 216},
+                      {"name": "PEM with CR LF and back", "there": {"params": {"label": "CERTIFICATE", "lineEnds": "crlf"}},
+                       "back": {"op": "encode.pem.decode"},
+                       "sizes": [0, 1, 2, 3, 4, 47, 48, 49, 63, 64, 65, 4095, 4096, 4097, 4100], "seed": 217}]}
 
 
 # ---- writing and checking ------------------------------------------------------------------------

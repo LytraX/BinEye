@@ -302,17 +302,22 @@ bool plainLabel(std::string_view label) {
     return true;
 }
 
-std::string encode(std::string_view label, const uint8_t* p, size_t n) {
+std::string encode(std::string_view label, const uint8_t* p, size_t n, bool crlf) {
     static const char* kAlphabet =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     std::string out;
-    out.reserve(n / 48 * 65 + 2 * label.size() + 64);
-    out.append(kBegin).append(label).append(kDashes).push_back('\n');
+    out.reserve(n / 48 * 66 + 2 * label.size() + 64);
+    auto eol = [&] {
+        if (crlf) out.push_back('\r');
+        out.push_back('\n');
+    };
+    out.append(kBegin).append(label).append(kDashes);
+    eol();
     size_t col = 0;
     auto put = [&](char c) {
         out.push_back(c);
         if (++col == 64) {
-            out.push_back('\n');
+            eol();
             col = 0;
         }
     };
@@ -337,8 +342,9 @@ std::string encode(std::string_view label, const uint8_t* p, size_t n) {
         put(kAlphabet[(v >> 6) & 63]);
         put('=');
     }
-    if (col) out.push_back('\n');
-    out.append(kEnd).append(label).append(kDashes).push_back('\n');
+    if (col) eol();
+    out.append(kEnd).append(label).append(kDashes);
+    eol();
     return out;
 }
 

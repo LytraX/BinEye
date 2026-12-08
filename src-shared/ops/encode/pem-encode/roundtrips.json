@@ -13,6 +13,20 @@
       },
       "sizes": [0, 1, 2, 3, 4, 47, 48, 49, 63, 64, 65, 4095, 4096, 4097, 4100],
       "seed": 216
+    },
+    {
+      "name": "PEM with CR LF and back",
+      "there": {
+        "params": {
+          "label": "CERTIFICATE",
+          "lineEnds": "crlf"
+        }
+      },
+      "back": {
+        "op": "encode.pem.decode"
+      },
+      "sizes": [0, 1, 2, 3, 4, 47, 48, 49, 63, 64, 65, 4095, 4096, 4097, 4100],
+      "seed": 217
     }
   ]
 }

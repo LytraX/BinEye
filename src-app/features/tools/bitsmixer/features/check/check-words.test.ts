@@ -146,6 +146,30 @@ describe('the words of a failing row', () => {
     ).toBe(`differ at byte 0x8: ${textWords('\u{1F600}A', 8)}, not ${textWords('\u{1F601}A', 8)}`);
   });
 
+  it('line ends: a CR has its own glyph, so CR LF and LF read differently', () => {
+    expect(textWords('a\r\nb')).toBe('“a␍⏎b”');
+    expect(textWords('a\nb')).toBe('“a⏎b”');
+    expect(textWords('a\rb')).toBe('“a␍b”');
+    expect(textWords('1\r\n2\n3\r4\n\r5')).toBe('“1␍⏎2⏎3␍4⏎␍5”');
+    expect(valueWords(text('x\r\ny'))).toBe('“x␍⏎y”');
+    // A PEM block written with CR LF against the same block written with LF: they differ at the
+    // first line end (byte 0x1B, after "-----BEGIN PRIVATE KEY-----"), and the words show it
+    const r = row({
+      what: { input: 'a', prop: 'value' },
+      test: 'eq',
+      against: { kind: 'input', operand: { input: 'b', prop: 'value' } },
+    });
+    const from27 = (s: string) => {
+      const all = new TextEncoder().encode(s);
+      return { type: 'text', head: all.slice(27), size: all.byteLength };
+    };
+    const lf = '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n';
+    const crlf = lf.replace(/\n/g, '\r\n');
+    expect(
+      failureWords(t, r, 'text', { same: 27, lead: 0, left: from27(lf), right: from27(crlf) })
+    ).toBe('differ at byte 0x1B: “⏎MIIEvQI…”, not “␍⏎MIIEvQ…”');
+  });
+
   it('wholeChars: back to the character’s lead byte; a cut character left out', () => {
     const b = new TextEncoder().encode('xé€y');
     expect(wholeChars(b, 2, false)).toBe('é€y');

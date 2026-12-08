@@ -186,6 +186,8 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
         }
     }
     PreparedRun out{ParamSet::validate(spec, merged), {}, {}};
+    for (auto& [name, rope] : given)
+        if (spec.inputIndex(name) < 0) out.params.setWired(name);
     uint64_t total = 0;
     for (size_t k = 0; k < spec.inputs.size(); ++k) {
         const PortSpec& port = spec.inputs[k];

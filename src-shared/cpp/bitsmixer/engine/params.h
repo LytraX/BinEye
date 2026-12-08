@@ -46,10 +46,15 @@ public:
     const OpSpec& spec() const { return *spec_; }
     // The index of an enum parameter's value
     size_t enumIndex(size_t paramIndex) const;
+    // Whether a parameter's value came from its port (a wire won over the node's field), for an
+    // op whose words say where a refused value came from
+    bool wired(const std::string& id) const;
+    void setWired(const std::string& id);
 
 private:
     const OpSpec* spec_ = nullptr;
     std::vector<ParamValue> values_;
+    std::vector<std::string> wired_;
 };
 
 // Checks a bytes length against a constraint; throws InputError (engine.errors.constraint*)

@@ -13,7 +13,15 @@
       "id": "label",
       "type": "text",
       "default": "CERTIFICATE",
-      "control": "text"
+      "control": "text",
+      "port": { "type": "text" }
+    },
+    {
+      "id": "lineEnds",
+      "type": "enum",
+      "values": ["lf", "crlf"],
+      "default": "lf",
+      "control": "segmented"
     }
   ],
   "shape": "whole",

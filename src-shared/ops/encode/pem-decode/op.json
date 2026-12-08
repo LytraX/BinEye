@@ -20,7 +20,9 @@
   "inputs": [{ "id": "in", "type": "text" }],
   "outputs": [
     { "id": "out", "type": "bytes" },
-    { "id": "label", "type": "text" }
+    { "id": "label", "type": "text" },
+    { "id": "blocks", "type": "list", "items": ["bytes"] },
+    { "id": "labels", "type": "list", "items": ["text"] }
   ],
   "params": [
     {
