@@ -410,9 +410,14 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           <span className={styles.range}>
             {min} .. {max}
           </span>
+          {/* Typeable: a range to 16,777,216 is no row of clicks; the stepper writes only an
+              amount in its range, never the one it shows */}
           <AmountStepper
             control={{ max, disabled: off, shown: Number(value), clampedFrom: null }}
-            onAmount={n => setParam(Math.max(min, Math.min(max, n)))}
+            min={min}
+            typeable
+            label={label}
+            onAmount={n => setParam(n)}
           />
         </span>
       );

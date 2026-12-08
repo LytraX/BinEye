@@ -27,7 +27,7 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { writeDetected } from '@/bitsmixer/features/text/use-auto-encoding';
 import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
-import { runtime, scopeGraph, shownErrorNode, withProbes } from './runtime';
+import { keptResults, runtime, scopeGraph, shownErrorNode, withProbes } from './runtime';
 import { chainErrorText } from './chain-path';
 import { errorText } from './ops';
 import { i18n } from '@i18n';
@@ -916,4 +916,19 @@ it('records an exact and done strip from an instance window', async () => {
     known: 2,
   });
   request.mockRestore();
+});
+
+describe('the results a sheet edit keeps', () => {
+  const node = (id: string) => ({ id, kind: 'op', op: 'encode.pem.decode', params: {}, ...xy() });
+  it('keeps a wire’s converter and a record’s JSON while their node is there', () => {
+    // An edit that leaves the graph as it was (a value written again) brings no sync to ask a
+    // strip again: what this drops stays gone (an input row's size)
+    const nodes = [node('dec'), node('js')] as unknown as Parameters<typeof keptResults>[0];
+    const kept = keptResults(nodes, ['dec', 'dec~conv~in', 'js~json~out', 'gone~conv~in', 'old']);
+    expect(kept.has('dec~conv~in')).toBe(true);
+    expect(kept.has('js~json~out')).toBe(true);
+    // Their node gone, or a node no longer on the sheet: dropped
+    expect(kept.has('gone~conv~in')).toBe(false);
+    expect(kept.has('old')).toBe(false);
+  });
 });

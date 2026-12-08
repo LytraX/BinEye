@@ -1,0 +1,158 @@
+/**
+ * The amount stepper: − and + stop at the range's ends (a bottom above 0 too) and never write the
+ * amount shown; a stored amount past the top is red, and only − (to the top) moves it; typed, an
+ * amount in range is written once on Enter or leaving, Escape gives it up, the arrows step, and
+ * one outside the range isn't written but shown red with the number field's words.
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { i18n } from '@i18n';
+import { AmountStepper, stepAmount } from './amount-stepper';
+
+const control = (shown: number | null, max: number, disabled = false) => ({
+  shown,
+  max,
+  disabled,
+  clampedFrom: null,
+});
+
+describe('stepAmount', () => {
+  it('stops at both ends of a range from 1, and gives nothing for the amount shown', () => {
+    expect(stepAmount(1, -1, 1, 5)).toBeNull();
+    expect(stepAmount(1, 1, 1, 5)).toBe(2);
+    expect(stepAmount(5, 1, 1, 5)).toBeNull();
+    expect(stepAmount(5, -1, 1, 5)).toBe(4);
+    // Unset: either button gives the bottom
+    expect(stepAmount(null, 1, 1, 5)).toBe(1);
+    expect(stepAmount(null, -1, 0, 5)).toBe(0);
+  });
+
+  it('past the top, + gives nothing and − gives the top', () => {
+    expect(stepAmount(3, 1, 1, 2)).toBeNull();
+    expect(stepAmount(3, -1, 1, 2)).toBe(2);
+    expect(stepAmount(0, 1, 1, 2)).toBe(1);
+  });
+});
+
+describe('AmountStepper', () => {
+  const minus = () =>
+    screen.getByRole('button', { name: i18n.t('controls.amountStepper.decrease') });
+  const plus = () =>
+    screen.getByRole('button', { name: i18n.t('controls.amountStepper.increase') });
+
+  it('at its bottom of 1, − is disabled and writes nothing; at its top, + is', () => {
+    const onAmount = jest.fn();
+    const { rerender } = render(
+      <AmountStepper control={control(1, 3)} min={1} onAmount={onAmount} />
+    );
+    expect(minus()).toBeDisabled();
+    expect(plus()).toBeEnabled();
+    fireEvent.click(minus());
+    expect(onAmount).not.toHaveBeenCalled();
+    fireEvent.click(plus());
+    expect(onAmount).toHaveBeenLastCalledWith(2);
+    rerender(<AmountStepper control={control(3, 3)} min={1} onAmount={onAmount} />);
+    expect(plus()).toBeDisabled();
+    expect(minus()).toBeEnabled();
+  });
+
+  it('a stored amount past the top: red with the words, + does nothing, − gives the top', () => {
+    const onAmount = jest.fn();
+    render(<AmountStepper control={control(3, 2)} min={1} typeable onAmount={onAmount} />);
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveValue('3');
+    expect(plus()).toBeDisabled();
+    fireEvent.click(minus());
+    expect(onAmount).toHaveBeenLastCalledWith(2);
+  });
+
+  it('the Words calculator’s stepper (not typeable) is a plain number, never red', () => {
+    render(<AmountStepper control={control(4, 8)} onAmount={jest.fn()} />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByText('4')).toBeInTheDocument();
+  });
+
+  describe('typed', () => {
+    function typed(shown: number, max: number, min = 1) {
+      const onAmount = jest.fn();
+      render(
+        <AmountStepper
+          control={control(shown, max)}
+          min={min}
+          typeable
+          label="Occurrence"
+          onAmount={onAmount}
+        />
+      );
+      const field = screen.getByRole('textbox', { name: 'Occurrence' });
+      act(() => field.focus());
+      return { field, onAmount };
+    }
+
+    it('writes an amount in range once, on Enter', () => {
+      const { field, onAmount } = typed(1, 16777216);
+      fireEvent.change(field, { target: { value: '250' } });
+      expect(onAmount).not.toHaveBeenCalled();
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(onAmount).toHaveBeenCalledTimes(1);
+      expect(onAmount).toHaveBeenLastCalledWith(250);
+    });
+
+    it('writes it on leaving too, and nothing for the amount shown', () => {
+      const { field, onAmount } = typed(7, 100);
+      fireEvent.change(field, { target: { value: '7' } });
+      act(() => field.blur());
+      expect(onAmount).not.toHaveBeenCalled();
+      act(() => field.focus());
+      fireEvent.change(field, { target: { value: '12' } });
+      act(() => field.blur());
+      expect(onAmount).toHaveBeenLastCalledWith(12);
+    });
+
+    it('Escape gives it up', () => {
+      const { field, onAmount } = typed(1, 100);
+      fireEvent.change(field, { target: { value: '50' } });
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(onAmount).not.toHaveBeenCalled();
+      expect(field).toHaveValue('1');
+    });
+
+    it('takes digits only, and a minus where the range goes below 0', () => {
+      const { field } = typed(1, 100);
+      fireEvent.change(field, { target: { value: '1a' } });
+      expect(field).toHaveValue('1');
+      fireEvent.change(field, { target: { value: '-3' } });
+      expect(field).toHaveValue('1');
+    });
+
+    it('the arrows step as the buttons do', () => {
+      const { field, onAmount } = typed(2, 3);
+      fireEvent.keyDown(field, { key: 'ArrowUp' });
+      expect(onAmount).toHaveBeenLastCalledWith(3);
+      fireEvent.keyDown(field, { key: 'ArrowDown' });
+      expect(onAmount).toHaveBeenLastCalledWith(1);
+    });
+
+    it('outside the range: not written, red, with the number field’s words', async () => {
+      const { field, onAmount } = typed(2, 2);
+      fireEvent.change(field, { target: { value: '3' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      act(() => field.blur());
+      expect(onAmount).not.toHaveBeenCalled();
+      expect(field).toHaveValue('3');
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      fireEvent.mouseOver(field);
+      const words = i18n.t('controls.numberField.outOfRange', {
+        value: '3',
+        min: 1,
+        max: 2,
+        kept: 2,
+      });
+      expect(words).toBe('3 is outside 1 to 2: the node keeps 2');
+      expect(await screen.findByText(words)).toBeInTheDocument();
+      // Focused again, the refused amount stays to be corrected
+      act(() => field.focus());
+      expect(field).toHaveValue('3');
+    });
+  });
+});

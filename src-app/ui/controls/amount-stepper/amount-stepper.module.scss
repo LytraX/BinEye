@@ -1,3 +1,5 @@
+@use '../edge-frame/edge-frame' as edge;
+
 .amountNumber {
   display: inline-flex;
   align-items: center;
@@ -12,4 +14,37 @@
    "not set" and not as a third button beside the minus */
 .amountUnset {
   color: var(--joy-palette-text-tertiary);
+}
+
+/* An amount outside the range, stored or typed: the error red */
+.amountOutside {
+  color: #ef4444;
+}
+
+/* The typeable number (BitsMixer's parameter rows): the edge field's look, a frame only on hover
+   and while typing, as the param rows' number and text fields */
+.amountField {
+  @include edge.frame;
+  @include edge.frame-rest;
+  box-sizing: content-box;
+  min-width: 1.5rem;
+  margin: 0;
+  background-color: transparent;
+  font-family: inherit;
+  text-align: center;
+  outline: none;
+  cursor: text;
+
+  &:hover:not(:disabled) {
+    @include edge.frame-hover;
+  }
+
+  &:focus {
+    @include edge.frame-editing;
+    @include edge.frame-editing-focus;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
 }
