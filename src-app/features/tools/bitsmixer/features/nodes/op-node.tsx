@@ -515,9 +515,18 @@ function OpBody({
       ...spec.params
         .filter(p => p.port && shownIds.has(p.id))
         .map(p =>
-          nodePoint(p.id, 'receiver', 0.5, p.port?.type, types.ins.get(p.id), {
-            key: `tools.bitsmixer.ops.${spec.id}.params.${p.id}.tooltip` as TranslationKey,
-          })
+          nodePoint(
+            p.id,
+            'receiver',
+            0.5,
+            p.port?.type,
+            types.ins.get(p.id),
+            {
+              key: `tools.bitsmixer.ops.${spec.id}.params.${p.id}.tooltip` as TranslationKey,
+            },
+            true,
+            !!p.port && takesListWhole(p.port)
+          )
         ),
       ...outputsShown.map(p =>
         nodePoint(p.id, 'transmitter', 0.9, p.type, types.outs.get(p.id), tip(p.id))

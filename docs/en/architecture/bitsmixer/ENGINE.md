@@ -4390,9 +4390,11 @@ the extensions).
   *Blocks* and *Labels* hold every block, in the text's order. The picked block's refusal refuses
   the whole run; another block that can't be read (an encrypted key in a bundle) fails *Blocks*
   alone, with that block's words, and *Bytes*, *Label* and *Labels* keep their values. The page's
-  *Block* field says "of N" from *Labels*' count, and takes no more than N (`OP_COUNTS`,
-  `op-choice.ts`). A run refused for a block past the last (`noBlock`) says N from that refusal's
-  own `count`; any other refusal, or an input not wired, shows no "of N".
+  *Block* is a stepper whose range reads "1 .. N", N from *Labels*' count, and + stops at N
+  (`OP_COUNTS`, `op-choice.ts`). A run refused for a block past the last (`noBlock`) gives N from
+  that refusal's own `count`; any other refusal, or an input not wired, gives no count, and the
+  range is the spec's (1 .. 16777216). Between two runs the last count stays until the next one is
+  read, so the range doesn't blink.
 - **PEM encode** writes `-----BEGIN <label>-----`, the Base64 in lines of 64 characters, `-----END
   <label>-----`, each line ended by LF, the last too (openssl's and Python's `DER_cert_to_PEM_cert`
   layout, byte for byte), or by CR LF with *Line ends* CR LF (every line, the last too). A label is
@@ -8310,6 +8312,14 @@ The structured-data categories are:
 1. **A folder** `src-shared/ops/<category>/<name>/`, where the category is the first part of the id.
 2. **`op.json`:** the spec (`"$schema": "../../op.schema.json"` gives editors the schema). The id is
    `<category>.<family>.<name>`, and it's never renamed or reused. Start at `"version": 1`.
+   - **An `int`'s control:** `"stepper"` (− and + with the range beside them) for a small pick or
+     count with a known small range: an index among what the op found (PEM decode's *Block*,
+     Extract file's *Occurrence*), a level, a shift, a width in a few units. `"number"` (the field
+     with a base) for a large or computed value: an offset, a size, a seed, a key or a mask, a
+     count into the millions. A stepper's + and − move one at a time, so a range a person would
+     step through for long, or a value typed from elsewhere, takes the number field. A text
+     parameter that can't hold a line break (a name, a label, a path, a time) says
+     `"lines": false`, so its field is one line, without the LINES chip.
    - **Shared parameters** (task 140 fix 1): a parameter several ops must hold alike is written
      `{ "id": "maxOutput", "shared": "mostOutput" }`, the definition in
      `src-shared/ops/shared-params.json` under the op's id, and nothing else beside the id. Every

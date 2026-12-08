@@ -213,6 +213,7 @@ export function portRules(specOf: OpLookup) {
               direction: 'in' as const,
               type: p.port?.type ?? 'bytes',
               param: true,
+              ...(p.port?.accepts ? { accepts: p.port.accepts } : {}),
             })),
           // An internal output isn't a port: only the page's own nodes read it
           ...spec.outputs

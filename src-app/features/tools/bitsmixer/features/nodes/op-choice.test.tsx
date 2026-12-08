@@ -1,16 +1,23 @@
 /**
  * An op's own choice (Parse CSV's Detect): the answer shown is always the current request's,
  * never one read for another node, port or value, and the word saying how it was found. And a
- * pick's "of N" (PEM decode's Block): the Labels count while it gives a value, the noBlock
- * refusal's own count after it.
+ * pick's count (PEM decode's Block, its stepper's top): the Labels count while it gives a value,
+ * the noBlock refusal's own count after it, the last one kept while a re-run's isn't known yet.
  */
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { OP_COUNTS, choiceParts, opCount, useOpChoice } from './op-choice';
+import type { ListState } from '@/bitsmixer/features/lists/use-list';
+import { OP_COUNTS, choiceParts, opCount, useOpChoice, useOpCount } from './op-choice';
 
 const mockRequest = jest.fn();
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: { ensureClient: () => Promise.resolve({ request: mockRequest }) },
+}));
+
+/** What the Labels list's facts say, as the test sets them */
+let mockList: ListState = { state: 'idle' };
+jest.mock('@/bitsmixer/features/lists/use-list', () => ({
+  useListFacts: () => mockList,
 }));
 
 /** Each request answers when its `answer` is called */
@@ -98,9 +105,9 @@ const noBlock = (count: string, node?: string) => ({
 describe('the count a pick shows', () => {
   it('is the list’s count while the node gives a value', () => {
     expect(opCount('n1', { error: undefined }, 3, pem.refusal)).toBe(3);
-    // Not read yet
-    expect(opCount('n1', {}, null, pem.refusal)).toBeNull();
-    expect(opCount('n1', undefined, 3, pem.refusal)).toBeNull();
+    // Not known yet: the list not read, or no result
+    expect(opCount('n1', {}, null, pem.refusal)).toBeUndefined();
+    expect(opCount('n1', undefined, 3, pem.refusal)).toBeUndefined();
   });
 
   it('3 blocks, then a 2-block text with Block = 3: the refusal’s count, 2', () => {
@@ -116,5 +123,59 @@ describe('the count a pick shows', () => {
     expect(opCount('n1', unwired, null, pem.refusal)).toBeNull();
     // A PEM decode upstream refused for its own block: not this node's count
     expect(opCount('n1', noBlock('2', 'n0'), null, pem.refusal)).toBeNull();
+  });
+});
+
+describe('useOpCount', () => {
+  const listOf = (count: number): ListState => ({
+    state: 'value',
+    facts: { info: { count } as never, first: null },
+  });
+  const ok: object = { head: new Uint8Array(), size: 0, known: 0, state: 'done' };
+  const setResult = (r: unknown) =>
+    act(() => useEngineStore.setState(s => ({ results: { ...s.results, n1: r as never } })));
+
+  beforeEach(() => {
+    mockList = { state: 'idle' };
+  });
+
+  it('keeps the last count between two good runs, until the new one answers', () => {
+    const { result, rerender } = renderHook(() => useOpCount('n1', pem));
+    expect(result.current).toBeNull();
+    mockList = listOf(2);
+    setResult(ok);
+    expect(result.current).toBe(2);
+
+    // A re-run: the result goes, then comes back before the list is read again
+    setResult(undefined);
+    expect(result.current).toBe(2);
+    mockList = { state: 'running' };
+    setResult({ ...ok });
+    expect(result.current).toBe(2);
+    mockList = listOf(3);
+    rerender();
+    expect(result.current).toBe(3);
+  });
+
+  it('a noBlock refusal gives its count; any other failure clears it', () => {
+    const { result } = renderHook(() => useOpCount('n1', pem));
+    mockList = listOf(2);
+    setResult(ok);
+    expect(result.current).toBe(2);
+    mockList = { state: 'idle' };
+    setResult(noBlock('1'));
+    expect(result.current).toBe(1);
+    setResult({ error: { key: 'engine.errors.inputMissing', values: { name: 'in' } } });
+    expect(result.current).toBeNull();
+    // Nothing known again after the failure: still none
+    setResult(undefined);
+    expect(result.current).toBeNull();
+  });
+
+  it('is not watched without a counted parameter', () => {
+    mockList = listOf(2);
+    const { result } = renderHook(() => useOpCount('n1', null));
+    setResult(ok);
+    expect(result.current).toBeNull();
   });
 });

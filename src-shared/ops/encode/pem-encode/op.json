@@ -12,6 +12,7 @@
     {
       "id": "label",
       "type": "text",
+      "lines": false,
       "default": "CERTIFICATE",
       "control": "text",
       "port": { "type": "text", "accepts": ["list"] }

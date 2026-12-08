@@ -6,7 +6,17 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
-import { canConnect, converterOf, dropRefusal, flowOf, liftedPorts, outputTypeOf } from './ports';
+import {
+  canConnect,
+  converterOf,
+  dropRefusal,
+  flowOf,
+  inputTakes,
+  liftedPorts,
+  outputTypeOf,
+  portOf,
+} from './ports';
+import { takeTier } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-add';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { howTaken, typing } from '@shared/tools/bitsmixer/list-types';
 import { specOf } from '@/bitsmixer/engine/ops';
@@ -105,6 +115,63 @@ describe('a parameter’s port that accepts a list (the engine’s paramPortList
       liftedPorts: ['key'],
       outputs: { out: 'list<bytes>' },
     });
+  });
+});
+
+describe('a parameter’s port that accepts a list, on the sheet (PEM encode’s Label)', () => {
+  function labelPort() {
+    const pem = add({ kind: 'op', op: 'encode.pem.encode' });
+    const node = sheet().nodes.find(n => n.id === pem);
+    const port = node && portOf(node, 'label');
+    if (!port) throw new Error('label port');
+    return { pem, port };
+  }
+  /** A list of numbers: Query's Values with its item type set */
+  function numbers() {
+    const input = add({ kind: 'input' });
+    const parse = add({ kind: 'op', op: 'parse.json.parse' });
+    const query = add({ kind: 'op', op: 'record.path.query' });
+    sheet().connect(out(input), { node: parse, port: 'in' });
+    sheet().connect(out(parse), { node: query, port: 'in' });
+    sheet().setParam(query, 'itemType', 'number');
+    return out(query, 'values');
+  }
+
+  it('carries its spec’s accepts, so a list of another item type is taken whole', () => {
+    const { pem, port } = labelPort();
+    expect(port).toMatchObject({ type: 'text', param: true, accepts: ['list'] });
+    expect(inputTakes(port, 'list<number>')).toBe(true);
+    const values = numbers();
+    expect(outputTypeOf(sheet(), values)).toBe('list<number>');
+    expect(canConnect(sheet(), values, { node: pem, port: 'label' })).toBe(true);
+    expect(dropRefusal(sheet(), values, { node: pem, port: 'label' })).toBeNull();
+    expect(sheet().connect(values, { node: pem, port: 'label' })).toBe(true);
+    expect(liftedPorts(sheet(), pem)).toEqual([]);
+  });
+
+  it('ranks a list of texts into Label as taken as it is, not per item', () => {
+    const { port } = labelPort();
+    expect(takeTier(port, 'list<text>')).toBe(0);
+    expect(takeTier(port, 'text')).toBe(0);
+    // XOR's Key has no accepts: a list runs it per item
+    const xor = add({ kind: 'op', op: 'bits.logic.xor' });
+    const node = sheet().nodes.find(n => n.id === xor);
+    const key = node && portOf(node, 'key');
+    if (!key) throw new Error('key port');
+    expect(key.accepts).toBeUndefined();
+    expect(takeTier(key, 'list<bytes>')).toBe(1);
+  });
+
+  it('a list of bytes into Label gets the Decode text chip, and is still taken whole', () => {
+    const { pem } = labelPort();
+    const input = add({ kind: 'input' });
+    const decode = add({ kind: 'op', op: 'encode.pem.decode' });
+    sheet().connect(out(input), { node: decode, port: 'in' });
+    expect(outputTypeOf(sheet(), out(decode, 'blocks'))).toBe('list<bytes>');
+    expect(sheet().connect(out(decode, 'blocks'), { node: pem, port: 'label' })).toBe(true);
+    const edge = sheet().edges.find(e => e.to.node === pem && e.to.port === 'label');
+    expect(edge && converterOf(sheet(), edge)?.op).toBe('text.encoding.decode');
+    expect(liftedPorts(sheet(), pem)).toEqual([]);
   });
 });
 

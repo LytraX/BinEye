@@ -62,7 +62,7 @@ export function choiceParts(chosen: string): { value: string; how: string | null
 /**
  * By op: a number parameter that picks one item of what the op found (PEM decode's Block), the
  * list output that holds them all, and the refusal of a pick past the last, whose `count` value
- * says how many there are. The field says "of N" and takes no more than N.
+ * says how many there are. The parameter's stepper shows "1 .. N" and takes no more than N.
  */
 export const OP_COUNTS: Readonly<Record<string, { param: string; list: string; refusal: string }>> =
   {
@@ -75,17 +75,18 @@ export const OP_COUNTS: Readonly<Record<string, { param: string; list: string; r
 
 /**
  * How many there are to pick from: the list's count when the node gave a value; when it was
- * refused for a pick past the last, the count that refusal names; else none (another refusal, an
- * input not wired, a source that failed: no count to trust)
+ * refused for a pick past the last, the count that refusal names; null for any other refusal (an
+ * input not wired, a source that failed: no count to trust). Undefined while it isn't known yet
+ * (no result, or the list not read): the count shown before stays, so a re-run doesn't blink.
  */
 export function opCount(
   nodeId: string,
   result: { error?: BmErrorInfo } | undefined,
   listCount: number | null,
   refusal: string
-): number | null {
-  if (!result) return null;
-  if (!result.error) return listCount;
+): number | null | undefined {
+  if (!result) return undefined;
+  if (!result.error) return listCount ?? undefined;
   const e = result.error;
   if (e.key !== refusal || (e.node !== undefined && e.node !== nodeId)) return null;
   const n = Number(e.values.count);
@@ -99,11 +100,21 @@ export function useOpCount(
 ): number | null {
   const result = useEngineStore(s => s.results[nodeId]);
   const list = useListFacts(nodeId, counted?.list, !!counted && !!result && !result.error);
-  if (!counted) return null;
-  return opCount(
+  const now = counted
+    ? opCount(
+        nodeId,
+        result,
+        list.state === 'value' ? list.facts.info.count : null,
+        counted.refusal
+      )
+    : null;
+  // The last count known, kept for this node while the next one isn't known yet
+  const [held, setHeld] = useState<{ nodeId: string; count: number | null }>({
     nodeId,
-    result,
-    list.state === 'value' ? list.facts.info.count : null,
-    counted.refusal
-  );
+    count: null,
+  });
+  const last = held.nodeId === nodeId ? held.count : null;
+  const shown = now === undefined ? last : now;
+  if (held.nodeId !== nodeId || held.count !== shown) setHeld({ nodeId, count: shown });
+  return shown;
 }

@@ -213,7 +213,18 @@ export function wiredText(value: { head: Uint8Array; size: number | null }): str
  * parameter's stored text, which the wire replaces. A list of texts shows the list's summary (the
  * node runs per item), and a pin with no value its state, as a wired number does.
  */
-function WiredText({ nodeId, port, label }: { nodeId: string; port: string; label: string }) {
+function WiredText({
+  nodeId,
+  port,
+  label,
+  lines,
+}: {
+  nodeId: string;
+  port: string;
+  label: string;
+  /** The parameter holds line breaks: the field's LINES chip, as when typed */
+  lines: boolean;
+}) {
   const { t } = useTranslation();
   const { source, result, value } = useWiredSource(nodeId, port);
   const wiredList = !!source && isList(source.type) && !!result && !result.error;
@@ -246,6 +257,7 @@ function WiredText({ nodeId, port, label }: { nodeId: string; port: string; labe
     <TextField
       value={value ? wiredText(value) : ''}
       label={label}
+      lines={lines}
       disabled
       onChange={() => undefined}
     />
@@ -309,7 +321,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   const choosing = choice?.param === param.id && enumValue === choice.value && !wired;
   const chosen = useOpChoice(nodeId, choosing ? choice.port : null);
   const chosenText = choosing && chosen ? choiceText(chosen) : null;
-  // A pick among what the op found (PEM decode's Block): "of N", and no more than N
+  // A pick among what the op found (PEM decode's Block): its stepper's range ends at N
   const counted = OP_COUNTS[opId];
   const count = useOpCount(nodeId, counted?.param === param.id ? counted : null);
   function choiceText(raw: string): string {
@@ -387,7 +399,9 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       break;
     case 'stepper': {
       const min = Number(param.min ?? 0);
-      const max = Number(param.max ?? 64);
+      const top = Number(param.max ?? 64);
+      // A pick among what the op found: its range ends at the count, while one is known
+      const max = count !== null && count >= min && count < top ? count : top;
       // Wired, the wire's number, not the stepper's own
       control = wired ? (
         <WiredNumber nodeId={nodeId} port={paramId} />
@@ -435,7 +449,12 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
         param.port?.type === 'number' ? (
           <WiredNumber nodeId={nodeId} port={paramId} />
         ) : (
-          <WiredText nodeId={nodeId} port={paramId} label={label} />
+          <WiredText
+            nodeId={nodeId}
+            port={paramId}
+            label={label}
+            lines={!param.alphabet && param.lines !== false}
+          />
         )
       ) : (
         <TextField
@@ -544,7 +563,6 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           value={value}
           form={storedForm}
           locked={off}
-          count={count}
         />
       );
       break;

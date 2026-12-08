@@ -772,8 +772,6 @@ export default {
         rar5: 'Detect found RAR5’s signature at 0. Choose RAR to keep it so',
       },
     },
-    // After a pick among what the op found (PEM decode's Block): how many there are
-    ofCount: 'of {{count}}',
     // A choice the op makes itself (Parse CSV's Detect delimiter), named in its field
     choice: {
       chosen: '{{value}}: {{choice}}',

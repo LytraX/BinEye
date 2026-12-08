@@ -146,3 +146,29 @@ describe('a wired parameter shows the wired value', () => {
     expect(wiredText({ head: utf8('αβ').slice(0, 3), size: 4 })).toBe('α…');
   });
 });
+
+describe('a one-line text parameter (`"lines": false`) has no Lines chip, typed or wired', () => {
+  const linesChip = (c: HTMLElement) =>
+    c.querySelector(`[title="${i18n.t('controls.textField.linesHint')}"]`);
+
+  it('PEM encode’s Label, typed: one line; JWT sign’s Header, JSON, keeps the chip', () => {
+    const pem = add({ kind: 'op', op: 'encode.pem.encode' });
+    const typed = renderRow(pem, 'encode.pem.encode', 'label', null);
+    expect(field(typed.container)?.textContent).toContain('CERTIFICATE');
+    expect(linesChip(typed.container)).toBeNull();
+    typed.unmount();
+    const jwt = add({ kind: 'op', op: 'token.jwt.sign' });
+    const header = renderRow(jwt, 'token.jwt.sign', 'header', null);
+    expect(linesChip(header.container)).not.toBeNull();
+  });
+
+  it('PEM encode’s Label, wired from a text: the wired text on one line', async () => {
+    const name = add({ kind: 'op', op: 'text.case.change' });
+    const pem = add({ kind: 'op', op: 'encode.pem.encode' });
+    wire(name, 'out', pem, 'label');
+    useEngineStore.setState({ results: { [name]: strip(utf8('PUBLIC KEY')) } });
+    const { container } = renderRow(pem, 'encode.pem.encode', 'label', name);
+    await waitFor(() => expect(field(container)?.textContent).toContain('PUBLIC KEY'));
+    expect(linesChip(container)).toBeNull();
+  });
+});

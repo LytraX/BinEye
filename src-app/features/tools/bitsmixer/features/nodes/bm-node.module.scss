@@ -154,17 +154,6 @@
   padding-bottom: 4px;
 }
 
-// "of 2" after a pick among what the op found (PEM decode's Block), on the value's line (the
-// field's base pill hangs below it)
-.ofCount {
-  align-self: flex-start;
-  padding-top: 11px;
-  margin-left: 6px;
-  color: var(--joy-palette-text-tertiary);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
 .paramValue {
   color: var(--joy-palette-text-secondary);
   font-family: monospace;

@@ -48,23 +48,11 @@ interface NumberParamFieldProps {
   form?: ParamForm;
   /** Another input decides it: shown, not editable */
   locked: boolean;
-  /** How many the op found to pick from (PEM decode's blocks): "of N" after the field, N its top */
-  count?: number | null;
 }
 
-export function NumberParamField({
-  nodeId,
-  param,
-  value,
-  form,
-  locked,
-  count = null,
-}: NumberParamFieldProps) {
+export function NumberParamField({ nodeId, param, value, form, locked }: NumberParamFieldProps) {
   const { t } = useTranslation();
-  const range = useMemo(() => {
-    const r = rangeOf(param);
-    return count !== null && count > 0 && BigInt(count) < r.max ? { ...r, max: BigInt(count) } : r;
-  }, [param, count]);
+  const range = useMemo(() => rangeOf(param), [param]);
   const signed = isSigned(range);
   const stored = storedToBigInt(value, range) ?? 0n;
   // A committed value out of range: shown, red, never stored
@@ -139,11 +127,6 @@ export function NumberParamField({
         />
         <HoverHint hint={hint} placement="top" />
       </span>
-      {count !== null && (
-        <span className={styles.ofCount} data-bm-of-count={count}>
-          {t('tools.bitsmixer.nodes.ofCount', { count })}
-        </span>
-      )}
     </>
   );
 }
