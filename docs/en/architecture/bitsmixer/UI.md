@@ -1951,7 +1951,16 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
   it's read back. Where an edit puts the two together (an Enter typed beside the other, or the text
   between them deleted), one is written as CR LF: the one the edit typed, else the second.
 - **A paste's line ends** become what Enter types: the browser hands the area a paste's CR LF and
-  CR as LF already.
+  CR as LF already. A text copied or cut in the field and pasted back whole keeps its kinds (the
+  field keeps the copied stretch's kinds; Ctrl+A, Ctrl+X, Ctrl+V gives the same bytes back).
+- **The field's own undo and redo** (Ctrl+Z and Ctrl+Y in the area, the browser's) give back a text
+  the area held before, so they give back its kinds: the field keeps the states its edits went
+  through (`use-line-ends-edit.ts`, up to 100), and at the browser's `historyUndo` or `historyRedo`
+  takes the nearest earlier (or later) one with that text. One not found (older than that) falls
+  back to the rule above. A change from elsewhere (new bytes, Convert, the sheet's undo) starts the
+  states again, as it starts the browser's own undo of the area. Kept beside the browser's undo
+  rather than replacing it: the browser's steps (its grouping of keys, the caret it restores) stay
+  as users know them.
 - **Selecting a line end and pressing Enter** leaves the area's text as it was, so the browser
   sends no change and the line end keeps its bytes.
 - **The chip**, after the encoding: `LF`, `CRLF`, `CR` or `Mixed`, shown once the text has a line
@@ -1961,14 +1970,21 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
     when it has one; the kind most of its line ends are when it has several; LF when it has none.
     So typing into a CR LF file types CR LF with nothing chosen.
   - **Convert all to** LF, CR LF or CR: every line end rewritten, one step of the sheet's undo
-    (↶ takes it back, "Convert line ends"); Enter then follows the text again. Greyed with the
-    text already all of that kind, or with bytes that aren't valid in the encoding (they'd be
-    lost).
+    (↶ takes it back, "Convert line ends"); Enter then follows the text again. Greyed when the
+    text has no line end or is already all of that kind, or when its bytes aren't exactly the
+    text in the encoding ("Not valid …", the same words as bad bytes): bytes that aren't valid,
+    or a second byte form of a character (ISO-2022-JP's `ESC ( J`, Shift_JIS's duplicate codes),
+    which the whole text encoded again would change. Rewriting only the line-end bytes was the
+    other way; the Line ends op does that for any bytes.
 - **Mixed texts stay editable**: each line end keeps its bytes through an edit.
-- **A loaded file** (*Load file…*, a drop) keeps its exact bytes; only an edit near a line end or
-  Convert changes them.
-- The Template node's editor shares the text area and keeps a template's line ends the same way
-  (Enter types its own kind; no chip).
+- **A loaded file** (*Load file…*, a drop) keeps its exact bytes until it's edited. An edit encodes
+  the whole text again, so it changes only the bytes it typed or deleted where the encoding gives a
+  text one byte form (UTF-8, the single-byte encodings); in one with a second form (ISO-2022-JP's
+  `ESC ( J`, Shift_JIS's duplicate codes) bytes away from the edit can change too, as they did
+  before line ends were kept.
+- The Template node's editor and the Report's share the text area and keep a text's line ends the
+  same way, its own undo and redo too (Enter types the text's own kind; no chip). The Report's
+  marks, slots and commands work on the area's text (LF alone), so their places are the area's.
 
 #### The Input node's states (task 141 fix 2)
 

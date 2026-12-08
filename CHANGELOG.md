@@ -327,8 +327,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
-- BitsMixer: typing into an Input's Text mode no longer turns every CR LF of a loaded file into
-  LF: the line ends the edit doesn't touch keep their bytes.
+- BitsMixer: typing into an Input's Text mode, a Template or a Report no longer turns every CR LF
+  of a loaded file into LF: the line ends the edit doesn't touch keep their bytes, and the field's
+  own undo and redo, and a cut pasted back, give them back as they were.
 - BitsMixer: Report HTML settles when chain Checks read it and resumes after Cancel and Run.
   Repeat and run-per-item instances show a Report error when the page needs a wired value for
   each item. Report preserves multiline HTML blocks, decimals and quote line breaks. Resolved

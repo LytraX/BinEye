@@ -38,6 +38,8 @@ import { flushHistory } from '@/bitsmixer/stores/history';
 import { portsOf, wiredSource } from '@/bitsmixer/stores/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { EditorTextArea } from '../input-editor/text-area';
+import { defaultEnter, editLineEnds, joinLineEnds, splitLineEnds } from '../input-editor/line-ends';
+import { useLineEndsEdit } from '../input-editor/use-line-ends-edit';
 import { nodeTitle } from '../nodes/node-look';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { reportCommand, type ReportCommand } from './report-commands';
@@ -130,8 +132,16 @@ function marksOf(node: ReportNode) {
   return marks;
 }
 
+/**
+ * The node as its text area holds it: a textarea holds LF alone, so a text with CR LF or CR line
+ * ends is shown, marked and edited with each an LF, and its places are the area's (line-ends.ts)
+ */
+function areaView(node: ReportNode): ReportNode {
+  return node.text.includes('\r') ? { ...node, text: splitLineEnds(node.text).text } : node;
+}
+
 export function jumpToReportSlot(node: ReportNode, area: HTMLTextAreaElement, name: string) {
-  const mark = marksOf(node).find(mark => mark.slot?.name === name);
+  const mark = marksOf(areaView(node)).find(mark => mark.slot?.name === name);
   if (!mark) return;
   area.focus({ preventScroll: true });
   area.setSelectionRange(mark.start, mark.end);
@@ -261,8 +271,21 @@ export function ReportEditor({
   const [focus, setFocus] = useState(false);
   const [menu, setMenu] = useState<{ anchor: HTMLButtonElement; outputs: Output[] }>();
   const [picked, setPicked] = useState<{ start: number; anchor: HTMLElement }>();
-  const marks = useMemo(() => marksOf(node), [node]);
-  const layer = useMemo(() => highlights(node, marks, values), [node, marks, values]);
+  // The text as the area holds it (LF alone), its line ends' kinds, and the kind Enter types
+  const split = useMemo(() => splitLineEnds(node.text), [node.text]);
+  const view = useMemo(
+    () => (split.text === node.text ? node : { ...node, text: split.text }),
+    [node, split]
+  );
+  const enter = defaultEnter(split.ends);
+  const editEnds = useLineEndsEdit(area, split.text, split.ends);
+  /** A text of the area's as the node's: the line ends the change didn't touch keep their kinds */
+  const toNode = (next: string) =>
+    view === node
+      ? next
+      : joinLineEnds(next, editLineEnds(split.text, split.ends, next, enter), enter);
+  const marks = useMemo(() => marksOf(view), [view]);
+  const layer = useMemo(() => highlights(view, marks, values), [view, marks, values]);
   const occurrence = picked && marks.find(mark => mark.start === picked.start)?.slot;
   const resolved: ReportValue | undefined = occurrence && values.get(occurrence.name);
   const type = reportValueType(resolved);
@@ -282,7 +305,7 @@ export function ReportEditor({
     focusArea = true
   ) {
     flushHistory();
-    const changed = useSheetStore.getState().editReport(node.id, { text }, insert);
+    const changed = useSheetStore.getState().editReport(node.id, { text: toNode(text) }, insert);
     if (changed) {
       flushHistory();
       if (focusArea)
@@ -294,9 +317,9 @@ export function ReportEditor({
     return changed;
   }
   const applyCommand = (command: ReportCommand) => {
-    const start = area.current?.selectionStart ?? node.text.length;
+    const start = area.current?.selectionStart ?? view.text.length;
     const end = area.current?.selectionEnd ?? start;
-    const result = reportCommand(command, node.text, start, end);
+    const result = reportCommand(command, view.text, start, end);
     change(result.text, result.start, result.end);
   };
   function setOption(key: string, value: string) {
@@ -334,11 +357,11 @@ export function ReportEditor({
     let name = base;
     for (let n = 2; used.has(name); n++) name = `${base}_${n}`;
     const word = slotWord(name, node.syntax);
-    const start = area.current?.selectionStart ?? node.text.length;
+    const start = area.current?.selectionStart ?? view.text.length;
     const end = area.current?.selectionEnd ?? start;
     if (
       !change(
-        node.text.slice(0, start) + word + node.text.slice(end),
+        view.text.slice(0, start) + word + view.text.slice(end),
         start + word.length,
         start + word.length,
         { name, from: output.from }
@@ -494,7 +517,7 @@ export function ReportEditor({
       <EdgeFrame className={styles.editorFrame} editing={focus} hoverable>
         <EditorTextArea
           areaRef={area}
-          text={node.text}
+          text={view.text}
           ariaLabel={t(`${K}.editor`)}
           placeholder={t(`${K}.placeholder`)}
           readOnly={readOnly}
@@ -506,7 +529,11 @@ export function ReportEditor({
           onEscape={() => area.current?.blur()}
           onChange={event => {
             setPicked(undefined);
-            useSheetStore.getState().editReport(node.id, { text: event.currentTarget.value });
+            // The line ends the edit didn't touch keep their kinds; Enter types the text's own
+            const ends = editEnds(split.text, split.ends, event, enter);
+            useSheetStore
+              .getState()
+              .editReport(node.id, { text: joinLineEnds(event.currentTarget.value, ends, enter) });
           }}
           onClick={event => chooseOccurrence(event.currentTarget)}
           onMouseMove={event => {
