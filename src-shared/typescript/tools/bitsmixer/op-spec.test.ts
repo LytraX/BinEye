@@ -288,6 +288,8 @@ describe('BitsMixer ops', () => {
       'record.path.set': 'in → out',
       'record.path.delete': 'in → out',
       'record.tree.merge': 'a → out',
+      // Line ends: Found beside the text; bypassed, the text goes on as it came
+      'text.lines.ends': 'in → text',
     };
     const NONE: Record<string, string> = {
       // The Tree node's rows: slots of any type in, a tree out

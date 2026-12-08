@@ -1,0 +1,45 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "text.lines.ends",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "text",
+  "aliases": [
+    "line ends",
+    "line endings",
+    "line breaks",
+    "newline",
+    "newlines",
+    "eol",
+    "crlf",
+    "lf",
+    "cr",
+    "dos2unix",
+    "unix2dos",
+    "mac2unix"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [
+    { "id": "text", "type": "text" },
+    { "id": "found", "type": "record", "ownBytes": true }
+  ],
+  "params": [
+    {
+      "id": "to",
+      "type": "enum",
+      "values": ["keep", "lf", "crlf", "cr"],
+      "default": "lf",
+      "control": "segmented"
+    }
+  ],
+  "passThrough": { "from": "in", "to": "text" },
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

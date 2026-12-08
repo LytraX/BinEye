@@ -1,0 +1,141 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "dos2unix",
+      "source": "written by hand; the expected values from scripts/bitsmixer/text-oracle.py's rule (re.sub over \\r\\n|\\r|\\n)",
+      "graph": {
+        "nodes": {
+          "windows": {
+            "type": "input",
+            "value": {
+              "text": "[core]\r\n\tautocrlf = true\r\n",
+              "valueType": "text"
+            }
+          },
+          "ends": {
+            "type": "op",
+            "op": "text.lines.ends",
+            "opVersion": 1,
+            "params": {
+              "to": "lf"
+            }
+          },
+          "kind": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 7,
+            "params": {
+              "path": "$.kind"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "windows.out",
+            "to": "ends.in"
+          },
+          {
+            "from": "ends.found",
+            "to": "kind.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "every CRLF written as LF",
+          "request": {
+            "node": "ends",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "5b636f72655d0a096175746f63726c66203d20747275650a"
+            }
+          }
+        },
+        {
+          "name": "the text had CRLF only",
+          "request": {
+            "node": "kind"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "crlf"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mixed",
+      "source": "written by hand; the expected values from scripts/bitsmixer/text-oracle.py's rule (re.sub over \\r\\n|\\r|\\n)",
+      "graph": {
+        "nodes": {
+          "pasted": {
+            "type": "input",
+            "value": {
+              "text": "one\r\ntwo\nthree\rfour",
+              "valueType": "text"
+            }
+          },
+          "ends": {
+            "type": "op",
+            "op": "text.lines.ends",
+            "opVersion": 1,
+            "params": {
+              "to": "crlf"
+            }
+          },
+          "kind": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 7,
+            "params": {
+              "path": "$.kind"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "pasted.out",
+            "to": "ends.in"
+          },
+          {
+            "from": "ends.found",
+            "to": "kind.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "every line end written as CRLF",
+          "request": {
+            "node": "ends",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "6f6e650d0a74776f0d0a74687265650d0a666f7572"
+            }
+          }
+        },
+        {
+          "name": "the text had more than one kind",
+          "request": {
+            "node": "kind"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "mixed"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

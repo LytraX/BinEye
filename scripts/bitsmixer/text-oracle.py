@@ -4,8 +4,8 @@
     python -I scripts/bitsmixer/text-oracle.py            # checks the vectors files below
     python -I scripts/bitsmixer/text-oracle.py --write    # writes them
 
-Trim, Pad text, Replace and Contains text (ENGINE.md, "The text ops"). Every expected text comes from Python's
-own str operations, with the two sets the engine reads from the UCD read here from the same files
+Trim, Pad text, Replace and Contains text (ENGINE.md, "The text ops"), and Line ends. Every
+expected text comes from Python's own str operations, with the two sets the engine reads from the UCD read here from the same files
 (src-shared/unicode/ucd), by this script's own parser:
 
 - **Trim:** str.strip(), lstrip() and rstrip() with the characters given, or with Unicode's
@@ -17,13 +17,16 @@ own str operations, with the two sets the engine reads from the UCD read here fr
   case is this script's own search over code points folded by CaseFolding.txt's C and S rows
   (Python's casefold() is the full folding, where ß is ss: the op's is the simple one);
 - **Contains text**: `find in t`, str.startswith() and str.endswith(); Ignore case on
-  both sides folded by the same simple folding.
+  both sides folded by the same simple folding;
+- **Line ends** (ENGINE.md, "Line ends"): re.sub() over the bytes with \\r\\n|\\r|\\n (CRLF first,
+  so it's one line end), and Found's counts by re.findall() checked against bytes.count().
 
 Characters are code points, as in Python's str. Each op gets groups of three or more cases with
 the same parameters, so the lifting rule's check (lift_tests.cpp) makes lists of them.
 """
 import json
 import os
+import re
 import sys
 
 sys.dont_write_bytecode = True
@@ -351,14 +354,86 @@ def find_bytes_cases():
     return cases
 
 
+# ---- Line ends ------------------------------------------------------------------------------------
+
+LINE_END = re.compile(rb"\r\n|\r|\n")
+LINE_END_BYTES = {"lf": b"\n", "crlf": b"\r\n", "cr": b"\r"}
+
+
+def line_ends_found(data):
+    """The counts by re.findall (CRLF first, so it's one line end), checked against bytes.count"""
+    ends = LINE_END.findall(data)
+    crlf, lf, cr = ends.count(b"\r\n"), ends.count(b"\n"), ends.count(b"\r")
+    assert crlf == data.count(b"\r\n")
+    assert lf == data.count(b"\n") - crlf and cr == data.count(b"\r") - crlf
+    kinds = [k for k, n in (("crlf", crlf), ("lf", lf), ("cr", cr)) if n]
+    kind = "none" if not kinds else "mixed" if len(kinds) > 1 else kinds[0]
+    return {"tree": {"object": [["crlf", {"number": str(crlf)}], ["lf", {"number": str(lf)}],
+                                ["cr", {"number": str(cr)}], ["kind", kind]]}}
+
+
+def big_text(size, cuts):
+    """`size` bytes of words, with the line ends given placed so they cross `cuts` (offsets)"""
+    out = bytearray()
+    words = b"the quick brown fox jumps over the lazy dog "
+    while len(out) < size:
+        out += words
+    del out[size:]
+    for at, end in cuts:
+        out[at:at + len(end)] = end
+    return bytes(out)
+
+
+LINE_END_TEXTS = [
+    ("no line end", b"one line, no end"),
+    ("empty", b""),
+    ("LF", b"one\ntwo\nthree\n"),
+    ("CRLF", b"one\r\ntwo\r\nthree\r\n"),
+    ("CR", b"one\rtwo\rthree\r"),
+    ("mixed", b"one\r\ntwo\nthree\rfour"),
+    ("a CR at the very end", b"one\r\ntwo\r"),
+    ("CRLFCRLF", b"\r\n\r\n"),
+    ("LFCR: an LF, then a lone CR", b"a\n\rb"),
+    ("CRCRLF: a lone CR, then CRLF", b"a\r\r\nb"),
+    ("line ends only, no text", b"\n\r\n\r"),
+    ("UTF-8 around the line ends", "κείμενο\r\n😀\nend".encode("utf-8")),
+    ("a byte that isn't UTF-8 kept", b"\xff\r\n\xfe\r"),
+    # Past the store's 4 KiB chunks, which are the op's blocks too: a CRLF split by one, and a
+    # lone CR as a block's last byte
+    ("8,200 bytes: a CRLF across 4,096",
+     big_text(8200, [(100, b"\r\n"), (4000, b"\r"), (4095, b"\r\n"), (8199, b"\n")])),
+    ("8,200 bytes: a lone CR as 4 KiB's last byte",
+     big_text(8200, [(4095, b"\r"), (8000, b"\n"), (8199, b"\r")])),
+]
+
+
+def line_ends_cases():
+    cases = []
+    for to in ("keep", "lf", "crlf", "cr"):
+        for name, data in LINE_END_TEXTS:
+            out = data if to == "keep" else LINE_END.sub(LINE_END_BYTES[to], data)
+            cases.append({"name": "to %s: %s" % (to, name), "params": {"to": to},
+                          "in": {"in": val(data)},
+                          "out": {"text": val(out), "found": line_ends_found(data)}})
+    # The default, with no parameter given, is LF
+    data = b"a\r\nb\rc\n"
+    cases.append({"name": "the default is LF", "params": {}, "in": {"in": val(data)},
+                  "out": {"text": val(b"a\nb\nc\n"), "found": line_ends_found(data)}})
+    return cases
+
+
 FILES = {
     os.path.join(REPO, "src-shared", "ops", "bytes", "find", "vectors", "made.json"): find_bytes_cases,
     os.path.join(OPS, "trim", "vectors", "made.json"): trim_cases,
     os.path.join(OPS, "pad", "vectors", "made.json"): pad_cases,
     os.path.join(OPS, "replace", "vectors", "made.json"): replace_cases,
     os.path.join(OPS, "contains", "vectors", "made.json"): contains_cases,
+    os.path.join(OPS, "line-ends", "vectors", "made.json"): line_ends_cases,
 }
 SOURCES = {
+    line_ends_cases: ("Made for task 218; every expected value is from Python's re and bytes "
+                      "(scripts/bitsmixer/text-oracle.py: re.sub and re.findall over \\r\\n|\\r|\\n, "
+                      "the counts checked against bytes.count)"),
     contains_cases: ("Made for task 133; every expected value is from Python's str operations "
                      "(scripts/bitsmixer/text-oracle.py: in, startswith, endswith; Ignore case by "
                      "CaseFolding.txt's simple folding)"),

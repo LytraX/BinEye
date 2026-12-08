@@ -1,0 +1,210 @@
+{
+  "source": "made for task 218: Line ends between a CRLF file and the LF that PEM encode and other ops write. Expected values by hand: str.replace('\r\n', '\n') for the LF text; the PEM text is 100 bytes (SHA-512 of 'line ends' and the first 36 bytes of SHA-512 of 'line ends, two') as base64 in 64-character lines, CRLF after each line, so PEM decode then PEM encode (LF) gives the same text with LF, and Line ends CRLF gives the file back",
+  "graph": {
+    "nodes": {
+      "file": {
+        "type": "input",
+        "value": {
+          "text": "[section]\r\nname = value\r\n\r\nlast line\r\n",
+          "valueType": "text"
+        }
+      },
+      "unix": {
+        "type": "input",
+        "value": {
+          "text": "[section]\nname = value\n\nlast line\n",
+          "valueType": "text"
+        }
+      },
+      "toLf": {
+        "type": "op",
+        "op": "text.lines.ends",
+        "opVersion": 1,
+        "params": {
+          "to": "lf"
+        }
+      },
+      "kind": {
+        "type": "op",
+        "op": "record.path.text",
+        "opVersion": 7,
+        "params": {
+          "path": "$.kind"
+        }
+      },
+      "sameLf": {
+        "type": "op",
+        "op": "bytes.test.equal",
+        "opVersion": 2
+      },
+      "pem": {
+        "type": "input",
+        "value": {
+          "text": "-----BEGIN TEST KEY-----\r\nvT1OKsdeNUqZxdv4sAm7VxkHyBR4HDnpGbRklA8lxDATNQ5OeW7Q1w4NK+DnFF0/\r\nfuymR5uSDVPxYVH+RzxaGR7tarTdRjSfiZyVpZdMxsEABH1yshzfurAY3Y4/d72S\r\nhUfmvQ==\r\n-----END TEST KEY-----\r\n",
+          "valueType": "text"
+        }
+      },
+      "pemDecode": {
+        "type": "op",
+        "op": "encode.pem.decode",
+        "opVersion": 1
+      },
+      "pemEncode": {
+        "type": "op",
+        "op": "encode.pem.encode",
+        "opVersion": 1,
+        "params": {
+          "label": "TYPED"
+        }
+      },
+      "asWritten": {
+        "type": "op",
+        "op": "bytes.test.equal",
+        "opVersion": 2
+      },
+      "toCrlf": {
+        "type": "op",
+        "op": "text.lines.ends",
+        "opVersion": 1,
+        "params": {
+          "to": "crlf"
+        }
+      },
+      "samePem": {
+        "type": "op",
+        "op": "bytes.test.equal",
+        "opVersion": 2
+      },
+      "check": {
+        "type": "op",
+        "op": "math.logic.checks",
+        "opVersion": 1,
+        "params": {
+          "rows": 2
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "file.out",
+        "to": "toLf.in"
+      },
+      {
+        "from": "toLf.found",
+        "to": "kind.in"
+      },
+      {
+        "from": "toLf.text",
+        "to": "sameLf.a"
+      },
+      {
+        "from": "unix.out",
+        "to": "sameLf.b"
+      },
+      {
+        "from": "pem.out",
+        "to": "pemDecode.in"
+      },
+      {
+        "from": "pemDecode.out",
+        "to": "pemEncode.in"
+      },
+      {
+        "from": "pemDecode.label",
+        "to": "pemEncode.label"
+      },
+      {
+        "from": "pemEncode.out",
+        "to": "asWritten.a"
+      },
+      {
+        "from": "pem.out",
+        "to": "asWritten.b"
+      },
+      {
+        "from": "pemEncode.out",
+        "to": "toCrlf.in"
+      },
+      {
+        "from": "toCrlf.text",
+        "to": "samePem.a"
+      },
+      {
+        "from": "pem.out",
+        "to": "samePem.b"
+      },
+      {
+        "from": "sameLf.out",
+        "to": "check.row1"
+      },
+      {
+        "from": "samePem.out",
+        "to": "check.row2"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the file had CRLF",
+      "request": {
+        "node": "kind"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "crlf"
+        }
+      }
+    },
+    {
+      "name": "the file with LF is the LF text",
+      "request": {
+        "node": "toLf",
+        "port": "text"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "5b73656374696f6e5d0a6e616d65203d2076616c75650a0a6c617374206c696e650a"
+        }
+      }
+    },
+    {
+      "name": "PEM encode writes LF: not the file's bytes",
+      "request": {
+        "node": "asWritten"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "PEM encode's text, CRLF again, is the file",
+      "request": {
+        "node": "toCrlf",
+        "port": "text"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "2d2d2d2d2d424547494e2054455354204b45592d2d2d2d2d0d0a7654314f4b7364654e55715a7864763473416d3756786b487942523448446e704762526b6c41386c784441544e51354f655737513177344e4b2b446e4646302f0d0a6675796d52357553445650785956482b527a78614752377461725464526a5366695a7956705a644d787345414248317973687a66757241593359342f643732530d0a6855666d76513d3d0d0a2d2d2d2d2d454e442054455354204b45592d2d2d2d2d0d0a"
+        }
+      }
+    },
+    {
+      "name": "the Check passes",
+      "request": {
+        "node": "check"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "01"
+        }
+      }
+    }
+  ]
+}

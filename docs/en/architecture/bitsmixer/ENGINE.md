@@ -2906,12 +2906,37 @@ input is read a span at a time, never whole, and a match across two spans is fou
 (Knuth-Morris-Pratt keeps its state from byte to byte, so the time is linear; while no match is
 under way, `memchr` skips to the pattern's first byte). An empty pattern is refused (`patternEmpty`).
 
+### Line ends (task 218)
+
+**Line ends** (`text.lines.ends`, in **text**): every line end of a text written as *To* LF (the
+default), CRLF or CR, or *Keep* (no change). Two outputs: *Text*, and *Found*, a record of the
+input's line ends before the conversion: `crlf`, `lf` and `cr` (counts) and `kind` (`none`, `lf`,
+`crlf`, `cr`, or `mixed` when more than one count isn't 0).
+
+- **A line end** is CRLF (0D 0A, one line end, never a CR and an LF), a lone LF or a lone CR. A CR
+  at the very end of the text is a lone CR; LF CR is an LF and then a lone CR.
+- **Every other byte is kept**, so the op works on any ASCII-based encoding and on bytes that
+  aren't UTF-8; it isn't for UTF-16 or UTF-32, whose line ends are two or four bytes.
+- **Keep** writes nothing new: *Text* is the input, shared (`unicode::emitRange`).
+- **Large values:** a whole op in steps, reading 4 KiB blocks; a CR that ends a block waits for
+  the next block's first byte. Never refuses. *Found* is a record, so the lifting rule refuses a
+  list (`listOfRecords`), as for Find all.
+- **Bypassed**, the text goes on unchanged (`passThrough` in → text).
+- **Why:** files made on Windows come with CRLF, and ops that write text, PEM encode by default
+  among them, write LF, so a Check of a written text against
+  the file it came from fails on the line ends alone. Line ends between them makes the two the
+  same; *Found* says what a file has.
+
 ### The text ops' proofs
 
 - **The oracles** (Python's standard library only, `sys.dont_write_bytecode`):
   - `text-oracle.py`: Trim (`str.strip` and its sides, with the UCD's White_Space), Pad text
     (`rjust`, `ljust`, the repeat-and-cut rule), Replace (`str.replace`; Ignore case by its own
-    search over CaseFolding's simple folding), Find bytes (`bytes.find` in a loop);
+    search over CaseFolding's simple folding), Find bytes (`bytes.find` in a loop), Line ends
+    (`re.sub` over `\r\n|\r|\n`, the counts by `re.findall` checked against `bytes.count`, texts
+    past a 4 KiB chunk with a CRLF across it and a lone CR as its last byte) and the scenario
+    `graphs/line-ends.json` (a CRLF PEM through PEM decode and PEM encode, then CRLF again, equal
+    to the file);
   - `case-oracle.py`: Upper and Lower on every code point Python's UCD and ours agree on (assigned
     in both, the same category, the same full mappings), one a line; the rest counted. Final sigma
     and Title on made texts (Title by its own rule);
