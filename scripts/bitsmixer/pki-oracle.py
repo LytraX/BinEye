@@ -1167,6 +1167,14 @@ def pem_blocks(text):
     if cur is not None:
         raise Refused("noEnd", label=cur["label"], line=cur["beginLine"])
     if not out:
+        # BEGIN markers only of labels that aren't one: the first one's line
+        at = text.find(b"-----BEGIN ")
+        while at >= 0:
+            m = marker_at(text, at, b"-----BEGIN ")
+            if m and not good_label(m[0]):
+                before = text[:at].replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                raise Refused("badLabel", line=before.count(b"\n") + 1)
+            at = text.find(b"-----BEGIN ", at + 1)
         raise Refused("noBegin")
     return out
 
@@ -1229,9 +1237,19 @@ def holds_any_pem(text):
 
 def read_items(data):
     """Parse X.509's and Public key's items: (label, block, encrypted, der)"""
-    if holds_any_pem(data):
-        return [(b["label"], k + 1, b["encrypted"], None if b["encrypted"] else pem_decode_block(b))
-                for k, b in enumerate(pem_blocks(data))]
+    # holds_any_pem misses a label with a hyphen; pem_blocks reads it, or names a label that isn't
+    # one (badLabel); DER, starting 30, keeps its own reading
+    marker = bool(data) and data[0] != 0x30 and b"-----BEGIN " in data
+    if holds_any_pem(data) or marker:
+        try:
+            blocks = pem_blocks(data)
+        except Refused as e:
+            if holds_any_pem(data) or e.key != "noBegin":
+                raise
+            blocks = []
+        if blocks:
+            return [(b["label"], k + 1, b["encrypted"], None if b["encrypted"] else pem_decode_block(b))
+                    for k, b in enumerate(blocks)]
     if data and data[0] != 0x30:
         raise Refused("notDer", byte="%02X" % data[0])
     items, at = [], 0
@@ -1278,7 +1296,8 @@ def shape_of(d):
                 return None
             if f[0].cls == 2 and f[0].tag == 0:
                 return "a certificate"
-            if any(is_(x, 23) or is_(x, 24) for x in f):
+            # a time right after the issuer's Name (an OCSP response's follows its [1] or [2] responder)
+            if any((is_(f[i], 23) or is_(f[i], 24)) and is_(f[i - 1], 16) for i in range(1, len(f))):
                 return "a CRL"
             if len(f) == 4 and is_(f[0], 2) and f[3].cls == 2 and f[3].tag == 0:
                 return "a CSR"
@@ -1297,7 +1316,13 @@ def shape_of(d):
             if len(c) >= 9:
                 return "a private key"
             if len(c) == 2:
-                return "a public key"
+                # an RSA modulus (positive, odd, 512 bits or more), then an odd exponent above 1:
+                # not DH parameters (a prime, then 2), nor an ECDSA signature
+                m, e = c[0].content, c[1].content
+                mv, ev = int.from_bytes(m, "big"), int.from_bytes(e, "big")
+                if m and m[0] < 0x80 and mv % 2 == 1 and mv.bit_length() >= 512 \
+                        and e and e[0] < 0x80 and ev % 2 == 1 and ev > 1:
+                    return "a public key"
     except (Refused, IndexError, ValueError):
         return None
     return None
@@ -1526,6 +1551,14 @@ def oid_cases():
             ("0600", "elementLength", {"length": "0", "rest": "0"}, "Element only, a length of 0")):
         dec.append({"name": f"{name}: refused", "params": {"form": "element"}, "in": {"in": {"hex": hexs}},
                     "error": refused(f"encode.oid.decode.errors.{key}", values)})
+    # One element by its header, whose content the element's reading refuses: Auto keeps the
+    # element's refusal, though Content only reads the same bytes
+    hexs = "0681808001" + "01" * 126
+    content = oid_decode(bytes.fromhex(hexs))
+    dec.append({"name": "06 81 80 and a content starting 80: Auto gives the element's refusal",
+                "in": {"in": {"hex": hexs}}, "error": refused("encode.oid.decode.errors.nonMinimal", {"offset": "3"})})
+    dec.append({"name": "06 81 80 and a content starting 80: Content only reads it", "params": {"form": "content"},
+                "in": {"in": {"hex": hexs}}, "out": {"out": {"text": content}}})
     dec.append({"name": "an element with a long-form length (BER, still read): Auto", "in": {"in": {"hex": "068200022a03"}},
                 "out": {"out": {"text": "1.2.3"}}})
     dec.append({"name": "Element only, a long-form length (BER, still read)", "params": {"form": "element"},
@@ -1866,19 +1899,47 @@ def x509_cases():
     combined = fixture(X509_DIR, "combined.pem")
     c = case("a certificate and its private key in one PEM: the key skipped, named by block and label",
              *f("combined.pem"))
-    key_der = pem_decode_block(pem_blocks(fixture(KEY_DIR, "ec-p256-pkcs8.pem"))[0])
-    out_text = json.dumps(c["out"], ensure_ascii=False)
-    for i in range(0, len(key_der) - 8):
-        window = key_der[i:i + 8]
-        assert window.hex() not in out_text and base64.b64encode(window).decode() not in out_text, \
-            "a private key's bytes reached the output"
     three = fixture(X509_DIR, "leaf-ec.pem") + fixture(KEY_DIR, "ec-p256-pkcs8.pem") + fixture(X509_DIR, "ca-rsa.pem")
-    case("a certificate, a private key and a certificate: a list of two, the key skipped",
-         {"concat": [{"file": "leaf-ec.pem"}, {"file": "../../public-key/vectors/ec-p256-pkcs8.pem"},
-                     {"file": "ca-rsa.pem"}]}, three)
-    case("a certificate and its key as Certificate: the key refused", *f("combined.pem"), kind="certificate")
+    c3 = case("a certificate, a private key and a certificate: a list of two, the key skipped",
+              {"concat": [{"file": "leaf-ec.pem"}, {"file": "../../public-key/vectors/ec-p256-pkcs8.pem"},
+                          {"file": "ca-rsa.pem"}]}, three)
+    ck = case("a certificate and its key as Certificate: the key refused", *f("combined.pem"), kind="certificate")
+    # No private key bytes in any of these: no 8-byte run of the key's DER in hex, and no 16-character
+    # run of its PEM body's Base64, in the records or the refusals' words
+    key_block = pem_blocks(fixture(KEY_DIR, "ec-p256-pkcs8.pem"))[0]
+    key_der = pem_decode_block(key_block)
+    body = "".join(line.strip() for line in fixture(KEY_DIR, "ec-p256-pkcs8.pem").decode().splitlines()
+                   if line.strip() and not line.startswith("-----"))
+    assert base64.b64decode(body) == key_der, "the key's PEM body"
+    for vec in (c, c3, ck):
+        text = json.dumps({k: v for k, v in vec.items() if k in ("out", "error")}, ensure_ascii=False)
+        assert "out" in vec or "error" in vec
+        for i in range(0, len(key_der) - 8 + 1):
+            assert key_der[i:i + 8].hex() not in text, "a private key's bytes reached the output (hex)"
+        for i in range(0, len(body) - 16 + 1):
+            assert body[i:i + 16] not in text, "a private key's bytes reached the output (Base64)"
+    # The check finds a run that is there: the key's own PEM
+    assert body[0:16] in json.dumps({"text": fixture(KEY_DIR, "ec-p256-pkcs8.pem").decode()})
     # The refusals in words: what the input is when it isn't the kind
     case("a certificate's DER read as a CRL: refused, named by its layout", *f("leaf-ec.der"), kind="crl")
+    # DER laid out like a key or a CRL that is neither: the general words, never a wrong name
+    for name, kids in (("dh-params.der", 2), ("ecdsa-signature.der", 2)):
+        d = fixture(X509_DIR, name)
+        top = Tlv(d, 0, len(d)).kids()
+        assert len(top) == kids and all(k.cls == 0 and k.tag == 2 for k in top), name
+        assert shape_of(d) is None, name
+    ocsp = fixture(X509_DIR, "ocsp-basic.der")
+    tbs = Tlv(ocsp, 0, len(ocsp)).kids()[0].kids()
+    assert any(k.cls == 0 and k.tag == 24 for k in tbs) and shape_of(ocsp) is None, "the OCSP response's layout"
+    case("DH parameters' DER (a prime and 2): refused in the general words, not called a public key",
+         *f("dh-params.der"))
+    case("an ECDSA signature value's DER (two INTEGERs): refused in the general words", *f("ecdsa-signature.der"))
+    case("a BasicOCSPResponse's DER (a time after its responder): refused in the general words, not called a CRL",
+         *f("ocsp-basic.der"))
+    case("a BasicOCSPResponse's DER as CRL: refused, OpenSSL's reason", *f("ocsp-basic.der"), kind="crl")
+    case("an RSA public key's DER (PKCS #1) under Auto: named a public key",
+         {"hex": pem_decode_block(pem_blocks(fixture(KEY_DIR, "rsa-pkcs1.pub.pem"))[0]).hex()},
+         pem_decode_block(pem_blocks(fixture(KEY_DIR, "rsa-pkcs1.pub.pem"))[0]))
     case("a CSR read as a certificate: refused, named by its label", *f("csr-ec.pem"), kind="certificate")
     case("a private key's DER under Auto: refused, Public key named", {"file": "../../public-key/vectors/rsa-pkcs8.der"},
          fixture(KEY_DIR, "rsa-pkcs8.der"))
@@ -1995,7 +2056,16 @@ def public_key_cases():
             ("a PRIVATE KEY block that isn't one: refused", {"text": "-----BEGIN PRIVATE KEY-----\nMAMCAQA=\n-----END PRIVATE KEY-----\n"},
              "badKey", None),
             ("a PEM block with bad Base64: refused", {"text": "-----BEGIN PUBLIC KEY-----\nMF*w\n-----END PUBLIC KEY-----\n"},
-             "badBase64", {"line": "2", "char": '"*"'})):
+             "badBase64", {"line": "2", "char": '"*"'}),
+            ("DH parameters' DER: refused, not read as an RSA key",
+             {"file": "../../x509-parse/vectors/dh-params.der"}, "notKey", None),
+            ("an ECDSA signature value's DER: refused, not read as an RSA key",
+             {"file": "../../x509-parse/vectors/ecdsa-signature.der"}, "notKey", None),
+            ("a BasicOCSPResponse's DER: refused, not called a CRL",
+             {"file": "../../x509-parse/vectors/ocsp-basic.der"}, "notKey", None),
+            ("a BEGIN label with two hyphens together: refused, the label named",
+             {"text": "key:\n-----BEGIN PUBLIC--KEY-----\nMAMCAQA=\n-----END PUBLIC--KEY-----\n"},
+             "badLabel", {"line": "2"})):
         cases.append({"name": name, "in": {"in": value}, "error": refused(f"{op}.errors.{key}", values)})
     return cases
 

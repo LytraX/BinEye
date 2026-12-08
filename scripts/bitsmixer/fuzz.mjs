@@ -820,7 +820,10 @@ async function fuzzOne(id) {
     );
     rests.push(
       Buffer.from('06092a864886f70d01010b', 'hex'),
-      Buffer.from('3080020101000030800000', 'hex')
+      Buffer.from('3080020101000030800000', 'hex'),
+      // One element by its header whose content Element only refuses (an arc starting 80) and
+      // Content only reads: Auto must give the element's refusal
+      Buffer.concat([Buffer.from('0681808001', 'hex'), Buffer.alloc(126, 1)])
     );
     let k = 0;
     for (let mode = 0; mode < 5; mode++) {

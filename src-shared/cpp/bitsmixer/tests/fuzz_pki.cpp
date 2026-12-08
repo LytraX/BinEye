@@ -9,7 +9,9 @@
 //   bytes and label.
 // - Mode 3: the bytes into OID decode as content or as an element: dotted text or one of its
 //   errors; text it gives goes back through OID encode to the same bytes. Auto gives what Element
-//   only gives when that reads, else what Content only gives. The bytes as text into OID encode,
+//   only gives when the bytes are one element by their header (06, then a length of at least 1
+//   covering exactly the rest), even when that reading then refuses, else what Content only
+//   gives. The bytes as text into OID encode,
 //   with tag or not: bytes or one of its errors; bytes it gives decode to the text without its
 //   white space.
 // - Mode 4: the bytes into Parse X.509 (a kind from the parameters) and Public key: a record (and
@@ -19,6 +21,7 @@
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/store.h"
+#include "pki/der.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -123,8 +126,8 @@ Out both(const char* id, const RawParams& p, const std::vector<uint8_t>& in, Val
     return w;
 }
 
-const char* const kPemErrors[] = {"noBegin",    "noEnd",     "endMismatch", "badBase64",
-                                  "badPadding", "badLength", "encrypted"};
+const char* const kPemErrors[] = {"noBegin",   "badLabel",   "noEnd",     "endMismatch",
+                                  "badBase64", "badPadding", "badLength", "encrypted"};
 bool pemError(const std::string& e) {
     for (const char* n : kPemErrors)
         if (e == n) return true;
@@ -202,7 +205,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         form["form"] = RawParam::ofString(element ? "element" : "content");
         Out d = both("encode.oid.decode", form, in, ValueType::Bytes, pieces, c,
                      "OID decode in pieces differs");
-        // Auto: the element's reading when there is one, else the content's
+        // Auto: the element's reading when the header says the bytes are one element, else the
+        // content's
         {
             RawParams other;
             other["form"] = RawParam::ofString(element ? "content" : "element");
@@ -212,9 +216,17 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             RawParams au;
             au["form"] = RawParam::ofString("auto");
             Out a2 = run("encode.oid.decode", au, in, ValueType::Bytes, 0, c);
-            const Out& want = asElement.error.empty() ? asElement : asContent;
+            bool one = false;
+            if (in.size() >= 3 && in[0] == 0x06) {
+                try {
+                    pki::Header h = pki::readHeader(in.data(), 0, in.size(), false);
+                    one = h.length > 0 && h.headerLength + h.length == in.size();
+                } catch (const pki::PkiError&) {
+                }
+            }
+            const Out& want = one ? asElement : asContent;
             if (a2.error != want.error || a2.values != want.values)
-                fail("OID decode's Auto isn't the element's reading or the content's");
+                fail("OID decode's Auto isn't the reading its header picks");
         }
         if (d.error.empty()) {
             // The content again (with tag, after a header whose length may be BER's long form)

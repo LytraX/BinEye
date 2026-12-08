@@ -1208,6 +1208,53 @@
           "char": "\"*\""
         }
       }
+    },
+    {
+      "name": "DH parameters' DER: refused, not read as an RSA key",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/dh-params.der"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.notKey"
+      }
+    },
+    {
+      "name": "an ECDSA signature value's DER: refused, not read as an RSA key",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/ecdsa-signature.der"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.notKey"
+      }
+    },
+    {
+      "name": "a BasicOCSPResponse's DER: refused, not called a CRL",
+      "in": {
+        "in": {
+          "file": "../../x509-parse/vectors/ocsp-basic.der"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.notKey"
+      }
+    },
+    {
+      "name": "a BEGIN label with two hyphens together: refused, the label named",
+      "in": {
+        "in": {
+          "text": "key:\n-----BEGIN PUBLIC--KEY-----\nMAMCAQA=\n-----END PUBLIC--KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.public.errors.badLabel",
+        "values": {
+          "line": "2"
+        }
+      }
     }
   ]
 }

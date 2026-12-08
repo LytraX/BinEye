@@ -86,6 +86,21 @@ bool findBegin(std::string_view s, size_t& pos, Marker& m) {
     return false;
 }
 
+// The line of the first BEGIN marker whose label isn't one (goodLabel), when no marker has a
+// good one; 0 when there is none. Lines end at CR LF, LF or CR, as Lines reads them
+size_t badBeginLine(std::string_view s) {
+    Marker m;
+    for (size_t at = s.find(kBegin); at != std::string_view::npos; at = s.find(kBegin, at + 1)) {
+        if (!markerAt(s, at, kBegin, m) || goodLabel(m.label)) continue;
+        size_t line = 1;
+        for (size_t i = 0; i < at; ++i) {
+            if (s[i] == '\n' || (s[i] == '\r' && (i + 1 >= at || s[i + 1] != '\n'))) ++line;
+        }
+        return line;
+    }
+    return 0;
+}
+
 int base64Value(char c) {
     if (c >= 'A' && c <= 'Z') return c - 'A';
     if (c >= 'a' && c <= 'z') return c - 'a' + 26;
@@ -220,7 +235,11 @@ std::vector<Block> blocks(std::string_view text) {
     }
     if (inside)
         throw PkiError("noEnd", {{"label", b.label}, {"line", std::to_string(b.beginLine)}});
-    if (out.empty()) throw PkiError("noBegin");
+    if (out.empty()) {
+        size_t bad = badBeginLine(text);
+        if (bad) throw PkiError("badLabel", {{"line", std::to_string(bad)}});
+        throw PkiError("noBegin");
+    }
     return out;
 }
 

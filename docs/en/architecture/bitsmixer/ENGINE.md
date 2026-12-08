@@ -4366,7 +4366,9 @@ the extensions).
   line, as the loose reader finds them: a marker's label runs to the first `-----` after
   `-----BEGIN ` or `-----END `, so a whole PEM on one line (`-----BEGIN X-----MIIB…-----END X-----`)
   reads as on several, and text before a BEGIN marker or after an END marker on its line is
-  skipped. A BEGIN label holding `--` (outside RFC 7468's labelchars) isn't one. The Base64 is
+  skipped. A BEGIN label holding `--` (outside RFC 7468's labelchars) isn't one: when every BEGIN
+  marker's label is such, the refusal says so (`badLabel`, the first one's line), in PEM decode,
+  Parse X.509 and Public key alike (JWT's reader is unchanged). The Base64 is
   strict (the standard alphabet, padding only at the end, at most two, a multiple of four), lax only
   on the bits after the last byte. Refused, with the line: no BEGIN marker (`noBegin`), a block
   without its END or with a second BEGIN inside (`noEnd`), an END of another label
@@ -4392,7 +4394,9 @@ the extensions).
   element). **The rule for bytes that read both ways:** content whose first byte is 06 and whose
   next byte counts exactly the bytes after it (`06 01 2A`: the content `0.6.1.42`, the element
   `1.2`) reads as the element under Auto, as DER dumps write an OID; Content only reads it as
-  content.
+  content. The header alone decides: bytes that are one element by it read as the element even
+  when that reading refuses them (`06 81 80`, then 128 bytes starting `80 01`: Auto gives the
+  element's `nonMinimal` at byte 3, though Content only reads the same bytes).
 - **Parse ASN.1** takes BER: definite and indefinite lengths, constructed strings, the high tag
   number form, long-form lengths longer than needed. Each top-level element is checked whole first
   (its headers, lengths, depth and the element count), then written; the first one that can't be
@@ -4441,7 +4445,11 @@ PEM bundle, DER elements one after another) an array of objects, in their order.
   past the input (`derCut`: "the element at byte 0 says N bytes, and the input has M after its
   header"), bytes after an element that aren't one (`trailingBytes`). An item of another kind is
   named by its PEM label, else by its DER's layout (the outer SEQUENCE: a signed object's signed
-  part, a key's fields): `otherKind` ("Item 1 is a certificate (its PEM label says CERTIFICATE),
+  part, a key's fields): a CRL's signed part holds its thisUpdate right after the issuer's Name, a
+  SEQUENCE (an OCSP response's producedAt follows a [1] or [2] responder: not a CRL); two INTEGERs
+  are a PKCS #1 public key only when they are an RSA modulus (positive, odd, 512 bits or more) and
+  an odd exponent above 1 (DH parameters, a prime and its generator 2, and an ECDSA signature are
+  two INTEGERs too, and get the general words). `otherKind` ("Item 1 is a certificate (its PEM label says CERTIFICATE),
   not a CRL"), `isKey` ("Item 1 is a private key, … Public key reads its public key"). Else
   `notKind` or, under Auto for DER, `notPki`, with the reason: bytes left over after the item
   ("it ends at byte 888 of the item's 932"), or OpenSSL's. This build has no error strings
@@ -4490,7 +4498,8 @@ PEM bundle, DER elements one after another) an array of objects, in their order.
 **Public key** takes, as PEM (the first block holding a key or a certificate; a TRUSTED
 CERTIFICATE read with its trust settings) or DER (tried in turn: an encrypted PKCS #8 is refused
 first, and a CRL by its layout, `isCrl`; then a certificate, a CSR, PKCS #8, a
-SubjectPublicKeyInfo, a traditional RSA or EC private key, PKCS #1's RSA public key). Its DER and
+SubjectPublicKeyInfo, a traditional RSA or EC private key, PKCS #1's RSA public key, tried only on
+the layout above: OpenSSL reads any two INTEGERs as one, DH parameters too). Its DER and
 PEM refusals are Parse X.509's (`notDer`, `derHeader`, `derCut`, `escapedLineEnd`); `badKey` and
 `notKey` give bytes left over or OpenSSL's reason in the same words. It reads certificates, CSRs,
 PKCS #8 and
@@ -4518,24 +4527,30 @@ a short one would do, UTCTime 2049, GeneralizedTime 2099, a BMPString name, two 
 signed with `openssl dgst` and checked with `openssl verify`. Made from those without new keys
 (`--derived` makes only these): the CA as a TRUSTED CERTIFICATE (trusted for server
 authentication, rejected for client authentication, an alias), a leaf with an empty subject and a
-critical SAN, and the leaf with its private key in one PEM. `scripts/bitsmixer/pki-oracle.py`
+critical SAN, and the leaf with its private key in one PEM. DER laid out like a key or a CRL that
+is neither: RFC 7919's ffdhe2048 parameters (`genpkey -genparam`, then `dhparam -outform DER`; a
+prime `dhparam` makes is written with a third INTEGER, its privateValueLength), an ECDSA signature
+value (`openssl dgst -sign`), and a BasicOCSPResponse (`openssl ocsp` answering for the leaf with
+the CA's key, no network, without its certificates); the last two are made only when missing, as
+they differ from run to run. `scripts/bitsmixer/pki-oracle.py`
 (`python -I -B`, the standard library only; `--check`, `--write`) works out every expected output by
 its own readers: the DER tree, PEM's lines and Base64 (checked against `ssl.PEM_cert_to_DER_cert`
 and `DER_cert_to_PEM_cert`), OIDs with Python's integers, the X.509 records (every certificate
 also read by `ssl._ssl._test_decode_cert`, whose subject, issuer, dates, serial and SAN must agree;
 RSA PKCS #1 v1.5, ECDSA P-384 and Ed25519 signatures verified by hand), the public keys against
-`openssl pkey -pubout`'s, and no 8-byte run of the private key, in hex or Base64, in the record of
-a certificate and its key. A refusal quoting OpenSSL's reason is checked by its key alone; one
+`openssl pkey -pubout`'s, and that the private key beside a certificate reaches no output: no
+8-byte run of its DER in hex and no 16-character run of its PEM's Base64, in the records or the
+refusals. A refusal quoting OpenSSL's reason is checked by its key alone; one
 with the ops' own words by its values too.
 
 | Op | Cases |
 | --- | ---: |
 | PEM decode | 40 |
 | PEM encode | 17, and a round trip through PEM decode at 15 sizes from 0 to 4,100 bytes |
-| OID encode, OID decode | 51, 80 |
+| OID encode, OID decode | 51, 82 |
 | Parse ASN.1 | 35 (the 1,000,001-element refusal on 3 MB made at test time) |
-| Parse X.509 | 42 (the 100,000-entry CRL made at test time) |
-| Public key | 47 |
+| Parse X.509 | 47 (the 100,000-entry CRL made at test time) |
+| Public key | 51 |
 
 The scenario `graphs/pki.json`: PEM decode into Parse ASN.1 (the serial number), a bundle into
 Parse X.509 (its three records), the CA's private key into Public key, the same PEM as the CA

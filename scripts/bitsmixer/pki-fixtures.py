@@ -21,6 +21,12 @@ What it makes, beside the vectors that read it:
   rejected for client authentication, an alias); a leaf with an empty subject and its name in a
   critical SAN, as short-lived certificates are; and the leaf's certificate with its private key
   in one PEM, as servers such as haproxy read them.
+- DER that isn't a certificate, a CRL, a CSR or a key but has a layout like one, for the ops'
+  words: DH parameters (RFC 7919's ffdhe2048 through `openssl dhparam -outform DER`: a prime and
+  its generator 2, two INTEGERs as an RSA public key is), an ECDSA signature value (two INTEGERs), and a BasicOCSPResponse from
+  `openssl ocsp` answering for the leaf with the CA's key (no network; its signed part holds a
+  time, as a CRL's does). The signature and the response are made only when missing: they differ
+  from run to run.
 
     python -I -B scripts/bitsmixer/pki-fixtures.py [--openssl <openssl>] [--work <dir>] [--derived]
 
@@ -244,6 +250,43 @@ def derived(o, cnf, k, c):
     run(o, "verify", "-CAfile", c("ca-rsa.pem"), "-no_check_time", c("empty-subject.pem"))
     # The leaf and its private key in one file
     write(c("combined.pem"), read(c("leaf-ec.pem")) + read(k("ec-p256-pkcs8.pem")))
+    look_alikes(o, os.path.dirname(cnf), k, c)
+
+
+def der_element(d, at):
+    """(content start, content end) of the DER element at d[at]"""
+    n = d[at + 1]
+    if n < 0x80:
+        return at + 2, at + 2 + n
+    m = n & 0x7F
+    length = int.from_bytes(d[at + 2:at + 2 + m], "big")
+    return at + 2 + m, at + 2 + m + length
+
+
+def look_alikes(o, work, k, c):
+    """DER laid out like a key or a CRL that is neither, each made once (see the docstring)"""
+    # RFC 7919's ffdhe2048 (the same bytes every run): a prime and 2, as PKCS #3 writes them; a
+    # prime openssl dhparam makes is written with a third INTEGER, its privateValueLength
+    params = os.path.join(work, "dh-params.pem")
+    run(o, "genpkey", "-genparam", "-algorithm", "DH", "-pkeyopt", "group:ffdhe2048", "-out", params)
+    run(o, "dhparam", "-in", params, "-outform", "DER", "-out", c("dh-params.der"))
+    if not os.path.exists(c("ecdsa-signature.der")):
+        run(o, "dgst", "-sha256", "-sign", k("ec-p256-pkcs8.pem"), "-out", c("ecdsa-signature.der"),
+            data=b"BinEye")
+    if not os.path.exists(c("ocsp-basic.der")):
+        index = os.path.join(work, "ocsp-index.txt")
+        write(index, b"")
+        req, resp = os.path.join(work, "ocsp-req.der"), os.path.join(work, "ocsp-resp.der")
+        run(o, "ocsp", "-issuer", c("ca-rsa.pem"), "-cert", c("leaf-ec.pem"), "-no_nonce", "-reqout", req)
+        run(o, "ocsp", "-index", index, "-rsigner", c("ca-rsa.pem"), "-rkey", k("rsa-pkcs8.pem"),
+            "-CA", c("ca-rsa.pem"), "-resp_no_certs", "-reqin", req, "-respout", resp, "-ndays", "1")
+        # OCSPResponse {status, [0] {id-pkix-ocsp-basic, OCTET STRING {BasicOCSPResponse}}}
+        d = read(resp)
+        oid = bytes.fromhex("06092b0601050507300101")
+        at = d.index(oid) + len(oid)
+        assert d[at] == 0x04, "the response's OCTET STRING"
+        start, end = der_element(d, at)
+        write(c("ocsp-basic.der"), d[start:end])
 
 
 def main():

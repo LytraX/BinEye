@@ -2792,11 +2792,7 @@
         }
       },
       "error": {
-        "key": "pki.x509.parse.errors.isKey",
-        "values": {
-          "block": "1",
-          "what": "a public key"
-        }
+        "key": "pki.x509.parse.errors.notPki"
       }
     },
     {
@@ -3843,9 +3839,9 @@
         }
       },
       "error": {
-        "key": "pki.x509.parse.errors.notDer",
+        "key": "pki.x509.parse.errors.badLabel",
         "values": {
-          "byte": "2D"
+          "line": "1"
         }
       }
     },
@@ -4394,6 +4390,68 @@
           "what": "a certificate",
           "how": "by its DER's layout",
           "kind": "a CRL"
+        }
+      }
+    },
+    {
+      "name": "DH parameters' DER (a prime and 2): refused in the general words, not called a public key",
+      "in": {
+        "in": {
+          "file": "dh-params.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notPki"
+      }
+    },
+    {
+      "name": "an ECDSA signature value's DER (two INTEGERs): refused in the general words",
+      "in": {
+        "in": {
+          "file": "ecdsa-signature.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notPki"
+      }
+    },
+    {
+      "name": "a BasicOCSPResponse's DER (a time after its responder): refused in the general words, not called a CRL",
+      "in": {
+        "in": {
+          "file": "ocsp-basic.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notPki"
+      }
+    },
+    {
+      "name": "a BasicOCSPResponse's DER as CRL: refused, OpenSSL's reason",
+      "params": {
+        "kind": "crl"
+      },
+      "in": {
+        "in": {
+          "file": "ocsp-basic.der"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.notKind"
+      }
+    },
+    {
+      "name": "an RSA public key's DER (PKCS #1) under Auto: named a public key",
+      "in": {
+        "in": {
+          "hex": "3082010a0282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d70203010001"
+        }
+      },
+      "error": {
+        "key": "pki.x509.parse.errors.isKey",
+        "values": {
+          "block": "1",
+          "what": "a public key"
         }
       }
     },

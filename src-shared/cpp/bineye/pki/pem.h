@@ -54,7 +54,8 @@ struct Block {
     size_t bodyOffset = 0, bodyEnd = 0, bodyLine = 0;
 };
 
-// Every block of the text, in order. Throws PkiError: noBegin (no BEGIN marker), noEnd {label,
+// Every block of the text, in order. Throws PkiError: noBegin (no BEGIN marker), badLabel {line}
+// (BEGIN markers only of labels that aren't RFC 7468's, the first one's line), noEnd {label,
 // line} (a BEGIN marker with no END marker before the next BEGIN or the text's end), endMismatch
 // {label, end, line} (an END marker of another label)
 std::vector<Block> blocks(std::string_view text);

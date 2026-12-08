@@ -26,9 +26,10 @@
   "errors": {
     "empty": "The input is empty: there's no certificate, CRL or CSR to read",
     "noBegin": "No PEM block: the text has no -----BEGIN <label>----- marker",
+    "badLabel": "Line {{line}} has a -----BEGIN marker, but its label isn't valid: a PEM label is printable characters with no two hyphens together (RFC 7468)",
     "noEnd": "The {{label}} block that begins on line {{line}} has no -----END {{label}}----- marker",
     "endMismatch": "Line {{line}} ends the {{label}} block with -----END {{end}}-----: the labels differ",
-    "escapedLineEnd": "Line {{line}} holds \\n as two characters, a backslash and an n, not a line break (text copied out of JSON or YAML): unescape it first (Unescape string)",
+    "escapedLineEnd": "Line {{line}} holds \\n or \\r as two characters, a backslash and a letter, not a line break (text copied out of JSON or YAML): unescape it first (Unescape string)",
     "badBase64": "Line {{line}} isn't Base64: {{char}} is outside its alphabet (A–Z, a–z, 0–9, + and /)",
     "badPadding": "Line {{line}} has Base64 padding (=) before the block's end, or more than two",
     "badLength": "The Base64 ending on line {{line}} isn't whole: its characters aren't a multiple of four",

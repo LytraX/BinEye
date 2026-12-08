@@ -133,8 +133,18 @@ struct Item {
 inline std::vector<Item> readItems(const std::vector<uint8_t>& in) {
     std::string_view text(reinterpret_cast<const char*>(in.data()), in.size());
     std::vector<Item> items;
-    if (pki::holdsAnyPem(text)) {
-        auto blocks = pki::blocks(text);
+    // holdsAnyPem misses a label with a hyphen; blocks() reads it, or names a label that isn't
+    // one (badLabel) where text would otherwise be called neither PEM nor DER (DER, starting 30,
+    // keeps its own reading)
+    bool marker =
+        !in.empty() && in[0] != 0x30 && text.find("-----BEGIN ") != std::string_view::npos;
+    if (pki::holdsAnyPem(text) || marker) {
+        std::vector<pki::Block> blocks;
+        try {
+            blocks = pki::blocks(text);
+        } catch (const pki::PkiError& e) {
+            if (pki::holdsAnyPem(text) || std::string_view(e.why) != "noBegin") throw;
+        }
         for (size_t i = 0; i < blocks.size(); ++i) {
             Item it;
             it.label = blocks[i].label;
@@ -143,7 +153,7 @@ inline std::vector<Item> readItems(const std::vector<uint8_t>& in) {
             if (!it.encrypted) it.der = Secret(pki::decode(text, blocks[i]));
             items.push_back(std::move(it));
         }
-        return items;
+        if (!items.empty()) return items;
     }
     if (!in.empty() && in[0] != 0x30) {
         static const char* kHex = "0123456789ABCDEF";
@@ -213,11 +223,39 @@ inline ItemShape shapeOfLabel(const std::string& l) {
 
 // DER's shape. Signed objects are a SEQUENCE of three (the signed part, the algorithm, the
 // signature's BIT STRING), told apart by the signed part: a certificate's starts with [0] (its
-// version) or has six or more fields; a CRL's holds a time (thisUpdate) directly; a CSR's is four
-// fields ending with [0] (its attributes). Keys: SubjectPublicKeyInfo {algorithm, BIT STRING},
-// EncryptedPrivateKeyInfo {algorithm, OCTET STRING}, PKCS #8 {INTEGER, algorithm, OCTET STRING},
-// SEC 1 {INTEGER, OCTET STRING, ...}, PKCS #1's private key (nine INTEGERs or more) and public key
-// (two INTEGERs)
+// version) or has six or more fields; a CRL's holds a time (thisUpdate) right after a SEQUENCE
+// (the issuer's Name: an OCSP response's producedAt follows a [1] or [2] responder instead); a
+// CSR's is four fields ending with [0] (its attributes). Keys: SubjectPublicKeyInfo {algorithm,
+// BIT STRING}, EncryptedPrivateKeyInfo {algorithm, OCTET STRING}, PKCS #8 {INTEGER, algorithm,
+// OCTET STRING}, SEC 1 {INTEGER, OCTET STRING, ...}, PKCS #1's private key (nine INTEGERs or more)
+// and public key (two INTEGERs: an RSA modulus, positive, odd, 512 bits or more, then an odd
+// exponent above 1; DH parameters, a prime and its generator 2, and an ECDSA signature are two
+// INTEGERs too)
+// An INTEGER that can be an RSA modulus: positive, odd, 512 bits or more
+inline bool rsaModulus(const pki::Tlv& t) {
+    const uint8_t* q = t.content;
+    size_t n = static_cast<size_t>(t.length);
+    if (n == 0 || (q[0] & 0x80)) return false;
+    while (n > 0 && q[0] == 0) {
+        ++q;
+        --n;
+    }
+    if (n == 0 || !(q[n - 1] & 1)) return false;
+    unsigned top = 0;
+    for (unsigned v = q[0]; v; v >>= 1) ++top;
+    return (n - 1) * 8 + top >= 512;
+}
+
+// An INTEGER that can be an RSA public exponent: positive, odd, above 1
+inline bool rsaExponent(const pki::Tlv& t) {
+    const uint8_t* q = t.content;
+    size_t n = static_cast<size_t>(t.length);
+    if (n == 0 || (q[0] & 0x80) || !(q[n - 1] & 1)) return false;
+    for (size_t i = 0; i + 1 < n; ++i)
+        if (q[i]) return true;
+    return q[n - 1] > 1;
+}
+
 inline ItemShape shapeOf(const uint8_t* p, size_t n) {
     auto fields = [](const pki::Tlv& t) {
         std::vector<pki::Tlv> out;
@@ -237,8 +275,8 @@ inline ItemShape shapeOf(const uint8_t* p, size_t n) {
             std::vector<pki::Tlv> t = fields(c[0]);
             if (t.empty()) return ItemShape::unknown;
             if (t[0].cls == pki::kContext && t[0].tag == 0) return ItemShape::certificate;
-            for (const pki::Tlv& f : t)
-                if (is(f, 23) || is(f, 24)) return ItemShape::crl;
+            for (size_t i = 1; i < t.size(); ++i)
+                if ((is(t[i], 23) || is(t[i], 24)) && is(t[i - 1], 16)) return ItemShape::crl;
             if (t.size() == 4 && is(t[0], 2) && t[3].cls == pki::kContext && t[3].tag == 0)
                 return ItemShape::csr;
             if (t.size() >= 6 && is(t[0], 2)) return ItemShape::certificate;
@@ -252,7 +290,8 @@ inline ItemShape shapeOf(const uint8_t* p, size_t n) {
         bool integers = !c.empty();
         for (const pki::Tlv& f : c) integers = integers && is(f, 2);
         if (integers && c.size() >= 9) return ItemShape::privateKey;
-        if (integers && c.size() == 2) return ItemShape::publicKey;
+        if (integers && c.size() == 2 && rsaModulus(c[0]) && rsaExponent(c[1]))
+            return ItemShape::publicKey;
     } catch (const pki::PkiError&) {
     }
     return ItemShape::unknown;

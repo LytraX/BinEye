@@ -207,7 +207,9 @@ public:
                     from = "RSA private key";
                 } else if ((key = privateOf(EVP_PKEY_EC, der))) {
                     from = "EC private key";
-                } else {
+                } else if (shapeOf(der.data(), der.size()) == ItemShape::publicKey) {
+                    // Any two INTEGERs read as PKCS #1's RSA public key: DH parameters and an
+                    // ECDSA signature would too, so only a modulus and an exponent are tried
                     key = rsaPublic(der);
                     from = "RSA public key";
                 }
