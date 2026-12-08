@@ -1,0 +1,43 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.pem.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": [
+    "pem",
+    "pem to hex",
+    "pem to der",
+    "from pem",
+    "der",
+    "certificate",
+    "private key",
+    "public key",
+    "begin certificate",
+    "rfc 7468"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [
+    { "id": "out", "type": "bytes" },
+    { "id": "label", "type": "text" }
+  ],
+  "params": [
+    {
+      "id": "block",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 16777216,
+      "control": "number"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

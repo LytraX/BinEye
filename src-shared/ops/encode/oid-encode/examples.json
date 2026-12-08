@@ -1,0 +1,88 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "sha256-with-rsa",
+      "source": "scripts/bitsmixer/pki-oracle.py",
+      "graph": {
+        "nodes": {
+          "oid": {
+            "type": "input",
+            "value": {
+              "text": "1.2.840.113549.1.1.11",
+              "valueType": "text"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.oid.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "oid.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The content bytes",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "2a864886f70d01010b"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "uuid-arc",
+      "source": "scripts/bitsmixer/pki-oracle.py",
+      "graph": {
+        "nodes": {
+          "oid": {
+            "type": "input",
+            "value": {
+              "text": "2.25.329800735698586629295641978511506172918",
+              "valueType": "text"
+            }
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.oid.encode",
+            "opVersion": 1,
+            "params": {
+              "withTag": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "oid.out",
+            "to": "encode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "A 128-bit arc, with tag",
+          "request": {
+            "node": "encode"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "06146983f09da7ebcfdee0c7a1a7b2c0948cc8f9d776"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

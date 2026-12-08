@@ -411,6 +411,11 @@ describe('BitsMixer ops', () => {
       'bits.logic.xor-bruteforce': 'several ports, no passThrough',
       'cipher.rot.bruteforce': 'several ports, no passThrough',
       'analyse.bytes.distance': 'several ports, no passThrough',
+      // PEM and OIDs between bytes and text, and PEM decode's label
+      'encode.pem.decode': 'several ports, no passThrough',
+      'encode.pem.encode': 'bytes in, text out',
+      'encode.oid.decode': 'bytes in, text out',
+      'encode.oid.encode': 'text in, bytes out',
     };
     const found: Record<string, string> = {};
     for (const { spec } of ops) {

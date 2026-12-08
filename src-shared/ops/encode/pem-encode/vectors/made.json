@@ -1,0 +1,261 @@
+{
+  "source": "scripts/bitsmixer/pki-oracle.py: fixtures made by scripts/bitsmixer/pki-fixtures.py with openssl.exe; each expected output worked out by the script's own DER, PEM and OID readers, checked with Python's ssl module",
+  "made": "python -I -B scripts/bitsmixer/pki-oracle.py --write",
+  "cases": [
+    {
+      "name": "a certificate: openssl's own PEM",
+      "in": {
+        "in": {
+          "file": "../../../pki/x509-parse/vectors/leaf-ec.der"
+        }
+      },
+      "out": {
+        "out": {
+          "file": "../../../pki/x509-parse/vectors/leaf-ec.pem"
+        }
+      }
+    },
+    {
+      "name": "a CRL as X509 CRL: openssl's own PEM",
+      "params": {
+        "label": "X509 CRL"
+      },
+      "in": {
+        "in": {
+          "file": "../../../pki/x509-parse/vectors/crl.der"
+        }
+      },
+      "out": {
+        "out": {
+          "file": "../../../pki/x509-parse/vectors/crl.pem"
+        }
+      }
+    },
+    {
+      "name": "0 bytes",
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "1 bytes",
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAA==\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "2 bytes",
+      "in": {
+        "in": {
+          "hex": "0001"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAE=\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "3 bytes",
+      "in": {
+        "in": {
+          "hex": "000102"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAEC\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "47 bytes",
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4=\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "48 bytes",
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "49 bytes",
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN CERTIFICATE-----\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\nMA==\n-----END CERTIFICATE-----\n"
+        }
+      }
+    },
+    {
+      "name": "a lower-case label with digits",
+      "params": {
+        "label": "my data 2"
+      },
+      "in": {
+        "in": {
+          "hex": "0102"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "-----BEGIN my data 2-----\nAQI=\n-----END my data 2-----\n"
+        }
+      }
+    },
+    {
+      "name": "the label \"\": refused",
+      "params": {
+        "label": ""
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": ""
+        }
+      }
+    },
+    {
+      "name": "the label \" LEADING\": refused",
+      "params": {
+        "label": " LEADING"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": " LEADING"
+        }
+      }
+    },
+    {
+      "name": "the label \"TRAILING \": refused",
+      "params": {
+        "label": "TRAILING "
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "TRAILING "
+        }
+      }
+    },
+    {
+      "name": "the label \"TWO  SPACES\": refused",
+      "params": {
+        "label": "TWO  SPACES"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "TWO  SPACES"
+        }
+      }
+    },
+    {
+      "name": "the label \"DASH-ED\": refused",
+      "params": {
+        "label": "DASH-ED"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "DASH-ED"
+        }
+      }
+    },
+    {
+      "name": "the label \"ÉLAN\": refused",
+      "params": {
+        "label": "ÉLAN"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "ÉLAN"
+        }
+      }
+    },
+    {
+      "name": "the label \"TAB\\tBED\": refused",
+      "params": {
+        "label": "TAB\tBED"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "error": {
+        "key": "encode.pem.encode.errors.badLabel",
+        "values": {
+          "label": "TAB\tBED"
+        }
+      }
+    }
+  ]
+}

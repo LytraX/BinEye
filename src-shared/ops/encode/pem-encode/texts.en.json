@@ -1,0 +1,20 @@
+{
+  "title": "PEM encode",
+  "description": "Bytes as a PEM block (RFC 7468): a -----BEGIN <label>----- line, the bytes in Base64 in lines of 64 characters, and the -----END <label>----- line, each line ending with a line feed. PEM decode reads it back",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to wrap: a certificate's or a key's DER" },
+    "out": { "label": "PEM", "tooltip": "The PEM block, ending with a line feed" }
+  },
+  "params": {
+    "label": {
+      "label": "Label",
+      "tooltip": "The block's label: letters, digits and single spaces between words, such as CERTIFICATE, PUBLIC KEY or X509 CRL"
+    }
+  },
+  "errors": {
+    "badLabel": "A PEM label is letters, digits and single spaces between words: \"{{label}}\" isn't one"
+  },
+  "examples": {
+    "algorithm-identifier": "DER bytes as a PEM block under a label of your own"
+  }
+}

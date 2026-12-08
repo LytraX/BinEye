@@ -1,0 +1,25 @@
+{
+  "title": "OID encode",
+  "description": "A dotted object identifier, such as 1.2.840.113549.1.1.11, as its DER bytes (X.690 8.19): the first two arcs as one subidentifier (first × 40 + second), each arc in base 128. Arcs of any size. Without the tag and length by default, as most tools write an OID's hex; With tag adds them. The first arc is 0, 1 or 2, and under 0 and 1 the second is 0 to 39",
+  "ports": {
+    "in": { "label": "OID", "tooltip": "The dotted text: decimal arcs, single dots between them" },
+    "out": { "label": "Bytes", "tooltip": "The OID's DER content, or the whole element with tag" }
+  },
+  "params": {
+    "withTag": {
+      "label": "With tag",
+      "tooltip": "On: the 06 tag and the length before the content, a whole DER element"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: an OID has at least two arcs",
+    "oneArc": "An OID has at least two arcs; this has one",
+    "badDotted": "\"{{text}}\" isn't a dotted OID: arcs are decimal numbers without leading zeros, single dots between them",
+    "firstArc": "The first arc is 0, 1 or 2; this one is {{arc}}",
+    "secondArc": "Under arc {{first}}, the second arc is 0 to 39; this one is {{arc}}"
+  },
+  "examples": {
+    "sha256-with-rsa": "sha256WithRSAEncryption's OID as its content bytes",
+    "uuid-arc": "A UUID as an OID under 2.25: a 128-bit arc, with the tag"
+  }
+}

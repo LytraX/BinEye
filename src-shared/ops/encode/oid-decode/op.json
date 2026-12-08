@@ -1,0 +1,27 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.oid.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": ["oid", "hex to oid", "object identifier", "asn.1", "der", "dotted"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "withTag",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": 65536 },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

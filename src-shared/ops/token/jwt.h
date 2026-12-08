@@ -18,6 +18,7 @@
 #include "core/floats.h"
 #include "date/date.h"
 #include "hash/digest.h"
+#include "pki/pem.h"
 #include "record/format.h"
 #include "record/json_index.h"
 #include "record/json_value.h"
@@ -696,12 +697,7 @@ inline std::string_view trimmed(std::string_view s) {
 }
 
 // A key's text without a leading UTF-8 byte order mark, which editors write at a file's start
-inline std::string_view withoutBom(std::string_view s) {
-    if (s.size() >= 3 && static_cast<uint8_t>(s[0]) == 0xEF && static_cast<uint8_t>(s[1]) == 0xBB &&
-        static_cast<uint8_t>(s[2]) == 0xBF)
-        s.remove_prefix(3);
-    return s;
-}
+using pki::withoutBom;
 
 // The PEM labels (RFC 7468) that carry a key, a certificate's included
 inline constexpr std::string_view kKeyPemLabels[] = {
@@ -721,16 +717,7 @@ inline bool holdsKeyPem(std::string_view s) {
 // Whether the text holds a PEM BEGIN line of any label (RFC 7468's labelchars and spaces, between
 // "-----BEGIN " and "-----"): every PEM block is public text, whatever it carries, so none is a
 // secret
-inline bool holdsAnyPem(std::string_view s) {
-    constexpr std::string_view kBegin = "-----BEGIN ";
-    for (size_t at = s.find(kBegin); at != std::string_view::npos; at = s.find(kBegin, at + 1)) {
-        size_t i = at + kBegin.size();
-        size_t start = i;
-        while (i < s.size() && s[i] >= 0x20 && s[i] <= 0x7E && s[i] != '-') ++i;
-        if (i > start && s.substr(i, 5) == "-----") return true;
-    }
-    return false;
-}
+using pki::holdsAnyPem;
 
 // Whether the text is a JWK or a JWK Set: a JSON object with kty or keys. White space may stand
 // before a byte order mark as well as after it
@@ -761,28 +748,12 @@ inline bool secretIsEmpty(const std::vector<uint8_t>& secret) {
         .empty();
 }
 
-// The key labels a PEM block may carry (RFC 7468), and whether each holds a private key
-struct PemBlock {
-    std::string label;
-    std::string_view text; // BEGIN line to END line
-};
+// Each BEGIN line with its label's END line after it (pki/pem.h's loose reading): the text of a
+// block goes to OpenSSL whole
+using PemBlock = pki::LooseBlock;
 
 inline std::vector<PemBlock> pemBlocks(std::string_view s) {
-    std::vector<PemBlock> out;
-    size_t at = 0;
-    while (true) {
-        size_t b = s.find("-----BEGIN ", at);
-        if (b == std::string_view::npos) break;
-        size_t le = s.find("-----", b + 11);
-        if (le == std::string_view::npos) break;
-        std::string label(s.substr(b + 11, le - b - 11));
-        std::string end = "-----END " + label + "-----";
-        size_t e = s.find(end, le + 5);
-        if (e == std::string_view::npos) break;
-        out.push_back({label, s.substr(b, e + end.size() - b)});
-        at = e + end.size();
-    }
-    return out;
+    return pki::looseBlocks(s);
 }
 
 // A key from a PEM: the first block that holds a public key, a certificate or a private key. An

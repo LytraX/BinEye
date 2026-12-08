@@ -1,0 +1,26 @@
+{
+  "title": "OID decode",
+  "description": "An object identifier's DER bytes as dotted text, such as 1.2.840.113549.1.1.11 (X.690 8.19). The content alone by default, as most tools write an OID's hex; With tag takes a whole DER element, its 06 tag and length first. Arcs of any size",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The OID's content bytes, or the whole element with tag" },
+    "out": { "label": "OID", "tooltip": "The dotted text" }
+  },
+  "params": {
+    "withTag": {
+      "label": "With tag",
+      "tooltip": "On: the input is a whole DER element, the 06 tag and the length before the content"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: an OID has at least one byte",
+    "notOidTag": "With tag, the input starts with the OBJECT IDENTIFIER tag 06; this starts with {{byte}}",
+    "headerCut": "With tag, the input ends inside the element's header",
+    "lengthUnread": "With tag, the element's length can't be read: its first byte is FF, which X.690 reserves, or the length is past 2^64",
+    "elementLength": "With tag, the element's length is at least 1 and covers exactly the bytes after its header: its length is {{length}}, and {{rest}} bytes follow the header",
+    "nonMinimal": "The arc at byte {{offset}} starts with 0x80: DER writes each arc in the fewest bytes",
+    "truncated": "The last arc, from byte {{offset}}, is cut: its last byte has the high bit set"
+  },
+  "examples": {
+    "ec-public-key": "A whole OID element, with tag: id-ecPublicKey"
+  }
+}
