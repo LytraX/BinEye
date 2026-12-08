@@ -75,7 +75,12 @@ import {
   sourceReferences,
 } from '@shared/tools/bitsmixer/projection/node-sources';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
-import { lookOf, patchOfRef, refWithPatch } from '@/bitsmixer/features/input-editor/input-value';
+import {
+  lookFields,
+  lookOf,
+  patchOfRef,
+  refWithPatch,
+} from '@/bitsmixer/features/input-editor/input-value';
 import {
   PATCH_MAX_BYTES,
   patchByteCount,
@@ -981,7 +986,7 @@ export class Documents {
           kindVersion: 1,
           mode: 'embedded',
           form: look.mode,
-          ...(look.encoding !== 'utf-8' ? { encoding: look.encoding } : {}),
+          ...lookFields(look),
           size: s.size ?? 0,
           entry,
           masking: seed ? { seed } : null,

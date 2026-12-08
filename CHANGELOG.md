@@ -44,6 +44,10 @@ own; their changes are listed under the release they lead to. Versions follow
   header breaks the rules; Compose cookie writes one back strictly. Parse URI splits a URI into its
   parts and its query into pairs, and Compose URI writes one, encoding each part for its place.
   Nothing is fetched.
+- BitsMixer: Line ends writes every line end of a text as LF, CRLF or CR and counts the ones it
+  had, so a text an op writes with LF can be checked against a file made on Windows. The Input
+  node shows a text's line ends (LF, CRLF, CR or Mixed) on its edge, chooses what Enter types, and
+  converts them all in one step that undo takes back.
 - BitsMixer: the Check monitor's words show a CR as ␍, so texts that differ only in their line
   ends (CR LF against LF) no longer read the same.
 - BitsMixer: Report combines GitHub-flavored Markdown with live slots wired to sheet outputs.
@@ -323,6 +327,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: typing into an Input's Text mode no longer turns every CR LF of a loaded file into
+  LF: the line ends the edit doesn't touch keep their bytes.
 - BitsMixer: Report HTML settles when chain Checks read it and resumes after Cancel and Run.
   Repeat and run-per-item instances show a Report error when the page needs a wired value for
   each item. Report preserves multiline HTML blocks, decimals and quote line breaks. Resolved

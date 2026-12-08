@@ -57,7 +57,8 @@ src-app/features/tools/bitsmixer/
                          input node, the opaque node, the hex monitor, the result strip, the status
                          icon and the source status (status/)
     input-editor/        the Input node's editor (task 114): the field, the hex editor, the text
-                         area, the encoding chip (the encoding control); the bytes it holds (a piece table),
+                         area, the encoding chip (the encoding control), the line ends (their
+                         kinds kept through an edit, the chip); the bytes it holds (a piece table),
                          its editing model, paste and copy, the value's manifest form (all four
                          pure and tested)
     encoding-picker/     the encoding control (task 118): the trigger, the panel, its search (pure)
@@ -1931,6 +1932,43 @@ it too (`encoding-chip.test.tsx`).
   takes back is committed as an edit (the value follows the text). There is no undo in Hex.
 - Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the TEXT chip,
   dimmed, says so on hover.
+
+#### Line ends in Text mode (`line-ends.ts`, `line-ends-chip.tsx`; task 218)
+
+A textarea's value holds LF alone: a browser turns CR LF and CR into LF as it takes a value, so
+writing the area's text back as the bytes turned every CR LF of a loaded file into LF at the first
+key. The editor keeps the text in two parts instead: the text the area holds, and each line end's
+kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
+
+- **An edit keeps the line ends it didn't touch.** The area's text after a change is compared with
+  the one before: the line ends before and after the changed stretch keep their kinds, and the ones
+  in it, typed with Enter or pasted, are the kind **Enter types**. The stretch is exact where the
+  browser's `beforeinput` gave the selection the edit typed over (with the caret after it); else
+  it's found from the caret and the longest common start and end. A smaller replace of just the
+  changed bytes wasn't needed: every kind is kept by its place, so encoding the whole text gives
+  every untouched line end its own bytes back, mixed texts too.
+- **A lone CR right before a lone LF** is one CR LF in bytes, and the text would lose a line when
+  it's read back. Where an edit puts the two together (an Enter typed beside the other, or the text
+  between them deleted), one is written as CR LF: the one the edit typed, else the second.
+- **A paste's line ends** become what Enter types: the browser hands the area a paste's CR LF and
+  CR as LF already.
+- **Selecting a line end and pressing Enter** leaves the area's text as it was, so the browser
+  sends no change and the line end keeps its bytes.
+- **The chip**, after the encoding: `LF`, `CRLF`, `CR` or `Mixed`, shown once the text has a line
+  end (or Enter was chosen for an empty one); not in Hex. Its menu (`ChoiceChip` in the pill):
+  - **Enter types** LF, CR LF or CR, the current one checked. Kept in the source's look as
+    `enter` (DOCUMENT.md, "Sources"), written only when it isn't the default: the text's own kind
+    when it has one; the kind most of its line ends are when it has several; LF when it has none.
+    So typing into a CR LF file types CR LF with nothing chosen.
+  - **Convert all to** LF, CR LF or CR: every line end rewritten, one step of the sheet's undo
+    (↶ takes it back, "Convert line ends"); Enter then follows the text again. Greyed with the
+    text already all of that kind, or with bytes that aren't valid in the encoding (they'd be
+    lost).
+- **Mixed texts stay editable**: each line end keeps its bytes through an edit.
+- **A loaded file** (*Load file…*, a drop) keeps its exact bytes; only an edit near a line end or
+  Convert changes them.
+- The Template node's editor shares the text area and keeps a template's line ends the same way
+  (Enter types its own kind; no chip).
 
 #### The Input node's states (task 141 fix 2)
 

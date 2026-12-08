@@ -9,6 +9,9 @@
  * - **Typing commits by the fields' rules:** a pause sends the text, one undo step for the typing,
  *   but never a text that would take a wired slot away; that waits for the editor to be left
  *   (a click outside, Escape), and the node then says how many wires went (Ctrl+Z brings them back).
+ * - **Line ends kept:** the area holds LF alone, so a template's CR LF or CR line ends are kept by
+ *   their places through an edit (input-editor/line-ends.ts); Enter types the template's own kind
+ *   (LF when it has none, the most common one when it has several).
  * - **On the bottom edge:** the Syntax chip (`${name}`, `$name`, `{name}`, `{{name}}`, `%name%`).
  *   A syntax that refuses the template is greyed, its words saying what it refuses and where.
  * - **Inside a chain's definition:** a right-click opens the row menu with *Show on the chain*
@@ -23,6 +26,12 @@ import { finishHistoryTyping, historyTyping } from '@/bitsmixer/stores/history';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { EditorTextArea } from '@/bitsmixer/features/input-editor/text-area';
+import {
+  defaultEnter,
+  joinLineEnds,
+  splitLineEnds,
+} from '@/bitsmixer/features/input-editor/line-ends';
+import { useLineEndsEdit } from '@/bitsmixer/features/input-editor/use-line-ends-edit';
 import inputStyles from '@/bitsmixer/features/input-editor/input-editor.module.scss';
 import {
   TEMPLATE_OP,
@@ -130,6 +139,9 @@ function TemplateFieldComponent({
   const loads = useSheetStore(s => s.loads);
   const text = draft ?? value;
   const problem = useMemo(() => problemWords(text, syntax), [text, syntax]);
+  // The text as the area holds it (LF alone), and its line ends' kinds
+  const split = useMemo(() => splitLineEnds(text), [text]);
+  const editEnds = useLineEndsEdit(areaRef);
 
   const setDraft = useCallback(
     (next: string | null) => {
@@ -201,7 +213,9 @@ function TemplateFieldComponent({
   );
 
   const onChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const next = e.target.value;
+    // The line ends the edit didn't touch keep their kinds; Enter types the template's own
+    const ends = editEnds(split.text, split.ends, e, defaultEnter(split.ends));
+    const next = joinLineEnds(e.target.value, ends);
     setDraft(next);
     historyTyping(e.target, () => {
       if (!dropsWire(nodeId, next)) commit(next);
@@ -241,11 +255,11 @@ function TemplateFieldComponent({
             areaRef={areaRef}
             data={{ 'data-bm-template-text': true }}
             style={{ height }}
-            text={text}
+            text={split.text}
             placeholder={placeholder}
             readOnly={readOnly}
             ariaLabel={t(`${K}.editor.label`)}
-            layer={<Highlight text={text} syntax={syntax} />}
+            layer={<Highlight text={split.text} syntax={syntax} />}
             onChange={onChange}
             onEscape={() => areaRef.current?.blur()}
             onFocus={() => setEditing(true)}

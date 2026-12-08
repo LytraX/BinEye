@@ -7,6 +7,10 @@
  * stretch marked as its bytes (`\xNN`), and says so; the value changes only when the user types.
  * A character the encoding can't hold (Latin-1 and Greek) is said under the field, and the value
  * keeps its last good bytes until the text is one the encoding holds.
+ *
+ * Line ends (line-ends.ts): the text area holds LF alone, so the editor keeps each line end's kind
+ * beside it. An edit keeps the kinds of the line ends it didn't touch; one typed (Enter) or pasted
+ * is `enter`'s kind.
  */
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +20,9 @@ import {
   type EncodingId,
 } from '@shared/tools/bitsmixer/encodings/encodings';
 import { ROW_HEIGHT } from '@/bitsmixer/features/hex/hex-render';
+import { joinLineEnds, splitLineEnds, type LineEnd } from './line-ends';
 import { EditorTextArea } from './text-area';
+import { useLineEndsEdit } from './use-line-ends-edit';
 import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
 
@@ -39,6 +45,13 @@ export interface TextEditorProps {
   onProblem: (problem: { text: string; error: boolean } | null) => void;
   /** -1 after Escape: Tab then goes on to the next control, not back into the field */
   keysTabIndex?: number;
+  /** The line end Enter types (and a paste's line ends become) */
+  enter: LineEnd;
+  /**
+   * The text's line ends' kinds, in order, each time they change, and whether the bytes are all
+   * valid in the encoding (then every line end can be rewritten)
+   */
+  onLineEnds: (ends: readonly LineEnd[], convertible: boolean) => void;
 }
 
 /**
@@ -88,6 +101,8 @@ function TextEditorComponent({
   onLeave,
   onProblem,
   keysTabIndex = 0,
+  enter,
+  onLineEnds,
 }: TextEditorProps) {
   const { t } = useTranslation();
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -102,12 +117,16 @@ function TextEditorComponent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bytes, value.version, enc]);
 
-  // While the user types, the text area holds their text; else the bytes' text
-  const [draft, setDraft] = useState<string | null>(null);
+  // The text as the area holds it (LF alone), and its line ends' kinds
+  const split = useMemo(() => splitLineEnds(decoded.text), [decoded]);
+
+  // While the user types, the text area holds their text and its line ends; else the bytes'
+  const [draft, setDraft] = useState<{ text: string; ends: LineEnd[] } | null>(null);
   // Bad bytes are shown marked until the user starts typing over them
   const [takeOver, setTakeOver] = useState(false);
   const marked = decoded.badBytes > 0 && !takeOver && draft === null;
-  const text = draft ?? decoded.text;
+  const text = draft?.text ?? split.text;
+  const ends = draft?.ends ?? split.ends;
 
   useEffect(() => {
     if (!editing) {
@@ -115,6 +134,11 @@ function TextEditorComponent({
       setTakeOver(false);
     }
   }, [editing]);
+
+  const editEnds = useLineEndsEdit(areaRef);
+
+  const convertible = decoded.badBytes === 0;
+  useEffect(() => onLineEnds(ends, convertible), [ends, convertible, onLineEnds]);
 
   useEffect(() => {
     onProblem(
@@ -143,10 +167,12 @@ function TextEditorComponent({
 
   const onChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const next = e.target.value;
-    setDraft(next);
+    // The line ends the edit didn't touch keep their kinds; the ones it added are Enter's
+    const nextEnds = editEnds(text, ends, e, enter);
+    setDraft({ text: next, ends: nextEnds });
     setTakeOver(true);
     if (!bytes) return;
-    const r = enc.encode(next);
+    const r = enc.encode(joinLineEnds(next, nextEnds, enter));
     if (!r.ok) {
       const chars = [...new Set(r.unencodable.map(u => u.char))].slice(0, 5).join(' ');
       onProblem({
@@ -172,7 +198,10 @@ function TextEditorComponent({
           aria-hidden
           onMouseDown={e => {
             e.preventDefault();
-            const at = textIndexAt(e.clientX, e.clientY, decoded.segments);
+            const index = textIndexAt(e.clientX, e.clientY, decoded.segments);
+            // In the area's text, where a CR LF is one character
+            const at =
+              index === null ? null : splitLineEnds(decoded.text.slice(0, index)).text.length;
             setTakeOver(true);
             requestAnimationFrame(() => {
               const a = areaRef.current;

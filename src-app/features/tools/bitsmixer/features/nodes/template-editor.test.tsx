@@ -329,3 +329,21 @@ it('inside a chain’s definition, its row menu greys Show on the chain and says
   view.unmount();
   goTo(0);
 });
+
+it('keeps a template’s CR LF line ends when a character is typed, and Enter types its kind', () => {
+  const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
+  store().editTemplate(id, 'Dear ${name},\r\nThanks\r\n');
+  flushHistory();
+  const view = render(field(id));
+  const a = area(view.container);
+  // The area holds LF alone, as a browser's does
+  expect(a.value).toBe('Dear ${name},\nThanks\n');
+  fireEvent.focus(a);
+  fireEvent.change(a, { target: { value: 'Dear ${name},\nThanks\n!' } });
+  act(() => jest.advanceTimersByTime(600));
+  expect(node(id).params.template).toBe('Dear ${name},\r\nThanks\r\n!');
+  fireEvent.change(a, { target: { value: 'Dear ${name},\nThanks\n!\n' } });
+  act(() => jest.advanceTimersByTime(600));
+  expect(node(id).params.template).toBe('Dear ${name},\r\nThanks\r\n!\r\n');
+  view.unmount();
+});

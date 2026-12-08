@@ -5,8 +5,9 @@
  * - **Hover:** the number input's edit frame and tint. **Editing:** its dark ground and amber
  *   frame; a click edits in place, the caret where it was clicked.
  * - **On the bottom edge, in the middle:** the number input's chip pill (the edge,
- *   `ui/controls/edge-frame`): the size, HEX and TEXT (the chosen one lit), and the encoding in
- *   Text mode, a menu. Insert mode shows in the caret (a bar, not a box) and the line under it.
+ *   `ui/controls/edge-frame`): the size, HEX and TEXT (the chosen one lit), and in Text mode the
+ *   encoding and the line ends (once the text has one), each a menu. Insert mode shows in the
+ *   caret (a bar, not a box) and the line under it.
  * - **On the bottom-right corner:** copy, as the number input has it.
  *
  * Unlike a number, data is many lines: the field grows with the value up to the node's height,
@@ -34,7 +35,9 @@ import { useSourceReason } from '@/bitsmixer/features/nodes/status/source-status
 import { formatSize } from '@/bitsmixer/utils/format';
 import type { EditState } from './hex-edit-model';
 import { HexEditor } from './hex-editor';
-import { lookOf, type InputMode } from './input-value';
+import { lookOf, type InputLook, type InputMode } from './input-value';
+import { LineEndsChip } from './line-ends-chip';
+import { defaultEnter, lineEndsKind, splitLineEnds, joinLineEnds, type LineEnd } from './line-ends';
 import { hexCopyText } from './paste';
 import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
@@ -75,6 +78,41 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   const textOff = value.windowed;
   const mode: InputMode = textOff ? 'hex' : look.mode;
 
+  // The text's line ends (Text mode reports them), and the kind Enter types
+  const [lineEnds, setLineEnds] = useState<{ ends: readonly LineEnd[]; convertible: boolean }>({
+    ends: [],
+    convertible: true,
+  });
+  const onLineEnds = useCallback(
+    (ends: readonly LineEnd[], convertible: boolean) => setLineEnds({ ends, convertible }),
+    []
+  );
+  const endsKind = lineEndsKind(lineEnds.ends);
+  const enter = look.enter ?? defaultEnter(lineEnds.ends);
+  // A look with Enter written only when it isn't the text's own (the default)
+  const withEnter = (l: InputLook, end: LineEnd | undefined): InputLook => {
+    const { enter: _enter, ...rest } = l;
+    void _enter;
+    return end && end !== defaultEnter(lineEnds.ends) ? { ...rest, enter: end } : rest;
+  };
+  // Every line end rewritten, one step of the sheet's undo; Enter then types the new kind
+  const convert = (to: LineEnd) => {
+    const b = value.bytes?.toBytes();
+    if (!b) return;
+    const d = encoding.decode(b);
+    if (d.badBytes) return;
+    const { text, ends } = splitLineEnds(d.text);
+    const r = encoding.encode(
+      joinLineEnds(
+        text,
+        ends.map(() => to)
+      )
+    );
+    if (!r.ok) return;
+    setProblem(null);
+    value.replaceAll(r.bytes, withEnter(look, undefined), 'convertLineEnds');
+  };
+
   // After Escape the field holds the focus, in view; its typing area leaves the tab order until
   // the focus moves on, so Tab goes to the next control rather than back into editing
   const [escaped, setEscaped] = useState(false);
@@ -95,7 +133,7 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   const setMode = (m: InputMode) => {
     if (m === mode) return;
     setProblem(null);
-    value.setLook({ mode: m, encoding: look.encoding });
+    value.setLook({ ...look, mode: m });
   };
 
   const copy = (control: HTMLElement) => {
@@ -157,6 +195,8 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
         onLeave={leave}
         onProblem={setProblem}
         keysTabIndex={escaped ? -1 : 0}
+        enter={enter}
+        onLineEnds={onLineEnds}
       />
     );
   }
@@ -243,8 +283,18 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
                 encoding={encoding.id}
                 onPick={id => {
                   setProblem(null);
-                  value.setLook({ mode, encoding: id });
+                  value.setLook({ ...look, mode, encoding: id });
                 }}
+              />
+            )}
+            {mode === 'text' && (endsKind !== 'none' || look.enter) && (
+              <LineEndsChip
+                kind={endsKind}
+                enter={enter}
+                convertible={lineEnds.convertible}
+                encodingName={encoding.name}
+                onEnter={end => value.setLook(withEnter({ ...look, mode }, end))}
+                onConvert={convert}
               />
             )}
           </EdgePill>

@@ -502,6 +502,11 @@ the op's (below).
     or UTF-8 text opens in task 112's and 113's builds as before.
   - `embedded`: `form` is the editor's mode and `encoding` its encoding; the bytes are in the
     entry, so these never change them.
+  - **`enter`** (task 218, on both): the line end Enter types in the editor's Text mode, `"lf"`,
+    `"crlf"` or `"cr"`, written only when the user chose one that isn't the text's own (UI.md,
+    "Line ends in Text mode"). Absent, Enter types the text's own kind (LF when it has none). It
+    never changes the bytes, so it needs no new `kindVersion`: an older BinEye ignores it, and an
+    unknown value reads as absent.
   - **`patch`** (task 115, on `embedded` only): a large value's edits since its entry was written,
     as a patch over the entry ("The patch", below). Such a source is **`kindVersion` 2**: a reader
     without patches (task 114's) shows it as needing a newer BinEye rather than read the entry

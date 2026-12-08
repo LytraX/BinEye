@@ -1,4 +1,5 @@
-import { historyTyping } from '@/bitsmixer/stores/history';
+import { flushHistory, historyTyping } from '@/bitsmixer/stores/history';
+import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
 /**
  * The Input node's bytes as its editor holds them (UI.md, "The value the editor holds"):
  *
@@ -88,6 +89,11 @@ export interface InputBytes {
   setView(firstRow: number, rows: number, rowBytes: number): void;
   /** The Hex | Text switch and the encoding: the source's look, its bytes unchanged */
   setLook(look: InputLook): void;
+  /**
+   * All the bytes replaced at once, as one step of the sheet's undo of its own (named `action`),
+   * with this look (a value in memory)
+   */
+  replaceAll(bytes: Uint8Array, look: InputLook, action: string): void;
 }
 
 interface Held {
@@ -459,6 +465,22 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     [flush, sourceId, nodeId]
   );
 
+  const replaceAll = useCallback(
+    (next: Uint8Array, look: InputLook, action: string) => {
+      const hh = held.current;
+      if (!hh || hh.windowed) return;
+      // What was typed before is a step of its own
+      flush();
+      flushHistory();
+      nameHistoryEdit(action);
+      hh.bytes.replace(0, hh.bytes.length, next);
+      lookRef.current = look;
+      bump();
+      commitMemory();
+    },
+    [flush, commitMemory]
+  );
+
   const state: InputBytesState = absent
     ? 'absent'
     : !ready
@@ -480,5 +502,6 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     flush,
     setView,
     setLook,
+    replaceAll,
   };
 }

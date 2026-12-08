@@ -2,7 +2,8 @@
  * An Input node's value as the manifest keeps it (DOCUMENT.md, "Sources"), and back.
  * Pure.
  *
- * - The editor's **mode** (Hex or Text) and its text's **encoding** belong to the source.
+ * - The editor's **mode** (Hex or Text) and its text's **encoding** belong to the source, and so
+ *   does the line end **Enter** types in Text mode (`enter`), written only when one was chosen.
  * - **Inline** (up to 4 KiB) the bytes are readable in the manifest: as hex (`form: "hex"`), or as
  *   the text (`form: "text"`) when the editor is in Text mode and the bytes are valid in its
  *   encoding. Text in an encoding other than UTF-8 needs `kindVersion: 2` (an older BinEye would
@@ -24,6 +25,7 @@ import {
   type SourceDoc,
 } from '@shared/format/bitsmixer/schema';
 import type { PatchPiece } from './patched-bytes';
+import { isLineEnd, type LineEnd } from './line-ends';
 
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 
@@ -32,6 +34,8 @@ export type InputMode = 'hex' | 'text';
 export interface InputLook {
   mode: InputMode;
   encoding: EncodingId;
+  /** The line end Enter types in Text mode, when one was chosen (else the text's own, or LF) */
+  enter?: LineEnd;
 }
 
 interface DataRef {
@@ -40,15 +44,27 @@ interface DataRef {
   form?: unknown;
   view?: unknown;
   encoding?: unknown;
+  enter?: unknown;
   value?: unknown;
 }
 
-/** The editor's mode and encoding of a data source (Hex and UTF-8 when it says nothing) */
+/**
+ * The editor's mode, encoding and Enter of a data source (Hex and UTF-8 when it says nothing, and
+ * no Enter chosen)
+ */
 export function lookOf(ref: SourceDoc | undefined): InputLook {
   const r = (ref ?? {}) as DataRef;
   const mode = (r.view ?? r.form) === 'text' ? 'text' : 'hex';
   const encoding = typeof r.encoding === 'string' ? r.encoding : DEFAULT_ENCODING;
-  return { mode, encoding };
+  return isLineEnd(r.enter) ? { mode, encoding, enter: r.enter } : { mode, encoding };
+}
+
+/** What a reference writes of its look beside the bytes: the encoding and Enter, when not the defaults */
+export function lookFields(look: InputLook) {
+  return {
+    ...(look.encoding === DEFAULT_ENCODING ? {} : { encoding: look.encoding }),
+    ...(look.enter ? { enter: look.enter } : {}),
+  };
 }
 
 /** The bytes as text in the encoding, when they are exactly that text (decode, then encode back) */
@@ -105,7 +121,7 @@ export function inlineRef(
         mode: 'inline',
         form: 'text',
         value: text,
-        ...(utf8 ? {} : { encoding: look.encoding }),
+        ...lookFields(look),
         ...named,
       } as InlineDataDoc;
     }
@@ -118,7 +134,7 @@ export function inlineRef(
       form: 'hex',
       value: bytesToHex(bytes),
       view: 'text',
-      ...(utf8 ? {} : { encoding: look.encoding }),
+      ...lookFields(look),
       ...named,
     } as InlineDataDoc;
   }
@@ -129,7 +145,7 @@ export function inlineRef(
     mode: 'inline',
     form: 'hex',
     value: bytesToHex(bytes),
-    ...(utf8 ? {} : { encoding: look.encoding }),
+    ...lookFields(look),
     ...named,
   } as InlineDataDoc;
 }
@@ -143,14 +159,16 @@ export function withLook(ref: SourceDoc, look: InputLook): SourceDoc {
     if (!bytes) return ref;
     return inlineRef(r.id, bytes, look, loadedFrom(ref));
   }
-  const { view: _view, encoding: _encoding, ...rest } = r as DataRef & Record<string, unknown>;
+  const {
+    view: _view,
+    encoding: _encoding,
+    enter: _enter,
+    ...rest
+  } = r as DataRef & Record<string, unknown>;
   void _view;
   void _encoding;
-  return {
-    ...rest,
-    form: look.mode,
-    ...(look.encoding === DEFAULT_ENCODING ? {} : { encoding: look.encoding }),
-  } as SourceDoc;
+  void _enter;
+  return { ...rest, form: look.mode, ...lookFields(look) } as SourceDoc;
 }
 
 // ---- a patch over an entry (DOCUMENT.md, "The patch") ---------------------------------------

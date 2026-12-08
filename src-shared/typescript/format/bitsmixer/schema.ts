@@ -859,6 +859,8 @@ export const InlineDataSchema = looseObject({
   value: string(),
   /** The text's encoding and the editor's (an id of the encodings' table: utf-8, utf-16le, ...) */
   encoding: optional(string()),
+  /** The line end Enter types in the editor's Text mode (lf, crlf or cr), when one was chosen */
+  enter: optional(string()),
   /** The editor's mode when it isn't `form` */
   view: optional(Form),
   /** The file it was loaded from, when it was (no link is kept) */
@@ -893,6 +895,8 @@ export const EmbeddedDataSchema = looseObject({
   mode: literal('embedded'),
   form: optional(Form),
   encoding: optional(string()),
+  /** The line end Enter types in the editor's Text mode, when one was chosen */
+  enter: optional(string()),
   size: SafeIntSchema,
   entry: string(),
   masking: MaskingRefSchema,
