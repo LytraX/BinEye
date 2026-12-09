@@ -1,7 +1,7 @@
 /**
- * The Input field's encoding chip (Text mode): the encoding control (`encoding-picker/`) on the
- * field's edge, so the Input offers every encoding of the table, as an op's encoding parameter
- * does. It closes on a pick, on Escape and on a press outside.
+ * The Input field's encoding (Text mode): the encoding control (`encoding-picker/`) in the bar, as
+ * the Text view has it, so the Input offers every encoding of the table, as an op's encoding
+ * parameter does. It closes on a pick, on Escape and on a press outside.
  */
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,6 @@ function EncodingChipComponent({ encoding, onPick }: EncodingChipProps) {
   const { t } = useTranslation();
   return (
     <EncodingPicker
-      variant="edge"
       value={encoding}
       onPick={onPick}
       label={t('tools.bitsmixer.nodes.input.encoding')}

@@ -517,7 +517,6 @@ function TextMonitorViewImpl({
               data-bm-text-auto={autoOn ? auto.state : undefined}
             >
               <EncodingPicker
-                variant="field"
                 value={!utf8Only && encoding === TEXT_AUTO ? TEXT_AUTO : enc.id}
                 label={t('tools.bitsmixer.nodes.text.encoding')}
                 disabled={utf8Only || settings?.readOnly}

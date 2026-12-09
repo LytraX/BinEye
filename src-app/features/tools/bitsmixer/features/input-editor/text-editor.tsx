@@ -35,8 +35,8 @@ import { useLineEndsEdit } from './use-line-ends-edit';
 import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
 
-// The padding above the text and below it (the chips straddle the field's bottom edge)
-const PAD_Y = 4 + 11;
+// The padding above the text and below it (input-editor.module.scss `.textArea`)
+const PAD_Y = 3 + 3;
 
 export interface TextEditorProps {
   value: InputBytes;

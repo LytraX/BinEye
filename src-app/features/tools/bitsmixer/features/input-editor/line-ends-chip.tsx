@@ -1,7 +1,6 @@
 /**
- * The Input field's line-ends chip (Text mode, after the encoding chip; UI.md, "Line ends in Text
- * mode"): the text's line ends (LF, CRLF, CR or Mixed) on the field's edge, and a menu that is the
- * edge's dropdown (`ChoiceChip` in the pill):
+ * The Input field's line-ends chip (Text mode, after the encoding; UI.md, "Line ends in Text
+ * mode"): the text's line ends (LF, CRLF, CR or Mixed) in the bar, and a menu (`ChoiceChip`):
  * - **Enter types** LF, CRLF or CR, the current one checked;
  * - **Convert all to** LF, CRLF or CR: every line end rewritten at once. Greyed when the text has
  *   no line end or is already all of that kind, or when its bytes aren't exactly the text in its
@@ -11,6 +10,7 @@
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChoiceChip, type Choice } from '@/bitsmixer/features/check/choice-chip';
+import pickerStyles from '@/bitsmixer/features/encoding-picker/encoding-picker.module.scss';
 import { LINE_ENDS, type LineEnd, type LineEndsKind } from './line-ends';
 
 export type LineEndsPick = `enter:${LineEnd}` | `convert:${LineEnd}`;
@@ -70,9 +70,16 @@ function LineEndsChipComponent({
   ];
   return (
     <ChoiceChip<LineEndsPick>
-      inPill
-      verbatim
-      label={shown}
+      tone="quiet"
+      label={
+        <>
+          {shown}
+          {/* A menu, as the encoding beside it shows */}
+          <span className={pickerStyles.caret} aria-hidden>
+            ▾
+          </span>
+        </>
+      }
       choices={choices}
       current={`enter:${enter}`}
       data="line-ends"

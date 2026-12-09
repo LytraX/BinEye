@@ -165,11 +165,9 @@ function subjectClasses(selector: string): string[] {
 }
 
 // Every component that draws an edge item: the edit boxes whose edge carries a pill, and the items
-// they put in it (a field's chips and length, the encoding's dropdown, a choice chip `inPill`)
+// they put in it (a field's chips and length, a choice chip `inPill`)
 const EDGE_USERS = [
   'src-app/features/tools/bitsmixer/features/check/choice-chip.tsx',
-  'src-app/features/tools/bitsmixer/features/encoding-picker/encoding-picker.tsx',
-  'src-app/features/tools/bitsmixer/features/input-editor/input-field.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/date-pattern-field.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/param-action.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/param-row.tsx',

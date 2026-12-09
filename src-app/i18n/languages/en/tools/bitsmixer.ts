@@ -466,8 +466,10 @@ export default {
       loaded: 'from {{name}}',
       tooLarge:
         'An Input takes files up to {{max}}; {{name}} is {{size}}. Use a File node to link it',
-      emptyHex: 'Type hex, or paste',
-      emptyText: 'Type text, or paste',
+      emptyHex: 'Type or paste hex, or open a file',
+      emptyText: 'Type or paste text, or open a file',
+      modeLabel: 'Edit as',
+      more: 'Load or clear',
       hexLabel: 'The bytes, as hex: type hex digits, or text in the text column',
       textLabel: 'The bytes, as {{encoding}} text',
       hex: 'Hex',

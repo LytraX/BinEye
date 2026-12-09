@@ -2,8 +2,8 @@
  * The `encoding` control (bitsmixer-nodes.md 4.2; UI.md, "The encoding control"): a trigger with
  * the encoding's short name, opening a panel of the common encodings as chips over a searchable
  * list of every encoding, in its groups (Unicode, ISO-8859, Windows, Mac, DOS, KOI8). The same
- * component is the Input's encoding chip (`variant="edge"`, on the field's edge) and an op's
- * encoding parameter (`variant="field"`, in its row), so both offer the same table.
+ * component is an op's encoding parameter (in its row), the Text view's and the Input's encoding
+ * (in their bars), so all offer the same table.
  *
  * The panel closes on a pick, on Escape (the focus back on the trigger) and on a press anywhere
  * outside it and its trigger (the sheet keeps the focus where it was when it's
@@ -21,7 +21,6 @@ import {
   type EncodingGroup,
   type EncodingId,
 } from '@shared/tools/bitsmixer/encodings/encodings';
-import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import type { TranslationKey } from '@i18n';
 import { COMMON_ENCODINGS, grouped, matchingRows, step } from './encoding-search';
 import styles from './encoding-picker.module.scss';
@@ -29,8 +28,6 @@ import styles from './encoding-picker.module.scss';
 export interface EncodingPickerProps {
   value: EncodingId;
   onPick: (id: EncodingId) => void;
-  /** `edge`: a chip on an edge pill (the Input's field); `field`: a parameter row's control */
-  variant: 'edge' | 'field';
   /** The trigger's name for assistive tech */
   label: string;
   disabled?: boolean;
@@ -48,7 +45,6 @@ export interface EncodingPickerProps {
 function EncodingPickerComponent({
   value,
   onPick,
-  variant,
   label,
   disabled = false,
   triggerAttrs,
@@ -175,23 +171,17 @@ function EncodingPickerComponent({
   let index = -1;
   return (
     <>
-      {variant === 'edge' ? (
-        <EdgeChip {...triggerProps} dropdown unavailable={disabled}>
-          {shortName}
-        </EdgeChip>
-      ) : (
-        <button
-          type="button"
-          className={cc([styles.field, !known && !extra && styles.fieldUnknown])}
-          disabled={disabled}
-          {...triggerProps}
-        >
-          <span className={styles.fieldText}>{shortName}</span>
-          <span className={styles.caret} aria-hidden>
-            ▾
-          </span>
-        </button>
-      )}
+      <button
+        type="button"
+        className={cc([styles.field, !known && !extra && styles.fieldUnknown])}
+        disabled={disabled}
+        {...triggerProps}
+      >
+        <span className={styles.fieldText}>{shortName}</span>
+        <span className={styles.caret} aria-hidden>
+          ▾
+        </span>
+      </button>
       <Popover
         onDismiss={() => close(false)}
         open={open}

@@ -1,6 +1,5 @@
-// The Input node's field. Its frame, the chip pill on its bottom edge and copy on its
-// corner are the edge's (ui/controls/edge-frame, Words' number input's look); this file holds
-// what is the field's own: the editors inside the frame, a read-only value's frame, the line under it
+// The Input node's field. Its bar is the monitors' (bm-node.module.scss `monitorBar`); this file
+// holds what is the field's own: the face the editors draw on, the editors, the line under it
 
 .field {
   position: relative;
@@ -9,9 +8,62 @@
   outline: none;
 
   // Escape gave the focus back to the field: a quiet frame, never an input's amber
-  &:focus-visible .frame {
-    box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35);
+  &:focus-visible .face {
+    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.35);
   }
+}
+
+// The file's name gives way first when the bar is short of room: an ellipsis, the whole name in
+// its popover
+.from {
+  // Far ahead of anything else in giving way
+  flex: 0 1000 auto;
+
+  > * {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// The bar short of room: after the file's name, the encoding's name shortens (an ellipsis, the
+// whole name on its hover)
+.barCompact {
+  [data-bm-monitor-tools] {
+    min-width: 0;
+
+    > * {
+      flex-shrink: 0;
+    }
+
+    > :first-child {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+  }
+}
+
+// The face: the views' ground under the bytes or the text. Hovered, a faint frame says it can be
+// typed into; editing, the amber of a field being edited, inside the edge so nothing moves
+.face {
+  position: relative;
+  min-width: 0;
+  transition: box-shadow 0.15s;
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2);
+  }
+}
+
+.faceEditing,
+.faceEditing:hover {
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.55);
+}
+
+.faceError,
+.faceError:hover {
+  box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.6);
 }
 
 .hexEditor {
@@ -25,13 +77,20 @@
   display: block;
 }
 
+// An empty value's words, where the first row would be, in the views' muted colour
 .placeholder {
   position: absolute;
   left: 10px;
-  top: 4px;
+  top: 3px;
   line-height: 17px;
-  font-size: 0.75rem;
-  color: var(--joy-palette-text-tertiary);
+  font:
+    12px ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    'SF Mono',
+    Menlo,
+    monospace;
+  color: var(--bm-hex-offset, #64748b);
   pointer-events: none;
 }
 
@@ -76,7 +135,7 @@
   }
 }
 
-// Text mode: the hex editor's font, row height and padding, in a real textarea for typing
+// Text mode: the Text view's font, row height, colour and padding, in a real textarea for typing
 .textEditor {
   position: relative;
 }
@@ -88,8 +147,7 @@
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  // Under the text, room for the chips that straddle the field's bottom edge
-  padding: 4px 10px 11px;
+  padding: 3px 8px;
   border: none;
   outline: none;
   resize: none;
@@ -110,8 +168,9 @@
   scrollbar-color: var(--joy-palette-neutral-600) transparent;
 
   &::placeholder {
-    color: var(--joy-palette-text-tertiary);
+    color: var(--bm-hex-offset, #64748b);
     font-family: inherit;
+    opacity: 1;
   }
 }
 
@@ -160,7 +219,7 @@
 }
 
 .quiet {
-  padding: 4px 10px 11px;
+  padding: 3px 10px;
   line-height: 17px;
   font-size: 0.75rem;
   color: var(--joy-palette-text-tertiary);
@@ -170,10 +229,9 @@
   z-index: 1300;
 }
 
-// Copy: the edge's corner button; green a moment after a copy
 // One quiet line under the field: a hint, the state of a large value, a problem in red
 .line {
-  padding: 4px 2px 0;
+  padding: 4px 16px 0;
   font-size: 0.72rem;
   line-height: 1.3;
   color: var(--joy-palette-text-tertiary);

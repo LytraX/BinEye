@@ -4,11 +4,12 @@
  * 4 KiB it's written in the manifest itself (hex or text, readable there); above, in an entry of
  * the container, masked.
  *
- * Its body is an editor in place (`features/input-editor/`): a small hex editor, or a
- * text area in an encoding, switched on the field's bottom edge. A loaded file is edited there too.
+ * Its body is an editor in place (`features/input-editor/`) under the monitors' bar: a small hex
+ * editor, or a text area in an encoding, switched in the bar, where Load file… and Clear sit too.
+ * A loaded file is edited there as well.
  * The node resizes from its corner: its width, and the field's greatest height.
  */
-import React, { memo, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -31,17 +32,13 @@ import {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '../../stores/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { NodeActionButton } from './node-action-button';
 import { categoryColor } from './node-look';
 import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
-import { SourceStatus } from './status/source-status';
 import { useCornerResize } from './use-corner-resize';
 import styles from './bm-node.module.scss';
 
 export const INPUT_NODE_MIN_WIDTH = INPUT_MIN_SIZE.width;
-/** The body's padding left and right, in CSS px (bm-node.module.scss `.inputBody`) */
-const BODY_PAD_X = 16;
 
 /**
  * Typed bytes as the source's reference (inline) and the engine's value; `form` is the editor's
@@ -138,6 +135,12 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
     useSheetStore.getState().setSource(node.id, id);
   };
 
+  // The bar's actions, stable for the memoised field, reading this render's state
+  const actions = useRef({ chooseFile, clear });
+  actions.current = { chooseFile, clear };
+  const onLoad = useCallback(() => void actions.current.chooseFile(), []);
+  const onClear = useCallback(() => actions.current.clear(), []);
+
   return (
     <BmNodeFrame
       {...props}
@@ -157,43 +160,24 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
             key={`${adoptedSources.get(node.source) ?? node.source}:${loads}`}
             nodeId={node.id}
             sourceId={node.source}
-            width={shownWidth - BODY_PAD_X * 2}
+            width={shownWidth - 2}
             maxHeight={shownHeight}
+            from={loaded ? name : null}
+            loaded={loaded}
+            onLoad={onLoad}
+            onClear={onClear}
           />
-          <div className={styles.fileRow}>
-            <NodeActionButton onClick={() => void chooseFile()}>
-              {t('tools.bitsmixer.nodes.input.load')}
-            </NodeActionButton>
-            {loaded && name && (
-              // A quiet mark that opens the source's popover: where the file was, Copy path,
-              // Show in folder
-              <span
-                className={`${styles.fileName} ${styles.fileFrom}`}
-                title={name}
-                data-bm-input-from
-              >
-                <SourceStatus sourceId={node.source} variant="mode">
-                  {t('tools.bitsmixer.nodes.input.loaded', { name })}
-                </SourceStatus>
-              </span>
-            )}
-            {loaded && (
-              <NodeActionButton onClick={clear}>
-                {t('tools.bitsmixer.nodes.input.clear')}
-              </NodeActionButton>
-            )}
-            <input
-              ref={fileRef}
-              type="file"
-              hidden
-              data-bm-input-file={node.id}
-              onChange={e => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file) void load({ source: file, name: file.name });
-              }}
-            />
-          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            hidden
+            data-bm-input-file={node.id}
+            onChange={e => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void load({ source: file, name: file.name });
+            }}
+          />
           {failure && <div className={styles.fileFailure}>{failure}</div>}
         </div>
         <ResultStrip ref={outRef} nodeId={node.id} />

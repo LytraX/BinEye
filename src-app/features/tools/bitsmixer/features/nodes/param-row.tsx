@@ -545,7 +545,6 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     case 'encoding':
       control = (
         <EncodingPicker
-          variant="field"
           value={typeof value === 'string' ? value : 'utf-8'}
           label={label}
           disabled={off}

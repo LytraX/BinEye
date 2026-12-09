@@ -415,27 +415,17 @@
   min-width: 0;
 }
 
-// The input node: its field, then its file row (the rows inside take the body's padding)
-// The Input node: the body and the strip, the corner handle over them (resizable)
+// The Input node: the body (its field: the bar, the face, the line under it) and the strip, the
+// corner handle over them (resizable)
 .inputWrap {
   position: relative;
 }
 
 .inputBody {
-  padding: 8px 16px 2px;
   min-width: 0;
 
-  .fileRow {
-    padding: 2px 0;
-    gap: 4px;
-
-    .fileName {
-      min-width: 0;
-    }
-  }
-
   .fileFailure {
-    padding: 2px 0 4px;
+    padding: 2px 16px 4px;
   }
 }
 

@@ -170,12 +170,18 @@ it.each(Object.entries(monitorViews) as [MonitorKind, ComponentType<never>][])(
 );
 
 it.each([
-  ['input', InputNode, 'Load file…'],
   ['file', FileNode, 'Choose a file…'],
   ['monitor.check', CheckMonitorNode, 'Add a check'],
 ] as const)('%s uses the outlined action in its body', (kind, View, name) => {
   renderNode(kind, View);
   expect(screen.getByRole('button', { name })).toHaveAttribute('data-bm-node-action');
+});
+
+it('input has Load file… among its bar’s tools, as a view’s', () => {
+  renderNode('input', InputNode);
+  const load = screen.getByRole('button', { name: 'Load file…' });
+  expect(load.closest('[data-bm-monitor-tools]')).toBeTruthy();
+  expect(load).not.toHaveAttribute('data-bm-node-action');
 });
 
 it('offers the shared text actions on the destination bar and explains an unavailable write', async () => {

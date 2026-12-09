@@ -1,37 +1,32 @@
 /**
- * The Input node's field (UI.md, "The Input node's editor"), after Words' number input
- * (`CompactNumberInput`):
- * - **View:** the bytes sit in the node with no box around them.
- * - **Hover:** the number input's edit frame and tint. **Editing:** its dark ground and amber
- *   frame; a click edits in place, the caret where it was clicked.
- * - **On the bottom edge, in the middle:** the number input's chip pill (the edge,
- *   `ui/controls/edge-frame`): the size, HEX and TEXT (the chosen one lit), and in Text mode the
- *   encoding and the line ends (once the text has one), each a menu. Insert mode shows in the
- *   caret (a bar, not a box) and the line under it.
- * - **On the bottom-right corner:** copy, as the number input has it.
+ * The Input node's field (UI.md, "The Input node's editor"): a view you type into.
+ * - **The bar on top:** the monitors' bar (`monitorBar`), the same height and parts. The value's
+ *   facts on the left: its size, then "from <file>" for a loaded file (the first to give way when
+ *   the node is narrow). The tools on the right, the views' order: what the text is read as (the
+ *   encoding, then the line ends, Text mode only), then Hex | Text, then the actions (Load file…,
+ *   Clear while there's something to clear, Copy last as every view has it).
+ * - **The face:** the bytes or the text as the Hex view and the Text view draw them, on the views'
+ *   ground; a click edits in place, the caret where it was clicked, a quiet amber frame while
+ *   editing. Insert mode shows in the caret (a bar, not a box) and the line under it.
  *
- * Unlike a number, data is many lines: the field grows with the value up to the node's height,
- * then scrolls; a click doesn't select everything (it puts the caret there); Escape leaves.
+ * Unlike a view, the face grows with the value up to the node's height, then scrolls; Escape
+ * leaves the editing.
  */
-import React, { memo, useCallback, useRef, useState } from 'react';
+import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
+import { LuCopy, LuEllipsis, LuEraser, LuFolderOpen } from 'react-icons/lu';
 import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
 import { useClipboardRefusal } from '@ui/clipboard';
 import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
-import {
-  EdgeChip,
-  EdgeCorner,
-  EdgeFrame,
-  EdgePill,
-  EdgeStrip,
-  EdgeValue,
-  edgeClasses,
-} from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { ContextMenu } from '@ui/menu';
+import { Segmented } from '@ui/controls/segmented/segmented';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { useSourceReason } from '@/bitsmixer/features/nodes/status/source-status';
+import { SourceStatus, useSourceReason } from '@/bitsmixer/features/nodes/status/source-status';
+import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
+import { HEX_COLORS } from '@/bitsmixer/features/hex/hex-render';
+import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { formatSize } from '@/bitsmixer/utils/format';
 import type { EditState } from './hex-edit-model';
 import { HexEditor } from './hex-editor';
@@ -47,15 +42,38 @@ import styles from './input-editor.module.scss';
 export interface InputFieldProps {
   nodeId: string;
   sourceId: string;
-  /** The field's width and greatest height, in CSS px */
+  /** The field's width and its face's greatest height, in CSS px */
   width: number;
   maxHeight: number;
+  /** A loaded file's name ("from <name>" in the bar), or null */
+  from?: string | null;
+  /** The value is a loaded file (Clear is offered even when it's empty) */
+  loaded?: boolean;
+  onLoad?: () => void;
+  onClear?: () => void;
 }
+
+/** The bar's height: the monitors' */
+export const BAR_HEIGHT = 30;
+const SIZE_DATA = { 'data-bm-input-size': true };
+const MODE_DATA = {
+  hex: { 'data-bm-input-mode': 'hex' },
+  text: { 'data-bm-input-mode': 'text' },
+} as const;
 
 /** The copy button takes values up to this (a larger one: select a range and copy it) */
 const COPY_MAX = MEMORY_EDIT_MAX;
 
-function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldProps) {
+function InputFieldComponent({
+  nodeId,
+  sourceId,
+  width,
+  maxHeight,
+  from = null,
+  loaded = false,
+  onLoad,
+  onClear,
+}: InputFieldProps) {
   const { t } = useTranslation();
   const ref = useSourceStore(s => s.sources[sourceId]?.ref);
   const look = lookOf(ref);
@@ -172,7 +190,7 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
       <HexEditor
         value={value}
         encoding={look.encoding}
-        width={width - 2}
+        width={width}
         maxHeight={maxHeight}
         placeholder={placeholder}
         editing={editing}
@@ -188,7 +206,7 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
       <TextEditor
         value={value}
         encoding={look.encoding}
-        width={width - 2}
+        width={width}
         maxHeight={maxHeight}
         placeholder={placeholder}
         editing={editing}
@@ -203,11 +221,54 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   }
 
   const stop = (e: React.MouseEvent) => e.stopPropagation();
+  const clearable = loaded || length > 0;
+
+  // A bar short of room (the node at its least width, a long encoding name, Mixed): Load file… and
+  // Clear go into a ⋯ menu and the encoding's name may shorten. Kept as the width the whole bar
+  // needed, so it opens again once there's that much room; what the bar holds measured afresh
+  const barRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const [needs, setNeeds] = useState<number | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const compact = needs !== null;
+  const holds = [formatSize(length), mode, encoding.id, endsKind, look.enter, clearable].join();
+  useLayoutEffect(() => setNeeds(null), [holds]);
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const fit = () =>
+      setNeeds(n =>
+        n === null
+          ? bar.scrollWidth > bar.clientWidth
+            ? bar.scrollWidth
+            : null
+          : bar.clientWidth >= n
+            ? null
+            : n
+      );
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(bar);
+    return () => watch.disconnect();
+  }, [holds, compact]);
+  const load = (
+    <button
+      type="button"
+      className={nodeStyles.monitorIcon}
+      aria-label={t('tools.bitsmixer.nodes.input.load')}
+      data-bm-input-load
+      onClick={onLoad}
+    >
+      <LuFolderOpen />
+      <HoverHint hint={() => t('tools.bitsmixer.nodes.input.load')} />
+    </button>
+  );
 
   return (
     <div
       ref={rootRef}
-      className={cc([styles.field, edgeClasses.cornerOnFocus])}
+      className={styles.field}
       tabIndex={-1}
       onFocus={e => {
         if (e.target !== e.currentTarget) setEscaped(false);
@@ -216,70 +277,26 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
       data-bm-input-field={nodeId}
       data-bm-input-state={editing ? 'editing' : 'view'}
     >
-      <div className={cc([edgeClasses.host, edgeClasses.cornerOnHover])}>
-        <EdgeFrame className={styles.frame} editing={editing} hoverable error={problem?.error}>
-          {body}
-        </EdgeFrame>
-        <EdgeStrip editing={editing} onMouseDown={stop}>
-          <EdgePill
-            corner={
-              <EdgeCorner
-                as="button"
-                className={styles.copy}
-                aria-label={t('tools.bitsmixer.nodes.input.copy')}
-                disabled={!value.bytes || length > COPY_MAX}
-                aria-disabled={refused || undefined}
-                aria-description={refused ? t('ui.clipboard.refused') : undefined}
-                onMouseDown={stop}
-                onClick={event => copy(event.currentTarget)}
-              >
-                <CopyIndicator>
-                  <ClipboardIcon />
-                </CopyIndicator>
-                <HoverHint
-                  hint={() =>
-                    refused
-                      ? t('ui.clipboard.refused')
-                      : length > COPY_MAX
-                        ? t('tools.bitsmixer.nodes.input.copyTooLarge')
-                        : mode === 'hex'
-                          ? t('tools.bitsmixer.nodes.input.copyHex')
-                          : t('tools.bitsmixer.nodes.input.copyText', { encoding: encoding.name })
-                  }
-                />
-              </EdgeCorner>
-            }
-          >
-            <EdgeValue verbatim data-bm-input-size>
-              {formatSize(length)}
-            </EdgeValue>
-            <EdgeChip
-              active={mode === 'hex'}
-              aria-pressed={mode === 'hex'}
-              data-bm-input-mode="hex"
-              onClick={() => setMode('hex')}
-            >
-              {t('tools.bitsmixer.nodes.input.hex')}
-            </EdgeChip>
-            <EdgeChip
-              active={mode === 'text'}
-              aria-pressed={mode === 'text'}
-              unavailable={textOff}
-              data-bm-input-mode="text"
-              onClick={() => setMode('text')}
-            >
-              {t('tools.bitsmixer.nodes.input.text')}
-              {textOff && (
-                <HoverHint
-                  hint={() =>
-                    t('tools.bitsmixer.nodes.input.textTooLarge', {
-                      max: formatSize(MEMORY_EDIT_MAX),
-                    })
-                  }
-                />
-              )}
-            </EdgeChip>
-            {mode === 'text' && (
+      <div
+        ref={barRef}
+        className={cc([nodeStyles.monitorBar, compact && styles.barCompact])}
+        style={{ height: BAR_HEIGHT }}
+        onMouseDown={stop}
+        data-bm-input-bar={compact ? 'compact' : 'full'}
+      >
+        <MonitorSizeChip data={SIZE_DATA}>{formatSize(length)}</MonitorSizeChip>
+        {from && (
+          // A quiet mark that opens the source's popover: where the file was, Copy path, Show in
+          // folder; the first to give way when the bar is short of room
+          <span className={cc([nodeStyles.monitorAt, styles.from])} data-bm-input-from>
+            <SourceStatus sourceId={sourceId} variant="mode">
+              {t('tools.bitsmixer.nodes.input.loaded', { name: from })}
+            </SourceStatus>
+          </span>
+        )}
+        <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
+          {mode === 'text' && (
+            <span className={nodeStyles.monitorEncoding}>
               <EncodingChip
                 encoding={encoding.id}
                 onPick={id => {
@@ -287,23 +304,143 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
                   value.setLook({ ...look, mode, encoding: id });
                 }}
               />
-            )}
-            {mode === 'text' && (endsKind !== 'none' || look.enter) && (
-              <LineEndsChip
-                kind={endsKind}
-                enter={enter}
-                isConvertible={lineEnds.isConvertible}
-                encodingName={encoding.name}
-                onEnter={end => {
-                  // A pick that leaves the stored Enter as it is writes nothing (no undo step)
-                  const next = withEnter({ ...look, mode }, end);
-                  if (next.enter !== look.enter) value.setLook(next);
-                }}
-                onConvert={convert}
-              />
-            )}
-          </EdgePill>
-        </EdgeStrip>
+            </span>
+          )}
+          {mode === 'text' && (endsKind !== 'none' || look.enter) && (
+            <LineEndsChip
+              kind={endsKind}
+              enter={enter}
+              isConvertible={lineEnds.isConvertible}
+              encodingName={encoding.name}
+              onEnter={end => {
+                // A pick that leaves the stored Enter as it is writes nothing (no undo step)
+                const next = withEnter({ ...look, mode }, end);
+                if (next.enter !== look.enter) value.setLook(next);
+              }}
+              onConvert={convert}
+            />
+          )}
+          <span className={nodeStyles.entropyMode}>
+            <Segmented<InputMode>
+              options={[
+                {
+                  value: 'hex',
+                  label: t('tools.bitsmixer.nodes.input.hex'),
+                  data: MODE_DATA.hex,
+                },
+                {
+                  value: 'text',
+                  label: t('tools.bitsmixer.nodes.input.text'),
+                  data: MODE_DATA.text,
+                  off: textOff,
+                  hint: textOff
+                    ? t('tools.bitsmixer.nodes.input.textTooLarge', {
+                        max: formatSize(MEMORY_EDIT_MAX),
+                      })
+                    : undefined,
+                },
+              ]}
+              value={mode}
+              label={t('tools.bitsmixer.nodes.input.modeLabel')}
+              onChange={setMode}
+            />
+          </span>
+          {compact ? (
+            <>
+              <button
+                ref={moreRef}
+                type="button"
+                className={nodeStyles.monitorIcon}
+                aria-label={t('tools.bitsmixer.nodes.input.more')}
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                data-bm-input-more
+                onClick={() => setMoreOpen(o => !o)}
+              >
+                <LuEllipsis aria-hidden />
+              </button>
+              {moreOpen && moreRef.current && (
+                <ContextMenu
+                  open
+                  anchorEl={moreRef.current}
+                  triggerEl={moreRef.current}
+                  placement="bottom-end"
+                  onClose={() => setMoreOpen(false)}
+                >
+                  <ContextMenu.Item
+                    label={t('tools.bitsmixer.nodes.input.load')}
+                    symbol={<LuFolderOpen />}
+                    onAction={() => {
+                      setMoreOpen(false);
+                      onLoad?.();
+                    }}
+                  />
+                  {clearable && (
+                    <ContextMenu.Item
+                      label={t('tools.bitsmixer.nodes.input.clear')}
+                      symbol={<LuEraser />}
+                      onAction={() => {
+                        setMoreOpen(false);
+                        onClear?.();
+                      }}
+                    />
+                  )}
+                </ContextMenu>
+              )}
+            </>
+          ) : (
+            <>
+              {load}
+              {clearable && (
+                <button
+                  type="button"
+                  className={nodeStyles.monitorIcon}
+                  aria-label={t('tools.bitsmixer.nodes.input.clear')}
+                  data-bm-input-clear
+                  onClick={onClear}
+                >
+                  <LuEraser />
+                  <HoverHint hint={() => t('tools.bitsmixer.nodes.input.clear')} />
+                </button>
+              )}
+            </>
+          )}
+          <button
+            type="button"
+            className={nodeStyles.monitorIcon}
+            aria-label={t('tools.bitsmixer.nodes.input.copy')}
+            data-bm-input-copy
+            disabled={!value.bytes || length === 0 || length > COPY_MAX}
+            aria-disabled={refused || undefined}
+            aria-description={refused ? t('ui.clipboard.refused') : undefined}
+            onClick={event => copy(event.currentTarget)}
+          >
+            <CopyIndicator>
+              <LuCopy />
+            </CopyIndicator>
+            <HoverHint
+              hint={() =>
+                refused
+                  ? t('ui.clipboard.refused')
+                  : length > COPY_MAX
+                    ? t('tools.bitsmixer.nodes.input.copyTooLarge')
+                    : mode === 'hex'
+                      ? t('tools.bitsmixer.nodes.input.copyHex')
+                      : t('tools.bitsmixer.nodes.input.copyText', { encoding: encoding.name })
+              }
+            />
+          </button>
+        </span>
+      </div>
+      <div
+        className={cc([
+          styles.face,
+          editing && styles.faceEditing,
+          problem?.error && styles.faceError,
+        ])}
+        style={{ backgroundColor: HEX_COLORS.view }}
+      >
+        {body}
       </div>
       {line && (
         <div

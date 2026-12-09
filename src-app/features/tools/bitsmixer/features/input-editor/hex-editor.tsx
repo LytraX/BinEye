@@ -42,9 +42,9 @@ import { hexCopyText, parseHexPaste } from './paste';
 import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
 
-/** The padding inside the field above the rows, and below them (the chips straddle the edge) */
-const PAD_Y = 4;
-export const PAD_BOTTOM = 11;
+/** The padding above the rows and below them: the Text view's top padding */
+const PAD_Y = 3;
+const PAD_BOTTOM = 3;
 
 /** Offsets in the editor: at least 4 digits (a key's rows read `0000`, `0010`) */
 export function editorDigits(size: number): number {

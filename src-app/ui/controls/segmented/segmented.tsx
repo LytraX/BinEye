@@ -14,6 +14,8 @@ export interface SegmentedOption<V extends string> {
    * says why. Not a disabled button, so the hint still shows on hover
    */
   off?: boolean;
+  /** Data attributes for the option's button (the e2e checks' way in) */
+  data?: Record<`data-${string}`, string>;
 }
 
 export interface SegmentedProps<V extends string> {
@@ -86,6 +88,7 @@ export function Segmented<V extends string>({
             disabled={disabled}
             className={cc([styles.segment, selected && styles.selected, o.off && styles.off])}
             onClick={() => !selected && !o.off && onChange(o.value)}
+            {...o.data}
           >
             {o.label}
             {o.hint && <HoverHint hint={() => o.hint ?? null} />}
