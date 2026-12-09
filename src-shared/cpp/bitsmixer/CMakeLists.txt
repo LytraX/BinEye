@@ -34,7 +34,8 @@
 #                     bm-fuzz-compress: the compression ops;
 #                     bm-fuzz-archive: List archive and Extract file;
 #                     bm-fuzz-media: Parse media;
-#                     bm-fuzz-plist: Parse P-list)
+#                     bm-fuzz-plist: Parse P-list;
+#                     bm-fuzz-format_views: the format interpreter, every description)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -494,6 +495,15 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-plist PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-plist PRIVATE -fsanitize=fuzzer)
+  endif()
+  # The format interpreter: every shipped and test description over hostile input
+  # (tests/fuzz_format_views.cpp)
+  add_executable(bm-fuzz-format_views tests/fuzz_format_views.cpp)
+  bineye_cpp_settings(bm-fuzz-format_views)
+  target_link_libraries(bm-fuzz-format_views PRIVATE bm_engine)
+  add_dependencies(bm-fuzz-format_views bm_formats_generated)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-format_views PRIVATE -fsanitize=fuzzer)
   endif()
   add_executable(bm-fuzz-date-pattern tests/fuzz_date_pattern.cpp)
   bineye_cpp_settings(bm-fuzz-date-pattern)

@@ -525,6 +525,17 @@ export const FUZZ_PLIST = [
   'src-shared/cpp/bitsmixer/tests/fuzz_plist.cpp',
   'src-shared/ops/parse/plist-parse/',
 ];
+/** The format interpreter: every shipped and test description (tests/fuzz_format_views.cpp) */
+export const FORMAT_VIEWS_TARGET = 'format-views';
+/** Files the format interpreter's target depends on beside the core's */
+export const FUZZ_FORMAT_VIEWS = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_format_views.cpp',
+  'src-shared/cpp/bitsmixer/tests/formats/',
+  'src-shared/cpp/bineye/format/',
+  'src-shared/cpp/bineye/record/fields.cpp',
+  'src-shared/cpp/bineye/record/fields.h',
+  'src-shared/formats/',
+];
 export const FORMAT_TARGET = 'format';
 const FUZZ_FORMAT = [
   'src-shared/cpp/bitsmixer/tests/fuzz_format.cpp',
@@ -669,6 +680,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         MEDIA_TARGET,
         PLIST_TARGET,
         FORMAT_TARGET,
+        FORMAT_VIEWS_TARGET,
       ],
       reasons: core,
     };
@@ -792,6 +804,13 @@ export function fuzzPlan(base, ops, repo = REPO) {
   if (formats.length) {
     picked.push(FORMAT_TARGET);
     reasons.push(...formats);
+  }
+  const views = files.filter(f =>
+    FUZZ_FORMAT_VIEWS.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (views.length) {
+    picked.push(FORMAT_VIEWS_TARGET);
+    reasons.push(...views);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

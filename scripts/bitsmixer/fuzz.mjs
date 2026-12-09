@@ -26,7 +26,8 @@
 // (tests/fuzz_escapes.cpp, a build each), `normalize` (tests/fuzz_normalize.cpp), and
 // `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each), `plist`
 // (tests/fuzz_plist.cpp), `jwt` (tests/fuzz_jwt.cpp), `pki` (tests/fuzz_pki.cpp), and `cookie`
-// and `uri` (tests/fuzz_web.cpp, a build each).
+// and `uri` (tests/fuzz_web.cpp, a build each), and `format-views` (tests/fuzz_format_views.cpp,
+// the format interpreter over every description).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -71,6 +72,7 @@ import {
   MEDIA_TARGET,
   PLIST_TARGET,
   FORMAT_TARGET,
+  FORMAT_VIEWS_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -158,6 +160,7 @@ function plan() {
     id === MEDIA_TARGET ||
     id === PLIST_TARGET ||
     id === FORMAT_TARGET ||
+    id === FORMAT_VIEWS_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -210,6 +213,7 @@ function plan() {
       MEDIA_TARGET,
       PLIST_TARGET,
       FORMAT_TARGET,
+      FORMAT_VIEWS_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -989,6 +993,81 @@ async function fuzzOne(id) {
       const big = kind[1] === 4 && raw[0] === 0x4d;
       const head = Buffer.from([kind[1] | (big ? 8 : 0) | 0x60]);
       fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, rest]));
+    }
+    seeds = k;
+  } else if (id === FORMAT_VIEWS_TARGET) {
+    // The input as it is (every description reads it): Read PQ key's vectors, Parse media's PNGs
+    // and Extract file's ZIPs, each up to --max-len, then mutants of each made from a fixed seed
+    // (a few bytes flipped, a boundary value written at an aligned offset or in the first KiB,
+    // cut short, a region copied after itself)
+    fs.mkdirSync(fresh, { recursive: true });
+    const opsDir = path.join(REPO, 'src-shared', 'ops');
+    const samples = [];
+    for (const f of ['acvp.json', 'made.json']) {
+      const v = JSON.parse(
+        fs.readFileSync(path.join(opsDir, 'pq', 'key-read', 'vectors', f), 'utf8')
+      );
+      for (const c of v.cases) if (c.in?.in?.hex) samples.push(Buffer.from(c.in.in.hex, 'hex'));
+    }
+    for (const [dir, re] of [
+      [path.join(opsDir, 'parse', 'media-parse', 'vectors'), /\.png$/],
+      [path.join(opsDir, 'compress', 'archive-extract', 'vectors'), /\.zip$/],
+    ]) {
+      for (const f of fs.readdirSync(dir).sort()) {
+        if (re.test(f)) samples.push(fs.readFileSync(path.join(dir, f)));
+      }
+    }
+    let x = 0x9e3779b97f4a7c15n;
+    const next = n => {
+      x ^= x << 13n;
+      x &= 0xffffffffffffffffn;
+      x ^= x >> 7n;
+      x ^= x << 17n;
+      x &= 0xffffffffffffffffn;
+      return n > 0 ? Number(x % BigInt(n)) : 0;
+    };
+    const boundary = [
+      0, 1, 0x7f, 0x80, 0xff, 0x7fff, 0xffff, 0x7fffffff, 0x80000000, 0xffffffff, 0x10, 0x1000,
+    ];
+    const mutate = b => {
+      const m = Buffer.from(b);
+      if (!m.length) return m;
+      switch (next(5)) {
+        case 0: {
+          const flips = 1 + next(16);
+          for (let k = 0; k < flips; k++) m[next(m.length)] ^= 1 << next(8);
+          return m;
+        }
+        case 1:
+        case 2: {
+          const width = [1, 2, 4][next(3)];
+          if (m.length < width) return m;
+          const span = next(2) ? Math.min(m.length, 1024) : m.length;
+          const at = Math.min(next(span) & ~(width - 1), m.length - width);
+          const v = boundary[next(boundary.length)];
+          if (width === 1) m[at] = v & 0xff;
+          else if (width === 2) m.writeUInt16LE(v & 0xffff, at);
+          else m.writeUInt32LE(v >>> 0, at);
+          return m;
+        }
+        case 3:
+          return m.subarray(0, next(m.length));
+        default: {
+          const at = next(m.length);
+          const len = 1 + next(Math.min(4096, m.length - at));
+          return Buffer.concat([
+            m.subarray(0, at + len),
+            m.subarray(at, at + len),
+            m.subarray(at + len),
+          ]);
+        }
+      }
+    };
+    let k = 0;
+    for (const s of samples) {
+      fs.writeFileSync(path.join(fresh, `seed-${k++}`), s.subarray(0, maxLen));
+      for (let j = 0; j < 4; j++)
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), mutate(s).subarray(0, maxLen));
     }
     seeds = k;
   } else if (id === PLIST_TARGET) {
