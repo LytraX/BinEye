@@ -2103,6 +2103,9 @@ export default {
     dropHere: 'Drop to add the file',
     dropOnInput: 'Drop to load it into this Input',
     dropOnInputMany: 'Drop: the first file loads into this Input, the others become File nodes',
+    // A dropped folder: only files are taken
+    dropFolders_one: 'The folder was left out: drop the files in it',
+    dropFolders_other: '{{count}} folders were left out: drop the files in them',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
     // The canvas's setting: bytes into a text port gets a Decode text chip

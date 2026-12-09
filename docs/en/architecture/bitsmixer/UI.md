@@ -4998,7 +4998,12 @@ whose first thing is `<?xml`, a comment, the doctype or a tag, or UTF-16 with a 
 the picker on the left, and, on the web, dropping a file. It goes with the first node. **A file
 dropped on the sheet** (the web) becomes a File node where it was dropped, opened for the engine
 (`engine/files.ts`, shared with the File node); one dropped on an Input loads into it (above, "A
-file dropped on an Input"). The desktop's webview gives the page no path for a dropped file, and its
+file dropped on an Input"). **A dropped folder is left out**, on the sheet and on an Input alike
+(`droppedFiles`, `file-drop.ts`): the browser gives it as a File too (empty on Windows,
+unreadable elsewhere), which would load as a value "from ‹folder›". Its item says it's a directory
+(`webkitGetAsEntry`), read in the drop event. The snackbar says how many were left out; a drop of
+only folders does nothing else. While dragging, the items can't be told apart yet, so the frame's
+words count a folder as a file. The desktop's webview gives the page no path for a dropped file, and its
 engine opens only what the host opened, so there the open dialog stays the way in: the sheet takes
 no drop there, nor in VS Code (`DROP_FILES`), on an Input either.
 

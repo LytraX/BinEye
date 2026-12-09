@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import { enqueueSnackbar } from 'notistack';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
 import { themeColor } from '@shared/theme/theme';
@@ -91,7 +92,7 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
-import { planDrop } from './file-drop';
+import { droppedFiles, planDrop } from './file-drop';
 import { PickerToggles, SidebarToggle } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -787,9 +788,13 @@ export function BitsMixerSheet() {
     setDropOn(null);
     if (!DROP_FILES || !draggingFiles(e)) return;
     e.preventDefault();
+    // A folder is left out, here and on an Input alike; the snackbar says so
+    const { files, folders } = droppedFiles(e.dataTransfer);
+    if (folders) enqueueSnackbar(t('tools.bitsmixer.sheet.dropFolders', { count: folders }));
+    if (!files.length) return;
     const under = inputUnder(e);
     const plan = planDrop(
-      Array.from(e.dataTransfer.files),
+      files,
       engine.screenToWorld(e.clientX, e.clientY),
       under ? engine.getNodeRect(under.id) : null
     );

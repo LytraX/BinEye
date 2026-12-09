@@ -2,7 +2,8 @@
  * Where files dropped on the sheet go. On an Input node the first loads into it, as its Load file…
  * does, and the others make File nodes beside it, one under the other; anywhere else (the sheet,
  * another node) each makes a File node where it was dropped. None is lost or refused: a File node
- * is what a drop makes everywhere but on an Input. Pure.
+ * is what a drop makes everywhere but on an Input. A dropped folder is left out: the browser gives
+ * it as a File too (empty, or unreadable), which would load as a value. Pure.
  */
 import type { Rect } from '@features/node-canvas/placement/placement';
 
@@ -39,4 +40,41 @@ export function planDrop<F>(
     load: null,
     fileNodes: files.map((file, i) => ({ file, at: { x, y: y + i * DROP_STEP } })),
   };
+}
+
+/** A drop's item, as the sheet reads it (`DataTransferItem`) */
+export interface DropItem {
+  kind: string;
+  getAsFile(): File | null;
+  webkitGetAsEntry?(): { isDirectory: boolean } | null;
+}
+
+/** What a drop carries: its files in order, and how many folders were left out */
+export interface DroppedFiles {
+  files: File[];
+  folders: number;
+}
+
+/**
+ * The files of a drop (read in its `drop` event: the items are empty before it). A folder's item
+ * says it's a directory (`webkitGetAsEntry`), and is left out; a browser that can't tell gives
+ * every file
+ */
+export function droppedFiles(data: {
+  files: ArrayLike<File>;
+  items?: ArrayLike<DropItem>;
+}): DroppedFiles {
+  const items = data.items ? Array.from(data.items).filter(i => i.kind === 'file') : [];
+  if (!items.length) return { files: Array.from(data.files), folders: 0 };
+  const files: File[] = [];
+  let folders = 0;
+  for (const item of items) {
+    if (item.webkitGetAsEntry?.()?.isDirectory) {
+      folders++;
+      continue;
+    }
+    const file = item.getAsFile();
+    if (file) files.push(file);
+  }
+  return { files, folders };
 }

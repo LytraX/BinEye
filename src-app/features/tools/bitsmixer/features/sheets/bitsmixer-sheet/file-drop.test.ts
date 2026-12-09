@@ -1,4 +1,4 @@
-import { DROP_GAP, DROP_STEP, planDrop } from './file-drop';
+import { DROP_GAP, DROP_STEP, droppedFiles, planDrop } from './file-drop';
 
 const input = { x: 100, y: 200, width: 600, height: 150 };
 
@@ -28,5 +28,51 @@ describe('files dropped on the sheet', () => {
         { file: 'b', at: { x: 260, y: 238 + DROP_STEP } },
       ],
     });
+  });
+});
+
+/** A drop's data as Chrome gives it: a File for every item, a folder's too (size 0 on Windows) */
+function dropData(entries: { name: string; folder?: boolean }[], withEntries = true) {
+  const files = entries.map(e => new File(e.folder ? [] : ['x'], e.name));
+  return {
+    files,
+    items: entries.map((e, i) => ({
+      kind: 'file',
+      getAsFile: () => files[i],
+      ...(withEntries
+        ? { webkitGetAsEntry: () => ({ isDirectory: !!e.folder, isFile: !e.folder }) }
+        : {}),
+    })),
+  };
+}
+
+describe('what a drop carries', () => {
+  it('leaves folders out, counted, and keeps the files in their order', () => {
+    const dropped = droppedFiles(
+      dropData([{ name: 'a.txt' }, { name: 'logs', folder: true }, { name: 'b.bin' }])
+    );
+    expect(dropped.files.map(f => f.name)).toEqual(['a.txt', 'b.bin']);
+    expect(dropped.folders).toBe(1);
+    // On an Input the first file loads, never the folder
+    expect(planDrop(dropped.files, { x: 0, y: 0 }, input).load?.name).toBe('a.txt');
+  });
+
+  it('a drop of only folders carries no file', () => {
+    const dropped = droppedFiles(dropData([{ name: 'logs', folder: true }]));
+    expect(dropped).toEqual({ files: [], folders: 1 });
+    expect(planDrop(dropped.files, { x: 0, y: 0 }, input)).toEqual({ load: null, fileNodes: [] });
+  });
+
+  it('takes every file when the browser tells no folders apart', () => {
+    const dropped = droppedFiles(dropData([{ name: 'a.txt' }, { name: 'b.txt' }], false));
+    expect(dropped.files.map(f => f.name)).toEqual(['a.txt', 'b.txt']);
+    expect(dropped.folders).toBe(0);
+  });
+
+  it('ignores items that are not files (text dragged along)', () => {
+    const data = dropData([{ name: 'a.txt' }]);
+    const text = { kind: 'string', getAsFile: () => null };
+    const dropped = droppedFiles({ files: data.files, items: [text, ...data.items] });
+    expect(dropped.files.map(f => f.name)).toEqual(['a.txt']);
   });
 });
