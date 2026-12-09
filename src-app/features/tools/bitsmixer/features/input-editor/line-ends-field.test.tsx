@@ -151,6 +151,45 @@ function areaHistory(
   });
 }
 
+/**
+ * Ctrl+Z or Ctrl+Y pressed in the area, as a browser handles it: the key first; when the page
+ * doesn't take it, the browser's history input; when the page doesn't take that either, the
+ * browser's own undo or redo, which puts back `browserText` (its own step, which may join several
+ * edits). True when the page took it
+ */
+function fieldKey(area: HTMLTextAreaElement, dir: 'undo' | 'redo', browserText: () => string) {
+  let taken = false;
+  act(() => {
+    area.focus();
+    const key = new KeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      key: dir === 'undo' ? 'z' : 'y',
+      ctrlKey: true,
+    });
+    area.dispatchEvent(key);
+    if (key.defaultPrevented) {
+      taken = true;
+      return;
+    }
+    const history = new InputEvent('beforeinput', {
+      bubbles: true,
+      cancelable: true,
+      inputType: dir === 'undo' ? 'historyUndo' : 'historyRedo',
+    });
+    area.dispatchEvent(history);
+    if (history.defaultPrevented) {
+      taken = true;
+      return;
+    }
+    const text = browserText();
+    setValue(area, text);
+    area.setSelectionRange(text.length, text.length);
+    fireEvent.change(area);
+  });
+  return taken;
+}
+
 /** A copy or a cut of the area's selection: the event the browser fires first, then the cut */
 function clip(area: HTMLTextAreaElement, from: number, to: number, kind: 'copy' | 'cut') {
   act(() => {
@@ -273,6 +312,22 @@ describe('the Input field keeps line ends through an edit', () => {
     expect(sourceHex()).toBe('6162');
     areaHistory(area(), 'a\nb', 'historyUndo');
     expect(sourceHex()).toBe('610d0a62');
+  });
+
+  it('a run that deletes a CRLF and types Enter (LF) back undoes to the bytes before it', () => {
+    // One run of keys at the caret, which the browser would undo as one step, its text the same
+    // as a state inside the run: Backspace over the line end, Enter (set to LF), x. Ctrl+Z three
+    // times, one for each key (a browser has nothing left after its one step)
+    const { area, container } = field('a\r\nb');
+    pick(container, 'enter:lf');
+    edit(area(), 1, 2, '', true);
+    edit(area(), 1, 1, '\n');
+    edit(area(), 2, 2, 'x');
+    expect(sourceHex()).toBe(hexOf('a\nxb'));
+    for (let k = 0; k < 3; k++) fieldKey(area(), 'undo', () => 'a\nb');
+    act(() => flushHistory());
+    expect(area().value).toBe('a\nb');
+    expect(sourceHex()).toBe(hexOf('a\r\nb'));
   });
 
   it('with Enter set to LF, lines deleted and undone in the field come back CRLF', () => {
@@ -435,18 +490,46 @@ describe('the Input field against a model of its bytes', () => {
         }
         m = next;
       };
-      // The field's own undo and redo (the browser's, in the area): the states its edits left.
-      // A change from elsewhere (Convert, the sheet's undo) puts the area's text in place anew,
-      // which ends them
-      let areaPast: ModelState[] = [];
-      let areaFuture: ModelState[] = [];
-      const fieldEdit = () => {
-        areaPast.push(m);
+      // The field's own undo and redo: the states its edits left, one edit each, and the browser's
+      // own step each edit is in. The browser joins a run of typing and deletes at the caret into
+      // one step, and cuts the run where it chooses (here: at random). A change from elsewhere
+      // (Convert, the sheet's undo) puts the area's text in place anew, which ends them
+      let areaPast: { state: ModelState; group: number }[] = [];
+      let areaFuture: { state: ModelState; group: number }[] = [];
+      let group = 0;
+      // Where the last edit left the caret, while the next edit may join its step
+      let runCaret = null as number | null;
+      const fieldEdit = (joins: boolean, caretAfter: number) => {
+        if (!joins || rand() < 0.2) group++;
+        areaPast.push({ state: m, group });
         areaFuture = [];
+        runCaret = caretAfter;
       };
       const fromElsewhere = () => {
         areaPast = [];
         areaFuture = [];
+        runCaret = null;
+        group++;
+      };
+      /**
+       * Ctrl+Z or Ctrl+Y in the field: the page's own undo is one edit; the browser's (when the
+       * page leaves the key to it) is its whole step. The state it lands on
+       */
+      const fieldHistory = (dir: 'undo' | 'redo'): ModelState => {
+        const [from, to] = dir === 'undo' ? [areaPast, areaFuture] : [areaFuture, areaPast];
+        let browser = from.length - 1;
+        while (browser > 0 && from[browser - 1].group === from[from.length - 1].group) browser--;
+        const taken = fieldKey(area(), dir, () => modelArea(from[browser].state));
+        log.push(`field ${dir}${taken ? '' : ' (the browser’s)'}`);
+        const stop = taken ? from.length - 1 : browser;
+        let at = m;
+        while (from.length > stop) {
+          const e = from.pop() as { state: ModelState; group: number };
+          to.push({ state: at, group: e.group });
+          at = e.state;
+        }
+        runCaret = null;
+        return at;
       };
       // The text last copied or cut in the field, as tokens
       let copied: (string | LineEnd)[] | null = null;
@@ -465,10 +548,11 @@ describe('the Input field against a model of its bytes', () => {
           if (rand() < 0.5) {
             log.push(`copy ${at}..${to}`);
             clip(area(), at, to, 'copy');
+            runCaret = null;
             continue;
           }
           log.push(`cut ${at}..${to}`);
-          fieldEdit();
+          fieldEdit(false, at);
           clip(area(), at, to, 'cut');
           act(() => flushHistory());
           const tokens = apart([...m.tokens.slice(0, at), ...m.tokens.slice(to)], 0, 0);
@@ -486,30 +570,26 @@ describe('the Input field against a model of its bytes', () => {
             at,
             at + copied.length
           );
-          fieldEdit();
+          fieldEdit(false, at + text.length);
           edit(area(), at, to, text, false, 'insertFromPaste');
           act(() => flushHistory());
           step({ tokens, chosen: m.chosen });
         } else if (r < 0.62 && r >= 0.55 && areaPast.length) {
           // Ctrl+Z in the field: the text before its last edit, with its line ends
-          const back = areaPast.pop() as ModelState;
-          areaFuture.push(m);
-          log.push('field undo');
-          areaHistory(area(), modelArea(back), 'historyUndo');
+          const back = fieldHistory('undo');
           act(() => flushHistory());
           step({ tokens: back.tokens, chosen: m.chosen });
         } else if (r < 0.66 && r >= 0.62 && areaFuture.length) {
           // Ctrl+Y in the field
-          const on = areaFuture.pop() as ModelState;
-          areaPast.push(m);
-          log.push('field redo');
-          areaHistory(area(), modelArea(on), 'historyRedo');
+          const on = fieldHistory('redo');
           act(() => flushHistory());
           step({ tokens: on.tokens, chosen: m.chosen });
         } else if (r < 0.33) {
-          // Typing: characters with or without Enter, or a paste with line ends (as LF)
-          const at = Math.floor(rand() * (len + 1));
-          const to = rand() < 0.3 ? Math.min(len, at + Math.floor(rand() * 3)) : at;
+          // Typing: characters with or without Enter, or a paste with line ends (as LF); half the
+          // time on at the caret, as a run of typing goes
+          const on = runCaret !== null && runCaret <= len && rand() < 0.5;
+          const at = on ? (runCaret ?? 0) : Math.floor(rand() * (len + 1));
+          const to = !on && rand() < 0.3 ? Math.min(len, at + Math.floor(rand() * 3)) : at;
           let text = '';
           const n = 1 + Math.floor(rand() * 4);
           for (let i = 0; i < n; i++) text += rand() < 0.35 ? '\n' : 'xyΩ'[Math.floor(rand() * 3)];
@@ -528,25 +608,29 @@ describe('the Input field against a model of its bytes', () => {
             at,
             at + text.length
           );
-          fieldEdit();
+          fieldEdit(on || (to === at && at === runCaret), at + text.length);
           edit(area(), at, to, text);
           act(() => flushHistory());
           step({ tokens, chosen: m.chosen });
         } else if (r < 0.75 && len > 0) {
-          // A delete (Backspace over a stretch)
-          const at = Math.floor(rand() * len);
-          const to = Math.min(len, at + 1 + Math.floor(rand() * 3));
-          const collapsed = rand() < 0.5;
-          log.push(`delete ${at}..${to}${collapsed ? ' (Backspace)' : ''}`);
-          fieldEdit();
-          edit(area(), at, to, '', collapsed);
+          // A delete (Backspace over a stretch); half the time Backspace at the caret, as a run of
+          // typing and deletes goes
+          const on = runCaret !== null && runCaret > 0 && runCaret <= len && rand() < 0.5;
+          const to = on ? (runCaret ?? 0) : 0;
+          const at = on ? Math.max(0, to - 1 - Math.floor(rand() * 2)) : Math.floor(rand() * len);
+          const end = on ? to : Math.min(len, at + 1 + Math.floor(rand() * 3));
+          const collapsed = on || rand() < 0.5;
+          log.push(`delete ${at}..${end}${collapsed ? ' (Backspace)' : ''}`);
+          fieldEdit(collapsed && end === runCaret, at);
+          edit(area(), at, end, '', collapsed);
           act(() => flushHistory());
-          const tokens = apart([...m.tokens.slice(0, at), ...m.tokens.slice(to)], 0, 0);
+          const tokens = apart([...m.tokens.slice(0, at), ...m.tokens.slice(end)], 0, 0);
           step({ tokens, chosen: m.chosen });
         } else if (r < 0.82 && chipText(container) !== null) {
           const end = (['lf', 'crlf', 'cr'] as const)[Math.floor(rand() * 3)];
           log.push(`enter ${end}`);
           pick(container, `enter:${end}`);
+          runCaret = null;
           const chosen = end === defaultEnter(modelEnds(m)) ? undefined : end;
           step({ tokens: m.tokens, chosen });
         } else if (r < 0.88 && chipText(container) !== null) {

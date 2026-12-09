@@ -1,16 +1,30 @@
 /**
- * The text area of the Input node's Text mode, shared with the Template node's editor: a real
- * textarea (an IME, the clipboard and the browser's own undo of the text work) drawn as the hex
- * editor is (its font, its row height, its padding, room under the text for the chips on the
- * frame's bottom edge).
+ * The text area of the Input node's Text mode, shared with the Template node's editor and the
+ * Report's: a real textarea (an IME, the clipboard and the context menu work) drawn as the hex
+ * editor is (its font, its row height, its padding).
  *
+ * - **Not controlled by React.** React writes a textarea's `defaultValue` at every render it
+ *   updates the element in, and again after every input event it sees (its change events'
+ *   restore), and Chrome keeps the text of each such write: on a long text that is the whole text
+ *   per key. So the textarea is drawn by a memoised child whose props stay the same while the
+ *   user types; its input events are taken where they happen and go no further, so React's change
+ *   handling never sees them; and its value is written only when the text it is given isn't the
+ *   one it holds: a change from outside the field (the sheet's undo, a loaded file, Convert,
+ *   another node). The field's own undo is the editor's (use-line-ends-edit.ts).
  * - Escape leaves the text (`onEscape`); the canvas never sees the text's keys (Delete would
  *   remove a node).
  * - `layer`: the text drawn under the area, its own spans coloured (the Template's slots), the
  *   area's text transparent over it and its caret and selection kept. The layer wraps as the area
  *   does (the same box, font and wrapping) and follows its scrolling.
  */
-import React, { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  memo,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import cc from 'classcat';
 import styles from './input-editor.module.scss';
 
@@ -38,6 +52,101 @@ export interface EditorTextAreaProps {
   onMouseMove?: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
 }
 
+type Handlers = Pick<
+  EditorTextAreaProps,
+  | 'onChange'
+  | 'onScroll'
+  | 'onEscape'
+  | 'onFocus'
+  | 'onBlur'
+  | 'onContextMenu'
+  | 'onClick'
+  | 'onMouseMove'
+> & { onKeyDown?: EditorTextAreaProps['onKeyDown'] };
+
+interface AreaProps {
+  areaRef: React.RefObject<HTMLTextAreaElement | null>;
+  className: string;
+  tabIndex: number;
+  style?: CSSProperties;
+  placeholder: string;
+  readOnly: boolean;
+  ariaLabel: string;
+  data?: Record<`data-${string}`, string | boolean>;
+  /** Stable for the area's life: each reads the editor's latest handler */
+  on: {
+    keyDown: React.KeyboardEventHandler<HTMLTextAreaElement>;
+    scroll: React.UIEventHandler<HTMLTextAreaElement>;
+    focus: () => void;
+    blur: () => void;
+    contextMenu: React.MouseEventHandler<HTMLTextAreaElement>;
+    click: React.MouseEventHandler<HTMLTextAreaElement>;
+    mouseMove: React.MouseEventHandler<HTMLTextAreaElement>;
+  };
+  /** Whether the editor handles these (a context menu given or not changes the browser's) */
+  has: { contextMenu: boolean; click: boolean; mouseMove: boolean };
+}
+
+/** Two flat records with the same keys and values (a style, the data attributes) */
+function sameRecord(a: object | undefined, b: object | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const ka = Object.keys(a);
+  const ra = a as Record<string, unknown>;
+  const rb = b as Record<string, unknown>;
+  return ka.length === Object.keys(b).length && ka.every(k => ra[k] === rb[k]);
+}
+
+const sameArea = (a: AreaProps, b: AreaProps) =>
+  a.areaRef === b.areaRef &&
+  a.className === b.className &&
+  a.tabIndex === b.tabIndex &&
+  a.placeholder === b.placeholder &&
+  a.readOnly === b.readOnly &&
+  a.ariaLabel === b.ariaLabel &&
+  a.on === b.on &&
+  sameRecord(a.style, b.style) &&
+  sameRecord(a.data, b.data) &&
+  sameRecord(a.has, b.has);
+
+/** The textarea itself: drawn again only when one of its props changes, never for its text */
+const Area = memo(function Area({
+  areaRef,
+  className,
+  tabIndex,
+  style,
+  placeholder,
+  readOnly,
+  ariaLabel,
+  data,
+  on,
+  has,
+}: AreaProps) {
+  return (
+    <textarea
+      ref={areaRef}
+      className={className}
+      tabIndex={tabIndex}
+      style={style}
+      placeholder={placeholder}
+      readOnly={readOnly}
+      aria-label={ariaLabel}
+      spellCheck={false}
+      autoComplete="off"
+      autoCorrect="off"
+      autoCapitalize="off"
+      onKeyDown={on.keyDown}
+      onFocus={on.focus}
+      onBlur={on.blur}
+      onContextMenu={has.contextMenu ? on.contextMenu : undefined}
+      onClick={has.click ? on.click : undefined}
+      onMouseMove={has.mouseMove ? on.mouseMove : undefined}
+      onScroll={on.scroll}
+      {...data}
+    />
+  );
+}, sameArea);
+
 export function EditorTextArea({
   text,
   placeholder,
@@ -48,19 +157,76 @@ export function EditorTextArea({
   areaRef,
   layer,
   data,
-  onChange,
-  onKeyDown: onEditorKey,
-  onScroll,
-  onEscape,
-  onFocus,
-  onBlur,
-  onContextMenu,
-  onClick,
-  onMouseMove,
+  ...handlers
 }: EditorTextAreaProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = areaRef ?? own;
   const layerRef = useRef<HTMLDivElement>(null);
+  const latest = useRef<Handlers>(handlers);
+  latest.current = handlers;
+
+  const on = useMemo<AreaProps['on']>(
+    () => ({
+      keyDown: e => {
+        latest.current.onKeyDown?.(e);
+        if (e.defaultPrevented) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          latest.current.onEscape();
+          return;
+        }
+        e.stopPropagation();
+      },
+      scroll: e => {
+        if (layerRef.current) layerRef.current.scrollTop = e.currentTarget.scrollTop;
+        latest.current.onScroll?.(e.currentTarget);
+      },
+      focus: () => latest.current.onFocus?.(),
+      blur: () => latest.current.onBlur?.(),
+      contextMenu: e => latest.current.onContextMenu?.(e),
+      click: e => latest.current.onClick?.(e),
+      mouseMove: e => latest.current.onMouseMove?.(e),
+    }),
+    []
+  );
+  const has = {
+    contextMenu: !!handlers.onContextMenu,
+    click: !!handlers.onClick,
+    mouseMove: !!handlers.onMouseMove,
+  };
+
+  // The text, written only when the area doesn't hold it already (typing never writes it back)
+  // The area's text the editor last heard of: its own write, or the last input passed on
+  const seen = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const a = ref.current;
+    if (!a) return;
+    if (a.value !== text) a.value = text;
+    seen.current = text;
+  });
+
+  // Each input is the editor's change, taken here and not passed on. A change event (the browser's
+  // as the area loses the focus) is one only when the text isn't the one the editor last heard of.
+  // A layer added or taken away draws the area anew: its listeners go on the new one
+  const layered = layer !== undefined;
+  useLayoutEffect(() => {
+    const a = ref.current;
+    if (!a) return;
+    const input = (e: Event) => {
+      e.stopPropagation();
+      const value = a.value;
+      if (e.type === 'change' && value === seen.current) return;
+      seen.current = value;
+      latest.current.onChange(e as unknown as React.ChangeEvent<HTMLTextAreaElement>);
+    };
+    a.addEventListener('input', input);
+    a.addEventListener('change', input);
+    return () => {
+      a.removeEventListener('input', input);
+      a.removeEventListener('change', input);
+    };
+  }, [ref, layered]);
 
   // The layer follows the area's scrolling, and its size (a drag of the node's corner)
   useLayoutEffect(() => {
@@ -70,44 +236,18 @@ export function EditorTextArea({
     l.scrollTop = a.scrollTop;
   });
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    onEditorKey?.(e);
-    if (e.defaultPrevented) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      onEscape();
-      return;
-    }
-    e.stopPropagation();
-  };
-
   const area = (
-    <textarea
-      ref={ref}
+    <Area
+      areaRef={ref}
       className={cc([styles.textArea, layer !== undefined && styles.overLayer])}
       tabIndex={keysTabIndex}
       style={style}
-      value={text}
       placeholder={placeholder}
       readOnly={readOnly}
-      aria-label={ariaLabel}
-      spellCheck={false}
-      autoComplete="off"
-      autoCorrect="off"
-      autoCapitalize="off"
-      onChange={onChange}
-      onKeyDown={onKeyDown}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      onContextMenu={onContextMenu}
-      onClick={onClick}
-      onMouseMove={onMouseMove}
-      onScroll={e => {
-        if (layerRef.current) layerRef.current.scrollTop = e.currentTarget.scrollTop;
-        onScroll?.(e.currentTarget);
-      }}
-      {...data}
+      ariaLabel={ariaLabel}
+      data={data}
+      on={on}
+      has={has}
     />
   );
   if (layer === undefined) return area;

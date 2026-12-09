@@ -105,7 +105,28 @@ export function editLineEnds(
   replaced?: Replaced,
   inserted?: SplitText
 ): LineEnd[] {
-  if (before === after) return [...ends];
+  return editedStretch(before, ends, after, enter, caret, replaced, inserted).ends;
+}
+
+/** An edit's changed stretch: from `prefix` to the text's end less `suffix`, before and after */
+export interface EditedStretch {
+  /** The kinds after the edit */
+  ends: LineEnd[];
+  prefix: number;
+  suffix: number;
+}
+
+/** `editLineEnds`, with the stretch it found changed */
+export function editedStretch(
+  before: string,
+  ends: readonly LineEnd[],
+  after: string,
+  enter: LineEnd,
+  caret?: number,
+  replaced?: Replaced,
+  inserted?: SplitText
+): EditedStretch {
+  if (before === after) return { ends: [...ends], prefix: before.length, suffix: 0 };
   const max = Math.min(before.length, after.length);
   let suffix = -1;
   let prefix = -1;
@@ -158,7 +179,7 @@ export function editLineEnds(
     ...ends.slice(kept + removed),
   ];
   keepApart(after, next, kept, kept + added);
-  return next;
+  return { ends: next, prefix, suffix };
 }
 
 /**
