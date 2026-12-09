@@ -15,6 +15,8 @@ import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { useEntries } from '@/bitsmixer/features/picker/picker';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
 import { searchEntries } from '@/bitsmixer/features/picker/picker-search';
@@ -334,6 +336,47 @@ describe('Quick add offers what the picker lists', () => {
     expect(kinds.includes('chainInput')).toBe(inside);
     expect(kinds.includes('chainOutput')).toBe(inside);
     expect(kinds.includes('file')).toBe(!inside);
+  });
+});
+
+describe('a new Input opens in Text, Hex only for a pick onto a bytes port', () => {
+  beforeEach(() => useSheetStore.setState({ nodes: [], edges: [], nextId: 1 }));
+  /** The mode a new Input's source is typed in, as its editor reads it */
+  const modeOfNew = (node: NewNode) => {
+    const id = useSheetStore.getState().addNode(node, { x: 0, y: 0 });
+    const made = useSheetStore.getState().nodes.find(n => n.id === id) as { source: string };
+    return lookOf(useSourceStore.getState().sources[made.source]?.ref).mode;
+  };
+  const inputEntry = () => pickerEntries().find(e => e.node.kind === 'input') as Entry;
+
+  it('from the sidebar, a click or a drop: the picker entry’s node', () => {
+    expect(modeOfNew(inputEntry().node)).toBe('text');
+  });
+
+  it('from Quick add on the empty canvas', () => {
+    const cand = everyCandidate(pickerEntries()).find(c => c.node.kind === 'input');
+    expect(cand && modeOfNew(cand.node)).toBe('text');
+  });
+
+  it('from a wire picked off a hash’s input (bytes): Hex', () => {
+    const port = { id: 'in', direction: 'in' as const, type: 'bytes' };
+    const cand = find(dropCandidates([inputEntry()], { direction: 'input', port }, tr), 'input');
+    expect(cand?.node).toEqual({ kind: 'input', mode: 'hex' });
+    expect(cand && modeOfNew(cand.node)).toBe('hex');
+  });
+
+  it('from a wire picked off a text port or an input that takes anything: Text', () => {
+    for (const type of ['text', 'any']) {
+      const port = { id: 'in', direction: 'in' as const, type };
+      const cand = find(dropCandidates([inputEntry()], { direction: 'input', port }, tr), 'input');
+      expect(cand && modeOfNew(cand.node)).toBe('text');
+    }
+  });
+
+  it('an Input saved without a mode (an older document’s) keeps Hex', () => {
+    expect(lookOf({ id: 's', kind: 'data', kindVersion: 1, mode: 'inline', value: '' }).mode).toBe(
+      'hex'
+    );
   });
 });
 

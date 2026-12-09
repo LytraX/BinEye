@@ -1817,11 +1817,10 @@ and Save As wait, because nothing done there could be kept. The reason comes fro
 ### The input node
 
 Bytes the user types, pastes or loads (task 112), edited in place (task 114): a small hex editor
-or a text area, and _Load file…_, which copies a file in (up to 16 MiB; the file isn't linked; a
-quiet "from <name>" mark shows beside the button, with _Clear_). The mark opens the source's
-popover (task 114 fix 1): where the file was, Copy path, Show in folder (above). A long name cuts
-the mark only: _Load file…_ and _Clear_ keep their width and one line at the node's least width
-(_Load file…_ stays on one line there). The source keeps
+or a text area under a bar, the monitors' own (task 221). _Load file…_ in the bar copies a file in
+(up to 16 MiB; the file isn't linked; a quiet "from <name>" mark shows in the bar). The mark opens
+the source's popover (task 114 fix 1): where the file was, Copy path, Show in folder (above).
+The source keeps
 the file's `origin` (DOCUMENT.md), through edits too. Up to 4 KiB the bytes are the manifest's (`inline`),
 above they're an embedded entry (DOCUMENT.md, "Sources"). The engine gets typed bytes as a
 `{ hex }` input, an entry as `{ entry }`.
@@ -1831,21 +1830,48 @@ above they're an embedded entry (DOCUMENT.md, "Sources"). The engine gets typed 
 the value up to that height, then scrolls (the wheel, the scrollbar); typing never makes the node
 taller than that. At 600 px a row holds 16 bytes, under it 8.
 
-#### The field, after Words' number input
+#### The field: a view you type into (task 221)
 
-The model is the calculator's number input (`CompactNumberInput`); what it took and what changed.
-The frame, the pill and the corner aren't copied: both are drawn by **the edge**
-(`ui/controls/edge-frame/`, task 114 fix 1), taken out of the number input. Its mixins
-(`_edge-frame.scss`) hold the values (the frame's 4 px radius and colours in each state, the pill's
-6 px radius and 0.7 rem chips, the 7 px the strip is lifted by, the corner button), and its
-components (`EdgeFrame`, `EdgeStrip`, `EdgePill`, `EdgeChip`, `EdgeCorner`) draw them. The number
-input draws its own frame from the mixins and its pill and corner with the components; Words
-didn't change by a pixel (screenshots before and after, 100 % and 200 %, view, hover and editing).
+The field looks like the views it feeds: a Hex view or a Text view whose bytes can be typed.
+
+- **The bar** is the monitors' bar (`monitorBar`, 30 px, the same chips and icon buttons), the
+  only place the field's controls are; nothing sits on the face's edge. The value's facts on the
+  left: the size (`MonitorSizeChip`), then "from <file>" for a loaded file, the first thing to give
+  way when the node is narrow (an ellipsis, then nothing; its popover names the file). The tools on
+  the right, in the order the views have theirs: what the text is read as (the encoding, the
+  Text view's encoding control, then the line ends, `ChoiceChip`, both Text mode only), then
+  **Hex | Text** (`Segmented`, the Entropy view's mode switch), then the actions: _Load file…_
+  (`LuFolderOpen`), _Clear_ (`LuEraser`, while there's something to clear) and Copy last, as in
+  every view (hex in Hex, `de ad be ef`; the text in Text; up to 1 MiB; the button turns into a
+  check). The order is the same in both modes: Text only adds its two chips before the switch.
+  When the bar is short of room (the node at its least width, 360 px, with a long encoding name
+  and Mixed), _Load file…_ and _Clear_ go into a ⋯ menu (`ContextMenu`, the Diff view's) and the
+  encoding's name shortens with an ellipsis; the bar keeps the width it needed and opens again
+  once it has that much. Copy stays out, its button turning into a check.
+- **The face** is the views': their ground (`tools.bitsmixer.hex.view`), font (12 px monospace),
+  17 px rows and colours; the hex editor draws with the Hex view's renderer, the text area takes
+  the Text view's padding (3 px, 8 px). An empty value shows "Type or paste text, or open a file"
+  (Text) or "Type or paste hex, or open a file" (Hex) in the views' muted colour (the offsets').
+  Hovered, a faint frame; editing, a quiet amber one inside the edge, red for characters the
+  encoding can't hold. A click edits in place, the caret where it was clicked; every edit is
+  committed as it's typed (at once up to 4 KiB, else 300 ms after the last edit); **Escape
+  leaves** editing and keeps the focus on the field, so Tab goes on to the next control.
+- **A new Input opens in Text (UTF-8)**: from the sidebar (a click or a drop), Quick add, or a
+  wire picked off any input but a bytes port. A wire picked off a port whose own type is bytes (a
+  hash's input) makes it in Hex; a bytes port takes a text wire too, so it's the port's type that
+  says it wants bytes (`inputModeFor`, `drop-add.tsx`). Only new nodes: an Input saved with no
+  mode (older documents, a loaded file) opens in Hex as before.
+
+**The edge** (`ui/controls/edge-frame/`, task 114 fix 1) was taken out of Words' number input
+(`CompactNumberInput`) for the Input's first field. Its mixins (`_edge-frame.scss`) hold the values
+(the frame's 4 px radius and colours in each state, the pill's 6 px radius and 0.7 rem chips, the
+7 px the strip is lifted by, the corner button), and its components (`EdgeFrame`, `EdgeStrip`,
+`EdgePill`, `EdgeChip`, `EdgeCorner`) draw them. The Input's field no longer uses it (task 221).
 
 **Edge pills are an edit box's helpers and info, on its edge.** They aren't a general control:
 row pickers (a check's terms, a Tree row's kind, a slot's rules, a pin's type) keep their own
-components and look (`ChoiceChip`'s button). On an edit box (the Input field, the Template's
-syntax, `bytes-field`, `paste-field`, `text-field`, `edge-field`, Words' number input) the pill is
+components and look (`ChoiceChip`'s button). On an edit box (the Template's syntax, `bytes-field`,
+`paste-field`, `text-field`, `edge-field`, Words' number input) the pill is
 `EdgePill` and its items the edge's: `EdgeValue` (a value, `6 B`), `EdgeChip` (a control: `active`
 for a switch's side, `dropdown` with its chevron, `unavailable` or `disabled`, `verbatim` to keep a
 value's case); a `ChoiceChip` there is `inPill`, the edge's dropdown item. An item has no ground,
@@ -1854,24 +1880,13 @@ keeps it so: it finds every class given to a pill or an item in the components t
 pill, compiles their stylesheets and fails on a radius, padding, height, line height, weight or
 size of their own, or a ground on hover.
 
-| Words' number input                                                                  | The Input node's field                                                                                                                                                                       | Why                                                                                                                                                                               |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The value sits in the node, no box                                                   | The same: the rows of bytes (or the text) with no frame                                                                                                                                      |                                                                                                                                                                                   |
-| Hover: an amber tint and frame                                                       | The same tint and frame                                                                                                                                                                      |                                                                                                                                                                                   |
-| Editing: a dark ground, an amber frame                                               | The same ground and frame                                                                                                                                                                    |                                                                                                                                                                                   |
-| A click edits in place and selects all                                               | A click edits in place, **the caret where it was clicked**, nothing selected; Ctrl+A selects all                                                                                             | Data is edited at a place in it; selecting a whole 4 KiB value on each click would make the next key replace it                                                                   |
-| Enter commits, Escape cancels                                                        | Every edit is committed as it's typed (at once up to 4 KiB, else 300 ms after the last edit); **Escape leaves** editing and keeps the focus on the field, so Tab goes on to the next control | Several lines: Enter is a byte (the text column) or a new line (Text)                                                                                                             |
-| The chips (64 BIT \| SIGNED) on the middle of the bottom edge, quieter while editing | The same pill: the size, then **HEX \| TEXT**, two chips that are a switch (the chosen one lit in the bits' yellow, `aria-pressed`), and in Text the encoding, a chip that opens a menu      | The form is a switch the pill shows as one, its chips flat inside the pill's own rounding |
-| Copy on the bottom-right corner, on hover                                            | The same: hex in Hex (`de ad be ef`), the text in Text; values up to 1 MiB (a larger one: select a range and Ctrl+C)                                                                         |                                                                                                                                                                                   |
-| One line, the font sized to fit                                                      | Many rows in the hex view's font (12 px monospace), the field as tall as the value up to the node's height                                                                                   |                                                                                                                                                                                   |
-
 A quiet line under the field says what needs saying: the paste hint, bytes not valid in the
 encoding, characters it can't hold (in red, the frame too), a large edit past the engine's 1 MiB
 waiting for its fold (task 115), and insert mode while typing in Hex (the caret is a bar then, not a
 box).
 
-**The encoding chip** is the encoding control ("The op node", "The encoding control"): it closes on
-a pick, on Escape (the focus back on its chip) and on a press anywhere outside it. The sheet keeps
+**The encoding** is the encoding control ("The op node", "The encoding control"): it closes on
+a pick, on Escape (the focus back on its trigger) and on a press anywhere outside it. The sheet keeps
 the focus where it was when it's pressed, so a close on blur isn't enough: a press outside closes
 it too (`encoding-chip.test.tsx`).
 
@@ -1918,10 +1933,10 @@ it too (`encoding-chip.test.tsx`).
 
 #### Text (`text-editor.tsx`)
 
-- A real textarea (for typing, an IME, the clipboard and the browser's undo of the text area), drawn
-  as the hex editor is: its font, its 17 px rows, its padding, the field's frame; no browser look.
-  Every change is the bytes of the text in the encoding.
-- **The encoding** is the chip after TEXT: UTF-8 (the default), or any of the table's 48
+- A real textarea (for typing, an IME and the clipboard), drawn as the Text view draws text: its
+  font, its 17 px rows, its padding; no browser look. Every change is the bytes of the text in the
+  encoding.
+- **The encoding** is the bar's, before Hex | Text: UTF-8 (the default), or any of the table's 48
   (`src-shared/typescript/tools/bitsmixer/encodings/`, generated with the engine's from the standards'
   files: ENGINE.md, "Text encodings").
 - **Switching:** Text → Hex shows the same bytes. Hex → Text, when the bytes aren't valid in the
@@ -1930,8 +1945,8 @@ it too (`encoding-chip.test.tsx`).
   click puts the caret where it was, in the text with each bad stretch as U+FFFD).
 - **A character the encoding can't hold** (Greek in Latin-1): the line names it, in red, and the
   value keeps its last good bytes until the text is one the encoding holds.
-- **Ctrl+Z** is the browser's own undo of the text area: it undoes the typing, and each step it
-  takes back is committed as an edit (the value follows the text). There is no undo in Hex.
+- **Ctrl+Z** is the field's own undo (below, "Line ends in Text mode"): one edit a step, each step
+  it takes back committed as an edit (the value follows the text). There is no undo in Hex.
 - Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the TEXT chip,
   dimmed, says so on hover.
 
@@ -1955,21 +1970,28 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
 - **A paste's line ends** become what Enter types: the browser hands the area a paste's CR LF and
   CR as LF already. A text copied or cut in the field and pasted back whole keeps its kinds (the
   field keeps the copied stretch's kinds; Ctrl+A, Ctrl+X, Ctrl+V gives the same bytes back).
-- **The field's own undo and redo** (Ctrl+Z and Ctrl+Y in the area, the browser's) give back a text
-  the area held before, so they give back its kinds: the field keeps the states its edits went
-  through (`use-line-ends-edit.ts`), and at the browser's `historyUndo` or `historyRedo` takes the
-  nearest earlier (or later) one with that text. One not found (dropped) falls back to the rule
-  above. A change from elsewhere (new bytes, Convert, the sheet's undo) starts the states again, as
-  it starts the browser's own undo of the area. Kept beside the browser's undo rather than
-  replacing it: the browser's steps (the caret it restores) stay as users know them.
-  - **A state keeps no copy of the text**: its length and a hash of it (all an undo needs to tell
-    which state the browser went back to), and its kinds as runs (a text of one kind is one run).
-    The states are bounded by their size together (2^18 numbers, about 2 MB), the oldest dropped
-    first, so a 1 MiB text typed in costs a few bytes a keystroke.
-  - **Each edit is one step of the browser's undo** in these areas: React writes a controlled
-    area's `defaultValue` at every change, and that ends Chrome's run of typing (a plain textarea
-    undoes a run of typed keys at once). So the text an undo gives back is the one before the
-    last edit.
+- **The field's own undo and redo are ours** (task 221; `use-line-ends-edit.ts`): Ctrl+Z, Ctrl+Y
+  and Ctrl+Shift+Z in the area (Cmd on a Mac, by the key's place so any layout works), and the
+  context menu's Undo and Redo (the browser's `historyUndo` and `historyRedo`, cancelled). One edit
+  is one step: the stretch it replaced and what it typed, and the kinds of the line ends it took
+  out and put in, so a step gives back the exact bytes. A step is put back by writing the area's
+  value and sending its input event, so the editor takes it as any edit; an undo selects what came
+  back. A change from elsewhere (new bytes, Convert, the sheet's undo) starts the steps again. The
+  steps are bounded by their size together (2^22 characters and kinds), the oldest dropped first.
+  - **Why ours and not the browser's:** with the area left to itself (below), Chrome groups a run
+    of typing into one undo step, in places of its own (`[abc⏎d][e]`, `[aXY][b]`; measured), and
+    fires `historyUndo` only while its own stack has a step and `historyRedo` never after an undo
+    it didn't do. Keeping kinds beside those groups meant guessing which text the browser went
+    back to; one step an edit, done by the field, gives the bytes back exactly.
+  - **An area whose undo keys are the sheet's** (`data-bm-input-keys`, the Report's) keeps none:
+    the keys go on to the sheet.
+- **The text area keeps its own value** (`text-area.tsx`, shared with the Template and the
+  Report): React writes a textarea's `defaultValue` on every render of it, and its change event's
+  restore writes it again after each input, so a 1 MiB text was written into the area at every
+  key. The area is uncontrolled: the editor's text is written into it only when it differs from
+  what the area holds (a change from elsewhere), its own input and change events go to the editor
+  directly (React's change plugin never sees them), and its props stay the same between keys so
+  React leaves it alone.
 - **Selecting a line end and pressing Enter** leaves the area's text as it was, so the browser
   sends no change and the line end keeps its bytes.
 - **The chip**, after the encoding: `LF`, `CRLF`, `CR` or `Mixed`, shown once the text has a line
@@ -1993,8 +2015,8 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
   `ESC ( J`, Shift_JIS's duplicate codes) bytes away from the edit can change too, as they did
   before line ends were kept.
 - The Template node's editor and the Report's share the text area and keep a text's line ends the
-  same way (Enter types the text's own kind; no chip). The Template's area has the browser's undo
-  and redo, kept as above; the Report's Ctrl+Z and Ctrl+Y are the sheet's (its area is
+  same way (Enter types the text's own kind; no chip). The Template's area has the field's own undo
+  and redo, as above; the Report's Ctrl+Z and Ctrl+Y are the sheet's (its area is
   `data-bm-input-keys`), which writes the text back whole with its line ends. The Report's marks,
   slots and commands work on the area's text (LF alone), so their places are the area's.
 

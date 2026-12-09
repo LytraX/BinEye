@@ -146,7 +146,8 @@ export type NewNode =
   // `params`: set over the op's defaults (the picker's Math entries, ADD for Arithmetic)
   | { kind: 'op'; op: string; params?: Record<string, BmParam> }
   | { kind: 'file' }
-  | { kind: 'input' }
+  // `mode`: how a new Input is edited (Text unless said: a wire picked onto a bytes port gives Hex)
+  | { kind: 'input'; mode?: 'hex' | 'text' }
   // The Number and List inputs
   | { kind: 'input.number' }
   | { kind: 'input.list' }
@@ -398,12 +399,13 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     if (!editable('addNode')) return '';
     // Save destinations follow the node id across a document, including its other sheets.
     const id = node.kind === 'monitor.save' ? `save-${crypto.randomUUID()}` : `n${get().nextId}`;
-    // An Input's or a List input's bytes: an inline data source, empty (an Input's typed as hex)
+    // An Input's or a List input's bytes: an inline data source, empty, typed as text (an Input
+    // asked for in hex: as hex)
     let source: string | null = null;
     if (node.kind === 'input' || node.kind === 'input.list') {
       const sources = useSourceStore.getState();
       source = sources.newId();
-      const form = node.kind === 'input' ? 'hex' : 'text';
+      const form = node.kind === 'input' && node.mode === 'hex' ? 'hex' : 'text';
       sources.put(source, {
         ref: { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form, value: '' },
         state: 'ready',

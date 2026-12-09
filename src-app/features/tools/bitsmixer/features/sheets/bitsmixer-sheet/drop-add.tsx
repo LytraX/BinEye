@@ -53,6 +53,14 @@ export function entryPorts(node: NewNode, direction: 'in' | 'out'): BmPort[] {
 /** A node id no sheet uses: the node an entry would make, only asked its ports */
 const ENTRY_ID = '~entry';
 
+/**
+ * How an Input made for `port` is edited: Hex for a port of bytes, Text for any other. A bytes port
+ * also takes a text wire (as its bytes), so it is the port's own type that says it wants bytes
+ */
+export function inputModeFor(port: BmPort): 'hex' | 'text' {
+  return port.type === 'bytes' ? 'hex' : 'text';
+}
+
 /** The id of the output a new node's wire leaves from (its first one), or null when it has none */
 export function firstOutput(node: NewNode): string | null {
   return entryPorts(node, 'out')[0]?.id ?? null;
@@ -177,7 +185,10 @@ export function dropCandidates(
             port: portLabel(entry.node, best.port),
           }),
         },
-        node: entry.node,
+        node:
+          entry.node.kind === 'input'
+            ? { kind: 'input', mode: inputModeFor(drag.port) }
+            : entry.node,
         landing: best.port.id,
         tier: best.tier,
         order,
