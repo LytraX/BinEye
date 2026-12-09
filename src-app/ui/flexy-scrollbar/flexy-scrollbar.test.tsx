@@ -108,3 +108,22 @@ it('keeps its parent marked as its container when the parent renders a new class
   expect(getByTestId('parent')).toHaveClass('strip-2');
   expect(getByTestId('parent')).toHaveAttribute('data-flexy-scroll-container');
 });
+
+it('a press on the track keeps the focus where it is', () => {
+  const { container } = render(<Strip />);
+  const bar = track(container) as HTMLElement;
+  // fireEvent answers false when the event's default was prevented (no focus moves, no selection)
+  expect(fireEvent.mouseDown(bar)).toBe(false);
+});
+
+it('the wheel over the track scrolls the box, Ctrl+wheel goes on to what zooms', () => {
+  const { container, getByTestId } = render(<Strip />);
+  const bar = track(container) as HTMLElement;
+  const outer = jest.fn();
+  getByTestId('parent').addEventListener('wheel', outer);
+  expect(fireEvent.wheel(bar, { deltaY: 40 })).toBe(false);
+  expect(outer).not.toHaveBeenCalled();
+  // A pinch arrives as Ctrl+wheel: not taken, not stopped
+  expect(fireEvent.wheel(bar, { deltaY: 40, ctrlKey: true })).toBe(true);
+  expect(outer).toHaveBeenCalledTimes(1);
+});

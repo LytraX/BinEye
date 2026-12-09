@@ -242,9 +242,10 @@ export function FlexyScrollbar({
       }
     };
 
-    // Mouse wheel support for horizontal scrolling on track
+    // Mouse wheel support for horizontal scrolling on track. Ctrl+wheel (a trackpad's pinch comes
+    // as one) isn't a scroll: it goes on to whatever zooms (a canvas around the content)
     const handleTrackWheel = (e: WheelEvent) => {
-      if (!content) return;
+      if (!content || e.ctrlKey) return;
       e.preventDefault();
       e.stopPropagation();
       if (isHorizontal) {
@@ -392,6 +393,8 @@ export function FlexyScrollbar({
   return (
     <div
       ref={trackRef}
+      // A press on the bar never takes the focus from where it is (a search box, a text area)
+      onMouseDown={e => e.preventDefault()}
       onClick={handleTrackClick}
       className={trackClasses}
       style={trackStyle}

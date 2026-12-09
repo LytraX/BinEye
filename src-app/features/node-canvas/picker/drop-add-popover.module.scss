@@ -49,9 +49,11 @@
   margin-top: 4px;
 }
 
-// The native scrollbar hidden: the app's is drawn in its place
+// The native scrollbar hidden: the app's is drawn in its place. The rows end where the bar's
+// track starts (its 6 px), so a press on a row never lands on the track
 .list {
   max-height: 244px;
+  padding-right: 6px;
   overflow-y: auto;
   scrollbar-width: none;
 
