@@ -623,7 +623,8 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
-    std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck, benchMedia;
+    std::string benchFormats, benchHash, benchCipher, benchCompress, benchArchive, benchCheck,
+        benchMedia;
     std::string benchDiff, benchDiffCase;
     uint64_t benchTree = 0;
     uint64_t benchTemplate = 0;
@@ -679,6 +680,8 @@ int main(int argc, char** argv) {
             benchText = argv[++i];
         else if (a == "--bench-hash" && i + 1 < argc)
             benchHash = argv[++i];
+        else if (a == "--bench-formats" && i + 1 < argc)
+            benchFormats = argv[++i];
         else if (a == "--bench-cipher" && i + 1 < argc)
             benchCipher = argv[++i];
         else if (a == "--bench-compress" && i + 1 < argc)
@@ -771,6 +774,10 @@ int main(int argc, char** argv) {
     }
     if (!benchCipher.empty()) {
         runCipherBench(benchCipher, benchMib);
+        return 0;
+    }
+    if (!benchFormats.empty()) {
+        runFormatBench(benchFormats, opsDir);
         return 0;
     }
     if (!benchCompress.empty()) {

@@ -83,6 +83,9 @@ void runFastHashTests(Tally& t, const std::string& only, std::ofstream* report);
 void runHashBench(const std::string& path, uint64_t mib);
 // The ciphers' and the post-quantum ops' speed (tests/cipher_bench.cpp)
 void runCipherBench(const std::string& path, uint64_t mib);
+// The format interpreter's speed (format_bench.cpp): Read PQ key's vectors under `opsDir`, and the
+// PNG and ZIP test descriptions over files made there
+void runFormatBench(const std::string& path, const std::string& opsDir);
 // The compression ops', Entropy's, Byte frequency's and Strings' speed
 // (tests/compress_bench.cpp)
 void runCompressBench(const std::string& path, uint64_t mib);
