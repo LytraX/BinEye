@@ -13,6 +13,7 @@
 #include "format/interp.h"
 #include "record/fields.h"
 #include "record/format.h"
+#include "record/jsonpath.h"
 #include "vectors.h"
 
 #include "core/chunk_sink.h"
@@ -247,6 +248,125 @@ void leaves(Tally& t, Store& st, std::ofstream* out) {
                 p.at("g")->type == record::field::kI64be,
             "leaves: each type's byte order kept");
     report(out, "leaves", p);
+    // A leading U+FEFF is the field's own character, in UTF-8 and UTF-16 alike (the page keeps it)
+    Parsed bom = parseWith(st, desc("struct r { str(4) a; str16le(2) b; str16be(2) c; }"),
+                           Bytes{0xEF, 0xBB, 0xBF, 'A', 0xFF, 0xFE, 'B', 0, 0xFE, 0xFF, 0, 'C'});
+    t.check(bom.json ==
+                "{\"a\":\"\xEF\xBB\xBF"
+                "A\",\"b\":\"\xEF\xBB\xBF"
+                "B\",\"c\":\"\xEF\xBB\xBF"
+                "C\"}",
+            "leaves: a leading U+FEFF kept: " + bom.json);
+}
+
+// NaN and the infinities in a float field, f32 and f64 in both byte orders: each reader decodes
+// them from the field's value, never from its bytes as text (they hold no "nan" or "-")
+void nonFinite(Tally& t, Store& st, std::ofstream* out) {
+    Bytes in;
+    in.insert(in.end(), {0x00, 0x00, 0x80, 0xFF});                         // f32 a = -inf
+    in.insert(in.end(), {0x7F, 0x80, 0x00, 0x00});                         // f32be b = inf
+    in.insert(in.end(), {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF8, 0x7F}); // f64 c = nan
+    in.insert(in.end(), {0xFF, 0xF0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}); // f64be d = -inf
+    in.insert(in.end(), {0x00, 0x00, 0xC0, 0xFF});                         // f32 e = -nan
+    in.insert(in.end(), {0x7F, 0xF0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}); // f64be f = inf
+    in.insert(in.end(), {0x00, 0x00, 0xC0, 0x3F});                         // f32 g = 1.5
+    const std::string d =
+        desc("struct r { f32 a; f32be b; f64 c; f64be d; f32 e; f64be f; f32 g; }");
+    // Format JSON refuses the first, in words
+    std::string refused;
+    Parsed p;
+    try {
+        p = parseWith(st, d, in);
+    } catch (const record::FormatError& e) {
+        refused = e.name + " " + e.path + " " + e.text;
+    }
+    t.check(refused == "nonFinite $['a'] -.inf",
+            "non-finite: Format JSON refuses -inf in words: " + refused);
+    if (p.rec.size() == 0) {
+        p = Parsed{};
+        format::LoadResult lr = format::loadDescription(d);
+        p.input = ropeOf(st, in);
+        p.r = format::parse(*lr.desc, p.input, {});
+        writeRecord(st, p);
+    }
+    record::Reader r(p.rec);
+    t.check(r.valid(), "non-finite: the record reads");
+    if (!r.valid()) return;
+    record::Item root = r.root();
+    std::string words;
+    for (uint32_t k = 0; k < root.count; ++k) {
+        record::Item it = r.child(root, k);
+        words += r.numberText(it).empty() ? r.nonFiniteText(it) : r.numberText(it);
+        words += ' ';
+    }
+    t.check(words == "-.inf .inf .nan -.inf .nan .inf 1.5 ",
+            "non-finite: each value's words, both widths and ends: " + words);
+
+    auto run = [&](const char* op, RawParams params, std::string& error) {
+        RunInputs ri;
+        ri["in"] = p.rec;
+        try {
+            Bytes b = readRope(runOp(st, *findOp(op), params, ri).outputs.at(0));
+            return std::string(b.begin(), b.end());
+        } catch (const OpError& e) {
+            error = e.id().name;
+            for (auto& v : e.values()) error += " " + v.name + "=" + v.value;
+        }
+        return std::string();
+    };
+    std::string err;
+    std::string yaml = run("format.yaml.format", {}, err);
+    t.check(err.empty() && yaml.find("a: -.inf\n") != std::string::npos &&
+                yaml.find("b: .inf\n") != std::string::npos &&
+                yaml.find("c: .nan\n") != std::string::npos &&
+                yaml.find("d: -.inf\n") != std::string::npos &&
+                yaml.find("e: .nan\n") != std::string::npos &&
+                yaml.find("f: .inf\n") != std::string::npos,
+            "non-finite: Format YAML: " + yaml + err);
+    std::string toml = run("format.toml.format", {}, err);
+    t.check(err.empty() && toml.find("a = -inf\n") != std::string::npos &&
+                toml.find("b = inf\n") != std::string::npos &&
+                toml.find("c = nan\n") != std::string::npos &&
+                toml.find("d = -inf\n") != std::string::npos &&
+                toml.find("e = -nan\n") != std::string::npos &&
+                toml.find("f = inf\n") != std::string::npos,
+            "non-finite: Format TOML, NaN's sign kept: " + toml + err);
+    // JSONPath compares the values: the infinities by their sign, NaN with nothing
+    auto names = [&](const char* q) {
+        std::string got;
+        for (const auto& m : bineye::jsonpath::evaluate(*bineye::jsonpath::parse(q), r, true))
+            got += m.path + " ";
+        return got;
+    };
+    std::string below = names("$[?@ < 0]"), above = names("$[?@ > 1]");
+    t.check(below == "$['a'] $['d'] " && above == "$['b'] $['f'] $['g'] ",
+            "non-finite: JSONPath's comparisons: " + below + "| " + above);
+    // A list of texts gives the words; a number pin refuses NaN, as past binary64's range
+    {
+        Bytes two(in.begin(), in.begin() + 4);
+        two.insert(two.end(), {0x00, 0x00, 0xC0, 0x7F}); // nan
+        Parsed l;
+        format::LoadResult lr = format::loadDescription(desc("struct r { f32 xs[2]; }"));
+        l.input = ropeOf(st, two);
+        l.r = format::parse(*lr.desc, l.input, {});
+        writeRecord(st, l);
+        RunInputs li;
+        li["in"] = l.rec;
+        std::string texts;
+        try {
+            Bytes b = readRope(
+                runOp(st, *findOp("record.path.list"), {{"path", RawParam::ofString("$.xs")}}, li)
+                    .outputs.at(0));
+            texts.assign(b.begin(), b.end());
+        } catch (const OpError& e) {
+            texts = e.id().name;
+        }
+        t.check(texts.find("-.inf") != std::string::npos && texts.find(".nan") != std::string::npos,
+                "non-finite: a list of texts: " + texts);
+    }
+    run("record.path.number", {{"path", RawParam::ofString("$.c")}}, err);
+    t.check(err == "floatOverflow", "non-finite: a number pin refuses NaN: " + err);
+    report(out, "non-finite", p);
 }
 
 void structure(Tally& t, Store& st, std::ofstream* out) {
@@ -472,6 +592,69 @@ void errors(Tally& t, Store& st, std::ofstream* out) {
                 "errors: an offset outside the input, and the parse goes on");
         report(out, "unsized", p);
     }
+    {
+        // After a pointer the position is known: a size that doesn't fit, a size or an offset
+        // that can't be worked out, each a data error at its field, and the parse goes on
+        const std::string w = "struct w { u8 a; }\n";
+        Parsed p = parseWith(st, desc(w + "struct r { u8 n; w x at 1 size n; u8 after; }"),
+                             Bytes{9, 1, 2});
+        t.check(p.r.stop == format::Stop::None && p.r.errors.size() == 1 &&
+                    p.r.errors[0].message == "x (its size) at 0x1 needs 9 bytes; 2 left" &&
+                    p.range("after", 1, 1),
+                "errors: at with a size past the input, and the parse goes on: " + p.r.message +
+                    (p.r.errors.empty() ? "" : p.r.errors[0].message));
+        Parsed q = parseWith(
+            st, desc(w + "struct r { u8 m if 0; w x at 0 size m; w y at m; u8 after; }"), Bytes{7});
+        t.check(q.r.stop == format::Stop::None && q.r.errors.size() == 2 &&
+                    q.range("after", 0, 1) && q.at("x") == nullptr && q.at("y") == nullptr,
+                "errors: a size and an offset that can't be worked out, and the parse goes on: " +
+                    q.r.message);
+        report(out, "at with a bad size", p);
+        // In sequence, the next field's place isn't known: it stops
+        Parsed s = parseWith(st, desc(w + "struct r { u8 n; w x size n; u8 after; }"), Bytes{9, 1});
+        t.check(s.r.stop == format::Stop::Data &&
+                    s.r.message == "x (its size) at 0x1 needs 9 bytes; 1 left",
+                "errors: a size past the input in sequence stops: " + s.r.message);
+    }
+    {
+        // find()'s predicate fails: `_` is the caller's again (none, outside an array)
+        Parsed p =
+            parseWith(st,
+                      desc("struct p { u8 v; let q = find(xs, _ / 0 == 0); }\n"
+                           "struct u { let z = _; }\n"
+                           "struct r { u8 xs[2]; p probe size 1; u under size 0; u8 after; }"),
+                      Bytes{1, 2, 3, 4});
+        t.check(p.r.stop == format::Stop::None && p.r.errors.size() == 2 &&
+                    p.r.errors[0].message == "a division by zero" &&
+                    p.r.errors[1].message == "'_' outside an array" && p.range("after", 3, 1),
+                "errors: find()'s failed predicate leaves `_` as it was: " +
+                    std::to_string(p.r.errors.size()) + " " + p.r.message);
+    }
+    {
+        // A u64 of 2^63 or more in an expression: a data error in words, its own value exact
+        Bytes in(8, 0xFF);
+        in.push_back(5);
+        Parsed p = parseWith(st, desc("struct r { u64 x; let y = x; u8 after; }"), in);
+        t.check(p.r.stop == format::Stop::Data &&
+                    p.r.message ==
+                        "x: 0xffffffffffffffff is larger than an expression can hold (2^63 - 1)",
+                "errors: a u64 past int64 in an expression: " + p.r.message);
+        t.check(p.json.find("\"x\":18446744073709551615") != std::string::npos,
+                "errors: its value stays exact: " + p.json);
+        Bytes top(7, 0x00); // 2^63, little-endian
+        top.insert(top.end(), {0x80, 1, 2});
+        Parsed b = parseWith(st,
+                             desc("struct c { bytes(x) d; }\n"
+                                  "struct r { u64 x; c sized size 1; u8 after; }"),
+                             top);
+        t.check(b.r.errors.size() == 1 &&
+                    b.r.errors[0].message ==
+                        "x: 0x8000000000000000 is larger than an expression can hold (2^63 - 1)" &&
+                    b.range("after", 9, 1),
+                "errors: as a length too, never a negative: " +
+                    (b.r.errors.empty() ? b.r.message : b.r.errors[0].message));
+        report(out, "u64 in an expression", p);
+    }
 }
 
 // ---- the test descriptions over files made here
@@ -682,6 +865,7 @@ void runFormatInterpTests(Tally& t, std::ofstream* out) {
     Store st(c);
     loading(t);
     leaves(t, st, out);
+    nonFinite(t, st, out);
     structure(t, st, out);
     limits(t, st, out);
     errors(t, st, out);

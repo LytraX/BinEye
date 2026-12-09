@@ -143,7 +143,8 @@ void CsvWriteRun::cellText(const Item& it, const Path& path) {
             return;
         }
         text_ = r_.numberText(it);
-        if (text_.empty()) throw CsvWriteError{"nonFinite", path(), r_.raw(it).substr(0, 40)};
+        if (text_.empty())
+            throw CsvWriteError{"nonFinite", path(), r_.nonFiniteText(it).substr(0, 40)};
         return;
     case Kind::Object:
     case Kind::Array: {

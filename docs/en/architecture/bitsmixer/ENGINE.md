@@ -817,8 +817,11 @@ shared, never copied, and its type says how its bytes are read:
 **What a leaf reads as** (`record/fields.h`: `fieldText`, `fieldNumberText`): an integer as its
 decimal (a u64 or i64 whole: the page reads it as a BigInt, and a pin or JSON gives every digit);
 a float as the shortest text that reads back as it (`floats::shortest`; NaN and the infinities as
-YAML's, so Format JSON refuses them, `nonFinite`); ASCII with a byte over 0x7F, UTF-8 or UTF-16 that
-isn't the encoding's, or a lone surrogate, as U+FFFD; Latin-1 byte for byte; plain bytes in
+YAML's, decoded from the value, never read from its bytes, in every reader: YAML, TOML (`nan`,
+`-nan`, `inf`, `-inf`), JSONPath's comparisons, the pins, the Tree view; so Format JSON refuses
+them, `nonFinite`, and a number pin `floatOverflow`); ASCII with a byte over 0x7F, UTF-8 or UTF-16 that
+isn't the encoding's, or a lone surrogate, as U+FFFD (a leading U+FEFF is text, kept, never taken
+for a BOM); Latin-1 byte for byte; plain bytes in
 lowercase hex. The page's reader (`record.ts`, `fields-text.ts`) reads the same, held to it by
 `fields-agree.mjs` below.
 
@@ -7690,7 +7693,7 @@ struct ek {
 | A computed value | `let name = EXPR;` | shown as computed; an integer, or a string or bytes value naming a range |
 | Checks | `require EXPR "message";`, `magic name = "bytes";` | a failed one is a data error at that place, with its message |
 | Enums, flags | `enum NAME { 0 = none, 0x14c = i386 }`, `flags NAME { 0x1 = read, 0x2 = write }`; `u16 machine enum NAME;`, `u32 attrs flags NAME;` | the table goes into the record |
-| Expressions | 64-bit integers (decimal, `0x`); `"strings"` with `\x41`, `\n`, `\r`, `\t`, `\0`, `\\`, `\"`; `+ - * / % << >> & \| ^ ~ ! && \|\| ?:` and comparisons; a string compared with a text or bytes field | overflow, division by zero and a shift past 63 are data errors, never undefined |
+| Expressions | 64-bit integers (decimal, `0x`); `"strings"` with `\x41`, `\n`, `\r`, `\t`, `\0`, `\\`, `\"`; `+ - * / % << >> & \| ^ ~ ! && \|\| ?:` and comparisons; a string compared with a text or bytes field | overflow, division by zero and a shift past 63 are data errors, never undefined; a `u64` field of 2^63 or more is exact as a value, but in an expression it's a data error in words ("x: 0xffffffffffffffff is larger than an expression can hold (2^63 - 1)") |
 | Names | a field or `let` of this struct or an enclosing one; `a.b`, `a[i]`; `_root`, `_parent` | a name not read yet is missing |
 | Places | `_pos` (the position now), `_start` and `_end` (the struct's window), `_size` (the input's size) | offsets in the input |
 | Functions | `len(x)` (an array's items, a string's or bytes' length); `exists(x)`; `min(a, b)`, `max(a, b)`; `find(array, predicate)` (the first item for which the predicate, over `_`, is true); `search(needle, from, to)` (the needle's offset, or -1; backwards when `from > to`); `u8(o)`, `u16le(o)` … `u64be(o)` (a peek) | an offset below zero counts from the input's end (`search("PK\x05\x06", -22, -65557)`) |
@@ -7713,7 +7716,9 @@ at the same place on every machine, native and WebAssembly alike (`format::Limit
 
 **What parsed is kept.** A data error marks its field partial (`kFieldPartial`) and the parse goes
 on where the next position is known (after a sized window, a field read `at` an offset); else it
-stops there. A limit stops the parse, keeps the tree so far, and says which in words: "Stopped at
+stops there. A field read `at` an offset whose `at` or `size` expression fails, or whose size is
+more than the input holds, is that kind of error: the field is an error, and the sequence goes on
+after it, as it was. `find()` leaves `_` and `_index` as they were, however its predicate ends. A limit stops the parse, keeps the tree so far, and says which in words: "Stopped at
 1,000,000 fields.", "Stopped at a depth of 64 structs.", "Stopped at 4,194,304 items in one array
 (chunks).", "Stopped: a search() looked at 1,048,576 bytes.". A data error says where:
 "b at 0x4 needs 8 bytes; 2 left", "s at 0x0: no zero in 65,536 bytes", "m at 0x0 doesn't match".

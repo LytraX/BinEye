@@ -1248,11 +1248,8 @@ private:
             // As JSON writes it (YAML's 0x1F, TOML's 1_000); .inf and nan as binary64's own
             std::string t = r_.format() == record::kFormatJson ? r_.raw(it) : r_.numberText(it);
             if (t.empty()) {
-                std::string raw = r_.raw(it);
-                bool nan = raw.find("nan") != std::string::npos ||
-                           raw.find("NaN") != std::string::npos ||
-                           raw.find("NAN") != std::string::npos;
-                v.n = nan ? std::nan("") : raw[0] == '-' ? -HUGE_VAL : HUGE_VAL;
+                record::Reader::NonFinite f = r_.nonFinite(it);
+                v.n = f.nan ? std::nan("") : f.negative ? -HUGE_VAL : HUGE_VAL;
                 break;
             }
             auto res = floats::parse(t.data(), t.data() + t.size(), v.n);

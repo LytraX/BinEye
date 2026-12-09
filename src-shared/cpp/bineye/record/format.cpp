@@ -82,7 +82,8 @@ void FormatRun::refuse(const char* name, const Item& it) {
             path += "[" + std::to_string(f.k - 1) + "]";
         }
     }
-    std::string text = r_.raw(it).substr(0, 40);
+    // A number with no JSON text in words (a Fields float's bytes are no text)
+    std::string text = (it.kind == Kind::Number ? r_.nonFiniteText(it) : r_.raw(it)).substr(0, 40);
     throw FormatError{name, path, text};
 }
 

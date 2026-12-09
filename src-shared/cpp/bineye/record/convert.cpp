@@ -51,6 +51,11 @@ const char* valueRefusal(const Item& v) {
 }
 
 std::string refusedText(const Reader& r, const Item& it, bool key) {
+    // A Fields number's bytes are no text: its value's
+    if (!key && r.format() == kFormatFields && it.kind == Kind::Number) {
+        std::string n = r.numberText(it);
+        return n.empty() ? r.nonFiniteText(it) : n;
+    }
     uint64_t length = key ? it.keyLength : it.length;
     std::string raw = r.bytes(key ? it.keyOffset() : it.offset, std::min<uint64_t>(length, 40));
     // Not a character cut at the 40th byte
@@ -62,14 +67,6 @@ std::string refusedText(const Reader& r, const Item& it, bool key) {
         if (j + need > raw.size()) raw.resize(j);
     }
     return raw;
-}
-
-int nonFiniteSign(std::string_view raw) {
-    for (size_t i = 0; i + 2 < raw.size(); ++i) {
-        if ((raw[i] | 0x20) == 'n' && (raw[i + 1] | 0x20) == 'a' && (raw[i + 2] | 0x20) == 'n')
-            return 0;
-    }
-    return !raw.empty() && raw[0] == '-' ? -1 : 1;
 }
 
 namespace {

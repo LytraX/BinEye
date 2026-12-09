@@ -37,7 +37,12 @@ import {
 } from '@shared/tools/bitsmixer/record/record';
 import { xmlItemText } from '@shared/tools/bitsmixer/record/xml-text';
 import { htmlKeyText, htmlNamespace } from '@shared/tools/bitsmixer/record/html-text';
-import { FIELD_STYLE, FIELD_TYPE, fieldType } from '@shared/tools/bitsmixer/record/fields-text';
+import {
+  FIELD_STYLE,
+  FIELD_TYPE,
+  fieldNonFiniteText,
+  fieldType,
+} from '@shared/tools/bitsmixer/record/fields-text';
 import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
 import { PIN_DRAG } from './pin-drag';
@@ -144,7 +149,8 @@ export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): stri
 function fieldPreviewOf(item: RecordItem, bytes: Uint8Array | undefined): string | null {
   if (!bytes) return null;
   const whole = item.length <= VALUE_READ;
-  if (item.kind === 'number') return numberJsonOf(item, bytes) ?? String(NaN);
+  if (item.kind === 'number')
+    return numberJsonOf(item, bytes) ?? fieldNonFiniteText(item.style, bytes);
   if (item.kind !== 'string') return item.kind;
   const text = textOf(item, bytes, whole);
   if (fieldType(item.style) === FIELD_TYPE.bytes) return whole ? text : text + '…';

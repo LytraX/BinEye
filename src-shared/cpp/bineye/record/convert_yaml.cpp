@@ -71,8 +71,8 @@ struct YamlRun::Impl {
     std::string number(const Item& v) {
         std::string n = r.numberText(v);
         if (!n.empty()) return n;
-        int s = nonFiniteSign(r.raw(v));
-        return s == 0 ? ".nan" : s < 0 ? "-.inf" : ".inf";
+        Reader::NonFinite f = r.nonFinite(v);
+        return f.nan ? ".nan" : f.negative ? "-.inf" : ".inf";
     }
 
     // A multi-line string as a literal block: its header (`|`, `|-`, `|+`, `|2-`) and its lines

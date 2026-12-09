@@ -538,6 +538,16 @@ public:
     // A number as JSON writes it: JSON's own text; YAML's and TOML's `0x1F`, `1_000`,
     // `+.5` as `31`, `1000`, `0.5`. Empty for a number JSON can't hold (.inf, nan)
     std::string numberText(const Item& it) const;
+    // A number numberText gives no text for: NaN or an infinity, and its sign. From its value: a
+    // Fields float's bytes decoded by its type; else its text (YAML's `-.inf`, TOML's `-nan`)
+    struct NonFinite {
+        bool nan = false;
+        bool negative = false;
+    };
+    NonFinite nonFinite(const Item& it) const;
+    // Such a number in words for a message or a text value: a Fields float as YAML's (`.nan`,
+    // `.inf`, `-.inf`: its bytes are no text); else its own text
+    std::string nonFiniteText(const Item& it) const;
     // The aliases followed so far, and the most it may follow (kMinAliasVisits, or 16 an item)
     uint64_t aliasVisits() const { return visits_; }
     uint64_t aliasLimit() const { return visitLimit_; }

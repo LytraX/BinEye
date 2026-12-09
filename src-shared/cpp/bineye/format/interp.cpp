@@ -246,6 +246,13 @@ private:
                 std::memcpy(&d, &n.value, 8);
                 return num(saturate(d));
             }
+            // A u64 of 2^63 or more has no int64: a data error in words, never a negative
+            if (n.value < 0 && !field::isSigned(n.type) && field::width(n.type) == 8) {
+                std::string what = n.name != kNoField ? t_.names[n.name] + ": " : std::string();
+                throw DataFail{what + hexOffset(static_cast<uint64_t>(n.value)) +
+                                   " is larger than an expression can hold (2^63 - 1)",
+                               n.offset, n.length};
+            }
             return num(n.value);
         case Kind::String:
             v.t = Val::Bytes;
@@ -471,8 +478,17 @@ private:
                 throw DataFail{"find() needs an array", f.pos, 0};
             const FieldNode an = t_.nodes[a.node];
             if (an.value == kUnregistered) return Val{};
-            uint32_t savedItem = curItem_;
-            int64_t savedIndex = curIndex_;
+            // `_` and `_index` are the caller's again on every way out, a predicate that fails too
+            struct Restore {
+                uint32_t& item;
+                int64_t& index;
+                uint32_t savedItem;
+                int64_t savedIndex;
+                ~Restore() {
+                    item = savedItem;
+                    index = savedIndex;
+                }
+            } restore{curItem_, curIndex_, curItem_, curIndex_};
             Val out;
             for (uint32_t k = 0; k < an.children; ++k) {
                 step();
@@ -483,8 +499,6 @@ private:
                     break;
                 }
             }
-            curItem_ = savedItem;
-            curIndex_ = savedIndex;
             return out;
         }
         default:
@@ -750,7 +764,15 @@ private:
         uint64_t start;
         bool pointer = false;
         if (s.at) {
-            int64_t o = asInt(eval(*s.at, f), "an offset");
+            // An offset that can't be worked out is a data error at this field: reading at an
+            // offset leaves the position where it was, so the parse goes on
+            int64_t o;
+            try {
+                o = asInt(eval(*s.at, f), "an offset");
+            } catch (const DataFail& e) {
+                out_.errors.push_back({e.offset, e.length, label + ": " + e.message});
+                return;
+            }
             // Reading at an offset leaves the position where it was, so the parse goes on
             if (o < 0 || static_cast<uint64_t>(o) > src_.size()) {
                 out_.errors.push_back(
@@ -773,8 +795,21 @@ private:
         uint64_t end = pointer ? src_.size() : f.end;
         bool sized = false;
         if (s.size) {
-            uint64_t n = asCount(eval(*s.size, f), "a size");
-            need(start, n, end, label + " (its size)");
+            // A size that can't be worked out or doesn't fit: after a pointer the parse goes on
+            // (the position is known); in sequence the next field's place isn't, so it stops
+            uint64_t n;
+            try {
+                try {
+                    n = asCount(eval(*s.size, f), "a size");
+                } catch (const DataFail& e) {
+                    throw DataFail{label + ": " + e.message, e.offset, e.length};
+                }
+                need(start, n, end, label + " (its size)");
+            } catch (const DataFail& e) {
+                if (!pointer) throw;
+                out_.errors.push_back({e.offset, e.length, e.message});
+                return;
+            }
             end = start + n;
             sized = true;
         }

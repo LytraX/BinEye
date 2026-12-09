@@ -29,10 +29,4 @@ const char* valueRefusal(const Item& value);
 // The bytes of a refused value, for its error's words (its first 40); a complex name's own
 // (`complexKey`: the name's range, not its value's)
 std::string refusedText(const Reader& r, const Item& it, bool key = false);
-
-// A number that's infinite or not a number, by its written text (YAML's `.inf`, `-.Inf`, `.nan`;
-// TOML's `inf`, `+inf`, `nan`; JSON5's `Infinity`, `-Infinity`, `NaN`): -1 for -inf, 1 for inf,
-// 0 for nan
-int nonFiniteSign(std::string_view raw);
-
 } // namespace bineye::record::convert

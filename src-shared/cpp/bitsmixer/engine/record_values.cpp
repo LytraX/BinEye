@@ -56,7 +56,7 @@ bool ValuesWriter::convert(const Item& it, const std::string* markupText,
         }
         if (it.kind == Kind::Number) {
             std::string t = r_.numberText(it);
-            value = bytesOf(t.empty() ? r_.raw(it) : t);
+            value = bytesOf(t.empty() ? r_.nonFiniteText(it) : t);
             return true;
         }
         if (it.kind == Kind::True || it.kind == Kind::False) {
@@ -76,7 +76,7 @@ bool ValuesWriter::convert(const Item& it, const std::string* markupText,
             text = r_.numberText(it);
             if (text.empty()) {
                 why.why = "floatRange";
-                why.values = {{"text", number::quoteForMessage(r_.raw(it))}};
+                why.values = {{"text", number::quoteForMessage(r_.nonFiniteText(it))}};
                 return false;
             }
             o.mark = number::Mark::Dot;

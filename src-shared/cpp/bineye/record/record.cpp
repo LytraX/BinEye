@@ -628,6 +628,29 @@ std::string Reader::numberText(const Item& it) const {
     }
 }
 
+Reader::NonFinite Reader::nonFinite(const Item& it) const {
+    NonFinite out;
+    uint8_t type = it.style & style::kFieldTypeMask;
+    if (t_.format == kFormatFields && field::isFloat(type)) {
+        double d = fieldFloat(type, raw(it));
+        out.nan = std::isnan(d);
+        out.negative = std::signbit(d);
+        return out;
+    }
+    std::string t = raw(it);
+    for (size_t i = 0; i + 2 < t.size() && !out.nan; ++i) {
+        out.nan = (t[i] | 0x20) == 'n' && (t[i + 1] | 0x20) == 'a' && (t[i + 2] | 0x20) == 'n';
+    }
+    out.negative = !t.empty() && t[0] == '-';
+    return out;
+}
+
+std::string Reader::nonFiniteText(const Item& it) const {
+    if (t_.format != kFormatFields) return raw(it);
+    NonFinite n = nonFinite(it);
+    return n.nan ? ".nan" : n.negative ? "-.inf" : ".inf";
+}
+
 std::string csvText(std::string_view raw, uint16_t fieldStyle) {
     if (fieldStyle != style::kDouble || raw.empty() || raw.front() != '"') return std::string(raw);
     // Inside the quotes (a field cut short may have lost its closing one); "" is one quote

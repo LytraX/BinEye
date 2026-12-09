@@ -15,7 +15,7 @@ import {
   TRAILER_SCATTERED,
   TRAILER_SIZE,
 } from './record';
-import { engineShortest, fieldInteger } from './fields-text';
+import { engineShortest, fieldInteger, fieldNonFiniteText } from './fields-text';
 
 /**
  * A small Fields record laid out as record.h says: an input of `input`, a block of names (each
@@ -133,6 +133,13 @@ describe('a Fields record (format 8)', () => {
       '\uFFFD'
     );
   });
+
+  it('keeps a leading U+FEFF, as the engine does', () => {
+    const bom = (style: number, b: number[]) => textOf({ ...base(), style }, new Uint8Array(b));
+    expect(bom(FIELD_TYPE.utf8, [0xef, 0xbb, 0xbf, 0x41])).toBe('\uFEFFA');
+    expect(bom(FIELD_TYPE.utf16le, [0xff, 0xfe, 0x41, 0x00])).toBe('\uFEFFA');
+    expect(bom(FIELD_TYPE.utf16be, [0xfe, 0xff, 0x00, 0x41])).toBe('\uFEFFA');
+  });
 });
 
 /** A Fields leaf with no name, for its value's reading alone */
@@ -178,5 +185,15 @@ describe('a float by the engine’s shortest rule', () => {
     expect(numberJsonOf({ ...base(), kind: 'number', style: FIELD_TYPE.f32le }, f32)).toBe('1.5');
     const nan = new Uint8Array([0x7f, 0xf8, 0, 0, 0, 0, 0, 0]);
     expect(numberJsonOf({ ...base(), kind: 'number', style: FIELD_TYPE.f64be }, nan)).toBeNull();
+  });
+
+  it('gives NaN and the infinities in words from the value, both widths and ends', () => {
+    const words = (style: number, b: number[]) => fieldNonFiniteText(style, new Uint8Array(b));
+    expect(words(FIELD_TYPE.f32le, [0x00, 0x00, 0x80, 0xff])).toBe('-.inf');
+    expect(words(FIELD_TYPE.f32be, [0x7f, 0x80, 0x00, 0x00])).toBe('.inf');
+    expect(words(FIELD_TYPE.f32le, [0x00, 0x00, 0xc0, 0xff])).toBe('.nan');
+    expect(words(FIELD_TYPE.f64le, [0, 0, 0, 0, 0, 0, 0xf8, 0x7f])).toBe('.nan');
+    expect(words(FIELD_TYPE.f64be, [0xff, 0xf0, 0, 0, 0, 0, 0, 0])).toBe('-.inf');
+    expect(words(FIELD_TYPE.f64be, [0x7f, 0xf0, 0, 0, 0, 0, 0, 0])).toBe('.inf');
   });
 });

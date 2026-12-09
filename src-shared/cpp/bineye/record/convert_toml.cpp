@@ -98,10 +98,9 @@ struct TomlRun::Impl {
         std::string n = r.numberText(v);
         if (n.empty()) {
             // TOML's nan keeps its sign (`-nan`), as YAML's `.nan` can't
-            std::string raw = r.raw(v);
-            int s = nonFiniteSign(raw);
-            if (s == 0) return !raw.empty() && raw[0] == '-' ? "-nan" : "nan";
-            return s < 0 ? "-inf" : "inf";
+            Reader::NonFinite f = r.nonFinite(v);
+            if (f.nan) return f.negative ? "-nan" : "nan";
+            return f.negative ? "-inf" : "inf";
         }
         if (n.find_first_of(".eE") == std::string::npos && !fits64(n)) refuse("intRange", v);
         return n;

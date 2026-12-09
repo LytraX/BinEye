@@ -146,9 +146,10 @@ export function isBigField(type: number): boolean {
   );
 }
 
-const utf8 = new TextDecoder('utf-8');
-const utf16le = new TextDecoder('utf-16le');
-const utf16be = new TextDecoder('utf-16be');
+// A leading U+FEFF is the field's own character, kept as the engine keeps it
+const utf8 = new TextDecoder('utf-8', { ignoreBOM: true });
+const utf16le = new TextDecoder('utf-16le', { ignoreBOM: true });
+const utf16be = new TextDecoder('utf-16be', { ignoreBOM: true });
 
 /** A text or bytes field's value from its bytes */
 export function fieldText(style: number, raw: Uint8Array): string {
@@ -242,4 +243,13 @@ export function fieldNumberText(style: number, raw: Uint8Array): string | null {
     return Number.isFinite(d) ? engineShortest(d) : null;
   }
   return null;
+}
+
+/**
+ * A float field with no JSON text in words, as the engine's Reader::nonFiniteText: YAML's `.nan`,
+ * `.inf` and `-.inf`, decoded from its bytes
+ */
+export function fieldNonFiniteText(style: number, raw: Uint8Array): string {
+  const d = fieldFloat(style, raw);
+  return Number.isNaN(d) ? '.nan' : d < 0 ? '-.inf' : '.inf';
 }
