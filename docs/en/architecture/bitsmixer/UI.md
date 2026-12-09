@@ -1901,13 +1901,21 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
 
   The wait is on the engine's events (`runtime.onSyncChange`: a sync, a settled batch, a load
   refused, the engine unavailable), not a timer. It's checked again after the read. A large
-  value (in windows) waits the same way before its bytes are there to type over.
+  value (in windows) waits the same way before its bytes are there to type over. Only a field
+  that waits listens: a field that has its bytes doesn't render at every sync while another is
+  typed into. A field checks once more when it starts listening, so an event between its render
+  and then isn't missed.
 - **When it can't be shown**, the field says why in the problem colour, with _Try again_ (which
   waits and reads again):
-  - the engine refused the edit setting the value and still holds another: "The engine refused
-    this value: ‹its words›";
+  - the engine refused the edit setting this value and still holds another: "The engine refused
+    this value: ‹its words›". A refusal counts for the value refused only
+    (`GraphSync.inputRefused` compares it), never for the node's next value; an edit of a sheet
+    no longer shown, refused once another is loading, is no refusal of the shown sheet's node of
+    the same id;
   - the engine hasn't taken it in 10 s (`ENGINE_WAIT_MS`: a load refused, an engine that can't
-    run): "The engine hasn't taken this value yet";
+    run): "The engine hasn't taken this value yet". The field keeps listening: the line goes at
+    the first sync event where the engine has the value (a worker restarted, a load that landed
+    late), and the value is read;
   - a read failed three times on its own (`READ_TRIES`: an entry that can't be read, a file
     changed on disk): "The value couldn't be read: ‹the engine's words›". A read cancelled by an
     edit or by the engine restarting is read again within the same wait.
@@ -2158,8 +2166,9 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
     piece table keeps each edit since the last commit (`journal`), and the commit after the
     delay sends them as a patch over the new entry (or over what's left of a patch folded in
     steps). A commit that comes due after the source names the new entry but before the field
-    renders it is held back (a patch made over the old entry would be wrong over the new one);
-    the render moves the edits over and commits them after the delay.
+    renders it (or the field leaving then) makes the edits again over the new entry itself and
+    commits them: a patch made over the old entry would be wrong over the new one. Over any other
+    base the edits wait for the render.
   - **Only bytes known to be the base's count as typed over themselves** (`replace` asks for
     them `strict`): a base byte kept, or read while the engine reads this base with the patch
     its places come from. A window that may be of another value draws, but a key typed over one

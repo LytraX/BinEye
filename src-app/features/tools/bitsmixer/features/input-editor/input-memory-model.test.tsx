@@ -11,6 +11,7 @@
  * of bytes, and after every commit the form it took (a patch over an entry, inline within the
  * inline limit). One seed's text has CR LF line ends, which edits keep.
  */
+import { Profiler } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
@@ -790,6 +791,90 @@ describe('an Input whose value the engine can’t give', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('a value the engine took late', () => {
+  it('drops the line that it wasn’t taken at the engine’s first sync with it, and reads it', async () => {
+    jest.useFakeTimers();
+    try {
+      const old = embedded(newEntry(encode('old value')), 9);
+      const { r, show, area, failure } = mountInput(old);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10);
+      });
+      mockEngineLag = old.value;
+      const name = 'sources/src-2/1.bin';
+      mockEntries.set(name, encode('new'));
+      useSourceStore.getState().put('src-2', {
+        ...old,
+        ref: { ...old.ref, id: 'src-2', entry: name, size: 3 } as SourceDoc,
+        value: { entry: { doc: DOC, name, mask: null } },
+        size: 3,
+      });
+      show('src-2');
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(ENGINE_WAIT_MS + 500);
+      });
+      expect(failure()).toContain(i18n.t('tools.bitsmixer.nodes.input.notTaken'));
+      // A sync event where the engine still has the old value: the line stays
+      mockSyncEvent();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10);
+      });
+      expect(failure()).toContain(i18n.t('tools.bitsmixer.nodes.input.notTaken'));
+      // The engine takes it (a worker restarted, a load held back): no Try again needed
+      mockEngineLag = null;
+      mockSyncEvent();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10);
+      });
+      expect(failure()).toBeNull();
+      expect(area()?.value).toBe('new');
+      r.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('ten Inputs on a sheet, one typed into', () => {
+  it('renders only the one typed into at the engine’s sync events', async () => {
+    const renders = Array<number>(10).fill(0);
+    const roots = Array.from({ length: 10 }, (_, i) => {
+      const id = `src-${i + 10}`;
+      const text = encode(`value ${i}`);
+      const name = `sources/${id}/1.bin`;
+      mockEntries.set(name, text);
+      const s = embedded(name, text.length);
+      useSourceStore.getState().put(id, {
+        ...s,
+        ref: { ...s.ref, id, entry: name } as SourceDoc,
+      });
+      const node = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+      useSheetStore.setState(st => ({
+        nodes: st.nodes.map(n => (n.id === node ? ({ ...n, source: id } as typeof n) : n)),
+      }));
+      return render(
+        <Profiler id={id} onRender={() => renders[i]++}>
+          <InputField nodeId={node} sourceId={id} width={300} maxHeight={200} />
+        </Profiler>
+      );
+    });
+    await settleLoads();
+    const area = roots[0].container.querySelector('textarea') as HTMLTextAreaElement;
+    expect(area.value).toBe('value 0');
+    renders.fill(0);
+    // Each key commits, and the engine syncs after each
+    for (let k = 0; k < 5; k++) {
+      edit(area, area.value.length, area.value.length, 'x');
+      mockSyncEvent();
+      await settleLoads();
+    }
+    expect(area.value).toBe('value 0xxxxx');
+    expect(renders[0]).toBeGreaterThan(0);
+    expect(renders.slice(1)).toEqual(Array<number>(9).fill(0));
+    for (const r of roots) r.unmount();
   });
 });
 

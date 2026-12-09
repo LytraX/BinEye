@@ -16,7 +16,7 @@ import { resetHistory, rewriteHistorySource } from '@/bitsmixer/stores/history';
 import { WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
 import { patchOfRef, refWithPatch } from './input-value';
 import { applyPatch, PATCH_MAX_BYTES, splitPatch } from './patched-bytes';
-import { COMMIT_DELAY_MS, useInputBytes } from './use-input-bytes';
+import { COMMIT_DELAY_MS, ENGINE_WAIT_MS, useInputBytes } from './use-input-bytes';
 
 void i18n;
 
@@ -29,6 +29,11 @@ function mockEngineBytes(value: BmInputValue | null | undefined): Uint8Array {
 }
 /** Set: the value the engine still holds for every node (a sync not sent yet) */
 let mockEngineLag: BmInputValue | null = null;
+/**
+ * Set: the engine takes the value right after the next check that finds it waiting, with no sync
+ * event after (one fired before the field listened)
+ */
+let mockTakeAfterCheck = false;
 /** The engine's sync events' listeners (`runtime.onSyncChange`) */
 const mockListeners = new Set<() => void>();
 function mockSyncEvent() {
@@ -76,7 +81,12 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
           : k === 'inputSent'
             ? (id: string, same: (v: BmInputValue) => boolean) => {
                 const ev = mockNodeValue(id);
-                return !ev || same(ev) ? 'sent' : 'waiting';
+                const sent = !ev || same(ev) ? 'sent' : 'waiting';
+                if (sent === 'waiting' && mockTakeAfterCheck) {
+                  mockTakeAfterCheck = false;
+                  mockEngineLag = null;
+                }
+                return sent;
               }
             : k === 'onSyncChange'
               ? (fn: () => void) => {
@@ -93,6 +103,7 @@ const DOC = 'doc-fold';
 
 beforeEach(() => {
   mockEngineLag = null;
+  mockTakeAfterCheck = false;
   mockEntries.clear();
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
@@ -256,6 +267,86 @@ describe('a large Input whose commit comes due as the fold lands', () => {
     expect(fold.land(() => r.result.current.flush())).toBe(true);
     await wait(COMMIT_DELAY_MS + 50);
     check('the keys committed over the new entry');
+    r.unmount();
+  });
+});
+
+describe('a large Input left while the fold lands', () => {
+  it('commits the keys typed meanwhile over the new entry', async () => {
+    const { r, edit, check } = await setup(2 * 1024 * 1024);
+    edit(1000, 0, Array<number>(4100).fill(0x41));
+    await wait(COMMIT_DELAY_MS + 50);
+    const fold = beginFold();
+    edit(300_000, 0, [0x6b]);
+    edit(7, 2, [0x01]);
+    // The document's write lands, and the field leaves (the node deleted, another sheet shown)
+    // before it renders the new reference
+    expect(fold.land(() => r.unmount())).toBe(true);
+    await wait(COMMIT_DELAY_MS + 50);
+    check('the keys committed over the new entry');
+  });
+});
+
+/** A large Input over `SOURCE`, then over a new source `src-2` the engine hasn't taken yet */
+async function newLargeValue() {
+  const size = 2 * 1024 * 1024;
+  const old = Uint8Array.from({ length: size }, (_, i) => i & 0xff);
+  const next = Uint8Array.from({ length: size }, (_, i) => (i * 3 + 1) & 0xff);
+  mockEntries.set(`sources/${SOURCE}/1.bin`, old);
+  mockEntries.set('sources/src-2/1.bin', next);
+  useSourceStore.getState().put(SOURCE, embedded(`sources/${SOURCE}/1.bin`, size));
+  const id = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const point = (source: string) =>
+    useSheetStore.setState(st => ({
+      nodes: st.nodes.map(n => (n.id === id ? ({ ...n, source } as typeof n) : n)),
+    }));
+  point(SOURCE);
+  const r = renderHook(
+    ({ source }: { source: string }) => useInputBytes(id, source, { mode: 'hex' } as never),
+    { initialProps: { source: SOURCE } }
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(r.result.current.state).toBe('ready');
+  mockEngineLag = useSourceStore.getState().sources[SOURCE].value;
+  const two = embedded('sources/src-2/1.bin', size);
+  useSourceStore.getState().put('src-2', { ...two, ref: { ...two.ref, id: 'src-2' } as SourceDoc });
+  point('src-2');
+  return { r, show: () => r.rerender({ source: 'src-2' }) };
+}
+
+describe('a large Input the engine takes late', () => {
+  it('drops the line that it wasn’t taken at the engine’s first sync with it', async () => {
+    jest.useFakeTimers();
+    try {
+      const { r, show } = await newLargeValue();
+      show();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(ENGINE_WAIT_MS + 500);
+      });
+      expect(r.result.current.state).toBe('failed');
+      mockEngineLag = null;
+      mockSyncEvent();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10);
+      });
+      expect(r.result.current.readFailure).toBeNull();
+      expect(r.result.current.state).toBe('ready');
+      r.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('takes a value the engine took before the field listened for its sync events', async () => {
+    const { r, show } = await newLargeValue();
+    // The engine's sync event comes between the field's render and its listening
+    mockTakeAfterCheck = true;
+    show();
+    await wait(50);
+    expect(mockTakeAfterCheck).toBe(false);
+    expect(r.result.current.state).toBe('ready');
     r.unmount();
   });
 });

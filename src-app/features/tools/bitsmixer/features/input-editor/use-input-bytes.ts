@@ -63,6 +63,7 @@ import {
   PatchedBytes,
   valueOffsetOf,
   type BaseStretch,
+  type ByteEdit,
   type PatchPiece,
 } from './patched-bytes';
 
@@ -215,11 +216,34 @@ function readWords(error: unknown): string {
   return i18n.t('tools.bitsmixer.nodes.input.readFailed', { message });
 }
 
-/** Changes at each of the engine's sync events: what reads the engine's values renders again */
-function useSyncTick(): number {
+/**
+ * While `active`, changes at each of the engine's sync events: what waits for the engine renders
+ * again. `taken` is checked once more on listening: a sync event between the render and then
+ * would be missed
+ */
+function useSyncTick(active: boolean, taken: () => boolean): number {
   const [tick, bump] = useReducer((v: number) => v + 1, 0);
-  useEffect(() => runtime.onSyncChange(bump), []);
+  const takenRef = useRef(taken);
+  takenRef.current = taken;
+  useEffect(() => {
+    if (!active) return;
+    const off = runtime.onSyncChange(bump);
+    if (takenRef.current()) bump();
+    return off;
+  }, [active]);
   return tick;
+}
+
+/** Whether the engine's value is the source's whole value (its patch too) */
+function sameValueAs(sourceId: string) {
+  return (ev: BmInputValue) =>
+    valueKey(ev) === valueKey(useSourceStore.getState().sources[sourceId]?.value);
+}
+
+/** Whether the engine's value is over the source's base (its patch aside) */
+function sameBaseAs(sourceId: string) {
+  return (ev: BmInputValue) =>
+    baseKey(ev) === baseKey(useSourceStore.getState().sources[sourceId]?.value);
 }
 
 /** An engine value over a base the editor can patch: an entry, or a picked file not yet written */
@@ -317,12 +341,18 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   const windows = useHexWindows(windowed ? nodeId : null, view);
   const windowsRef = useRef(windows);
   windowsRef.current = windows;
-  const syncTick = useSyncTick();
   // A read that failed or a value the engine didn't take: why, for which reference (another one
-  // starts afresh); Try again clears it and waits again
-  const [readFailed, setReadFailed] = useState<{ ref: SourceDoc; text: string } | null>(null);
+  // starts afresh); Try again clears it and waits again. A value not taken in time is still
+  // waited for: the line goes once the engine has it
+  const [readFailed, setReadFailed] = useState<{
+    ref: SourceDoc;
+    text: string;
+    notTaken?: boolean;
+  } | null>(null);
   const [tries, nextTry] = useReducer((v: number) => v + 1, 0);
-  const readFailure = readFailed && readFailed.ref === ref ? readFailed.text : null;
+  const failedNow = readFailed && readFailed.ref === ref ? readFailed : null;
+  const readFailure = failedNow?.text ?? null;
+  const notTaken = !!failedNow?.notTaken;
 
   // Which bytes the editor holds: taken again when the source changes from elsewhere
   const h = held.current;
@@ -373,32 +403,12 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       !readFailure &&
       // The engine's windows are of the base the source names: a fold's new entry holds the same
       // value as the one before, any other base is waited for (its sync, the sheet's load)
-      ((h && rewritten && h.windowed) ||
-        runtime.inputSent(nodeId, ev => baseKey(ev) === baseKey(src?.value)) === 'sent')
+      ((h && rewritten && h.windowed) || runtime.inputSent(nodeId, sameBaseAs(sourceId)) === 'sent')
     ) {
-      // Over the entry, with the edits the source keeps (its patch) as the piece table's start
-      const patch = patchOfRef(ref);
-      const baseSize = baseSizeOf(size, patch);
-      const hh: Held = {
-        sourceId,
-        loads,
-        bytes: PatchedBytes.of(new Uint8Array(0)),
-        windowed: true,
-        own: ref,
-        baseSize,
-        base: baseKey(src?.value),
-        sent: patch,
-        cache: new Map(),
-      };
-      hh.shown = placesOf(hh, nodeId, windows.epoch);
-      hh.bytes = new PatchedBytes(baseSize, (i, strict) => readBase(hh, i, strict), patch);
-      hh.bytes.journal = [];
       // The document's write gave the committed value a new entry (a fold): the same bytes, so
       // the edits made since that commit, still waiting on the delay, are made again over it
-      if (h && rewritten && h.windowed && sizeOfRef(h.own) === size) {
-        for (const e of h.bytes.journal ?? []) hh.bytes.replace(e.at, e.count, e.bytes);
-      }
-      held.current = hh;
+      const again = h && rewritten && h.windowed && sizeOfRef(h.own) === size;
+      held.current = windowedOver(src, loads, (again && h.bytes.journal) || []);
     } else if (
       ready &&
       ref &&
@@ -423,6 +433,54 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     const now = enginePatch(hw, nodeId);
     hw.settled = now !== null && JSON.stringify(now) === hw.shown.patch;
   }
+
+  // Only a field waiting for the engine to take its value renders at its sync events: a large
+  // one (its windows would be another value's), or one whose value wasn't taken in time
+  const awaiting =
+    ready &&
+    !!ref &&
+    !inline &&
+    held.current === null &&
+    (windowed ? !failedNow || notTaken : notTaken);
+  const syncTick = useSyncTick(
+    awaiting,
+    () =>
+      runtime.inputSent(nodeId, windowed ? sameBaseAs(sourceId) : sameValueAs(sourceId)) !==
+      'waiting'
+  );
+  useEffect(() => {
+    if (!notTaken || !ref) return;
+    const sent = runtime.inputSent(nodeId, windowed ? sameBaseAs(sourceId) : sameValueAs(sourceId));
+    if (sent === 'sent') setReadFailed(null);
+    else if (typeof sent === 'object') setReadFailed({ ref, text: refusedWords(sent.refused) });
+  }, [notTaken, ref, nodeId, sourceId, windowed, syncTick]);
+
+  /**
+   * A large value's piece table over the entry `s` names, with the edits the source keeps (its
+   * patch) as its start, then `edits` made again over it
+   */
+  function windowedOver(s: SourceRuntime, at: number, edits: readonly ByteEdit[]): Held {
+    const patch = patchOfRef(s.ref);
+    const baseSize = baseSizeOf(s.size ?? 0, patch);
+    const hh: Held = {
+      sourceId,
+      loads: at,
+      bytes: PatchedBytes.of(new Uint8Array(0)),
+      windowed: true,
+      own: s.ref,
+      baseSize,
+      base: baseKey(s.value),
+      sent: patch,
+      cache: new Map(),
+    };
+    hh.shown = placesOf(hh, nodeId, windowsRef.current.epoch);
+    hh.bytes = new PatchedBytes(baseSize, (i, strict) => readBase(hh, i, strict), patch);
+    hh.bytes.journal = [];
+    for (const e of edits) hh.bytes.replace(e.at, e.count, e.bytes);
+    return hh;
+  }
+  const windowedOverRef = useRef(windowedOver);
+  windowedOverRef.current = windowedOver;
 
   /**
    * A base byte: kept from before, or read from the windows at its place in the value. `strict`:
@@ -465,8 +523,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     // The engine reads the node's value as the source store has it (the graph's projection passes
     // it on unchanged): the whole value, its patch too, so the bytes are laid out by the patch
     // they were made with
-    const same = (ev: BmInputValue) =>
-      valueKey(ev) === valueKey(useSourceStore.getState().sources[sourceId]?.value);
+    const same = sameValueAs(sourceId);
     const until = Date.now() + ENGINE_WAIT_MS;
     /** Until the engine's next sync event, or `ms` */
     const wake = (ms: number) =>
@@ -481,10 +538,10 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
         const t = setTimeout(done, ms);
         wakeNow = done;
       });
-    const fail = (text: string) => {
+    const fail = (text: string, notTaken = false) => {
       if (cancelled) return;
       setLoading(false);
-      setReadFailed({ ref: want, text });
+      setReadFailed({ ref: want, text, notTaken });
     };
     void (async () => {
       let errors = 0;
@@ -495,7 +552,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
         if (typeof sent === 'object') return fail(refusedWords(sent.refused));
         if (sent === 'waiting') {
           const left = until - Date.now();
-          if (left <= 0) return fail(i18n.t('tools.bitsmixer.nodes.input.notTaken'));
+          if (left <= 0) return fail(i18n.t('tools.bitsmixer.nodes.input.notTaken'), true);
           await wake(left);
           continue;
         }
@@ -569,17 +626,19 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     }
     if (waitSince.current?.ref !== ref || waitSince.current.tries !== tries)
       waitSince.current = { ref, tries, at: Date.now() };
-    const sent = runtime.inputSent(
-      nodeId,
-      ev => baseKey(ev) === baseKey(useSourceStore.getState().sources[sourceId]?.value)
-    );
+    const sent = runtime.inputSent(nodeId, sameBaseAs(sourceId));
     if (typeof sent === 'object') {
       setReadFailed({ ref, text: refusedWords(sent.refused) });
       return;
     }
     const left = waitSince.current.at + ENGINE_WAIT_MS - Date.now();
     const t = setTimeout(
-      () => setReadFailed({ ref, text: i18n.t('tools.bitsmixer.nodes.input.notTaken') }),
+      () =>
+        setReadFailed({
+          ref,
+          text: i18n.t('tools.bitsmixer.nodes.input.notTaken'),
+          notTaken: true,
+        }),
       Math.max(0, left)
     );
     return () => clearTimeout(t);
@@ -666,15 +725,20 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
    * source's reference (the manifest keeps it) and in its value (`{ entry, patch }`)
    */
   const commitWindowed = useCallback(() => {
-    const hh = held.current;
+    let hh = held.current;
     if (!hh || !hh.windowed) return;
     const store = useSourceStore.getState();
     const cur = store.sources[sourceId];
     if (!cur || !cur.value) return;
-    // The source names another base since the field last rendered (the document's fold landed
-    // meanwhile): a patch made over the old one would be wrong over it. The edits wait; the next
-    // render moves them over the new base and commits them
-    if (baseKey(cur.value) !== hh.base) return;
+    // The source names another base since the field last rendered: a patch made over the old one
+    // would be wrong over it. When it's the document's fold of what was committed (the same
+    // bytes), the edits since are made again over the new entry and committed, so they're kept
+    // when the field leaves before it renders again; any other base, they wait for the render
+    if (baseKey(cur.value) !== hh.base) {
+      if (!hh.own || rewrittenRef(hh.own) !== cur.ref || sizeOfRef(hh.own) !== cur.size) return;
+      hh = windowedOverRef.current(cur, hh.loads, hh.bytes.journal ?? []);
+      held.current = hh;
+    }
     const patch = sharePatchPieces(hh.bytes.toPatch(), patchOfRef(cur.ref));
     // From here the edits are those of the reference the source names
     hh.bytes.journal = [];
