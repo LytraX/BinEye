@@ -1,0 +1,27 @@
+# An ML-DSA signature, FIPS 204 (2024) 7.2, Algorithm 26 (sigEncode): sigma = c-tilde || z || h,
+# with c-tilde of lambda/4 bytes, z packed in 1 + bitlen(gamma1 - 1) bits a coefficient, and h the
+# hint's omega + k bytes. The parameter set is found from the size: ML-DSA-44 (lambda = 128, l = 4,
+# gamma1 = 2^17, omega = 80, k = 4), 2420 bytes; ML-DSA-65 (lambda = 192, l = 5, gamma1 = 2^19,
+# omega = 55, k = 6), 3309; ML-DSA-87 (lambda = 256, l = 7, gamma1 = 2^19, omega = 75, k = 8),
+# 4627 (4, Table 2).
+format "ml-dsa-sig" {
+  title "ML-DSA signature";
+  version 1;
+  root sig;
+}
+
+struct sig {
+  let k = _size == 2420 ? 4 : _size == 3309 ? 6 : _size == 4627 ? 8 : 0;
+  require k != 0 "an ML-DSA signature is 2420, 3309 or 4627 bytes";
+  let parameter_set = k == 4 ? 44 : k == 6 ? 65 : 87;
+  let l = k == 4 ? 4 : k == 6 ? 5 : 7;
+  let omega = k == 4 ? 80 : k == 6 ? 55 : 75;
+  # 1 + bitlen(gamma1 - 1): 18 bits for gamma1 = 2^17, 20 for 2^19
+  let z_bits = k == 4 ? 18 : 20;
+  # c-tilde, the commitment hash: lambda/4 bytes
+  bytes(k == 4 ? 32 : k == 6 ? 48 : 64) c_tilde;
+  # z, the response: l polynomials
+  bytes(32 * z_bits * l) z;
+  # h, the hint: omega + k bytes
+  bytes(omega + k) h;
+}

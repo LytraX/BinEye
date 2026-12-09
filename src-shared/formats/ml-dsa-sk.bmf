@@ -1,0 +1,31 @@
+# An ML-DSA private key, FIPS 204 (2024) 7.2, Algorithm 24 (skEncode):
+# sk = rho || K || tr || s1 || s2 || t0, with s1 and s2 packed in bitlen(2 eta) bits a coefficient
+# and t0 in 13 (d). The parameter set is found from the size: ML-DSA-44 (k = 4, l = 4, eta = 2),
+# 2560 bytes; ML-DSA-65 (k = 6, l = 5, eta = 4), 4032; ML-DSA-87 (k = 8, l = 7, eta = 2), 4896
+# (4, Table 2).
+format "ml-dsa-sk" {
+  title "ML-DSA private key";
+  version 1;
+  root sk;
+}
+
+struct sk {
+  let k = _size == 2560 ? 4 : _size == 4032 ? 6 : _size == 4896 ? 8 : 0;
+  require k != 0 "an ML-DSA private key is 2560, 4032 or 4896 bytes";
+  let parameter_set = k == 4 ? 44 : k == 6 ? 65 : 87;
+  let l = k == 4 ? 4 : k == 6 ? 5 : 7;
+  # bitlen(2 eta): 3 bits for eta = 2, 4 for eta = 4
+  let eta_bits = k == 6 ? 4 : 3;
+  # rho, the seed of the matrix A-hat
+  bytes(32) rho;
+  # K, the seed of the signing randomness
+  bytes(32) K;
+  # tr, SHAKE256 of the public key, 64 bytes
+  bytes(64) tr;
+  # s1, the secret vector of l polynomials
+  bytes(32 * eta_bits * l) s1;
+  # s2, the secret vector of k polynomials
+  bytes(32 * eta_bits * k) s2;
+  # t0, the low bits of t: k polynomials of 13-bit coefficients
+  bytes(416 * k) t0;
+}

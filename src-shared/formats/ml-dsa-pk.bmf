@@ -1,0 +1,18 @@
+# An ML-DSA public key, FIPS 204 (2024) 7.2, Algorithm 22 (pkEncode): pk = rho || SimpleBitPack(t1),
+# 32 + 320k bytes. The parameter set is found from the size: ML-DSA-44 (k = 4), 1312 bytes;
+# ML-DSA-65 (k = 6), 1952; ML-DSA-87 (k = 8), 2592 (4, Table 2).
+format "ml-dsa-pk" {
+  title "ML-DSA public key";
+  version 1;
+  root pk;
+}
+
+struct pk {
+  let k = _size == 1312 ? 4 : _size == 1952 ? 6 : _size == 2592 ? 8 : 0;
+  require k != 0 "an ML-DSA public key is 1312, 1952 or 2592 bytes";
+  let parameter_set = k == 4 ? 44 : k == 6 ? 65 : 87;
+  # rho, the seed of the matrix A-hat
+  bytes(32) rho;
+  # t1, the high bits of t: k polynomials of 256 10-bit coefficients
+  bytes(320 * k) t1;
+}

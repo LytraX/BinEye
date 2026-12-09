@@ -1,0 +1,21 @@
+# An ML-KEM ciphertext, FIPS 203 (2024) 5.2, Algorithm 14 (K-PKE.Encrypt): c = c1 || c2, with
+# c1 = ByteEncode_du(Compress_du(u)), 32 du k bytes, and c2 = ByteEncode_dv(Compress_dv(v)), 32 dv
+# bytes. The parameter set is found from the size: ML-KEM-512 (k = 2, du = 10, dv = 4), 768 bytes;
+# ML-KEM-768 (k = 3, du = 10, dv = 4), 1088; ML-KEM-1024 (k = 4, du = 11, dv = 5), 1568 (8, Table 3).
+format "ml-kem-ct" {
+  title "ML-KEM ciphertext";
+  version 1;
+  root ct;
+}
+
+struct ct {
+  let k = _size == 768 ? 2 : _size == 1088 ? 3 : _size == 1568 ? 4 : 0;
+  require k != 0 "an ML-KEM ciphertext is 768, 1088 or 1568 bytes";
+  let parameter_set = k == 2 ? 512 : k == 3 ? 768 : 1024;
+  let du = k == 4 ? 11 : 10;
+  let dv = k == 4 ? 5 : 4;
+  # c1, the compressed vector u
+  bytes(32 * du * k) c1;
+  # c2, the compressed polynomial v
+  bytes(32 * dv) c2;
+}

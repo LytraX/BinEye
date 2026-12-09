@@ -1,0 +1,58 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pq.key.read",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pq",
+  "aliases": [
+    "ml-kem",
+    "mlkem",
+    "kyber",
+    "ml-dsa",
+    "mldsa",
+    "dilithium",
+    "fips 203",
+    "fips 204",
+    "post-quantum",
+    "key parts",
+    "public key",
+    "private key",
+    "signature",
+    "ciphertext",
+    "format view"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "fields",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "kind",
+      "type": "enum",
+      "values": ["mlkemEk", "mlkemDk", "mlkemCt", "mldsaPk", "mldsaSk", "mldsaSig"],
+      "default": "mlkemEk"
+    }
+  ],
+  "formats": ["ml-kem-ek", "ml-kem-dk", "ml-kem-ct", "ml-dsa-pk", "ml-dsa-sk", "ml-dsa-sig"],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "failsOnInput": true,
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": []
+}
