@@ -44,7 +44,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "pq.key.read.errors.ekSize",
+        "error": "pq.key.read.errors.ekSizeFits",
         "errorNode": "read",
         "status": {
           "read": "error"
@@ -58,7 +58,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "pq.key.read.errors.ekSize",
+        "error": "pq.key.read.errors.ekSizeFits",
         "errorNode": "read",
         "status": {
           "read": "error"

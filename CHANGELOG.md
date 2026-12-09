@@ -204,7 +204,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer: Read PQ key shows an ML-KEM key or ciphertext, or an ML-DSA key or signature, as a
   Tree of its parts with FIPS 203's and FIPS 204's names (t̂ and ρ, c̃, z and h…), the parameter
   set found from the size. Each row gives its offset and length, a click marks its bytes in a Hex
-  view, and a pin wires any part out.
+  view, and a pin wires any part out. A size that fits another kind says which one ("the size of
+  an ML-KEM-768 decapsulation key").
 
 ### Changed
 

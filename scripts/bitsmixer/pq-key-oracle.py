@@ -215,16 +215,36 @@ def make_acvp():
     return {"source": SOURCE_ACVP, "cases": cases}
 
 
+def article(words):
+    return ("an " if words[0] in "AEFHILMNORSX" else "a ") + words
+
+
+def fits_of(n):
+    """The kinds n bytes is, in words: "an ML-KEM-768 decapsulation key", two joined by "or" """
+    out = []
+    for kind, (words, _) in KIND.items():
+        p = parts(kind, n)
+        if p:
+            family, noun = words.split(" ", 1)
+            out.append(f"an {family}-{dict(p[0])['parameter_set']} {noun}")
+    return " or ".join(out)
+
+
 def make_made():
     keys, _, _ = acvp_keys()
     cases = []
 
     def refuse(name, kind, data):
         s = sizes(kind)
+        values = {"small": grouped(s[0]), "middle": grouped(s[1]), "large": grouped(s[2]), "got": grouped(len(data))}
+        key = KIND[kind][1]
+        # A size another kind has: that kind named, its set from the size (FIPS 203's and 204's)
+        fits = fits_of(len(data))
+        if fits:
+            key += "Fits"
+            values["fits"] = fits
         cases.append({"name": name, "params": {"kind": kind}, "in": {"in": hexv(data)},
-                      "error": {"key": f"{OP}.errors.{KIND[kind][1]}",
-                                "values": {"small": grouped(s[0]), "middle": grouped(s[1]), "large": grouped(s[2]),
-                                           "got": grouped(len(data))}}})
+                      "error": {"key": f"{OP}.errors.{key}", "values": values}})
 
     for kind in KIND:
         label, _, data = first_of_each_set(keys, kind)[1]
@@ -232,6 +252,12 @@ def make_made():
         refuse(f"{KIND[kind][0]}: the middle set's a byte long", kind, data + b"\0")
     ek = first_of_each_set(keys, "mlkemEk")[1][2]
     refuse("an ML-KEM-768 encapsulation key read as a decapsulation key", "mlkemDk", ek)
+    # Each of the 18 sizes read as a kind it isn't: the refusal names what it is
+    order = list(KIND)
+    for kind in KIND:
+        for label, _, data in first_of_each_set(keys, kind):
+            wrong = next(k for k in order[order.index(kind) + 1:] + order if not parts(k, len(data)))
+            refuse(f"{KIND[kind][0]}, {len(data):,} bytes ({label}), read as {article(KIND[wrong][0])}", wrong, data)
     refuse("an empty input", "mldsaSig", b"")
     # Sizes repeat across kinds: an ML-KEM-1024 encapsulation key is a ciphertext's size too, and
     # reads as one with the ciphertext's names

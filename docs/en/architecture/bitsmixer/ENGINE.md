@@ -4282,7 +4282,10 @@ its bytes, so it reads them as a description says.
 - **The parameter set is found from the size.** A size that's none of the kind's three is refused
   in words before the description runs: "An ML-KEM encapsulation key is 800, 1,184 or 1,568 bytes
   (ML-KEM-512, -768 or -1024); this is 1,183" (`ekSize`, `dkSize`, `ctSize`, `pkSize`, `skSize`,
-  `sigSize`).
+  `sigSize`). A size another kind has names that kind and its set (`ekSizeFits` … `sigSizeFits`, the
+  value `fits`): "…; this is 2,400 bytes, the size of an ML-KEM-768 decapsulation key". Only 1,568
+  bytes repeats, so it names both: "an ML-KEM-1024 encapsulation key or an ML-KEM-1024
+  ciphertext". `made.json` reads each of the 18 sizes as a kind it isn't.
 - **Six descriptions** (`src-shared/formats/ml-kem-ek.bmf`, `ml-kem-dk`, `ml-kem-ct`, `ml-dsa-pk`,
   `ml-dsa-sk`, `ml-dsa-sig`), each citing its algorithm in FIPS 203 or 204. The names are the
   standards', spelled in ASCII; the op's texts give the Greek:

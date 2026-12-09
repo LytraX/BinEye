@@ -31,7 +31,13 @@
     "ctSize": "An ML-KEM ciphertext is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}}",
     "pkSize": "An ML-DSA public key is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}}",
     "skSize": "An ML-DSA private key is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}}",
-    "sigSize": "An ML-DSA signature is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}}"
+    "sigSize": "An ML-DSA signature is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}}",
+    "ekSizeFits": "An ML-KEM encapsulation key is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}} bytes, the size of {{fits}}",
+    "dkSizeFits": "An ML-KEM decapsulation key is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}} bytes, the size of {{fits}}",
+    "ctSizeFits": "An ML-KEM ciphertext is {{small}}, {{middle}} or {{large}} bytes (ML-KEM-512, -768 or -1024); this is {{got}} bytes, the size of {{fits}}",
+    "pkSizeFits": "An ML-DSA public key is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}} bytes, the size of {{fits}}",
+    "skSizeFits": "An ML-DSA private key is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}} bytes, the size of {{fits}}",
+    "sigSizeFits": "An ML-DSA signature is {{small}}, {{middle}} or {{large}} bytes (ML-DSA-44, -65 or -87); this is {{got}} bytes, the size of {{fits}}"
   },
   "examples": {
     "mlkem512-ek-rho": "An ML-KEM-512 encapsulation key from ACVP read into its parts, with ρ (rho), the matrix's seed, pinned as its 32 bytes"
