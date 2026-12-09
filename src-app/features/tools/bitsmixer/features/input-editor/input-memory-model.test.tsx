@@ -576,6 +576,58 @@ describe('a new source over an Input the engine has not been sent yet', () => {
     expect(area().value).toBe('new');
     r.unmount();
   });
+
+  it('never takes the old value as the new one, however long the engine is held back', async () => {
+    const old = embedded(
+      newEntry(new TextEncoder().encode('old value, longer than the new one')),
+      34
+    );
+    useSourceStore.getState().put(SOURCE, old);
+    const id = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+    const point = (source: string) =>
+      useSheetStore.setState(st => ({
+        nodes: st.nodes.map(n => (n.id === id ? ({ ...n, source } as typeof n) : n)),
+      }));
+    point(SOURCE);
+    const r = render(<InputField nodeId={id} sourceId={SOURCE} width={300} maxHeight={200} />);
+    await settleLoads();
+    const area = () => r.container.querySelector('textarea');
+
+    // A file loaded into it, and the engine held back on the old value for longer than the field
+    // once waited before reading anyway
+    mockEngineLag = old.value;
+    const name = 'sources/src-2/1.bin';
+    mockEntries.set(name, new TextEncoder().encode('new'));
+    useSourceStore.getState().put('src-2', {
+      ...old,
+      ref: { ...old.ref, id: 'src-2', entry: name, size: 3 } as SourceDoc,
+      value: { entry: { doc: DOC, name, mask: null } },
+      size: 3,
+    });
+    point('src-2');
+    r.rerender(<InputField nodeId={id} sourceId="src-2" width={300} maxHeight={200} />);
+    for (let k = 0; k < 10; k++) {
+      await act(async () => {
+        await new Promise(done => setTimeout(done, 500));
+      });
+      // Waiting, with the usual look: never the old value's bytes
+      expect(area()).toBeNull();
+      expect(r.container.textContent).toContain(i18n.t('tools.bitsmixer.nodes.input.loading'));
+    }
+    expect(useSourceStore.getState().sources['src-2'].ref).toMatchObject({ entry: name });
+
+    mockEngineLag = null;
+    await act(async () => {
+      await new Promise(done => setTimeout(done, 1500));
+    });
+    expect(area()?.value).toBe('new');
+    // The first key commits over the new value
+    edit(area() as HTMLTextAreaElement, 3, 3, '!');
+    expect(Array.from(refBytes(useSourceStore.getState().sources['src-2'].ref))).toEqual(
+      Array.from(new TextEncoder().encode('new!'))
+    );
+    r.unmount();
+  }, 30_000);
 });
 
 const SEEDS = Number(process.env.INPUT_MEMORY_SEEDS ?? 6);

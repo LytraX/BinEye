@@ -1889,7 +1889,10 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   takes one value as it does from _Load file…_. A drop anywhere else (the empty sheet, any other
   node) makes File nodes where it's dropped, as before. A new source's bytes are read once the
   engine has it for the node (`use-input-bytes.ts`): until its sync is sent, a window of the
-  node's value would be the old value's bytes.
+  node's value would be the old value's bytes, cut to the new size. The field waits in its
+  loading look as long as the engine names another base (retried, less often the longer it
+  takes; checked again after the read), and never takes those bytes as the new value. The
+  engine's input value is the source's as it is, so the wait ends with the sync.
 - **Clear** gives the node a new, empty source and puts the focus in the new field's typing area,
   so a keyboard user types the new value at once.
 

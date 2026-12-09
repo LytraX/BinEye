@@ -388,21 +388,28 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     let cancelled = false;
     setLoading(true);
     const want = ref;
+    // The engine reads the node's value as the source store has it (the graph's projection
+    // passes it on unchanged), so another base there is a sync not sent yet, never for good
+    const sent = () => {
+      const ev = runtime.engineInput(nodeId);
+      return !ev || baseKey(ev) === baseKey(useSourceStore.getState().sources[sourceId]?.value);
+    };
     void (async () => {
-      for (let attempt = 0; attempt < 40 && !cancelled; attempt++) {
+      for (let attempt = 0; !cancelled; attempt++) {
         try {
           const client = await runtime.ensureClient();
-          // The engine still reads another base for the node (its sync hasn't sent the new
-          // source yet): its window would be the old value's bytes. Waited for some 3 s, then read
-          const ev = runtime.engineInput(nodeId);
-          const base = useSourceStore.getState().sources[sourceId]?.value;
-          if (attempt < 20 && ev && baseKey(ev) !== baseKey(base)) throw new Error('not sent yet');
+          // The engine still reads another base for the node: its window would be the old
+          // value's bytes, cut to the new size. The field waits, in its loading look, as long as
+          // that lasts
+          if (!sent()) throw new Error('not sent yet');
           const w = await client.request(nodeId, undefined, 0, Math.max(1, size), {
             priority: 10,
           }).result;
           if (cancelled) return;
           const now = useSourceStore.getState().sources[sourceId];
           if (now?.ref !== want) return;
+          // The engine may have gone back to another base while the read ran: read again
+          if (!sent()) throw new Error('not sent yet');
           // The value is the base with the source's patch applied: the piece table goes over the
           // base, reading each of its bytes at its place in the value, so a commit is a patch
           const value = w.bytes.slice(0, size);
@@ -430,11 +437,13 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
           bump();
           return;
         } catch {
-          // The engine hasn't the node's new value yet (stale, a restart): again shortly
-          await new Promise(r => setTimeout(r, 150));
+          // The engine hasn't the node's new value yet (stale, a restart): again shortly, less
+          // often the longer it takes
+          await new Promise(r =>
+            setTimeout(r, Math.min(1000, 150 * (1 + Math.floor(attempt / 10))))
+          );
         }
       }
-      if (!cancelled) setLoading(false);
     })();
     return () => {
       cancelled = true;
