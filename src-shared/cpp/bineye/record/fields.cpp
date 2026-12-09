@@ -5,10 +5,10 @@
 #include "core/floats.h"
 #include "record/format.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <stdexcept>
-#include <unordered_map>
 
 namespace bineye::record {
 
@@ -419,44 +419,59 @@ private:
     }
 
     // A container's children's run, after their own; its first index and count
+    // The kids and their runs live on two stacks shared by every level (a level's part starts at
+    // `base` and is dropped on return), so a container costs no allocation of its own
     Run children(uint32_t id, uint32_t depth, bool& dup) {
         deepest_ = std::max(deepest_, depth);
-        std::vector<uint32_t> kids;
+        const size_t base = kids_.size();
         for (uint32_t c = t_.nodes[id].firstChild; c != kNoField; c = t_.nodes[c].next) {
-            if (!t_.nodes[c].hidden) kids.push_back(c);
+            if (!t_.nodes[c].hidden) kids_.push_back(c);
         }
-        std::vector<Run> runs(kids.size());
-        for (size_t k = 0; k < kids.size(); ++k) {
-            const FieldNode& c = t_.nodes[kids[k]];
-            if (c.kind == Kind::Object || c.kind == Kind::Array)
-                runs[k] = children(kids[k], depth + 1, dup);
+        const size_t n = kids_.size() - base;
+        runs_.resize(base + n);
+        for (size_t k = 0; k < n; ++k) {
+            const FieldNode& c = t_.nodes[kids_[base + k]];
+            if (c.kind == Kind::Object || c.kind == Kind::Array) {
+                Run sub = children(kids_[base + k], depth + 1, dup);
+                runs_[base + k] = sub;
+            }
         }
-        // A name a later member has too is shadowed by it (a name selector finds the last)
-        std::vector<bool> shadowed(kids.size(), false);
-        if (t_.nodes[id].kind == Kind::Object) {
-            std::unordered_map<uint32_t, size_t> last;
-            for (size_t k = 0; k < kids.size(); ++k) {
-                uint32_t nm = t_.nodes[kids[k]].name;
-                if (nm == kNoField) continue;
-                auto [at, fresh] = last.emplace(nm, k);
-                if (!fresh) {
-                    shadowed[at->second] = true;
-                    at->second = k;
-                    dup = true;
-                }
+        // A name a later member has too is shadowed by it (a name selector finds the last): the
+        // members by name, then by place; each but the last of a name is shadowed
+        shadowed_.clear();
+        if (t_.nodes[id].kind == Kind::Object && n > 1) {
+            named_.clear();
+            for (size_t k = 0; k < n; ++k) {
+                uint32_t nm = t_.nodes[kids_[base + k]].name;
+                if (nm != kNoField) named_.push_back({nm, static_cast<uint32_t>(k)});
+            }
+            std::sort(named_.begin(), named_.end());
+            for (size_t j = 1; j < named_.size(); ++j) {
+                if (named_[j].first == named_[j - 1].first)
+                    shadowed_.push_back(named_[j - 1].second);
+            }
+            if (!shadowed_.empty()) {
+                dup = true;
+                std::sort(shadowed_.begin(), shadowed_.end());
             }
         }
         Run r;
         r.first = written_;
-        r.count = static_cast<uint32_t>(kids.size());
-        for (size_t k = 0; k < kids.size(); ++k) {
-            Item it = item(kids[k], runs[k]);
-            if (shadowed[k]) it.flags |= kDupShadowed;
+        r.count = static_cast<uint32_t>(n);
+        size_t next = 0;
+        for (size_t k = 0; k < n; ++k) {
+            Item it = item(kids_[base + k], runs_[base + k]);
+            if (next < shadowed_.size() && shadowed_[next] == k) {
+                it.flags |= kDupShadowed;
+                ++next;
+            }
             uint8_t enc[kItemSize];
             encodeItem(it, enc);
             items_.write(enc, kItemSize);
             ++written_;
         }
+        kids_.resize(base);
+        runs_.resize(base);
         return r;
     }
 
@@ -467,6 +482,9 @@ private:
     uint64_t blockSize_ = 0, tablesAt_ = 0;
     std::vector<std::pair<uint64_t, uint64_t>> nameAt_;
     std::vector<uint64_t> valueAt_;
+    std::vector<uint32_t> kids_, shadowed_;
+    std::vector<Run> runs_;
+    std::vector<std::pair<uint32_t, uint32_t>> named_; // a member's name and place
     uint32_t written_ = 0, deepest_ = 0;
 };
 

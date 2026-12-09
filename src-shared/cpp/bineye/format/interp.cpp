@@ -1038,7 +1038,12 @@ std::string grouped(uint64_t n) {
 
 ParseResult parse(const Description& d, const Rope& input, const Limits& limits) {
     ParseResult r;
-    r.tree.nodes.reserve(256);
+    // A field per 8 input bytes, within the fields limit: a large file's nodes aren't copied
+    // and faulted in again at each growth
+    uint64_t fields = std::min<uint64_t>(
+        256 + input.size() / 8,
+        std::min<uint64_t>(limits.fieldsCap, limits.fieldsBase + input.size() / 2));
+    r.tree.nodes.reserve(static_cast<size_t>(fields));
     Interp(d, input, limits, r).run();
     return r;
 }
