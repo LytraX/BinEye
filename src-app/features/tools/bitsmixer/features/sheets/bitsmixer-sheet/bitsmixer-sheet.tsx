@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { enqueueSnackbar } from 'notistack';
+import { showSnack } from '@shared/ui/snack';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
 import { themeColor } from '@shared/theme/theme';
@@ -92,7 +92,7 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
-import { droppedFiles, planDrop } from './file-drop';
+import { dragFileCount, droppedFiles, planDrop } from './file-drop';
 import { PickerToggles, SidebarToggle } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -771,7 +771,7 @@ export function BitsMixerSheet() {
       top: Math.round(r.top - root.top),
       width: Math.round(r.width),
       height: Math.round(r.height),
-      files: e.dataTransfer.items.length,
+      files: dragFileCount(e.dataTransfer.items),
     };
     if (!dropOn || (Object.keys(next) as (keyof typeof next)[]).some(k => next[k] !== dropOn[k]))
       setDropOn(next);
@@ -790,7 +790,7 @@ export function BitsMixerSheet() {
     e.preventDefault();
     // A folder is left out, here and on an Input alike; the snackbar says so
     const { files, folders } = droppedFiles(e.dataTransfer);
-    if (folders) enqueueSnackbar(t('tools.bitsmixer.sheet.dropFolders', { count: folders }));
+    if (folders) showSnack(t('tools.bitsmixer.sheet.dropFolders', { count: folders }));
     if (!files.length) return;
     const under = inputUnder(e);
     const plan = planDrop(

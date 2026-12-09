@@ -1,4 +1,4 @@
-import { DROP_GAP, DROP_STEP, droppedFiles, planDrop } from './file-drop';
+import { DROP_GAP, DROP_STEP, dragFileCount, droppedFiles, planDrop } from './file-drop';
 
 const input = { x: 100, y: 200, width: 600, height: 150 };
 
@@ -74,5 +74,20 @@ describe('what a drop carries', () => {
     const text = { kind: 'string', getAsFile: () => null };
     const dropped = droppedFiles({ files: data.files, items: [text, ...data.items] });
     expect(dropped.files.map(f => f.name)).toEqual(['a.txt']);
+  });
+});
+
+describe('the files a drag carries while it is dragged', () => {
+  it('counts only its items of kind file, not a link or text dragged along', () => {
+    expect(dragFileCount([{ kind: 'file' }, { kind: 'string' }, { kind: 'file' }])).toBe(2);
+    expect(dragFileCount([{ kind: 'string' }])).toBe(0);
+  });
+});
+
+describe('an image dropped on a Report placeholder', () => {
+  it('is the first file, never a folder dropped before it', () => {
+    const dropped = droppedFiles(dropData([{ name: 'shots', folder: true }, { name: 'a.png' }]));
+    expect(dropped.files[0]?.name).toBe('a.png');
+    expect(droppedFiles(dropData([{ name: 'shots', folder: true }])).files[0]).toBeUndefined();
   });
 });

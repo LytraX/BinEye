@@ -78,3 +78,11 @@ export function droppedFiles(data: {
   }
   return { files, folders };
 }
+
+/**
+ * How many files a drag carries, while it's dragged: its items of kind `file` (a link or text
+ * dragged along is another kind). A folder can't be told apart until the drop
+ */
+export function dragFileCount(items: ArrayLike<{ kind: string }>): number {
+  return Array.from(items).filter(i => i.kind === 'file').length;
+}

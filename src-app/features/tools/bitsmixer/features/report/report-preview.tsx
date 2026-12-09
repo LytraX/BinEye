@@ -8,6 +8,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { adoptScratch, dropScratch, isOpen, scratchSource } from '@/bitsmixer/stores/open-chain';
 import { bytesToHex } from '@shared/tools/bitsmixer/projection/inline-data';
 import { documents } from '../document/document';
+import { droppedFiles } from '../sheets/bitsmixer-sheet/file-drop';
 import { embedReportImage } from './report-images';
 import { reportCodeTheme } from './report-palette';
 import type { ReportPart } from './report-render';
@@ -187,7 +188,10 @@ export function ReportPreview({
             onDrop={event => {
               event.preventDefault();
               event.stopPropagation();
-              const file = event.dataTransfer.files[0];
+              // A folder is left out, as on the sheet: the first file dropped is the image
+              const { files, folders } = droppedFiles(event.dataTransfer);
+              if (folders) showSnack(t('tools.bitsmixer.sheet.dropFolders', { count: folders }));
+              const file = files[0];
               if (file) void storeReportImage(node, imageAddress, file);
             }}
           >
