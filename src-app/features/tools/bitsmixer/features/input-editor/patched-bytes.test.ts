@@ -100,6 +100,41 @@ describe('PatchedBytes', () => {
     b.replace(0, 0);
     expect(b.version).toBe(v + 1);
   });
+
+  it('takes a whole new value as an edit of the bytes that changed (a text area’s keystroke)', () => {
+    const base = new Uint8Array(64 * 1024).fill(0x61);
+    const b = PatchedBytes.of(base);
+    const text = Array.from(base);
+    // 100 keystrokes, each giving the whole value: a character typed, one deleted, one typed over
+    for (let k = 0; k < 100; k++) {
+      const at = (k * 7919) % text.length;
+      if (k % 3 === 0) text.splice(at, 0, 0x30 + (k % 10));
+      else if (k % 3 === 1) text.splice(at, 1);
+      else text[at] = 0x41 + (k % 26);
+      b.setBytes(Uint8Array.from(text));
+      expect(b.length).toBe(text.length);
+    }
+    expect(Array.from(b.toBytes() ?? [])).toEqual(text);
+    // The edits hold what was typed, not the value again per keystroke
+    expect(b.toPatch().reduce((n, c) => n + c.hex.length / 2, 0)).toBeLessThanOrEqual(100);
+    const added = b.segments().filter(s => s.from === 'add');
+    expect(added.reduce((n, s) => n + (s.from === 'add' ? s.bytes.length : 0), 0)).toBeLessThan(
+      100
+    );
+    // The same value again is no edit
+    const v = b.version;
+    b.setBytes(Uint8Array.from(text));
+    expect(b.version).toBe(v);
+  });
+
+  it('gives another version of the value over the same base', () => {
+    const b = of('00112233');
+    b.replace(1, 1, bytesOf('aa'));
+    const other = b.withPatch([{ at: 3, delete: 1, hex: 'ffee' }]);
+    expect(hex(other)).toBe('001122ffee');
+    expect(hex(b)).toBe('00aa2233');
+    expect(hex(b.withPatch([]))).toBe('00112233');
+  });
 });
 
 /** A small deterministic random source, so a failure can be run again */

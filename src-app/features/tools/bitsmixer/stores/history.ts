@@ -303,6 +303,19 @@ export function rewriteHistorySource(previous: SourceDoc, next: SourceRuntime): 
   if (previous !== next.ref) sourceRewrites.set(previous, next);
 }
 
+/**
+ * The reference the document's writes made of `ref` (itself when none did): the same bytes under
+ * another reference, such as typed bytes moved into an entry or a patch folded into a new one
+ */
+export function rewrittenRef(ref: SourceDoc): SourceDoc {
+  let replacement = sourceRewrites.get(ref);
+  while (replacement) {
+    ref = replacement.ref;
+    replacement = sourceRewrites.get(ref);
+  }
+  return ref;
+}
+
 /** A source's stored entry and the patch text it holds in memory, as the bound counts them */
 function keptBytes(source: SourceRuntime): { entry?: string; bytes: number; pieces: PatchPiece[] } {
   const { ref } = sourceNow(source);

@@ -397,8 +397,10 @@ sync keeps those chains until neither the wanted graph nor the engine's has them
 sheet's change made stays the sheet's however often it's refused. Moving a node changes nothing the
 engine has, so it sends nothing.
 
-The client keeps the graph and every edit for its replay; over a long session that list grows
-(see the task report's follow-ups).
+The client keeps the graph and the edits since for its replay. At every settle the sync's graph,
+which is the client's graph with those edits applied, takes their place (`checkpoint`), so the
+list holds only the edits since the last batch, not every value an Input had while it was typed
+into.
 
 ### Chain instances
 
@@ -2018,9 +2020,25 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
 #### The value the editor holds (`use-input-bytes.ts`, `patched-bytes.ts`)
 
 - **Up to 1 MiB, in memory:** typed bytes from the manifest, or an entry (a loaded file, typed bytes
-  past 4 KiB) read once from the engine. Each edit is committed as `{ hex }` (at once up to 4 KiB,
-  else 300 ms after the last edit); past 4 KiB the document moves it into an entry. When it does,
-  the editor keeps what it holds (the bytes are the same).
+  past 4 KiB) read once from the engine. Edits are committed at once up to 4 KiB, else 300 ms after
+  the last edit.
+  - **Typed bytes** go as `{ hex }`; past 4 KiB the document moves them into an entry.
+  - **A value over an entry** (or a picked file not copied yet) is a piece table over the entry's
+    bytes, as a large value's is, and its edits go as a **patch** over the entry, the same
+    `{ entry, patch }` and manifest `patch`. So an edit costs the sheet's history, the document and
+    the engine the bytes it changed, not the value again: each history step holds a patch whose
+    unchanged pieces it shares with the step before (`sharePatchPieces`). An edit past what a
+    patch holds (1 MiB) goes as `{ hex }`, as typed bytes do.
+  - **Text mode** gives the piece table the whole text's bytes after each keystroke
+    (`setBytes`): only the stretch between their common start and end is an edit, so the piece
+    table holds what was typed, not the text again per keystroke.
+  - **The document's writes:** when it moves typed bytes into an entry, or folds a patch into a new
+    one, it reports the new reference to the history (`rewriteHistorySource`). The editor keeps
+    its bytes only for that reference (`rewrittenRef`) and moves its piece table over the new
+    entry, with the edits not committed yet. Any other change of the reference (an undo, even to a
+    value of the same size) takes the bytes again.
+  - **An undo or a redo over the same entry** is taken from the base the editor holds at once
+    (`withPatch`), when every base byte it needs is there; else the value is read again.
 - **Past 1 MiB, in windows, as a patch** (task 115), the same on every host:
   - The editor draws the engine's 64 KB windows of the node's own value (`useHexWindows`, as the
     hex view). Its edits are a piece table over the value's **entry** (`PatchedBytes`). The base

@@ -393,6 +393,30 @@ export class PatchedBytes {
     this.version++;
   }
 
+  /**
+   * The value becomes `next` by one edit of the stretch between their common start and end, so a
+   * whole text given after each keystroke adds only the bytes that changed. When a base byte isn't
+   * here (a large value), the whole value is replaced
+   */
+  setBytes(next: Uint8Array): void {
+    const now = this.toBytes();
+    if (!now) {
+      this.replace(0, this.total, next);
+      return;
+    }
+    const most = Math.min(now.length, next.length);
+    let start = 0;
+    while (start < most && now[start] === next[start]) start++;
+    let end = 0;
+    while (end < most - start && now[now.length - 1 - end] === next[next.length - 1 - end]) end++;
+    this.replace(start, now.length - start - end, next.subarray(start, next.length - end));
+  }
+
+  /** The same base, with the edits of `patch` in place of these (a value's other version) */
+  withPatch(patch: readonly PatchPiece[]): PatchedBytes {
+    return new PatchedBytes(this.baseSize, this.readBase, patch);
+  }
+
   /** Neighbouring pieces that continue each other become one */
   private merge(): void {
     const out: Piece[] = [];

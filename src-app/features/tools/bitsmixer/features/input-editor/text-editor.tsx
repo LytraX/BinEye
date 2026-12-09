@@ -204,7 +204,8 @@ function TextEditorComponent({
       return;
     }
     onProblem(null);
-    bytes.replace(0, bytes.length, r.bytes);
+    // Only the bytes that changed are an edit: the piece table holds what was typed, not the text
+    bytes.setBytes(r.bytes);
     value.edited();
   };
 

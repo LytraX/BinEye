@@ -1,12 +1,17 @@
-import { flushHistory, historyTyping } from '@/bitsmixer/stores/history';
+import { flushHistory, historyTyping, rewrittenRef } from '@/bitsmixer/stores/history';
 import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
 /**
  * The Input node's bytes as its editor holds them (UI.md, "The value the editor holds"):
  *
  * - **In memory**, up to 1 MiB: typed bytes from the manifest, or an entry (a loaded file, typed
  *   bytes past 4 KiB) read once from the engine. Each edit is committed to the source: at once up
- *   to 4 KiB, else 300 ms after the last one (the document's own delay), as hex the engine takes
- *   (`{ hex }`; past 4 KiB the document puts it in an entry).
+ *   to 4 KiB, else 300 ms after the last one (the document's own delay). Typed bytes go as hex the
+ *   engine takes (`{ hex }`; past 4 KiB the document puts them in an entry). A value over an entry
+ *   is a piece table over the entry's bytes, and its edits go as a **patch** over the entry, as a
+ *   large value's do: an edit costs the history, the document and the engine the bytes it
+ *   changed, not the value again. A step of the history over the same entry is taken from those
+ *   bytes at once; the document's write of the value into a new entry moves the piece table over
+ *   it.
  * - **In windows**, past 1 MiB (a loaded file, up to 16 MiB): the editor draws the engine's 64 KB
  *   windows of the node's value, as the hex view does, and its edits are a piece table over the
  *   value's entry (PatchedBytes). 300 ms after the last edit they go to the engine as a **patch**
@@ -25,13 +30,17 @@ import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
 import i18n from 'i18next';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
-import { INLINE_MAX_BYTES, type SourceDoc } from '@shared/format/bitsmixer/schema';
+import { INLINE_MAX_BYTES, isEmbedded, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { documents, onInputFlush } from '@/bitsmixer/features/document/document';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { ROW_BYTES, WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { emptyInlineSource, useSourceStore } from '@/bitsmixer/stores/source-store';
+import {
+  emptyInlineSource,
+  useSourceStore,
+  type SourceRuntime,
+} from '@/bitsmixer/stores/source-store';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import {
   inlineRef,
@@ -103,6 +112,12 @@ interface Held {
   windowed: boolean;
   /** The reference this editor last wrote: a change to it from elsewhere takes the bytes again */
   own: SourceDoc | null;
+  /**
+   * A value in memory over an entry (or a picked file): the engine value of the base its bytes
+   * are a piece table over (JSON, as `base`). Its edits are committed as a patch over that base,
+   * and a step of the history over the same base is taken from it at once
+   */
+  over?: string;
   // A large value's (windowed):
   /** Its base's size (the entry's) */
   baseSize?: number;
@@ -144,7 +159,33 @@ function baseKey(v: BmInputValue | null | undefined): string {
   return JSON.stringify(rest);
 }
 
-/** A change the document makes to a reference without changing its bytes */
+/** The bytes the reference this editor last wrote names, from its base (a value in memory) */
+function committedBytes(h: Held): Uint8Array | null {
+  const own = h.own as { mode?: string } | null;
+  if (!own) return null;
+  if (own.mode === 'inline') return inlineBytes(own as Parameters<typeof inlineBytes>[0]);
+  return h.over !== undefined ? h.bytes.withPatch(patchOfRef(h.own ?? undefined)).toBytes() : null;
+}
+
+/**
+ * A value in memory, once the document wrote the bytes this editor committed under a new
+ * reference (typed bytes moved into an entry, a patch folded into a new one): the piece table goes
+ * over the new entry, with the edits not committed yet. False when it can't (a fold that left part
+ * of a patch): the bytes are read again
+ */
+function rebase(h: Held, next: SourceRuntime): boolean {
+  if (!isEmbedded(next.ref) || patchOfRef(next.ref).length || !next.value) return false;
+  const base = committedBytes(h);
+  if (!base || base.length !== next.size) return false;
+  const now = h.bytes.toBytes();
+  const bytes = PatchedBytes.of(base);
+  if (now) bytes.setBytes(now);
+  h.bytes = bytes;
+  h.over = baseKey(next.value);
+  return true;
+}
+
+/** A windowed value's reference the document changed without changing its bytes or base */
 function sameBytes(own: SourceDoc | null, next: SourceDoc, size: number | null, held: number) {
   if (!own) return false;
   const o = own as { mode?: string; entry?: string; kind?: string };
@@ -196,15 +237,22 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
 
   // Which bytes the editor holds: taken again when the source changes from elsewhere
   const h = held.current;
+  const same = h !== null && h.sourceId === sourceId && h.loads === loads;
+  // Only the document's own writes give the bytes this editor committed a new reference: any
+  // other change (an undo to a value of the same size) takes the bytes again
+  const rewritten =
+    same && h.own !== null && ref !== undefined && ref !== h.own && rewrittenRef(h.own) === ref;
   const keep =
-    h !== null &&
-    h.sourceId === sourceId &&
-    h.loads === loads &&
+    same &&
     ((absent && h.own === null) ||
       (ready &&
         ref !== undefined &&
         h.windowed === windowed &&
-        (ref === h.own || sameBytes(h.own, ref, src?.size ?? null, h.bytes.length))));
+        (ref === h.own ||
+          (rewritten &&
+            (h.windowed
+              ? sameBytes(h.own, ref, src?.size ?? null, h.bytes.length)
+              : rebase(h, src))))));
   if (h && keep && ref !== h.own) {
     h.own = ref ?? null;
     // The same bytes from another base form (the picked file, then its entry once written)
@@ -249,6 +297,18 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       hh.shown = placesOf(hh, nodeId, windows.epoch);
       hh.bytes = new PatchedBytes(baseSize, i => readBase(hh, i), patch);
       held.current = hh;
+    } else if (
+      ready &&
+      ref &&
+      same &&
+      !h.windowed &&
+      h.over !== undefined &&
+      h.over === baseKey(src?.value)
+    ) {
+      // Another version over the same base (an undo, a redo): taken from the base at once, when
+      // the base bytes it keeps are all here
+      const bytes = h.bytes.withPatch(patchOfRef(ref));
+      if (bytes.length === size && bytes.isKnown(0, size)) held.current = { ...h, bytes, own: ref };
     }
   }
   // The windows were read again (the engine took a new value): the base's places in it now
@@ -302,13 +362,30 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
             priority: 10,
           }).result;
           if (cancelled) return;
-          if (useSourceStore.getState().sources[sourceId]?.ref !== want) return;
+          const now = useSourceStore.getState().sources[sourceId];
+          if (now?.ref !== want) return;
+          // The value is the base with the source's patch applied: the piece table goes over the
+          // base, reading each of its bytes at its place in the value, so a commit is a patch
+          const value = w.bytes.slice(0, size);
+          const patch = patchOfRef(want);
+          const baseSize = baseSizeOf(size, patch);
+          const stretches = baseStretches(baseSize, patch);
           held.current = {
             sourceId,
             loads: useSheetStore.getState().loads,
-            bytes: PatchedBytes.of(w.bytes.slice(0, size)),
+            bytes: patch.length
+              ? new PatchedBytes(
+                  baseSize,
+                  i => {
+                    const v = valueOffsetOf(stretches, i);
+                    return v === undefined ? undefined : value[v];
+                  },
+                  patch
+                )
+              : PatchedBytes.of(value),
             windowed: false,
             own: want,
+            over: baseKey(now.value),
           };
           setLoading(false);
           bump();
@@ -328,10 +405,32 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   const commitMemory = useCallback(() => {
     const hh = held.current;
     if (!hh || hh.windowed) return;
-    const bytes = hh.bytes.toBytes();
-    if (!bytes) return;
     const store = useSourceStore.getState();
     const cur = store.sources[hh.sourceId];
+    // Over the entry the source still reads: the edits go as a patch over it, in the reference
+    // and the engine's value, so neither the document nor the history keeps the value again
+    if (
+      cur?.value &&
+      isEmbedded(cur.ref) &&
+      hh.over !== undefined &&
+      baseKey(cur.value) === hh.over
+    ) {
+      const patch = sharePatchPieces(hh.bytes.toPatch(), patchOfRef(cur.ref));
+      if (patchByteCount(patch) <= PATCH_MAX_BYTES) {
+        const next = refWithPatch(withLook(cur.ref, lookRef.current), patch, hh.bytes.length);
+        hh.own = next;
+        store.put(hh.sourceId, {
+          ...cur,
+          ref: next,
+          value: valueWithPatch(cur.value, patch),
+          size: hh.bytes.length,
+        });
+        return;
+      }
+    }
+    // Typed bytes, or an edit past what a patch holds: the value, as hex
+    const bytes = hh.bytes.toBytes();
+    if (!bytes) return;
     if (!cur) {
       // The node's source isn't in the document: the first edit gives it a new,
       // empty inline source, then the bytes typed. Nothing of the old one is guessed
@@ -473,7 +572,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       flush();
       flushHistory();
       nameHistoryEdit(action);
-      hh.bytes.replace(0, hh.bytes.length, next);
+      hh.bytes.setBytes(next);
       lookRef.current = look;
       bump();
       commitMemory();
