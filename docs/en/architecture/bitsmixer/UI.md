@@ -3264,6 +3264,15 @@ says what each does. Their hovers say a character is a code point and that no lo
   refuses is underlined in the field (a copy of the lines under the transparent field, only that
   line's mark visible), and the strip gives the reason ("Line 4, “three”, isn't a number: …"). The
   _Items_ hover says a text with a line break can't be typed here (Split one instead).
+  The field sits edge to edge in the node: no side borders or corners, a line above it (as the
+  Input's bar over its face) and the strip's line under it; hovered a faint frame, editing the
+  amber one, inside the edge. It scrolls under the app's scrollbar (`FlexyScrollbar`, measured
+  again as the text changes), and the mark layer scrolls with the text, so the mark stays under its
+  line. The node resizes from its corner as the Input does (`useCornerResize`): its width, and the
+  field's height (`height` in the document, the field's own, least 3 lines and 360 px wide). Until
+  it's resized the field grows with its lines, 3 to 12; either way only as far as the room above a
+  node below it (the Input's `useRoomBelow`), past which it scrolls. The Chain input's list value
+  keeps the framed, self-sizing field with its own grip.
 - **Wired integer parameters** (ENGINE.md, "Wired integer parameters"): every size, count, offset,
   length, amount and shift has a port, faded until wired ("Ports"), as Item at's index has since 131; a wired
   one shows the wire's number in place of the field. Out of range or a float is the node's error
