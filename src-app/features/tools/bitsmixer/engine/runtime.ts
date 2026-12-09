@@ -512,7 +512,7 @@ class Runtime {
   /**
    * Whether the engine has an input node's value as the sheet shown wants it (`same` says whether
    * the engine's value is that one): `sent`, `waiting` (a sync or a load not landed yet), or
-   * `refused` and why (the engine refused the edit setting it, and holds another value). Before the
+   * `refused` and why (the engine refused this value and holds another). Before the
    * shown sheet's graph has landed, the engine's nodes are another sheet's (ids repeat between
    * sheets): nothing counts as sent then. A node the engine has no input for, once the graph is
    * the shown sheet's, counts as sent: the read says what's wrong
@@ -526,7 +526,7 @@ class Runtime {
     const ev = this.engineInput(id);
     if (!ev || same(ev)) return 'sent';
     const node = this.scope.prefix + id;
-    if (!sync.inputRefused(node)) return 'waiting';
+    if (!sync.inputRefused(node, same)) return 'waiting';
     return {
       refused: this.inputRefusals.get(node) ?? { key: 'engine.errors.ioError', values: {} },
     };

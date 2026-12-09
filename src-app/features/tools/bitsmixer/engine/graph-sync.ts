@@ -10,7 +10,7 @@
  * a refused wire comes from); a probe's edit only once the probe changes it.
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
+import type { BmEdit, BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { isProbeNode } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { applyEdit, diffGraphs } from './graph-glue';
@@ -38,10 +38,11 @@ export function editNode(edit: BmEdit): string | null {
   return 'node' in target ? target.node : null;
 }
 
-/** The node whose input value an edit sets (`setInput`, or an input node added), or null */
-function inputNodeOf(edit: BmEdit): string | null {
-  if ('setInput' in edit) return edit.setInput.node;
-  if ('addNode' in edit && edit.addNode.type === 'input') return edit.addNode.id;
+/** The input node an edit sets and the value it sets (`setInput`, or an input node added) */
+function inputOf(edit: BmEdit): { node: string; value: BmInputValue } | null {
+  if ('setInput' in edit) return { node: edit.setInput.node, value: edit.setInput.value };
+  if ('addNode' in edit && edit.addNode.type === 'input')
+    return { node: edit.addNode.id, value: edit.addNode.value };
   return null;
 }
 
@@ -95,8 +96,8 @@ export class GraphSync {
   private reloadWanted = false;
   /** The sheet was loaded and its probes' edits are still to come: they say it's synced */
   private loadUnsynced = false;
-  /** The nodes whose input value the engine refused when last sent (an edit setting it) */
-  private refusedInputs = new Set<string>();
+  /** The input values the engine refused when last sent (an edit setting them), by node */
+  private refusedInputs = new Map<string, BmInputValue>();
   /** A `load` sent and not answered yet: the engine's graph is still the one before */
   private loadInFlight = false;
 
@@ -149,9 +150,13 @@ export class GraphSync {
     return this.sent !== null && !this.reloadWanted && !this.loadInFlight;
   }
 
-  /** Whether the engine refused the last time it was sent an edit setting this node's input */
-  inputRefused(node: string): boolean {
-    return this.refusedInputs.has(node);
+  /**
+   * Whether the engine refused the last edit setting this node's input, and that edit's value is
+   * the one `same` names: a refusal of an earlier value says nothing of the next one
+   */
+  inputRefused(node: string, same: (value: BmInputValue) => boolean): boolean {
+    const value = this.refusedInputs.get(node);
+    return value !== undefined && same(value);
   }
 
   /** The probe nodes with an edit the engine refused, kept while the same edit is wanted */
@@ -209,6 +214,8 @@ export class GraphSync {
           }
           this.failedLoad = null;
           this.sent = load;
+          // The load set every input: what was refused before is the engine's no longer
+          this.refusedInputs.clear();
           // The probes come as edits next: the graph is synced once, after them
           if (!this.reloadWanted && this.loadGraph === load) {
             if (this.wanted === load) {
@@ -248,15 +255,17 @@ export class GraphSync {
           try {
             generation = await client.edit(edit);
             this.sent = applyEdit(this.sent, edit);
-            const input = inputNodeOf(edit);
-            if (input) this.refusedInputs.delete(input);
+            const input = inputOf(edit);
+            if (input && !this.reloadWanted) this.refusedInputs.delete(input.node);
           } catch (error) {
             if (
               error instanceof BmError &&
               (error.code === 'refused' || error.code === 'bad-command')
             ) {
-              const input = inputNodeOf(edit);
-              if (input) this.refusedInputs.add(input);
+              // An edit of a graph no longer shown (another sheet's, whose ids may repeat): its
+              // refusal isn't the shown sheet's
+              const input = inputOf(edit);
+              if (input && !this.reloadWanted) this.refusedInputs.set(input.node, input.value);
               const probe = isProbeEdit(edit, sheet, this.probeChains);
               (probe ? this.refusedProbe : this.refusedSheet).add(JSON.stringify(edit));
               console.warn('BitsMixer: the engine refused an edit', edit, error);

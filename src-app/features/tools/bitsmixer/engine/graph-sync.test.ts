@@ -1,6 +1,6 @@
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
+import type { BmEdit, BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { GraphSync } from './graph-sync';
 
 /** A client that records what it's sent; each command takes a turn of the event loop */
@@ -32,6 +32,9 @@ function graph(ids: Record<string, string>): BmGraph {
   for (const [id, op] of Object.entries(ids)) nodes[id] = node(op);
   return { nodes, wires: [] };
 }
+
+/** Whether an input value is these hex bytes */
+const hexIs = (hex: string) => (v: BmInputValue) => 'hex' in v && v.hex === hex;
 
 async function settle(): Promise<void> {
   for (let k = 0; k < 20; k++) await Promise.resolve();
@@ -445,10 +448,49 @@ describe('GraphSync', () => {
       Promise.reject(new BmError('refused', 'no'));
     sync.update(input('02'));
     await settle();
-    expect(sync.inputRefused('n1')).toBe(true);
+    expect(sync.inputRefused('n1', hexIs('02'))).toBe(true);
     (client as unknown as { edit: (e: BmEdit) => Promise<number> }).edit = edit;
     sync.update(input('03'));
     await settle();
-    expect(sync.inputRefused('n1')).toBe(false);
+    expect(sync.inputRefused('n1', hexIs('03'))).toBe(false);
+  });
+
+  it('counts an input as refused only for the value refused', async () => {
+    const { client } = fakeClient();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    const input = (hex: string) =>
+      ({ nodes: { n1: { type: 'input', value: { hex } } }, wires: [] }) as unknown as BmGraph;
+    sync.update(input('01'));
+    await settle();
+    (client as unknown as { edit: (e: BmEdit) => Promise<number> }).edit = () =>
+      Promise.reject(new BmError('refused', 'no'));
+    sync.update(input('02'));
+    await settle();
+    // The next value is held on its way: the refusal is the one before's
+    (client as unknown as { edit: (e: BmEdit) => Promise<number> }).edit = () =>
+      new Promise<number>(() => undefined);
+    sync.update(input('03'));
+    await settle();
+    expect(sync.inputRefused('n1', hexIs('02'))).toBe(true);
+    expect(sync.inputRefused('n1', hexIs('03'))).toBe(false);
+  });
+
+  it('drops the refusal of an edit of a sheet no longer shown', async () => {
+    const { client } = fakeClient();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    const input = (hex: string) =>
+      ({ nodes: { n1: { type: 'input', value: { hex } } }, wires: [] }) as unknown as BmGraph;
+    sync.update(input('01'));
+    await settle();
+    let refuse: (() => void) | null = null;
+    (client as unknown as { edit: (e: BmEdit) => Promise<number> }).edit = () =>
+      new Promise<number>((_, reject) => (refuse = () => reject(new BmError('refused', 'no'))));
+    sync.update(input('02'));
+    await settle();
+    // Another sheet, whose Input is n1 too and wants the same value, shown while the edit is sent
+    sync.reload(input('02'));
+    (refuse as unknown as () => void)();
+    await settle();
+    expect(sync.inputRefused('n1', hexIs('02'))).toBe(false);
   });
 });
