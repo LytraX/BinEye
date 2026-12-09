@@ -3271,8 +3271,13 @@ says what each does. Their hovers say a character is a code point and that no lo
   line. The node resizes from its corner as the Input does (`useCornerResize`): its width, and the
   field's height (`height` in the document, the field's own, least 3 lines and 360 px wide). Until
   it's resized the field grows with its lines, 3 to 12; either way only as far as the room above a
-  node below it (the Input's `useRoomBelow`), past which it scrolls. The Chain input's list value
-  keeps the framed, self-sizing field with its own grip.
+  node below it (the Input's `useRoomBelow`), past which it scrolls. Held short that way, a corner
+  drag (the List's and the Input's) starts from the height shown and never goes past the room
+  (`useCornerResize`'s `maxHeight`), so a drag up moves at once and what's released is what showed.
+  With the row saying why the value is missing under it, the field has a line under it too. A press
+  on the app's scrollbar never takes the focus (the picker's search, the field), and Ctrl+wheel over
+  it zooms the canvas. The Chain input's list value keeps the framed, self-sizing field with its own
+  grip.
 - **Wired integer parameters** (ENGINE.md, "Wired integer parameters"): every size, count, offset,
   length, amount and shift has a port, faded until wired ("Ports"), as Item at's index has since 131; a wired
   one shows the wire's number in place of the field. Out of range or a float is the node's error

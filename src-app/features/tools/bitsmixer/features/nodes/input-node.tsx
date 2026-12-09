@@ -135,9 +135,16 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const maxHeight = node.height ?? INPUT_DEFAULT_SIZE.height;
   // The corner handle: the width and the field's greatest height; the field is laid
   // out at the drag's size, the sheet hears of it on release
-  const corner = useCornerResize(node.id, { width, height: maxHeight }, INPUT_MIN_SIZE);
-  const shownWidth = corner.width;
   const room = useRoomBelow(node.id, bodyRef);
+  // A drag starts from the height the field may take, the room's cap included
+  const corner = useCornerResize(
+    node.id,
+    { width, height: maxHeight },
+    INPUT_MIN_SIZE,
+    undefined,
+    room
+  );
+  const shownWidth = corner.width;
   // The field grows up to its greatest height, but only into the free room above the node below
   // it; past that it scrolls, so a growing Input never covers a node placed under it
   const shownHeight = Math.min(corner.height, room);

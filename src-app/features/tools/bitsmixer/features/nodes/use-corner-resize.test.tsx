@@ -106,11 +106,19 @@ const release = () =>
 function Harness({
   write,
   renders,
+  maxHeight,
 }: {
   write: (id: string, w: number, h: number) => void;
   renders: { w: number; h: number; resizing: boolean }[];
+  maxHeight?: number;
 }) {
-  const r = useCornerResize('n1', { width: 300, height: 200 }, { width: 200, height: 100 }, write);
+  const r = useCornerResize(
+    'n1',
+    { width: 300, height: 200 },
+    { width: 200, height: 100 },
+    write,
+    maxHeight
+  );
   renders.push({ w: r.width, h: r.height, resizing: r.resizing });
   return <span data-testid="corner" onMouseDown={r.onResizeDown} />;
 }
@@ -148,6 +156,39 @@ describe('useCornerResize', () => {
     move(400, 400);
     flushFrame();
     expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('held short (a node below): starts from the height shown, never past it, writes what showed', () => {
+    const write = jest.fn();
+    const renders: { w: number; h: number; resizing: boolean }[] = [];
+    const { getByTestId } = render(<Harness write={write} renders={renders} maxHeight={150} />);
+    fireEvent.mouseDown(getByTestId('corner'), { button: 0, clientX: 100, clientY: 100 });
+    // Saved 200, shown 150: the drag starts at 150, so 20 px up is 130 at once
+    expect(renders.at(-1)).toEqual({ w: 300, h: 150, resizing: true });
+    move(100, 80);
+    flushFrame();
+    expect(renders.at(-1)).toEqual({ w: 300, h: 130, resizing: true });
+    // Down past the room: held at what can show
+    move(100, 400);
+    flushFrame();
+    expect(renders.at(-1)).toEqual({ w: 300, h: 150, resizing: true });
+    move(100, 90);
+    release();
+    expect(write).toHaveBeenCalledWith('n1', 300, 140);
+  });
+
+  it('held under its least: the least still, and no write for a drag that ends where it began', () => {
+    const write = jest.fn();
+    const renders: { w: number; h: number; resizing: boolean }[] = [];
+    const { getByTestId } = render(<Harness write={write} renders={renders} maxHeight={40} />);
+    fireEvent.mouseDown(getByTestId('corner'), { button: 0, clientX: 100, clientY: 100 });
+    expect(renders.at(-1)).toEqual({ w: 300, h: 100, resizing: true });
+    move(100, 300);
+    flushFrame();
+    expect(renders.at(-1)?.h).toBe(100);
+    // Released where it started: nothing changed, nothing written
+    release();
+    expect(write).not.toHaveBeenCalled();
   });
 
   it('writes nothing for a press with no move', () => {

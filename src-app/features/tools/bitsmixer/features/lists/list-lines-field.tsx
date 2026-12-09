@@ -24,6 +24,8 @@ export interface ListLinesFieldProps {
   maxRows?: number;
   /** The field's height in px, set by its node: it fills the node's width and scrolls past it */
   height?: number;
+  /** A line under the field too (a row other than the strip comes under it) */
+  lineUnder?: boolean;
   data?: Record<`data-${string}`, string>;
 }
 
@@ -36,6 +38,7 @@ export function ListLinesField({
   onBlur,
   maxRows = 12,
   height,
+  lineUnder = false,
   data,
 }: ListLinesFieldProps) {
   const { t } = useTranslation();
@@ -52,7 +55,9 @@ export function ListLinesField({
   }, [value, height]);
   return (
     <div
-      className={`${styles.listField} ${sized ? styles.listFieldSized : ''}`}
+      className={`${styles.listField} ${sized ? styles.listFieldSized : ''} ${
+        sized && lineUnder ? styles.listFieldLineUnder : ''
+      }`}
       style={sized ? { height } : undefined}
     >
       {/* The lines again under the field, the refused one marked: the textarea draws the

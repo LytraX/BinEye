@@ -90,11 +90,6 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   // The field's height: the node's own once resized, else its lines' (3 to 12); the corner
   // handle starts from what is shown
   const grown = listFieldRows(lineCount(text)) * LIST_LINE + LIST_FIELD_PAD;
-  const corner = useCornerResize(
-    node.id,
-    { width: node.width ?? INPUT_DEFAULT_SIZE.width, height: node.height ?? grown },
-    LIST_INPUT_MIN_SIZE
-  );
   // As the Input's: the field takes its height only as far as the free room above the node below
   // it, and scrolls past that, so a List never grows over a node placed under it
   const room = useRoomBelow(
@@ -102,6 +97,14 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
     bodyRef,
     `[data-bm-list-field="${node.id}"]`,
     LIST_INPUT_MIN_SIZE.height
+  );
+  // A drag starts from the height shown (the room's cap included) and stays within it
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width ?? INPUT_DEFAULT_SIZE.width, height: node.height ?? grown },
+    LIST_INPUT_MIN_SIZE,
+    undefined,
+    room
   );
   const status = useEngineStore(s => s.status[node.id]);
   const result = useEngineStore(s => s.results[node.id]);
@@ -222,6 +225,9 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
             badLine={badLine}
             label={t('tools.bitsmixer.nodes.listInput.title')}
             height={Math.min(corner.height, room)}
+            // A row under the field (why its value is missing): a line between them, as the
+            // strip's would be
+            lineUnder={absent || Boolean(reason)}
             data={{ 'data-bm-list-field': node.id }}
             onFocus={() => (typing.current = true)}
             onBlur={() => (typing.current = false)}
