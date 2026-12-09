@@ -331,6 +331,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: a node that refuses its input shows its refused status, never a spinner that keeps
+  turning after the refusal.
 - BitsMixer: typing into an Input's Text mode, a Template or a Report no longer turns every CR LF
   of a loaded file into LF: the line ends the edit doesn't touch keep their bytes, and the field's
   own undo and redo, and a cut pasted back, give them back as they were.

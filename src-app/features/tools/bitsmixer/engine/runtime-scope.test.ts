@@ -7,7 +7,7 @@ import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { inRun, useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { finishTreeBytes } from '@/bitsmixer/stores/history';
 import { usePinDrafts, versionViewKey } from '@/bitsmixer/stores/pin-drafts';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
@@ -754,6 +754,36 @@ describe('an unwired Chain input inside an instance', () => {
     // Named from the level that holds it: the tab's Reverse
     expect(nodeOfEnginePath(outside.slice(1))?.id).toBe('rev');
     expect(shownErrorNode('nd/', 'nd/r1')).toBe('r1');
+    request.mockRestore();
+    goTo(0);
+  });
+});
+
+describe('a refusal ends the node’s run', () => {
+  it('a node last said running, then its value is refused: not busy, and the refusal shows', async () => {
+    goTo(0);
+    openInstance('nd');
+    await ticks();
+    const engine = useEngineStore.getState();
+    // The last status the engine sent was taken while the node ran; no final one comes
+    engine.mergeStatus({ r1: { state: 'running' } }, engine.generation);
+    expect(inRun(useEngineStore.getState(), 'r1', performance.now())).toBe(true);
+    const refusal = new BmError('op-error', 'refused', {
+      key: 'pq.key.read.errors.ekSize',
+      values: { got: '2,400' },
+      node: 'nd/r1',
+    });
+    const request = jest.spyOn(mockClient, 'request').mockImplementation(() => ({
+      result: Promise.reject(refusal),
+      cancel: () => undefined,
+    }));
+    runtime.refreshStrip('r1');
+    await ticks();
+    const after = useEngineStore.getState();
+    expect(after.results.r1?.error).toMatchObject({ key: 'pq.key.read.errors.ekSize', node: 'r1' });
+    expect(inRun(after, 'r1', performance.now())).toBe(false);
+    expect(after.runningSince.r1).toBeUndefined();
+    expect(after.status.r1).toBeUndefined();
     request.mockRestore();
     goTo(0);
   });

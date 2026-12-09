@@ -560,13 +560,15 @@ private:
                 wakeCv_.wait_for(l, std::chrono::milliseconds(100), [this] { return wake_; });
                 wake_ = false;
             }
-            for (auto& c : session_->takeCompletions()) complete(c);
+            auto done = session_->takeCompletions();
+            for (auto& c : done) complete(c);
             // Status and progress while work goes on, at most 10 a second, and once more when it
-            // stops
+            // stops. A request that started and ended between two looks was never seen busy, but
+            // a status asked meanwhile may have said running: its end is sent too
             bool busy = session_->pendingCount() > 0 || !session_->evaluator().idle();
             auto now = Clock::now();
             if ((busy && now - lastStatus >= std::chrono::milliseconds(100)) ||
-                (!busy && wasBusy)) {
+                (!busy && (wasBusy || !done.empty()))) {
                 json ev = session_->statusJson();
                 ev["event"] = "status";
                 ch_.write(Kind::Event, 0, ev.dump());

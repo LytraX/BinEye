@@ -1397,6 +1397,10 @@ class Runtime {
         if ((error.key ?? 'engine.errors.ioError') === 'engine.errors.ioError') {
           linkReadFailed(error.node ?? id);
         }
+        // The value ended in its error: the node's run is over, as for a complete value, whatever
+        // status came last (a snapshot taken while it ran) or never came. Its status gives way to
+        // the error below, so the icon shows the refusal, not the spinner
+        store.endRuns([id]);
         store.setResult(id, {
           head: new Uint8Array(0),
           size: null,
