@@ -237,6 +237,27 @@ describe('BmClient', () => {
     expect(c.restarts).toBe(1);
   });
 
+  it('keeps no input value past a checkpoint: a new engine gets the checkpoint graph alone', async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    // An Input typed into: each value is an edit, and each would stay for a replay
+    const value = (n: number) => ({ hex: '78'.repeat(n) });
+    for (let n = 1; n <= 5; n++) await c.edit({ setInput: { node: 'in', value: value(n) } });
+    const settled: BmGraph = {
+      ...GRAPH,
+      nodes: { ...GRAPH.nodes, in: { type: 'input', value: value(5) } },
+    };
+    c.checkpoint(settled, new Set());
+    await c.edit({ setBypass: { node: 'b64', bypass: true } });
+    t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 3, pid: 10 });
+    t.commands = [];
+    await c.status();
+    expect(t.commands.map(x => x.cmd)).toEqual(['load', 'edit', 'status']);
+    expect((t.commands[0].graph as BmGraph).nodes.in).toEqual({ type: 'input', value: value(5) });
+    expect((t.commands[1].edit as Json).setBypass).toEqual({ node: 'b64', bypass: true });
+  });
+
   it('sends the graph again to an engine it has not seen', async () => {
     const t = new FakeTransport();
     const c = new BmClient(t);

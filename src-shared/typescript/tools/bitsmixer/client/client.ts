@@ -211,11 +211,14 @@ export class BmClient {
     } while (at < bytes.length);
   }
 
-  /** The current graph supersedes the older replay log. Retain its staged input bytes for replay. */
+  /**
+   * The current graph supersedes the older replay log, so the log holds only the edits since the
+   * last settle, not every value an input had. Retain its staged input bytes for replay.
+   */
   checkpoint(graph: BmGraph, waiting: ReadonlySet<string>): void {
-    if (!this.content.size) return;
     this.graph = graph;
     this.edits = [];
+    if (!this.content.size) return;
     const used = new Set(waiting);
     for (const nodes of [
       graph.nodes,
