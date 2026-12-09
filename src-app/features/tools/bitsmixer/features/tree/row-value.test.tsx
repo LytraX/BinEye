@@ -82,6 +82,9 @@ function trailer(format: number = FORMAT.json, flags = 0): RecordTrailer {
     comments: 0,
     version: 3,
     htmlErrors: 0,
+    namesAt: 0,
+    tablesAt: 0,
+    tables: 0,
   };
 }
 

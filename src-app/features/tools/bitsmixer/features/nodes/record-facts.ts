@@ -11,7 +11,7 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  decodeItem,
+  recordItemOf,
   decodeTrailer,
   DIALECT,
   FORMAT,
@@ -88,7 +88,7 @@ export function recordFactsOf(tail: Uint8Array, total: number, query: boolean): 
     const last = t.itemsOffset + (t.itemCount - 1) * ITEM_SIZE;
     // The root is the last item, right before the trailer
     if (before >= 0 && t.root === t.itemCount - 1 && last === total - TRAILER_SIZE - ITEM_SIZE) {
-      matches = decodeItem(tail, before, t.format).count;
+      matches = recordItemOf(tail, before, t).count;
     }
   }
   return {

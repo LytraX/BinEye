@@ -1,6 +1,7 @@
 #include "record.h"
 #include "core/floats.h"
 
+#include "fields.h"
 #include "html_text.h"
 #include "scalar_text.h"
 #include "xml_text.h"
@@ -83,7 +84,8 @@ void encodeItem(const Item& it, uint8_t* p) {
     put48(p + 2, it.offset);
     put48(p + 8, it.length);
     put16(p + 14, it.style);
-    put32(p + 16, it.count);
+    // A Fields record's leaf keeps its table there (Item::table)
+    put32(p + 16, !it.container() && it.table ? it.table : it.count);
     put32(p + 20, it.first);
     // XML's (record.h): an element's attributes, the doctype's name's distance; a PI's target is
     // always at offset + 2
@@ -149,13 +151,20 @@ void encodeTrailer(const Trailer& t, uint8_t* p) {
     }
     // JSON's dialect, and the comment table's entries (XML has none)
     if (t.format == kFormatJson) p[40] = t.dialect;
-    if (!markupFormat(t.format)) put64(p + 48, t.comments);
+    if (t.format == kFormatFields) {
+        // The block's names and tables (a Fields record has no comments)
+        put64(p + 40, t.namesAt);
+        put64(p + 48, t.tablesAt);
+        put32(p + 56, t.tables);
+    } else if (!markupFormat(t.format)) {
+        put64(p + 48, t.comments);
+    }
 }
 
 bool decodeTrailer(const uint8_t* p, Trailer& t) {
     if (std::memcmp(p, "BMR1", 4) != 0) return false;
     t.format = static_cast<uint16_t>(get(p + 6, 2));
-    if (t.format < kFormatJson || t.format > kFormatPlist) return false;
+    if (t.format < kFormatJson || t.format > kFormatFields) return false;
     t.itemCount = get(p + 8, 8);
     t.root = get(p + 16, 8);
     t.itemsOffset = get(p + 24, 8);
@@ -172,7 +181,16 @@ bool decodeTrailer(const uint8_t* p, Trailer& t) {
     // Each record has its layout's version (record.h): JSON and JSONC 1, JSON5 and the other
     // formats 2; 3 with comments. Anything else is refused, never misread
     t.version = static_cast<uint16_t>(get(p + 4, 2));
-    if (t.version == kLayoutVersion3) {
+    if (t.format == kFormatFields) {
+        // Its block's names and tables, in order, before the items
+        t.namesAt = get(p + 40, 8);
+        t.tablesAt = get(p + 48, 8);
+        t.tables = static_cast<uint32_t>(get(p + 56, 4));
+        t.comments = 0;
+        t.flags &= ~kTrailerComments;
+        if (t.version != kLayoutVersion2 || t.namesAt > t.tablesAt || t.tablesAt > t.itemsOffset)
+            return false;
+    } else if (t.version == kLayoutVersion3) {
         if (markupFormat(t.format)) return false;
         t.comments = get(p + 48, 8);
         if (!t.comments && !(t.flags & kTrailerComments)) return false;
@@ -300,7 +318,38 @@ Item Reader::rawItem(uint64_t index) const {
     } else if (xmlKind) {
         return Item{};
     }
-    if (it.keyDelta > it.offset) it.keyDelta = it.keyLength = 0;
+    if (t_.format == kFormatFields) {
+        // JSON's kinds: a struct, an array, a number, a string (text or bytes), a missing value
+        if (it.kind != Kind::Null && it.kind != Kind::Number && it.kind != Kind::String &&
+            !it.container())
+            return Item{};
+        // The name is in the names table, at keyDelta bytes from its start
+        uint64_t at = t_.namesAt + it.keyDelta;
+        if (it.keyLength && (at > t_.tablesAt || it.keyLength > t_.tablesAt - at))
+            it.keyDelta = it.keyLength = 0;
+        it.keyAbs = true;
+        it.keyBase = t_.namesAt;
+        // A leaf's type agrees with its kind; a container has none
+        uint8_t type = it.style & style::kFieldTypeMask;
+        bool ok = it.kind == Kind::Number   ? field::isInteger(type) || field::isFloat(type)
+                  : it.kind == Kind::String ? field::isText(type) || type == field::kBytes
+                                            : type == field::kNone;
+        if (!ok) it.style &= static_cast<uint16_t>(~style::kFieldTypeMask);
+        if (it.kind == Kind::Number && !ok) it.kind = Kind::Null;
+        if (it.kind == Kind::String && !ok) it.style |= field::kBytes;
+        it.style &= static_cast<uint16_t>(style::kFieldTypeMask | style::kFieldMarks);
+        // A number's bytes are its width (a computed one's are its eight in the block)
+        if (it.kind == Kind::Number && it.length != field::width(type)) {
+            it.kind = Kind::Null;
+            it.style &= static_cast<uint16_t>(~style::kFieldTypeMask);
+        }
+        if (!it.container()) {
+            it.table = it.count <= t_.tables ? it.count : 0;
+            it.count = it.first = 0;
+        }
+        it.flags &= kDupShadowed | kInteger;
+    }
+    if (!it.keyAbs && it.keyDelta > it.offset) it.keyDelta = it.keyLength = 0;
     // The styles a record of its kind can have: JSON's only in JSON5, a comment's only
     // where the trailer says there are comment strings, and only on a string
     if (t_.format == kFormatJson) {
@@ -316,6 +365,8 @@ Item Reader::rawItem(uint64_t index) const {
                         : it.kind == Kind::Number ? style::kNonFinite
                                                   : 0;
         it.style &= keep;
+    } else if (t_.format == kFormatFields) {
+        // Kept above
     } else if (!(t_.flags & kTrailerComments) && !markupFormat(t_.format)) {
         it.style &= static_cast<uint16_t>(~(style::kComment | style::kCommentMask));
     }
@@ -536,6 +587,8 @@ std::string Reader::text(const Item& it) const {
         return commentText(r, commentHead(kind), commentTail(kind));
     }
     switch (t_.format) {
+    case kFormatFields:
+        return fieldText(it, r);
     case kFormatXml:
         return xml::itemText(it.kind, it.style, it.flags, source(r));
     case kFormatHtml:
@@ -564,6 +617,9 @@ std::string Reader::numberText(const Item& it) const {
     case kFormatPlist:
         // NaN and the infinities (`.nan`, `.inf`, `-.inf`): JSON has none
         return it.style & style::kNonFinite ? std::string() : raw(it);
+    case kFormatFields:
+        // Decoded from its bytes by its type; NaN and the infinities have no JSON
+        return fieldNumberText(it, raw(it));
     default:
         // JSON5's: hex, a sign, a leading or trailing dot, Infinity and NaN
         return t_.dialect == kDialectJson5 ? json5::jsonNumber(raw(it)) : raw(it);

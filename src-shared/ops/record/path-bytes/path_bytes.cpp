@@ -59,7 +59,12 @@ public:
             record::Item it = selected(ctx, r);
             const record::Item root = r.root();
             bool container = it.kind == record::Kind::Object || it.kind == record::Kind::Array;
-            if (container && it.offset + it.length > root.offset + root.length)
+            // A Fields record's every row has its range in the input, but a computed value's,
+            // which is in the record's block
+            bool past = r.format() == record::kFormatFields
+                            ? it.offset + it.length > r.inputSize()
+                            : container && it.offset + it.length > root.offset + root.length;
+            if (past)
                 throw InputError(spec::errors::notInInput, {{"found", record::kindName(it.kind)}});
             ctx.out(spec::outputs::out)
                 .appendShared(in.rope().slice(it.offset, it.offset + it.length));

@@ -6,7 +6,7 @@
  * says so (*several matches*), with "use the first".
  */
 import {
-  decodeItem,
+  recordItemOf,
   isContainer,
   ITEM_SIZE,
   keyTextOf,
@@ -33,8 +33,7 @@ async function itemsAt(record: RecordView, first: number, count: number): Promis
   if (!t || count <= 0) return [];
   const b = await record.read(t.itemsOffset + first * ITEM_SIZE, count * ITEM_SIZE);
   const out: RecordItem[] = [];
-  for (let i = 0; i + ITEM_SIZE <= b.byteLength; i += ITEM_SIZE)
-    out.push(decodeItem(b, i, t.format, t.flags, t.dialect));
+  for (let i = 0; i + ITEM_SIZE <= b.byteLength; i += ITEM_SIZE) out.push(recordItemOf(b, i, t));
   return out;
 }
 

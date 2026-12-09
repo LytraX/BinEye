@@ -9,13 +9,14 @@ import {
   keyRange,
   keyTextOf,
   sourceText,
+  textOf,
   STYLE,
   XML_STYLE,
   unescapeJsonBody,
   type RecordItem,
   type RecordTrailer,
 } from '@shared/tools/bitsmixer/record/record';
-import { builtJson, COPY_MAX, itemValueText, jsonText, type ReadRecord } from './copy';
+import { builtJson, COPY_MAX, fieldJson, itemValueText, jsonText, type ReadRecord } from './copy';
 import { isBuiltRecord } from './record-origin';
 import {
   csvWindows,
@@ -121,6 +122,7 @@ const utf8Size = (text: string) => new TextEncoder().encode(text).length;
 
 function copyValueText(item: RecordItem, bytes: Uint8Array, what: RowValue) {
   if (what !== 'json') return itemValueText(item, bytes);
+  if (item.format === FORMAT.fields) return fieldJson(item, bytes);
   return isMarkup(item.format) ? sourceText(item, bytes) : jsonText(bytes);
 }
 
@@ -351,6 +353,12 @@ export async function* rowValuePages(
     return;
   }
   const { offset, length, format, kind } = item;
+  if (format === FORMAT.fields) {
+    // A leaf read by its type: its bytes are at most a page's worth past COPY_MAX's text
+    checkLimit(kind === 'string' ? length * 2 : length);
+    yield* textPages(textOf(item, await read(offset, length), true), pageSize);
+    return;
+  }
   const head =
     length > 0 && (format === FORMAT.json || format === FORMAT.plist)
       ? (await read(offset, 1))[0]

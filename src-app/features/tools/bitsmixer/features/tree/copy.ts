@@ -19,7 +19,7 @@
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmWindow } from '@shared/tools/bitsmixer/client/types';
 import {
-  decodeItem,
+  recordItemOf,
   decodeTrailer,
   FORMAT,
   isMarkup,
@@ -56,6 +56,8 @@ export function valueText(json: Uint8Array): string {
  */
 export function itemValueText(item: RecordItem, bytes: Uint8Array): string {
   if (item.format === FORMAT.json) return valueText(bytes);
+  // A Fields record's leaf: its value read by its type (a number's text, text, bytes in hex)
+  if (item.format === FORMAT.fields) return textOf(item, bytes, true);
   // XML: a node's text (an attribute's value, a text's characters, a comment's), an
   // element as written; HTML's the same
   if (isMarkup(item.format)) {
@@ -64,6 +66,12 @@ export function itemValueText(item: RecordItem, bytes: Uint8Array): string {
       : sourceText(item, bytes);
   }
   return item.kind === 'string' ? textOf(item, bytes, true) : utf8.decode(bytes);
+}
+
+/** A Fields record's scalar as JSON: its number, its text (bytes in hex) as a JSON string */
+export function fieldJson(item: RecordItem, bytes: Uint8Array): string {
+  if (item.kind === 'number') return numberJsonOf(item, bytes) ?? 'null';
+  return item.kind === 'string' ? JSON.stringify(textOf(item, bytes, true)) : item.kind;
 }
 
 /** The source bytes as text (Copy as JSON) */
@@ -102,13 +110,15 @@ export async function builtJson(
     if (size > max) throw new Stop('tooLarge');
     parts.push(s);
   };
-  // A scalar's JSON from its bytes in the block
+  // A scalar's JSON from its bytes in the block (a Fields record's: from its input bytes, by
+  // its type)
   const scalar = (it: RecordItem, bytes: Uint8Array) => {
     if (it.kind === 'number') {
       const n = numberJsonOf(it, bytes);
       if (n === null) throw new Stop('nonFinite');
       return n;
     }
+    if (it.format === FORMAT.fields) return fieldJson(it, bytes);
     return utf8.decode(bytes);
   };
   const walk = async (it: RecordItem, indent: string): Promise<void> => {
@@ -129,7 +139,7 @@ export async function builtJson(
     const raw = await read(trailer.itemsOffset + it.first * ITEM_SIZE, it.count * ITEM_SIZE);
     const children: RecordItem[] = [];
     for (let k = 0; k < it.count; k++) {
-      children.push(decodeItem(raw, k * ITEM_SIZE, trailer.format, trailer.flags));
+      children.push(recordItemOf(raw, k * ITEM_SIZE, trailer));
     }
     // The names and the scalars, in one read where they lie close together
     const ranges: { offset: number; length: number }[] = [];
@@ -308,12 +318,7 @@ export async function pinBuiltCopy(
     const trailer = decodeTrailer(await bytes(size - TRAILER_SIZE, TRAILER_SIZE));
     if (!trailer) return { error: 'notRecord' };
     const itemAt = async (i: number) =>
-      decodeItem(
-        await bytes(trailer.itemsOffset + i * ITEM_SIZE, ITEM_SIZE),
-        0,
-        trailer.format,
-        trailer.flags
-      );
+      recordItemOf(await bytes(trailer.itemsOffset + i * ITEM_SIZE, ITEM_SIZE), 0, trailer);
     // The root is the matches; a pin finds one, or takes the first when it says so
     const root = await itemAt(trailer.root);
     if (root.count === 0) return { error: 'notFound' };

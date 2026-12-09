@@ -6,7 +6,7 @@
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import {
-  decodeItem,
+  recordItemOf,
   decodeTrailer,
   ITEM_SIZE,
   TRAILER_SIZE,
@@ -24,13 +24,8 @@ export async function readMatchRange(
   const tr = decodeTrailer((await req(head.size - TRAILER_SIZE, TRAILER_SIZE)).bytes);
   if (!tr) return null;
   const at = (i: number) => tr.itemsOffset + i * ITEM_SIZE;
-  const root = decodeItem((await req(at(tr.root), ITEM_SIZE)).bytes, 0, tr.format, tr.flags);
+  const root = recordItemOf((await req(at(tr.root), ITEM_SIZE)).bytes, 0, tr);
   if (index >= root.count) return null;
-  const item = decodeItem(
-    (await req(at(root.first + index), ITEM_SIZE)).bytes,
-    0,
-    tr.format,
-    tr.flags
-  );
+  const item = recordItemOf((await req(at(root.first + index), ITEM_SIZE)).bytes, 0, tr);
   return { offset: item.offset, length: item.length };
 }

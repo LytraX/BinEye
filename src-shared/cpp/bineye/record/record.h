@@ -100,6 +100,30 @@
 //   - NaN and the infinities: a number styled kNonFinite, written `.nan`, `.inf`, `-.inf` as
 //   YAML's.
 // Any other style bit is dropped by the reader.
+//
+// Fields is format 8, with layout version 2 (an older reader refuses a format it doesn't know): the
+// record a format description reads (format/interp.h), written by record/fields.h. Every field's
+// value is a range of the input, and its type says how its bytes are read:
+//   - kinds: a struct is an object, an array an array, an integer or a float a number, a string or
+//     plain bytes a string (its type says which), a value that's missing null;
+//   - the style: bits 0..4 the leaf's type (field::Type: integers of 1, 2, 4 or 8 bytes, signed or
+//     not, little or big endian; f32 and f64; ASCII, Latin-1, UTF-8, UTF-16LE and UTF-16BE text;
+//     bytes), then kFieldComputed, kFieldPartial, kFieldAt, kFieldZeroEnded;
+//   - a struct's range is the bytes it read in sequence, an array's its items', a struct read at an
+//     offset (`at`) the range it read there; the root's is the whole input. So a container's
+//     children may lie outside its range, and the trailer has kTrailerScattered;
+//   - names: each distinct name once, JSON-quoted, in a table in the block after the input (from
+//     the trailer's names offset). An item's bytes 24..27 are its name's offset in that
+//     table, 28..31 its length with the quotes (0: an array's item, or the root). Reader::rawItem
+//     gives the name's place in the record (Item::keyAbs, keyBase, keyOffset()), so every reader of
+//     names reads them as JSON's;
+//   - a leaf's bytes 16..19 are its enum or flags table's index + 1 (0: none): the tables follow
+//     the names in the block (record/fields.h lays them out);
+//   - a computed value (`let`) has no bytes in the input: an integer's eight bytes (i64le) are in
+//     the block after the tables, and its range is theirs; a computed string or bytes value is the
+//     range it names. Either is kFieldComputed, and marks nothing in a view of the input;
+//   - the trailer: bytes 40..47 the names table's offset (the input's length), 48..55 the tables'
+//     offset, 56..59 the tables' count.
 #include "core/rope.h"
 
 #include <algorithm>
@@ -236,7 +260,62 @@ inline uint8_t htmlNs(uint16_t s) {
 constexpr uint16_t kComment = 1 << 13;
 constexpr int kCommentShift = 14;
 constexpr uint16_t kCommentMask = 3 << kCommentShift;
+// A Fields record's (format 8): bits 0..4 the leaf's type (field::Type), then its marks
+constexpr uint16_t kFieldTypeMask = 31;
+constexpr uint16_t kFieldComputed = 1 << 5;  // a `let`: its value is in the record's block
+constexpr uint16_t kFieldPartial = 1 << 6;   // a data error stopped the parse inside it
+constexpr uint16_t kFieldAt = 1 << 7;        // read at an offset (`at`), not in sequence
+constexpr uint16_t kFieldZeroEnded = 1 << 8; // a string that ended at a zero (not in its range)
+constexpr uint16_t kFieldMarks = kFieldComputed | kFieldPartial | kFieldAt | kFieldZeroEnded;
 } // namespace style
+
+// A Fields record's leaf types: how a leaf's bytes are read. A struct, an array and a missing value
+// have none (kNone)
+namespace field {
+enum Type : uint8_t {
+    kNone = 0,
+    kU8,
+    kI8,
+    kU16le,
+    kU16be,
+    kI16le,
+    kI16be,
+    kU32le,
+    kU32be,
+    kI32le,
+    kI32be,
+    kU64le,
+    kU64be,
+    kI64le,
+    kI64be,
+    kF32le,
+    kF32be,
+    kF64le,
+    kF64be,
+    kAscii,
+    kLatin1,
+    kUtf8,
+    kUtf16le,
+    kUtf16be,
+    kBytes,
+};
+constexpr uint8_t kLastType = kBytes;
+inline bool isInteger(uint8_t t) {
+    return t >= kU8 && t <= kI64be;
+}
+inline bool isFloat(uint8_t t) {
+    return t >= kF32le && t <= kF64be;
+}
+inline bool isText(uint8_t t) {
+    return t >= kAscii && t <= kUtf16be;
+}
+// An integer's or a float's bytes (0 for the others)
+uint8_t width(uint8_t t);
+bool isSigned(uint8_t t);
+bool isBig(uint8_t t);
+// The type's name as a description writes it (`u32le`, `str16be`, `bytes`)
+const char* typeName(uint8_t t);
+} // namespace field
 
 // A comment's kind: the comment table's byte 12
 enum CommentKind : uint8_t {
@@ -284,6 +363,8 @@ constexpr uint16_t kFormatXml = 4;
 constexpr uint16_t kFormatHtml = 5;
 constexpr uint16_t kFormatCsv = 6;
 constexpr uint16_t kFormatPlist = 7;
+// A record of fields read by a format description (format/interp.h, record/fields.h)
+constexpr uint16_t kFormatFields = 8;
 // XML's kinds, read by XML's or HTML's rules
 inline bool markupFormat(uint16_t f) {
     return f == kFormatXml || f == kFormatHtml;
@@ -353,6 +434,11 @@ struct Item {
     // name's keyDelta counts from) and its index. The rest is the anchor's item
     bool alias = false;
     uint64_t aliasOffset = 0, aliasLength = 0, aliasIndex = 0;
+    // A Fields record's (set by Reader::rawItem): the names table's offset in the record, where
+    // keyDelta counts from; a leaf's enum or flags table (its index + 1; 0: none), bytes 16..19
+    bool keyAbs = false;
+    uint64_t keyBase = 0;
+    uint32_t table = 0;
 
     bool container() const {
         return kind == Kind::Array || kind == Kind::Object || kind == Kind::Element ||
@@ -360,6 +446,7 @@ struct Item {
     }
     bool hasKey() const { return keyLength > 0; }
     uint64_t keyOffset() const {
+        if (keyAbs) return keyBase + keyDelta;
         return keyAhead ? offset + keyAhead : (alias ? aliasOffset : offset) - keyDelta;
     }
     bool complexKey() const { return (style & style::kComplexKey) != 0; }
@@ -384,6 +471,10 @@ struct Trailer {
     uint64_t comments = 0;
     // HTML: the parse errors found (the table holds the first kMaxHtmlErrors)
     uint32_t htmlErrors = 0;
+    // Fields (format 8): where the block's names table starts (the input's end), where its enum
+    // and flags tables start (the names' end), and how many tables there are
+    uint64_t namesAt = 0, tablesAt = 0;
+    uint32_t tables = 0;
     uint64_t htmlErrorsKept() const {
         return format == kFormatHtml ? std::min<uint64_t>(htmlErrors, kMaxHtmlErrors) : 0;
     }
@@ -458,6 +549,8 @@ public:
     // HTML's parse errors: the table's entries, in the order of their bytes
     uint64_t htmlErrorCount() const { return t_.htmlErrorsKept(); }
     HtmlError htmlError(uint64_t index) const;
+    // A Fields record's input: the bytes before its block (the whole source in the others)
+    uint64_t inputSize() const { return t_.format == kFormatFields ? t_.namesAt : t_.itemsOffset; }
 
 private:
     // Reads [offset, offset + n) through the run of bytes read last (kept pinned), so walking

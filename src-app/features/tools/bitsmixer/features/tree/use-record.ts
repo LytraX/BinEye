@@ -17,10 +17,10 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import {
+  recordItemOf,
   COMMENT_SIZE,
   commentsOffset,
   decodeComment,
-  decodeItem,
   decodeTrailer,
   ITEM_SIZE,
   resolveAlias,
@@ -282,7 +282,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
         ask(`p${p}`, t.itemsOffset + p * PAGE_ITEMS * ITEM_SIZE, n * ITEM_SIZE, bytes => {
           const list: RecordItem[] = [];
           for (let i = 0; i + ITEM_SIZE <= bytes.byteLength; i += ITEM_SIZE) {
-            list.push(decodeItem(bytes, i, t.format, t.flags, t.dialect));
+            list.push(recordItemOf(bytes, i, t));
           }
           reads.pages.set(p, list);
         });

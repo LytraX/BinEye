@@ -23,10 +23,12 @@ import {
   FORMAT,
   HTML_STYLE,
   isComplexKey,
+  isComputedField,
   isContainer,
   isMarkup,
   keyRange,
   keyTextOf,
+  numberJsonOf,
   sourceText,
   STYLE,
   textOf,
@@ -35,6 +37,7 @@ import {
 } from '@shared/tools/bitsmixer/record/record';
 import { xmlItemText } from '@shared/tools/bitsmixer/record/xml-text';
 import { htmlKeyText, htmlNamespace } from '@shared/tools/bitsmixer/record/html-text';
+import { FIELD_STYLE, FIELD_TYPE, fieldType } from '@shared/tools/bitsmixer/record/fields-text';
 import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
 import { PIN_DRAG } from './pin-drag';
@@ -112,6 +115,7 @@ export function treeContainerText(
 
 /** What a row shows of a scalar: its text, cut to the bytes read */
 export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): string | null {
+  if (item.format === FORMAT.fields) return fieldPreviewOf(item, bytes);
   switch (item.kind) {
     case 'null':
     case 'true':
@@ -131,6 +135,25 @@ export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): stri
     default:
       return null;
   }
+}
+
+/**
+ * A Fields record's scalar (Read PQ key's): a number's value, text in quotes, plain bytes in hex,
+ * each cut to the bytes read
+ */
+function fieldPreviewOf(item: RecordItem, bytes: Uint8Array | undefined): string | null {
+  if (!bytes) return null;
+  const whole = item.length <= VALUE_READ;
+  if (item.kind === 'number') return numberJsonOf(item, bytes) ?? String(NaN);
+  if (item.kind !== 'string') return item.kind;
+  const text = textOf(item, bytes, whole);
+  if (fieldType(item.style) === FIELD_TYPE.bytes) return whole ? text : text + '…';
+  return `"${oneLine(text)}${whole ? '"' : '…'}`;
+}
+
+/** A Fields record's row: where its bytes are in the input, `0x1a0 · 1,152 B` */
+export function fieldRangeText(item: RecordItem): string {
+  return `0x${item.offset.toString(16)} · ${item.length.toLocaleString('en-US')} B`;
 }
 
 /** An XML row's words: what it shows of its node, read from its first bytes */
@@ -865,6 +888,30 @@ function RowContent({
           U+FFFD
         </span>
       )}
+      {item.format === FORMAT.fields &&
+        (isComputedField(item) ? (
+          <span
+            className={cc([styles.chip, styles.computed])}
+            title={t('tools.bitsmixer.nodes.tree.computedNote')}
+            data-bm-tree-computed
+          >
+            {t('tools.bitsmixer.nodes.tree.computed')}
+          </span>
+        ) : (
+          <span
+            className={cc([
+              styles.range,
+              (item.style & FIELD_STYLE.partial) !== 0 && styles.partialRange,
+            ])}
+            title={t('tools.bitsmixer.nodes.tree.fieldRange', {
+              offset: item.offset.toLocaleString('en-US'),
+              length: item.length.toLocaleString('en-US'),
+            })}
+            data-bm-tree-range
+          >
+            {fieldRangeText(item)}
+          </span>
+        ))}
     </>
   );
 }

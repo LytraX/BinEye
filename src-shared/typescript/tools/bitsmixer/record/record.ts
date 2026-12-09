@@ -18,11 +18,13 @@ import {
 } from './scalar-text';
 import { htmlItemText, htmlKeyText } from './html-text';
 import { xmlItemText } from './xml-text';
+import { FIELD_STYLE, FIELD_STYLE_MASK, fieldNumberText, fieldText } from './fields-text';
 import { normalizedName } from '../../../format/common/jsonpath';
 
 export { STYLE } from './scalar-text';
 export { XML_STYLE } from './xml-text';
 export { HTML_STYLE } from './html-text';
+export { FIELD_STYLE, FIELD_TYPE } from './fields-text';
 export { normalizedName } from '../../../format/common/jsonpath';
 
 export const ITEM_SIZE = 32;
@@ -35,7 +37,17 @@ export const LAYOUT_VERSION_3 = 3;
 /** A P-list's data, Base64: a string's date kind (bits 6..8) in a P-list record */
 export const DATA_KIND = 5;
 /** The trailer's format */
-export const FORMAT = { json: 1, yaml: 2, toml: 3, xml: 4, html: 5, csv: 6, plist: 7 } as const;
+export const FORMAT = {
+  json: 1,
+  yaml: 2,
+  toml: 3,
+  xml: 4,
+  html: 5,
+  csv: 6,
+  plist: 7,
+  /** What a format description read (Read PQ key's): `fields-text.ts` */
+  fields: 8,
+} as const;
 /** A record whose items' bytes are JSON text: JSON's, and a P-list's (built as JSON text) */
 export function jsonItems(format: number): boolean {
   return format === FORMAT.json || format === FORMAT.plist;
@@ -259,6 +271,8 @@ export interface RecordItem {
   utf16?: 'le' | 'be';
   /** JSON's dialect (DIALECT): JSON5's strings and names are read by their style */
   dialect?: number;
+  /** A Fields record's leaf: its enum or flags table (its index + 1; 0: none) */
+  table?: number;
 }
 
 export interface RecordTrailer {
@@ -284,6 +298,23 @@ export interface RecordTrailer {
   version: number;
   /** HTML: the parse errors found; the table holds the first MAX_HTML_ERRORS */
   htmlErrors: number;
+  /**
+   * A Fields record's block: where its names start (= its input's size), where its tables start,
+   * and how many there are (0 in the other formats)
+   */
+  namesAt: number;
+  tablesAt: number;
+  tables: number;
+}
+
+/** A record's input: the bytes before a Fields record's block, the whole source in the others */
+export function inputSize(t: RecordTrailer): number {
+  return t.format === FORMAT.fields ? t.namesAt : t.itemsOffset;
+}
+
+/** A trailer's item reader: decodeItem with what the trailer says of its items */
+export function recordItemOf(b: Uint8Array, at: number, t: RecordTrailer): RecordItem {
+  return decodeItem(b, at, t.format, t.flags, t.dialect, t.namesAt);
 }
 
 /** Where a record's comment table starts (the items' end) */
@@ -323,7 +354,7 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
   if (b.byteLength < TRAILER_SIZE) return null;
   if (b[0] !== 0x42 || b[1] !== 0x4d || b[2] !== 0x52 || b[3] !== 0x31) return null;
   const format = b[6] | (b[7] << 8);
-  if (format < FORMAT.json || format > FORMAT.plist) return null;
+  if (format < FORMAT.json || format > FORMAT.fields) return null;
   const dialect = format === FORMAT.json ? b[40] : DIALECT.json;
   if (dialect > DIALECT.json5) return null;
   // Each format's layout: JSON and JSONC 1, JSON5, YAML, TOML and XML 2; 3 with comments (XML
@@ -354,7 +385,19 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
     comments,
     version,
     htmlErrors: format === FORMAT.html ? u32(b, 40) : 0,
+    namesAt: 0,
+    tablesAt: 0,
+    tables: 0,
   };
+  if (format === FORMAT.fields) {
+    // Its block (names, tables, computed values) between its input and its items
+    t.namesAt = u64(b, 40);
+    t.tablesAt = u64(b, 48);
+    t.tables = u32(b, 56);
+    if (version !== LAYOUT_VERSION_2 || t.namesAt > t.tablesAt || t.tablesAt > t.itemsOffset) {
+      return null;
+    }
+  }
   if (isMarkup(format) && b[44] > 0) {
     const name = String.fromCharCode(...b.subarray(45, 45 + Math.min(b[44], 19)));
     t.declared = b[44] > 19 ? `${name}…` : name;
@@ -371,10 +414,12 @@ export function decodeItem(
   at = 0,
   format: number = FORMAT.json,
   trailerFlags = 0,
-  dialect = 0
+  dialect = 0,
+  namesAt = 0
 ): RecordItem {
   const kind = KINDS[b[at]] ?? 'null';
   if (isMarkup(format)) return decodeXmlItem(b, at, kind, trailerFlags, format);
+  if (format === FORMAT.fields) return decodeFieldsItem(b, at, kind, namesAt);
   // The styles a record of its kind has: JSON's only in JSON5, a comment's only where
   // the trailer says there are comment strings, and only on a string
   let style = b[at + 14] | (b[at + 15] << 8);
@@ -420,6 +465,37 @@ export function decodeItem(
   }
   if (kind === 'alias') it.count = 0;
   return it;
+}
+
+/**
+ * A Fields record's item (record.h, format 8): a name is in the block's names table (keyDelta
+ * from its start, JSON-quoted); a leaf's bytes 16..19 are its table, its style its type and marks
+ */
+function decodeFieldsItem(b: Uint8Array, at: number, kind: ItemKind, namesAt: number): RecordItem {
+  const offset = u48(b, at + 2);
+  const keyDelta = u32(b, at + 24);
+  const container = kind === 'array' || kind === 'object';
+  const it: RecordItem = {
+    kind,
+    flags: b[at + 1] & FLAG.dupShadowed,
+    style: (b[at + 14] | (b[at + 15] << 8)) & FIELD_STYLE_MASK,
+    format: FORMAT.fields,
+    offset,
+    length: u48(b, at + 8),
+    count: container ? u32(b, at + 16) : 0,
+    first: container ? u32(b, at + 20) : 0,
+    keyDelta,
+    keyLength: u32(b, at + 28),
+    keyOffset: namesAt + keyDelta,
+    attrs: 0,
+  };
+  if (!container) it.table = u32(b, at + 16);
+  return it;
+}
+
+/** A Fields record's value that is worked out, not read from the input: it marks nothing there */
+export function isComputedField(it: RecordItem): boolean {
+  return it.format === FORMAT.fields && (it.style & FIELD_STYLE.computed) !== 0;
 }
 
 /**
@@ -592,6 +668,10 @@ export function textOf(it: RecordItem, raw: Uint8Array, whole = true): string {
     return utf8.decode(raw.subarray(head, whole ? Math.max(head, raw.length - tail) : raw.length));
   }
   switch (it.format) {
+    case FORMAT.fields:
+      return it.kind === 'string'
+        ? fieldText(it.style, raw)
+        : (fieldNumberText(it.style, raw) ?? '');
     case FORMAT.xml:
       return xmlItemText(it.kind, it.style, it.flags, sourceText(it, raw), whole);
     case FORMAT.html:
@@ -670,6 +750,8 @@ export function numberJsonOf(it: RecordItem, raw: Uint8Array): string | null {
     case FORMAT.plist:
       // NaN and the infinities (`.nan`, `.inf`, `-.inf`)
       return it.style & STYLE.nonFinite ? null : utf8.decode(raw);
+    case FORMAT.fields:
+      return fieldNumberText(it.style, raw);
     default:
       // JSON5's hex, sign, dots, Infinity and NaN
       return it.dialect === DIALECT.json5 ? json5JsonNumber(utf8.decode(raw)) : utf8.decode(raw);

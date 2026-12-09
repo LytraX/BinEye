@@ -266,6 +266,28 @@
   color: var(--joy-palette-neutral-500);
 }
 
+// A Fields record's row: where its bytes are in the input, quiet, at the row's end; a computed
+// row's chip in its place
+.range {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--joy-palette-neutral-600);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.partialRange {
+  color: #f87171;
+}
+
+.computed {
+  margin-left: auto;
+  border-style: dashed;
+  font-style: italic;
+  color: var(--joy-palette-neutral-500);
+}
+
 // The row's pin button: on hover and on the selected row (Pins)
 .pin,
 .actions {

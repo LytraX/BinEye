@@ -29,6 +29,12 @@ export function isBuiltRecord(trailer: RecordTrailer | null | undefined): boolea
 
 export const MEDIA_OP = 'parse.media.parse';
 export const ARCHIVE_LIST_OP = 'compress.archive.list';
+export const PQ_KEY_OP = 'pq.key.read';
+
+/** Read PQ key's Kind as the op's texts name it ("ML-KEM encapsulation key"); its default's too */
+export function pqKindName(kind: string | undefined): string {
+  return opText(PQ_KEY_OP, `params.kind.values.${kind ?? 'mlkemEk'}`);
+}
 
 /** The op that built a record, and what's wired into its input */
 export interface RecordOrigin {

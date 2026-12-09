@@ -12,6 +12,7 @@
  */
 import { numberShown, numberValueShown } from '@/bitsmixer/utils/value-text';
 import {
+  FORMAT,
   friendlyPath,
   isContainer,
   type ItemKind,
@@ -20,6 +21,7 @@ import {
 } from '@shared/tools/bitsmixer/record/record';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 import type { PinType } from '@shared/tools/bitsmixer/projection/sheet';
+import { FIELD_TYPE, fieldType } from '@shared/tools/bitsmixer/record/fields-text';
 
 export type PinState =
   | 'value'
@@ -86,6 +88,24 @@ export function typeOfKind(kind: ItemKind): PinType {
       // null fits no type but its own bytes
       return 'bytes';
   }
+}
+
+/**
+ * The type a pin starts with, from its item: its kind's, but a Fields record's by its field (UI.md,
+ * "Pins"): an integer a number of its width and sign, text as text, plain bytes as a slice of the
+ * input, a struct a record, an array a list of its items' type (`first`: its first item, when read)
+ */
+export function typeOfItem(item: RecordItem, first?: RecordItem): PinType {
+  if (item.format !== FORMAT.fields) return typeOfKind(item.kind);
+  const leaf = (it: RecordItem): 'number' | 'text' | 'bytes' =>
+    it.kind === 'number'
+      ? 'number'
+      : it.kind === 'string' && fieldType(it.style) !== FIELD_TYPE.bytes
+        ? 'text'
+        : 'bytes';
+  if (item.kind === 'array') return first ? `list<${leaf(first)}>` : 'list<bytes>';
+  if (item.kind === 'object') return 'record';
+  return leaf(item);
 }
 
 /**

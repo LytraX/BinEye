@@ -343,6 +343,9 @@ it('lays out JSON keys and strings with literal Tree words and no ports', () => 
     dialect: 0,
     comments: 0,
     htmlErrors: 0,
+    namesAt: 0,
+    tablesAt: 0,
+    tables: 0,
   };
   const rows = rowsFromJsonRecord(trailer, items, source);
   expect(rows[1]).toMatchObject({ name: '$' + name, value: '$' + value, kind: 'text' });

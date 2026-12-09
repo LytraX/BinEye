@@ -3,6 +3,7 @@
 // path must find one item of the record (record/select.h); `first` takes the first of several.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
+#include "record/fields.h"
 #include "record/select.h"
 
 #include <cmath>
@@ -66,6 +67,13 @@ public:
             }
             record::Item it = selected(ctx, r);
             if (it.kind != record::Kind::Number) wrongKind(it, "a number");
+            // A field's integer keeps its width and sign (a u16 is a 16-bit number)
+            if (r.format() == record::kFormatFields) {
+                std::vector<uint8_t> v = record::fieldNumberValue(it, r.raw(it));
+                if (v.empty()) throw record::SelectError{"floatOverflow", {}};
+                ctx.out(spec::outputs::out).write(v.data(), v.size());
+                return;
+            }
             // As JSON writes it (YAML's 0x1F, TOML's 1_000); .inf and nan are past binary64's
             // finite range, as 1e400 is
             std::string text = r.numberText(it);

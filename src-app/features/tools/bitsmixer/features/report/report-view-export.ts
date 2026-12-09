@@ -15,7 +15,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/report-view-options';
 import { TEXT_AUTO } from '@shared/tools/bitsmixer/projection/sheet';
 import {
-  decodeItem,
+  recordItemOf,
   decodeTrailer,
   isContainer,
   isMarkup,
@@ -118,13 +118,7 @@ async function treeOutline(read: Read): Promise<ReportValue> {
       ).bytes;
       pages.set(page, bytes);
     }
-    return decodeItem(
-      bytes,
-      (index - page) * ITEM_SIZE,
-      trailer.format,
-      trailer.flags,
-      trailer.dialect
-    );
+    return recordItemOf(bytes, (index - page) * ITEM_SIZE, trailer);
   }
   const root = await item(trailer.root);
   if (!root) throw new Error('The record is incomplete.');

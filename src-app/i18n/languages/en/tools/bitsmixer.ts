@@ -978,6 +978,11 @@ export default {
         '1': 'A date and time in UTC (a P-list’s date)',
         '5': 'Bytes, written as Base64 (a P-list’s data)',
       },
+      // A Fields record's rows (Read PQ key's)
+      computed: 'computed',
+      computedNote:
+        'Worked out from other fields, not read from the input: selecting it marks nothing in a Hex view',
+      fieldRange: 'Its bytes in the input: from byte {{offset}}, {{length}} bytes',
       path: 'The selected row’s path (RFC 9535’s normalized path; an XML or HTML tree’s, its XPath)',
       copyPath: 'Copy the path',
       copied: 'Copied',

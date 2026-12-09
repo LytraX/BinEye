@@ -155,6 +155,10 @@ void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
               (r.trailer().flags & (kTrailerUtf16LE | kTrailerUtf16BE | kTrailerQuirks |
                                     kTrailerLimitedQuirks | kTrailerScattered));
     t.format = r.trailer().format;
+    // A Fields record's names and tables: in the source, shared whole
+    t.namesAt = r.trailer().namesAt;
+    t.tablesAt = r.trailer().tablesAt;
+    t.tables = r.trailer().tables;
     // JSON5's strings are read by their style, comments by theirs
     t.dialect = r.trailer().dialect;
     t.flags |= r.trailer().flags & kTrailerComments;

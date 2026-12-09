@@ -10,7 +10,7 @@ import {
   type TreeRow,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
 import {
-  decodeItem,
+  recordItemOf,
   decodeTrailer,
   ITEM_SIZE,
   keyTextOf,
@@ -37,7 +37,7 @@ export function rowsFromJsonRecord(trailer: RecordTrailer, items: Uint8Array, so
   if (trailer.itemsOffset !== source.length || items.length !== trailer.itemCount * ITEM_SIZE)
     throw new Error(words('record'));
   const rows: TreeRow[] = [];
-  const at = (index: number) => decodeItem(items, index * ITEM_SIZE, trailer.format, trailer.flags);
+  const at = (index: number) => recordItemOf(items, index * ITEM_SIZE, trailer);
   const visit = (index: number, parent: string | null, depth: number, name?: string) => {
     if (depth > TREE_DEPTH_MAX) throw new Error(words('depth'));
     const item = at(index);

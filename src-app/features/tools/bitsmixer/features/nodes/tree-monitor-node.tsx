@@ -36,6 +36,7 @@ import {
   FLAG,
   FORMAT,
   isComplexKey,
+  isComputedField,
   isContainer,
   isMarkup,
   jsonItems,
@@ -70,7 +71,7 @@ import {
   listIndexPath,
   pinName,
   pinPaths,
-  typeOfKind,
+  typeOfItem,
 } from '@/bitsmixer/features/tree/pin-model';
 import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
@@ -393,7 +394,11 @@ function TreeMonitorViewImpl({
   const selLength = sel?.item.length ?? 0;
   // A value the op wrote: its range is in the record's own block, past the input, so
   // there's nothing of the input to mark
-  const made = built && sel !== null && madeByOp(sel.item, builtFacts?.inputSize ?? null);
+  // (a Fields record's computed value says so itself, whatever the input's size)
+  const made =
+    built &&
+    sel !== null &&
+    (isComputedField(sel.item) || madeByOp(sel.item, builtFacts?.inputSize ?? null));
   // The footer's words (and their hovers, which start with them: a narrow footer cuts them)
   const madeText = builtFacts?.op
     ? t('tools.bitsmixer.nodes.tree.built.made', { op: opTitle(builtFacts.op) })
@@ -738,8 +743,14 @@ function TreeMonitorViewImpl({
     if (!s) return;
     const at = lastArrayStep(s.steps);
     const position = pinPaths(s.steps, null).position;
+    // A Fields record's array: a list of its first item's type
+    const firstItem =
+      item.format === FORMAT.fields && item.kind === 'array' && item.count > 0
+        ? record.item(item.first)
+        : undefined;
+    const type = typeOfItem(item, firstItem);
     if (at < 0) {
-      addPin(position, pinName(s.steps), typeOfKind(item.kind), row.path);
+      addPin(position, pinName(s.steps), type, row.path);
       return;
     }
     // Inside an array: by position, or by a key of the array's item (asked)
@@ -750,7 +761,7 @@ function TreeMonitorViewImpl({
     setAsk({
       row: rowPath,
       name: pinName(s.steps),
-      type: typeOfKind(item.kind),
+      type,
       item,
       position,
       byKey: null,

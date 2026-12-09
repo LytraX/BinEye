@@ -16,6 +16,8 @@ import {
   archiveFormatName,
   MEDIA_OP,
   mediaFormatName,
+  PQ_KEY_OP,
+  pqKindName,
   recordOrigin,
   type RecordOrigin,
 } from './record-origin';
@@ -53,7 +55,8 @@ export function useBuiltFacts(
     const o = recordOrigin(s, from, f => outputTypeOf(s, f));
     if (!o) return '';
     const n = s.nodes.find(x => x.id === o.node);
-    const format = n?.kind === 'op' ? n.params.format : undefined;
+    // The format it names: Parse media's and List archive's Format, Read PQ key's Kind
+    const format = n?.kind === 'op' ? (n.params.format ?? n.params.kind) : undefined;
     return JSON.stringify({ o, format: typeof format === 'string' ? format : undefined });
   });
   const parsed = useMemo(
@@ -84,7 +87,7 @@ export function useBuiltFacts(
     const word = found ? decoder.decode(found.head) : '';
     if (!format && (ARCHIVE_FOUND as readonly string[]).includes(word))
       format = t(`tools.bitsmixer.nodes.archive.formats.${word as (typeof ARCHIVE_FOUND)[number]}`);
-  }
+  } else if (origin?.op === PQ_KEY_OP) format = pqKindName(parsed?.format);
   let parsedDocument: BuiltFacts['parsedDocument'];
   if (origin?.op === 'parse.plist.parse' && input && input.size !== null) {
     const head = input.head;
