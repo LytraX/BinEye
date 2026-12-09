@@ -2,7 +2,8 @@
  * A file the user gives (the open dialog's path on the desktop, a `File` on the web: picked or
  * dropped) as a node's source (bitsmixer-sources.md 2.1; nodes 2.3):
  * - a File node: embedded up to 16 MiB (the engine copies it into the document), linked above;
- * - an Input node (*Load file…*): always copied in, up to 16 MiB; no link is kept.
+ * - an Input node (*Load file…*): always copied in, up to 16 MiB; no link is kept. It opens in
+ *   Text (UTF-8) when the file's first 64 KiB read as text, else in Hex.
  */
 import i18n from 'i18next';
 import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
@@ -13,6 +14,12 @@ import { recordOrigin } from '@/bitsmixer/features/document/origin';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { formatSize } from '@/bitsmixer/utils/format';
+import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
+import {
+  READS_AS_TEXT_PREFIX,
+  readsAsText,
+  withLook,
+} from '@/bitsmixer/features/input-editor/input-value';
 
 export interface PickedFile {
   /** A path (the desktop), a File (the web), or (VS Code) the copy of the picked file in the
@@ -74,9 +81,27 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
         });
       }
       const fp = await recordOrigin(id, ref.file, picked);
+      // Its first bytes, for its mode: an empty file opens in Text as a new Input does
+      const head =
+        ref.size === 0
+          ? new Uint8Array(0)
+          : await client
+              .readInputBytes({ file: ref.file }, 0, Math.min(READS_AS_TEXT_PREFIX, ref.size))
+              .catch(() => null);
+      const embedded = documents.embedFile(id, ref.file, picked.name, ref.size, 'data');
+      const text = head !== null && readsAsText(head, ref.size > head.length);
       sources.put(
         id,
-        withOrigin(documents.embedFile(id, ref.file, picked.name, ref.size, 'data'), picked, fp)
+        withOrigin(
+          text
+            ? {
+                ...embedded,
+                ref: withLook(embedded.ref, { mode: 'text', encoding: DEFAULT_ENCODING }),
+              }
+            : embedded,
+          picked,
+          fp
+        )
       );
     } else if (ref.size <= EMBED_DEFAULT_MAX_BYTES) {
       const fp = await recordOrigin(id, ref.file, picked);

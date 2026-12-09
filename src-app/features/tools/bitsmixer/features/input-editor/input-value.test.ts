@@ -1,5 +1,5 @@
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
-import { exactText, inlineRef, lookOf, withLook } from './input-value';
+import { exactText, inlineRef, lookOf, readsAsText, withLook } from './input-value';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 
 const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
@@ -123,5 +123,31 @@ describe("an Input node's value in the manifest", () => {
     expect(exactText(bytes('41ff'), 'utf-8')).toBeNull();
     expect(exactText(bytes('41'), 'utf-16le')).toBeNull();
     expect(exactText(bytes('ff'), 'iso-8859-1')).toBe('ÿ');
+  });
+});
+
+describe('readsAsText: a loaded file opens in Text when its bytes read', () => {
+  const utf8 = (s: string) => new TextEncoder().encode(s);
+
+  it('reads a text file, a CRLF file, tab and FF, an empty file and a BOM', () => {
+    expect(readsAsText(utf8('hello, Καλημέρα'))).toBe(true);
+    expect(readsAsText(utf8('GET / HTTP/1.1\r\nHost: a\r\n\r\n'))).toBe(true);
+    expect(readsAsText(utf8('a\tb\fc'))).toBe(true);
+    expect(readsAsText(new Uint8Array(0))).toBe(true);
+    expect(readsAsText(bytes('efbbbf6869'))).toBe(true);
+  });
+
+  it('gives Hex for a PNG, a UTF-8 file with a NUL or an ESC, and Latin-1 bytes', () => {
+    expect(readsAsText(bytes('89504e470d0a1a0a0000000d49484452'))).toBe(false);
+    expect(readsAsText(utf8('text\u0000more'))).toBe(false);
+    expect(readsAsText(utf8('\u001b[31mred'))).toBe(false);
+    // "café" in Latin-1: E9 is not valid UTF-8
+    expect(readsAsText(bytes('636166e9'))).toBe(false);
+  });
+
+  it('forgives a character cut short at the end of the first bytes only', () => {
+    const cut = utf8('ab' + 'έ').subarray(0, 3);
+    expect(readsAsText(cut, true)).toBe(true);
+    expect(readsAsText(cut, false)).toBe(false);
   });
 });

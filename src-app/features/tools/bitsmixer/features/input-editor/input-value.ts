@@ -59,6 +59,27 @@ export function lookOf(ref: SourceDoc | undefined): InputLook {
   return isLineEnd(r.enter) ? { mode, encoding, enter: r.enter } : { mode, encoding };
 }
 
+/** How much of a loaded file decides whether it opens in Text: its first 64 KiB */
+export const READS_AS_TEXT_PREFIX = 64 * 1024;
+
+/** The control bytes a text may hold: tab, LF, FF and CR */
+const TEXT_CONTROLS = new Set([0x09, 0x0a, 0x0c, 0x0d]);
+
+/**
+ * Whether bytes read as text: valid UTF-8 with no control byte below 0x20 other than tab, LF, FF
+ * and CR (a NUL or an ESC says binary). `cut`: the bytes are the start of something longer, so a
+ * character cut short at their end is no fault.
+ */
+export function readsAsText(bytes: Uint8Array, cut = false): boolean {
+  for (const b of bytes) if (b < 0x20 && !TEXT_CONTROLS.has(b)) return false;
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: cut });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** What a reference writes of its look beside the bytes: the encoding and Enter, when not the defaults */
 export function lookFields(look: InputLook) {
   return {
