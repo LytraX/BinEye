@@ -6,6 +6,9 @@
  * internal op `list.make.lines`, which is this node in its graph); a line that doesn't fit is the
  * node's error, naming the line, and the field marks that line with the reason on hover. A text
  * item with a line break in it can't be typed here: the hover says to use Split.
+ * The node resizes from its corner, as the Input does: its width, and its field's height (the
+ * field scrolls past it). Until it is resized, the field grows with its lines; either way only as
+ * far as the room above a node below it.
  */
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,15 +32,25 @@ import {
   type ListItemType,
   type ListMark,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { INPUT_DEFAULT_SIZE } from '../../stores/node-sizes';
-import { setTyped } from './input-node';
+import {
+  INPUT_DEFAULT_SIZE,
+  LIST_FIELD_PAD,
+  LIST_INPUT_MIN_SIZE,
+  LIST_LINE,
+} from '../../stores/node-sizes';
+import { setTyped, useRoomBelow } from './input-node';
 import { useSourceReason } from './status/source-status';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
 import { portGlyph } from './node-ports';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
-import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
+import {
+  ListLinesField,
+  lineCount,
+  listFieldRows,
+} from '@/bitsmixer/features/lists/list-lines-field';
+import { useCornerResize } from './use-corner-resize';
 
 const ITEM_TYPES: readonly ListItemType[] = ['text', 'number', 'bool', 'bytes'];
 const MARKS: readonly ListMark[] = ['dot', 'comma'];
@@ -62,7 +75,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   const { node } = props;
   const { t } = useTranslation();
   const outRef = useRef<HTMLDivElement>(null);
-  const width = node.width ?? INPUT_DEFAULT_SIZE.width;
+  const bodyRef = useRef<HTMLDivElement>(null);
   const src = useSourceStore(s => s.sources[node.source]);
   // Its source isn't in the document: said, and typing gives it a new one
   const absent = !src;
@@ -74,6 +87,22 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   useEffect(() => {
     if (!typing.current) setText(stored);
   }, [stored]);
+  // The field's height: the node's own once resized, else its lines' (3 to 12); the corner
+  // handle starts from what is shown
+  const grown = listFieldRows(lineCount(text)) * LIST_LINE + LIST_FIELD_PAD;
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width ?? INPUT_DEFAULT_SIZE.width, height: node.height ?? grown },
+    LIST_INPUT_MIN_SIZE
+  );
+  // As the Input's: the field takes its height only as far as the free room above the node below
+  // it, and scrolls past that, so a List never grows over a node placed under it
+  const room = useRoomBelow(
+    node.id,
+    bodyRef,
+    `[data-bm-list-field="${node.id}"]`,
+    LIST_INPUT_MIN_SIZE.height
+  );
   const status = useEngineStore(s => s.status[node.id]);
   const result = useEngineStore(s => s.results[node.id]);
   const error = status?.state === 'error' ? status.error : result?.error;
@@ -111,13 +140,13 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
       {...props}
       title={t('tools.bitsmixer.nodes.listInput.title')}
       accent={categoryColor('input')}
-      width={width}
+      width={corner.width}
       sourceId={node.source}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
     >
       <div className={styles.inputWrap} data-bm-list-input={node.id}>
-        <div className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
+        <div ref={bodyRef} className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
           <div className={styles.row}>
             <span className={styles.paramLabel}>
               {label('itemType')}
@@ -192,6 +221,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
             value={text}
             badLine={badLine}
             label={t('tools.bitsmixer.nodes.listInput.title')}
+            height={Math.min(corner.height, room)}
             data={{ 'data-bm-list-field': node.id }}
             onFocus={() => (typing.current = true)}
             onBlur={() => (typing.current = false)}
@@ -212,6 +242,11 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
           </div>
         )}
         <ResultStrip ref={outRef} nodeId={node.id} type={type} />
+        <span
+          className={styles.resize}
+          title={t('tools.bitsmixer.nodes.input.resize')}
+          onMouseDown={corner.onResizeDown}
+        />
       </div>
     </BmNodeFrame>
   );

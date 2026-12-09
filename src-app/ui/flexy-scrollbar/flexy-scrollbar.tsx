@@ -10,6 +10,11 @@ export interface FlexyScrollbarHandle {
     options?: { align?: 'start' | 'end' | 'center' | 'nearest'; behavior?: ScrollBehavior }
   ) => void;
   scrollToEnd: (behavior?: ScrollBehavior) => void;
+  /**
+   * Measures the content again: its scroll size changed with nothing the bar observes resizing
+   * (a textarea's text)
+   */
+  refresh: () => void;
 }
 
 interface FlexyScrollbarProps {
@@ -160,15 +165,6 @@ export function FlexyScrollbar({
     [contentRef, isHorizontal]
   );
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      ensureVisible,
-      scrollToEnd,
-    }),
-    [ensureVisible, scrollToEnd]
-  );
-
   const updateScrollbar = useCallback(() => {
     if (!contentRef.current) return;
 
@@ -207,6 +203,16 @@ export function FlexyScrollbar({
       }
     }
   }, [contentRef, isHorizontal]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      ensureVisible,
+      scrollToEnd,
+      refresh: updateScrollbar,
+    }),
+    [ensureVisible, scrollToEnd, updateScrollbar]
+  );
 
   useEffect(() => {
     const content = contentRef.current;

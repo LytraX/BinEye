@@ -481,6 +481,47 @@
   overflow: hidden;
 }
 
+// The List input's field: the node's height for it, edge to edge in the node. A line above it, as
+// the Input's bar draws over its face; the strip's line is the one under it. No side borders or
+// corners against the node's frame, no grip (the node resizes from its corner); hovered, a faint
+// frame inside the edge, editing, the amber of a field being edited, as the Input's face. The
+// native scrollbar is hidden: the app's is drawn over the right edge, and the marks under the text
+// wrap at the same width
+.listFieldSized {
+  // The height given is the lines' room: the line above comes on top of it
+  box-sizing: content-box;
+  margin: 0;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+
+  .listFieldText,
+  .listFieldMarks {
+    height: 100%;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .listFieldText {
+    resize: none;
+    overflow-y: auto;
+    scrollbar-width: none;
+    transition: box-shadow 0.15s;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    &:hover {
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2);
+    }
+
+    &:focus,
+    &:focus:hover {
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.55);
+    }
+  }
+}
+
 .listFieldBad {
   text-decoration: underline wavy #f87171;
   text-underline-offset: 3px;

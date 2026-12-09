@@ -36,6 +36,17 @@ export const TREE_NODE_MIN_SIZE = CHECK_MONITOR_MIN_SIZE;
 export const INPUT_DEFAULT_SIZE = { width: 600, height: 240 };
 export const INPUT_MIN_SIZE = { width: 360, height: 60 };
 /**
+ * The List input: its width, and its field's height (`LIST_LINE` px a line, `LIST_FIELD_PAD` above
+ * and below them). Without a height of its own the field grows with its lines (3 to 12); the
+ * least is 3 lines
+ */
+export const LIST_LINE = 18;
+export const LIST_FIELD_PAD = 12;
+export const LIST_INPUT_MIN_SIZE = {
+  width: INPUT_MIN_SIZE.width,
+  height: 3 * LIST_LINE + LIST_FIELD_PAD,
+};
+/**
  * The Template node: its width, and its editor's height (the slot rows above it come on top). The
  * least holds a slot's row with its three chips, and two lines of the template
  */

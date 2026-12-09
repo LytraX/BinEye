@@ -253,6 +253,21 @@ describe('the sheet store', () => {
     // Never under the monitor's smallest size
     expect(after.nodes.find(n => n.id === m)).toMatchObject({ width: 358, height: 160 });
   });
+
+  it('a List input resizes to its own least: the Input’s width, three lines of its field', () => {
+    const l = add({ kind: 'input.list' });
+    const s = useSheetStore.getState();
+    s.resizeNode(l, 100, 10);
+    expect(useSheetStore.getState().nodes.find(n => n.id === l)).toMatchObject({
+      width: 360,
+      height: 3 * 18 + 12,
+    });
+    s.resizeNode(l, 520.4, 191.6);
+    expect(useSheetStore.getState().nodes.find(n => n.id === l)).toMatchObject({
+      width: 520,
+      height: 192,
+    });
+  });
 });
 
 describe('sources of file and input nodes', () => {

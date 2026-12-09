@@ -86,15 +86,22 @@ const FIELD_LEAST = 17 + 6;
  * The greatest height the field may take without the node coming near a node below it: the
  * field's own height plus the free room under the node (Infinity when nothing lies below). Measured
  * again whenever a node moves or re-measures; the sum stays put as the field grows into the room.
+ * `face`: the field's element in the body (the Input's face, a List's lines); `least`: the height
+ * it keeps however close a node below is
  */
-function useRoomBelow(id: string, bodyRef: React.RefObject<HTMLDivElement | null>): number {
+export function useRoomBelow(
+  id: string,
+  bodyRef: React.RefObject<HTMLDivElement | null>,
+  face = '[data-bm-input-face]',
+  least = FIELD_LEAST
+): number {
   const engine = useNodeCanvasEngine();
   const [cap, setCap] = useState(Infinity);
   useLayoutEffect(() => {
     const measure = () => {
       const self = engine.getNodeRect(id);
-      const face = bodyRef.current?.querySelector<HTMLElement>('[data-bm-input-face]');
-      if (!self || !face) return;
+      const field = bodyRef.current?.querySelector<HTMLElement>(face);
+      if (!self || !field) return;
       const others: Rect[] = [];
       for (const n of useSheetStore.getState().nodes) {
         const r = n.id === id ? null : engine.getNodeRect(n.id);
@@ -102,12 +109,12 @@ function useRoomBelow(id: string, bodyRef: React.RefObject<HTMLDivElement | null
       }
       const room = freeRoomBelow(self, others);
       const next =
-        room === Infinity ? Infinity : Math.max(FIELD_LEAST, Math.floor(face.offsetHeight + room));
+        room === Infinity ? Infinity : Math.max(least, Math.floor(field.offsetHeight + room));
       setCap(c => (c === next ? c : next));
     };
     measure();
     return engine.subscribeLayout(measure);
-  }, [engine, id, bodyRef]);
+  }, [engine, id, bodyRef, face, least]);
   return cap;
 }
 

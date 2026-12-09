@@ -102,6 +102,7 @@ import {
   CHECK_MONITOR_MIN_SIZE,
   TREE_NODE_DEFAULT_SIZE,
   INPUT_MIN_SIZE,
+  LIST_INPUT_MIN_SIZE,
   TEMPLATE_MIN_SIZE,
 } from './node-sizes';
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
@@ -508,19 +509,25 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
                           width: Math.max(IMAGE_MONITOR_MIN_SIZE.width, Math.round(width)),
                           height: Math.max(IMAGE_MONITOR_MIN_SIZE.height, Math.round(height)),
                         }
-                      : n.kind === 'input' || n.kind === 'input.list'
+                      : n.kind === 'input'
                         ? {
                             ...n,
                             width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
                             height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
                           }
-                        : n.kind === 'op' && n.op === TEMPLATE_OP
+                        : n.kind === 'input.list'
                           ? {
                               ...n,
-                              width: Math.max(TEMPLATE_MIN_SIZE.width, Math.round(width)),
-                              height: Math.max(TEMPLATE_MIN_SIZE.height, Math.round(height)),
+                              width: Math.max(LIST_INPUT_MIN_SIZE.width, Math.round(width)),
+                              height: Math.max(LIST_INPUT_MIN_SIZE.height, Math.round(height)),
                             }
-                          : n
+                          : n.kind === 'op' && n.op === TEMPLATE_OP
+                            ? {
+                                ...n,
+                                width: Math.max(TEMPLATE_MIN_SIZE.width, Math.round(width)),
+                                height: Math.max(TEMPLATE_MIN_SIZE.height, Math.round(height)),
+                              }
+                            : n
       ),
     }));
   },
