@@ -34,7 +34,7 @@ import { OpNode } from '@/bitsmixer/features/nodes/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
-import { InputNode } from '@/bitsmixer/features/nodes/input-node';
+import { InputNode, inputDrops } from '@/bitsmixer/features/nodes/input-node';
 import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
 import { ChainPortNode } from '@/bitsmixer/features/nodes/chain-port-node';
 import { SaveNode } from '@/bitsmixer/features/save/save-node';
@@ -91,6 +91,7 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
+import { planDrop } from './file-drop';
 import { PickerToggles, SidebarToggle } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -417,6 +418,15 @@ export function BitsMixerSheet() {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const [dropping, setDropping] = useState(false);
+  // A file dragged over an Input: the node, where it is on the sheet, and how many files come
+  const [dropOn, setDropOn] = useState<{
+    id: string;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    files: number;
+  } | null>(null);
   const [cellRefusal, setCellRefusal] = useState<{
     text: string;
     left: number;
@@ -733,32 +743,66 @@ export function BitsMixerSheet() {
     }
   };
 
+  // The Input node a drag is over, and its element
+  const inputUnder = (e: React.DragEvent): { id: string; el: Element } | null => {
+    const el = (e.target as Element | null)?.closest?.('[data-node-canvas-node]');
+    const id = el?.getAttribute('data-node-canvas-node');
+    if (!el || !id) return null;
+    const n = useSheetStore.getState().nodes.find(x => x.id === id);
+    return n?.kind === 'input' ? { id, el } : null;
+  };
   const onDragOver = (e: React.DragEvent) => {
     if (!DROP_FILES || !draggingFiles(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
     if (!dropping) setDropping(true);
+    const under = inputUnder(e);
+    if (!under) {
+      if (dropOn) setDropOn(null);
+      return;
+    }
+    const r = under.el.getBoundingClientRect();
+    // The frame is drawn in the canvas, under the view bar: placed from the canvas's corner
+    const root = (containerRef.current ?? e.currentTarget).getBoundingClientRect();
+    const next = {
+      id: under.id,
+      left: Math.round(r.left - root.left),
+      top: Math.round(r.top - root.top),
+      width: Math.round(r.width),
+      height: Math.round(r.height),
+      files: e.dataTransfer.items.length,
+    };
+    if (!dropOn || (Object.keys(next) as (keyof typeof next)[]).some(k => next[k] !== dropOn[k]))
+      setDropOn(next);
   };
   const onDragLeave = (e: React.DragEvent) => {
     if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
     setDropping(false);
+    setDropOn(null);
   };
-  // A dropped file makes a File node where it was dropped
+  // A file dropped on an Input loads into it, as its Load file… does; elsewhere it makes a File
+  // node (file-drop.ts)
   const onDrop = (e: React.DragEvent) => {
     setDropping(false);
+    setDropOn(null);
     if (!DROP_FILES || !draggingFiles(e)) return;
     e.preventDefault();
-    const files = Array.from(e.dataTransfer.files);
-    const at = engine.screenToWorld(e.clientX, e.clientY);
-    files.forEach((file, i) => {
-      const id = useSheetStore
-        .getState()
-        .addNode(
-          { kind: 'file' },
-          { x: Math.round(at.x - 40), y: Math.round(at.y - 12 + i * 150) }
-        );
+    const under = inputUnder(e);
+    const plan = planDrop(
+      Array.from(e.dataTransfer.files),
+      engine.screenToWorld(e.clientX, e.clientY),
+      under ? engine.getNodeRect(under.id) : null
+    );
+    if (plan.load && under) {
+      const picked = { source: plan.load, name: plan.load.name };
+      const load = inputDrops.get(under.id);
+      if (load) load(picked);
+      else void openFileInto(under.id, picked);
+    }
+    for (const { file, at } of plan.fileNodes) {
+      const id = useSheetStore.getState().addNode({ kind: 'file' }, at);
       void openFileInto(id, { source: file, name: file.name });
-    });
+    }
   };
 
   return (
@@ -841,7 +885,30 @@ export function BitsMixerSheet() {
             {cellRefusal.text}
           </div>
         )}
-        {dropping && <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>}
+        {dropping && !dropOn && (
+          <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>
+        )}
+        {dropOn && (
+          // The sheet's drop frame, drawn around the Input that takes the file
+          <div
+            className={cc([styles.dropping, styles.droppingOn])}
+            style={{
+              left: dropOn.left - 4,
+              top: dropOn.top - 4,
+              width: dropOn.width + 8,
+              height: dropOn.height + 8,
+            }}
+            data-bm-drop-input={dropOn.id}
+          >
+            <span className={styles.droppingOnWords}>
+              {t(
+                dropOn.files > 1
+                  ? 'tools.bitsmixer.sheet.dropOnInputMany'
+                  : 'tools.bitsmixer.sheet.dropOnInput'
+              )}
+            </span>
+          </div>
+        )}
       </NodeCanvas>
       {outputMenu && <OutputMenu menu={outputMenu} engine={engine} onClose={closeOutputMenu} />}
       {quickAdd && (

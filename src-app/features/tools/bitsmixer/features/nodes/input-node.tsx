@@ -9,7 +9,15 @@
  * A loaded file is edited there as well.
  * The node resizes from its corner: its width, and the field's greatest height.
  */
-import React, { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
@@ -56,6 +64,12 @@ export function setTyped(sourceId: string, hex: string, form: BytesForm): void {
   documents.forget(sourceId);
   store.put(sourceId, { ref, state: 'ready', value: { hex }, size: hex.length / 2 });
 }
+
+/**
+ * Each Input on the sheet's way of loading a file dropped on it, by node id: the same load as its
+ * Load file… (its failure said on the node), so the sheet's drop reaches it as the button would
+ */
+export const inputDrops = new Map<string, (picked: PickedFile) => void>();
 
 async function pickDesktopFile(): Promise<PickedFile | null> {
   const w = window as unknown as Partial<DesktopBindings>;
@@ -184,8 +198,15 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   }, [node.source]);
 
   // The bar's actions, stable for the memoised field, reading this render's state
-  const actions = useRef({ chooseFile, clear });
-  actions.current = { chooseFile, clear };
+  const actions = useRef({ chooseFile, clear, load });
+  actions.current = { chooseFile, clear, load };
+  useEffect(() => {
+    const drop = (picked: PickedFile) => void actions.current.load(picked);
+    inputDrops.set(node.id, drop);
+    return () => {
+      if (inputDrops.get(node.id) === drop) inputDrops.delete(node.id);
+    };
+  }, [node.id]);
   const onLoad = useCallback(() => void actions.current.chooseFile(), []);
   const onClear = useCallback(() => actions.current.clear(), []);
 

@@ -2101,6 +2101,8 @@ export default {
     emptyPicker: 'Start with an input or an operation from the list',
     emptyDrop: 'or drop a file here',
     dropHere: 'Drop to add the file',
+    dropOnInput: 'Drop to load it into this Input',
+    dropOnInputMany: 'Drop: the first file loads into this Input, the others become File nodes',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
     // The canvas's setting: bytes into a text port gets a Decode text chip

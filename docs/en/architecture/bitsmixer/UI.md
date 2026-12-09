@@ -1872,13 +1872,24 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   hash's input) makes it in Hex; a bytes port takes a text wire too, so it's the port's type that
   says it wants bytes (`inputModeFor`, `drop-add.tsx`). Only new nodes: an Input saved with no
   mode (older documents) opens in Hex as before.
-- **A loaded file opens in Text (UTF-8) when it reads as text** (`readsAsText`, `input-value.ts`;
-  `openFileInto`): its first 64 KiB are valid UTF-8 (a character cut at the 64 KiB end forgiven)
-  with no control byte below 0x20 other than tab, LF, FF and CR (a NUL or an ESC says binary; DEL
-  is allowed). Anything else opens in Hex. A file past 1 MiB is decided the same way and saved in
-  Text, but its field is windowed, which edits in Hex only (above). A file dropped on the sheet,
-  over an Input too, makes a File node where it's dropped; nothing loads a dropped file into an
-  Input.
+- **A loaded file opens in Text (UTF-8) when it reads as text** (`textCheck`, `input-value.ts`;
+  `openFileInto`): the whole file up to 1 MiB (the size Text edits in memory), read in the
+  engine's 64 KiB windows and stopped at the first that doesn't read, is valid UTF-8 with no
+  control byte below 0x20 other than tab, LF, FF and CR (a NUL or an ESC says binary; DEL is
+  allowed). Anything else opens in Hex, so a text head over binary bytes past 64 KiB is Hex. A file
+  past 1 MiB is decided from its first 64 KiB (a character cut at their end forgiven) and saved in
+  Text, but its field is windowed, which edits in Hex only (above).
+- **A file dropped on an Input** (the web) loads into it as _Load file…_ does: the Input's own
+  `load` (`inputDrops`, `input-node.tsx`), so the same Text or Hex rule, "from ‹name›", failure
+  messages and one undo step. While a drag of files is over an Input, the sheet's drop frame is
+  drawn around that node instead of the sheet, in amber, with its words under it on their own
+  ground ("Drop to load it into this Input"). Several files dropped on an Input: the first loads
+  into it and each other one becomes a File node right of it, stacked (`planDrop`,
+  `file-drop.ts`); the words say so while they're dragged. None of them is lost, and the Input
+  takes one value as it does from _Load file…_. A drop anywhere else (the empty sheet, any other
+  node) makes File nodes where it's dropped, as before. A new source's bytes are read once the
+  engine has it for the node (`use-input-bytes.ts`): until its sync is sent, a window of the
+  node's value would be the old value's bytes.
 - **Clear** gives the node a new, empty source and puts the focus in the new field's typing area,
   so a keyboard user types the new value at once.
 
@@ -1997,9 +2008,15 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
   gives back the exact bytes. A step holds its own copy of its stretches: a slice of the area's
   value would keep the whole value alive (V8 keeps a slice of 13 characters or more as a view of
   its parent; 50 lines pasted into a 1 MiB text kept ~107 MB that way). An input method's
-  composition is one edit, taken as it ends (its updates are half-typed text). A step is put back
-  by writing the area's value and sending its input event, so the editor takes it as any edit; an
-  undo selects what came back. A change from elsewhere (new bytes, Convert, the sheet's undo)
+  composition is one edit, taken as it ends (its updates are half-typed text). While it lasts the
+  area's value is never written (`text-area.tsx`): a re-render (an engine result, a commit of
+  keys typed before it) leaves the half-typed text alone. If the text changed from elsewhere
+  meanwhile, that text wins: it's written once as the composition ends, and the composition is
+  dropped. A layered area (the Template's, the Report's) draws its own text while composing, as
+  a plain one does, and its layer steps aside: the browser paints the composition's mark over
+  the area, so the layer's copy under a transparent text would show an empty mark. A step is put
+  back by writing the area's value and sending its input event, so the editor takes it as any
+  edit; an undo selects what came back. A change from elsewhere (new bytes, Convert, the sheet's undo)
   starts the steps again. The steps are bounded by their size together (2^22 characters and
   kinds), the oldest dropped first.
   - **The context menu's Redo stays greyed:** Chrome offers Redo only after an undo of its own,
@@ -4973,9 +4990,10 @@ whose first thing is `<?xml`, a comment, the doctype or a tag, or UTF-16 with a 
 **The empty sheet** says where to start, quietly (`features/sheets/bitsmixer-sheet/empty-hint.tsx`):
 the picker on the left, and, on the web, dropping a file. It goes with the first node. **A file
 dropped on the sheet** (the web) becomes a File node where it was dropped, opened for the engine
-(`engine/files.ts`, shared with the File node). The desktop's webview gives the page no path for a
-dropped file, and its engine opens only what the host opened, so there the open dialog stays the way
-in.
+(`engine/files.ts`, shared with the File node); one dropped on an Input loads into it (above, "A
+file dropped on an Input"). The desktop's webview gives the page no path for a dropped file, and its
+engine opens only what the host opened, so there the open dialog stays the way in: the sheet takes
+no drop there, nor in VS Code (`DROP_FILES`), on an Input either.
 
 ### Pins (task 141 fix 1)
 

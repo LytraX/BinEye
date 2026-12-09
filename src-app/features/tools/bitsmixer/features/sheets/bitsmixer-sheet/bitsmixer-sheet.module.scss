@@ -264,6 +264,31 @@
   font-size: 0.8125rem;
 }
 
+// Over an Input that takes the file: the same frame, around the node, in the amber of a field
+// that takes input; its words under it, on their own ground over the nodes below (as a wire's
+// drop hint)
+.droppingOn {
+  inset: auto;
+  padding: 0;
+  border-color: rgba(245, 158, 11, 0.75);
+  border-radius: 10px;
+}
+
+.droppingOnWords {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background-color: var(--joy-palette-neutral-900);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  color: var(--joy-palette-neutral-100);
+  white-space: nowrap;
+}
+
 // Why a dragged wire can't go into the port it's over, and what fits (drop-hint.tsx): above the
 // port, over the nodes; the pointer passes through it
 .dropHint {
