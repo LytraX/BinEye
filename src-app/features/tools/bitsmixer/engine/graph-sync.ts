@@ -38,6 +38,13 @@ export function editNode(edit: BmEdit): string | null {
   return 'node' in target ? target.node : null;
 }
 
+/** The node whose input value an edit sets (`setInput`, or an input node added), or null */
+function inputNodeOf(edit: BmEdit): string | null {
+  if ('setInput' in edit) return edit.setInput.node;
+  if ('addNode' in edit && edit.addNode.type === 'input') return edit.addNode.id;
+  return null;
+}
+
 /**
  * A probe's edit: about a node by a probe's id, or a chain only probes contributed. A chain set is
  * the probe's when the sheet's graph of the batch doesn't have it; a chain dropped, when it came
@@ -88,6 +95,10 @@ export class GraphSync {
   private reloadWanted = false;
   /** The sheet was loaded and its probes' edits are still to come: they say it's synced */
   private loadUnsynced = false;
+  /** The nodes whose input value the engine refused when last sent (an edit setting it) */
+  private refusedInputs = new Set<string>();
+  /** A `load` sent and not answered yet: the engine's graph is still the one before */
+  private loadInFlight = false;
 
   constructor(
     private readonly client: () => Promise<BmClient>,
@@ -116,6 +127,7 @@ export class GraphSync {
     this.loadUnsynced = false;
     this.refusedSheet.clear();
     this.refusedProbe.clear();
+    this.refusedInputs.clear();
     this.update(graph, loadGraph);
   }
 
@@ -126,6 +138,20 @@ export class GraphSync {
 
   get syncing(): boolean {
     return this.running;
+  }
+
+  /**
+   * Whether the engine's graph is the last one given to `reload` (or the first `update`): a load
+   * of it landed, none is wanted or under way. Until then the engine's nodes are another sheet's,
+   * whose ids may repeat
+   */
+  get current(): boolean {
+    return this.sent !== null && !this.reloadWanted && !this.loadInFlight;
+  }
+
+  /** Whether the engine refused the last time it was sent an edit setting this node's input */
+  inputRefused(node: string): boolean {
+    return this.refusedInputs.has(node);
   }
 
   /** The probe nodes with an edit the engine refused, kept while the same edit is wanted */
@@ -162,6 +188,7 @@ export class GraphSync {
           if (this.failedLoad === load) return;
           this.reloadWanted = false;
           let generation: number;
+          this.loadInFlight = true;
           try {
             generation = await client.load(load);
           } catch (error) {
@@ -177,6 +204,8 @@ export class GraphSync {
             if (this.loadGraph !== load) continue;
             this.listener.loadRefused?.(error);
             return;
+          } finally {
+            this.loadInFlight = false;
           }
           this.failedLoad = null;
           this.sent = load;
@@ -219,11 +248,15 @@ export class GraphSync {
           try {
             generation = await client.edit(edit);
             this.sent = applyEdit(this.sent, edit);
+            const input = inputNodeOf(edit);
+            if (input) this.refusedInputs.delete(input);
           } catch (error) {
             if (
               error instanceof BmError &&
               (error.code === 'refused' || error.code === 'bad-command')
             ) {
+              const input = inputNodeOf(edit);
+              if (input) this.refusedInputs.add(input);
               const probe = isProbeEdit(edit, sheet, this.probeChains);
               (probe ? this.refusedProbe : this.refusedSheet).add(JSON.stringify(edit));
               console.warn('BitsMixer: the engine refused an edit', edit, error);

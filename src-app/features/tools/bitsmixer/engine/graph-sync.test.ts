@@ -402,4 +402,53 @@ describe('GraphSync', () => {
       log.mockRestore();
     }
   });
+
+  it('is current only once the shown sheet’s load landed: node ids repeat between sheets', async () => {
+    const { client } = fakeClient();
+    let release: (() => void) | null = null;
+    const load = client.load.bind(client);
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    expect(sync.current).toBe(false);
+    sync.update(graph({ n3: 'an op' }));
+    await settle();
+    expect(sync.current).toBe(true);
+    // Another sheet, whose Input is n3 too: its load is held
+    (client as unknown as { load: (g: BmGraph) => Promise<number> }).load = async g => {
+      await new Promise<void>(done => (release = done));
+      return load(g);
+    };
+    const input = {
+      nodes: { n3: { type: 'input', value: { hex: '01' } } },
+      wires: [],
+    } as unknown as BmGraph;
+    sync.reload(input);
+    // Wanted, then sent: the engine's n3 is still the op
+    expect(sync.current).toBe(false);
+    await settle();
+    expect(sync.engineGraph?.nodes.n3).toMatchObject({ type: 'op' });
+    expect(sync.current).toBe(false);
+    (release as unknown as () => void)();
+    await settle();
+    expect(sync.engineGraph?.nodes.n3).toMatchObject({ type: 'input' });
+    expect(sync.current).toBe(true);
+  });
+
+  it('names an input whose value the engine refused, until it takes one', async () => {
+    const { client } = fakeClient();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    const input = (hex: string) =>
+      ({ nodes: { n1: { type: 'input', value: { hex } } }, wires: [] }) as unknown as BmGraph;
+    sync.update(input('01'));
+    await settle();
+    const edit = client.edit.bind(client);
+    (client as unknown as { edit: (e: BmEdit) => Promise<number> }).edit = () =>
+      Promise.reject(new BmError('refused', 'no'));
+    sync.update(input('02'));
+    await settle();
+    expect(sync.inputRefused('n1')).toBe(true);
+    (client as unknown as { edit: (e: BmEdit) => Promise<number> }).edit = edit;
+    sync.update(input('03'));
+    await settle();
+    expect(sync.inputRefused('n1')).toBe(false);
+  });
 });

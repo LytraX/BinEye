@@ -1887,12 +1887,30 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   into it and each other one becomes a File node right of it, stacked (`planDrop`,
   `file-drop.ts`); the words say so while they're dragged. None of them is lost, and the Input
   takes one value as it does from _Load file…_. A drop anywhere else (the empty sheet, any other
-  node) makes File nodes where it's dropped, as before. A new source's bytes are read once the
-  engine has it for the node (`use-input-bytes.ts`): until its sync is sent, a window of the
-  node's value would be the old value's bytes, cut to the new size. The field waits in its
-  loading look as long as the engine names another base (retried, less often the longer it
-  takes; checked again after the read), and never takes those bytes as the new value. The
-  engine's input value is the source's as it is, so the wait ends with the sync.
+  node) makes File nodes where it's dropped, as before.
+- **A new value is read once the engine has it** for the node (`use-input-bytes.ts`,
+  `runtime.inputSent`). Until then a window of the node's value would be another value's bytes:
+  the old value cut to the new size, the same entry laid out by an older patch, or, while
+  another sheet's graph is still loaded, the node of the same id there (node ids repeat between
+  sheets). So the field waits, in its loading look, until:
+  - the engine's graph is the shown sheet's: its `load` landed, and none is wanted or under way
+    (`GraphSync.current`);
+  - the engine's value for the node is the source's whole value: its patch too, the container
+    its entry is read from left out. A node the engine has no input for, once the graph is the
+    shown sheet's, counts as sent: the read says what's wrong.
+
+  The wait is on the engine's events (`runtime.onSyncChange`: a sync, a settled batch, a load
+  refused, the engine unavailable), not a timer. It's checked again after the read. A large
+  value (in windows) waits the same way before its bytes are there to type over.
+- **When it can't be shown**, the field says why in the problem colour, with _Try again_ (which
+  waits and reads again):
+  - the engine refused the edit setting the value and still holds another: "The engine refused
+    this value: ‹its words›";
+  - the engine hasn't taken it in 10 s (`ENGINE_WAIT_MS`: a load refused, an engine that can't
+    run): "The engine hasn't taken this value yet";
+  - a read failed three times on its own (`READ_TRIES`: an entry that can't be read, a file
+    changed on disk): "The value couldn't be read: ‹the engine's words›". A read cancelled by an
+    edit or by the engine restarting is read again within the same wait.
 - **Clear** gives the node a new, empty source and puts the focus in the new field's typing area,
   so a keyboard user types the new value at once.
 
@@ -2139,7 +2157,13 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
     runs, still waiting on their delay when it lands, are made again over the new entry: the
     piece table keeps each edit since the last commit (`journal`), and the commit after the
     delay sends them as a patch over the new entry (or over what's left of a patch folded in
-    steps).
+    steps). A commit that comes due after the source names the new entry but before the field
+    renders it is held back (a patch made over the old entry would be wrong over the new one);
+    the render moves the edits over and commits them after the delay.
+  - **Only bytes known to be the base's count as typed over themselves** (`replace` asks for
+    them `strict`): a base byte kept, or read while the engine reads this base with the patch
+    its places come from. A window that may be of another value draws, but a key typed over one
+    of its bytes is always an edit.
   - Measured (task 115, 10 MiB, a byte typed over in the middle, a hex monitor on the Input gone to
     it): **from the second digit's key to the monitor showing the byte, 361 ms** in Chrome Beta and
     349 ms in the desktop app: the 300 ms delay and about 50–60 ms more. The monitor went from the

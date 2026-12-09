@@ -27,7 +27,17 @@ function mockEngineBytes(value: BmInputValue | null | undefined): Uint8Array {
   if (!base) throw new Error('no entry ' + value.entry.name);
   return applyPatch(base, value.patch ?? []);
 }
+/** Set: the value the engine still holds for every node (a sync not sent yet) */
+let mockEngineLag: BmInputValue | null = null;
+/** The engine's sync events' listeners (`runtime.onSyncChange`) */
+const mockListeners = new Set<() => void>();
+function mockSyncEvent() {
+  act(() => {
+    for (const fn of [...mockListeners]) fn();
+  });
+}
 function mockNodeValue(nodeId: string): BmInputValue | null {
+  if (mockEngineLag) return mockEngineLag;
   const node = useSheetStore.getState().nodes.find(n => n.id === nodeId) as { source?: string };
   return useSourceStore.getState().sources[node?.source ?? '']?.value ?? null;
 }
@@ -60,7 +70,20 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: new Proxy(
     {},
     {
-      get: (_t, k) => (k === 'engineInput' ? (id: string) => mockNodeValue(id) : () => undefined),
+      get: (_t, k) =>
+        k === 'engineInput'
+          ? (id: string) => mockNodeValue(id)
+          : k === 'inputSent'
+            ? (id: string, same: (v: BmInputValue) => boolean) => {
+                const ev = mockNodeValue(id);
+                return !ev || same(ev) ? 'sent' : 'waiting';
+              }
+            : k === 'onSyncChange'
+              ? (fn: () => void) => {
+                  mockListeners.add(fn);
+                  return () => mockListeners.delete(fn);
+                }
+              : () => undefined,
     }
   ),
 }));
@@ -69,6 +92,7 @@ const SOURCE = 'src-1';
 const DOC = 'doc-fold';
 
 beforeEach(() => {
+  mockEngineLag = null;
   mockEntries.clear();
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
@@ -126,7 +150,8 @@ function beginFold() {
   const size = s.size ?? 0;
   return {
     before,
-    land() {
+    /** `meanwhile`: run before the field renders again (a commit that came due) */
+    land(meanwhile?: () => void) {
       mockEntries.set(entry, applyPatch(base, first));
       const now = useSourceStore.getState().sources[SOURCE];
       if (now.ref !== before) return false;
@@ -138,7 +163,10 @@ function beginFold() {
         value: rest.length ? { ...value, patch: rest } : value,
       };
       rewriteHistorySource(now.ref, next);
-      act(() => useSourceStore.getState().put(SOURCE, next));
+      act(() => {
+        useSourceStore.getState().put(SOURCE, next);
+        meanwhile?.();
+      });
       return true;
     },
   };
@@ -211,6 +239,75 @@ describe('a large Input folded while it is typed into', () => {
     expect(patchOfRef(useSourceStore.getState().sources[SOURCE].ref).length).toBeGreaterThan(0);
     await wait(COMMIT_DELAY_MS + 50);
     check('the keys typed during the fold, over the new entry and the rest');
+    r.unmount();
+  });
+});
+
+describe('a large Input whose commit comes due as the fold lands', () => {
+  it('never commits a patch made over the old entry onto the new one', async () => {
+    const { r, edit, check } = await setup(2 * 1024 * 1024);
+    edit(1000, 0, Array<number>(4100).fill(0x41));
+    await wait(COMMIT_DELAY_MS + 50);
+    const fold = beginFold();
+    edit(300_000, 0, [0x6b]);
+    edit(7, 2, [0x01]);
+    // The document's write lands, and the commit waiting on its delay runs before the field
+    // renders the new reference
+    expect(fold.land(() => r.result.current.flush())).toBe(true);
+    await wait(COMMIT_DELAY_MS + 50);
+    check('the keys committed over the new entry');
+    r.unmount();
+  });
+});
+
+describe('a new large value the engine has not taken yet', () => {
+  it('waits for the engine to read its base before the bytes are there to type over', async () => {
+    const size = 2 * 1024 * 1024;
+    const old = Uint8Array.from({ length: size }, (_, i) => i & 0xff);
+    const next = Uint8Array.from({ length: size }, (_, i) => (i * 3 + 1) & 0xff);
+    mockEntries.set(`sources/${SOURCE}/1.bin`, old);
+    mockEntries.set('sources/src-2/1.bin', next);
+    useSourceStore.getState().put(SOURCE, embedded(`sources/${SOURCE}/1.bin`, size));
+    const id = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+    const point = (source: string) =>
+      useSheetStore.setState(st => ({
+        nodes: st.nodes.map(n => (n.id === id ? ({ ...n, source } as typeof n) : n)),
+      }));
+    point(SOURCE);
+    const r = renderHook(
+      ({ source }: { source: string }) => useInputBytes(id, source, { mode: 'hex' } as never),
+      { initialProps: { source: SOURCE } }
+    );
+    await wait(0);
+    expect(r.result.current.state).toBe('ready');
+
+    // A file loaded into it: the engine still holds the old value for the node
+    mockEngineLag = useSourceStore.getState().sources[SOURCE].value;
+    const two = embedded('sources/src-2/1.bin', size);
+    useSourceStore.getState().put('src-2', {
+      ...two,
+      ref: { ...two.ref, id: 'src-2' } as SourceDoc,
+    });
+    point('src-2');
+    r.rerender({ source: 'src-2' });
+    await wait(50);
+    // Its windows would be the old value's: no bytes to type over until the engine has it
+    expect(r.result.current.state).toBe('loading');
+    expect(r.result.current.bytes).toBeNull();
+
+    mockEngineLag = null;
+    mockSyncEvent();
+    await wait(0);
+    expect(r.result.current.state).toBe('ready');
+    // A byte typed that equals the old value's there, not the new one's: an edit
+    expect(old[10]).not.toBe(next[10]);
+    act(() => {
+      r.result.current.bytes?.replace(10, 1, Uint8Array.of(old[10]));
+      r.result.current.edited();
+    });
+    await wait(COMMIT_DELAY_MS + 50);
+    const s = useSourceStore.getState().sources['src-2'];
+    expect(refBytes(s.ref)[10]).toBe(old[10]);
     r.unmount();
   });
 });

@@ -29,6 +29,8 @@ import {
 import { InputField } from './input-field';
 import { patchOfRef, refWithPatch } from './input-value';
 import { applyPatch } from './patched-bytes';
+import { ENGINE_WAIT_MS, READ_TRIES } from './use-input-bytes';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { defaultEnter, joinLineEnds, splitLineEnds } from './line-ends';
 
 void i18n;
@@ -55,17 +57,35 @@ function mockEngineBytes(value: BmInputValue | null | undefined): Uint8Array {
 }
 /** Set: the value the engine still holds for every node (a sync not sent yet) */
 let mockEngineLag: BmInputValue | null = null;
+/** False while the engine's graph is still another sheet's (its load not landed) */
+let mockCurrent = true;
+/** Set: the engine's node under this id is another sheet's op, whose value is these bytes */
+let mockForeign: Uint8Array | null = null;
+/** Set: the engine refused the node's value, and why */
+let mockRefused: { key: string; values: Record<string, string> } | null = null;
+/** Set: every read fails with this */
+let mockReadError: Error | null = null;
+let mockReads = 0;
+/** The engine's sync events' listeners (`runtime.onSyncChange`) */
+const mockListeners = new Set<() => void>();
+function mockSyncEvent() {
+  act(() => {
+    for (const fn of [...mockListeners]) fn();
+  });
+}
 function mockNodeValue(nodeId: string): BmInputValue | null {
+  if (mockForeign) return null;
   if (mockEngineLag) return mockEngineLag;
   const node = useSheetStore.getState().nodes.find(n => n.id === nodeId) as { source?: string };
   return useSourceStore.getState().sources[node?.source ?? '']?.value ?? null;
 }
 const mockClient = {
-  request: (nodeId: string, _port: unknown, at: number, length: number) => ({
-    result: Promise.resolve({
-      bytes: mockEngineBytes(mockNodeValue(nodeId)).slice(at, at + length),
-    }),
-  }),
+  request: (nodeId: string, _port: unknown, at: number, length: number) => {
+    mockReads++;
+    if (mockReadError) return { result: Promise.reject(mockReadError) };
+    const bytes = mockForeign ?? mockEngineBytes(mockNodeValue(nodeId));
+    return { result: Promise.resolve({ bytes: bytes.slice(at, at + length) }) };
+  },
 };
 
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
@@ -82,7 +102,19 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
           ? () => Promise.resolve(mockClient)
           : k === 'engineInput'
             ? (id: string) => mockNodeValue(id)
-            : () => undefined,
+            : k === 'inputSent'
+              ? (id: string, same: (v: BmInputValue) => boolean) => {
+                  if (!mockCurrent) return 'waiting';
+                  const ev = mockNodeValue(id);
+                  if (!ev || same(ev)) return 'sent';
+                  return mockRefused ? { refused: mockRefused } : 'waiting';
+                }
+              : k === 'onSyncChange'
+                ? (fn: () => void) => {
+                    mockListeners.add(fn);
+                    return () => mockListeners.delete(fn);
+                  }
+                : () => undefined,
     }
   ),
 }));
@@ -100,6 +132,11 @@ beforeAll(() => {
 
 beforeEach(() => {
   mockEngineLag = null;
+  mockCurrent = true;
+  mockForeign = null;
+  mockRefused = null;
+  mockReadError = null;
+  mockReads = 0;
   mockEntries.clear();
   mockFiles.clear();
   useSheetStore.getState().reset();
@@ -570,6 +607,7 @@ describe('a new source over an Input the engine has not been sent yet', () => {
     expect(area()?.value ?? '').not.toBe('old');
 
     mockEngineLag = null;
+    mockSyncEvent();
     await act(async () => {
       await new Promise(done => setTimeout(done, 400));
     });
@@ -593,8 +631,8 @@ describe('a new source over an Input the engine has not been sent yet', () => {
     await settleLoads();
     const area = () => r.container.querySelector('textarea');
 
-    // A file loaded into it, and the engine held back on the old value for longer than the field
-    // once waited before reading anyway
+    // A file loaded into it, and the engine held back on the old value for seconds: the field
+    // waits, and never reads the old value as the new one
     mockEngineLag = old.value;
     const name = 'sources/src-2/1.bin';
     mockEntries.set(name, new TextEncoder().encode('new'));
@@ -617,6 +655,7 @@ describe('a new source over an Input the engine has not been sent yet', () => {
     expect(useSourceStore.getState().sources['src-2'].ref).toMatchObject({ entry: name });
 
     mockEngineLag = null;
+    mockSyncEvent();
     await act(async () => {
       await new Promise(done => setTimeout(done, 1500));
     });
@@ -628,6 +667,188 @@ describe('a new source over an Input the engine has not been sent yet', () => {
     );
     r.unmount();
   }, 30_000);
+});
+
+/** An Input over a source `id` holding `ref` and `value`, rendered: its node, the area, a rerender */
+function mountInput(source: SourceRuntime, id = SOURCE) {
+  useSourceStore.getState().put(id, source);
+  const node = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const point = (to: string) =>
+    useSheetStore.setState(st => ({
+      nodes: st.nodes.map(n => (n.id === node ? ({ ...n, source: to } as typeof n) : n)),
+    }));
+  point(id);
+  const r = render(<InputField nodeId={node} sourceId={id} width={300} maxHeight={200} />);
+  const show = (to: string) => {
+    point(to);
+    r.rerender(<InputField nodeId={node} sourceId={to} width={300} maxHeight={200} />);
+  };
+  const area = () => r.container.querySelector('textarea');
+  const failure = () =>
+    r.container.querySelector('[data-bm-input-read-failed]')?.textContent ?? null;
+  return { r, node, show, area, failure };
+}
+
+const encode = (text: string) => new TextEncoder().encode(text);
+const later = (ms: number) =>
+  act(async () => {
+    await new Promise(done => setTimeout(done, ms));
+  });
+
+describe('an Input whose value the engine can’t give', () => {
+  it('a read that keeps failing says why, and Try again reads again', async () => {
+    const name = newEntry(encode('a value over an entry'));
+    mockReadError = new BmError('op-error', 'gone', { key: 'engine.errors.ioError' });
+    const { r, area, failure } = mountInput(embedded(name, 21));
+    await later(1500);
+    expect(mockReads).toBe(READ_TRIES);
+    expect(area()).toBeNull();
+    expect(failure()).toContain(
+      i18n.t('tools.bitsmixer.nodes.input.readFailed', {
+        message: i18n.t('engine.errors.ioError'),
+      })
+    );
+    // No more reads on their own
+    await later(1500);
+    expect(mockReads).toBe(READ_TRIES);
+
+    mockReadError = null;
+    act(() => {
+      fireEvent.click(r.getByText(i18n.t('tools.bitsmixer.nodes.input.retry')));
+    });
+    await settleLoads();
+    expect(area()?.value).toBe('a value over an entry');
+    r.unmount();
+  });
+
+  it('a value the engine refused says so, in the engine’s words', async () => {
+    const old = embedded(newEntry(encode('old value')), 9);
+    const { r, show, area, failure } = mountInput(old);
+    await settleLoads();
+    expect(area()?.value).toBe('old value');
+    // A new source the engine refuses: it keeps the old value
+    mockEngineLag = old.value;
+    mockRefused = { key: 'engine.errors.ioError', values: {} };
+    const name = 'sources/src-2/1.bin';
+    mockEntries.set(name, encode('new'));
+    useSourceStore.getState().put('src-2', {
+      ...old,
+      ref: { ...old.ref, id: 'src-2', entry: name, size: 3 } as SourceDoc,
+      value: { entry: { doc: DOC, name, mask: null } },
+      size: 3,
+    });
+    show('src-2');
+    mockSyncEvent();
+    await settleLoads();
+    expect(area()).toBeNull();
+    expect(failure()).toContain(
+      i18n.t('tools.bitsmixer.nodes.input.refused', { message: i18n.t('engine.errors.ioError') })
+    );
+    r.unmount();
+  });
+
+  it('a value the engine doesn’t take in time says so, and Try again waits again', async () => {
+    jest.useFakeTimers();
+    try {
+      const old = embedded(newEntry(encode('old value')), 9);
+      const { r, show, area, failure } = mountInput(old);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10);
+      });
+      expect(area()?.value).toBe('old value');
+      mockEngineLag = old.value;
+      const name = 'sources/src-2/1.bin';
+      mockEntries.set(name, encode('new'));
+      useSourceStore.getState().put('src-2', {
+        ...old,
+        ref: { ...old.ref, id: 'src-2', entry: name, size: 3 } as SourceDoc,
+        value: { entry: { doc: DOC, name, mask: null } },
+        size: 3,
+      });
+      show('src-2');
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(ENGINE_WAIT_MS - 500);
+      });
+      expect(area()).toBeNull();
+      expect(failure()).toBeNull();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1000);
+      });
+      expect(area()).toBeNull();
+      expect(failure()).toContain(i18n.t('tools.bitsmixer.nodes.input.notTaken'));
+
+      // The engine catches up; Try again reads the new value
+      mockEngineLag = null;
+      act(() => {
+        fireEvent.click(r.getByText(i18n.t('tools.bitsmixer.nodes.input.retry')));
+      });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10);
+      });
+      expect(area()?.value).toBe('new');
+      r.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('another sheet shown: node ids repeat', () => {
+  it('never reads the other sheet’s node of the same id before the engine loads this sheet', async () => {
+    const first = embedded(
+      newEntry(encode('the first sheet’s input')),
+      encode('the first sheet’s input').length
+    );
+    const { r, show, area } = mountInput(first);
+    await settleLoads();
+    expect(area()?.value).toBe('the first sheet’s input');
+    // The other sheet: its Input has the same node id. The engine still has the sheet before,
+    // where that id is an op with a value of its own
+    mockCurrent = false;
+    mockForeign = encode('AN OP OF THE SHEET BEFORE');
+    const name = 'sources/src-2/1.bin';
+    const second = encode('the second sheet’s input');
+    mockEntries.set(name, second);
+    useSourceStore.getState().put('src-2', {
+      ...first,
+      ref: { ...first.ref, id: 'src-2', entry: name, size: second.length } as SourceDoc,
+      value: { entry: { doc: DOC, name, mask: null } },
+      size: second.length,
+    });
+    show('src-2');
+    await later(600);
+    expect(area()).toBeNull();
+    // The sheet's load lands
+    mockCurrent = true;
+    mockForeign = null;
+    mockSyncEvent();
+    await settleLoads();
+    expect(area()?.value).toBe('the second sheet’s input');
+    r.unmount();
+  });
+});
+
+describe('the engine on the same entry with another patch', () => {
+  it('waits for the source’s own patch, never laying the bytes out by another one', async () => {
+    const name = newEntry(encode('0123456789abcdefghij'));
+    const mine = [{ at: 10, delete: 0, hex: '2121' }];
+    const source = embedded(name, 22);
+    source.ref = refWithPatch(source.ref, mine, 22);
+    source.value = { entry: { doc: DOC, name, mask: null }, patch: mine };
+    // The engine reads the same entry with an older patch
+    mockEngineLag = {
+      entry: { doc: DOC, name, mask: null },
+      patch: [{ at: 0, delete: 0, hex: '58595a' }],
+    };
+    const { r, area } = mountInput(source);
+    await later(600);
+    expect(area()).toBeNull();
+    mockEngineLag = null;
+    mockSyncEvent();
+    await settleLoads();
+    expect(area()?.value).toBe('0123456789!!abcdefghij');
+    r.unmount();
+  });
 });
 
 const SEEDS = Number(process.env.INPUT_MEMORY_SEEDS ?? 6);

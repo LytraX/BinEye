@@ -494,6 +494,43 @@ class Runtime {
   private probesChanged: (() => void) | null = null;
   /** Each wait for nodes to reach the engine, checked after every sync */
   private sentWaiters = new Set<() => void>();
+  /** Told whenever what the engine has may have changed: a sync, a refusal, a load, a failure */
+  private syncListeners = new Set<() => void>();
+
+  /** Calls `fn` at each sync event (see `syncListeners`); returns the unsubscribe */
+  onSyncChange(fn: () => void): () => void {
+    this.syncListeners.add(fn);
+    return () => {
+      this.syncListeners.delete(fn);
+    };
+  }
+
+  private syncChanged(): void {
+    for (const fn of [...this.syncListeners]) fn();
+  }
+
+  /**
+   * Whether the engine has an input node's value as the sheet shown wants it (`same` says whether
+   * the engine's value is that one): `sent`, `waiting` (a sync or a load not landed yet), or
+   * `refused` and why (the engine refused the edit setting it, and holds another value). Before the
+   * shown sheet's graph has landed, the engine's nodes are another sheet's (ids repeat between
+   * sheets): nothing counts as sent then. A node the engine has no input for, once the graph is
+   * the shown sheet's, counts as sent: the read says what's wrong
+   */
+  inputSent(
+    id: string,
+    same: (engine: BmInputValue) => boolean
+  ): 'sent' | 'waiting' | { refused: BmErrorInfo } {
+    const sync = this.sync;
+    if (!sync?.current) return 'waiting';
+    const ev = this.engineInput(id);
+    if (!ev || same(ev)) return 'sent';
+    const node = this.scope.prefix + id;
+    if (!sync.inputRefused(node)) return 'waiting';
+    return {
+      refused: this.inputRefusals.get(node) ?? { key: 'engine.errors.ioError', values: {} },
+    };
+  }
   /**
    * Why the engine refused a hidden node's edit, by node: a probe's refusal stands while the sync
    * keeps it (its edit isn't sent again); another hidden node's is the last batch's (sent again
@@ -501,6 +538,8 @@ class Runtime {
    */
   private probeRefusals = new Map<string, BmErrorInfo>();
   private batchRefusals = new Map<string, BmErrorInfo>();
+  /** Why the engine last refused an input node's value, by its engine id */
+  private inputRefusals = new Map<string, BmErrorInfo>();
 
   /**
    * A graph the engine computes beside the sheet's, until it's set to null: its node ids must be no
@@ -593,14 +632,18 @@ class Runtime {
         const store = useEngineStore.getState();
         if (store.problem?.kind === 'load') store.setProblem(null);
         for (const check of [...this.sentWaiters]) check();
+        this.syncChanged();
         reports.synced();
         for (const probe of this.probes.values()) probe.runtime?.synced();
         this.refreshAll();
       },
       refused: (edit, error) => {
         const target = editNode(edit);
-        if (!target || !isHiddenNode(target)) return;
         const why = { key: error.key ?? 'engine.errors.ioError', values: error.values ?? {} };
+        // An input's value refused: its field says why while the engine holds another value
+        if (target && ('setInput' in edit || ('addNode' in edit && edit.addNode.type === 'input')))
+          this.inputRefusals.set(target, why);
+        if (!target || !isHiddenNode(target)) return;
         (isProbeNode(target) ? this.probeRefusals : this.batchRefusals).set(target, why);
       },
       settled: () => {
@@ -618,12 +661,14 @@ class Runtime {
         const refused = Object.fromEntries([...this.probeRefusals, ...this.batchRefusals]);
         this.batchRefusals.clear();
         useEngineStore.getState().settle(refused);
+        this.syncChanged();
       },
       loadRefused: error => {
         const message = error.key
           ? errorText({ key: error.key, values: error.values ?? {} })
           : error.message;
         useEngineStore.getState().setProblem({ kind: 'load', message });
+        this.syncChanged();
       },
       unavailable: error => {
         const offline = isEngineOffline(error);
@@ -632,6 +677,7 @@ class Runtime {
           .setProblem({ kind: 'unavailable', message: error.message, offline });
         // During the start, the start's loader says it, with Retry
         reportStartFailure(error.message, offline);
+        this.syncChanged();
       },
     });
     let last = currentSheet();

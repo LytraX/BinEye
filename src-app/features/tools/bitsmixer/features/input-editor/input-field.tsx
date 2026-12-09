@@ -178,6 +178,16 @@ function InputFieldComponent({
   let body: React.ReactNode;
   if (value.state === 'loading' || (value.state === 'ready' && !value.bytes)) {
     body = <div className={styles.quiet}>{t('tools.bitsmixer.nodes.input.loading')}</div>;
+  } else if (value.state === 'failed') {
+    // Why the value couldn't be shown, and a way to wait and read again
+    body = (
+      <div className={cc([styles.quiet, styles.readFailed])} data-bm-input-read-failed>
+        <span>{value.readFailure}</span>
+        <button type="button" className={styles.retry} onClick={() => value.retry()}>
+          {t('tools.bitsmixer.nodes.input.retry')}
+        </button>
+      </div>
+    );
   } else if (value.state === 'none') {
     // The source's reason, on the node: never "no value" alone
     body = (

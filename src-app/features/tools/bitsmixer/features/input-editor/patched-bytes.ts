@@ -210,8 +210,11 @@ export function valueOffsetOf(stretches: readonly BaseStretch[], baseOffset: num
   return undefined;
 }
 
-/** Reads one byte of the base; undefined while its window isn't here */
-export type BaseReader = (offset: number) => number | undefined;
+/**
+ * Reads one byte of the base; undefined while its window isn't here. `strict`: only a byte known to
+ * be the base's (a window that may be of another value gives undefined)
+ */
+export type BaseReader = (offset: number, strict?: boolean) => number | undefined;
 
 interface Piece {
   /** From the base, or from the buffer of added bytes */
@@ -304,9 +307,10 @@ export class PatchedBytes {
 
   /**
    * The bytes of [start, end) into `out` (undefined bytes, a window not here, are left as they
-   * were), and a mask of which ones were read. For a view's rows: a few hundred bytes at a time
+   * were), and a mask of which ones were read. For a view's rows: a few hundred bytes at a time.
+   * `strict`: base bytes only as the reader knows them to be the base's
    */
-  read(start: number, end: number): { bytes: Uint8Array; known: Uint8Array } {
+  read(start: number, end: number, strict = false): { bytes: Uint8Array; known: Uint8Array } {
     const s = Math.max(0, start);
     const e = Math.min(this.total, end);
     const n = Math.max(0, e - s);
@@ -320,7 +324,9 @@ export class PatchedBytes {
       const take = Math.min(p.length - within, n - k);
       for (let j = 0; j < take; j++) {
         const v =
-          p.from === 'add' ? this.add[p.start + within + j] : this.readBase(p.start + within + j);
+          p.from === 'add'
+            ? this.add[p.start + within + j]
+            : this.readBase(p.start + within + j, strict);
         if (v !== undefined) {
           bytes[k + j] = v;
           known[k + j] = 1;
@@ -372,9 +378,10 @@ export class PatchedBytes {
     const n = Math.min(Math.max(0, count), this.total - at);
     if (n === 0 && bytes.length === 0) return;
     this.journal?.push({ at, count: n, bytes: bytes.slice() });
-    // Bytes typed over themselves change nothing: no edit, no new version of the value
+    // Bytes typed over themselves change nothing: no edit, no new version of the value. Only
+    // bytes known to be there count: a window of another value isn't the base's
     if (n === bytes.length) {
-      const current = this.read(at, at + n);
+      const current = this.read(at, at + n, true);
       if (current.known.every(Boolean) && current.bytes.every((b, i) => b === bytes[i])) return;
     }
     // One byte typed over a byte that's already an edit: changed where it is

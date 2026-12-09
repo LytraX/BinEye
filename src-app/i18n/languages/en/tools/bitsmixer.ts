@@ -499,6 +499,11 @@ export default {
         '{{count}} bytes aren’t valid {{encoding}}: marked. Typing replaces the bytes with the text',
       cantHold: '{{encoding}} can’t hold {{chars}}: the value keeps its last bytes until it can',
       largeEdit: 'A large edit: the nodes after it follow once it’s written into the sheet',
+      // The value couldn't be shown: the engine didn't take it, refused it, or the read failed
+      notTaken: 'The engine hasn’t taken this value yet',
+      refused: 'The engine refused this value: {{message}}',
+      readFailed: 'The value couldn’t be read: {{message}}',
+      retry: 'Try again',
       loading: 'Reading…',
       resize: 'Drag to resize',
       // Its source isn't in the document: typing gives it a new, empty value

@@ -250,6 +250,27 @@
   color: var(--joy-palette-text-tertiary);
 }
 
+/* A read that failed: its words in the problem colour, and Try again after them */
+.readFailed {
+  color: #f87171;
+}
+
+.retry {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--joy-palette-primary-300);
+  font: inherit;
+  cursor: pointer;
+  padding: 0 4px;
+  margin-left: 6px;
+  border-radius: 3px;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+  }
+}
+
 .menu {
   z-index: 1300;
 }

@@ -305,3 +305,18 @@ describe('bytes typed over themselves', () => {
     expect(bytes.toPatch()).toEqual([{ at: 1, delete: 1, hex: '09' }]);
   });
 });
+
+describe('a byte typed over one that may be another value’s', () => {
+  it('is an edit: only bytes known to be the base’s count as typed over themselves', () => {
+    // The reader gives a window's byte that may be another value's (not strict), and nothing when
+    // asked for one known to be the base's
+    const bytes = new PatchedBytes(16, (_i, strict) => (strict ? undefined : 7));
+    bytes.replace(3, 1, Uint8Array.from([7]));
+    expect(bytes.version).toBe(1);
+    expect(bytes.toPatch()).toEqual([{ at: 3, delete: 1, hex: '07' }]);
+    // Known bytes typed over themselves stay no edit
+    const known = new PatchedBytes(16, () => 7);
+    known.replace(3, 1, Uint8Array.from([7]));
+    expect(known.version).toBe(0);
+  });
+});

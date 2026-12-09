@@ -72,10 +72,14 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: new Proxy(
     {},
     {
-      get: (_target, key) => () =>
-        key === 'ensureClient' && mockRequest.getMockImplementation()
-          ? Promise.resolve({ request: mockRequest })
-          : new Promise(() => undefined),
+      get: (_target, key) =>
+        // The sync events' subscription gives its unsubscribe
+        key === 'onSyncChange'
+          ? () => () => undefined
+          : () =>
+              key === 'ensureClient' && mockRequest.getMockImplementation()
+                ? Promise.resolve({ request: mockRequest })
+                : new Promise(() => undefined),
     }
   ),
 }));
