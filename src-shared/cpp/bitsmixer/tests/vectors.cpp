@@ -452,13 +452,16 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir, const std::string&
                     for (auto& [k, v] : bp.items()) step.params[k] = readParam(v);
                     vc.back = std::move(step);
                 }
-                if (vc.back ? !(vc.errorKey.empty() && vc.outputs.empty())
-                            : vc.errorKey.empty() == vc.outputs.empty()) {
+                vc.keep = c.value("keep", false);
+                // A kept case with no expectation is an oracle's input: its outputs are only
+                // written out (keepOutput), and the oracle outside the engine checks them
+                bool keptOnly = vc.keep && vc.errorKey.empty() && vc.outputs.empty() && !vc.back;
+                if (!keptOnly && (vc.back ? !(vc.errorKey.empty() && vc.outputs.empty())
+                                          : vc.errorKey.empty() == vc.outputs.empty())) {
                     throw std::runtime_error(vc.file + ": \"" + vc.name +
                                              "\" needs out, error or back, one of them");
                 }
                 vc.budget = c.value("budget", uint64_t{0});
-                vc.keep = c.value("keep", false);
                 ov.cases.push_back(std::move(vc));
             }
         }

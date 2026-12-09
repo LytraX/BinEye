@@ -51,6 +51,10 @@ if(NOT BM_NODE)
 endif()
 
 set(BM_OPS_DIR "${BM_REPO}/src-shared/ops")
+# The format descriptions: their versions are in the op table (an op's cache key) and the text in
+# the engine (below)
+file(GLOB BM_FORMAT_FILES CONFIGURE_DEPENDS "${BM_REPO}/src-shared/formats/*.bmf")
+file(GLOB BM_TEST_FORMAT_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/tests/formats/*.bmf")
 set(BM_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/gen")
 file(GLOB_RECURSE BM_OP_JSON CONFIGURE_DEPENDS "${BM_OPS_DIR}/*/op.json")
 file(GLOB_RECURSE BM_OP_TEXTS CONFIGURE_DEPENDS "${BM_OPS_DIR}/*/texts.en.json")
@@ -86,10 +90,36 @@ add_custom_command(
           --ops "${BM_OPS_DIR}" --exclude "${_exclude}"
   DEPENDS ${BM_OP_JSON} ${BM_OP_TEXTS} ${BM_GENERATOR} "${BM_GEN_DIR}/bm_ops_list.txt"
           "${CMAKE_CURRENT_LIST_DIR}/../bineye/detect/formats.inc"
-          "${BM_OPS_DIR}/shared-params.json"
+          "${BM_OPS_DIR}/shared-params.json" ${BM_FORMAT_FILES}
+          "${BM_REPO}/scripts/bitsmixer/lib/formats.mjs"
   COMMENT "Generating the BitsMixer op table"
   VERBATIM)
 add_custom_target(bm_ops_generated DEPENDS "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GEN_DIR}/bm_ops_table.cpp")
+
+# The format descriptions (src-shared/formats/*.bmf, and the tests' own): each parsed by
+# bm-format-check, which stops the build at one that doesn't parse with its file, line and column,
+# then embedded (scripts/bitsmixer/gen-formats.mjs). In WebAssembly the check is a Node program
+add_executable(bm-format-check tests/format_check_main.cpp
+  "${BM_REPO}/src-shared/cpp/bineye/format/description.cpp")
+bineye_cpp_settings(bm-format-check)
+target_include_directories(bm-format-check PRIVATE "${BM_REPO}/src-shared/cpp/bineye")
+if(EMSCRIPTEN)
+  target_link_options(bm-format-check PRIVATE -sNODERAWFS=1 -sENVIRONMENT=node -sEXIT_RUNTIME=1)
+  set_target_properties(bm-format-check PROPERTIES SUFFIX ".js")
+  set(_bm_format_check "${BM_NODE}" "$<TARGET_FILE:bm-format-check>")
+else()
+  set(_bm_format_check "$<TARGET_FILE:bm-format-check>")
+endif()
+add_custom_command(
+  OUTPUT "${BM_GEN_DIR}/bm_formats_gen.h"
+  COMMAND ${_bm_format_check} ${BM_FORMAT_FILES} ${BM_TEST_FORMAT_FILES}
+  COMMAND "${BM_NODE}" "${BM_REPO}/scripts/bitsmixer/gen-formats.mjs" --out
+          "${BM_GEN_DIR}/bm_formats_gen.h"
+  DEPENDS bm-format-check ${BM_FORMAT_FILES} ${BM_TEST_FORMAT_FILES}
+          "${BM_REPO}/scripts/bitsmixer/gen-formats.mjs" "${BM_REPO}/scripts/bitsmixer/lib/formats.mjs"
+  COMMENT "Checking and embedding the format descriptions"
+  VERBATIM)
+add_custom_target(bm_formats_generated DEPENDS "${BM_GEN_DIR}/bm_formats_gen.h")
 
 # ---- the core ---------------------------------------------------------------------------------------
 
@@ -129,7 +159,7 @@ if(EMSCRIPTEN)
   set_source_files_properties(${BM_LIST_OP_SOURCES} TARGET_DIRECTORY bm_engine_ops
     PROPERTIES COMPILE_OPTIONS "-Oz")
 endif()
-add_dependencies(bm_engine_ops bm_ops_generated)
+add_dependencies(bm_engine_ops bm_ops_generated bm_formats_generated)
 target_include_directories(bm_engine_ops PUBLIC "${BM_GEN_DIR}")
 target_link_libraries(bm_engine_ops PUBLIC bm_engine_core OpenSSL::Crypto)
 # Generate QR's symbols (generate/qr)
@@ -154,7 +184,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/fast_hash_tests.cpp tests/floats_tests.cpp tests/chain_tests.cpp tests/chain_vectors.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/normalize_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/diff_bench.cpp tests/diff_tests.cpp tests/template_tests.cpp tests/text_tests.cpp tests/tree_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/fields_tests.cpp tests/format_interp_tests.cpp tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/normalize_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/diff_bench.cpp tests/diff_tests.cpp tests/template_tests.cpp tests/text_tests.cpp tests/tree_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bineye_cpp_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)

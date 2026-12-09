@@ -310,7 +310,11 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
             record("back", backOk, why);
             keepOutput(label, first.outputs[0]);
         } else if (vc.keep && first.errorKey.empty() && !first.crashed && !first.outputs.empty()) {
+            // The first output under the case's label, each other one under the label and its
+            // port, so an oracle can read every output of an op with several
             keepOutput(label, first.outputs[0]);
+            for (size_t i = 1; i < first.outputs.size() && i < spec.outputs.size(); ++i)
+                keepOutput(label + " / " + spec.outputs[i].id, first.outputs[i]);
         }
 
         // determinism: the same bytes, and the same structural key
@@ -880,6 +884,7 @@ int main(int argc, char** argv) {
         if (core) {
             runCoreTests(t, spillRoot, item);
             item("core/formats", [&] { runFormatTests(t); });
+            item("core/fields", [&] { runFieldsTests(t); });
             item("core/trees", [&] { runTreeTests(t, spillRoot); });
             item("core/templates", [&] { runTemplateTests(t, spillRoot); });
             item("core/diff-steps", [&] { runDiffStepTests(t); });
@@ -898,6 +903,7 @@ int main(int argc, char** argv) {
                 item("vectors/normalization", [&] { runNormalizationTests(t, opsDir, &out); });
             item("vectors/regex", [&] { runRegexTests(t, opsDir, &out); });
             item("vectors/floats", [&] { runFloatsTests(t, opsDir); });
+            item("vectors/format-descriptions", [&] { runFormatInterpTests(t, &out); });
             item("vectors/jsonpath", [&] { runJsonPathTests(t, opsDir, &out); });
             item("vectors/xpath", [&] { runXPathTests(t, opsDir, &out); });
             item("vectors/html", [&] { runHtmlTests(t, opsDir, &out); });

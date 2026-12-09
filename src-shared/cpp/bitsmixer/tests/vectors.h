@@ -68,7 +68,9 @@ struct VectorCase {
     // bytes go to --outputs, for an oracle outside the engine (compress-oracle.py)
     std::optional<RoundTripStep> back;
     // "keep": the first output's bytes go to --outputs too, for an oracle that reads them (a
-    // bilevel PNG Python decodes, whose compressed bytes nothing outside the engine predicts)
+    // bilevel PNG Python decodes, whose compressed bytes nothing outside the engine predicts),
+    // each other output's under the case's label and its port. A kept case may expect nothing:
+    // it only makes outputs for an oracle (the keys an oracle reads, made by the engine's own ops)
     bool keep = false;
 };
 

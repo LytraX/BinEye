@@ -40,6 +40,13 @@ void runTemplateTests(Tally& t, const std::string& spillRoot);
 // (--bench-template)
 void runTemplateBench(const std::string& spillRoot, uint64_t mib);
 void runFormatCorpus(Tally& t, const std::string& manifest, bool timed);
+// The format descriptions' language and interpreter (format_interp_tests.cpp): each parse goes to
+// the report too, so the native and the WebAssembly runs must stop at the same place
+void runFormatInterpTests(Tally& t, std::ofstream* report);
+// Fields records (record format 8) from a seeded model (fields_tests.cpp): the accessors, Format
+// JSON and JSONPath against the model; with BM_FIELDS_DUMP, each record and its model's values are
+// written there for the TypeScript reader's check (scripts/bitsmixer/fields-agree.mjs)
+void runFieldsTests(Tally& t);
 // The built-in chains' vectors (chain_vectors.cpp): each run of the plan test-engine.mjs writes,
 // an instance of its chain's graph form; its cases go to the report too
 void runChainVectors(const std::string& planFile, const std::string& spillRoot,

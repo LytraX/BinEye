@@ -1,0 +1,1011 @@
+// The format interpreter: interp.h says what's here.
+#include "format/interp.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstring>
+
+namespace bineye::format {
+
+namespace {
+
+using record::FieldNode;
+using record::Kind;
+using record::kNoField;
+namespace field = record::field;
+namespace style = record::style;
+
+// A data error, and a limit: thrown inside, caught by parse()
+struct DataFail {
+    std::string message;
+    uint64_t offset = 0, length = 0;
+};
+struct LimitFail {
+    std::string message;
+};
+
+std::string hexOffset(uint64_t off) {
+    static const char* hex = "0123456789abcdef";
+    std::string s;
+    do {
+        s.insert(s.begin(), hex[off & 15]);
+        off >>= 4;
+    } while (off);
+    return "0x" + s;
+}
+
+// The input, read through its rope: the run of bytes read last stays pinned, so reading
+// neighbouring fields costs no rope lookup each
+class Source {
+public:
+    explicit Source(const Rope& r) : r_(r), size_(r.size()) {}
+    uint64_t size() const { return size_; }
+
+    // [off, off + n), inside the input (the caller checked)
+    void read(uint64_t off, size_t n, uint8_t* dst) {
+        if (!n) return;
+        if (!inside(off, n)) pin_ = SpanPin(r_, off);
+        if (inside(off, n)) {
+            std::memcpy(dst, pin_.data() + (off - pin_.start()), n);
+            return;
+        }
+        r_.read(off, n, dst); // across two pieces
+    }
+    uint8_t byte(uint64_t off) {
+        uint8_t b = 0;
+        read(off, 1, &b);
+        return b;
+    }
+
+private:
+    bool inside(uint64_t off, size_t n) const {
+        return pin_.data() && off >= pin_.start() && off + n <= pin_.start() + pin_.size();
+    }
+    const Rope& r_;
+    uint64_t size_;
+    SpanPin pin_;
+};
+
+struct Val {
+    enum T : uint8_t { Null, Int, Bytes, Str, Node } t = Null;
+    int64_t i = 0;
+    uint64_t off = 0, len = 0;
+    uint8_t type = field::kBytes; // Bytes: the field type it was read as
+    const std::string* s = nullptr;
+    uint32_t node = 0;
+};
+
+constexpr int64_t kUnregistered = -1; // an array whose items aren't indexed yet
+
+class Interp {
+public:
+    Interp(const Description& d, const Rope& input, const Limits& lim, ParseResult& out)
+        : d_(d), src_(input), lim_(lim), out_(out), t_(out.tree) {
+        t0_ = std::chrono::steady_clock::now();
+        recName_.assign(d_.names.size(), kNoField);
+        uint64_t size = src_.size();
+        maxSteps_ = std::min<uint64_t>(
+            lim_.stepsCap,
+            lim_.stepsBase + std::min<uint64_t>(size, UINT64_MAX / 16) * lim_.stepsPerByte);
+        maxFields_ = std::min<uint64_t>(lim_.fieldsCap, lim_.fieldsBase + size / 2);
+        out_.maxSteps = maxSteps_;
+        out_.maxFields = maxFields_;
+        // The description's tables, their names among the record's
+        for (const Table& tb : d_.tables) {
+            record::FieldTable ft;
+            ft.flags = tb.flags;
+            for (const auto& [v, n] : tb.entries) ft.entries.emplace_back(v, nameOf(n));
+            t_.tables.push_back(std::move(ft));
+        }
+    }
+
+    void run() {
+        try {
+            FieldNode root;
+            root.kind = Kind::Object;
+            root.length = src_.size();
+            uint32_t id = add(root, kNoField);
+            uint64_t pos = 0;
+            readStruct(d_.structs[d_.root], id, 0, src_.size(), pos, 0, nullptr);
+        } catch (const DataFail& e) {
+            out_.stop = Stop::Data;
+            out_.message = e.message;
+            out_.errors.push_back({e.offset, e.length, e.message});
+        } catch (const LimitFail& e) {
+            out_.stop = Stop::Limit;
+            out_.message = e.message;
+        }
+        if (out_.stop != Stop::None && t_.root != kNoField)
+            t_.nodes[t_.root].marks |= style::kFieldPartial;
+        out_.steps = steps_;
+    }
+
+private:
+    struct Frame {
+        uint32_t node;
+        uint64_t begin, end, pos;
+        int8_t endian;
+        const Frame* up;
+    };
+
+    // ---- the counts
+
+    void step(uint64_t n = 1) {
+        steps_ += n;
+        if (steps_ > maxSteps_) throw LimitFail{"Stopped at " + grouped(maxSteps_) + " steps."};
+        if ((steps_ & 4095) < n || n > 4096) {
+            if (lim_.check) lim_.check(lim_.checkArg);
+            if (lim_.maxMs > 0) {
+                double ms = std::chrono::duration<double, std::milli>(
+                                std::chrono::steady_clock::now() - t0_)
+                                .count();
+                if (ms > lim_.maxMs)
+                    throw LimitFail{"Stopped after " + grouped(static_cast<uint64_t>(lim_.maxMs)) +
+                                    " ms."};
+            }
+        }
+    }
+
+    uint32_t add(const FieldNode& n, uint32_t parent) {
+        if (t_.nodes.size() >= maxFields_)
+            throw LimitFail{"Stopped at " + grouped(maxFields_) + " fields."};
+        return t_.add(n, parent);
+    }
+
+    // The record's name for a description's name, added the first time a field has it
+    uint32_t nameOf(uint32_t descName) {
+        if (descName == kEmpty) return kNoField;
+        if (recName_[descName] == kNoField) {
+            recName_[descName] = static_cast<uint32_t>(t_.names.size());
+            t_.names.push_back(d_.names[descName]);
+        }
+        return recName_[descName];
+    }
+    // The same, for a lookup: kNoField when no field has it yet
+    uint32_t knownName(uint32_t descName) const {
+        return descName < recName_.size() ? recName_[descName] : kNoField;
+    }
+
+    const std::string& word(uint32_t descName) const { return d_.names[descName]; }
+
+    void need(uint64_t pos, uint64_t n, uint64_t end, const std::string& what) const {
+        if (pos > end || end - pos < n) {
+            uint64_t left = pos > end ? 0 : end - pos;
+            throw DataFail{what + " at " + hexOffset(pos) + " needs " + grouped(n) + " byte" +
+                               (n == 1 ? "" : "s") + "; " + grouped(left) + " left",
+                           pos, left};
+        }
+    }
+
+    uint64_t readUint(uint64_t off, unsigned w, bool big) {
+        uint8_t b[8];
+        src_.read(off, w, b);
+        uint64_t v = 0;
+        if (big) {
+            for (unsigned k = 0; k < w; ++k) v = (v << 8) | b[k];
+        } else {
+            for (unsigned k = w; k-- > 0;) v = (v << 8) | b[k];
+        }
+        return v;
+    }
+
+    // ---- values
+
+    static Val num(int64_t i) {
+        Val v;
+        v.t = Val::Int;
+        v.i = i;
+        return v;
+    }
+    int64_t asInt(const Val& v, const char* what) const {
+        if (v.t != Val::Int) throw DataFail{std::string(what) + ": not a number", 0, 0};
+        return v.i;
+    }
+    uint64_t asCount(const Val& v, const char* what) const {
+        int64_t i = asInt(v, what);
+        if (i < 0)
+            throw DataFail{std::string(what) + " is negative (" + std::to_string(i) + ")", 0, 0};
+        return static_cast<uint64_t>(i);
+    }
+    bool truthy(const Val& v) const {
+        switch (v.t) {
+        case Val::Null:
+            return false;
+        case Val::Int:
+            return v.i != 0;
+        case Val::Bytes:
+            return v.len != 0;
+        case Val::Str:
+            return !v.s->empty();
+        case Val::Node:
+            return true;
+        }
+        return false;
+    }
+
+    static int64_t saturate(double x) {
+        if (std::isnan(x)) return 0;
+        if (x >= 9223372036854775807.0) return INT64_MAX;
+        if (x <= -9223372036854775808.0) return INT64_MIN;
+        return static_cast<int64_t>(x);
+    }
+
+    Val nodeVal(uint32_t id) const {
+        const FieldNode& n = t_.nodes[id];
+        Val v;
+        if (n.hidden) {
+            v.t = Val::Node;
+            v.node = static_cast<uint32_t>(n.value);
+            return v;
+        }
+        switch (n.kind) {
+        case Kind::Number:
+            if (field::isFloat(n.type)) {
+                double d;
+                std::memcpy(&d, &n.value, 8);
+                return num(saturate(d));
+            }
+            return num(n.value);
+        case Kind::String:
+            v.t = Val::Bytes;
+            v.off = n.offset;
+            v.len = n.length;
+            v.type = n.type;
+            return v;
+        case Kind::Object:
+        case Kind::Array:
+            v.t = Val::Node;
+            v.node = id;
+            return v;
+        default:
+            return v; // a missing value
+        }
+    }
+
+    uint32_t child(uint32_t parent, uint32_t recName) const {
+        if (recName == kNoField) return kNoField;
+        for (uint32_t c = t_.nodes[parent].firstChild; c != kNoField; c = t_.nodes[c].next) {
+            if (t_.nodes[c].name == recName) return c;
+        }
+        return kNoField;
+    }
+
+    Val lookup(uint32_t name, const Frame& f) {
+        switch (name) {
+        case kUnderscore:
+            if (curItem_ == kNoField) throw DataFail{"'_' outside an array", f.pos, 0};
+            return nodeVal(curItem_);
+        case kIndex:
+            return num(curIndex_);
+        case kPos:
+            return num(static_cast<int64_t>(f.pos));
+        case kStart:
+            return num(static_cast<int64_t>(f.begin));
+        case kEnd:
+            return num(static_cast<int64_t>(f.end));
+        case kSize:
+            return num(static_cast<int64_t>(src_.size()));
+        case kRoot: {
+            Val v;
+            v.t = Val::Node;
+            v.node = t_.root;
+            return v;
+        }
+        case kParent: {
+            Val v;
+            if (f.up) {
+                v.t = Val::Node;
+                v.node = f.up->node;
+            }
+            return v;
+        }
+        default:
+            break;
+        }
+        uint32_t rn = knownName(name);
+        for (const Frame* p = &f; p; p = p->up) {
+            step();
+            uint32_t c = child(p->node, rn);
+            if (c != kNoField) return nodeVal(c);
+        }
+        return Val{}; // a field that isn't there (an `if` that was false)
+    }
+
+    // Two byte ranges of the input, or a range and a literal, compared in bounded reads
+    bool sameBytes(uint64_t aOff, uint64_t n, const Val& b) {
+        uint8_t x[4096], y[4096];
+        for (uint64_t done = 0; done < n;) {
+            size_t k = static_cast<size_t>(std::min<uint64_t>(n - done, sizeof x));
+            src_.read(aOff + done, k, x);
+            const uint8_t* other;
+            if (b.t == Val::Str) {
+                other = reinterpret_cast<const uint8_t*>(b.s->data()) + done;
+            } else {
+                src_.read(b.off + done, k, y);
+                other = y;
+            }
+            if (std::memcmp(x, other, k) != 0) return false;
+            done += k;
+        }
+        return true;
+    }
+
+    bool equal(const Val& a, const Val& b) {
+        if (a.t == Val::Null || b.t == Val::Null) return false;
+        if (a.t == Val::Int && b.t == Val::Int) return a.i == b.i;
+        auto size = [](const Val& v) -> int64_t {
+            if (v.t == Val::Bytes) return static_cast<int64_t>(v.len);
+            if (v.t == Val::Str) return static_cast<int64_t>(v.s->size());
+            return -1;
+        };
+        int64_t na = size(a), nb = size(b);
+        if (na >= 0 && nb >= 0) {
+            step(1 + static_cast<uint64_t>(na) / 64);
+            if (na != nb) return false;
+            if (a.t == Val::Str && b.t == Val::Str) return *a.s == *b.s;
+            const Val& r = a.t == Val::Bytes ? a : b;
+            const Val& o = a.t == Val::Bytes ? b : a;
+            return sameBytes(r.off, r.len, o);
+        }
+        if (a.t == Val::Node && b.t == Val::Node) return a.node == b.node;
+        throw DataFail{"comparing values of different kinds", 0, 0};
+    }
+
+    int64_t checked(Op op, int64_t a, int64_t b) {
+        int64_t r = 0;
+        bool ovf = false;
+        switch (op) {
+        case Op::Add:
+            ovf = (b > 0 && a > INT64_MAX - b) || (b < 0 && a < INT64_MIN - b);
+            if (!ovf) r = a + b;
+            break;
+        case Op::Sub:
+            ovf = (b < 0 && a > INT64_MAX + b) || (b > 0 && a < INT64_MIN + b);
+            if (!ovf) r = a - b;
+            break;
+        case Op::Mul:
+            if (a != 0 && b != 0) {
+                if (a == -1 || b == -1)
+                    ovf = a == INT64_MIN || b == INT64_MIN;
+                else
+                    ovf = (a > 0) == (b > 0) ? (a > 0 ? a > INT64_MAX / b : a < INT64_MAX / b)
+                                             : (a > 0 ? b < INT64_MIN / a : a < INT64_MIN / b);
+            }
+            if (!ovf) r = a * b;
+            break;
+        case Op::Div:
+        case Op::Mod:
+            if (b == 0) throw DataFail{"a division by zero", 0, 0};
+            if (a == INT64_MIN && b == -1)
+                ovf = true;
+            else
+                r = op == Op::Div ? a / b : a % b;
+            break;
+        case Op::Shl:
+            if (b < 0 || b > 63) throw DataFail{"a shift past 63", 0, 0};
+            r = static_cast<int64_t>(static_cast<uint64_t>(a) << b);
+            break;
+        case Op::Shr:
+            if (b < 0 || b > 63) throw DataFail{"a shift past 63", 0, 0};
+            r = static_cast<int64_t>(static_cast<uint64_t>(a) >> b);
+            break;
+        default:
+            break;
+        }
+        if (ovf) throw DataFail{"an arithmetic overflow", 0, 0};
+        return r;
+    }
+
+    // A negative offset counts from the input's end
+    int64_t absOffset(int64_t o) const { return o < 0 ? static_cast<int64_t>(src_.size()) + o : o; }
+
+    Val search(const Val& nd, int64_t from, int64_t to) {
+        if (nd.t != Val::Str || nd.s->empty()) throw DataFail{"search() needs a string", 0, 0};
+        const std::string& n = *nd.s;
+        int64_t last = static_cast<int64_t>(src_.size()) - static_cast<int64_t>(n.size());
+        if (last < 0) return num(-1);
+        from = std::clamp<int64_t>(absOffset(from), 0, last);
+        to = std::clamp<int64_t>(absOffset(to), 0, last);
+        // The positions it may look at: from `from` towards `to`, at most maxScan of them
+        uint64_t span = static_cast<uint64_t>(from <= to ? to - from : from - to) + 1;
+        uint64_t looked = std::min<uint64_t>(span, lim_.maxScan);
+        int64_t lo = from <= to ? from : from - static_cast<int64_t>(looked) + 1;
+        std::vector<uint8_t> buf(static_cast<size_t>(looked + n.size() - 1));
+        src_.read(static_cast<uint64_t>(lo), buf.size(), buf.data());
+        step(1 + looked / 64);
+        for (uint64_t k = 0; k < looked; ++k) {
+            uint64_t at = from <= to ? k : looked - 1 - k;
+            if (buf[at] == static_cast<uint8_t>(n[0]) &&
+                std::memcmp(buf.data() + at, n.data(), n.size()) == 0)
+                return num(lo + static_cast<int64_t>(at));
+        }
+        if (span > lim_.maxScan)
+            throw LimitFail{"Stopped: a search() looked at " + grouped(lim_.maxScan) + " bytes."};
+        return num(-1);
+    }
+
+    Val call(const Expr& e, const Frame& f) {
+        auto arg = [&](size_t k) -> Val { return eval(*e.kids[k], f); };
+        switch (e.name) {
+        case kFnLen: {
+            Val v = arg(0);
+            if (v.t == Val::Bytes) return num(static_cast<int64_t>(v.len));
+            if (v.t == Val::Str) return num(static_cast<int64_t>(v.s->size()));
+            if (v.t == Val::Node && t_.nodes[v.node].kind == Kind::Array)
+                return num(t_.nodes[v.node].value == kUnregistered ? 0 : t_.nodes[v.node].children);
+            throw DataFail{"len() of a value with no length", f.pos, 0};
+        }
+        case kFnExists:
+            return num(arg(0).t != Val::Null);
+        case kFnMin:
+            return num(std::min(asInt(arg(0), "min()"), asInt(arg(1), "min()")));
+        case kFnMax:
+            return num(std::max(asInt(arg(0), "max()"), asInt(arg(1), "max()")));
+        case kFnU8:
+        case kFnU16le:
+        case kFnU32le:
+        case kFnU64le:
+        case kFnU16be:
+        case kFnU32be:
+        case kFnU64be: {
+            unsigned w = e.name == kFnU8                              ? 1
+                         : (e.name == kFnU16le || e.name == kFnU16be) ? 2
+                         : (e.name == kFnU32le || e.name == kFnU32be) ? 4
+                                                                      : 8;
+            bool big = e.name == kFnU16be || e.name == kFnU32be || e.name == kFnU64be;
+            int64_t o = absOffset(asInt(arg(0), "an offset"));
+            if (o < 0) throw DataFail{word(e.name) + "() before the input's start", 0, 0};
+            need(static_cast<uint64_t>(o), w, src_.size(), word(e.name) + "()");
+            return num(static_cast<int64_t>(readUint(static_cast<uint64_t>(o), w, big)));
+        }
+        case kFnSearch: {
+            Val nd = arg(0);
+            int64_t from = asInt(arg(1), "search()'s from"), to = asInt(arg(2), "search()'s to");
+            return search(nd, from, to);
+        }
+        case kFnFind: {
+            Val a = arg(0);
+            if (a.t == Val::Null) return Val{};
+            if (a.t != Val::Node || t_.nodes[a.node].kind != Kind::Array)
+                throw DataFail{"find() needs an array", f.pos, 0};
+            const FieldNode an = t_.nodes[a.node];
+            if (an.value == kUnregistered) return Val{};
+            uint32_t savedItem = curItem_;
+            int64_t savedIndex = curIndex_;
+            Val out;
+            for (uint32_t k = 0; k < an.children; ++k) {
+                step();
+                curItem_ = items_[static_cast<size_t>(an.value) + k];
+                curIndex_ = k;
+                if (truthy(eval(*e.kids[1], f))) {
+                    out = nodeVal(curItem_);
+                    break;
+                }
+            }
+            curItem_ = savedItem;
+            curIndex_ = savedIndex;
+            return out;
+        }
+        default:
+            break;
+        }
+        throw DataFail{"an unknown function", f.pos, 0};
+    }
+
+    Val eval(const Expr& e, const Frame& f) {
+        step();
+        switch (e.op) {
+        case Op::Num:
+            return num(e.num);
+        case Op::Str: {
+            Val v;
+            v.t = Val::Str;
+            v.s = &e.str;
+            return v;
+        }
+        case Op::Ident:
+            return lookup(e.name, f);
+        case Op::Call:
+            return call(e, f);
+        case Op::Member: {
+            Val b = eval(*e.kids[0], f);
+            if (b.t == Val::Null) return b;
+            if (b.t != Val::Node)
+                throw DataFail{"'." + word(e.name) + "' of a value with no fields", f.pos, 0};
+            uint32_t c = child(b.node, knownName(e.name));
+            return c == kNoField ? Val{} : nodeVal(c);
+        }
+        case Op::Index: {
+            Val b = eval(*e.kids[0], f);
+            int64_t i = asInt(eval(*e.kids[1], f), "an index");
+            if (b.t == Val::Null) return b;
+            if (b.t == Val::Node && t_.nodes[b.node].kind == Kind::Array) {
+                const FieldNode& a = t_.nodes[b.node];
+                if (a.value == kUnregistered || i < 0 || static_cast<uint64_t>(i) >= a.children)
+                    return Val{};
+                return nodeVal(items_[static_cast<size_t>(a.value + i)]);
+            }
+            if (b.t == Val::Bytes) {
+                if (i < 0 || static_cast<uint64_t>(i) >= b.len) return Val{};
+                return num(src_.byte(b.off + static_cast<uint64_t>(i)));
+            }
+            if (b.t == Val::Str) {
+                if (i < 0 || static_cast<uint64_t>(i) >= b.s->size()) return Val{};
+                return num(static_cast<uint8_t>((*b.s)[static_cast<size_t>(i)]));
+            }
+            throw DataFail{"an index of a value that isn't an array", f.pos, 0};
+        }
+        case Op::Neg:
+            return num(checked(Op::Sub, 0, asInt(eval(*e.kids[0], f), "-")));
+        case Op::Not:
+            return num(!truthy(eval(*e.kids[0], f)));
+        case Op::BitNot:
+            return num(~asInt(eval(*e.kids[0], f), "~"));
+        case Op::And:
+            return num(truthy(eval(*e.kids[0], f)) && truthy(eval(*e.kids[1], f)));
+        case Op::Or:
+            return num(truthy(eval(*e.kids[0], f)) || truthy(eval(*e.kids[1], f)));
+        case Op::Cond:
+            return truthy(eval(*e.kids[0], f)) ? eval(*e.kids[1], f) : eval(*e.kids[2], f);
+        case Op::Eq:
+            return num(equal(eval(*e.kids[0], f), eval(*e.kids[1], f)));
+        case Op::Ne: {
+            Val a = eval(*e.kids[0], f), b = eval(*e.kids[1], f);
+            if (a.t == Val::Null || b.t == Val::Null) return num(0);
+            return num(!equal(a, b));
+        }
+        default:
+            break;
+        }
+        Val a = eval(*e.kids[0], f), b = eval(*e.kids[1], f);
+        if (a.t == Val::Null || b.t == Val::Null) {
+            if (e.op >= Op::Lt && e.op <= Op::Ge) return num(0);
+            throw DataFail{"a value that's missing", f.pos, 0};
+        }
+        int64_t x = asInt(a, "an operand"), y = asInt(b, "an operand");
+        switch (e.op) {
+        case Op::Lt:
+            return num(x < y);
+        case Op::Le:
+            return num(x <= y);
+        case Op::Gt:
+            return num(x > y);
+        case Op::Ge:
+            return num(x >= y);
+        case Op::BitAnd:
+            return num(x & y);
+        case Op::BitOr:
+            return num(x | y);
+        case Op::BitXor:
+            return num(x ^ y);
+        default:
+            return num(checked(e.op, x, y));
+        }
+    }
+
+    // ---- reading
+
+    bool bigOf(int8_t e, const Frame& f) const { return e >= 0 ? e == 1 : f.endian == 1; }
+
+    static uint8_t numberType(Base b, unsigned w, bool big) {
+        if (b == Base::Float)
+            return w == 4 ? (big ? field::kF32be : field::kF32le)
+                          : (big ? field::kF64be : field::kF64le);
+        bool s = b == Base::SInt;
+        switch (w) {
+        case 1:
+            return s ? field::kI8 : field::kU8;
+        case 2:
+            return s ? (big ? field::kI16be : field::kI16le)
+                     : (big ? field::kU16be : field::kU16le);
+        case 4:
+            return s ? (big ? field::kI32be : field::kI32le)
+                     : (big ? field::kU32be : field::kU32le);
+        default:
+            return s ? (big ? field::kI64be : field::kI64le)
+                     : (big ? field::kU64be : field::kU64le);
+        }
+    }
+
+    // The first zero of `unit` bytes (aligned to them) in [pos, pos + max units), or -1
+    int64_t findZero(uint64_t pos, uint64_t maxBytes, unsigned unit) {
+        uint8_t buf[4096];
+        for (uint64_t done = 0; done + unit <= maxBytes;) {
+            size_t k = static_cast<size_t>(std::min<uint64_t>(maxBytes - done, sizeof buf));
+            k -= k % unit;
+            if (!k) break;
+            src_.read(pos + done, k, buf);
+            for (size_t i = 0; i + unit <= k; i += unit) {
+                if (buf[i] == 0 && (unit == 1 || buf[i + 1] == 0))
+                    return static_cast<int64_t>(done + i);
+            }
+            done += k;
+        }
+        return -1;
+    }
+
+    // One value of type `tr` at `pos` inside [.., end): its node, and pos past it
+    uint32_t readOne(const TypeRef& tr, uint32_t name, uint32_t parent, const Frame& f,
+                     uint64_t end, uint64_t& pos, int table, int depth, bool sized) {
+        step();
+        const std::string& label = name == kNoField ? itemLabel_ : t_.names[name];
+        switch (tr.base) {
+        case Base::UInt:
+        case Base::SInt:
+        case Base::Float: {
+            need(pos, tr.width, end, label);
+            bool big = bigOf(tr.endian, f);
+            FieldNode n;
+            n.kind = Kind::Number;
+            n.type = numberType(tr.base, tr.width, big);
+            n.offset = pos;
+            n.length = tr.width;
+            n.name = name;
+            uint64_t u = readUint(pos, tr.width, big);
+            if (tr.base == Base::SInt && tr.width < 8) {
+                unsigned sh = 64u - 8u * tr.width;
+                n.value = static_cast<int64_t>(u << sh) >> sh;
+            } else if (tr.base == Base::Float && tr.width == 4) {
+                auto w = static_cast<uint32_t>(u);
+                float x;
+                std::memcpy(&x, &w, 4);
+                double d = x;
+                std::memcpy(&n.value, &d, 8);
+            } else {
+                n.value = static_cast<int64_t>(u);
+            }
+            if (table >= 0) n.table = static_cast<uint32_t>(table) + 1;
+            uint32_t id = add(n, parent);
+            pos += tr.width;
+            return id;
+        }
+        case Base::Bytes:
+        case Base::Str:
+        case Base::Str16: {
+            unsigned unit = tr.base == Base::Str16 ? 2 : 1;
+            uint64_t n;
+            if (!tr.args.empty()) {
+                n = asCount(eval(*tr.args[0], f), "a length");
+                if (n > UINT64_MAX / unit) throw DataFail{label + ": a length past 2^64", pos, 0};
+                n *= unit;
+            } else if (sized) {
+                n = end - pos;
+            } else {
+                throw DataFail{label + ": bytes with no length and no size", pos, 0};
+            }
+            need(pos, n, end, label);
+            FieldNode node;
+            node.kind = Kind::String;
+            node.type = tr.base == Base::Bytes ? field::kBytes
+                        : tr.base == Base::Str ? field::kUtf8
+                        : bigOf(tr.endian, f)  ? field::kUtf16be
+                                               : field::kUtf16le;
+            node.offset = pos;
+            node.length = n;
+            node.name = name;
+            uint32_t id = add(node, parent);
+            pos += n;
+            return id;
+        }
+        case Base::Strz:
+        case Base::Strz16: {
+            unsigned unit = tr.base == Base::Strz16 ? 2 : 1;
+            uint64_t mx = std::min<uint64_t>(asCount(eval(*tr.args[0], f), "a maximum"),
+                                             lim_.maxStrz / unit) *
+                          unit;
+            need(pos, unit, end, label);
+            uint64_t room = std::min<uint64_t>(end - pos, mx);
+            step(1 + room / 64);
+            int64_t z = findZero(pos, room, unit);
+            if (z < 0) {
+                throw DataFail{
+                    label + " at " + hexOffset(pos) + ": no zero in " + grouped(room) + " bytes",
+                    pos, room};
+            }
+            FieldNode node;
+            node.kind = Kind::String;
+            node.type = tr.base == Base::Strz ? field::kUtf8
+                        : bigOf(tr.endian, f) ? field::kUtf16be
+                                              : field::kUtf16le;
+            node.marks = style::kFieldZeroEnded;
+            node.offset = pos;
+            node.length = static_cast<uint64_t>(z); // the text, without its zero
+            node.name = name;
+            uint32_t id = add(node, parent);
+            pos += static_cast<uint64_t>(z) + unit;
+            return id;
+        }
+        case Base::Struct: {
+            if (depth + 1 > static_cast<int>(lim_.maxDepth))
+                throw LimitFail{"Stopped at a depth of " + std::to_string(lim_.maxDepth) +
+                                " structs."};
+            const StructDecl& sd = d_.structs[tr.structIndex];
+            FieldNode node;
+            node.kind = Kind::Object;
+            node.offset = pos;
+            node.name = name;
+            uint32_t id = add(node, parent);
+            uint64_t p = pos;
+            try {
+                readStruct(sd, id, pos, end, p, depth + 1, &f);
+            } catch (...) {
+                t_.nodes[id].marks |= style::kFieldPartial;
+                t_.nodes[id].length = p - pos;
+                throw;
+            }
+            t_.nodes[id].length = p - pos;
+            pos = p;
+            return id;
+        }
+        }
+        return kNoField;
+    }
+
+    // One field (or match) statement: the array, `at`, `size`, and the recovery where the next
+    // position is known (a sized window, or a field read at an offset)
+    void readField(const Stmt& s, const TypeRef& tr, Frame& f, int depth) {
+        uint32_t name = nameOf(s.name);
+        const std::string& label = word(s.name);
+        uint64_t start;
+        bool pointer = false;
+        if (s.at) {
+            int64_t o = asInt(eval(*s.at, f), "an offset");
+            // Reading at an offset leaves the position where it was, so the parse goes on
+            if (o < 0 || static_cast<uint64_t>(o) > src_.size()) {
+                out_.errors.push_back(
+                    {f.pos, 0,
+                     label + ": the offset " + std::to_string(o) + " is outside the input"});
+                return;
+            }
+            start = static_cast<uint64_t>(o);
+            pointer = true;
+            // A pointer loop: the same struct at the same offset, already being read
+            if (tr.base == Base::Struct) {
+                for (const auto& [ty, off] : activePointers_) {
+                    if (ty == tr.structIndex && off == start)
+                        throw DataFail{label + ": a pointer loop at " + hexOffset(start), start, 0};
+                }
+            }
+        } else {
+            start = f.pos;
+        }
+        uint64_t end = pointer ? src_.size() : f.end;
+        bool sized = false;
+        if (s.size) {
+            uint64_t n = asCount(eval(*s.size, f), "a size");
+            need(start, n, end, label + " (its size)");
+            end = start + n;
+            sized = true;
+        }
+        size_t before = t_.nodes.size();
+        uint64_t pos = start;
+        bool pushed = pointer && tr.base == Base::Struct;
+        if (pushed) activePointers_.emplace_back(tr.structIndex, start);
+        try {
+            if (!s.array) {
+                uint32_t id = readOne(tr, name, f.node, f, end, pos, s.table, depth, sized);
+                if (pointer) t_.nodes[id].marks |= style::kFieldAt;
+            } else {
+                readArray(s, tr, f, depth, name, label, start, end, pos, pointer, sized);
+            }
+        } catch (const DataFail& e) {
+            if (pushed) activePointers_.pop_back();
+            pushed = false;
+            if (!sized && !pointer) throw;
+            out_.errors.push_back({e.offset, e.length, e.message});
+            if (t_.nodes.size() > before) t_.nodes[before].marks |= style::kFieldPartial;
+        }
+        if (pushed) activePointers_.pop_back();
+        if (!pointer) f.pos = sized ? end : pos;
+    }
+
+    void readArray(const Stmt& s, const TypeRef& tr, Frame& f, int depth, uint32_t name,
+                   const std::string& label, uint64_t start, uint64_t end, uint64_t& pos,
+                   bool pointer, bool sized) {
+        FieldNode an;
+        an.kind = Kind::Array;
+        an.offset = start;
+        an.name = name;
+        an.value = kUnregistered;
+        if (pointer) an.marks |= style::kFieldAt;
+        uint32_t arr = add(an, f.node);
+        uint64_t count = s.count ? asCount(eval(*s.count, f), "a count") : UINT64_MAX;
+        uint64_t cap = lim_.maxItems;
+        if (s.max) cap = std::min<uint64_t>(cap, asCount(eval(*s.max, f), "max"));
+        std::vector<uint32_t> items;
+        uint32_t savedItem = curItem_;
+        int64_t savedIndex = curIndex_;
+        bool failed = false;
+        DataFail why;
+        auto close = [&] {
+            FieldNode& a = t_.nodes[arr];
+            a.value = static_cast<int64_t>(items_.size());
+            items_.insert(items_.end(), items.begin(), items.end());
+            a.length = pos - start;
+        };
+        try {
+            if (s.count && count > cap) {
+                throw LimitFail{"Stopped at " + grouped(cap) + " items in one array (" + label +
+                                " has " + grouped(count) + ")."};
+            }
+            for (uint64_t k = 0; k < count; ++k) {
+                if (s.eos && pos >= end) break;
+                if (k >= cap)
+                    throw LimitFail{"Stopped at " + grouped(cap) + " items in one array (" + label +
+                                    ")."};
+                uint64_t itemStart = pos;
+                uint32_t id;
+                try {
+                    id = readOne(tr, kNoField, arr, f, end, pos, s.table, depth, false);
+                } catch (const DataFail& e) {
+                    failed = true;
+                    why = e;
+                    break;
+                }
+                items.push_back(id);
+                if ((s.until || s.eos) && pos == itemStart) {
+                    failed = true;
+                    why = DataFail{
+                        label + ": an item of no bytes ends an open array at " + hexOffset(pos),
+                        pos, 0};
+                    break;
+                }
+                if (s.until) {
+                    curItem_ = id;
+                    curIndex_ = static_cast<int64_t>(k);
+                    Frame g = f; // `_pos` in the condition is the position after this item
+                    if (!pointer) g.pos = pos;
+                    g.end = end;
+                    bool stop = truthy(eval(*s.until, g));
+                    curItem_ = savedItem;
+                    curIndex_ = savedIndex;
+                    if (stop) break;
+                }
+            }
+        } catch (...) {
+            curItem_ = savedItem;
+            curIndex_ = savedIndex;
+            t_.nodes[arr].marks |= style::kFieldPartial;
+            close();
+            throw;
+        }
+        close();
+        if (failed) {
+            t_.nodes[arr].marks |= style::kFieldPartial;
+            // An array stops at its first broken item; where the next field starts is known only
+            // when the array is sized or read at an offset
+            if (!sized && !pointer) throw why;
+            out_.errors.push_back({why.offset, why.length, why.message});
+        }
+    }
+
+    void readLet(const Stmt& s, Frame& f, uint32_t node) {
+        Val v = eval(*s.expr, f);
+        FieldNode n;
+        n.name = nameOf(s.name);
+        n.offset = f.pos;
+        n.marks = style::kFieldComputed;
+        switch (v.t) {
+        case Val::Int:
+            n.kind = Kind::Number;
+            n.type = field::kI64le;
+            n.length = 8;
+            n.value = v.i;
+            if (s.table >= 0) n.table = static_cast<uint32_t>(s.table) + 1;
+            break;
+        case Val::Bytes:
+            n.kind = Kind::String;
+            n.type = v.type;
+            n.offset = v.off;
+            n.length = v.len;
+            break;
+        case Val::Node:
+            // A name for a struct or an array, for the expressions after it: not a row
+            n.kind = Kind::Null;
+            n.hidden = true;
+            n.value = v.node;
+            break;
+        default:
+            n.kind = Kind::Null;
+            break;
+        }
+        add(n, node);
+    }
+
+    void readStruct(const StructDecl& sd, uint32_t node, uint64_t begin, uint64_t end,
+                    uint64_t& pos, int depth, const Frame* up) {
+        Frame f{
+            node, begin, end, pos, sd.endian >= 0 ? sd.endian : static_cast<int8_t>(d_.big ? 1 : 0),
+            up};
+        // `pos` follows f.pos, so a container cut short by an error has the length it read
+        struct Sync {
+            uint64_t& pos;
+            const Frame& f;
+            ~Sync() { pos = f.pos; }
+        } sync{pos, f};
+        for (const Stmt& s : sd.body) {
+            step();
+            switch (s.kind) {
+            case StmtKind::Let:
+                if (s.cond && !truthy(eval(*s.cond, f))) break;
+                readLet(s, f, node);
+                break;
+            case StmtKind::Require:
+                if (!truthy(eval(*s.expr, f))) {
+                    throw DataFail{(s.text.empty() ? "a requirement failed" : s.text) + " (line " +
+                                       std::to_string(s.line) + ")",
+                                   f.pos, 0};
+                }
+                break;
+            case StmtKind::Magic: {
+                const std::string& label = word(s.name);
+                need(f.pos, s.text.size(), f.end, label);
+                FieldNode n;
+                n.kind = Kind::String;
+                n.type = field::kBytes;
+                n.offset = f.pos;
+                n.length = s.text.size();
+                n.name = nameOf(s.name);
+                add(n, node);
+                Val lit;
+                lit.t = Val::Str;
+                lit.s = &s.text;
+                if (!sameBytes(f.pos, s.text.size(), lit))
+                    throw DataFail{label + " at " + hexOffset(f.pos) + " doesn't match", f.pos,
+                                   s.text.size()};
+                f.pos += s.text.size();
+                break;
+            }
+            case StmtKind::Field:
+                if (s.cond && !truthy(eval(*s.cond, f))) break;
+                readField(s, s.type, f, depth);
+                break;
+            case StmtKind::Match: {
+                if (s.cond && !truthy(eval(*s.cond, f))) break;
+                Val sel = eval(*s.expr, f);
+                const TypeRef* pick = nullptr;
+                for (const auto& c : s.cases) {
+                    if (!c.first || equal(sel, eval(*c.first, f))) {
+                        pick = &c.second;
+                        break;
+                    }
+                }
+                if (pick) readField(s, *pick, f, depth);
+                break;
+            }
+            }
+        }
+    }
+
+    const Description& d_;
+    Source src_;
+    const Limits& lim_;
+    ParseResult& out_;
+    record::FieldsTree& t_;
+    uint64_t maxSteps_ = 0, maxFields_ = 0, steps_ = 0;
+    std::vector<uint32_t> recName_;
+    std::vector<uint32_t> items_;
+    uint32_t curItem_ = kNoField;
+    int64_t curIndex_ = 0;
+    std::vector<std::pair<uint32_t, uint64_t>> activePointers_;
+    std::chrono::steady_clock::time_point t0_;
+    const std::string itemLabel_ = "an item";
+};
+
+} // namespace
+
+std::string grouped(uint64_t n) {
+    std::string s = std::to_string(n);
+    for (size_t i = s.size(); i > 3; i -= 3) s.insert(i - 3, ",");
+    return s;
+}
+
+ParseResult parse(const Description& d, const Rope& input, const Limits& limits) {
+    ParseResult r;
+    r.tree.nodes.reserve(256);
+    Interp(d, input, limits, r).run();
+    return r;
+}
+
+} // namespace bineye::format

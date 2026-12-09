@@ -1,0 +1,107 @@
+# ZIP, from PKWARE's APPNOTE.TXT 6.3.10 (2022), sections 4.3.6 to 4.3.16 and 4.4. A test
+# description: the interpreter's tests and its fuzz target read it, and no op ships it. Read from
+# the end: the end of central directory record, then the central directory, then each local
+# header through its offset.
+format zip {
+  title "ZIP archive";
+  version 1;
+  endian le;
+  root zip;
+}
+
+enum method { 0 = stored, 8 = deflated, 9 = deflate64, 12 = bzip2, 14 = lzma, 93 = zstd, 95 = xz, 99 = aes }
+flags gp_flags { 0x1 = encrypted, 0x8 = data_descriptor, 0x40 = strong_encryption, 0x800 = utf8 }
+
+struct zip {
+  # 4.3.16: the record is 22 bytes plus a comment of up to 65535
+  let eocd_at = search("PK\x05\x06", -22, -65557);
+  require eocd_at >= 0 "no end of central directory record in the last 64 KiB";
+  eocd end at eocd_at;
+  # 4.3.15: a ZIP64 locator sits right before the record
+  zip64_locator locator at eocd_at - 20 if eocd_at >= 20 && u32le(eocd_at - 20) == 0x07064b50;
+  zip64_eocd end64 at locator.eocd64_offset if exists(locator);
+  let cd_offset = exists(end64) ? end64.cd_offset : end.cd_offset;
+  let entries = exists(end64) ? end64.entries_total : end.entries_total;
+  cd_entry central[entries] at cd_offset;
+}
+
+struct eocd {
+  magic signature = "PK\x05\x06";
+  u16 disk;
+  u16 cd_disk;
+  u16 entries_here;
+  u16 entries_total;
+  u32 cd_size;
+  u32 cd_offset;
+  u16 comment_length;
+  str(comment_length) comment;
+}
+
+struct zip64_locator {
+  magic signature = "PK\x06\x07";
+  u32 eocd64_disk;
+  u64 eocd64_offset;
+  u32 disks;
+}
+
+struct zip64_eocd {
+  magic signature = "PK\x06\x06";
+  u64 record_size;
+  u16 version_made_by;
+  u16 version_needed;
+  u32 disk;
+  u32 cd_disk;
+  u64 entries_here;
+  u64 entries_total;
+  u64 cd_size;
+  u64 cd_offset;
+}
+
+struct extra_field {
+  u16 id;
+  u16 size;
+  bytes(size) data;
+}
+
+struct cd_entry {
+  magic signature = "PK\x01\x02";
+  u16 version_made_by;
+  u16 version_needed;
+  u16 flags flags gp_flags;
+  u16 method enum method;
+  u16 mod_time;
+  u16 mod_date;
+  u32 crc32;
+  u32 compressed_size;
+  u32 uncompressed_size;
+  u16 name_length;
+  u16 extra_length;
+  u16 comment_length;
+  u16 disk_start;
+  u16 internal_attributes;
+  u32 external_attributes;
+  u32 local_offset;
+  str(name_length) name;
+  extra_field extra[] eos size extra_length;
+  str(comment_length) comment;
+  let is_dir = name_length > 0 && name[name_length - 1] == 0x2F;
+  local_header local at local_offset;
+}
+
+struct local_header {
+  magic signature = "PK\x03\x04";
+  u16 version_needed;
+  u16 flags flags gp_flags;
+  u16 method enum method;
+  u16 mod_time;
+  u16 mod_date;
+  u32 crc32;
+  u32 compressed_size;
+  u32 uncompressed_size;
+  u16 name_length;
+  u16 extra_length;
+  str(name_length) name;
+  bytes(extra_length) extra;
+  # 4.4.4 bit 3: the sizes here may be zero; the central directory's are the ones to trust
+  bytes(_parent.compressed_size) data;
+}

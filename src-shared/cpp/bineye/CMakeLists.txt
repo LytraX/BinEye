@@ -20,6 +20,7 @@ set(BINEYE_SHARED_SOURCES
   core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp
   date/date.cpp date/epoch.cpp date/parse.cpp date/pattern.cpp
   detect/catalog.cpp detect/detect.cpp
+  format/description.cpp format/interp.cpp
   image/png.cpp
   media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
   media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp
@@ -30,7 +31,7 @@ set(BINEYE_SHARED_SOURCES
   record/edit.cpp record/json_value.cpp record/text_slots.cpp
   record/css_select.cpp record/format.cpp record/xml_write.cpp record/html_index.cpp record/html_text.cpp
   record/csv_index.cpp record/csv_write.cpp record/html_tokenizer.cpp record/item_text.cpp record/json_index.cpp record/jsonpath.cpp
-  record/match_record.cpp record/plist.cpp record/query.cpp record/tree_record.cpp record/record.cpp record/scalar_pieces.cpp record/scalar_text.cpp
+  record/fields.cpp record/match_record.cpp record/plist.cpp record/query.cpp record/tree_record.cpp record/record.cpp record/scalar_pieces.cpp record/scalar_text.cpp
   record/select.cpp record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp
   record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp
   text/charset_names.cpp text/cjk.cpp text/detect.cpp text/encodings.cpp text/mojibake.cpp text/regex.cpp text/stats.cpp
