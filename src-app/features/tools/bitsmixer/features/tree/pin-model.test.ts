@@ -72,6 +72,13 @@ describe('the pins', () => {
     expect(pinPreview('bool', ok([1]))).toBe('true');
     expect(pinPreview('number', ok([0, 0, 8, 0, 42]))).toBe('42');
     expect(pinPreview('text', err('x.errors.notFound'))).toBe('');
+    // Bytes as text when they read as text (JSON's raw bytes), else in hex (a key's part)
+    expect(pinPreview('bytes', ok([...new TextEncoder().encode('{"a": 1}')]))).toBe('{"a": 1}');
+    expect(pinPreview('bytes', ok([0x3d, 0x3d, 0xb5, 0xc2, 0x00]))).toBe('3d3db5c200');
+    expect(pinPreview('bytes', ok([0x41, 0x01, 0x42]))).toBe('410142');
+    // A record starts with its input: JSON's text as text, a binary format's bytes in hex
+    expect(pinPreview('record', ok([...new TextEncoder().encode('{"a":\n 1}')]))).toBe('{"a": 1}');
+    expect(pinPreview('record', ok([0xa4, 0x96, 0xf9]))).toBe('a496f9');
   });
 
   it('take their type from the item', () => {

@@ -1,0 +1,92 @@
+import {
+  decodeTrailer,
+  FIELD_STYLE,
+  FIELD_TYPE,
+  FORMAT,
+  ITEM_SIZE,
+  TRAILER_SCATTERED,
+  TRAILER_SIZE,
+} from '@shared/tools/bitsmixer/record/record';
+import { deepestPath } from './locate';
+import type { RecordView } from './use-record';
+
+/**
+ * A Fields record shaped as Read PQ key's: the computed `k` and `parameter_set` first (their ranges
+ * in the block after the input), then `t_hat` (bytes 0..3) and `rho` (bytes 4..5) of a six-byte
+ * input
+ */
+function pqLikeRecord(): Uint8Array {
+  const input = new Uint8Array([1, 2, 3, 4, 5, 6]);
+  const names = new TextEncoder().encode('"k""t_hat""rho""parameter_set"');
+  const namesAt = input.length;
+  const tablesAt = namesAt + names.length;
+  const computedAt = tablesAt;
+  const itemsOffset = computedAt + 16;
+  const items = new Uint8Array(5 * ITEM_SIZE);
+  const iv = new DataView(items.buffer);
+  const item = (
+    i: number,
+    kind: number,
+    style: number,
+    offset: number,
+    length: number,
+    key: [number, number] | null,
+    count = 0
+  ) => {
+    const at = i * ITEM_SIZE;
+    items[at] = kind;
+    iv.setUint32(at + 2, offset, true);
+    iv.setUint32(at + 8, length, true);
+    iv.setUint16(at + 14, style, true);
+    iv.setUint32(at + 16, count, true);
+    if (key) {
+      iv.setUint32(at + 24, key[0], true);
+      iv.setUint32(at + 28, key[1], true);
+    }
+  };
+  item(0, 3, FIELD_TYPE.i64le | FIELD_STYLE.computed, computedAt, 8, [0, 3]);
+  item(1, 3, FIELD_TYPE.i64le | FIELD_STYLE.computed, computedAt + 8, 8, [15, 15]);
+  item(2, 4, FIELD_TYPE.bytes, 0, 4, [3, 7]);
+  item(3, 4, FIELD_TYPE.bytes, 4, 2, [10, 5]);
+  item(4, 6, 0, 0, input.length, null, 4);
+  const t = new Uint8Array(TRAILER_SIZE);
+  const tv = new DataView(t.buffer);
+  t.set(new TextEncoder().encode('BMR1'));
+  tv.setUint16(4, 2, true);
+  tv.setUint16(6, FORMAT.fields, true);
+  tv.setUint32(8, 5, true);
+  tv.setUint32(16, 4, true);
+  tv.setUint32(24, itemsOffset, true);
+  tv.setUint32(36, TRAILER_SCATTERED, true);
+  tv.setUint32(40, namesAt, true);
+  tv.setUint32(48, tablesAt, true);
+  const all = new Uint8Array(itemsOffset + items.length + TRAILER_SIZE);
+  all.set(input);
+  all.set(names, namesAt);
+  all.set(items, itemsOffset);
+  all.set(t, itemsOffset + items.length);
+  return all;
+}
+
+function viewOf(rec: Uint8Array): RecordView {
+  const trailer = decodeTrailer(rec.subarray(rec.length - TRAILER_SIZE));
+  return {
+    trailer,
+    read: (offset: number, n: number) => Promise.resolve(rec.slice(offset, offset + n)),
+  } as unknown as RecordView;
+}
+
+describe('the deepest row of a Fields record', () => {
+  const view = viewOf(pqLikeRecord());
+
+  it('finds the field whose bytes hold the offset, past a computed value listed first', async () => {
+    expect(await deepestPath(view, 0)).toEqual([2]);
+    expect(await deepestPath(view, 3)).toEqual([2]);
+    expect(await deepestPath(view, 4)).toEqual([3]);
+    expect(await deepestPath(view, 5)).toEqual([3]);
+  });
+
+  it('gives nothing outside the input', async () => {
+    expect(await deepestPath(view, 6)).toBeNull();
+  });
+});

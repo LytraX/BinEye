@@ -39,7 +39,8 @@
       "id": "kind",
       "type": "enum",
       "values": ["mlkemEk", "mlkemDk", "mlkemCt", "mldsaPk", "mldsaSk", "mldsaSig"],
-      "default": "mlkemEk"
+      "default": "mlkemEk",
+      "control": "choice"
     }
   ],
   "formats": ["ml-kem-ek", "ml-kem-dk", "ml-kem-ct", "ml-dsa-pk", "ml-dsa-sk", "ml-dsa-sig"],

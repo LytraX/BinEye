@@ -125,6 +125,22 @@ export function numberWidth(b: Uint8Array): string | null {
 
 const utf8 = new TextDecoder();
 
+/**
+ * A bytes pin's start: as text when it reads as text (UTF-8, no control character but white
+ * space; a character cut at the end is fine), as JSON's raw bytes do; else in hex (a key's part)
+ */
+function bytesPreview(head: Uint8Array): string {
+  try {
+    // A decoder of its own: `stream` lets a character cut at the end wait, and keeps no state here
+    const t = new TextDecoder('utf-8', { fatal: true }).decode(head, { stream: true });
+    // eslint-disable-next-line no-control-regex
+    if (!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(t)) return t.replace(/\s+/g, ' ');
+  } catch {
+    // not UTF-8: hex below
+  }
+  return [...head].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** What a pin's row shows of its value: the strip's head, as its type reads */
 export function pinPreview(type: PinType, result: StripResult | undefined): string {
   if (!result || result.error) return '';
@@ -138,14 +154,10 @@ export function pinPreview(type: PinType, result: StripResult | undefined): stri
       return numberText(head) ?? '';
     case 'bool':
       return head[0] === 1 ? 'true' : head[0] === 0 ? 'false' : '';
-    case 'record': {
-      const t = utf8.decode(head.subarray(0, 48)).replace(/\s+/g, ' ');
-      return t + (result.size !== null && result.size > 48 ? '…' : '');
-    }
-    case 'bytes': {
-      const t = utf8.decode(head.subarray(0, 48)).replace(/\s+/g, ' ');
-      return t + ((result.size ?? 0) > 48 ? '…' : '');
-    }
+    // A record starts with its input: JSON's text, or a binary format's bytes (a Fields record)
+    case 'record':
+    case 'bytes':
+      return bytesPreview(head.subarray(0, 48)) + ((result.size ?? 0) > 48 ? '…' : '');
     default:
       // A list: its row reads the list's trailer (pins-section's PinListPreview)
       return '';

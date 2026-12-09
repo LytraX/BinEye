@@ -2,11 +2,16 @@
  * The deepest row that holds a byte (bitsmixer-nodes.md 5.4: "a walk down the tree by range"):
  * from the root, a binary search of each container's children, which are in document order, for
  * the one whose bytes (its name's included) hold the offset; a few item reads per level, so a
- * million-item array costs about 20.
+ * million-item array costs about 20. A Fields record's struct is read in turn instead: its
+ * computed values' ranges are in the record's block and a field read at an offset may be anywhere,
+ * so its children aren't in the input's order (a struct's fields are few; an array's items are in
+ * order, and searched as above).
  */
 import {
   recordItemOf,
   FLAG,
+  FORMAT,
+  isComputedField,
   isContainer,
   ITEM_SIZE,
   type RecordItem,
@@ -47,7 +52,22 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
     if (!found) return null;
     item = found;
   } else if (offset < item.offset || offset >= item.offset + item.length) return null;
+  const fields = t.format === FORMAT.fields;
   for (let depth = 0; depth < 4096 && item && isContainer(item) && item.count > 0; depth++) {
+    if (fields && item.kind === 'object') {
+      // The first field, in the struct's order, whose bytes in the input hold the offset
+      let next: { k: number; it: RecordItem } | null = null;
+      for (let k = 0; k < item.count && !next; k++) {
+        const c = await itemAt(record, item.first + k);
+        if (!c) return path;
+        if (!isComputedField(c) && offset >= c.offset && offset < c.offset + c.length)
+          next = { k, it: c };
+      }
+      if (!next) return path;
+      path.push(next.k);
+      item = next.it;
+      continue;
+    }
     // The last child that starts at or before the offset
     let lo = 0;
     let hi: number = item.count - 1;
