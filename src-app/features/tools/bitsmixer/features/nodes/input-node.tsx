@@ -9,9 +9,11 @@
  * A loaded file is edited there as well.
  * The node resizes from its corner: its width, and the field's greatest height.
  */
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { Rect } from '@features/node-canvas/placement/placement';
 import type { TranslationKey } from '@i18n';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
@@ -32,6 +34,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '../../stores/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
+import { freeRoomBelow } from './free-room';
 import { categoryColor } from './node-look';
 import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
@@ -62,12 +65,46 @@ async function pickDesktopFile(): Promise<PickedFile | null> {
   return { source: r.path, name: r.path.split(/[\\/]/).pop() || r.path };
 }
 
+/** The least the field is given however close a node below is: one row, as an empty field shows */
+const FIELD_LEAST = 17 + 6;
+
+/**
+ * The greatest height the field may take without the node coming near a node below it: the
+ * field's own height plus the free room under the node (Infinity when nothing lies below). Measured
+ * again whenever a node moves or re-measures; the sum stays put as the field grows into the room.
+ */
+function useRoomBelow(id: string, bodyRef: React.RefObject<HTMLDivElement | null>): number {
+  const engine = useNodeCanvasEngine();
+  const [cap, setCap] = useState(Infinity);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const self = engine.getNodeRect(id);
+      const face = bodyRef.current?.querySelector<HTMLElement>('[data-bm-input-face]');
+      if (!self || !face) return;
+      const others: Rect[] = [];
+      for (const n of useSheetStore.getState().nodes) {
+        const r = n.id === id ? null : engine.getNodeRect(n.id);
+        if (r) others.push(r);
+      }
+      const room = freeRoomBelow(self, others);
+      const next =
+        room === Infinity ? Infinity : Math.max(FIELD_LEAST, Math.floor(face.offsetHeight + room));
+      setCap(c => (c === next ? c : next));
+    };
+    measure();
+    return engine.subscribeLayout(measure);
+  }, [engine, id, bodyRef]);
+  return cap;
+}
+
 function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const { node } = props;
   const { t } = useTranslation();
   const outRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  // Set by Clear: the new field takes the focus
+  const refocus = useRef(false);
   const [failure, setFailure] = useState<string | null>(null);
   const src = useSourceStore(s => s.sources[node.source]);
   const loads = useSheetStore(s => s.loads);
@@ -79,7 +116,10 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   // out at the drag's size, the sheet hears of it on release
   const corner = useCornerResize(node.id, { width, height: maxHeight }, INPUT_MIN_SIZE);
   const shownWidth = corner.width;
-  const shownHeight = corner.height;
+  const room = useRoomBelow(node.id, bodyRef);
+  // The field grows up to its greatest height, but only into the free room above the node below
+  // it; past that it scrolls, so a growing Input never covers a node placed under it
+  const shownHeight = Math.min(corner.height, room);
 
   const anchorRefs = useMemo(
     () => new Map<string, React.RefObject<HTMLElement | null>>([[FILE_OUT, outRef]]),
@@ -133,7 +173,15 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
       size: 0,
     });
     useSheetStore.getState().setSource(node.id, id);
+    refocus.current = true;
   };
+  // Clear gives the node a new source, and the field is made afresh: the focus goes into its
+  // typing area, ready for the new value, rather than to the page (the button pressed is gone)
+  useLayoutEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    bodyRef.current?.querySelector<HTMLElement>('[data-bm-input-field] textarea')?.focus();
+  }, [node.source]);
 
   // The bar's actions, stable for the memoised field, reading this render's state
   const actions = useRef({ chooseFile, clear });

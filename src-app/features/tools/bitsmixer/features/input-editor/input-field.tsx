@@ -225,31 +225,40 @@ function InputFieldComponent({
 
   // A bar short of room (the node at its least width, a long encoding name, Mixed): Load file… and
   // Clear go into a ⋯ menu and the encoding's name may shorten. Kept as the width the whole bar
-  // needed, so it opens again once there's that much room; what the bar holds measured afresh
+  // needed less the size's chip, so it opens again once there's that much room beside the chip as
+  // it is then; what the bar holds measured afresh. The size isn't among what it holds: it changes
+  // at every key, and its chip's width is added as it is, so a key sets no state of the bar's
   const barRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const [needs, setNeeds] = useState<number | null>(null);
+  const needsNow = useRef(needs);
+  needsNow.current = needs;
   const [moreOpen, setMoreOpen] = useState(false);
   const compact = needs !== null;
-  const holds = [formatSize(length), mode, encoding.id, endsKind, look.enter, clearable].join();
+  const holds = [mode, encoding.id, endsKind, look.enter, clearable].join();
   useLayoutEffect(() => setNeeds(null), [holds]);
   useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
-    const fit = () =>
-      setNeeds(n =>
+    const size = bar.querySelector<HTMLElement>('[data-bm-input-size]');
+    const fit = () => {
+      const chip = size?.offsetWidth ?? 0;
+      const n = needsNow.current;
+      const next =
         n === null
           ? bar.scrollWidth > bar.clientWidth
-            ? bar.scrollWidth
+            ? bar.scrollWidth - chip
             : null
-          : bar.clientWidth >= n
+          : bar.clientWidth >= n + chip
             ? null
-            : n
-      );
+            : n;
+      if (next !== n) setNeeds(next);
+    };
     fit();
     if (typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(fit);
     watch.observe(bar);
+    if (size) watch.observe(size);
     return () => watch.disconnect();
   }, [holds, compact]);
   const load = (
@@ -439,6 +448,7 @@ function InputFieldComponent({
           problem?.error && styles.faceError,
         ])}
         style={{ backgroundColor: HEX_COLORS.view }}
+        data-bm-input-face
       >
         {body}
       </div>
@@ -446,6 +456,7 @@ function InputFieldComponent({
         <div
           className={cc([
             styles.line,
+            styles.fieldLine,
             (value.failure || problem?.error || absentLine) && styles.lineProblem,
           ])}
           data-bm-input-line
