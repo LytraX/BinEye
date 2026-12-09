@@ -808,6 +808,11 @@ shared, never copied, and its type says how its bytes are read:
 - **The trailer:** bytes 40..47 the names' offset (the input's length: `Reader::inputSize`), 48..55
   the tables' offset, 56..59 the tables' count. A name twice in one struct is kept, the earlier
   flagged shadowed and the trailer `kTrailerDup`, as JSON's.
+- **The flags a reader keeps** (`record.h`'s `kFieldsFlags`, `record.ts`'s `FIELDS_FLAGS`): an
+  item's byte 1 holds shadowed, the name's escapes and lone surrogates, `kInteger`, and
+  `kSynthetic` (a Query's matches over a Fields record: the root array has no range, its children
+  are the record's own items). Both readers mask the byte to these, so a Query's root stays
+  synthetic: Kinds gives each match's kind, a Hex click finds its row, and the root has no range.
 
 **What a leaf reads as** (`record/fields.h`: `fieldText`, `fieldNumberText`): an integer as its
 decimal (a u64 or i64 whole: the page reads it as a BigInt, and a pin or JSON gives every digit);

@@ -468,6 +468,13 @@ export function decodeItem(
 }
 
 /**
+ * The flags a Fields item keeps, as the engine's reader: a name's (JSON text), an integer's, and a
+ * query's list of matches; a value's escapes never (a field's value is its bytes)
+ */
+const FIELDS_FLAGS =
+  FLAG.dupShadowed | FLAG.keyEscapes | FLAG.keyLoneSurrogate | FLAG.integer | FLAG.synthetic;
+
+/**
  * A Fields record's item (record.h, format 8): a name is in the block's names table (keyDelta
  * from its start, JSON-quoted); a leaf's bytes 16..19 are its table, its style its type and marks
  */
@@ -477,7 +484,7 @@ function decodeFieldsItem(b: Uint8Array, at: number, kind: ItemKind, namesAt: nu
   const container = kind === 'array' || kind === 'object';
   const it: RecordItem = {
     kind,
-    flags: b[at + 1] & FLAG.dupShadowed,
+    flags: b[at + 1] & FIELDS_FLAGS,
     style: (b[at + 14] | (b[at + 15] << 8)) & FIELD_STYLE_MASK,
     format: FORMAT.fields,
     offset,

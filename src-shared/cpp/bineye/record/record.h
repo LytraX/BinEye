@@ -177,6 +177,10 @@ enum Flag : uint8_t {
     // brackets and commas
     kSynthetic = 64,
 };
+// The flags a Fields item keeps (format 8): its name's, as JSON text; an integer's; a query's list
+// of matches. A value's escapes never: a field's value is its bytes
+constexpr uint8_t kFieldsFlags =
+    kDupShadowed | kKeyEscapes | kKeyLoneSurrogate | kInteger | kSynthetic;
 
 // An item's style (bytes 14..15): how YAML or TOML wrote it, which says how its text is
 // read from its bytes. 0 in JSON.

@@ -347,7 +347,9 @@ Item Reader::rawItem(uint64_t index) const {
             it.table = it.count <= t_.tables ? it.count : 0;
             it.count = it.first = 0;
         }
-        it.flags &= kDupShadowed | kInteger;
+        // A name's flags (its JSON text), an integer's, and a query's list of matches; a value's
+        // escapes never: a field's value is its bytes, not JSON text
+        it.flags &= kFieldsFlags;
     }
     if (!it.keyAbs && it.keyDelta > it.offset) it.keyDelta = it.keyLength = 0;
     // The styles a record of its kind can have: JSON's only in JSON5, a comment's only

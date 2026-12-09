@@ -2744,7 +2744,9 @@ today: each row is a field a format description read, and its value is a range o
   part's bytes in a Hex view of the key, and the root marks the whole key. A click in that Hex view
   selects the field there ("Highlighting" below): a struct's members are looked through in order,
   past the computed rows, so the field found is the one whose range holds the byte
-  (`locate.ts`). A computed row marks nothing.
+  (`locate.ts`). A computed row marks nothing. A Query's matches over the record (`$.*`) keep
+  their root synthetic: it shows no range, a Hex click selects the match there, and Kinds gives
+  each match's kind.
 - **Pins** as JSON's, by the field's type (`pin-model.ts`, `typeOfItem`): an integer a `number`
   (its chip `int64`), text `text`, plain bytes `bytes` (its chip "raw bytes": the part's own
   bytes, zero copy), a struct a `record` (its chip "tree"), an array a `list` of its first item's

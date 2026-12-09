@@ -888,7 +888,9 @@ function RowContent({
           U+FFFD
         </span>
       )}
+      {/* A query's list of matches has no bytes of its own: no range */}
       {item.format === FORMAT.fields &&
+        (item.flags & FLAG.synthetic) === 0 &&
         (isComputedField(item) ? (
           <span
             className={cc([styles.chip, styles.computed])}

@@ -1,6 +1,8 @@
 import {
   decodeTrailer,
   FIELD_STYLE,
+  FLAG,
+  recordItemOf,
   FIELD_TYPE,
   FORMAT,
   ITEM_SIZE,
@@ -13,9 +15,10 @@ import type { RecordView } from './use-record';
 /**
  * A Fields record shaped as Read PQ key's: the computed `k` and `parameter_set` first (their ranges
  * in the block after the input), then `t_hat` (bytes 0..3) and `rho` (bytes 4..5) of a six-byte
- * input
+ * input. As a query's (`$.*`), its root is the synthetic list of the four matches instead: an array
+ * with no bytes of its own
  */
-function pqLikeRecord(): Uint8Array {
+function pqLikeRecord(query = false): Uint8Array {
   const input = new Uint8Array([1, 2, 3, 4, 5, 6]);
   const names = new TextEncoder().encode('"k""t_hat""rho""parameter_set"');
   const namesAt = input.length;
@@ -31,10 +34,12 @@ function pqLikeRecord(): Uint8Array {
     offset: number,
     length: number,
     key: [number, number] | null,
-    count = 0
+    count = 0,
+    flags = 0
   ) => {
     const at = i * ITEM_SIZE;
     items[at] = kind;
+    items[at + 1] = flags;
     iv.setUint32(at + 2, offset, true);
     iv.setUint32(at + 8, length, true);
     iv.setUint16(at + 14, style, true);
@@ -44,11 +49,12 @@ function pqLikeRecord(): Uint8Array {
       iv.setUint32(at + 28, key[1], true);
     }
   };
-  item(0, 3, FIELD_TYPE.i64le | FIELD_STYLE.computed, computedAt, 8, [0, 3]);
-  item(1, 3, FIELD_TYPE.i64le | FIELD_STYLE.computed, computedAt + 8, 8, [15, 15]);
+  item(0, 3, FIELD_TYPE.i64le | FIELD_STYLE.computed, computedAt, 8, [0, 3], 0, FLAG.integer);
+  item(1, 3, FIELD_TYPE.i64le | FIELD_STYLE.computed, computedAt + 8, 8, [15, 15], 0, FLAG.integer);
   item(2, 4, FIELD_TYPE.bytes, 0, 4, [3, 7]);
   item(3, 4, FIELD_TYPE.bytes, 4, 2, [10, 5]);
-  item(4, 6, 0, 0, input.length, null, 4);
+  if (query) item(4, 5, 0, 0, 0, null, 4, FLAG.synthetic);
+  else item(4, 6, 0, 0, input.length, null, 4);
   const t = new Uint8Array(TRAILER_SIZE);
   const tv = new DataView(t.buffer);
   t.set(new TextEncoder().encode('BMR1'));
@@ -87,6 +93,27 @@ describe('the deepest row of a Fields record', () => {
   });
 
   it('gives nothing outside the input', async () => {
+    expect(await deepestPath(view, 6)).toBeNull();
+  });
+});
+
+describe("a query's matches over a Fields record", () => {
+  const rec = pqLikeRecord(true);
+  const view = viewOf(rec);
+
+  it('keeps the root synthetic and an integer an integer, as the engine reads them', () => {
+    const t = view.trailer;
+    if (!t) throw new Error('no trailer');
+    const root = recordItemOf(rec, t.itemsOffset + t.root * ITEM_SIZE, t);
+    expect(root.kind).toBe('array');
+    expect(root.flags & FLAG.synthetic).toBe(FLAG.synthetic);
+    const k = recordItemOf(rec, t.itemsOffset, t);
+    expect(k.flags & FLAG.integer).toBe(FLAG.integer);
+  });
+
+  it('finds the match whose bytes hold the offset', async () => {
+    expect(await deepestPath(view, 1)).toEqual([2]);
+    expect(await deepestPath(view, 4)).toEqual([3]);
     expect(await deepestPath(view, 6)).toBeNull();
   });
 });
