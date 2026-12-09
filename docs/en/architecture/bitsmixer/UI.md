@@ -2721,6 +2721,46 @@ so the Tree view shows them as XML's (above), with these differences.
   view); a pin on an href by its key; a windows-1252 page refused with the way round it, then
   through Decode text (the note, "Café" in the title); the Comments output (2) in a Tree view.
 
+#### Fields: Read PQ key (task 224)
+
+The same view reads a Fields record (format 8, ENGINE.md, "Fields in the layout"), Read PQ key's
+today: each row is a field a format description read, and its value is a range of the input.
+
+- **The value** is read by the field's type (`fields-text.ts`, the engine's twin): an integer as
+  its decimal (a u64 whole, never cut at 2^53), a float as its shortest text, text quoted, plain
+  bytes in hex, unquoted (`a496f9c16d55…`). A container shows its count, as JSON's.
+- **Its bytes, quietly:** after the value, each row with bytes in the input shows its offset and
+  length in a quiet, smaller type (`0x30 · 3,200 B`, `fieldRangeText`), its hover saying "Its bytes
+  in the input: from byte 48, 3,200 bytes"; a row the parse stopped inside (partial) shows it
+  amber. The value gives way first when the row is narrow, as before; the range is never cut.
+- **Computed rows** (a description's `let`: Read PQ key's `k`, `parameter_set`, and each kind's
+  own) have no bytes: they show a quiet `computed` chip instead of the range, its hover "Worked out
+  from other fields, not read from the input: selecting it marks nothing in a Hex view". Their
+  footer says "Not in the input: Read PQ key wrote it", as a built record's own values do ("A
+  built record" above). A description lists them first, before the fields read.
+- **The bar** is a built record's: the chip is "Read PQ key", the source "from 3.2 KiB of ML-DSA
+  signature" (the input's size and the Kind, as the op's texts name it).
+- **Highlighting:** Read PQ key is a parser (it isn't `ownBytes`), so a selected row marks the
+  part's bytes in a Hex view of the key, and the root marks the whole key. A click in that Hex view
+  selects the field there ("Highlighting" below): a struct's members are looked through in order,
+  past the computed rows, so the field found is the one whose range holds the byte
+  (`locate.ts`). A computed row marks nothing.
+- **Pins** as JSON's, by the field's type (`pin-model.ts`, `typeOfItem`): an integer a `number`
+  (its chip `int64`), text `text`, plain bytes `bytes` (its chip "raw bytes": the part's own
+  bytes, zero copy), a struct a `record` (its chip "tree"), an array a `list` of its first item's
+  type. A bytes or tree pin's preview is its start as text when it reads as text, else in hex
+  (`a496f9c16d5525…`): a Fields record starts with its binary input. _Raw bytes_ works on every
+  row, containers too: each has its range, the root's the whole key. A computed value has none, so
+  a pin on one gives its number, and _raw bytes_ is refused in words: "Not in the input: the path
+  finds a JSON number the op wrote about its input …".
+- **Proved in Chrome Beta** at 100 %, by real input: ML-KEM-768 key generation into Read PQ key
+  into a Tree view; ρ selected marks its 32 bytes in a Hex view of the key; a click inside t̂ in
+  the Hex view selects t̂; ρ pinned and wired to a Hex view gives its 32 bytes. The same for an
+  ML-DSA-65 signature: c̃, z and h marked and found, c̃ pinned (48 bytes), the root pinned as raw
+  bytes (the 3,309-byte signature), the computed `l` pinned as `int64` 5 and refused as raw bytes.
+  A wrong size is refused in the op's words: "An ML-KEM encapsulation key is 800, 1,184 or 1,568
+  bytes (ML-KEM-512, -768 or -1024); this is 3,309".
+
 ### Pins
 
 A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agreed 2026-11-20).

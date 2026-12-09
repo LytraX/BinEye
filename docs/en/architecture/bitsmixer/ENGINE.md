@@ -555,7 +555,7 @@ out; otherwise they're ops like any other (vectors from Python, chunk checks, fu
 `record/` (task 120). A `record` is a parsed tree whose leaves are byte ranges of its input, never
 copies (`bitsmixer-nodes.md` 1.5). JSON was its first format; YAML and TOML (task 124) write the
 same layout, XML (task 125) the same layout with kinds of its own, HTML (task 129) XML's kinds by
-HTML's rules, P-lists (task 192) JSON text built over the input, and so will the binary format views (section 5). Everything that reads records (the
+HTML's rules, P-lists (task 192) JSON text built over the input, and Fields (task 224) what a format description reads. Everything that reads records (the
 Tree view, the pins, Query, Format JSON; Format YAML, Format TOML and XML to JSON, task 130) reads
 them all; Query and the pins speak XPath on XML,
 CSS selectors or XPath on HTML (the pins XPath), JSONPath on the others.
@@ -585,7 +585,7 @@ CSS selectors or XPath on HTML (the pins XPath), JSONPath on the others.
   and every walk is bounded at 4096 levels (`kMaxWalkDepth`; Parse JSON's *Deepest nesting* can't
   be set past it).
 - **The trailer** at the value's end: `BMR1`, the layout's version, the format (1 JSON, 2 YAML, 3
-  TOML, 4 XML, 5 HTML, 6 CSV, 7 P-list), the item count, the root's index, the items' offset (the source's
+  TOML, 4 XML, 5 HTML, 6 CSV, 7 P-list, 8 Fields), the item count, the root's index, the items' offset (the source's
   length), the deepest nesting, flags (a name twice; an alias somewhere), and YAML's document
   count; XML's (task 125): bytes 44..63 name the encoding its declaration gave when the bytes were
   read as UTF-8 all the same (byte 44 the name's length, 45..63 its first 19 bytes), for Parse
@@ -772,6 +772,58 @@ Pins, Query and Format JSON read a date and data as the strings they are. A dict
 kept, the earlier flagged shadowed and the trailer `kTrailerDup`, as JSON's. The page's reader
 (`record.ts`: `FORMAT.plist`, `DATA_KIND`, `jsonItems`) masks the same bits, and its tests
 (`record-plist.test.ts`) check them.
+
+### Fields in the layout (format 8)
+
+A Fields record is what a format description reads ("Format descriptions" below): format 8, layout
+version 2, written by `record/fields.h` from the interpreter's tree. A reader from before it
+refuses the format before it reads an item. **Every field's value is a range of the input**,
+shared, never copied, and its type says how its bytes are read:
+
+```
+[ the input ][ the names ][ the tables ][ the computed integers ][ the items, 32 B each ][ the trailer, 64 B ]
+```
+
+- **Kinds:** a struct is an object, an array an array, an integer or a float a number, a string or
+  plain bytes a string (the type says which), a missing value (an `if` that was false) null.
+- **The style:** bits 0..4 the leaf's type (`field::Type`): 1 u8, 2 i8, then u16, i16, u32, i32,
+  u64 and i64, each little then big endian (3..14), f32 and f64 likewise (15..18), 19 ASCII, 20
+  Latin-1, 21 UTF-8, 22 UTF-16LE, 23 UTF-16BE, 24 bytes. Then the marks: `kFieldComputed` (32, a
+  `let`), `kFieldPartial` (64, a data error stopped the parse inside it), `kFieldAt` (128, read at
+  an offset, not in sequence), `kFieldZeroEnded` (256, a string whose zero isn't in its range).
+- **Ranges:** a struct's is the bytes it read in sequence, an array's its items', a struct read
+  `at` an offset the range it read there; the root's is the whole input. So a container's children
+  may lie outside its range, and the trailer has `kTrailerScattered`.
+- **Names:** each distinct name once, JSON-quoted, side by side after the input. An item's bytes
+  24..27 are its name's offset in that table, 28..31 its length with the quotes (0: an array's item,
+  or the root). `Reader::rawItem` puts the name's place in the record, so every reader of names
+  (the Tree view, JSONPath, the pins, Format JSON) reads them as JSON's. Array items have no name.
+- **Enums and flags:** a directory of 4-byte offsets, then each table: a byte (0 enum, 1 flags),
+  three zero bytes, its entries' count (4 bytes) and its entries, 16 bytes each (the value, its
+  name's offset and length in the names). A leaf's bytes 16..19 are its table's index + 1 (0: none).
+  `fieldTable` reads one; the Tree view's value column will show `0x8664 (amd64)` from it.
+- **Computed values** (`let`) have no bytes in the input: an integer's eight bytes (i64le) are in
+  the block after the tables, and its range is theirs; a computed string or bytes value is the range
+  it names. Either is `kFieldComputed`, and marks nothing in a view of the input.
+- **The trailer:** bytes 40..47 the names' offset (the input's length: `Reader::inputSize`), 48..55
+  the tables' offset, 56..59 the tables' count. A name twice in one struct is kept, the earlier
+  flagged shadowed and the trailer `kTrailerDup`, as JSON's.
+
+**What a leaf reads as** (`record/fields.h`: `fieldText`, `fieldNumberText`): an integer as its
+decimal (a u64 or i64 whole: the page reads it as a BigInt, and a pin or JSON gives every digit);
+a float as the shortest text that reads back as it (`floats::shortest`; NaN and the infinities as
+YAML's, so Format JSON refuses them, `nonFinite`); ASCII with a byte over 0x7F, UTF-8 or UTF-16 that
+isn't the encoding's, or a lone surrogate, as U+FFFD; Latin-1 byte for byte; plain bytes in
+lowercase hex. The page's reader (`record.ts`, `fields-text.ts`) reads the same, held to it by
+`fields-agree.mjs` below.
+
+**The model test** (`tests/fields_tests.cpp`, the runner's `core/fields`): 300 trees built at
+random from a fixed seed, with every leaf type, computed values, arrays, structs read in sequence and
+`at` an offset, and enum tables, written as records. Each record's accessors, the normalized path of
+every item through JSONPath, `$..*` and Format JSON are compared with the model. With
+`BM_FIELDS_DUMP=<dir>` it writes each record and the model's JSON and rows;
+`node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` runs it so, reads
+every record with the page's `record.ts` and compares each row (path, kind, range, marks, text) and the JSON, numbers exact.
 
 ### How the page reads it: windows
 
@@ -4210,11 +4262,59 @@ each length refusal, the two FIPS 203 key checks, a hedged signature with no rnd
 context, a short signature (false and its reason), another context (false), a key as another
 set's.
 
-**Not here: Read PQ key** (the brief's part 5, its lowest priority). A record's member names are
-byte ranges of its source (above, "Records"), and a key's parts (t̂, ρ, H(ek), z, c̃, z, h) have no
-names in its bytes: it needs names outside the source, as HTML's implied elements have a code in
-their style, for a new format the Tree view, the pins and the queries can read. A task of its
-own.
+### Read PQ key (`pq.key.read`)
+
+`src-shared/ops/pq/key-read`: `bytes` → `record` (format 8, `fields`), native and WebAssembly,
+pure. The first user of the format descriptions, and the smallest: a key's parts have no names in
+its bytes, so it reads them as a description says.
+
+- **Kind** (an enum): ML-KEM encapsulation key, decapsulation key or ciphertext; ML-DSA public
+  key, private key or signature. One is needed because the sizes repeat across kinds: an
+  ML-KEM-1024 encapsulation key and an ML-KEM-1024 ciphertext are both 1,568 bytes.
+- **The parameter set is found from the size.** A size that's none of the kind's three is refused
+  in words before the description runs: "An ML-KEM encapsulation key is 800, 1,184 or 1,568 bytes
+  (ML-KEM-512, -768 or -1024); this is 1,183" (`ekSize`, `dkSize`, `ctSize`, `pkSize`, `skSize`,
+  `sigSize`).
+- **Six descriptions** (`src-shared/formats/ml-kem-ek.bmf`, `ml-kem-dk`, `ml-kem-ct`, `ml-dsa-pk`,
+  `ml-dsa-sk`, `ml-dsa-sig`), each citing its algorithm in FIPS 203 or 204. The names are the
+  standards', spelled in ASCII; the op's texts give the Greek:
+
+| Kind | Parts |
+| --- | --- |
+| ML-KEM encapsulation key (FIPS 203 Algorithm 13) | `t_hat` (t̂, encoded), `rho` (ρ) |
+| ML-KEM decapsulation key (Algorithm 16) | `dk_PKE` (ŝ, encoded), `ek`, `h_ek` (H(ek)), `z` |
+| ML-KEM ciphertext (Algorithm 14) | `c1` (c₁, the compressed u), `c2` (c₂, the compressed v) |
+| ML-DSA public key (FIPS 204 Algorithm 22) | `rho` (ρ), `t1` |
+| ML-DSA private key (Algorithm 24) | `rho` (ρ), `K`, `tr`, `s1`, `s2`, `t0` |
+| ML-DSA signature (Algorithm 26) | `c_tilde` (c̃), `z`, `h` |
+
+  Each has computed rows too: `k`, `parameter_set` (512, 768, 1024; 44, 65, 87) and its own
+  (ML-KEM's `du` and `dv`, ML-DSA's `l`, `eta_bits`, `omega`, `z_bits`), shown as computed.
+- **Its cache key** holds the six descriptions' versions (`formats` in `op.json`; "The cache and its
+  key").
+- **A parser, not a slice:** its output isn't `ownBytes`, so a Hex view of it is the record's, and
+  a row's click marks the part's bytes in a Hex view of the key (UI.md, "Highlighting").
+
+**The vectors** (`vectors/acvp.json`, 18 cases; `vectors/made.json`, 15) are written by
+`scripts/bitsmixer/pq-key-oracle.py`, our own reading of FIPS 203's and 204's tables in Python's
+standard library (`python -I -B`), never the engine's:
+
+- `acvp.json`: the first key pair of each set from the ACVP keyGen files that `pq/mlkem-keygen`'s
+  and `pq/mldsa-keygen`'s vectors read, and ciphertexts and signatures from the encapsulation and
+  sigGen files, each with its expected tree (every part's offset and length, the computed rows);
+- `made.json`: each kind a byte short and a byte long, an empty input, an ML-KEM-768
+  encapsulation key read as a decapsulation key (refused), and an ML-KEM-1024 encapsulation key read
+  as a ciphertext (the same size: it reads, as the kind says);
+- **the facts** it checks beside the sizes: in a decapsulation key, `h_ek` is SHA3-256 of `ek`
+  and `ek` is the pair's encapsulation key; in an ML-DSA private key, `tr` is SHAKE256 of the public
+  key (64 bytes) and `rho` is the public key's.
+
+`--check` (the default) checks the committed vectors against the oracle, as JSON (the formatter
+may lay them out again); `--write` writes them;
+`--engine <build> --scratch <dir> [--count n]` makes keys with BinEye's own ops: random seeds
+through ML-KEM and ML-DSA key generation, their keys through encapsulation and signing, run by the
+build's test runner; then it checks the facts, and runs `pq.key.read` over every key, ciphertext
+and signature with the oracle's expected trees.
 
 ### Speed
 
@@ -7525,6 +7625,136 @@ picks the two limits. The rules: no crash, leak or hang; the same outcome whole 
 at places; only the op's own errors; the record is one a Reader takes, and Format JSON writes it
 or refuses a non-finite number. Seeds are the vectors' files.
 
+## Format descriptions
+
+A format description says how a format's bytes are laid out; the interpreter (`format/interp.h`)
+runs it over an input and builds the tree a Fields record (format 8, "Fields in the layout" above)
+is written from. No op is in `format/`: an op runs a description and writes the record. Read PQ
+key is the first ("ML-KEM and ML-DSA"). The language is our own, the probe's
+(`bitsmixer-nodes.md` 5.2) with UTF-16 strings added.
+
+### Where they live
+
+- **`src-shared/formats/<id>.bmf`**, one file a format, shipped. The id is the detection
+  catalog's where there is one.
+- **`src-shared/cpp/bitsmixer/tests/formats/`**: descriptions only the tests and the fuzz target
+  read (PNG and ZIP today, the probe's ported), embedded apart (`formats::kTest`).
+- **Embedded at build time:** the engine's CMake first loads every description with the engine's own
+  loader (`bm-format-check`, `tests/format_check_main.cpp`; a Node program in the WebAssembly
+  build), then `scripts/bitsmixer/gen-formats.mjs` writes `bm_formats_gen.h`: each description's
+  id, version and text. **A description that doesn't load fails the build**, with its file, line
+  and column: `src-shared/formats/x.bmf:4:3: a field needs a name`.
+- **Parsed once:** `formatDescription(id)` (`engine/format_descriptions.h`) loads a description at
+  its first use and keeps it for the engine's life.
+
+### The language
+
+A description is a text file: one `format` block, `enum` and `flags` tables, and `struct`s. `#`
+starts a comment to the end of the line.
+
+```
+format "ml-kem-ek" {
+  title "ML-KEM encapsulation key";
+  version 1;
+  endian le;        # optional: le (the default) or be
+  root ek;
+}
+
+struct ek {
+  let k = _size == 800 ? 2 : _size == 1184 ? 3 : _size == 1568 ? 4 : 0;
+  require k != 0 "an ML-KEM encapsulation key is 800, 1184 or 1568 bytes";
+  let parameter_set = k == 2 ? 512 : k == 3 ? 768 : 1024;
+  bytes(384 * k) t_hat;
+  bytes(32) rho;
+}
+```
+
+| Construct | Form | Notes |
+| --- | --- | --- |
+| Integers | `u8` `u16` `u32` `u64`, `i8` … `i64`, each with an optional `le` or `be` (`u32be`) | the struct's endianness (`struct x be { … }`), else the format's |
+| Floats | `f32`, `f64`, with `le` or `be` | |
+| Bytes | `bytes(n)` | plain bytes, shown in hex; `bytes` alone in a `match` arm: the rest of its window |
+| Text | `str(n)` UTF-8 of n bytes; `strz(max)` UTF-8 ending at a zero, looked for in at most `max` bytes; `str16le(n)`, `str16be(n)` n UTF-16 code units; `strz16le(max)`, `strz16be(max)` ending at a zero unit | a zero-ended string's range is its text; the zero is after it (`kFieldZeroEnded`) |
+| A struct | its name as the type: `chunk header;` | a field of fields, read in sequence |
+| A field | `TYPE name [modifiers];` | each starts where the last ended |
+| Arrays | `TYPE name[count]`, `TYPE name[] until EXPR`, `TYPE name[] eos` | `_` is the item just read, `_index` its index; `eos` reads to the window's end; an item of no bytes ends an open array (an error) |
+| A condition | `… if EXPR;` on a field, a `let` or a `match` | a field not read is missing (null): `exists(x)` tests it, and `x.y` of a missing `x` is missing |
+| A choice | `match (EXPR) name [size EXPR] { VALUE => TYPE; "TEXT" => TYPE; _ => TYPE; }` | the first arm that equals; `_` the default; no arm that equals: nothing is read (missing) |
+| A window | `… size EXPR` | the field reads inside a window of that size, and the next field starts after the window, whatever it read; a read past the window is an error, never a read of what follows |
+| An offset | `… at EXPR` | read at that offset of the input, not in sequence (`kFieldAt`); the sequence goes on where it was |
+| A computed value | `let name = EXPR;` | shown as computed; an integer, or a string or bytes value naming a range |
+| Checks | `require EXPR "message";`, `magic name = "bytes";` | a failed one is a data error at that place, with its message |
+| Enums, flags | `enum NAME { 0 = none, 0x14c = i386 }`, `flags NAME { 0x1 = read, 0x2 = write }`; `u16 machine enum NAME;`, `u32 attrs flags NAME;` | the table goes into the record |
+| Expressions | 64-bit integers (decimal, `0x`); `"strings"` with `\x41`, `\n`, `\r`, `\t`, `\0`, `\\`, `\"`; `+ - * / % << >> & \| ^ ~ ! && \|\| ?:` and comparisons; a string compared with a text or bytes field | overflow, division by zero and a shift past 63 are data errors, never undefined |
+| Names | a field or `let` of this struct or an enclosing one; `a.b`, `a[i]`; `_root`, `_parent` | a name not read yet is missing |
+| Places | `_pos` (the position now), `_start` and `_end` (the struct's window), `_size` (the input's size) | offsets in the input |
+| Functions | `len(x)` (an array's items, a string's or bytes' length); `exists(x)`; `min(a, b)`, `max(a, b)`; `find(array, predicate)` (the first item for which the predicate, over `_`, is true); `search(needle, from, to)` (the needle's offset, or -1; backwards when `from > to`); `u8(o)`, `u16le(o)` … `u64be(o)` (a peek) | an offset below zero counts from the input's end (`search("PK\x05\x06", -22, -65557)`) |
+
+**Not in the language yet** (spec, "The description language"): functions with arguments, `map`,
+bit fields, LEB128 and `parse_int`. They come with the formats that need them.
+
+### The limits
+
+The work a parse may do grows with its input and is counted, never timed, so the same input stops
+at the same place on every machine, native and WebAssembly alike (`format::Limits`):
+
+- **steps:** 1,000,000 + 8 per input byte, at most 200,000,000 (a step: an expression's node, a
+  field, an array's item);
+- **fields:** 65,536 + one per two input bytes, at most 1,000,000 (32 MB of items);
+- **a struct nests at most 64 deep;** an array has at most 4,194,304 items; a zero-ended string is
+  looked for in at most 64 KiB; a `search()` scans at most 1 MiB;
+- **a pointer loop** (a struct read again at the same offset inside itself) is an error, and every
+  read is checked against its window.
+
+**What parsed is kept.** A data error marks its field partial (`kFieldPartial`) and the parse goes
+on where the next position is known (after a sized window, a field read `at` an offset); else it
+stops there. A limit stops the parse, keeps the tree so far, and says which in words: "Stopped at
+1,000,000 fields.", "Stopped at a depth of 64 structs.", "Stopped at 4,194,304 items in one array
+(chunks).", "Stopped: a search() looked at 1,048,576 bytes.". A data error says where:
+"b at 0x4 needs 8 bytes; 2 left", "s at 0x0: no zero in 65,536 bytes", "m at 0x0 doesn't match".
+
+**Reads go through the rope,** in bounded reads, so a 2 GB value is never loaded
+whole. A cancel's check runs every 4,096 steps.
+
+### Add a description
+
+1. Write `src-shared/formats/<id>.bmf`: a header comment citing the format's specification
+   (its section and table for every struct), the `format` block with `version 1`, and the structs.
+   Names are the specification's, in ASCII (`t_hat`, `c_tilde`); the op's texts give its symbols.
+2. Name it in the op's `op.json` `formats` (`"formats": ["ml-kem-ek"]`): the op's cache key then
+   holds the description's version, and a build without it fails.
+3. Test it: the op's vectors, with the expected tree written by an oracle outside the engine, from
+   the specification (as `pq-key-oracle.py`), never from the engine's own output.
+4. Build: the build loads it, and fails on a description that doesn't.
+
+**Versioning.** A description's `version` is part of the cache key of every op that names it (as
+`id@version`, in `OpSpec::formats`; "The cache and its key"). Raise it whenever the description
+reads anything differently. `check-version-bump.mjs` compares each `.bmf` with the base's, comments
+and spacing aside (`lib/formats.mjs`, `bmfTokens`): a description that changed and kept its
+version fails the check ("FAIL: version 1 wasn't raised, but its description changed"). The ops
+that name it need no bump of their own for it.
+
+### The tests
+
+- **The interpreter's** (`tests/format_interp_tests.cpp`, the runner's
+  `vectors/format-descriptions`): loading (each error with its line and column), every leaf type in
+  both endiannesses (the record's JSON compared whole), every construct, each limit and data error
+  in its words, the PNG and ZIP test descriptions over files made in the test (whole, cut short,
+  forged), and the cache key with `formats`. Each case's report line holds where it stopped, its
+  words, its errors and the record's SHA-256, so `--report` compares native and WebAssembly.
+- **The record's** (`tests/fields_tests.cpp`, above) and the page's (`record-fields.test.ts`).
+- **Fuzz:** `tests/fuzz_format_views.cpp` (`format-views`, `bm-fuzz-format_views`). The fuzzer's
+  bytes are the input of every shipped and test description in turn. The rules: no crash, no leak,
+  no hang; the same parse on a rope cut at places (where it stopped, its words, its errors, its
+  steps and its tree); every field read inside the input and every name and table one the tree has;
+  the record a Reader takes, every item's name and value read, and Format JSON writes it or refuses
+  a non-finite number. Its seeds (`fuzz.mjs`) are Read PQ key's vectors, Parse media's PNGs and
+  Extract file's ZIPs, each with four mutants made from a fixed seed, as the probe's were: up to 16
+  bits flipped, a boundary value (0, 1, 0x7F, 0x80, 0xFF, 0x7FFF, 0xFFFF, 0x7FFFFFFF, 0x80000000,
+  0xFFFFFFFF, 0x10, 0x1000) written at an aligned offset or in the first KiB, cut short, or a region
+  of up to 4 KiB copied after itself. It runs alone when `format/`, `record/fields.*`, the
+  descriptions or its harness change, and with every target when the core does.
+
 ## Format detection
 
 The shared C++ catalog under `bineye/detect/` gives each format an ID, title, family, strength,
@@ -7991,6 +8221,7 @@ when the spill reaches its cap. A pinned window's chunks stay in memory.
 **The key** of an op node's output is BLAKE3 of:
 
 - the op's id and `version`;
+- the versions of the format descriptions its `op.json` names (`formats`, "Format descriptions");
 - its parameters, normalised: defaults filled in, enums as their value ids, parameters hidden by
   `visibleWhen` dropped, so two nodes that do the same thing share a key;
 - its inputs' keys, by port. **A wired parameter's key is its input's key**, never its value;
@@ -8645,12 +8876,14 @@ whole, through `scripts/utils/comments.ts`), so a comment-only edit needs no bum
 expected result is an output too: one that changes while its graph and request stay the same
 needs a bump, as a vector's does; a new example, or one that runs another graph, needs none
 (`lib/changes.mjs`, `changedExampleResults`). An example whose graph runs an op that no longer
-exists says so: "…, which was removed". The record library (`src-shared/cpp/bineye/record/`) is
-each op's code too: the files its `.cpp` includes, directly or through one another (each header
-with the `.cpp` beside it; a `.cpp` without a header of its own, such as `convert_toml.cpp`, with
-the header it includes that has no `.cpp`), are read for code changes as its own folder is
-(`includedRecordFiles`), so a change to `record/edit.cpp` asks Set at path, Delete at path and the
-other ops that include it for a bump.
+exists says so: "…, which was removed". The shared library (`src-shared/cpp/bineye/`, every folder
+but `core/`, which every op uses and the core's own rules cover) is each op's code too: the files
+its `.cpp` includes, directly or through one another (each header with the `.cpp` beside it; a
+`.cpp` without a header of its own, such as `convert_toml.cpp`, with the header it includes that
+has no `.cpp`), are read for code changes as its own folder is (`includedSharedFiles`), so a change
+to `record/edit.cpp` asks Set at path, Delete at path and the other ops that include it for a
+bump, and a change to `format/interp.cpp` every op that runs a description. A format description
+(`.bmf`) has its own version instead ("Format descriptions", "Versioning").
 
 ### An op's examples (`examples.json`)
 
@@ -8818,6 +9051,8 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | Normalise Unicode's and Remove Diacritics' vectors and examples, and the oracle on NormalizationTest.txt (task 190) | `python -I -B scripts/bitsmixer/normalize-oracle.py --check` (`--write` writes the vectors and their input file) |
 | Filter bytes', Remove ANSI's, Change IP format's and MIME header decode's vectors and examples, and the charset names against Python's codecs (task 191) | `python -I -B scripts/bitsmixer/filter-ansi-ip-mime-oracle.py --check` (`--write` writes the vectors) |
 | Parse P-list's vectors, their files and examples, with plistlib reading every accepted case (task 192) | `python -I -B scripts/bitsmixer/plist-oracle.py --check` (`--write` writes them) |
+| Read PQ key's vectors and the facts of its parts (task 224) | `python -I -B scripts/bitsmixer/pq-key-oracle.py` (checks; `--write` writes them; `--engine <build> --scratch <dir>` reads keys from BinEye's own ops) |
+| Fields records against the page's reader (task 224) | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
 | The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
