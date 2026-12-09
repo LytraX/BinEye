@@ -100,6 +100,8 @@ describe('the Query node', () => {
       'parse.toml.parse',
       'parse.xml.parse',
       'parse.yaml.parse',
+      // Read PQ key: a Fields record, each field a range of the key
+      'pq.key.read',
       // Detect encoding's Candidates: its objects' ranges are the bytes it read
       'text.encoding.detect',
       'text.regex.find',

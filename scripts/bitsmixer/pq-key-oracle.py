@@ -271,9 +271,10 @@ def files(write):
                 f.write(text)
             print(f"wrote pq/key-read/vectors/{name}: {len(doc['cases'])} cases, {len(text):,} bytes")
         else:
+            # Compared as JSON: the repository's formatter may lay the written file out again
             try:
                 with open(path, encoding="utf-8") as f:
-                    same = f.read() == text
+                    same = json.load(f) == json.loads(text)
             except FileNotFoundError:
                 same = False
             print(f"pq/key-read/vectors/{name}: {len(doc['cases'])} cases, {'the same' if same else 'DIFFERENT'}")

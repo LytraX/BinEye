@@ -65,6 +65,10 @@ describe('the record layout', () => {
       version: 1,
       // HTML's parse errors (none outside HTML)
       htmlErrors: 0,
+      // A Fields record's names and tables (none outside format 8)
+      namesAt: 0,
+      tablesAt: 0,
+      tables: 0,
     });
     const root = decodeItem(r, 11 + 3 * ITEM_SIZE);
     expect(root).toMatchObject({ kind: 'object', offset: 0, length: 11, count: 1, first: 2 });

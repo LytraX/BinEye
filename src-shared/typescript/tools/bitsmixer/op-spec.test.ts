@@ -421,6 +421,7 @@ describe('BitsMixer ops', () => {
       'encode.oid.encode': 'text in, bytes out',
       'parse.asn1.parse': 'bytes in, record out',
       'pki.x509.parse': 'bytes in, record out',
+      'pq.key.read': 'bytes in, record out',
       'pki.key.public': 'several ports, no passThrough',
       // The web values ops: the parsers' two records, Compose URI's Query beside its URI
       'web.cookie.parse': 'several ports, no passThrough',

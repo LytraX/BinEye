@@ -33,7 +33,7 @@ describe('a P-list record', () => {
     const v = new DataView(t.buffer);
     v.setUint32(8, 1, true);
     expect(decodeTrailer(t)).toMatchObject({ format: 7, version: 2 });
-    t[6] = 8;
+    t[6] = 9;
     expect(decodeTrailer(t)).toBeNull();
   });
 
