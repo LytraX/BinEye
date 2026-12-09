@@ -1,5 +1,5 @@
 {
-  "source": "made (task 132): Find all's Matches record through Format JSON (minified); the expected JSON is json.dumps of Python's re.finditer matches (scripts/bitsmixer/regex-oracle.py), start and end in code points",
+  "source": "made: Find all's Matches record through Format JSON (minified); the expected JSON is json.dumps of Python's re.finditer matches (scripts/bitsmixer/regex-oracle.py), start and end in code points",
   "graph": {
     "nodes": {
       "in0": {

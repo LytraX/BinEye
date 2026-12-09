@@ -845,16 +845,23 @@ std::string foldAsciiLetters(std::string_view p) {
             while (j < p.size() && (firstItem || p[j] != ']')) {
                 firstItem = false;
                 // [:name:] (RE2 takes it only when a :] follows somewhere: without one, the [ is
-                // a character of the class, as below, found by the fuzzer: the
-                // fold stopped the class there, and RE2 refused what it made)
+                // a character of the class, as below; taken for a name, it would end the class
+                // early and RE2 would refuse what the fold made)
                 size_t close = std::string_view::npos;
                 if (p[j] == '[' && j + 1 < p.size() && p[j + 1] == ':') close = p.find(":]", j + 2);
                 if (close != std::string_view::npos) {
                     size_t end = close;
                     std::string_view name = p.substr(j + 2, end - (j + 2));
-                    out.append(p.substr(j, end + 2 - j));
-                    if (name == "upper" || name == "^upper") extra += "[:lower:]";
-                    if (name == "lower" || name == "^lower") extra += "[:upper:]";
+                    if (name == "^upper" || name == "^lower") {
+                        // RE2 folds the name, then negates it: no ASCII letter at all
+                        out += "[:^alpha:]";
+                    } else {
+                        out.append(p.substr(j, end + 2 - j));
+                        // The other case as a range of escapes, never a name: a [: before it
+                        // with no :] of its own would join a name's [: into a bad class name
+                        if (name == "upper") ranges.emplace_back('A', 'Z');
+                        if (name == "lower") ranges.emplace_back('a', 'z');
+                    }
                     lastDash = false;
                     j = end + 2;
                     continue;

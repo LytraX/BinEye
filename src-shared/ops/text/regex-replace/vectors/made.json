@@ -1,5 +1,5 @@
 {
-  "source": "Made for task 132; every expected value is from Python's re (scripts/bitsmixer/regex-oracle.py: finditer, search, sub, split, with re.ASCII for \\d \\w \\s \\b), the refusals by hand",
+  "source": "Every expected value is from Python's re (scripts/bitsmixer/regex-oracle.py: finditer, search, sub, split, with re.ASCII for \\d \\w \\s \\b), the refusals by hand",
   "made": true,
   "cases": [
     {

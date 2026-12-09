@@ -47,7 +47,7 @@ import sys
 sys.dont_write_bytecode = True
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OPS = os.path.join(REPO, "src-shared", "ops")
-SOURCE = ("Made for task 132; every expected value is from Python's re (scripts/bitsmixer/"
+SOURCE = ("Every expected value is from Python's re (scripts/bitsmixer/"
           "regex-oracle.py: finditer, search, sub, split, with re.ASCII for \\d \\w \\s \\b), "
           "the refusals by hand")
 
@@ -144,14 +144,27 @@ BYTES = [
     ("UTF-8 as its bytes", "\\xc3\\xa9", {}, [b"\xe9 \xc3\xa9"]),
     ("empty matches step a byte", "x*", {}, [b"a\xffxb", b""]),
     ("multi-line anchors", "^\\w+", {"multiLine": True}, [b"one\ntwo\xff\nthree"]),
-    # A [: with no :] after it is a [ of the class, folded with the rest (the
-    # fuzzer's case; RE2 and re read it alike, re with a FutureWarning)
+    # A [: with no :] after it is a [ of the class, folded with the rest (RE2
+    # and re read it alike, re with a FutureWarning)
     ("ignore case, a [: with no :] after it", "x[[:a-c]+", {"ignoreCase": True}, [b"X[:aBc] x:Ca[ xy"]),
     # A class's last - after \\ is a lone -, and one ending a range is the range's end: the
     # other case of the class's letters goes beside it, never into a range with it
     ("ignore case, a class ending in \\\\-", "[a\\\\-]+", {"ignoreCase": True}, [b"XA\\-YA xa-"]),
-    ("ignore case, a range ending in -", "[a+--]+", {"ignoreCase": True}, [b"A+,-./@ a."]),
+    ("ignore case, a range ending in -", "[a+--]+", {"ignoreCase": True}, [b"A+,-./@ a.", b"./@"]),
+    # POSIX names, which re lacks: the expected values are re's for the equivalent set (POSIX_AS_RE).
+    # A [: with no :] after [:upper:] is a [ and a :; a negated name with Ignore case holds no
+    # ASCII letter (RE2 folds, then negates, as re does for [^A-Z])
+    ("ignore case, [:upper:] then a [: with no :]", "[[:upper:][:-]+", {"ignoreCase": True}, [b"ab[:-X x"]),
+    ("ignore case, [:upper:] then [: last", "[[:upper:][:]+", {"ignoreCase": True}, [b"b[: 1"]),
+    ("ignore case, [:^upper:]", "[[:^upper:]]+", {"ignoreCase": True}, [b"a1B!", b"a"]),
+    ("ignore case, [:^lower:]", "[[:^lower:]]+", {"ignoreCase": True}, [b"A1b!", b"A"]),
 ]
+POSIX_AS_RE = {
+    "[[:upper:][:-]+": "[A-Z\\[:\\-]+",
+    "[[:upper:][:]+": "[A-Z\\[:]+",
+    "[[:^upper:]]+": "[^A-Z]+",
+    "[[:^lower:]]+": "[^a-z]+",
+}
 BYTES_REPLACE = [
     ("NULs to dots", "\\x00", ".", [b"a\x00b\x00\x00c"]),
     ("groups swapped", "(\\w+)=(\\w+)", "$2=$1", [b"a=1\xff b=2"]),
@@ -178,7 +191,7 @@ def bytes_flags(p):
 
 def brx(pat, p):
     """re on a bytes pattern: the pattern's characters as those bytes"""
-    return re.compile(pat.encode("latin-1"), bytes_flags(p))
+    return re.compile(POSIX_AS_RE.get(pat, pat).encode("latin-1"), bytes_flags(p))
 
 
 def bytes_refusals(op):
@@ -446,7 +459,7 @@ def graph():
                       "request": {"node": "json%d" % k, "offset": 0, "length": len(want.encode("utf-8"))},
                       "expect": {"outcome": "value", "out": {"text": want},
                                  "size": len(want.encode("utf-8"))}})
-    return {"source": "made (task 132): Find all's Matches record through Format JSON (minified); the "
+    return {"source": "made: Find all's Matches record through Format JSON (minified); the "
                       "expected JSON is json.dumps of Python's re.finditer matches (scripts/bitsmixer/"
                       "regex-oracle.py), start and end in code points",
             "graph": {"nodes": nodes, "wires": wires}, "steps": steps}

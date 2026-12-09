@@ -1,5 +1,5 @@
 {
-  "source": "Made for task 132; every expected value is from Python's re (scripts/bitsmixer/regex-oracle.py: finditer, search, sub, split, with re.ASCII for \\d \\w \\s \\b), the refusals by hand",
+  "source": "Every expected value is from Python's re (scripts/bitsmixer/regex-oracle.py: finditer, search, sub, split, with re.ASCII for \\d \\w \\s \\b), the refusals by hand",
   "made": true,
   "cases": [
     {
@@ -1232,6 +1232,125 @@
       "out": {
         "out": {
           "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, a range ending in - 2",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[a+--]+"
+      },
+      "in": {
+        "in": {
+          "hex": "2e2f40"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:upper:] then a [: with no :] 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:upper:][:-]+"
+      },
+      "in": {
+        "in": {
+          "hex": "61625b3a2d582078"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:upper:] then [: last 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:upper:][:]+"
+      },
+      "in": {
+        "in": {
+          "hex": "625b3a2031"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:^upper:] 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:^upper:]]+"
+      },
+      "in": {
+        "in": {
+          "hex": "61314221"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:^upper:] 2",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:^upper:]]+"
+      },
+      "in": {
+        "in": {
+          "hex": "61"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:^lower:] 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:^lower:]]+"
+      },
+      "in": {
+        "in": {
+          "hex": "41316221"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bytes: ignore case, [:^lower:] 2",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "[[:^lower:]]+"
+      },
+      "in": {
+        "in": {
+          "hex": "41"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
         }
       }
     },

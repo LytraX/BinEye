@@ -176,7 +176,8 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
             {"[a-c]", "[a-c\\x41-\\x43]"},
             {"[^x]", "[^x\\x58]"},
             {"[0-z]", "[0-z\\x61-\\x7A\\x41-\\x5A]"},
-            // A last literal - stays last (found by the fuzzer: x-X was a reversed range)
+            // A last literal - stays last (before the added letters, x-X would be a reversed
+            // range)
             {"[-x-]", "[-x\\x58-]"},
             {"[a-]", "[a\\x41-]"},
             {"[a\\-]", "[a\\-\\x41]"},
@@ -184,7 +185,7 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
             {"[a\\\\-]", "[a\\\\\\x41-]"},
             {"[a\\\\\\\\-]", "[a\\\\\\\\\\x41-]"},
             {"[^a\\\\-]", "[^a\\\\\\x41-]"},
-            {"[[:upper:]\\\\-]", "[[:upper:]\\\\[:lower:]-]"},
+            {"[[:upper:]\\\\-]", "[[:upper:]\\\\\\x61-\\x7A-]"},
             // \\\- is a backslash, then \-; \-- is \-, then a lone -
             {"[a\\\\\\-]", "[a\\\\\\-\\x41]"},
             {"[a\\--]", "[a\\-\\x41-]"},
@@ -198,7 +199,17 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
             {"(?i:x)", "(?i:[xX])"},
             {"\\Qa.\\E", "[aA]\\x2E"},
             {"\\pL\\p{Greek}k", "\\pL\\p{Greek}[kK]"},
-            {"[[:upper:]]", "[[:upper:][:lower:]]"},
+            // POSIX names: the other case as escapes, never a name a stray [: before it could
+            // join; a negated name with Ignore case holds no ASCII letter (RE2 folds, then
+            // negates)
+            {"[[:upper:]]", "[[:upper:]\\x61-\\x7A]"},
+            {"[[:lower:]]", "[[:lower:]\\x41-\\x5A]"},
+            {"[^[:upper:]]", "[^[:upper:]\\x61-\\x7A]"},
+            {"[[:upper:][:-]", "[[:upper:][:\\x61-\\x7A-]"},
+            {"[[:upper:][:]", "[[:upper:][:\\x61-\\x7A]"},
+            {"[[:^upper:]]", "[[:^alpha:]]"},
+            {"[[:^lower:]]", "[[:^alpha:]]"},
+            {"[[:^upper:]x]", "[[:^alpha:]x\\x58]"},
             {"[\\x41-\\x43]", "[\\x41-\\x43\\x61-\\x63]"},
         };
         for (const Fold& fd : folds) {
@@ -223,8 +234,9 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
                       "\xE0\xC0"
                       "Bb") == "[(0,1)(2,4)]",
                 "regex: Ignore case on bytes, a class's Latin-1 letter stays as it is");
-        // A class's last - after \\, after \-, and as a range's end: with Ignore case, the text
-        // with its ASCII letters in the other case gives the matches the text gives without it
+        // A class's last - after \\, after \-, and as a range's end; POSIX names after a stray [:
+        // and negated: with Ignore case, the text with its ASCII letters in the other case gives
+        // the matches the text gives without it
         {
             auto swapCase = [](std::string s) {
                 for (char& c : s)
@@ -245,6 +257,10 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
                 {"[a\\--]+", "xa-ya", "[(1,3)(4,5)]"},
                 {"[a+--]+", "a+,-./@Z", "[(0,4)]"},
                 {"[a!--]+", "a!#-./@", "[(0,4)]"},
+                {"[[:upper:][:-]+", "AB[:-!", "[(0,5)]"},
+                {"[[:upper:][:]+", "AB[:!", "[(0,4)]"},
+                {"[[:^upper:]]+", "1!A", "[(0,2)]"},
+                {"[[:^lower:]]+", "1!a", "[(0,2)]"},
             };
             for (const Same& s : same) {
                 regex::Flags plain;
@@ -263,11 +279,43 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
                             ", got " + with + " and " + without + ")");
             }
         }
-        // The fuzzer's input (CI run 45369037026): in a class, a [: with no :]
-        // anywhere after it is a [ (RE2's own rule). The fold took it for [:name:] and stopped
-        // the class, and RE2 refused the folded pattern. With Ignore case, Multi-line, on bytes,
-        // its matches are RE2's own case-insensitive Latin-1 ones (the text has no byte past
-        // 7F, where the two differ)
+        // Classes with POSIX names, a last - and ranges: byte by byte over 00 to 7F, the fold's
+        // matches are RE2's own case-insensitive Latin-1 ones (they differ only past 7F)
+        {
+            std::string ascii;
+            for (int b = 0; b < 0x80; ++b) ascii.push_back(static_cast<char>(b));
+            static const char* const classes[] = {
+                "[[:upper:]]",   "[[:lower:]]",   "[[:^upper:]]",  "[[:^lower:]]",
+                "[^[:upper:]]",  "[^[:lower:]]",  "[^[:^upper:]]", "[[:upper:][:-]",
+                "[[:upper:][:]", "[[:^upper:]x]", "[[:alpha:]]",   "[[:^alpha:]]",
+                "[a\\\\-]",      "[a+--]",        "[^a\\\\-]",     "[[:lower:]\\\\-]",
+            };
+            RE2::Options o;
+            o.set_encoding(RE2::Options::EncodingLatin1);
+            o.set_case_sensitive(false);
+            o.set_log_errors(false);
+            for (const char* c : classes) {
+                std::string got;
+                try {
+                    got = spans(c, ascii);
+                } catch (const regex::RegexError& e) {
+                    got = "refused: " + e.name;
+                }
+                RE2 ref(c, o);
+                std::vector<std::pair<uint64_t, uint64_t>> want;
+                for (size_t b = 0; ref.ok() && b < ascii.size(); ++b)
+                    if (RE2::FullMatch(re2::StringPiece(ascii.data() + b, 1), ref))
+                        want.emplace_back(b, b + 1);
+                t.check(ref.ok() && got == show(want),
+                        std::string("regex: Ignore case on bytes, ") + c +
+                            " matches RE2's own Ignore case over 00 to 7F (got " + got +
+                            ", RE2's " + show(want) + ")");
+            }
+        }
+        // In a class, a [: with no :] anywhere after it is a [ (RE2's own rule); taken for a
+        // [:name:], it would end the class early and RE2 would refuse the folded pattern. With
+        // Ignore case, Multi-line, on bytes, its matches are RE2's own case-insensitive Latin-1
+        // ones (the text has no byte past 7F, where the two differ)
         {
             const std::string pat(
                 "-[[:|A-Z\\\x09"
@@ -309,13 +357,13 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
                 pos = b + (m.empty() ? 1 : m.size());
             }
             t.check(ref.ok() && got == show(want) && !want.empty(),
-                    "regex: Ignore case on bytes, a [: with no :] after it is a character (the "
-                    "fuzzer's pattern; got " +
+                    "regex: Ignore case on bytes, a [: with no :] after it is a character, among "
+                    "every flag on; got " +
                         got + ", RE2's " + show(want) + ")");
             t.check(regex::foldAsciiLetters("[[:a]") == "[[:a\\x41]",
                     "regex: Ignore case on bytes folds [[:a] as [[:a\\x41]");
         }
-        // A fuzzer's input with every flag on: a class ending in \\-, with octal escapes and runs
+        // Every flag on: a class ending in \\-, with octal escapes and runs
         // of \\ around it. Its matches are RE2's own case-insensitive Latin-1 ones (no byte of
         // the text has a Latin-1 case partner RE2 would fold to)
         {
@@ -356,7 +404,7 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
                 pos = b + (m.empty() ? 1 : m.size());
             }
             t.check(ref.ok() && got == show(want),
-                    "regex: Ignore case on bytes, a class ending in \\\\- (the fuzzer's pattern; "
+                    "regex: Ignore case on bytes, a class ending in \\\\- (every flag on; "
                     "got " +
                         got + ", RE2's " + show(want) + ")");
         }
