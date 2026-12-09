@@ -151,12 +151,43 @@ export const adoptedSources = new Map<string, string>();
 const CACHE_BLOCK = 4096;
 const CACHE_BLOCKS = 256;
 
-/** An engine value without its patch, as text: two values of one base compare equal */
+/**
+ * An engine value without its patch, as text: two values of one base compare equal. An entry is
+ * known by its name and mask, not by the container it's read from: an entry is written once, and
+ * a Save only moves where it's read from
+ */
 function baseKey(v: BmInputValue | null | undefined): string {
   if (!v) return '';
   const { patch: _patch, ...rest } = v as { patch?: unknown } & BmInputValue;
   void _patch;
+  if ('entry' in rest) {
+    const { doc: _doc, ...entry } = rest.entry;
+    void _doc;
+    return JSON.stringify({ ...rest, entry });
+  }
   return JSON.stringify(rest);
+}
+
+/** An engine value over a base the editor can patch: an entry, or a picked file not yet written */
+function isPatchable(v: BmInputValue | null | undefined): v is BmInputValue {
+  return !!v && ('entry' in v || 'file' in v);
+}
+
+/**
+ * The document's rewrite of a reference that keeps its bytes and its base: the same entry with
+ * the same patch, now with its hash, or read from the entry instead of the picked file it was
+ * copied from
+ */
+function sameEntry(own: SourceDoc | null, next: SourceDoc): boolean {
+  if (!own || !isEmbedded(own) || !isEmbedded(next) || own.entry !== next.entry) return false;
+  return JSON.stringify(patchOfRef(own)) === JSON.stringify(patchOfRef(next));
+}
+
+/** The editor follows the document's rewrite of its reference: the same bytes, the new base form */
+function adopt(h: Held, next: SourceRuntime): void {
+  h.own = next.ref;
+  if (h.windowed) h.base = baseKey(next.value);
+  else if (h.over !== undefined) h.over = baseKey(next.value);
 }
 
 /** The bytes the reference this editor last wrote names, from its base (a value in memory) */
@@ -185,17 +216,10 @@ function rebase(h: Held, next: SourceRuntime): boolean {
   return true;
 }
 
-/** A windowed value's reference the document changed without changing its bytes or base */
-function sameBytes(own: SourceDoc | null, next: SourceDoc, size: number | null, held: number) {
-  if (!own) return false;
-  const o = own as { mode?: string; entry?: string; kind?: string };
-  const n = next as { mode?: string; entry?: string; kind?: string };
-  if (o.kind !== 'data' || n.kind !== 'data') return false;
-  // Typed bytes past 4 KiB moved into an entry; an entry given its hash once written
-  if (o.mode === 'inline' && n.mode === 'embedded') return size === held;
-  // The same entry: its hash once written, the patch this editor committed
-  if (o.mode === 'embedded' && n.mode === 'embedded') return o.entry === n.entry;
-  return false;
+/** A windowed value's typed bytes the document moved into an entry: the same bytes */
+function movedIntoEntry(own: SourceDoc | null, next: SourceDoc, size: number | null, held: number) {
+  const o = own as { mode?: string; kind?: string } | null;
+  return o?.kind === 'data' && o.mode === 'inline' && isEmbedded(next) && size === held;
 }
 
 /** The engine's patch over this base, or null when the engine reads another base */
@@ -239,7 +263,8 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   const h = held.current;
   const same = h !== null && h.sourceId === sourceId && h.loads === loads;
   // Only the document's own writes give the bytes this editor committed a new reference: any
-  // other change (an undo to a value of the same size) takes the bytes again
+  // other change (an undo to a value of the same size) takes the bytes again. The bytes and the
+  // edits not committed yet stay, so a write never costs the caret or a key typed meanwhile
   const rewritten =
     same && h.own !== null && ref !== undefined && ref !== h.own && rewrittenRef(h.own) === ref;
   const keep =
@@ -250,14 +275,11 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
         h.windowed === windowed &&
         (ref === h.own ||
           (rewritten &&
-            (h.windowed
-              ? sameBytes(h.own, ref, src?.size ?? null, h.bytes.length)
-              : rebase(h, src))))));
-  if (h && keep && ref !== h.own) {
-    h.own = ref ?? null;
-    // The same bytes from another base form (the picked file, then its entry once written)
-    if (h.windowed) h.base = baseKey(src?.value);
-  }
+            (sameEntry(h.own, ref) ||
+              (h.windowed
+                ? movedIntoEntry(h.own, ref, src?.size ?? null, h.bytes.length)
+                : rebase(h, src)))))));
+  if (h && src && keep && ref !== h.own) adopt(h, src);
   if (!keep) {
     held.current = null;
     if (absent) {
@@ -407,13 +429,25 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     if (!hh || hh.windowed) return;
     const store = useSourceStore.getState();
     const cur = store.sources[hh.sourceId];
-    // Over the entry the source still reads: the edits go as a patch over it, in the reference
-    // and the engine's value, so neither the document nor the history keeps the value again
+    // The document's write may land before the field renders again (a commit due meanwhile)
     if (
-      cur?.value &&
+      cur &&
+      cur.ref !== hh.own &&
+      hh.own &&
+      rewrittenRef(hh.own) === cur.ref &&
+      sameEntry(hh.own, cur.ref)
+    )
+      adopt(hh, cur);
+    // Over the entry the source still reads: the edits go as a patch over it, in the reference
+    // and the engine's value, so neither the document nor the history keeps the value again. A
+    // value within the inline limit goes inline, as typed bytes do
+    if (
+      cur &&
+      isPatchable(cur.value) &&
       isEmbedded(cur.ref) &&
       hh.over !== undefined &&
-      baseKey(cur.value) === hh.over
+      baseKey(cur.value) === hh.over &&
+      hh.bytes.length > INLINE_MAX_BYTES
     ) {
       const patch = sharePatchPieces(hh.bytes.toPatch(), patchOfRef(cur.ref));
       if (patchByteCount(patch) <= PATCH_MAX_BYTES) {
@@ -428,7 +462,8 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
         return;
       }
     }
-    // Typed bytes, or an edit past what a patch holds: the value, as hex
+    // Typed bytes, a value within the inline limit, or an edit past what a patch holds: the value,
+    // as hex
     const bytes = hh.bytes.toBytes();
     if (!bytes) return;
     if (!cur) {

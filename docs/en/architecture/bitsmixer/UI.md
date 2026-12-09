@@ -2028,15 +2028,21 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
     `{ entry, patch }` and manifest `patch`. So an edit costs the sheet's history, the document and
     the engine the bytes it changed, not the value again: each history step holds a patch whose
     unchanged pieces it shares with the step before (`sharePatchPieces`). An edit past what a
-    patch holds (1 MiB) goes as `{ hex }`, as typed bytes do.
+    patch holds (1 MiB), or one that leaves 4 KiB or less (all of it replaced by a few bytes),
+    goes as `{ hex }`, as typed bytes do.
+  - **The base** the piece table is over is known by the entry's name and mask (or the picked
+    file), not by the container the entry is read from: a Save, and a step of the history restored,
+    read the same entry from another container, and the edits after them are still a patch.
   - **Text mode** gives the piece table the whole text's bytes after each keystroke
     (`setBytes`): only the stretch between their common start and end is an edit, so the piece
     table holds what was typed, not the text again per keystroke.
-  - **The document's writes:** when it moves typed bytes into an entry, or folds a patch into a new
-    one, it reports the new reference to the history (`rewriteHistorySource`). The editor keeps
-    its bytes only for that reference (`rewrittenRef`) and moves its piece table over the new
-    entry, with the edits not committed yet. Any other change of the reference (an undo, even to a
-    value of the same size) takes the bytes again.
+  - **The document's writes:** when it moves typed bytes into an entry, folds a patch into a new
+    one, or writes a loaded file's entry (its hash added, read from the entry instead of the picked
+    file), it reports the new reference to the history (`rewriteHistorySource`). The editor keeps
+    its bytes only for that reference (`rewrittenRef`), with the edits not committed yet, the caret
+    and the focus. The same entry with the same patch keeps the piece table as it is; a new entry
+    gets the piece table moved over it. Any other change of the reference (an undo, even to a
+    value of the same size) takes the bytes again. The windowed path follows the same rule.
   - **An undo or a redo over the same entry** is taken from the base the editor holds at once
     (`withPatch`), when every base byte it needs is there; else the value is read again.
 - **Past 1 MiB, in windows, as a patch** (task 115), the same on every host:

@@ -1,17 +1,22 @@
 /**
  * An Input over an embedded entry, edited in Text mode (UI.md, "The value the editor holds"): the
  * sheet's history and the source keep in step. A seeded model test drives the real field over a
- * 64 KiB text (typing, deletes, pastes, a selection typed over), pauses (each closes a step),
- * the sheet's undo and redo, and the document's writes (typed bytes past 4 KiB moved into an
- * entry, a patch folded into a new one, as `applyWritten` does), and after every action compares
- * the bytes the engine reads, the bytes the reference names and the field's text with a plain
- * array of bytes.
+ * 64 KiB text (typing, deletes, pastes, a selection typed over, all of it replaced by a few
+ * bytes), pauses (each closes a step), the sheet's undo and redo, and the document's writes, with
+ * edits committed or still waiting: typed bytes past 4 KiB moved into an entry and a patch folded
+ * into a new one (as `applyWritten` does), an entry given its hash, a loaded file's entry written
+ * while it's typed into (its value read from the picked file until then), and a Save that reads
+ * the entries from another container (as `revalue` does). After every action it compares the
+ * bytes the engine reads, the bytes the reference names and the field's text with a plain array
+ * of bytes, and after every commit the form it took (a patch over an entry, inline within the
+ * inline limit). One seed's text has CR LF line ends, which edits keep.
  */
 import { act, fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { SourceDoc } from '@shared/format/bitsmixer/schema';
 import { hexToBytes, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { INLINE_MAX_BYTES, isEmbedded } from '@shared/format/bitsmixer/schema';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
@@ -24,15 +29,23 @@ import {
 import { InputField } from './input-field';
 import { patchOfRef, refWithPatch } from './input-value';
 import { applyPatch } from './patched-bytes';
+import { defaultEnter, joinLineEnds, splitLineEnds } from './line-ends';
 
 void i18n;
 
 /** The engine's entries: what the document's container holds, by name */
 const mockEntries = new Map<string, Uint8Array>();
+/** The files the engine has open (Load file…), by id */
+const mockFiles = new Map<string, Uint8Array>();
 /** The bytes the engine reads for an input value */
 function mockEngineBytes(value: BmInputValue | null | undefined): Uint8Array {
   if (!value) throw new Error('no value');
   if ('hex' in value) return hexToBytes(value.hex);
+  if ('file' in value) {
+    const base = mockFiles.get(value.file);
+    if (!base) throw new Error('no file ' + value.file);
+    return applyPatch(base, value.patch ?? []);
+  }
   if ('entry' in value) {
     const base = mockEntries.get(value.entry.name);
     if (!base) throw new Error('no entry ' + value.entry.name);
@@ -84,6 +97,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   mockEntries.clear();
+  mockFiles.clear();
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
   useSourceStore.getState().reset();
@@ -142,16 +156,50 @@ function refBytes(ref: SourceDoc): Uint8Array {
   return applyPatch(base, patchOfRef(ref));
 }
 
+type WriteKind = 'store' | 'hash' | 'save';
+let writes = 0;
+/** What the runs went through, over every seed: each new case must be reached */
+const reached = new Map<string, number>();
+const tally = (what: string) => reached.set(what, (reached.get(what) ?? 0) + 1);
+
 /**
- * The document's write, as `current()` and `applyWritten` make it: typed bytes past 4 KiB go into
- * a new entry, a patch is folded into a new one; the source names it, the history told
+ * The document's write, as `current()`, `applyWritten` and `revalue` make it:
+ * - `store`: typed bytes past 4 KiB go into a new entry, a patch is folded into a new one;
+ * - `hash`: the entry the source names, written, given its hash (the same patch);
+ * - `save`: the same reference, its entry read from another container.
+ * A loaded file's entry not written yet (its value the picked file) is written whatever the kind:
+ * the source keeps its reference and its patch, with the hash, and reads from the entry. The
+ * history is told of each new reference. Returns what it did
  */
-function write(): void {
+function write(kind: WriteKind): string | null {
   const store = useSourceStore.getState();
   const s = store.sources[SOURCE];
   const r = s.ref as { mode?: string; entry?: string };
+  const v = s.value as { file?: string; entry?: { name: string } } | null;
   let next: SourceRuntime | null = null;
-  if (r.mode === 'inline' && (s.size ?? 0) > 4096) {
+  let did: string | null = null;
+  if (v?.file !== undefined && r.mode === 'embedded') {
+    const patch = patchOfRef(s.ref);
+    const value = { entry: { doc: DOC, name: r.entry ?? '', mask: null } };
+    next = {
+      ...s,
+      ref: { ...s.ref, content: `hash-${++writes}` } as SourceDoc,
+      value: patch.length ? { ...value, patch } : value,
+    };
+    did = 'pending';
+  } else if (kind === 'hash' && r.mode === 'embedded') {
+    next = { ...s, ref: { ...s.ref, content: `hash-${++writes}` } as SourceDoc };
+    did = 'hash';
+  } else if (kind === 'save' && v?.entry) {
+    const e = (s.value as { entry: { doc: string } }).entry;
+    store.patch(SOURCE, {
+      value: { ...s.value, entry: { ...e, doc: `${DOC}-${++writes}` } } as BmInputValue,
+    });
+    return 'save';
+  } else if (kind === 'save' || kind === 'hash') {
+    return null;
+  } else if (r.mode === 'inline' && (s.size ?? 0) > INLINE_MAX_BYTES) {
+    did = 'into entry';
     const bytes = refBytes(s.ref);
     next = embedded(newEntry(bytes), bytes.length);
   } else if (r.mode === 'embedded' && patchOfRef(s.ref).length) {
@@ -159,10 +207,12 @@ function write(): void {
     const entry = newEntry(bytes);
     const ref = refWithPatch({ ...s.ref, entry } as SourceDoc, [], bytes.length);
     next = { ...s, ref, value: { entry: { doc: DOC, name: entry, mask: null } } };
+    did = 'fold';
   }
-  if (!next) return;
+  if (!next) return null;
   rewriteHistorySource(s.ref, next);
   store.put(SOURCE, next);
+  return did;
 }
 
 function setValue(area: HTMLTextAreaElement, value: string) {
@@ -192,16 +242,45 @@ function edit(area: HTMLTextAreaElement, from: number, to: number, text: string)
   });
 }
 
-const latin = (bytes: Uint8Array) => String.fromCharCode(...bytes);
+const latin = (bytes: ArrayLike<number>) => {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 8192)
+    out += String.fromCharCode(...Array.from(bytes).slice(i, i + 8192));
+  return out;
+};
+/** The area's text: every line end an LF */
+const areaText = (bytes: ArrayLike<number>) => splitLineEnds(latin(bytes)).text;
 
-/** A 64 KiB text of LF lines (ASCII: the area's text is the bytes) */
-function startText(rng: Rng): number[] {
+/**
+ * An edit of the area's text as bytes, by the line-ends rule: the line ends before the stretch
+ * and after it keep their kinds, the ones typed or pasted are the kind Enter types
+ */
+function editBytes(bytes: number[], from: number, to: number, text: string): number[] {
+  const { text: area, ends } = splitLineEnds(latin(bytes));
+  const lfs = (s: string) => s.split('\n').length - 1;
+  const before = lfs(area.slice(0, from));
+  const removed = lfs(area.slice(from, to));
+  const enter = defaultEnter(ends);
+  const nextEnds = [
+    ...ends.slice(0, before),
+    ...Array.from({ length: lfs(text) }, () => enter),
+    ...ends.slice(before + removed),
+  ];
+  const full = joinLineEnds(area.slice(0, from) + text + area.slice(to), nextEnds);
+  return Array.from(full, c => c.charCodeAt(0));
+}
+
+/** A 64 KiB text of LF lines, or CR LF ones (ASCII: the area's text is the bytes but CRs) */
+function startText(rng: Rng, crlf: boolean): number[] {
   const out: number[] = [];
   while (out.length < 64 * 1024) {
-    const line = `${out.length.toString(16)} line of the log ${rng.int(1e6)}\n`;
+    const line = `${out.length.toString(16)} line of the log ${rng.int(1e6)}${crlf ? '\r\n' : '\n'}`;
     for (const c of line) out.push(c.charCodeAt(0));
   }
-  return out.slice(0, 64 * 1024);
+  const text = out.slice(0, 64 * 1024);
+  // Not a CR alone at the end: a line end of another kind
+  if (text[text.length - 1] === 13) text[text.length - 1] = 0x2e;
+  return text;
 }
 
 async function settleLoads() {
@@ -215,8 +294,17 @@ async function settleLoads() {
 async function run(seed: number, actions: number) {
   const rng = new Rng(seed);
   entryCount = 0;
-  let model = startText(rng);
-  useSourceStore.getState().put(SOURCE, embedded(newEntry(Uint8Array.from(model)), model.length));
+  writes = 0;
+  const crlf = seed === 5;
+  // Load file…: the source names its entry, and reads from the picked file until it's written
+  const pending = seed % 2 === 0;
+  let model = startText(rng, crlf);
+  const start = embedded(newEntry(Uint8Array.from(model)), model.length);
+  if (pending) {
+    mockFiles.set('file-1', Uint8Array.from(model));
+    start.value = { file: 'file-1' };
+  }
+  useSourceStore.getState().put(SOURCE, start);
   const id = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
   useSheetStore.setState(st => ({
     nodes: st.nodes.map(n => (n.id === id ? ({ ...n, source: SOURCE } as typeof n) : n)),
@@ -232,18 +320,22 @@ async function run(seed: number, actions: number) {
   let at = 0;
   let typed = false;
   const log: string[] = [];
+  // The reference at the last check: a commit over an entry stays a patch over one
+  let lastRef: SourceDoc = start.ref;
+  const whereNow = (what: string) => `seed ${seed}, after ${log.slice(-6).join(' | ')} | ${what}`;
 
   const check = async (what: string) => {
     await settleLoads();
     const s = useSourceStore.getState().sources[SOURCE];
     const want = Uint8Array.from(model);
-    const where = `seed ${seed}, after ${log.slice(-6).join(' | ')} | ${what}`;
+    const where = whereNow(what);
     // While typing, a value past 4 KiB is committed after a delay: the text only, until a pause
     if (!typed) {
       expect({ where, same: equal(mockEngineBytes(s.value), want) }).toEqual({ where, same: true });
       expect({ where, same: equal(refBytes(s.ref), want) }).toEqual({ where, same: true });
     }
-    expect({ where, same: area()?.value === latin(want) }).toEqual({ where, same: true });
+    expect({ where, same: area()?.value === areaText(want) }).toEqual({ where, same: true });
+    lastRef = s.ref;
   };
 
   // The sheet's undo and redo, from its toolbar: the field loses the focus first
@@ -258,6 +350,15 @@ async function run(seed: number, actions: number) {
     act(() => flushHistory());
     if (!typed) return;
     typed = false;
+    // The commit's form: inline within the inline limit, else a patch over the entry it was over
+    const mode = (useSourceStore.getState().sources[SOURCE].ref as { mode?: string }).mode;
+    const where = whereNow('the commit');
+    if (model.length <= INLINE_MAX_BYTES) {
+      expect({ where, mode }).toEqual({ where, mode: 'inline' });
+      if (isEmbedded(lastRef)) tally('inline from an entry');
+    } else if (isEmbedded(lastRef)) {
+      expect({ where, mode }).toEqual({ where, mode: 'embedded' });
+    }
     if (!equal(Uint8Array.from(states[at]), Uint8Array.from(model))) {
       states = states.slice(0, at + 1);
       states.push(model.slice());
@@ -265,34 +366,74 @@ async function run(seed: number, actions: number) {
     }
   };
 
+  const doEdit = (from: number, to: number, text: string) => {
+    edit(area(), from, to, text);
+    model = editBytes(model, from, to, text);
+    typed = true;
+    log.push(`edit ${from}-${to} "${text.length > 8 ? text.length + ' chars' : text}"`);
+  };
+
+  /** A write, after a pause or over edits not committed yet: those, the caret and focus stay */
+  const doWrite = (kind: WriteKind, waiting: boolean) => {
+    if (!waiting) pause();
+    const el = area();
+    const caret = el.selectionStart;
+    const focused = document.activeElement === el;
+    const out: { did: string | null } = { did: null };
+    act(() => {
+      out.did = write(kind);
+    });
+    const did = out.did;
+    log.push(`write ${kind}${typed ? ' over waiting edits' : ''}`);
+    if (!did) return;
+    tally(typed ? `${did} while typed` : did);
+    if (typed) {
+      const where = whereNow('the write');
+      expect({ where, same: area() === el }).toEqual({ where, same: true });
+      expect({ where, focused: document.activeElement === el }).toEqual({ where, focused });
+      expect({ where, caret: area().selectionStart }).toEqual({ where, caret });
+    }
+  };
+
+  const pasteText = (n: number) =>
+    Array.from({ length: n }, (_, i) => 'pq\nrs'[(i + seed) % 5]).join('');
+
+  if (pending) {
+    // Typed into before the first write lands (a patch over the picked file), then while it's
+    // written
+    for (let k = 0; k < 3; k++) doEdit(10 + k, 10 + k, 'k');
+    pause();
+    await check('typed over the picked file');
+    for (let k = 0; k < 3; k++) doEdit(20 + k, 20 + k, 'w');
+    doWrite('store', true);
+    await check('the loaded file written');
+  }
+
   for (let k = 0; k < actions; k++) {
     const kind = rng.int(20);
     if (kind < 11) {
-      // An edit: typed, deleted, pasted or a selection typed over
-      const len = model.length;
+      // An edit: typed, deleted, pasted, a selection typed over, all of it replaced
+      const len = area().value.length;
       const from = rng.int(len + 1);
       const shape = rng.int(4);
+      const whole = rng.int(16) === 0;
+      const large = rng.int(8) === 0;
       let to = from;
       let text = '';
-      if (shape === 0) text = 'abc\nxyz'[rng.int(7)];
-      else if (shape === 1) to = Math.min(len, from + 1 + rng.int(5));
-      else if (shape === 2)
-        text = Array.from({ length: 20 + rng.int(300) }, (_, i) => 'pq\nrs'[(i + seed) % 5]).join(
-          ''
-        );
-      else {
-        to = Math.min(len, from + rng.int(40));
-        text = 'Q'.repeat(1 + rng.int(8));
+      if (whole) {
+        doEdit(0, len, crlf ? 'ab\ncd' : 'abc');
+      } else {
+        if (large) text = pasteText(1000 + rng.int(4000));
+        else if (shape === 0) text = 'abc\nxyz'[rng.int(7)];
+        else if (shape === 1) to = Math.min(len, from + 1 + rng.int(5));
+        else if (shape === 2) text = pasteText(20 + rng.int(300));
+        else {
+          to = Math.min(len, from + rng.int(40));
+          text = 'Q'.repeat(1 + rng.int(8));
+        }
+        if (to === from && !text) text = 'z';
+        doEdit(from, to, text);
       }
-      if (to === from && !text) text = 'z';
-      edit(area(), from, to, text);
-      model = [
-        ...model.slice(0, from),
-        ...Array.from(text, c => c.charCodeAt(0)),
-        ...model.slice(to),
-      ];
-      typed = true;
-      log.push(`edit ${from}-${to} "${text.length > 8 ? text.length + ' chars' : text}"`);
       if (rng.int(3) === 0) {
         pause();
         log.push('pause');
@@ -312,15 +453,16 @@ async function run(seed: number, actions: number) {
       model = states[at].slice();
       log.push('redo');
     } else {
-      // A write: the document flushes the field and closes the typing first
-      pause();
-      act(() => write());
-      log.push('write');
+      // A write: after a pause (the document flushes the field first), or one that lands while
+      // keys typed since it began wait to be committed
+      const kinds: WriteKind[] = ['store', 'hash', 'save'];
+      doWrite(kinds[rng.int(3)], rng.int(2) === 0);
     }
     await check(log.at(-1) ?? '');
   }
   pause();
   await check('the end');
+  if (crlf && model.includes(13)) tally('CR LF');
   // Back to the start, then forward to the end, step by step
   while (at > 0) {
     sheetStep('undo');
@@ -371,7 +513,9 @@ describe('an edit of an Input over an entry costs the bytes it changed', () => {
     });
 
     // The document folds the patch into a new entry: the next edit is a patch over that one
-    act(() => write());
+    act(() => {
+      write('store');
+    });
     edit(area(), 100, 101, '');
     act(() => flushHistory());
     s = useSourceStore.getState().sources[SOURCE];
@@ -389,6 +533,22 @@ describe('an edit of an Input over an entry costs the bytes it changed', () => {
 const SEEDS = Number(process.env.INPUT_MEMORY_SEEDS ?? 6);
 
 describe('an Input over an entry: the history and the source keep in step (seeded model)', () => {
+  afterAll(() => {
+    if (SEEDS < 6) return;
+    // Every case the seeds are meant to reach, reached
+    const want = [
+      'pending while typed',
+      'hash',
+      'hash while typed',
+      'save',
+      'save while typed',
+      'fold while typed',
+      'into entry',
+      'inline from an entry',
+      'CR LF',
+    ];
+    expect(want.filter(w => !reached.get(w))).toEqual([]);
+  });
   for (let seed = 1; seed <= SEEDS; seed++) {
     it(`seed ${seed}: edits, undos, redos and writes over a 64 KiB text`, async () => {
       await run(seed, 70);
