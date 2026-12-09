@@ -380,6 +380,11 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       for (let attempt = 0; attempt < 40 && !cancelled; attempt++) {
         try {
           const client = await runtime.ensureClient();
+          // The engine still reads another base for the node (its sync hasn't sent the new
+          // source yet): its window would be the old value's bytes. Waited for some 3 s, then read
+          const ev = runtime.engineInput(nodeId);
+          const base = useSourceStore.getState().sources[sourceId]?.value;
+          if (attempt < 20 && ev && baseKey(ev) !== baseKey(base)) throw new Error('not sent yet');
           const w = await client.request(nodeId, undefined, 0, Math.max(1, size), {
             priority: 10,
           }).result;

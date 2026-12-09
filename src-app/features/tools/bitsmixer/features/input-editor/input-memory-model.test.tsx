@@ -53,7 +53,10 @@ function mockEngineBytes(value: BmInputValue | null | undefined): Uint8Array {
   }
   throw new Error('a value the model has no bytes for');
 }
+/** Set: the value the engine still holds for every node (a sync not sent yet) */
+let mockEngineLag: BmInputValue | null = null;
 function mockNodeValue(nodeId: string): BmInputValue | null {
+  if (mockEngineLag) return mockEngineLag;
   const node = useSheetStore.getState().nodes.find(n => n.id === nodeId) as { source?: string };
   return useSourceStore.getState().sources[node?.source ?? '']?.value ?? null;
 }
@@ -96,6 +99,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  mockEngineLag = null;
   mockEntries.clear();
   mockFiles.clear();
   useSheetStore.getState().reset();
@@ -526,6 +530,50 @@ describe('an edit of an Input over an entry costs the bytes it changed', () => {
       ...Array<number>(20).fill(0x78),
       ...[...text.slice(0, 100), ...text.slice(101)],
     ]);
+    r.unmount();
+  });
+});
+
+describe('a new source over an Input the engine has not been sent yet', () => {
+  it('waits for the engine to read it, never showing the old value cut to the new size', async () => {
+    const old = embedded(
+      newEntry(new TextEncoder().encode('old value, longer than the new one')),
+      34
+    );
+    useSourceStore.getState().put(SOURCE, old);
+    const id = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+    const point = (source: string) =>
+      useSheetStore.setState(st => ({
+        nodes: st.nodes.map(n => (n.id === id ? ({ ...n, source } as typeof n) : n)),
+      }));
+    point(SOURCE);
+    const r = render(<InputField nodeId={id} sourceId={SOURCE} width={300} maxHeight={200} />);
+    await settleLoads();
+    const area = () => r.container.querySelector('textarea') as HTMLTextAreaElement;
+    expect(area().value).toBe('old value, longer than the new one');
+
+    // A file loaded into it: the engine still holds the old value for the node
+    mockEngineLag = old.value;
+    const name = 'sources/src-2/1.bin';
+    mockEntries.set(name, new TextEncoder().encode('new'));
+    useSourceStore.getState().put('src-2', {
+      ...old,
+      ref: { ...old.ref, id: 'src-2', entry: name, size: 3 } as SourceDoc,
+      value: { entry: { doc: DOC, name, mask: null } },
+      size: 3,
+    });
+    point('src-2');
+    r.rerender(<InputField nodeId={id} sourceId="src-2" width={300} maxHeight={200} />);
+    await act(async () => {
+      await new Promise(done => setTimeout(done, 400));
+    });
+    expect(area()?.value ?? '').not.toBe('old');
+
+    mockEngineLag = null;
+    await act(async () => {
+      await new Promise(done => setTimeout(done, 400));
+    });
+    expect(area().value).toBe('new');
     r.unmount();
   });
 });
