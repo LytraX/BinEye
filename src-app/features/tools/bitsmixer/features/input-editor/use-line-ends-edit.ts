@@ -64,6 +64,14 @@ export function historyKey(e: KeyboardEvent): 'undo' | 'redo' | null {
   return null;
 }
 
+/**
+ * A string of its own with `s`'s characters. A slice of a long string may share the whole string's
+ * memory (V8 keeps a slice of 13 characters or more as a view of its parent), so a step holding a
+ * slice of a 1 MiB value would keep that value alive. The joined string is flattened into a new one
+ * by the slice, which then refers only to that copy.
+ */
+export const ownCopy = (s: string): string => (s.length < 13 ? s : (' ' + s).slice(1));
+
 /** The area's value set past React's tracking of it, so the input event after it is a change */
 const setAreaValue = (area: HTMLTextAreaElement, value: string) =>
   Reflect.set(HTMLTextAreaElement.prototype, 'value', value, area);
@@ -74,7 +82,9 @@ export function useLineEndsEdit(
   ends: readonly LineEnd[]
 ) {
   // The selection an edit is about to type over, the text it was in, and the kind of edit
-  const replaced = useRef<(Replaced & { text: string; type: string }) | null>(null);
+  const replaced = useRef<(Replaced & { text: string; type: string; composing: boolean }) | null>(
+    null
+  );
   // The steps to undo (oldest first) and to redo (the next one last), and their size together
   const undos = useRef<EditStep[]>([]);
   const redos = useRef<EditStep[]>([]);
@@ -167,19 +177,35 @@ export function useLineEndsEdit(
         restore(type === 'historyUndo' ? 'undo' : 'redo');
         return;
       }
-      replaced.current = { start: a.selectionStart, end: a.selectionEnd, text: a.value, type };
+      // A composition is one edit: the selection its first update typed over, in the text before it
+      const composing = (e as InputEvent).isComposing === true;
+      if (composing && replaced.current?.composing) return;
+      replaced.current = {
+        start: a.selectionStart,
+        end: a.selectionEnd,
+        text: a.value,
+        type,
+        composing,
+      };
     };
     const copied = () => {
       const { text, ends } = latest.current;
       if (a.value !== text || a.selectionStart === a.selectionEnd) return;
-      clip.current = stretchOf(text, ends, a.selectionStart, a.selectionEnd);
+      const copy = stretchOf(text, ends, a.selectionStart, a.selectionEnd);
+      clip.current = { ...copy, text: ownCopy(copy.text) };
+    };
+    // A new composition: what an earlier one left (one given up, nothing typed) isn't its start
+    const composeStart = () => {
+      replaced.current = null;
     };
     a.addEventListener('keydown', keys);
+    a.addEventListener('compositionstart', composeStart);
     a.addEventListener('beforeinput', before);
     a.addEventListener('copy', copied);
     a.addEventListener('cut', copied);
     return () => {
       a.removeEventListener('keydown', keys);
+      a.removeEventListener('compositionstart', composeStart);
       a.removeEventListener('beforeinput', before);
       a.removeEventListener('copy', copied);
       a.removeEventListener('cut', copied);
@@ -215,11 +241,12 @@ export function useLineEndsEdit(
         pasted ? (clip.current ?? undefined) : undefined
       );
       const next = edit.ends;
-      if (before !== after) {
+      // An area whose undo is the sheet's records no steps: they would never be used
+      if (before !== after && !areaRef.current?.hasAttribute('data-bm-input-keys')) {
         const step: EditStep = {
           at: edit.prefix,
-          removed: before.slice(edit.prefix, before.length - edit.suffix),
-          inserted: after.slice(edit.prefix, after.length - edit.suffix),
+          removed: ownCopy(before.slice(edit.prefix, before.length - edit.suffix)),
+          inserted: ownCopy(after.slice(edit.prefix, after.length - edit.suffix)),
           ...endsChange(ends, next),
         };
         // A new edit drops the steps to redo, as the browser drops its redo
@@ -235,6 +262,6 @@ export function useLineEndsEdit(
       made.current = { text: after, ends: next };
       return next;
     },
-    []
+    [areaRef]
   );
 }

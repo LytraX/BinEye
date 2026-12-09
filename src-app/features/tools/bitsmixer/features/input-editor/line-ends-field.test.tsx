@@ -314,6 +314,43 @@ describe('the Input field keeps line ends through an edit', () => {
     expect(sourceHex()).toBe('610d0a62');
   });
 
+  it('an input method’s composition is one change and one undo step', () => {
+    // Three updates of half-typed text, then the composition's end: nothing reaches the source
+    // before the end, and one Ctrl+Z gives the bytes before it back
+    const { area } = field('ab\r\ncd');
+    const updates = ['k', 'ka', 'か'];
+    act(() => {
+      area().focus();
+      area().setSelectionRange(5, 5);
+      area().dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    });
+    for (const u of updates) {
+      act(() => {
+        const opts = { bubbles: true, cancelable: true, isComposing: true };
+        area().dispatchEvent(
+          new InputEvent('beforeinput', { ...opts, inputType: 'insertCompositionText', data: u })
+        );
+        setValue(area(), 'ab\ncd' + u);
+        area().setSelectionRange(5 + u.length, 5 + u.length);
+        area().dispatchEvent(
+          new InputEvent('input', { ...opts, inputType: 'insertCompositionText', data: u })
+        );
+      });
+      expect(sourceHex()).toBe(hexOf('ab\r\ncd'));
+    }
+    act(() => {
+      area().dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'か' }));
+    });
+    expect(sourceHex()).toBe(hexOf('ab\r\ncdか'));
+    expect(fieldKey(area(), 'undo', () => 'ab\ncdka')).toBe(true);
+    act(() => flushHistory());
+    expect(area().value).toBe('ab\ncd');
+    expect(sourceHex()).toBe(hexOf('ab\r\ncd'));
+    // Nothing more to undo in the field: the half-typed updates were never steps
+    fieldKey(area(), 'undo', () => 'ab\ncd');
+    expect(area().value).toBe('ab\ncd');
+  });
+
   it('a run that deletes a CRLF and types Enter (LF) back undoes to the bytes before it', () => {
     // One run of keys at the caret, which the browser would undo as one step, its text the same
     // as a state inside the run: Backspace over the line end, Enter (set to LF), x. Ctrl+Z three

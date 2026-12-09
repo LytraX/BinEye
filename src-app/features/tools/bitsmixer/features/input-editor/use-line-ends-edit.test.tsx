@@ -7,7 +7,7 @@
 import { useRef, useState } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 import { joinLineEnds, splitLineEnds, type LineEnd } from './line-ends';
-import { historyKey, STEPS_SIZE, useLineEndsEdit } from './use-line-ends-edit';
+import { historyKey, ownCopy, STEPS_SIZE, useLineEndsEdit } from './use-line-ends-edit';
 
 /** A text area over `full`, its line ends kept by the hook; Enter types `enter` */
 function Area({
@@ -176,6 +176,29 @@ describe('the field’s own steps', () => {
     expect(e.defaultPrevented).toBe(false);
     expect(heard).toHaveBeenCalledTimes(1);
     expect(text()).toBe('a\r\nbc');
+    // It recorded no steps: with its own keys back, Ctrl+Z has nothing to undo
+    el.removeAttribute('data-bm-input-keys');
+    const again = new KeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      key: 'z',
+      ctrlKey: true,
+    });
+    act(() => {
+      el.dispatchEvent(again);
+    });
+    expect(again.defaultPrevented).toBe(true);
+    expect(text()).toBe('a\r\nbc');
+    expect(el.value).toBe('a\nbc');
+  });
+
+  it('copies a step’s stretch with the same characters, short or long', () => {
+    // Whether a copy shares its parent's memory is V8's, out of a test's sight: the heap
+    // snapshots of the memory proof show it
+    const long = 'forty characters of a pasted line......\n'.repeat(3);
+    expect(ownCopy(long.slice(5, 50))).toBe(long.slice(5, 50));
+    expect(ownCopy('short')).toBe('short');
+    expect(ownCopy('')).toBe('');
   });
 
   it('keeps steps by their size: past it the oldest are dropped', () => {

@@ -206,25 +206,40 @@ export function EditorTextArea({
     seen.current = text;
   });
 
-  // Each input is the editor's change, taken here and not passed on. A change event (the browser's
-  // as the area loses the focus) is one only when the text isn't the one the editor last heard of.
+  // Each input is the editor's change, taken here and not passed on, when the text isn't the one
+  // the editor last heard of (a change event, the browser's as the area loses the focus, usually
+  // is). An input method's composition is one change, passed on as it ends: its updates are
+  // half-typed text, and each passed on would be an undo step and a commit of its own.
   // A layer added or taken away draws the area anew: its listeners go on the new one
   const layered = layer !== undefined;
   useLayoutEffect(() => {
     const a = ref.current;
     if (!a) return;
+    let composing = false;
     const input = (e: Event) => {
       e.stopPropagation();
+      if (composing || (e as InputEvent).isComposing) return;
       const value = a.value;
-      if (e.type === 'change' && value === seen.current) return;
+      if (value === seen.current) return;
       seen.current = value;
       latest.current.onChange(e as unknown as React.ChangeEvent<HTMLTextAreaElement>);
     };
+    const start = () => {
+      composing = true;
+    };
+    const end = (e: Event) => {
+      composing = false;
+      input(e);
+    };
     a.addEventListener('input', input);
     a.addEventListener('change', input);
+    a.addEventListener('compositionstart', start);
+    a.addEventListener('compositionend', end);
     return () => {
       a.removeEventListener('input', input);
       a.removeEventListener('change', input);
+      a.removeEventListener('compositionstart', start);
+      a.removeEventListener('compositionend', end);
     };
   }, [ref, layered]);
 
