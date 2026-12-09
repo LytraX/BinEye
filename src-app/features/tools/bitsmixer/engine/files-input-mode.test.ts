@@ -77,7 +77,20 @@ describe('Load file… opens an Input in Text when the file reads as text', () =
     expect((await load(hex('636166e90a'))).mode).toBe('hex');
   });
 
-  it('decides from the first 64 KiB of a larger file', async () => {
+  it('reads the whole of a file up to 1 MiB: binary after a text head gives Hex', async () => {
+    // 300 KiB: text for its first 200 KiB, then a NUL and binary bytes
+    const mixed = new Uint8Array(300 * 1024).fill(0x61);
+    mixed.set([0x00, 0xff, 0xfe, 0x89], 200 * 1024);
+    expect((await load(mixed)).mode).toBe('hex');
+    // Stopped at the part that held them: the fourth 64 KiB window
+    expect(reads.map(r => r.at)).toEqual([0, 65536, 131072, 196608]);
+    const text = utf8('a line of text, Καλημέρα\r\n'.repeat(11000));
+    expect(text.length).toBeGreaterThan(300 * 1024);
+    expect(await load(text)).toEqual({ mode: 'text', encoding: 'utf-8' });
+    expect(reads.length).toBe(Math.ceil(text.length / 65536));
+  });
+
+  it('decides from the first 64 KiB past 1 MiB', async () => {
     // Text for 64 KiB, then a NUL past it: still Text, and only the first 64 KiB were read
     const big = new Uint8Array(2 * 1024 * 1024).fill(0x61);
     big[64 * 1024 + 10] = 0;

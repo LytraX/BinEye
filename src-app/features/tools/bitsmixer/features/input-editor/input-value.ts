@@ -59,25 +59,33 @@ export function lookOf(ref: SourceDoc | undefined): InputLook {
   return isLineEnd(r.enter) ? { mode, encoding, enter: r.enter } : { mode, encoding };
 }
 
-/** How much of a loaded file decides whether it opens in Text: its first 64 KiB */
+/** How much of a file past what Text edits in memory decides whether it opens in Text */
 export const READS_AS_TEXT_PREFIX = 64 * 1024;
 
 /** The control bytes a text may hold: tab, LF, FF and CR */
 const TEXT_CONTROLS = new Set([0x09, 0x0a, 0x0c, 0x0d]);
 
 /**
- * Whether bytes read as text: valid UTF-8 with no control byte below 0x20 other than tab, LF, FF
- * and CR (a NUL or an ESC says binary). `cut`: the bytes are the start of something longer, so a
- * character cut short at their end is no fault.
+ * A check of bytes as text, given in parts in order: valid UTF-8 with no control byte below 0x20
+ * other than tab, LF, FF and CR (a NUL or an ESC says binary). Each part answers whether the bytes
+ * so far read as text; `more`: more bytes follow, so a character cut at the part's end is no fault.
  */
+export function textCheck(): (part: Uint8Array, more: boolean) => boolean {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  return (part, more) => {
+    for (const b of part) if (b < 0x20 && !TEXT_CONTROLS.has(b)) return false;
+    try {
+      decoder.decode(part, { stream: more });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+}
+
+/** Whether bytes read as text (`textCheck`); `cut`: they are the start of something longer */
 export function readsAsText(bytes: Uint8Array, cut = false): boolean {
-  for (const b of bytes) if (b < 0x20 && !TEXT_CONTROLS.has(b)) return false;
-  try {
-    new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: cut });
-    return true;
-  } catch {
-    return false;
-  }
+  return textCheck()(bytes, cut);
 }
 
 /** What a reference writes of its look beside the bytes: the encoding and Enter, when not the defaults */

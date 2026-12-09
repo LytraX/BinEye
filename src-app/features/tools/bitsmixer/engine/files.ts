@@ -2,8 +2,9 @@
  * A file the user gives (the open dialog's path on the desktop, a `File` on the web: picked or
  * dropped) as a node's source (bitsmixer-sources.md 2.1; nodes 2.3):
  * - a File node: embedded up to 16 MiB (the engine copies it into the document), linked above;
- * - an Input node (*Load file…*): always copied in, up to 16 MiB; no link is kept. It opens in
- *   Text (UTF-8) when the file's first 64 KiB read as text, else in Hex.
+ * - an Input node (*Load file…*, or a file dropped on it): always copied in, up to 16 MiB; no
+ *   link is kept. It opens in Text (UTF-8) when the file reads as text: the whole of it up to the
+ *   size Text edits in memory, past that (windowed, edited in Hex) its first 64 KiB. Else in Hex.
  */
 import i18n from 'i18next';
 import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
@@ -17,9 +18,11 @@ import { formatSize } from '@/bitsmixer/utils/format';
 import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
 import {
   READS_AS_TEXT_PREFIX,
-  readsAsText,
+  textCheck,
   withLook,
 } from '@/bitsmixer/features/input-editor/input-value';
+import { MEMORY_EDIT_MAX } from '@/bitsmixer/features/input-editor/use-input-bytes';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 
 export interface PickedFile {
   /** A path (the desktop), a File (the web), or (VS Code) the copy of the picked file in the
@@ -81,15 +84,8 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
         });
       }
       const fp = await recordOrigin(id, ref.file, picked);
-      // Its first bytes, for its mode: an empty file opens in Text as a new Input does
-      const head =
-        ref.size === 0
-          ? new Uint8Array(0)
-          : await client
-              .readInputBytes({ file: ref.file }, 0, Math.min(READS_AS_TEXT_PREFIX, ref.size))
-              .catch(() => null);
+      const text = await fileReadsAsText(client, ref.file, ref.size).catch(() => false);
       const embedded = documents.embedFile(id, ref.file, picked.name, ref.size, 'data');
-      const text = head !== null && readsAsText(head, ref.size > head.length);
       sources.put(
         id,
         withOrigin(
@@ -117,6 +113,28 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
+}
+
+/**
+ * Whether an opened file reads as text (`textCheck`): the whole of it up to the size Text edits
+ * in memory, read in the engine's 64 KiB windows and stopped at the first part that doesn't; past
+ * that size its first 64 KiB, a character cut at their end forgiven. An empty file does, as a new
+ * Input opens in Text.
+ */
+async function fileReadsAsText(client: BmClient, file: string, size: number): Promise<boolean> {
+  const upTo = size <= MEMORY_EDIT_MAX ? size : READS_AS_TEXT_PREFIX;
+  const check = textCheck();
+  for (let at = 0; at < upTo; ) {
+    const part = await client.readInputBytes(
+      { file },
+      at,
+      Math.min(READS_AS_TEXT_PREFIX, upTo - at)
+    );
+    if (!part.length) return false;
+    at += part.length;
+    if (!check(part, at < size)) return false;
+  }
+  return true;
 }
 
 /**
