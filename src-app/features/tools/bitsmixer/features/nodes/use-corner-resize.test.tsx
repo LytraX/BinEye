@@ -177,6 +177,31 @@ describe('useCornerResize', () => {
     expect(write).toHaveBeenCalledWith('n1', 300, 140);
   });
 
+  it('held short, a width-only drag keeps the saved height; one with height writes the new one', () => {
+    const write = jest.fn();
+    const renders: { w: number; h: number; resizing: boolean }[] = [];
+    const { getByTestId } = render(<Harness write={write} renders={renders} maxHeight={150} />);
+    const corner = getByTestId('corner');
+    // Saved 200, shown 150: only the width moves (a sub-pixel jitter in y included)
+    fireEvent.mouseDown(corner, { button: 0, clientX: 100, clientY: 100 });
+    move(160, 100.3);
+    flushFrame();
+    expect(renders.at(-1)).toEqual({ w: 360, h: 150, resizing: true });
+    release();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenLastCalledWith('n1', 360, 200);
+    // A press and release with no move: nothing written
+    fireEvent.mouseDown(corner, { button: 0, clientX: 100, clientY: 100 });
+    release();
+    expect(write).toHaveBeenCalledTimes(1);
+    // Width and height both: the height written is the one shown
+    fireEvent.mouseDown(corner, { button: 0, clientX: 100, clientY: 100 });
+    move(130, 70);
+    release();
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenLastCalledWith('n1', 330, 120);
+  });
+
   it('held under its least: the least still, and no write for a drag that ends where it began', () => {
     const write = jest.fn();
     const renders: { w: number; h: number; resizing: boolean }[] = [];

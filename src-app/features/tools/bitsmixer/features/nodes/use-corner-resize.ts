@@ -106,8 +106,11 @@ export function useCornerResize(
         setLive(null);
         const w = Math.round(next.width);
         const h = Math.round(next.height);
-        if (w !== Math.round(from.width) || h !== Math.round(from.height))
-          latest.current.write(nodeId, w, h);
+        const heightMoved = h !== Math.round(from.height);
+        // A drag that changed only the width keeps the saved height: held short by a node below,
+        // the height shown isn't the node's, and the node grows back to it when the room returns
+        if (w !== Math.round(from.width) || heightMoved)
+          latest.current.write(nodeId, w, heightMoved ? h : Math.round(saved.height));
       }
       stop.current = detach;
       window.addEventListener('mousemove', move);
