@@ -38,7 +38,7 @@ if (a.build) {
   const exe = ['bm-engine-tests.exe', 'bm-engine-tests']
     .map(n => path.join(build, n))
     .find(p => fs.existsSync(p));
-  const cmd = exe ? [exe] : [process.execPath, path.join(build, 'bm-engine-tests.js')];
+  const cmd = exe ? [exe] : [process.execPath, path.join(build, 'bm-engine-tests.cjs')];
   const r = spawnSync(
     cmd[0],
     [...cmd.slice(1), '--ops', OPS_DIR, '--core', '--item', 'core/fields'],

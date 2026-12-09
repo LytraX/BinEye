@@ -106,7 +106,9 @@ bineye_cpp_settings(bm-format-check)
 target_include_directories(bm-format-check PRIVATE "${BM_REPO}/src-shared/cpp/bineye")
 if(EMSCRIPTEN)
   target_link_options(bm-format-check PRIVATE -sNODERAWFS=1 -sENVIRONMENT=node -sEXIT_RUNTIME=1)
-  set_target_properties(bm-format-check PROPERTIES SUFFIX ".js")
+  # .cjs: Emscripten's Node output is CommonJS, and a build folder under a package.json of
+  # "type": "module" (the repository's) would load a .js as an ES module
+  set_target_properties(bm-format-check PROPERTIES SUFFIX ".cjs")
   set(_bm_format_check "${BM_NODE}" "$<TARGET_FILE:bm-format-check>")
 else()
   set(_bm_format_check "$<TARGET_FILE:bm-format-check>")
@@ -206,7 +208,7 @@ if(EMSCRIPTEN)
   target_link_options(bm-engine-tests PRIVATE
     -sNODERAWFS=1 -sENVIRONMENT=node -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB
     -sINITIAL_MEMORY=64MB -sSTACK_SIZE=2MB -sEXIT_RUNTIME=1)
-  set_target_properties(bm-engine-tests PROPERTIES SUFFIX ".js")
+  set_target_properties(bm-engine-tests PROPERTIES SUFFIX ".cjs")
 
   # The web worker's engine (docs/en/architecture/bitsmixer/WEB.md): the session behind a C API,
   # as an ES module for a worker. One thread, SIMD; at most 512 MB of memory (the store's budget

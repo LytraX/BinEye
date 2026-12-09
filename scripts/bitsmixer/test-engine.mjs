@@ -26,7 +26,7 @@
 // several threads, --scale times the rounds) is for the sanitizer builds (build-engine.mjs
 // --sanitize).
 //
-// A WebAssembly build (bm-engine-tests.js) runs under the Node that runs this script.
+// A WebAssembly build (bm-engine-tests.cjs) runs under the Node that runs this script.
 // Compare a native and a WebAssembly report with compare-reports.mjs.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -46,7 +46,7 @@ if (!a.build) {
   process.exit(2);
 }
 const build = path.resolve(a.build);
-const js = path.join(build, 'bm-engine-tests.js');
+const js = path.join(build, 'bm-engine-tests.cjs');
 const exe = path.join(
   build,
   process.platform === 'win32' ? 'bm-engine-tests.exe' : 'bm-engine-tests'

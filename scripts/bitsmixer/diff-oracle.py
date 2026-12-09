@@ -28,7 +28,7 @@ The committed vectors are hand-written cases. `--generated` makes cases at test 
 from a small vocabulary, shuffles, repeats, CRLF and LF mixed, empty values, one side empty, no
 last newline, UTF-16 and UTF-32, each side in its own UTF encoding with or without its BOM,
 budgets) into a scratch ops folder of the two ops alone and runs
-the engine's test runner on it (`--runner`: bm-engine-tests.exe, or bm-engine-tests.js with
+the engine's test runner on it (`--runner`: bm-engine-tests.exe, or bm-engine-tests.cjs with
 `--node`), so they're never committed.
 """
 import argparse
@@ -772,7 +772,7 @@ def run_generated(folder, runner, node, count, seed):
                     "cases": cases})
     print(f"{len(lines)} line cases and {len(byte_cases)} byte cases generated (seed {seed}), "
           "each proven by applying it and by the greedy pass")
-    cmd = [runner] if not runner.endswith(".js") else [node or "node", runner]
+    cmd = [runner] if not runner.endswith((".js", ".cjs")) else [node or "node", runner]
     status = 0
     # Each op folder's vectors alone (the runner's items), with the generic checks on every case
     for rel in (LINES_DIR, BYTES_DIR):

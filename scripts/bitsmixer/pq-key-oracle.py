@@ -296,7 +296,7 @@ def runner(build):
         p = os.path.join(build, name)
         if os.path.exists(p):
             return [p]
-    js = os.path.join(build, "bm-engine-tests.js")
+    js = os.path.join(build, "bm-engine-tests.cjs")
     if os.path.exists(js):
         return ["node", js]
     raise SystemExit(f"no bm-engine-tests in {build}")
