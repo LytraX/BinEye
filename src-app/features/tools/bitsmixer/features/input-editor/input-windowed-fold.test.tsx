@@ -1,0 +1,216 @@
+/**
+ * A large Input (edited in windows) while the document folds its patch into a new entry (UI.md,
+ * "The value the editor holds"): keys typed while the write runs, still waiting on the commit
+ * delay when it lands, are kept and committed over the new entry. The windows are the engine's
+ * value, read from a model of its entries; the fold is the document's (`current()` names the new
+ * entry with what's left of the patch, `applyWritten` gives it to the source once written).
+ */
+import { act, renderHook } from '@testing-library/react';
+import { i18n } from '@i18n';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import type { SourceDoc } from '@shared/format/bitsmixer/schema';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { resetHistory, rewriteHistorySource } from '@/bitsmixer/stores/history';
+import { WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
+import { patchOfRef, refWithPatch } from './input-value';
+import { applyPatch, PATCH_MAX_BYTES, splitPatch } from './patched-bytes';
+import { COMMIT_DELAY_MS, useInputBytes } from './use-input-bytes';
+
+void i18n;
+
+const mockEntries = new Map<string, Uint8Array>();
+function mockEngineBytes(value: BmInputValue | null | undefined): Uint8Array {
+  if (!value || !('entry' in value)) throw new Error('no entry value');
+  const base = mockEntries.get(value.entry.name);
+  if (!base) throw new Error('no entry ' + value.entry.name);
+  return applyPatch(base, value.patch ?? []);
+}
+function mockNodeValue(nodeId: string): BmInputValue | null {
+  const node = useSheetStore.getState().nodes.find(n => n.id === nodeId) as { source?: string };
+  return useSourceStore.getState().sources[node?.source ?? '']?.value ?? null;
+}
+/** The windows of the value the engine has now: a new value is a new epoch */
+const mockEpochs = { key: '', epoch: 0 };
+function mockWindows(nodeId: string | null) {
+  const value = nodeId ? mockNodeValue(nodeId) : null;
+  const key = JSON.stringify(value);
+  if (key !== mockEpochs.key) {
+    mockEpochs.key = key;
+    mockEpochs.epoch++;
+  }
+  const bytes = value ? mockEngineBytes(value) : new Uint8Array(0);
+  return {
+    window: (i: number) => bytes.slice(i * WINDOW_BYTES, (i + 1) * WINDOW_BYTES),
+    version: 0,
+    epoch: mockEpochs.epoch,
+  };
+}
+
+jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
+jest.mock('@/bitsmixer/features/document/web-storage', () => ({
+  getHandle: () => Promise.resolve(null),
+}));
+jest.mock('@/bitsmixer/features/hex/use-hex-windows', () => ({
+  useHexWindows: (node: string | null) => mockWindows(node),
+}));
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  ...jest.requireActual('@/bitsmixer/engine/runtime'),
+  runtime: new Proxy(
+    {},
+    {
+      get: (_t, k) => (k === 'engineInput' ? (id: string) => mockNodeValue(id) : () => undefined),
+    }
+  ),
+}));
+
+const SOURCE = 'src-1';
+const DOC = 'doc-fold';
+
+beforeEach(() => {
+  mockEntries.clear();
+  useSheetStore.getState().reset();
+  useEngineStore.getState().reset();
+  useSourceStore.getState().reset();
+  resetHistory();
+});
+
+function embedded(entry: string, size: number): SourceRuntime {
+  return {
+    ref: {
+      id: SOURCE,
+      kind: 'data',
+      kindVersion: 1,
+      mode: 'embedded',
+      form: 'hex',
+      size,
+      entry,
+      masking: null,
+    } as SourceDoc,
+    state: 'ready',
+    value: { entry: { doc: DOC, name: entry, mask: null } },
+    size,
+  };
+}
+
+/** The bytes the source's reference names: its entry with its patch */
+function refBytes(ref: SourceDoc): Uint8Array {
+  const base = mockEntries.get((ref as { entry: string }).entry);
+  if (!base) throw new Error('no entry');
+  return applyPatch(base, patchOfRef(ref));
+}
+
+function same(a: Uint8Array, b: ArrayLike<number>): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+const wait = (ms: number) =>
+  act(async () => {
+    await new Promise(done => setTimeout(done, ms));
+  });
+
+/**
+ * The document's fold, in two halves: `begin` is `current()` (the patch's first MiB into a new
+ * entry, the rest kept over it), `land` is `applyWritten` once the engine wrote it: the source
+ * takes the new reference only when it still has the one the write began from
+ */
+function beginFold() {
+  const s = useSourceStore.getState().sources[SOURCE];
+  const before = s.ref;
+  const { first, rest } = splitPatch(patchOfRef(before), PATCH_MAX_BYTES);
+  const base = mockEntries.get((before as { entry: string }).entry) as Uint8Array;
+  const entry = `sources/${SOURCE}/${mockEntries.size + 1}.bin`;
+  const size = s.size ?? 0;
+  return {
+    before,
+    land() {
+      mockEntries.set(entry, applyPatch(base, first));
+      const now = useSourceStore.getState().sources[SOURCE];
+      if (now.ref !== before) return false;
+      const ref = refWithPatch({ ...before, entry } as SourceDoc, rest, size);
+      const value: BmInputValue = { entry: { doc: DOC, name: entry, mask: null } };
+      const next: SourceRuntime = {
+        ...now,
+        ref,
+        value: rest.length ? { ...value, patch: rest } : value,
+      };
+      rewriteHistorySource(now.ref, next);
+      act(() => useSourceStore.getState().put(SOURCE, next));
+      return true;
+    },
+  };
+}
+
+async function setup(size: number) {
+  const start = Uint8Array.from({ length: size }, (_, i) => (i * 7 + (i >> 9)) & 0xff);
+  mockEntries.set(`sources/${SOURCE}/1.bin`, start);
+  useSourceStore.getState().put(SOURCE, embedded(`sources/${SOURCE}/1.bin`, size));
+  const id = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  useSheetStore.setState(st => ({
+    nodes: st.nodes.map(n => (n.id === id ? ({ ...n, source: SOURCE } as typeof n) : n)),
+  }));
+  const r = renderHook(() => useInputBytes(id, SOURCE, { mode: 'hex' } as never));
+  await wait(0);
+  expect(r.result.current.windowed).toBe(true);
+  let model = Array.from(start);
+  /** One edit, by the editor and in the model */
+  const edit = (at: number, count: number, bytes: number[]) => {
+    act(() => {
+      r.result.current.bytes?.replace(at, count, Uint8Array.from(bytes));
+      r.result.current.edited();
+    });
+    model = model.slice(0, at).concat(bytes, model.slice(at + count));
+  };
+  const check = (what: string) => {
+    const s = useSourceStore.getState().sources[SOURCE];
+    expect({ what, ref: same(refBytes(s.ref), model) }).toEqual({ what, ref: true });
+    expect({ what, engine: same(mockEngineBytes(s.value), model) }).toEqual({ what, engine: true });
+    expect({ what, size: s.size }).toEqual({ what, size: model.length });
+  };
+  return { r, edit, check };
+}
+
+describe('a large Input folded while it is typed into', () => {
+  it('keeps the keys typed while the fold was written, committed over the new entry', async () => {
+    const { r, edit, check } = await setup(2 * 1024 * 1024);
+    // Past 4 KiB of edits: the patch is due to be folded
+    edit(1000, 0, Array<number>(4100).fill(0x41));
+    await wait(COMMIT_DELAY_MS + 50);
+    check('the edits committed as a patch');
+    const fold = beginFold();
+    // Keys while the write runs, landing within the commit delay
+    edit(300_000, 0, [0x6b]);
+    edit(300_001, 0, [0x6c]);
+    edit(5, 1, []);
+    edit(1_500_000, 2, [0x7a, 0x7a]);
+    expect(fold.land()).toBe(true);
+    await wait(COMMIT_DELAY_MS + 50);
+    const s = useSourceStore.getState().sources[SOURCE];
+    expect((s.ref as { entry: string }).entry).not.toBe(`sources/${SOURCE}/1.bin`);
+    check('the keys typed during the fold, over the new entry');
+    // And the field goes on over it
+    edit(2_000_000, 0, [0x01, 0x02]);
+    await wait(COMMIT_DELAY_MS + 50);
+    check('an edit after');
+    r.unmount();
+  });
+
+  it('keeps them when the fold leaves part of a large patch over the new entry', async () => {
+    const { r, edit, check } = await setup(2 * 1024 * 1024);
+    // Past the 1 MiB a fold takes at once: the rest stays as a patch over the new entry
+    edit(10, 0, Array<number>(PATCH_MAX_BYTES + 3000).fill(0x42));
+    await wait(COMMIT_DELAY_MS + 50);
+    check('the edits committed as a patch');
+    const fold = beginFold();
+    edit(1_800_000, 0, [0x6b, 0x6b, 0x6b]);
+    edit(20, 4, [0x30]);
+    expect(fold.land()).toBe(true);
+    expect(patchOfRef(useSourceStore.getState().sources[SOURCE].ref).length).toBeGreaterThan(0);
+    await wait(COMMIT_DELAY_MS + 50);
+    check('the keys typed during the fold, over the new entry and the rest');
+    r.unmount();
+  });
+});

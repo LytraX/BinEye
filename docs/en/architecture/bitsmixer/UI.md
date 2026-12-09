@@ -2132,7 +2132,11 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
   - **The fold** (DOCUMENT.md): past 4 KiB of edits (or 1024 pieces), and at every Save, the
     document has the engine write the patched value into a new entry, and the source names it
     with no patch. The editor's commit waiting on its delay goes first (`onInputFlush`); the
-    editor then starts again over the new entry, with the same bytes.
+    editor then starts again over the new entry, with the same bytes. Keys typed while the write
+    runs, still waiting on their delay when it lands, are made again over the new entry: the
+    piece table keeps each edit since the last commit (`journal`), and the commit after the
+    delay sends them as a patch over the new entry (or over what's left of a patch folded in
+    steps).
   - Measured (task 115, 10 MiB, a byte typed over in the middle, a hex monitor on the Input gone to
     it): **from the second digit's key to the monitor showing the byte, 361 ms** in Chrome Beta and
     349 ms in the desktop app: the 300 ms delay and about 50–60 ms more. The monitor went from the

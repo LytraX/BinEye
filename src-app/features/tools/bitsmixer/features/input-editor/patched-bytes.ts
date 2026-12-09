@@ -220,6 +220,13 @@ interface Piece {
   length: number;
 }
 
+/** One edit of a value: `count` bytes at `at` replaced by `bytes` */
+export interface ByteEdit {
+  at: number;
+  count: number;
+  bytes: Uint8Array;
+}
+
 /** A stretch of the value: a range of the base, or bytes added by edits */
 export type Segment =
   | { from: 'base'; start: number; length: number }
@@ -232,6 +239,11 @@ export class PatchedBytes {
   private total: number;
   /** Bumped by every edit: views redraw, and the editor commits, on a change of it */
   version = 0;
+  /**
+   * When set, every edit is kept here as `replace` took it, so the same edits can be made again
+   * over another base holding the same value
+   */
+  journal: ByteEdit[] | null = null;
 
   /** `patch` (checked by the caller, as the engine checked it): the edits it starts with */
   constructor(
@@ -359,6 +371,7 @@ export class PatchedBytes {
     const at = Math.min(Math.max(0, offset), this.total);
     const n = Math.min(Math.max(0, count), this.total - at);
     if (n === 0 && bytes.length === 0) return;
+    this.journal?.push({ at, count: n, bytes: bytes.slice() });
     // Bytes typed over themselves change nothing: no edit, no new version of the value
     if (n === bytes.length) {
       const current = this.read(at, at + n);

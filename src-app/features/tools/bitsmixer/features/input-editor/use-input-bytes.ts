@@ -17,7 +17,8 @@ import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
  *   value's entry (PatchedBytes). 300 ms after the last edit they go to the engine as a **patch**
  *   over the entry (`{ entry, patch }`): a few bytes sent, on every host the same. The
  *   source keeps the patch in the manifest, and the document folds it into a new entry past 4 KiB
- *   of edits and at every Save.
+ *   of edits and at every Save. Edits made while that write runs are made again over the new
+ *   entry.
  *
  *   The windows are of the value the engine has, the patch it last accepted applied, so the editor
  *   reads a base byte at its place in that value. It switches to a new patch's places only when
@@ -222,6 +223,11 @@ function movedIntoEntry(own: SourceDoc | null, next: SourceDoc, size: number | n
   return o?.kind === 'data' && o.mode === 'inline' && isEmbedded(next) && size === held;
 }
 
+/** The value's size a reference names */
+function sizeOfRef(ref: SourceDoc | null): number | undefined {
+  return (ref as { size?: number } | null)?.size;
+}
+
 /** The engine's patch over this base, or null when the engine reads another base */
 function enginePatch(h: Held, nodeId: string): PatchPiece[] | null {
   const ev = runtime.engineInput(nodeId);
@@ -318,6 +324,12 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       };
       hh.shown = placesOf(hh, nodeId, windows.epoch);
       hh.bytes = new PatchedBytes(baseSize, i => readBase(hh, i), patch);
+      hh.bytes.journal = [];
+      // The document's write gave the committed value a new entry (a fold): the same bytes, so
+      // the edits made since that commit, still waiting on the delay, are made again over it
+      if (h && rewritten && h.windowed && sizeOfRef(h.own) === size) {
+        for (const e of h.bytes.journal ?? []) hh.bytes.replace(e.at, e.count, e.bytes);
+      }
       held.current = hh;
     } else if (
       ready &&
@@ -511,6 +523,8 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     const cur = store.sources[sourceId];
     if (!cur || !cur.value) return;
     const patch = sharePatchPieces(hh.bytes.toPatch(), patchOfRef(cur.ref));
+    // From here the edits are those of the reference the source names
+    hh.bytes.journal = [];
     if (JSON.stringify(patch) === JSON.stringify(patchOfRef(cur.ref))) return;
     // Past the engine's limit (a paste of MiBs) the engine keeps the value it has until the
     // document folds the patch, at its next write, in steps
