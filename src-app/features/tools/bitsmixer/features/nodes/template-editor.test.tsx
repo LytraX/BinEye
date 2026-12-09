@@ -373,3 +373,81 @@ it('gives a deleted CR LF back as it was on the field’s own undo and redo', ()
   expect(node(id).params.template).toBe('ab\nc');
   view.unmount();
 });
+
+it('shows a composition as it is typed and keeps it through a re-render: one step, one commit', () => {
+  const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
+  store().editTemplate(id, 'Hi ${name}');
+  flushHistory();
+  const view = render(field(id));
+  const a = area(view.container);
+  // Composing, the area draws its own text over its layer, which steps aside
+  const composing = () => view.container.querySelector('[data-bm-composing]') !== null;
+  fireEvent.focus(a);
+  act(() => {
+    a.setSelectionRange(2, 2);
+    a.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+  });
+  const compose = (u: string) =>
+    act(() => {
+      const opts = { bubbles: true, cancelable: true, isComposing: true };
+      a.dispatchEvent(
+        new InputEvent('beforeinput', { ...opts, inputType: 'insertCompositionText', data: u })
+      );
+      Reflect.set(HTMLTextAreaElement.prototype, 'value', 'Hi' + u + ' ${name}', a);
+      a.setSelectionRange(2 + u.length, 2 + u.length);
+      a.dispatchEvent(
+        new InputEvent('input', { ...opts, inputType: 'insertCompositionText', data: u })
+      );
+    });
+  compose('に');
+  compose('日本');
+  // The half-typed text is drawn (by the area itself), and the text after it moves
+  expect(composing()).toBe(true);
+  expect(a.value).toBe('Hi日本 ${name}');
+  // A re-render in the middle (the node's props drawn again, the old text given): the area keeps
+  // the composing text
+  view.rerender(field(id));
+  act(() => jest.advanceTimersByTime(600));
+  expect(a.value).toBe('Hi日本 ${name}');
+  expect(node(id).params.template).toBe('Hi ${name}');
+  compose('日本語');
+  act(() => {
+    a.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '日本語' }));
+  });
+  expect(composing()).toBe(false);
+  act(() => jest.advanceTimersByTime(600));
+  expect(node(id).params.template).toBe('Hi日本語 ${name}');
+  expect(marks(view.container)).toEqual(['slot ${name}']);
+  // One step: one undo gives the text before it back
+  expect(applyHistory('undo')).toBe(true);
+  expect(node(id).params.template).toBe('Hi ${name}');
+  view.unmount();
+});
+
+it('drops a composition over a text changed from elsewhere meanwhile, and writes that text once', () => {
+  const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
+  store().editTemplate(id, 'one');
+  flushHistory();
+  const view = render(field(id));
+  const a = area(view.container);
+  fireEvent.focus(a);
+  act(() => {
+    a.setSelectionRange(3, 3);
+    a.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    Reflect.set(HTMLTextAreaElement.prototype, 'value', 'oneか', a);
+    a.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+  });
+  // The sheet's text changes meanwhile: not written while the composition lasts
+  act(() => {
+    store().editTemplate(id, 'two');
+  });
+  view.rerender(field(id));
+  expect(a.value).toBe('oneか');
+  act(() => {
+    a.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'か' }));
+  });
+  expect(a.value).toBe('two');
+  act(() => jest.advanceTimersByTime(600));
+  expect(node(id).params.template).toBe('two');
+  view.unmount();
+});

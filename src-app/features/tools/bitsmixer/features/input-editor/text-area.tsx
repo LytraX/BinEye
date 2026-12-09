@@ -22,6 +22,7 @@ import React, {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -196,39 +197,62 @@ export function EditorTextArea({
     mouseMove: !!handlers.onMouseMove,
   };
 
+  // An input method's composition under way: the editor's text when it began. While it lasts the
+  // area holds half-typed text the editor hasn't heard of, and nothing writes the area's value: a
+  // write would end the composition in Chrome and drop what was composed
+  const composing = useRef<{ base: string } | null>(null);
+  // A layered area while composing draws its own text, as a plain one does, and its layer steps
+  // aside: the layer holds the editor's text, without the half-typed text, and the browser paints
+  // the composition's mark in the area, over whatever lies under it (with the area's text
+  // transparent, the composed characters would be an empty mark)
+  const [composingShown, setComposingShown] = useState(false);
+  const textNow = useRef(text);
+  textNow.current = text;
+
   // The text, written only when the area doesn't hold it already (typing never writes it back)
   // The area's text the editor last heard of: its own write, or the last input passed on
   const seen = useRef<string | null>(null);
   useLayoutEffect(() => {
     const a = ref.current;
-    if (!a) return;
+    if (!a || composing.current) return;
     if (a.value !== text) a.value = text;
     seen.current = text;
   });
 
   // Each input is the editor's change, taken here and not passed on, when the text isn't the one
   // the editor last heard of (a change event, the browser's as the area loses the focus, usually
-  // is). An input method's composition is one change, passed on as it ends: its updates are
-  // half-typed text, and each passed on would be an undo step and a commit of its own.
+  // is). A composition is one change, passed on as it ends: its updates are half-typed text, and
+  // each passed on would be an undo step and a commit of its own. When the editor's text changed
+  // from elsewhere while it lasted, that text is written instead, once, and the composition, made
+  // over a text that is gone, is dropped.
   // A layer added or taken away draws the area anew: its listeners go on the new one
   const layered = layer !== undefined;
   useLayoutEffect(() => {
     const a = ref.current;
     if (!a) return;
-    let composing = false;
     const input = (e: Event) => {
       e.stopPropagation();
-      if (composing || (e as InputEvent).isComposing) return;
+      if (composing.current || (e as InputEvent).isComposing) {
+        if (layered) setComposingShown(true);
+        return;
+      }
       const value = a.value;
       if (value === seen.current) return;
       seen.current = value;
       latest.current.onChange(e as unknown as React.ChangeEvent<HTMLTextAreaElement>);
     };
     const start = () => {
-      composing = true;
+      composing.current = { base: textNow.current };
     };
     const end = (e: Event) => {
-      composing = false;
+      const began = composing.current;
+      composing.current = null;
+      setComposingShown(false);
+      if (began && textNow.current !== began.base) {
+        a.value = textNow.current;
+        seen.current = textNow.current;
+        return;
+      }
       input(e);
     };
     a.addEventListener('input', input);
@@ -268,8 +292,9 @@ export function EditorTextArea({
   if (layer === undefined) return area;
   return (
     <div
-      className={styles.layered}
+      className={cc([styles.layered, composingShown && styles.composing])}
       style={style?.height !== undefined ? { height: style.height } : undefined}
+      data-bm-composing={composingShown ? '' : undefined}
     >
       <div ref={layerRef} className={styles.layer} aria-hidden>
         {layer}

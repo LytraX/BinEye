@@ -223,6 +223,18 @@
   cursor: text;
 }
 
+// Composing (an input method's half-typed text): the area draws its own text, as a plain one does,
+// and the layer steps aside (text-area.tsx)
+.composing {
+  .overLayer {
+    color: var(--bm-hex-byte, #e2e8f0);
+  }
+
+  .layer {
+    visibility: hidden;
+  }
+}
+
 // A stretch of bytes that isn't valid in the encoding: its bytes, in the error red, quietly framed
 .bad {
   color: #f87171;
