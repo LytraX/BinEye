@@ -373,6 +373,14 @@ export const opSpecSchema = z.strictObject({
   internal: z.boolean().optional(),
   aliases: z.array(z.string().min(1)).optional(),
   reads: z.array(readFormat).min(1).optional(),
+  /**
+   * The format descriptions the op runs (src-shared/formats/<id>.bmf): their versions are part of
+   * its cache key, so a description's change is never served from a stale result
+   */
+  formats: z
+    .array(z.string().regex(/^[a-z0-9+-]+$/))
+    .min(1)
+    .optional(),
   /** The first BinEye with the op */
   since: z.string().regex(/^\d+\.\d+\.\d+$/),
   inputs: z.array(portSchema),

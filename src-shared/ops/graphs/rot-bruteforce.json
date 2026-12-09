@@ -16,7 +16,7 @@
       "bf": {
         "type": "op",
         "op": "cipher.rot.bruteforce",
-        "opVersion": 1
+        "opVersion": 2
       },
       "shown": {
         "type": "op",

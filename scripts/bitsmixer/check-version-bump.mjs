@@ -16,9 +16,14 @@
 // parser or a formatter) when that op changed too, and then the example's own op needs nothing
 // (opVersionVerdicts).
 //
-// The record library (src-shared/cpp/bineye/record/) is an op's code too: each file its code
-// includes, directly or through another (lib/changes.mjs, includedRecordFiles), counts as the op's
-// own.
+// The shared engine code (src-shared/cpp/bineye/: record/, format/, text/ …, the core aside) is an
+// op's code too: each file its code includes, directly or through another (lib/changes.mjs,
+// includedSharedFiles), counts as the op's own.
+//
+// A format description (src-shared/formats/<id>.bmf) has a version of its own, and the version of
+// each description an op reads (op.json's `formats`) is in that op's cache key (engine/cache.cpp):
+// a description whose tokens changed against the base, comments aside, must have a higher version
+// in its `format` block. The ops that read it need no bump of their own for it.
 //
 // Only code counts: an op's .cpp or .h whose tokens are the base's, comments aside
 // (lib/changes.mjs, changedCode), hasn't changed, so a comment-only edit needs no bump and isn't
@@ -40,12 +45,13 @@ import {
   changedCode,
   changedExampleResults,
   git,
-  includedRecordFiles,
+  includedSharedFiles,
   isCommit,
   opFolder,
   opVersionVerdicts,
-  RECORD_LIB,
+  SHARED_LIB,
 } from './lib/changes.mjs';
+import { bmfHeader, bmfTokens, FORMATS_DIR } from './lib/formats.mjs';
 import { casesOf } from './lib/generate.mjs';
 import { loadOps, OPS_DIR, REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
@@ -145,14 +151,12 @@ for (const op of loadOps()) {
     const now = portVersion(pinsNow, port);
     if (was !== now) reasons.push(`its library ${port} changed (${was} -> ${now})`);
   }
-  // Its own folder, the shared code its detector reads, and the record library's files its code
-  // includes (lib/changes.mjs, includedRecordFiles): a change to any of them is its change
-  const shared = [...(sharedDetector.get(op.spec.id) ?? []), ...includedRecordFiles(op)];
+  // Its own folder, the shared code its detector reads, and the shared engine files its code
+  // includes (lib/changes.mjs, includedSharedFiles): a change to any of them is its change
+  const shared = [...(sharedDetector.get(op.spec.id) ?? []), ...includedSharedFiles(op)];
   for (const f of changedCode(a.base, [rel, ...shared])) {
     if (/\.(cpp|h|inc)$/.test(f)) {
-      const name = f.startsWith(RECORD_LIB)
-        ? `record/${f.slice(RECORD_LIB.length)}`
-        : path.basename(f);
+      const name = f.startsWith(SHARED_LIB) ? f.slice(SHARED_LIB.length) : path.basename(f);
       reasons.push(`${name} changed`);
     }
     if (/\/examples\.json$/.test(f)) {
@@ -183,6 +187,28 @@ for (const op of loadOps()) {
 for (const verdict of opVersionVerdicts(entries, a.base)) {
   console.log(verdict.line);
   if (!verdict.ok) failures++;
+}
+// The format descriptions: a changed one needs a higher version (its ops' cache keys hold it)
+const formatsRel = path.relative(REPO, FORMATS_DIR).split(path.sep).join('/');
+for (const file of fs.existsSync(FORMATS_DIR) ? fs.readdirSync(FORMATS_DIR).sort() : []) {
+  if (!file.endsWith('.bmf')) continue;
+  const now = fs.readFileSync(path.join(FORMATS_DIR, file), 'utf8');
+  const was = git(['show', `${a.base}:${formatsRel}/${file}`]);
+  const after = bmfHeader(now)?.version ?? 0;
+  if (!was.ok) {
+    console.log(`format ${file}: new (version ${after})`);
+    continue;
+  }
+  if (bmfTokens(was.out) === bmfTokens(now)) continue;
+  const before = bmfHeader(was.out)?.version ?? 0;
+  if (after > before) {
+    console.log(`format ${file}: changed, version ${before} -> ${after}`);
+  } else {
+    console.log(
+      `format ${file}: FAIL: version ${before} wasn't raised, but its description changed`
+    );
+    failures++;
+  }
 }
 // A chain folder that can't be loaded is a FAIL line naming it and its file; the others still get
 // their verdicts

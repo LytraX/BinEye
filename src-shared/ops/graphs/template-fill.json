@@ -194,13 +194,13 @@
       "t5p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "t5f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -224,13 +224,13 @@
       "t6p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "t6f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -270,13 +270,13 @@
       "t8p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "t8f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -308,13 +308,13 @@
       "t9p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "t9f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -359,13 +359,13 @@
       "t11p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "t11f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -411,7 +411,7 @@
       "t12f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }

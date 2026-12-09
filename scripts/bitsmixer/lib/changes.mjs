@@ -56,74 +56,93 @@ export function opFolder(op, repo = REPO) {
 
 /** The record library: code the record ops include from outside their folders */
 export const RECORD_LIB = 'src-shared/cpp/bineye/record/';
+/** The shared engine code (record/, format/, text/ …): each folder a library an op may include */
+export const SHARED_LIB = 'src-shared/cpp/bineye/';
+/** The engine's core: its changes are every op's, so an op's include of it isn't followed */
+const CORE = 'core';
 
 const INCLUDE = /^[ \t]*#[ \t]*include[ \t]*"([^"]+)"/gm;
 
 /**
- * The record library's files an op's code includes (repo-relative, sorted), directly or through
- * another of them: each header with the .cpp beside it, and the .inc files they include. Read from
- * the tree's files, so a change to any of them is the op's change, as its own code's is. An include
- * outside the library (the engine's core, text/) isn't followed: the core's changes are every op's
+ * The shared engine files an op's code includes (repo-relative, sorted), directly or through
+ * another of them: each header with the .cpp beside it, and the .inc files they include, in every
+ * folder of src-shared/cpp/bineye/ but the core. Read from the tree's files, so a change to any of
+ * them is the op's change, as its own code's is. An include outside them (the engine's core,
+ * engine/) isn't followed: the core's changes are every op's
  */
-export function includedRecordFiles(op, repo = REPO) {
+export function includedSharedFiles(op, repo = REPO) {
   const found = new Set();
   const read = rel => {
     const file = path.join(repo, rel);
     return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
   };
-  // An include names a library file as "record/x.h" from anywhere, or as "x.h" from inside it
-  const visit = (text, inLibrary) => {
+  const folders = new Set();
+  // An include names a library file as "<folder>/x.h" from anywhere, or as "x.h" from inside its
+  // own folder
+  const visit = (text, folder) => {
     for (const m of text.matchAll(INCLUDE)) {
       const name = m[1];
       let rel = null;
-      if (name.startsWith('record/')) rel = RECORD_LIB + name.slice('record/'.length);
-      else if (inLibrary && !name.includes('/')) rel = RECORD_LIB + name;
+      const slash = name.indexOf('/');
+      if (slash > 0 && name.lastIndexOf('/') === slash && name.slice(0, slash) !== CORE)
+        rel = SHARED_LIB + name;
+      else if (folder && slash < 0) rel = SHARED_LIB + folder + '/' + name;
       if (!rel || found.has(rel)) continue;
       const own = read(rel);
       if (own === null) continue;
+      const at = rel.slice(SHARED_LIB.length, rel.lastIndexOf('/'));
       found.add(rel);
-      visit(own, true);
+      folders.add(at);
+      visit(own, at);
       if (rel.endsWith('.h')) {
         const cpp = rel.slice(0, -2) + '.cpp';
         const body = found.has(cpp) ? null : read(cpp);
         if (body !== null) {
           found.add(cpp);
-          visit(body, true);
+          visit(body, at);
         }
       }
     }
   };
   const dir = path.join(repo, opFolder(op, repo));
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
-    if (/\.(cpp|h|inc)$/.test(f)) visit(fs.readFileSync(path.join(dir, f), 'utf8'), false);
+    if (/\.(cpp|h|inc)$/.test(f)) visit(fs.readFileSync(path.join(dir, f), 'utf8'), null);
   }
   // A library .cpp without a header of its own (convert_toml.cpp) is the code of a header it
   // includes that has no .cpp of its own (convert_internal.h): it joins when that header did
-  const lib = path.join(repo, RECORD_LIB);
-  const orphans = (fs.existsSync(lib) ? fs.readdirSync(lib) : [])
-    .filter(f => f.endsWith('.cpp') && !fs.existsSync(path.join(lib, f.slice(0, -4) + '.h')))
-    .map(f => RECORD_LIB + f);
   for (let grew = true; grew; ) {
     grew = false;
-    for (const rel of orphans) {
-      if (found.has(rel)) continue;
-      const text = read(rel);
-      const joins = [...text.matchAll(INCLUDE)].some(m => {
-        const h = RECORD_LIB + m[1].replace(/^record\//, '');
-        return (
-          h.endsWith('.h') &&
-          found.has(h) &&
-          !fs.existsSync(path.join(repo, h.slice(0, -2) + '.cpp'))
-        );
-      });
-      if (joins) {
-        found.add(rel);
-        visit(text, true);
-        grew = true;
+    for (const folder of [...folders]) {
+      const lib = path.join(repo, SHARED_LIB, folder);
+      const orphans = fs
+        .readdirSync(lib)
+        .filter(f => f.endsWith('.cpp') && !fs.existsSync(path.join(lib, f.slice(0, -4) + '.h')))
+        .map(f => `${SHARED_LIB}${folder}/${f}`);
+      for (const rel of orphans) {
+        if (found.has(rel)) continue;
+        const text = read(rel);
+        const joins = [...text.matchAll(INCLUDE)].some(m => {
+          const h = m[1].includes('/') ? SHARED_LIB + m[1] : `${SHARED_LIB}${folder}/${m[1]}`;
+          return (
+            h.endsWith('.h') &&
+            found.has(h) &&
+            !fs.existsSync(path.join(repo, h.slice(0, -2) + '.cpp'))
+          );
+        });
+        if (joins) {
+          found.add(rel);
+          visit(text, folder);
+          grew = true;
+        }
       }
     }
   }
   return [...found].sort();
+}
+
+/** The record library's part of them (the files the record ops share) */
+export function includedRecordFiles(op, repo = REPO) {
+  return includedSharedFiles(op, repo).filter(f => f.startsWith(RECORD_LIB));
 }
 
 /**

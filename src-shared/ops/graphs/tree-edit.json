@@ -12,7 +12,7 @@
       "d_small": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "d_dupst": {
@@ -25,7 +25,7 @@
       "d_dups": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "d_rawt": {
@@ -38,7 +38,7 @@
       "d_raw": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "d_arrt": {
@@ -51,13 +51,13 @@
       "d_arr": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "s0": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a",
           "create": false
@@ -73,7 +73,7 @@
       "s0f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -81,7 +81,7 @@
       "s1": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b.d",
           "create": false
@@ -97,7 +97,7 @@
       "s1f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -105,7 +105,7 @@
       "s2": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b.c[1]",
           "create": false
@@ -121,7 +121,7 @@
       "s2f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -129,7 +129,7 @@
       "s3": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b.c[-1]",
           "create": false
@@ -145,7 +145,7 @@
       "s3f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -153,7 +153,7 @@
       "s4": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.e[*].f",
           "create": false
@@ -169,7 +169,7 @@
       "s4f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -177,7 +177,7 @@
       "s5": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$..f",
           "create": false
@@ -193,7 +193,7 @@
       "s5f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -201,7 +201,7 @@
       "s6": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$",
           "create": false
@@ -217,13 +217,13 @@
       "s6v": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "s6f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -231,7 +231,7 @@
       "s7": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b",
           "create": false
@@ -247,13 +247,13 @@
       "s7v": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "s7f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -261,7 +261,7 @@
       "s8": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a",
           "create": false
@@ -286,7 +286,7 @@
       "s8f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -294,7 +294,7 @@
       "s9": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a",
           "create": false
@@ -309,7 +309,7 @@
       "s9f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -317,7 +317,7 @@
       "s10": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.nope",
           "create": false
@@ -333,7 +333,7 @@
       "s10f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -341,7 +341,7 @@
       "s11": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b.new",
           "create": true
@@ -357,7 +357,7 @@
       "s11f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -365,7 +365,7 @@
       "s12": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b.d",
           "create": true
@@ -381,7 +381,7 @@
       "s12f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -389,7 +389,7 @@
       "s13": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.e[*].g",
           "create": true
@@ -405,7 +405,7 @@
       "s13f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -413,7 +413,7 @@
       "s14": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a.x",
           "create": true
@@ -429,7 +429,7 @@
       "s14f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -437,7 +437,7 @@
       "s15": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a",
           "create": false
@@ -453,7 +453,7 @@
       "s15f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -461,7 +461,7 @@
       "s16": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.o.k.z",
           "create": false
@@ -477,7 +477,7 @@
       "s16f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -485,7 +485,7 @@
       "s17": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.n",
           "create": false
@@ -501,7 +501,7 @@
       "s17f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -509,7 +509,7 @@
       "s18": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$[*]",
           "create": false
@@ -525,7 +525,7 @@
       "s18f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -533,7 +533,7 @@
       "x0": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a"
         }
@@ -541,7 +541,7 @@
       "x0f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -549,7 +549,7 @@
       "x1": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b.c"
         }
@@ -557,7 +557,7 @@
       "x1f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -565,7 +565,7 @@
       "x2": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b.c[0]"
         }
@@ -573,7 +573,7 @@
       "x2f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -581,7 +581,7 @@
       "x3": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$[*]"
         }
@@ -589,7 +589,7 @@
       "x3f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -597,7 +597,7 @@
       "x4": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$[-1]"
         }
@@ -605,7 +605,7 @@
       "x4f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -613,7 +613,7 @@
       "x5": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$..f"
         }
@@ -621,7 +621,7 @@
       "x5f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -629,7 +629,7 @@
       "x6": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.nope"
         }
@@ -637,7 +637,7 @@
       "x6f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -645,7 +645,7 @@
       "x7": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a"
         }
@@ -653,7 +653,7 @@
       "x7f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -661,7 +661,7 @@
       "x8": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.o.k"
         }
@@ -669,7 +669,7 @@
       "x8f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -677,7 +677,7 @@
       "x9": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.e"
         }
@@ -685,7 +685,7 @@
       "x9f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -693,7 +693,7 @@
       "x10": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$"
         }
@@ -715,19 +715,19 @@
       "m0a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m0b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m0": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -736,7 +736,7 @@
       "m0f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -758,19 +758,19 @@
       "m1a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m1b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m1": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "concat",
           "clash": "bWins"
@@ -779,7 +779,7 @@
       "m1f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -801,19 +801,19 @@
       "m2a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m2b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m2": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -822,7 +822,7 @@
       "m2f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -844,19 +844,19 @@
       "m3a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m3b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m3": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "replace",
           "clash": "refuse"
@@ -879,19 +879,19 @@
       "m4a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m4b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m4": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "replace",
           "clash": "refuse"
@@ -900,7 +900,7 @@
       "m4f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -922,19 +922,19 @@
       "m5a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m5b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m5": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -943,7 +943,7 @@
       "m5f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -965,19 +965,19 @@
       "m6a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m6b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m6": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -986,7 +986,7 @@
       "m6f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1008,19 +1008,19 @@
       "m7a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m7b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m7": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "concat",
           "clash": "bWins"
@@ -1029,7 +1029,7 @@
       "m7f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1051,19 +1051,19 @@
       "m8a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m8b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m8": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -1072,7 +1072,7 @@
       "m8f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1094,19 +1094,19 @@
       "m9a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m9b": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "m9": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "arrays": "replace",
           "clash": "bWins"
@@ -1115,7 +1115,7 @@
       "m9f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1130,13 +1130,13 @@
       "f0i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f0": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b[0]"
         }
@@ -1151,7 +1151,7 @@
       "f0f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1166,13 +1166,13 @@
       "f1i": {
         "type": "op",
         "op": "parse.toml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f1": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.t.y"
         }
@@ -1187,7 +1187,7 @@
       "f1f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1202,7 +1202,7 @@
       "f2i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "dialect": "json5"
         }
@@ -1210,7 +1210,7 @@
       "f2": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a"
         }
@@ -1218,7 +1218,7 @@
       "f2f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1233,13 +1233,13 @@
       "f3i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f3": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.nope"
         }
@@ -1247,7 +1247,7 @@
       "f3f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1262,13 +1262,13 @@
       "f4ip": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f4i": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 9,
+        "opVersion": 10,
         "params": {
           "expression": "$.e[*]"
         }
@@ -1276,7 +1276,7 @@
       "f4": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$[0].f"
         }
@@ -1291,7 +1291,7 @@
       "f4f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1306,13 +1306,13 @@
       "f5i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f5": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.k",
           "bytes": "hex"
@@ -1327,7 +1327,7 @@
       "f5f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1342,13 +1342,13 @@
       "f6i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f6": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.k",
           "bytes": "text"
@@ -1363,7 +1363,7 @@
       "f6f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1378,13 +1378,13 @@
       "f7i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f7": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.k",
           "bytes": "text"
@@ -1406,13 +1406,13 @@
       "f8i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f8": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.k"
         }
@@ -1427,13 +1427,13 @@
       "f8v": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f8f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1448,13 +1448,13 @@
       "f9i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f9": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$[0]"
         }
@@ -1469,7 +1469,7 @@
       "f9f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1484,13 +1484,13 @@
       "f10i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f10": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.o['new key']",
           "create": true
@@ -1506,7 +1506,7 @@
       "f10f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1521,13 +1521,13 @@
       "f11i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f11": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": ""
         }
@@ -1549,13 +1549,13 @@
       "f12i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f12": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": ""
         }
@@ -1570,13 +1570,13 @@
       "f13i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f13": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$"
         }
@@ -1597,7 +1597,7 @@
       "f13f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1612,7 +1612,7 @@
       "f14i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "dialect": "jsonc"
         }
@@ -1620,7 +1620,7 @@
       "f14": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a"
         }
@@ -1635,7 +1635,7 @@
       "f14f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1650,7 +1650,7 @@
       "f15i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "dialect": "jsonc"
         }
@@ -1658,7 +1658,7 @@
       "f15": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a"
         }
@@ -1666,7 +1666,7 @@
       "f15f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1681,7 +1681,7 @@
       "f16i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "dialect": "json5"
         }
@@ -1689,7 +1689,7 @@
       "f16": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b"
         }
@@ -1704,7 +1704,7 @@
       "f16f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1719,7 +1719,7 @@
       "f17i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "dialect": "json5"
         }
@@ -1727,7 +1727,7 @@
       "f17": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a[0]"
         }
@@ -1735,7 +1735,7 @@
       "f17f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1750,13 +1750,13 @@
       "f18i": {
         "type": "op",
         "op": "parse.xml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f18": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a"
         }
@@ -1778,13 +1778,13 @@
       "f19i": {
         "type": "op",
         "op": "parse.xml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f19": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a"
         }
@@ -1799,13 +1799,13 @@
       "f20i": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f20": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "a.b"
         }
@@ -1827,13 +1827,13 @@
       "f21i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "f21": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b"
         }
@@ -1848,7 +1848,7 @@
       "g0": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "g0at": {
@@ -1861,7 +1861,7 @@
       "g0a": {
         "type": "op",
         "op": "parse.toml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "g0bt": {
@@ -1874,13 +1874,13 @@
       "g0b": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "g0f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1888,7 +1888,7 @@
       "g1": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "g1at": {
@@ -1901,7 +1901,7 @@
       "g1a": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "g1bt": {
@@ -1914,13 +1914,13 @@
       "g1b": {
         "type": "op",
         "op": "parse.xml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y0": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b"
         }
@@ -1935,7 +1935,7 @@
       "y0i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y0v": {
@@ -1948,7 +1948,7 @@
       "y0f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1956,7 +1956,7 @@
       "y1": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a"
         }
@@ -1971,7 +1971,7 @@
       "y1i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y1v": {
@@ -1984,7 +1984,7 @@
       "y1f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1992,7 +1992,7 @@
       "y2": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a"
         }
@@ -2007,13 +2007,13 @@
       "y2i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y2f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -2021,7 +2021,7 @@
       "y3": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.seq[1]"
         }
@@ -2036,13 +2036,13 @@
       "y3i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y3f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -2050,7 +2050,7 @@
       "y4": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b.k"
         }
@@ -2065,7 +2065,7 @@
       "y4i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y4v": {
@@ -2078,7 +2078,7 @@
       "y4f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -2086,7 +2086,7 @@
       "y5": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b.k2",
           "create": true
@@ -2102,7 +2102,7 @@
       "y5i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y5v": {
@@ -2115,7 +2115,7 @@
       "y5f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -2123,7 +2123,7 @@
       "y6": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.a.k"
         }
@@ -2138,13 +2138,13 @@
       "y6i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y6f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -2152,7 +2152,7 @@
       "y7": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.b[0]"
         }
@@ -2167,13 +2167,13 @@
       "y7i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y7f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -2181,7 +2181,7 @@
       "y8": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.all[0].inner.x.y"
         }
@@ -2196,7 +2196,7 @@
       "y8i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y8v": {
@@ -2209,7 +2209,7 @@
       "y8f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -2217,7 +2217,7 @@
       "y9": {
         "type": "op",
         "op": "record.path.set",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$..y"
         }
@@ -2232,7 +2232,7 @@
       "y9i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y9v": {
@@ -2245,7 +2245,7 @@
       "y9f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -2253,7 +2253,7 @@
       "y10": {
         "type": "op",
         "op": "record.path.delete",
-        "opVersion": 5,
+        "opVersion": 6,
         "params": {
           "path": "$.mid.inner.x"
         }
@@ -2268,13 +2268,13 @@
       "y10i": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "y10f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -2282,7 +2282,7 @@
       "ym": {
         "type": "op",
         "op": "record.tree.merge",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "ymat": {
@@ -2295,7 +2295,7 @@
       "yma": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "ymbt": {
@@ -2308,13 +2308,13 @@
       "ymb": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "ymf": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }

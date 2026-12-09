@@ -63,6 +63,8 @@ ValueKey opRunKey(const OpSpec& spec, ChunkHashAlgo algo, const RawParams& param
                   const std::vector<KeyInput>& inputs, const EffectiveLimits& limits) {
     KeyHasher h;
     h.add(std::string("bm.op")).add(spec.id).add(static_cast<uint64_t>(spec.version));
+    // The descriptions' versions; only then, so every other key is as it was
+    if (!spec.formats.empty()) h.add(std::string("formats")).add(spec.formats);
     h.add(static_cast<uint64_t>(algo));
     uint64_t ratio;
     std::memcpy(&ratio, &limits.outputRatio, sizeof ratio);

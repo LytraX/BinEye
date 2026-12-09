@@ -13,7 +13,7 @@
       "b0f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -29,7 +29,7 @@
       "b1f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -45,7 +45,7 @@
       "b2f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -61,7 +61,7 @@
       "b3f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -77,7 +77,7 @@
       "b4f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -93,7 +93,7 @@
       "b5f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -116,7 +116,7 @@
       "b6f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -139,7 +139,7 @@
       "b7f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -162,7 +162,7 @@
       "b8f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -185,7 +185,7 @@
       "b9f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -208,7 +208,7 @@
       "b10f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -231,7 +231,7 @@
       "b11f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -254,7 +254,7 @@
       "b12f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -284,7 +284,7 @@
       "b13f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -306,7 +306,7 @@
       "b14f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -334,7 +334,7 @@
       "b15f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -356,7 +356,7 @@
       "b16f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -378,7 +378,7 @@
       "b17f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -421,7 +421,7 @@
       "b19f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -456,7 +456,7 @@
       "b20f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -494,7 +494,7 @@
       "b21f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -526,7 +526,7 @@
       "b22f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -558,7 +558,7 @@
       "b23f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -583,7 +583,7 @@
       "b24f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -606,13 +606,13 @@
       "b25s0": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b25f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -635,13 +635,13 @@
       "b26s0": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b26f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -664,7 +664,7 @@
       "b27s0": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b27s1t": {
@@ -677,13 +677,13 @@
       "b27s1": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b27f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -706,13 +706,13 @@
       "b28s0": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b28f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -735,13 +735,13 @@
       "b29s0": {
         "type": "op",
         "op": "parse.toml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b29f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -764,7 +764,7 @@
       "b30s0": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {
           "dialect": "json5"
         }
@@ -772,7 +772,7 @@
       "b30f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -795,13 +795,13 @@
       "b31s0": {
         "type": "op",
         "op": "parse.xml.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b31f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -824,7 +824,7 @@
       "b32f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -846,7 +846,7 @@
       "b33f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -899,7 +899,7 @@
       "b36s0": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b37": {
@@ -963,7 +963,7 @@
       "b40s0": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b41": {
@@ -977,7 +977,7 @@
       "b41f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -993,7 +993,7 @@
       "b42f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1009,7 +1009,7 @@
       "b43f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1025,7 +1025,7 @@
       "b44f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1056,7 +1056,7 @@
       "b46f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1086,7 +1086,7 @@
       "b47f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1102,7 +1102,7 @@
       "b48f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1125,7 +1125,7 @@
       "b49f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1148,7 +1148,7 @@
       "b50f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1184,7 +1184,7 @@
       "b51f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1207,7 +1207,7 @@
       "b52s0": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b53": {
@@ -1249,7 +1249,7 @@
       "b54s0": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 4,
+        "opVersion": 5,
         "params": {}
       },
       "b55": {
@@ -1263,7 +1263,7 @@
       "b55f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1287,7 +1287,7 @@
       "b57f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1311,7 +1311,7 @@
       "b59f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1375,7 +1375,7 @@
       "b66f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1429,7 +1429,7 @@
       "b67f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1468,7 +1468,7 @@
       "b68f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1559,7 +1559,7 @@
       "b70f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1582,7 +1582,7 @@
       "b71f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1607,7 +1607,7 @@
       "b72f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1639,7 +1639,7 @@
       "b73f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1690,7 +1690,7 @@
       "b74f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1753,7 +1753,7 @@
       "b78f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1801,7 +1801,7 @@
       "b83f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1833,7 +1833,7 @@
       "b86f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1896,7 +1896,7 @@
       "b92f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -1920,7 +1920,7 @@
       "b94f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3736,7 +3736,7 @@
       "b96f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3752,7 +3752,7 @@
       "b97f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3775,7 +3775,7 @@
       "b98f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3798,7 +3798,7 @@
       "b99f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3830,7 +3830,7 @@
       "b102f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3846,7 +3846,7 @@
       "b103f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3870,7 +3870,7 @@
       "b105f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3894,7 +3894,7 @@
       "b107f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3948,7 +3948,7 @@
       "b108f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3970,7 +3970,7 @@
       "b109f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -3998,7 +3998,7 @@
       "b110f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -4033,7 +4033,7 @@
       "b111f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -4071,7 +4071,7 @@
       "b112f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -4110,7 +4110,7 @@
       "b113f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -4149,7 +4149,7 @@
       "b114f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -4188,7 +4188,7 @@
       "b115f": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -5996,7 +5996,7 @@
           "format": {
             "type": "op",
             "op": "format.json.format",
-            "opVersion": 8,
+            "opVersion": 9,
             "params": {
               "style": "minified"
             }

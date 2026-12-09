@@ -17,12 +17,12 @@
       "parts": {
         "type": "op",
         "op": "date.calendar.parts",
-        "opVersion": 1
+        "opVersion": 2
       },
       "query": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 9,
+        "opVersion": 10,
         "params": {
           "expression": "$.weekdayName"
         }
@@ -30,7 +30,7 @@
       "json": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 8,
+        "opVersion": 9,
         "params": {
           "style": "minified"
         }
@@ -38,7 +38,7 @@
       "weekday": {
         "type": "op",
         "op": "record.path.number",
-        "opVersion": 7,
+        "opVersion": 8,
         "params": {
           "path": "$.weekday"
         }

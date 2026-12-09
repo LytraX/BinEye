@@ -249,6 +249,11 @@
       },
       "uniqueItems": true
     },
+    "formats": {
+      "minItems": 1,
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9+-]+$" }
+    },
     "since": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
     "inputs": {
       "type": "array",

@@ -12,6 +12,9 @@
 //   <out>/bm_ops_table.cpp  bineye::bitsmixer::opTable(): every op's spec, and the readParams() bodies
 import path from 'node:path';
 import { cppName, intOfSpec, literalBytes, loadOps, OPS_DIR, writeIfChanged } from './lib/ops.mjs';
+import { loadFormats } from './lib/formats.mjs';
+
+const formatVersions = new Map(loadFormats().map(f => [f.id, f.version]));
 
 const args = process.argv.slice(2);
 const arg = name => {
@@ -396,6 +399,15 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
   table += `        s.native = ${spec.engines.native};\n        s.wasm = ${spec.engines.wasm};\n`;
   table += `        s.purity = Purity::${PURITY[spec.purity]};\n`;
   table += `        s.failsOnInput = ${spec.failsOnInput ? 'true' : 'false'};\n`;
+  // The format descriptions it runs, with their versions: part of its cache key
+  if (spec.formats) {
+    const words = spec.formats.map(id => {
+      const v = formatVersions.get(id);
+      if (!v) throw new Error(`${spec.id}: formats: no src-shared/formats/${id}.bmf`);
+      return `${id}@${v}`;
+    });
+    table += `        s.formats = ${str(words.join(','))};\n`;
+  }
   if (spec.skipItems) {
     // Run per item: an item's own error leaves it out while this parameter has this value
     const k = spec.params.findIndex(q => q.id === spec.skipItems.param);

@@ -19,7 +19,7 @@
       "toLf": {
         "type": "op",
         "op": "text.lines.ends",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "to": "lf"
         }
@@ -27,7 +27,7 @@
       "kind": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 7,
+        "opVersion": 8,
         "params": {
           "path": "$.kind"
         }
@@ -65,7 +65,7 @@
       "toCrlf": {
         "type": "op",
         "op": "text.lines.ends",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "to": "crlf"
         }

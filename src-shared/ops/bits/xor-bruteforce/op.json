@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "bits.logic.xor-bruteforce",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "bits",
   "aliases": [

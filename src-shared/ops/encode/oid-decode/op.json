@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "encode.oid.decode",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "encode",
   "aliases": ["oid", "hex to oid", "object identifier", "asn.1", "der", "dotted"],

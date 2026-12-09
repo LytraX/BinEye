@@ -199,6 +199,9 @@ struct OpSpec {
     bool holds = false;
     int holdParam = -1;
     uint64_t holdMask = 0;
+    // The format descriptions it runs, with their versions ("ml-kem-ek@1,..."): part of its
+    // cache key ("" when it runs none, so every other op's key is as it was)
+    std::string formats;
     std::vector<std::string> errors; // the op's own error names (texts.en.json)
     std::unique_ptr<Op> (*make)() = nullptr;
 

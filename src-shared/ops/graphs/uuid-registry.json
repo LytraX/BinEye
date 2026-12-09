@@ -21,7 +21,7 @@
       "analyse": {
         "type": "op",
         "op": "analyse.uuid.read",
-        "opVersion": 1,
+        "opVersion": 2,
         "params": {
           "byteOrder": "microsoft"
         }
@@ -29,7 +29,7 @@
       "canonical": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 7,
+        "opVersion": 8,
         "params": {
           "path": "$.canonical"
         }
