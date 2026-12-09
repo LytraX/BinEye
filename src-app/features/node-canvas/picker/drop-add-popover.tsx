@@ -10,6 +10,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import { useTranslation } from '@i18n';
 import { searchEntries, type PickerEntry } from './search';
+import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import menuStyles from '@ui/menu/menu.module.scss';
 import styles from './drop-add-popover.module.scss';
 
@@ -139,26 +140,36 @@ export function DropAddPopover({ carrying, entries, at, onPick, onCancel }: Drop
         spellCheck={false}
       />
       {carrying !== undefined && <div className={styles.carrying}>{carrying}</div>}
-      <div className={styles.list} ref={listRef}>
-        {shown.length === 0 && <div className={styles.none}>{t('ui.dropAdd.none')}</div>}
-        {shown.map((entry, i) => (
-          <div
-            key={entry.key}
-            data-drop-add-row={entry.key}
-            className={`${styles.row} ${i === active ? styles.active : ''} ${
-              entry.disabled ? styles.disabled : ''
-            }`}
-            onMouseEnter={() => setActive(i)}
-            onMouseDown={e => e.preventDefault()}
-            onClick={() => pick(entry)}
-          >
-            <span className={styles.title}>{entry.title}</span>
-            {entry.detail !== undefined && <span className={styles.detail}>{entry.detail}</span>}
-            {/* The entry's mark at the row's right edge, in a column of its own:
+      {/* The list scrolls under the app's scrollbar, drawn over its right edge */}
+      <div className={styles.listWrap}>
+        <div className={styles.list} ref={listRef}>
+          {shown.length === 0 && <div className={styles.none}>{t('ui.dropAdd.none')}</div>}
+          {shown.map((entry, i) => (
+            <div
+              key={entry.key}
+              data-drop-add-row={entry.key}
+              className={`${styles.row} ${i === active ? styles.active : ''} ${
+                entry.disabled ? styles.disabled : ''
+              }`}
+              onMouseEnter={() => setActive(i)}
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => pick(entry)}
+            >
+              <span className={styles.title}>{entry.title}</span>
+              {entry.detail !== undefined && <span className={styles.detail}>{entry.detail}</span>}
+              {/* The entry's mark at the row's right edge, in a column of its own:
                 the glyphs line up down the list, Reroute's mark with them */}
-            {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
-          </div>
-        ))}
+              {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
+            </div>
+          ))}
+        </div>
+        <FlexyScrollbar
+          contentRef={listRef}
+          orientation="vertical"
+          size={6}
+          visibleOnHover={false}
+          backgroundColor="transparent"
+        />
       </div>
     </div>,
     document.body

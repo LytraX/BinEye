@@ -43,10 +43,21 @@
   text-overflow: ellipsis;
 }
 
-.list {
+// The list's frame: the place of the app's scrollbar (FlexyScrollbar), over the list's right edge
+.listWrap {
+  position: relative;
   margin-top: 4px;
+}
+
+// The native scrollbar hidden: the app's is drawn in its place
+.list {
   max-height: 244px;
   overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .none {

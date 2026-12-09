@@ -424,6 +424,16 @@ describe('the popover frame', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
+  it('its list scrolls under the app’s scrollbar, the rows still the list’s own children', () => {
+    render(<DropAddPopover entries={entries} at={at} onPick={jest.fn()} onCancel={jest.fn()} />);
+    const bar = document.querySelector('[data-drop-add-popover] [data-flexy-scrollbar="vertical"]');
+    expect(bar).not.toBeNull();
+    const list = document.querySelector('[data-drop-add-row]')?.parentElement as HTMLElement;
+    // The bar sits beside the list, in its frame: the arrows' row index is the list's child index
+    expect(bar?.parentElement).toBe(list.parentElement);
+    expect(Array.from(list.children).every(c => c.hasAttribute('data-drop-add-row'))).toBe(true);
+  });
+
   it('a click on a row chooses it', () => {
     const onPick = jest.fn();
     render(<DropAddPopover entries={entries} at={at} onPick={onPick} onCancel={jest.fn()} />);
