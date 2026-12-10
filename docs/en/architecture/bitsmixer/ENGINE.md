@@ -7654,7 +7654,9 @@ file formats' (PNG, ZIP, gzip, tar). The language is our own, the probe's
 ### Where they live
 
 - **`src-shared/formats/<id>.bmf`**, one file a format, shipped. The id is the detection
-  catalog's where there is one.
+  catalog's where there is one; a description that reads several of the catalog's ids names them in
+  its format block, `detects "pe32", "pe32+";` (a string list), and Detected reads any of them with
+  it, its own id aside (`descriptionForDetected`; `gen-format-read.mjs` writes them into `reads`).
 - **`src-shared/cpp/bitsmixer/tests/formats/`**: descriptions only the tests and the fuzz target
   read, embedded apart (`formats::kTest`); none today (the probe's PNG and ZIP grew into the shipped
   ones).
@@ -7783,8 +7785,9 @@ over its input and writes the tree: native and WebAssembly, pure, its input whol
   ran, Detected's choice included, is always in it; a description's new version re-reads every
   format's inputs.
 - **`reads`:** each description's id with `{ "format": <its value> }`, so the format badge knows
-  which formats have a view (UI.md, "Open as format view"). Its aliases: format, structure, header,
-  fields, png, zip, gzip, tar.
+  which formats have a view (UI.md, "Open as format view"), a description's `detects` ids
+  included. Its aliases: format, structure, header, fields, png, zip, gzip, tar, pe, exe, dll, elf,
+  so, mach-o, dylib.
 
 The descriptions, each from the specification its header names:
 
@@ -7818,6 +7821,62 @@ The descriptions, each from the specification its header names:
   first that has one, as `tarfile`). Its `path` and `linkpath` stay text, not applied, and a `g`
   header's `size` isn't applied. GNU's L and K are their typeflag and data only (the long name
   isn't applied to the next header).
+- **PE** (Microsoft's "PE Format", winnt.h of SDK 10.0.26100; ARM64EC and ARM64X by "Overview of
+  ARM64EC ABI conventions", "Arm64X PE files" and LLVM's `chpe_metadata`), Detected for `pe32` and
+  `pe32+`: the DOS header, its stub as a range and the signature; the COFF header (Machine an enum of
+  the whole list, Characteristics flags); the optional header, PE32 or PE32+ by its magic, Subsystem
+  an enum, DllCharacteristics flags, and the data directories by name; the section headers, their
+  characteristics flags with the alignment a 4-bit field, each section's raw data a range. An RVA is
+  turned into a file offset through a `map()` of the sections' intervals (`rva_to_offset()`), the
+  headers below SizeOfHeaders read in place. Then: the exports (names, ordinals, functions,
+  forwarders as texts), the imports and the delay imports (each DLL's name and its thunks, by
+  ordinal or with hint and name, 32- or 64-bit by the magic), the debug directory (CodeView's RSDS
+  with its GUID, age and PDB path, and NB10), the base relocations (each entry a 4-bit type and a 12-bit
+  offset), the exception table (`.pdata`: x64's 12-byte entries, ARM64's 8-byte ones with their
+  packed bits), TLS, the CLR's COR20 header, the resources three levels deep (type, name,
+  language; names as UTF-16 texts, each data entry its range), the load configuration (32 or 64,
+  read as far as its Size says) and, from it, the CHPE metadata: its code ranges (the kind in the
+  low 2 bits) and its extra exception table, whose entries are the other architecture's. The
+  computed `architecture` row names it: `amd64` (0x8664, no CHPE), `arm64` (0xaa64, no CHPE),
+  `arm64ec` (0x8664 with CHPE metadata) or `arm64x` (0xaa64 with CHPE metadata); the header's
+  exception table follows the header's machine, the CHPE's extra table the other one (checked
+  with `dumpbin /headers /pdata` on both kinds). The certificate table is read at its file offset
+  (it's not an RVA), each certificate's revision and type enums and its data a range. The overlay
+  is the bytes past the last section's raw data. Not read: the Rich header (undocumented), the COFF
+  symbol table and its string table (an image has none), a resource's data beyond its range, the
+  CLR's metadata streams, and the certificate's PKCS #7 (a range: Read PKCS #7 reads it).
+- **ELF** (the System V gABI's "Object Files" chapter, its 2013 draft and later additions, and glibc's
+  `elf.h` for the GNU and OS values),
+  Detected for `elf32` and `elf64`: `e_ident`'s class, data, version and OS ABI as enums; then the
+  header in its class (32 or 64) and its byte order (`endian e_ident.data == 2`), `e_type` an enum
+  and `e_machine` the whole list. The program headers (type an enum, flags, `PT_INTERP`'s path as a
+  text) and the section headers, each with its name as a text read in `.shstrtab` at `sh_name`
+  (`e_shnum` 0 and `e_shstrndx` 0xffff mean section 0's size and link, as the gABI says). Each
+  section's contents by its type: `SHT_SYMTAB` and `SHT_DYNSYM` as symbols (`st_info` a 4-bit bind
+  and a 4-bit type, the name from the linked string table), `SHT_DYNAMIC` as tags to `DT_NULL`
+  (`DT_NEEDED`, `DT_SONAME`, `DT_RPATH` and `DT_RUNPATH` with their texts), `SHT_RELA` and `SHT_REL`
+  with `r_info` split as its class splits it (8 and 24 bits, or 32 and 32), `SHT_NOTE` as notes
+  (GNU's types named when the name is GNU, each descriptor as bytes: the build ID shows in hex), and any other as a range. Not read: DWARF, the
+  version sections' entries (`.gnu.version*`, ranges), `.gnu.hash`'s buckets, and the
+  processor-specific values' names (relocation types, and `p_type` and `sh_type` in the processor
+  ranges: numbers).
+- **Mach-O** (the macOS SDK's `mach-o/loader.h`, `mach-o/fat.h`, `mach-o/nlist.h` and
+  `mach/machine.h` of Xcode 26, and `kern/cs_blobs.h` for the code signature), Detected for `macho32`, `macho64` and `macho-fat`: a fat
+  file's header and `fat_arch` or `fat_arch_64` entries (big-endian), each slice read as a thin file
+  at its offset, in its own byte order; a thin file's `mach_header` (cputype an enum, cpusubtype
+  bits with the subtype an enum by the cputype, filetype and flags); the load commands, each `cmd`
+  and `cmdsize`: `LC_SEGMENT` and `LC_SEGMENT_64` with their sections (each a range, zero-fill ones
+  aside), `LC_SYMTAB` with the `nlist` entries (`n_type` split in its bits, the names from the
+  string table), `LC_DYSYMTAB`, the dylib commands (versions as major, minor, patch), `LC_UUID`,
+  `LC_BUILD_VERSION` with its tools, `LC_MAIN`, `LC_SOURCE_VERSION`, `LC_RPATH` and the dylinker's
+  path; `LC_DYLD_INFO`'s and the linkedit commands' data as ranges; `LC_FUNCTION_STARTS` as ULEB128
+  deltas with each function's address computed from `__TEXT`'s; `LC_CODE_SIGNATURE`'s SuperBlob
+  with its index and the CodeDirectory's header (version, flags, hash type, identifier, team ID, the
+  special and code slots as their hashes). Any other command is its `cmd`, `cmdsize` and data. Not read: the dyld opcode
+  streams and the export trie (ranges), the chained fixups, the requirements and entitlements
+  blobs' contents (ranges, the entitlements as text), and the CMS signature (a range). A Java class
+  starts with 0xCAFEBABE too: Detected follows the catalog, which tells them apart, so a class file
+  is "Java class was recognised, but there's no format view for it yet.", never a fat Mach-O.
 
 **The tests.** `vectors/oracle.json` is written by `scripts/bitsmixer/format-read-oracle.py` (Python's
 standard library only, `python -I -B`), which makes the samples and the expected fields: ZIPs by
@@ -7835,6 +7894,16 @@ range alone). `--check` makes everything again and compares it with what's commi
 Format set to each, a 7z (no view) and unrecognised bytes (each refusal), and a PNG cut short
 (its error at its bytes) are among the cases; the 400,000-entry ZIP is made in the interpreter's
 tests.
+
+The executables' samples (`vectors/pe-*`, `elf-*`, `macho-*`, about 650 KB in all) were built once
+and committed: the PE DLLs by VS 18's MSVC (x86, x64, ARM64, ARM64EC, ARM64X), a C# one by Roslyn's
+`csc /deterministic`, the ELFs by gcc 13 and clang 18 on Ubuntu 24.04 (x86-64 PIE, executable and
+`.so`; i386, AArch64, big-endian MIPS and PowerPC64 objects), the Mach-Os by Apple clang, `lipo` and
+`codesign` on macOS 26 (arm64, a dylib, x86-64, a two-slice fat file, a fat file of `fat_arch_64` entries, an i386 object);
+`pe-signed.dll` is the x64 DLL with a certificate table appended by the oracle. The oracle reads
+each with its own reader, by the specifications above (the first two and the last items of an
+array), and its values were checked against `dumpbin`, `readelf` and `otool -l`. The interpreter's
+tests read a PE of 65,535 sections (COFF's most), made there.
 
 ### Add a description
 

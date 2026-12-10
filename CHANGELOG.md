@@ -212,7 +212,11 @@ own; their changes are listed under the release they lead to. Versions follow
   gives its offset and length and marks its bytes in a Hex view; numbers show in decimal and hex,
   enums and flags with their names (`0x8 (deflate)`). Format is the detected one, or one you pick;
   a damaged or cut file is read as far as it goes, with what was wrong listed with its bytes. A
-  format badge's _Open as format view_ adds Read format and a Tree view in one step.
+  format badge's _Open as format view_ adds Read format and a Tree view in one step. Executables
+  read too: a Windows PE (headers, sections, imports, exports, resources, exceptions, relocations,
+  the certificate table, and whether an ARM64 image is ARM64EC or ARM64X), a Linux ELF (program
+  and section headers by name, symbols, dynamic tags, relocations, notes) and a macOS Mach-O (thin
+  or fat, load commands, symbols, function starts, the code signature's directory).
 
 ### Changed
 

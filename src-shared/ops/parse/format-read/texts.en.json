@@ -1,6 +1,6 @@
 {
   "title": "Read format",
-  "description": "A file's structure as a tree of its fields, read by a description of its format: its headers, chunks, tables and records, each field the bytes it is in the input, so a row's click marks them in a Hex view and a pin gives them. Numbers show in decimal and hex, enums and flags with their names. Format is Detected, the format the badge shows (the strongest match that has a description), or one picked from the list: PNG, ZIP, gzip and tar. A file that's damaged or cut short is read as far as it goes: the fields read stay, those cut short marked partial, and Errors lists what was wrong, each with its bytes. A gzip file of several members is read as its first header, the data up to the file's last 8 bytes, and the trailer there: where a member ends is found only by inflating it. tar's GNU long names and links are read as their typeflag and data only.",
+  "description": "A file's structure as a tree of its fields, read by a description of its format: its headers, chunks, tables and records, each field the bytes it is in the input, so a row's click marks them in a Hex view and a pin gives them. Numbers show in decimal and hex, enums and flags with their names. Format is Detected, the format the badge shows (the strongest match that has a description), or one picked from the list: PNG, ZIP, gzip, tar, and the executables PE (Windows' .exe and .dll), ELF (Linux's programs, .so and .o) and Mach-O (macOS's, thin or fat). A file that's damaged or cut short is read as far as it goes: the fields read stay, those cut short marked partial, and Errors lists what was wrong, each with its bytes. A gzip file of several members is read as its first header, the data up to the file's last 8 bytes, and the trailer there: where a member ends is found only by inflating it. tar's GNU long names and links are read as their typeflag and data only. An executable's headers, sections, imports, exports, symbols and load commands are read; its code isn't disassembled, and a PE's Rich header and COFF symbol table aren't read.",
   "ports": {
     "in": {
       "label": "Data",
@@ -16,7 +16,7 @@
     },
     "formatName": {
       "label": "Format",
-      "tooltip": "The id of the description that read the input (png, zip, gzip, tar), the one Detected chose"
+      "tooltip": "The id of the description that read the input (png, zip, gzip, tar, pe, elf, macho), the one Detected chose"
     }
   },
   "params": {
@@ -25,7 +25,10 @@
       "tooltip": "The format to read the input as: Detected takes the one the badge shows, when there's a description for it",
       "values": {
         "detected": "Detected",
+        "elf": "ELF executable",
         "gzip": "gzip stream",
+        "macho": "Mach-O executable",
+        "pe": "PE executable",
         "png": "PNG image",
         "tar": "tar archive",
         "zip": "ZIP archive"

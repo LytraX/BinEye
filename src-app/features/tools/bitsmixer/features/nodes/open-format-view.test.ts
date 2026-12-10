@@ -67,6 +67,21 @@ it("gives Read format's value for the nearest format that has a description", ()
   expect(formatViewParams(ops, [])).toBeNull();
 });
 
+it('opens each executable id with the description that reads it, and a Java class with none', () => {
+  const ops = allOps();
+  expect(formatViewParams(ops, ['pe32'])).toEqual({ format: 'pe' });
+  expect(formatViewParams(ops, ['pe32+'])).toEqual({ format: 'pe' });
+  expect(formatViewParams(ops, ['elf32'])).toEqual({ format: 'elf' });
+  expect(formatViewParams(ops, ['elf64'])).toEqual({ format: 'elf' });
+  expect(formatViewParams(ops, ['macho32'])).toEqual({ format: 'macho' });
+  expect(formatViewParams(ops, ['macho64'])).toEqual({ format: 'macho' });
+  expect(formatViewParams(ops, ['macho-fat'])).toEqual({ format: 'macho' });
+  // CAFEBABE: the catalog's Java class shares a fat Mach-O's magic, and no description reads it
+  expect(formatViewParams(ops, ['class'])).toBeNull();
+  // An executable the catalog refines (an MZ stub's PE): the PE's description
+  expect(formatViewParams(ops, ['pe32+', 'mz'])).toEqual({ format: 'pe' });
+});
+
 it('adds Read format set to the format and a Tree view, wired, clear of every node, as one step', () => {
   const file = sheet().addNode({ kind: 'file' }, { x: 0, y: 0 });
   // A tall node right of the File node, and a wide one under it: both where the new ones would go

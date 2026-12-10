@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.format.read",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": [
@@ -13,6 +13,13 @@
     "zip",
     "gzip",
     "tar",
+    "pe",
+    "exe",
+    "dll",
+    "elf",
+    "so",
+    "mach-o",
+    "dylib",
     "format view",
     "file format",
     "binary structure"
@@ -42,17 +49,59 @@
     {
       "id": "format",
       "type": "enum",
-      "values": ["detected", "gzip", "png", "tar", "zip"],
+      "values": ["detected", "elf", "gzip", "macho", "pe", "png", "tar", "zip"],
       "default": "detected",
       "control": "choice"
     }
   ],
-  "formats": ["gzip", "png", "tar", "zip"],
+  "formats": ["elf", "gzip", "macho", "pe", "png", "tar", "zip"],
   "reads": [
+    {
+      "id": "elf32",
+      "params": {
+        "format": "elf"
+      }
+    },
+    {
+      "id": "elf64",
+      "params": {
+        "format": "elf"
+      }
+    },
     {
       "id": "gzip",
       "params": {
         "format": "gzip"
+      }
+    },
+    {
+      "id": "macho32",
+      "params": {
+        "format": "macho"
+      }
+    },
+    {
+      "id": "macho64",
+      "params": {
+        "format": "macho"
+      }
+    },
+    {
+      "id": "macho-fat",
+      "params": {
+        "format": "macho"
+      }
+    },
+    {
+      "id": "pe32",
+      "params": {
+        "format": "pe"
+      }
+    },
+    {
+      "id": "pe32+",
+      "params": {
+        "format": "pe"
       }
     },
     {

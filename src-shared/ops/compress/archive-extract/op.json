@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "compress.archive.extract",
-  "version": 8,
+  "version": 9,
   "paramsVersion": 1,
   "category": "compress",
   "aliases": [

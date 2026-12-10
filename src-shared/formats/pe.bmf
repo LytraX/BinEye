@@ -1,0 +1,827 @@
+# PE (Portable Executable), from Microsoft's "PE Format" (learn.microsoft.com, 2024) and winnt.h of
+# the Windows SDK 10.0.26100: the MS-DOS header and stub; the COFF file header; the optional
+# header (PE32 and PE32+) and its data directories; the section table, each section's
+# characteristics as bit fields with its alignment; then each directory's contents, found through
+# the sections (an RVA's file offset is its section's raw data): imports, delay-load imports,
+# exports, debug entries (CodeView's RSDS and NB10), base relocations, the exception table
+# (.pdata: x64's and ARM64's entries), TLS, the CLR (COR20) header, the resource
+# directory's three levels (type, name, language), the load configuration, the ARM64EC metadata
+# its CHPE pointer names, and the certificate table (a file offset, not an RVA). The bytes after
+# the last section's raw data are the overlay. The Rich header (in the stub) and the COFF symbol
+# table are not read. An RVA that no section holds is a data error at the field that names it.
+# The image's real kind (`architecture`) follows Microsoft's "Overview of ARM64EC ABI conventions"
+# and "Arm64X PE files": an ARM64EC image's header says AMD64 (0x8664), an ARM64X image's says
+# ARM64 (0xaa64), and both carry the ARM64EC metadata that the load config's CHPE pointer names;
+# without it the image is plain AMD64 or ARM64. The metadata's layout, which winnt.h doesn't
+# publish, is LLVM's (llvm/Object/COFF.h, chpe_metadata).
+format pe {
+  title "PE executable";
+  version 1;
+  endian le;
+  root pe;
+  detects "pe32", "pe32+";
+}
+
+# An RVA's file offset: the headers are mapped as they are, a section's bytes at its raw data; an
+# RVA past a section's raw data (its zero-filled rest) or in no section is in none of the intervals
+fn rva_to_offset(rva) = rva < _root.headers_size ? rva : rva + _root.rva_map[rva];
+fn va_to_offset(va) = rva_to_offset(va - _root.image_base);
+
+# "Machine Types"
+enum machine {
+  0x0 = unknown, 0x184 = alpha, 0x284 = alpha64, 0x1d3 = am33, 0x8664 = amd64, 0x1c0 = arm,
+  0xaa64 = arm64, 0xa641 = arm64ec, 0xa64e = arm64x, 0x1c4 = armnt, 0xebc = ebc, 0x14c = i386,
+  0x200 = ia64, 0x6232 = loongarch32, 0x6264 = loongarch64, 0x9041 = m32r, 0x266 = mips16,
+  0x366 = mipsfpu, 0x466 = mipsfpu16, 0x1f0 = powerpc, 0x1f1 = powerpcfp, 0x1f2 = powerpcbe,
+  0x162 = r3000, 0x160 = r3000be, 0x166 = r4000, 0x168 = r10000, 0x5032 = riscv32,
+  0x5064 = riscv64, 0x5128 = riscv128, 0x1a2 = sh3, 0x1a3 = sh3dsp, 0x1a6 = sh4, 0x1a8 = sh5,
+  0x1c2 = thumb, 0x169 = wcemipsv2
+}
+# "Characteristics"
+flags file_characteristics {
+  0x1 = relocs_stripped, 0x2 = executable_image, 0x4 = line_nums_stripped,
+  0x8 = local_syms_stripped, 0x10 = aggressive_ws_trim, 0x20 = large_address_aware,
+  0x40 = reserved, 0x80 = bytes_reversed_lo, 0x100 = machine_32bit, 0x200 = debug_stripped,
+  0x400 = removable_run_from_swap, 0x800 = net_run_from_swap, 0x1000 = system, 0x2000 = dll,
+  0x4000 = up_system_only, 0x8000 = bytes_reversed_hi
+}
+# "Optional Header Standard Fields": the magic
+enum optional_magic { 0x10b = pe32, 0x20b = pe32_plus, 0x107 = rom }
+# "Windows Subsystem"
+enum subsystem {
+  0 = unknown, 1 = native, 2 = windows_gui, 3 = windows_cui, 5 = os2_cui, 7 = posix_cui,
+  8 = native_windows, 9 = windows_ce_gui, 10 = efi_application, 11 = efi_boot_service_driver,
+  12 = efi_runtime_driver, 13 = efi_rom, 14 = xbox, 16 = windows_boot_application
+}
+# "DLL Characteristics"
+flags dll_characteristics {
+  0x1 = reserved_1, 0x2 = reserved_2, 0x4 = reserved_4, 0x8 = reserved_8,
+  0x20 = high_entropy_va, 0x40 = dynamic_base, 0x80 = force_integrity, 0x100 = nx_compat,
+  0x200 = no_isolation, 0x400 = no_seh, 0x800 = no_bind, 0x1000 = appcontainer,
+  0x2000 = wdm_driver, 0x4000 = guard_cf, 0x8000 = terminal_server_aware
+}
+# "Section Flags": bits 0 to 19
+flags section_flags {
+  0x8 = type_no_pad, 0x20 = cnt_code, 0x40 = cnt_initialized_data,
+  0x80 = cnt_uninitialized_data, 0x100 = lnk_other, 0x200 = lnk_info, 0x800 = lnk_remove,
+  0x1000 = lnk_comdat, 0x8000 = gprel, 0x20000 = mem_purgeable, 0x40000 = mem_locked,
+  0x80000 = mem_preload
+}
+# "Section Flags": bits 20 to 23, an alignment (objects' sections, and TLS)
+enum alignment {
+  0 = none, 1 = align_1bytes, 2 = align_2bytes, 3 = align_4bytes, 4 = align_8bytes,
+  5 = align_16bytes, 6 = align_32bytes, 7 = align_64bytes, 8 = align_128bytes,
+  9 = align_256bytes, 10 = align_512bytes, 11 = align_1024bytes, 12 = align_2048bytes,
+  13 = align_4096bytes, 14 = align_8192bytes
+}
+# "Section Flags": bits 24 to 31, shifted down
+flags section_memory {
+  0x1 = lnk_nreloc_ovfl, 0x2 = mem_discardable, 0x4 = mem_not_cached, 0x8 = mem_not_paged,
+  0x10 = mem_shared, 0x20 = mem_execute, 0x40 = mem_read, 0x80 = mem_write
+}
+# "Debug Type"; 17 and 19 from the .NET PE/COFF specification's additions
+enum debug_type {
+  0 = unknown, 1 = coff, 2 = codeview, 3 = fpo, 4 = misc, 5 = exception, 6 = fixup,
+  7 = omap_to_src, 8 = omap_from_src, 9 = borland, 10 = reserved10, 11 = clsid,
+  12 = vc_feature, 13 = pogo, 14 = iltcg, 15 = mpx, 16 = repro, 17 = embedded_portable_pdb,
+  18 = spgo, 19 = pdb_checksum, 20 = ex_dllcharacteristics
+}
+# "Extended DLL Characteristics"
+flags ex_dll_characteristics {
+  0x1 = cet_compat, 0x2 = cet_compat_strict_mode, 0x4 = cet_set_context_ip_validation_relaxed_mode,
+  0x8 = cet_dynamic_apis_allow_in_proc, 0x10 = cet_reserved_1, 0x20 = cet_reserved_2,
+  0x40 = forward_cfi_compat, 0x80 = hotpatch_compatible
+}
+# "Base Relocation Types": 5, 7 and 8 mean a type for each of several machines
+enum relocation_type {
+  0 = absolute, 1 = high, 2 = low, 3 = highlow, 4 = highadj,
+  5 = mips_jmpaddr_arm_mov32_riscv_high20, 6 = reserved, 7 = thumb_mov32_riscv_low12i,
+  8 = riscv_low12s_loongarch_mark_la, 9 = mips_jmpaddr16, 10 = dir64
+}
+# The resource types (RT_* in winuser.h)
+enum resource_type {
+  1 = cursor, 2 = bitmap, 3 = icon, 4 = menu, 5 = dialog, 6 = string, 7 = fontdir, 8 = font,
+  9 = accelerator, 10 = rcdata, 11 = messagetable, 12 = group_cursor, 14 = group_icon,
+  16 = version, 17 = dlginclude, 19 = plugplay, 20 = vxd, 21 = anicursor, 22 = aniicon,
+  23 = html, 24 = manifest
+}
+# "The Attribute Certificate Table"
+enum certificate_revision { 0x100 = revision_1_0, 0x200 = revision_2_0 }
+enum certificate_type { 1 = x509, 2 = pkcs_signed_data, 3 = reserved_1, 4 = ts_stack_signed }
+# IMAGE_GUARD_* in winnt.h: bits 0 to 27 (the top four are the function table's stride)
+flags guard_flags {
+  0x100 = cf_instrumented, 0x200 = cfw_instrumented, 0x400 = cf_function_table_present,
+  0x800 = security_cookie_unused, 0x1000 = protect_delayload_iat,
+  0x2000 = delayload_iat_in_its_own_section, 0x4000 = cf_export_suppression_info_present,
+  0x8000 = cf_enable_export_suppression, 0x10000 = cf_longjump_table_present,
+  0x20000 = rf_instrumented, 0x40000 = rf_enable, 0x80000 = rf_strict,
+  0x100000 = retpoline_present, 0x400000 = eh_continuation_table_present,
+  0x800000 = xfg_enabled, 0x1000000 = castguard_present, 0x2000000 = memcpy_present
+}
+# COMIMAGE_FLAGS_* in corhdr.h
+flags clr_flags {
+  0x1 = ilonly, 0x2 = required_32bit, 0x4 = il_library, 0x8 = strongnamesigned,
+  0x10 = native_entrypoint, 0x10000 = trackdebugdata, 0x20000 = preferred_32bit
+}
+# ARM64 .pdata's Flag (the ARM64 exception handling document)
+enum arm64_pdata_flag { 0 = xdata, 1 = packed, 2 = packed_fragment, 3 = reserved }
+# An ARM64EC code range's kind (the low two bits of its start)
+enum code_range_kind { 0 = arm64, 1 = arm64ec, 2 = amd64 }
+
+struct pe {
+  dos_header dos_header;
+  bytes(dos_header.e_lfanew - 64) dos_stub if dos_header.e_lfanew > 64;
+  nt_headers headers at dos_header.e_lfanew;
+  let is64 = headers.optional_header.magic == 0x20b;
+  let headers_size = headers.optional_header.size_of_headers;
+  let image_base = headers.optional_header.image_base;
+  let rva_map = map(headers.sections, _.virtual_address,
+                    _.virtual_size != 0 ? min(_.virtual_size, _.size_of_raw_data) : _.size_of_raw_data,
+                    _.pointer_to_raw_data - _.virtual_address);
+  let resource_base = rva_to_offset(headers.optional_header.directories.resource.rva) if exists(headers.optional_header.directories.resource) && headers.optional_header.directories.resource.size != 0;
+  export_directory exports at rva_to_offset(headers.optional_header.directories.export.rva) if exists(headers.optional_header.directories.export) && headers.optional_header.directories.export.size != 0;
+  import_descriptor imports[] until _.name_rva == 0 && _.first_thunk == 0 at rva_to_offset(headers.optional_header.directories.import.rva) if exists(headers.optional_header.directories.import) && headers.optional_header.directories.import.size != 0;
+  resource_type_directory resources at resource_base if exists(resource_base);
+  match (headers.file_header.machine) exceptions at rva_to_offset(headers.optional_header.directories.exception.rva) size headers.optional_header.directories.exception.size if exists(headers.optional_header.directories.exception) && headers.optional_header.directories.exception.size != 0 {
+    0x8664 => pdata_x64;
+    0x200 => pdata_x64;
+    0xaa64 => pdata_arm64;
+    0x1c4 => pdata_arm64;
+    _ => bytes;
+  }
+  certificate certificates[] eos at headers.optional_header.directories.certificate.rva size headers.optional_header.directories.certificate.size if exists(headers.optional_header.directories.certificate) && headers.optional_header.directories.certificate.size != 0;
+  relocation_block base_relocations[] eos at rva_to_offset(headers.optional_header.directories.base_relocation.rva) size headers.optional_header.directories.base_relocation.size if exists(headers.optional_header.directories.base_relocation) && headers.optional_header.directories.base_relocation.size != 0;
+  debug_entry debug[headers.optional_header.directories.debug.size / 28] at rva_to_offset(headers.optional_header.directories.debug.rva) if exists(headers.optional_header.directories.debug) && headers.optional_header.directories.debug.size >= 28;
+  tls32 tls at rva_to_offset(headers.optional_header.directories.tls.rva) if !is64 && exists(headers.optional_header.directories.tls) && headers.optional_header.directories.tls.size != 0;
+  tls64 tls at rva_to_offset(headers.optional_header.directories.tls.rva) if is64 && exists(headers.optional_header.directories.tls) && headers.optional_header.directories.tls.size != 0;
+  load_config32 load_config at rva_to_offset(headers.optional_header.directories.load_config.rva) size min(u32le(rva_to_offset(headers.optional_header.directories.load_config.rva)), _size - rva_to_offset(headers.optional_header.directories.load_config.rva)) if !is64 && exists(headers.optional_header.directories.load_config) && headers.optional_header.directories.load_config.size != 0;
+  load_config64 load_config at rva_to_offset(headers.optional_header.directories.load_config.rva) size min(u32le(rva_to_offset(headers.optional_header.directories.load_config.rva)), _size - rva_to_offset(headers.optional_header.directories.load_config.rva)) if is64 && exists(headers.optional_header.directories.load_config) && headers.optional_header.directories.load_config.size != 0;
+  arm64ec_metadata chpe_metadata at va_to_offset(load_config.chpe_metadata_pointer) if (headers.file_header.machine == 0x8664 || headers.file_header.machine == 0xaa64) && exists(load_config.chpe_metadata_pointer) && load_config.chpe_metadata_pointer != 0;
+  # An x64 image with ARM64EC code is ARM64EC; an ARM64 image with it is ARM64X
+  let architecture = headers.file_header.machine == 0x8664 ? (exists(chpe_metadata) ? "arm64ec" : "amd64") : (exists(chpe_metadata) ? "arm64x" : "arm64") if headers.file_header.machine == 0x8664 || headers.file_header.machine == 0xaa64;
+  delay_import_descriptor delay_imports[] until _.dll_name_rva == 0 at rva_to_offset(headers.optional_header.directories.delay_import.rva) if exists(headers.optional_header.directories.delay_import) && headers.optional_header.directories.delay_import.size != 0;
+  clr_header clr at rva_to_offset(headers.optional_header.directories.clr_runtime_header.rva) if exists(headers.optional_header.directories.clr_runtime_header) && headers.optional_header.directories.clr_runtime_header.size != 0;
+  let overlay_offset = max(headers.sections[len(headers.sections) - 1].raw_end_so_far, headers_size) if len(headers.sections) > 0;
+  bytes(_size - overlay_offset) overlay at overlay_offset if exists(overlay_offset) && overlay_offset < _size;
+}
+
+# IMAGE_DOS_HEADER
+struct dos_header {
+  magic e_magic = "MZ";
+  u16 e_cblp;
+  u16 e_cp;
+  u16 e_crlc;
+  u16 e_cparhdr;
+  u16 e_minalloc;
+  u16 e_maxalloc;
+  u16 e_ss;
+  u16 e_sp;
+  u16 e_csum;
+  u16 e_ip;
+  u16 e_cs;
+  u16 e_lfarlc;
+  u16 e_ovno;
+  u16 e_res[4];
+  u16 e_oemid;
+  u16 e_oeminfo;
+  u16 e_res2[10];
+  u32 e_lfanew;
+}
+
+struct nt_headers {
+  magic signature = "PE\0\0";
+  coff_header file_header;
+  match (u16le(_pos)) optional_header size file_header.size_of_optional_header {
+    0x10b => optional_header32;
+    0x20b => optional_header64;
+    _ => bytes;
+  }
+  section_header sections[file_header.number_of_sections];
+}
+
+# "COFF File Header"
+struct coff_header {
+  u16 machine enum machine;
+  u16 number_of_sections;
+  u32 time_date_stamp;
+  u32 pointer_to_symbol_table;
+  u32 number_of_symbols;
+  u16 size_of_optional_header;
+  u16 characteristics flags file_characteristics;
+}
+
+# "Optional Header", PE32
+struct optional_header32 {
+  u16 magic enum optional_magic;
+  u8 major_linker_version;
+  u8 minor_linker_version;
+  u32 size_of_code;
+  u32 size_of_initialized_data;
+  u32 size_of_uninitialized_data;
+  u32 address_of_entry_point;
+  u32 base_of_code;
+  u32 base_of_data;
+  u32 image_base;
+  u32 section_alignment;
+  u32 file_alignment;
+  u16 major_operating_system_version;
+  u16 minor_operating_system_version;
+  u16 major_image_version;
+  u16 minor_image_version;
+  u16 major_subsystem_version;
+  u16 minor_subsystem_version;
+  u32 win32_version_value;
+  u32 size_of_image;
+  u32 size_of_headers;
+  u32 checksum;
+  u16 subsystem enum subsystem;
+  u16 dll_characteristics flags dll_characteristics;
+  u32 size_of_stack_reserve;
+  u32 size_of_stack_commit;
+  u32 size_of_heap_reserve;
+  u32 size_of_heap_commit;
+  u32 loader_flags;
+  u32 number_of_rva_and_sizes;
+  data_directories directories;
+}
+
+# "Optional Header", PE32+
+struct optional_header64 {
+  u16 magic enum optional_magic;
+  u8 major_linker_version;
+  u8 minor_linker_version;
+  u32 size_of_code;
+  u32 size_of_initialized_data;
+  u32 size_of_uninitialized_data;
+  u32 address_of_entry_point;
+  u32 base_of_code;
+  u64 image_base;
+  u32 section_alignment;
+  u32 file_alignment;
+  u16 major_operating_system_version;
+  u16 minor_operating_system_version;
+  u16 major_image_version;
+  u16 minor_image_version;
+  u16 major_subsystem_version;
+  u16 minor_subsystem_version;
+  u32 win32_version_value;
+  u32 size_of_image;
+  u32 size_of_headers;
+  u32 checksum;
+  u16 subsystem enum subsystem;
+  u16 dll_characteristics flags dll_characteristics;
+  u64 size_of_stack_reserve;
+  u64 size_of_stack_commit;
+  u64 size_of_heap_reserve;
+  u64 size_of_heap_commit;
+  u32 loader_flags;
+  u32 number_of_rva_and_sizes;
+  data_directories directories;
+}
+
+# "Optional Header Data Directories": as many as the header says, in the header's window
+struct data_directories {
+  data_directory export if number_of_rva_and_sizes > 0 && _pos + 8 <= _end;
+  data_directory import if number_of_rva_and_sizes > 1 && _pos + 8 <= _end;
+  data_directory resource if number_of_rva_and_sizes > 2 && _pos + 8 <= _end;
+  data_directory exception if number_of_rva_and_sizes > 3 && _pos + 8 <= _end;
+  data_directory certificate if number_of_rva_and_sizes > 4 && _pos + 8 <= _end;
+  data_directory base_relocation if number_of_rva_and_sizes > 5 && _pos + 8 <= _end;
+  data_directory debug if number_of_rva_and_sizes > 6 && _pos + 8 <= _end;
+  data_directory architecture if number_of_rva_and_sizes > 7 && _pos + 8 <= _end;
+  data_directory global_ptr if number_of_rva_and_sizes > 8 && _pos + 8 <= _end;
+  data_directory tls if number_of_rva_and_sizes > 9 && _pos + 8 <= _end;
+  data_directory load_config if number_of_rva_and_sizes > 10 && _pos + 8 <= _end;
+  data_directory bound_import if number_of_rva_and_sizes > 11 && _pos + 8 <= _end;
+  data_directory iat if number_of_rva_and_sizes > 12 && _pos + 8 <= _end;
+  data_directory delay_import if number_of_rva_and_sizes > 13 && _pos + 8 <= _end;
+  data_directory clr_runtime_header if number_of_rva_and_sizes > 14 && _pos + 8 <= _end;
+  data_directory reserved if number_of_rva_and_sizes > 15 && _pos + 8 <= _end;
+  data_directory more[min(number_of_rva_and_sizes - 16, (_end - _pos) / 8)] if number_of_rva_and_sizes > 16 && _pos + 8 <= _end;
+}
+
+struct data_directory {
+  u32 rva;
+  u32 size;
+}
+
+# "Section Table (Section Headers)". A long name ("/4") is an offset in the COFF string table,
+# which isn't read
+struct section_header {
+  asciiz(8) name size 8;
+  u32 virtual_size;
+  u32 virtual_address;
+  u32 size_of_raw_data;
+  u32 pointer_to_raw_data;
+  u32 pointer_to_relocations;
+  u32 pointer_to_linenumbers;
+  u16 number_of_relocations;
+  u16 number_of_linenumbers;
+  u32 characteristics {
+    20 flags flags section_flags;
+    4 align enum alignment;
+    8 memory flags section_memory;
+  }
+  bytes(size_of_raw_data) data at pointer_to_raw_data if size_of_raw_data != 0;
+  # The furthest raw data's end of this section and those before it: the last section's is where
+  # the overlay starts
+  let raw_end_so_far = max(size_of_raw_data != 0 ? pointer_to_raw_data + size_of_raw_data : 0, len(_parent.sections) > 0 ? _parent.sections[len(_parent.sections) - 1].raw_end_so_far : 0);
+}
+
+# "Export Directory Table", with the address table (a forwarder's RVA is in the export directory,
+# naming "DLL.name"), the name pointers and the ordinals
+struct export_directory {
+  u32 characteristics;
+  u32 time_date_stamp;
+  u16 major_version;
+  u16 minor_version;
+  u32 name_rva;
+  u32 ordinal_base;
+  u32 number_of_functions;
+  u32 number_of_names;
+  u32 address_of_functions;
+  u32 address_of_names;
+  u32 address_of_name_ordinals;
+  asciiz(4096) name at rva_to_offset(name_rva) if name_rva != 0;
+  export_address functions[number_of_functions] at rva_to_offset(address_of_functions) if number_of_functions != 0;
+  export_name names[number_of_names] at rva_to_offset(address_of_names) if number_of_names != 0;
+  u16 name_ordinals[number_of_names] at rva_to_offset(address_of_name_ordinals) if number_of_names != 0;
+}
+
+struct export_address {
+  u32 rva;
+  asciiz(4096) forwarder at rva_to_offset(rva) if rva >= _root.headers.optional_header.directories.export.rva && rva - _root.headers.optional_header.directories.export.rva < _root.headers.optional_header.directories.export.size;
+}
+
+struct export_name {
+  u32 rva;
+  asciiz(4096) name at rva_to_offset(rva);
+}
+
+# "Import Directory Table": a descriptor for each DLL, ended by one of zeros; its lookup table
+# (else its address table) names the functions
+struct import_descriptor {
+  u32 original_first_thunk;
+  u32 time_date_stamp;
+  u32 forwarder_chain;
+  u32 name_rva;
+  u32 first_thunk;
+  asciiz(4096) name at rva_to_offset(name_rva) if name_rva != 0;
+  thunk32 functions[] until _.value.hint_name_rva == 0 && _.value.by_ordinal == 0 at rva_to_offset(original_first_thunk != 0 ? original_first_thunk : first_thunk) if !is64 && name_rva != 0;
+  thunk64 functions[] until _.value.hint_name_rva == 0 && _.value.by_ordinal == 0 at rva_to_offset(original_first_thunk != 0 ? original_first_thunk : first_thunk) if is64 && name_rva != 0;
+}
+
+# "Import Lookup Table": by ordinal (its low 16 bits), else a hint/name entry's RVA
+struct thunk32 {
+  u32 value {
+    31 hint_name_rva;
+    1 by_ordinal;
+  }
+  let ordinal = value.hint_name_rva & 0xffff if value.by_ordinal == 1;
+  hint_name hint_name at rva_to_offset(value.hint_name_rva) if value.by_ordinal == 0 && value.hint_name_rva != 0;
+}
+
+struct thunk64 {
+  u64 value {
+    31 hint_name_rva;
+    32 _;
+    1 by_ordinal;
+  }
+  let ordinal = value.hint_name_rva & 0xffff if value.by_ordinal == 1;
+  hint_name hint_name at rva_to_offset(value.hint_name_rva) if value.by_ordinal == 0 && value.hint_name_rva != 0;
+}
+
+# "Hint/Name Table"
+struct hint_name {
+  u16 hint;
+  asciiz(4096) name;
+}
+
+# "Delay-Load Directory Table": its names are read when the attributes say its addresses are RVAs
+# (bit 0; Visual C++ 6's tables hold VAs)
+struct delay_import_descriptor {
+  u32 attributes;
+  u32 dll_name_rva;
+  u32 module_handle_rva;
+  u32 import_address_table_rva;
+  u32 import_name_table_rva;
+  u32 bound_import_address_table_rva;
+  u32 unload_information_table_rva;
+  u32 time_date_stamp;
+  asciiz(4096) name at rva_to_offset(dll_name_rva) if dll_name_rva != 0 && (attributes & 1) != 0;
+  thunk32 functions[] until _.value.hint_name_rva == 0 && _.value.by_ordinal == 0 at rva_to_offset(import_name_table_rva) if !is64 && import_name_table_rva != 0 && (attributes & 1) != 0;
+  thunk64 functions[] until _.value.hint_name_rva == 0 && _.value.by_ordinal == 0 at rva_to_offset(import_name_table_rva) if is64 && import_name_table_rva != 0 && (attributes & 1) != 0;
+}
+
+# "Debug Directory": its data at a file offset
+struct debug_entry {
+  u32 characteristics;
+  u32 time_date_stamp;
+  u16 major_version;
+  u16 minor_version;
+  u32 type enum debug_type;
+  u32 size_of_data;
+  u32 address_of_raw_data;
+  u32 pointer_to_raw_data;
+  match (type) data at pointer_to_raw_data size size_of_data if pointer_to_raw_data != 0 && size_of_data != 0 {
+    2 => codeview;
+    12 => vc_feature;
+    20 => ex_dll_characteristics_data;
+    _ => bytes;
+  }
+}
+
+# CodeView's PDB 7.0 (RSDS) and 2.0 (NB10) records
+struct codeview {
+  ascii(4) signature;
+  match (signature) info {
+    "RSDS" => rsds;
+    "NB10" => nb10;
+    _ => bytes;
+  }
+}
+
+struct rsds {
+  guid guid;
+  u32 age;
+  strz(_end - _pos) path if _pos < _end;
+}
+
+struct nb10 {
+  u32 offset;
+  u32 signature;
+  u32 age;
+  strz(_end - _pos) path if _pos < _end;
+}
+
+struct guid {
+  u32 data1;
+  u16 data2;
+  u16 data3;
+  bytes(8) data4;
+}
+
+# The linker's counts of objects by the compiler features they were built with
+struct vc_feature {
+  u32 pre_vc11;
+  u32 c_and_cpp;
+  u32 gs;
+  u32 sdl;
+  u32 guard_n;
+}
+
+struct ex_dll_characteristics_data {
+  u32 characteristics flags ex_dll_characteristics;
+  bytes(_end - _pos) rest if _pos < _end;
+}
+
+# "The .reloc Section": blocks of a page and its 12-bit offsets
+struct relocation_block {
+  u32 page_rva;
+  u32 block_size;
+  require block_size >= 8 "a base relocation block is at least 8 bytes";
+  u16 entries[(block_size - 8) / 2] {
+    12 offset;
+    4 type enum relocation_type;
+  }
+}
+
+# "The .pdata Section": x64's (and Itanium's) function table entries
+struct pdata_x64 {
+  runtime_function_x64 functions[] eos;
+}
+
+struct runtime_function_x64 {
+  u32 begin_address;
+  u32 end_address;
+  u32 unwind_info_address;
+}
+
+# ARM64's (and ARMv7's): an .xdata RVA, or the unwind data packed in the entry
+struct pdata_arm64 {
+  runtime_function_arm64 functions[] eos;
+}
+
+struct runtime_function_arm64 {
+  u32 begin_address;
+  u32 unwind_info_address if (u32le(_pos) & 3) == 0;
+  u32 packed_unwind_data {
+    2 flag enum arm64_pdata_flag;
+    11 function_length;
+    3 reg_f;
+    4 reg_i;
+    1 h;
+    2 cr;
+    9 frame_size;
+  } if (u32le(_pos) & 3) != 0;
+}
+
+# "The TLS Directory": addresses are VAs; the callbacks end at a zero
+struct tls32 {
+  u32 start_address_of_raw_data;
+  u32 end_address_of_raw_data;
+  u32 address_of_index;
+  u32 address_of_callbacks;
+  u32 size_of_zero_fill;
+  u32 characteristics {
+    20 reserved;
+    4 align enum alignment;
+    8 reserved_high;
+  }
+  u32 callbacks[] until _ == 0 at va_to_offset(address_of_callbacks) if address_of_callbacks != 0;
+}
+
+struct tls64 {
+  u64 start_address_of_raw_data;
+  u64 end_address_of_raw_data;
+  u64 address_of_index;
+  u64 address_of_callbacks;
+  u32 size_of_zero_fill;
+  u32 characteristics {
+    20 reserved;
+    4 align enum alignment;
+    8 reserved_high;
+  }
+  u64 callbacks[] until _ == 0 at va_to_offset(address_of_callbacks) if address_of_callbacks != 0;
+}
+
+# IMAGE_LOAD_CONFIG_DIRECTORY32: as many fields as its Size holds
+struct load_config32 {
+  u32 size;
+  u32 time_date_stamp if _pos + 4 <= _end;
+  u16 major_version if _pos + 2 <= _end;
+  u16 minor_version if _pos + 2 <= _end;
+  u32 global_flags_clear if _pos + 4 <= _end;
+  u32 global_flags_set if _pos + 4 <= _end;
+  u32 critical_section_default_timeout if _pos + 4 <= _end;
+  u32 decommit_free_block_threshold if _pos + 4 <= _end;
+  u32 decommit_total_free_threshold if _pos + 4 <= _end;
+  u32 lock_prefix_table if _pos + 4 <= _end;
+  u32 maximum_allocation_size if _pos + 4 <= _end;
+  u32 virtual_memory_threshold if _pos + 4 <= _end;
+  u32 process_heap_flags if _pos + 4 <= _end;
+  u32 process_affinity_mask if _pos + 4 <= _end;
+  u16 csd_version if _pos + 2 <= _end;
+  u16 dependent_load_flags if _pos + 2 <= _end;
+  u32 edit_list if _pos + 4 <= _end;
+  u32 security_cookie if _pos + 4 <= _end;
+  u32 se_handler_table if _pos + 4 <= _end;
+  u32 se_handler_count if _pos + 4 <= _end;
+  u32 guard_cf_check_function_pointer if _pos + 4 <= _end;
+  u32 guard_cf_dispatch_function_pointer if _pos + 4 <= _end;
+  u32 guard_cf_function_table if _pos + 4 <= _end;
+  u32 guard_cf_function_count if _pos + 4 <= _end;
+  u32 guard_flags {
+    28 flags flags guard_flags;
+    4 function_table_stride;
+  } if _pos + 4 <= _end;
+  code_integrity code_integrity if _pos + 12 <= _end;
+  u32 guard_address_taken_iat_entry_table if _pos + 4 <= _end;
+  u32 guard_address_taken_iat_entry_count if _pos + 4 <= _end;
+  u32 guard_long_jump_target_table if _pos + 4 <= _end;
+  u32 guard_long_jump_target_count if _pos + 4 <= _end;
+  u32 dynamic_value_reloc_table if _pos + 4 <= _end;
+  u32 chpe_metadata_pointer if _pos + 4 <= _end;
+  u32 guard_rf_failure_routine if _pos + 4 <= _end;
+  u32 guard_rf_failure_routine_function_pointer if _pos + 4 <= _end;
+  u32 dynamic_value_reloc_table_offset if _pos + 4 <= _end;
+  u16 dynamic_value_reloc_table_section if _pos + 2 <= _end;
+  u16 reserved2 if _pos + 2 <= _end;
+  u32 guard_rf_verify_stack_pointer_function_pointer if _pos + 4 <= _end;
+  u32 hot_patch_table_offset if _pos + 4 <= _end;
+  u32 reserved3 if _pos + 4 <= _end;
+  u32 enclave_configuration_pointer if _pos + 4 <= _end;
+  u32 volatile_metadata_pointer if _pos + 4 <= _end;
+  u32 guard_eh_continuation_table if _pos + 4 <= _end;
+  u32 guard_eh_continuation_count if _pos + 4 <= _end;
+  u32 guard_xfg_check_function_pointer if _pos + 4 <= _end;
+  u32 guard_xfg_dispatch_function_pointer if _pos + 4 <= _end;
+  u32 guard_xfg_table_dispatch_function_pointer if _pos + 4 <= _end;
+  u32 cast_guard_os_determined_failure_mode if _pos + 4 <= _end;
+  u32 guard_memcpy_function_pointer if _pos + 4 <= _end;
+  u32 uma_function_pointers if _pos + 4 <= _end;
+  bytes(_end - _pos) rest if _pos < _end;
+}
+
+# IMAGE_LOAD_CONFIG_DIRECTORY64
+struct load_config64 {
+  u32 size;
+  u32 time_date_stamp if _pos + 4 <= _end;
+  u16 major_version if _pos + 2 <= _end;
+  u16 minor_version if _pos + 2 <= _end;
+  u32 global_flags_clear if _pos + 4 <= _end;
+  u32 global_flags_set if _pos + 4 <= _end;
+  u32 critical_section_default_timeout if _pos + 4 <= _end;
+  u64 decommit_free_block_threshold if _pos + 8 <= _end;
+  u64 decommit_total_free_threshold if _pos + 8 <= _end;
+  u64 lock_prefix_table if _pos + 8 <= _end;
+  u64 maximum_allocation_size if _pos + 8 <= _end;
+  u64 virtual_memory_threshold if _pos + 8 <= _end;
+  u64 process_affinity_mask if _pos + 8 <= _end;
+  u32 process_heap_flags if _pos + 4 <= _end;
+  u16 csd_version if _pos + 2 <= _end;
+  u16 dependent_load_flags if _pos + 2 <= _end;
+  u64 edit_list if _pos + 8 <= _end;
+  u64 security_cookie if _pos + 8 <= _end;
+  u64 se_handler_table if _pos + 8 <= _end;
+  u64 se_handler_count if _pos + 8 <= _end;
+  u64 guard_cf_check_function_pointer if _pos + 8 <= _end;
+  u64 guard_cf_dispatch_function_pointer if _pos + 8 <= _end;
+  u64 guard_cf_function_table if _pos + 8 <= _end;
+  u64 guard_cf_function_count if _pos + 8 <= _end;
+  u32 guard_flags {
+    28 flags flags guard_flags;
+    4 function_table_stride;
+  } if _pos + 4 <= _end;
+  code_integrity code_integrity if _pos + 12 <= _end;
+  u64 guard_address_taken_iat_entry_table if _pos + 8 <= _end;
+  u64 guard_address_taken_iat_entry_count if _pos + 8 <= _end;
+  u64 guard_long_jump_target_table if _pos + 8 <= _end;
+  u64 guard_long_jump_target_count if _pos + 8 <= _end;
+  u64 dynamic_value_reloc_table if _pos + 8 <= _end;
+  u64 chpe_metadata_pointer if _pos + 8 <= _end;
+  u64 guard_rf_failure_routine if _pos + 8 <= _end;
+  u64 guard_rf_failure_routine_function_pointer if _pos + 8 <= _end;
+  u32 dynamic_value_reloc_table_offset if _pos + 4 <= _end;
+  u16 dynamic_value_reloc_table_section if _pos + 2 <= _end;
+  u16 reserved2 if _pos + 2 <= _end;
+  u64 guard_rf_verify_stack_pointer_function_pointer if _pos + 8 <= _end;
+  u32 hot_patch_table_offset if _pos + 4 <= _end;
+  u32 reserved3 if _pos + 4 <= _end;
+  u64 enclave_configuration_pointer if _pos + 8 <= _end;
+  u64 volatile_metadata_pointer if _pos + 8 <= _end;
+  u64 guard_eh_continuation_table if _pos + 8 <= _end;
+  u64 guard_eh_continuation_count if _pos + 8 <= _end;
+  u64 guard_xfg_check_function_pointer if _pos + 8 <= _end;
+  u64 guard_xfg_dispatch_function_pointer if _pos + 8 <= _end;
+  u64 guard_xfg_table_dispatch_function_pointer if _pos + 8 <= _end;
+  u64 cast_guard_os_determined_failure_mode if _pos + 8 <= _end;
+  u64 guard_memcpy_function_pointer if _pos + 8 <= _end;
+  u64 uma_function_pointers if _pos + 8 <= _end;
+  bytes(_end - _pos) rest if _pos < _end;
+}
+
+# IMAGE_LOAD_CONFIG_CODE_INTEGRITY
+struct code_integrity {
+  u16 flags;
+  u16 catalog;
+  u32 catalog_offset;
+  u32 reserved;
+}
+
+# The ARM64EC metadata (LLVM's chpe_metadata, versions 1 and 2): RVAs, and its code map, each
+# range's kind in the low two bits of its start
+struct arm64ec_metadata {
+  u32 version;
+  u32 code_map;
+  u32 code_map_count;
+  u32 code_ranges_to_entry_points;
+  u32 redirection_metadata;
+  u32 os_arm64x_dispatch_call_no_redirect;
+  u32 os_arm64x_dispatch_ret;
+  u32 os_arm64x_dispatch_call;
+  u32 os_arm64x_dispatch_icall;
+  u32 os_arm64x_dispatch_icall_cfg;
+  u32 alternate_entry_point;
+  u32 auxiliary_iat;
+  u32 code_ranges_to_entry_points_count;
+  u32 redirection_metadata_count;
+  u32 get_x64_information_function_pointer;
+  u32 set_x64_information_function_pointer;
+  u32 extra_rfe_table;
+  u32 extra_rfe_table_size;
+  u32 os_arm64x_dispatch_fptr;
+  u32 auxiliary_iat_copy;
+  u32 auxiliary_delayload_iat if version >= 2;
+  u32 auxiliary_delayload_iat_copy if version >= 2;
+  u32 hybrid_image_info_bitfield if version >= 2;
+  code_range code_ranges[code_map_count] at rva_to_offset(code_map) if code_map != 0 && code_map_count != 0;
+  # The exception entries of the architecture the header's machine isn't: an x64 image's ARM64
+  # code, an ARM64 image's x64 code
+  runtime_function_arm64 extra_rfe_entries[extra_rfe_table_size / 8] at rva_to_offset(extra_rfe_table) if extra_rfe_table != 0 && _root.headers.file_header.machine == 0x8664;
+  runtime_function_x64 extra_rfe_entries[extra_rfe_table_size / 12] at rva_to_offset(extra_rfe_table) if extra_rfe_table != 0 && _root.headers.file_header.machine == 0xaa64;
+}
+
+struct code_range {
+  u32 start_offset {
+    2 kind enum code_range_kind;
+    30 start_high;
+  }
+  u32 length;
+  let start = start_offset & 0xfffffffc;
+}
+
+# "The .rsrc Section": the type directory, each type's names (or ids), each name's languages,
+# and the data entries; an offset is from the directory's start, its top bit a subdirectory's
+struct resource_type_directory {
+  u32 characteristics;
+  u32 time_date_stamp;
+  u16 major_version;
+  u16 minor_version;
+  u16 number_of_named_entries;
+  u16 number_of_id_entries;
+  resource_type_entry entries[number_of_named_entries + number_of_id_entries];
+}
+
+struct resource_type_entry {
+  u32 name {
+    31 string_offset;
+    1 is_string;
+  } if (u32le(_start) >> 31) == 1;
+  u32 name {
+    31 id enum resource_type;
+    1 is_string;
+  } if (u32le(_start) >> 31) == 0;
+  u32 offset {
+    31 offset;
+    1 is_directory;
+  }
+  resource_string name_string at resource_base + name.string_offset if name.is_string == 1;
+  resource_name_directory directory at resource_base + offset.offset if offset.is_directory == 1;
+}
+
+struct resource_name_directory {
+  u32 characteristics;
+  u32 time_date_stamp;
+  u16 major_version;
+  u16 minor_version;
+  u16 number_of_named_entries;
+  u16 number_of_id_entries;
+  resource_name_entry entries[number_of_named_entries + number_of_id_entries];
+}
+
+struct resource_name_entry {
+  u32 name {
+    31 string_offset;
+    1 is_string;
+  } if (u32le(_start) >> 31) == 1;
+  u32 name {
+    31 id;
+    1 is_string;
+  } if (u32le(_start) >> 31) == 0;
+  u32 offset {
+    31 offset;
+    1 is_directory;
+  }
+  resource_string name_string at resource_base + name.string_offset if name.is_string == 1;
+  resource_language_directory directory at resource_base + offset.offset if offset.is_directory == 1;
+}
+
+struct resource_language_directory {
+  u32 characteristics;
+  u32 time_date_stamp;
+  u16 major_version;
+  u16 minor_version;
+  u16 number_of_named_entries;
+  u16 number_of_id_entries;
+  resource_language_entry entries[number_of_named_entries + number_of_id_entries];
+}
+
+struct resource_language_entry {
+  u32 language;
+  u32 offset {
+    31 offset;
+    1 is_directory;
+  }
+  resource_data_entry data at resource_base + offset.offset if offset.is_directory == 0;
+}
+
+struct resource_data_entry {
+  u32 data_rva;
+  u32 size;
+  u32 code_page;
+  u32 reserved;
+  bytes(size) data at rva_to_offset(data_rva) if size != 0;
+}
+
+# A name: its length in UTF-16 code units, then the units
+struct resource_string {
+  u16 length;
+  str16le(length) text;
+}
+
+# "The Attribute Certificate Table": each entry 8-byte aligned
+struct certificate {
+  u32 length;
+  require length >= 8 "a certificate entry is at least 8 bytes";
+  u16 revision enum certificate_revision;
+  u16 certificate_type enum certificate_type;
+  bytes(length - 8) certificate;
+  bytes((8 - length % 8) % 8) _ if _pos + (8 - length % 8) % 8 <= _end;
+}
+
+# IMAGE_COR20_HEADER: the .NET runtime's header, its directories not read further
+struct clr_header {
+  u32 cb;
+  u16 major_runtime_version;
+  u16 minor_runtime_version;
+  data_directory metadata;
+  u32 flags flags clr_flags;
+  u32 entry_point_token;
+  data_directory resources;
+  data_directory strong_name_signature;
+  data_directory code_manager_table;
+  data_directory vtable_fixups;
+  data_directory export_address_table_jumps;
+  data_directory managed_native_header;
+}

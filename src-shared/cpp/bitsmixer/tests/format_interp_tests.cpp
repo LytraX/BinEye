@@ -1552,6 +1552,60 @@ void executables(Tally& t, Store& st, std::ofstream* out) {
     }
 }
 
+// The PE description over a section table of 65,535 sections (COFF's most), made here: it reads
+// them all or stops at a limit in words, never failing otherwise
+void peSections(Tally& t, Store& st, std::ofstream* out) {
+    auto d = formatDescription("pe");
+    t.check(d != nullptr, "executables: the PE description is shipped");
+    if (!d) return;
+    constexpr uint32_t kSections = 65535, kOptional = 240;
+    const uint32_t headers = 64 + 4 + 20 + kOptional + 40 * kSections;
+    Bytes b(64, 0);
+    b[0] = 'M';
+    b[1] = 'Z';
+    b[60] = 64;
+    putText(b, std::string("PE\0\0", 4));
+    put16le(b, 0x8664);
+    put16le(b, kSections);
+    put32le(b, 0);
+    put32le(b, 0);
+    put32le(b, 0);
+    put16le(b, kOptional);
+    put16le(b, 0x22);
+    size_t opt = b.size();
+    b.resize(opt + kOptional, 0);
+    b[opt] = 0x0b;
+    b[opt + 1] = 0x02;
+    auto set32 = [&](size_t at, uint32_t v) {
+        for (int k = 0; k < 4; ++k) b[at + k] = static_cast<uint8_t>(v >> (8 * k));
+    };
+    set32(opt + 60, headers); // SizeOfHeaders
+    set32(opt + 108, 16);     // NumberOfRvaAndSizes
+    for (uint32_t k = 0; k < kSections; ++k) {
+        putText(b, std::string(".s\0\0\0\0\0\0", 8));
+        put32le(b, 0x1000);           // VirtualSize
+        put32le(b, 0x1000 * (k + 1)); // VirtualAddress
+        put32le(b, 0);                // SizeOfRawData: none, so no RVA maps to the file
+        put32le(b, 0);
+        put32le(b, 0);
+        put32le(b, 0);
+        put32le(b, 0);
+        put32le(b, 0x40000040);
+    }
+    Parsed p;
+    p.input = ropeOf(st, b);
+    p.r = format::parse(*d, p.input);
+    writeRecord(st, p);
+    const FieldNode* sections = p.at("headers.sections");
+    bool whole = p.r.stop == format::Stop::None && sections && p.r.errors.empty();
+    bool limited = p.r.stop == format::Stop::Limit && p.r.message.rfind("Stopped at ", 0) == 0;
+    t.check(whole || limited,
+            "executables: a PE of 65,535 sections reads them or stops in words: " + p.r.message);
+    std::printf("format: a PE of 65,535 sections: %s\n",
+                whole ? "read whole" : p.r.message.c_str());
+    report(out, "pe-65535-sections", p);
+}
+
 void runFormatInterpTests(Tally& t, std::ofstream* out) {
     cacheKeys(t);
     StoreConfig c;
@@ -1567,6 +1621,7 @@ void runFormatInterpTests(Tally& t, std::ofstream* out) {
     zip(t, st, out);
     additions(t, st, out);
     executables(t, st, out);
+    peSections(t, st, out);
     inputChunks(t);
 }
 

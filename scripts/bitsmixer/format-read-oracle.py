@@ -5,7 +5,10 @@ Makes the samples, and works out what Read format must read in each: every field
 path, with its offset and length in the input and its value. The values come from Python's own
 readers (zipfile, tarfile, gzip, zlib) and the offsets from the formats' layouts as their specs
 give them (APPNOTE 6.3.10, POSIX.1-2017 ustar and pax, RFC 1952, PNG Third Edition), never from
-the descriptions in src-shared/formats/.
+the descriptions in src-shared/formats/. The executables (PE, ELF, Mach-O) are read by small
+readers here, written from Microsoft's "PE Format", the System V gABI with elf.h, and Apple's
+loader.h, fat.h and cs_blobs.h. Their samples were built once with the platforms' own compilers
+(BUILT below) and are committed; this script reads them, and makes pe-signed.dll from one.
 
   python -I -B scripts/bitsmixer/format-read-oracle.py --write
       makes the samples and writes src-shared/ops/parse/format-read/vectors/{samples,oracle}.json
@@ -271,6 +274,26 @@ SAMPLES = {
     "png-indexed.png": png_indexed,
     "png-truecolour.png": png_truecolour,
 }
+
+
+# Built with the platforms' compilers from small C programs: Visual Studio 18 for the PE DLLs (x86, x64, ARM64, ARM64EC, ARM64X; a C# library for
+# the CLR header), gcc 13 and clang 18 on Ubuntu 24.04 for the ELF files, Apple clang, lipo and
+# codesign on macOS 26 for the Mach-O files. Read from disk, never made again here.
+BUILT = [
+    "pe-x86.dll", "pe-x64.dll", "pe-arm64.dll", "pe-arm64ec.dll", "pe-arm64x.dll", "pe-clr.dll",
+    "elf-x86_64-pie", "elf-x86_64-exec", "elf-x86_64.so", "elf-i386.o", "elf-aarch64.o",
+    "elf-mips-be.o", "elf-ppc64-be.o",
+    "macho-arm64", "macho-arm64.dylib", "macho-x86_64", "macho-fat", "macho-fat64.o",
+    "macho-i386.o",
+]
+
+
+def built(name):
+    with open(os.path.join(VECTORS, name), "rb") as f:
+        return f.read()
+
+
+SAMPLES["pe-signed.dll"] = lambda: pe_signed(built("pe-x64.dll"))
 
 
 # ---- what Read format must read ------------------------------------------------------------------
@@ -658,10 +681,926 @@ def png_fields(data):
     return f.f
 
 
-ORACLES = {"zip": zip_fields, "tar": tar_fields, "gzip": gzip_fields, "png": png_fields}
+# ---- executables: PE, ELF and Mach-O, read from their specs with struct ---------------------------
+#
+# Each reader walks the file as its spec lays it out and records every field it reads; an array's
+# count is checked, and of its items the first two and the last. A large byte range (a section's
+# data, a stub, the overlay) is checked by its offset and length.
+
+
+def items(n):
+    """The items of an array of n that a case checks"""
+    return sorted({k for k in (0, 1, n - 1) if 0 <= k < n})
+
+
+class Reader:
+    """Reads integers at offsets in one byte order, recording each as a field"""
+
+    def __init__(self, f, data, big=False):
+        self.f, self.d, self.e = f, data, ">" if big else "<"
+
+    def get(self, at, code):
+        return struct.unpack_from(self.e + code, self.d, at)[0]
+
+    def num(self, path, at, code):
+        v = self.get(at, code)
+        self.f.leaf(path, at, struct.calcsize(code), num(v))
+        return v
+
+    def seq(self, path, at, layout):
+        """Fields one after another: [(name, code)]; returns their values and the end"""
+        out = {}
+        for name, code in layout:
+            out[name] = self.num(f"{path}.{name}", at, code)
+            at += struct.calcsize(code)
+        return out, at
+
+    def bits(self, path, at, code, fields):
+        """An unsigned integer read as bit fields [(width, name or None)], from its lowest bit: the
+        holder is the integer's bytes; a field's bytes are those holding its bits, a power of two"""
+        w = struct.calcsize(code)
+        v = self.get(at, code)
+        self.f.range(path, at, w)
+        shift, out = 0, {}
+        for width, name in fields:
+            if name:
+                first, last = shift // 8, (shift + width - 1) // 8
+                lo = w - 1 - last if self.e == ">" else first
+                span = last - first + 1
+                p = 1 if span <= 1 else 2 if span <= 2 else 4 if span <= 4 else 8
+                lo = min(lo, w - p)
+                out[name] = (v >> shift) & ((1 << width) - 1)
+                self.f.leaf(f"{path}.{name}", at + lo, p, num(out[name]))
+            shift += width
+        return v, out
+
+
+def zstr(data, at, limit=None):
+    end = data.index(b"\0", at, len(data) if limit is None else at + limit)
+    return data[at:end]
+
+
+def text_or_window(data, at, size):
+    """A zero-ended text in a window: up to its zero, else the whole window"""
+    w = data[at : at + size]
+    return w[: w.index(b"\0")] if b"\0" in w else w
+
+
+# -- PE ("PE Format"; winnt.h) --
+
+PE_DIRECTORIES = [
+    "export", "import", "resource", "exception", "certificate", "base_relocation", "debug",
+    "architecture", "global_ptr", "tls", "load_config", "bound_import", "iat", "delay_import",
+    "clr_runtime_header", "reserved",
+]
+
+
+def pe_fields(d):
+    f = Fields()
+    r = Reader(f, d)
+    f.leaf("$.dos_header.e_magic", 0, 2, d[:2].hex())
+    names = ["e_cblp", "e_cp", "e_crlc", "e_cparhdr", "e_minalloc", "e_maxalloc", "e_ss", "e_sp",
+             "e_csum", "e_ip", "e_cs", "e_lfarlc", "e_ovno"]
+    r.seq("$.dos_header", 2, [(n, "H") for n in names])
+    f.leaf("$.dos_header.e_res", 28, 8, 4)
+    f.leaf("$.dos_header.e_res2", 40, 20, 10)
+    lfanew = r.num("$.dos_header.e_lfanew", 60, "I")
+    f.range("$.dos_header", 0, 64)
+    if lfanew > 64:
+        f.range("$.dos_stub", 64, lfanew - 64)
+    assert d[lfanew : lfanew + 4] == b"PE\0\0"
+    f.leaf("$.headers.signature", lfanew, 4, "50450000")
+    fh, at = r.seq("$.headers.file_header", lfanew + 4, [
+        ("machine", "H"), ("number_of_sections", "H"), ("time_date_stamp", "I"),
+        ("pointer_to_symbol_table", "I"), ("number_of_symbols", "I"),
+        ("size_of_optional_header", "H"), ("characteristics", "H")])
+    opt_at, opt_size = at, fh["size_of_optional_header"]
+    magic = r.get(opt_at, "H")
+    is64 = magic == 0x20B
+    p = "$.headers.optional_header"
+    f.range(p, opt_at, opt_size)
+    word = "Q" if is64 else "I"
+    layout = [("magic", "H"), ("major_linker_version", "B"), ("minor_linker_version", "B"),
+              ("size_of_code", "I"), ("size_of_initialized_data", "I"),
+              ("size_of_uninitialized_data", "I"), ("address_of_entry_point", "I"),
+              ("base_of_code", "I")]
+    if not is64:
+        layout.append(("base_of_data", "I"))
+    layout += [("image_base", word), ("section_alignment", "I"), ("file_alignment", "I"),
+               ("major_operating_system_version", "H"), ("minor_operating_system_version", "H"),
+               ("major_image_version", "H"), ("minor_image_version", "H"),
+               ("major_subsystem_version", "H"), ("minor_subsystem_version", "H"),
+               ("win32_version_value", "I"), ("size_of_image", "I"), ("size_of_headers", "I"),
+               ("checksum", "I"), ("subsystem", "H"), ("dll_characteristics", "H"),
+               ("size_of_stack_reserve", word), ("size_of_stack_commit", word),
+               ("size_of_heap_reserve", word), ("size_of_heap_commit", word),
+               ("loader_flags", "I"), ("number_of_rva_and_sizes", "I")]
+    oh, at = r.seq(p, opt_at, layout)
+    dirs = {}
+    opt_end = opt_at + opt_size
+    f.range(p + ".directories", at, opt_end - at)
+    for k, name in enumerate(PE_DIRECTORIES):
+        if k < oh["number_of_rva_and_sizes"] and at + 8 <= opt_end:
+            q = f"{p}.directories.{name}"
+            f.range(q, at, 8)
+            dirs[name] = (r.num(q + ".rva", at, "I"), r.num(q + ".size", at + 4, "I"))
+            at += 8
+    headers_size, image_base = oh["size_of_headers"], oh["image_base"]
+    f.computed("$.is64", num(int(is64)))
+    f.computed("$.headers_size", num(headers_size))
+    f.computed("$.image_base", num(image_base))
+    # The section table, and the map an RVA's offset is found through
+    n = fh["number_of_sections"]
+    sec_at = opt_end
+    f.leaf("$.headers.sections", sec_at, 40 * n, n)
+    f.range("$.headers", lfanew, 24 + opt_size + 40 * n)
+    intervals, raw_end = [], 0
+    for k in range(n):
+        s = sec_at + 40 * k
+        vsize, va, rsize, rptr = struct.unpack_from("<IIII", d, s + 8)
+        raw_end = max(raw_end, rptr + rsize if rsize else 0)
+        length = min(vsize, rsize) if vsize else rsize
+        if length:
+            intervals.append((va, va + length, rptr - va))
+        if k not in items(n):
+            continue
+        q = f"$.headers.sections[{k}]"
+        f.range(q, s, 40)
+        name = text_or_window(d, s, 8)
+        f.leaf(q + ".name", s, len(name), name.decode("ascii"))
+        r.seq(q, s + 8, [("virtual_size", "I"), ("virtual_address", "I"),
+                         ("size_of_raw_data", "I"), ("pointer_to_raw_data", "I"),
+                         ("pointer_to_relocations", "I"), ("pointer_to_linenumbers", "I"),
+                         ("number_of_relocations", "H"), ("number_of_linenumbers", "H")])
+        r.bits(q + ".characteristics", s + 36, "I", [(20, "flags"), (4, "align"), (8, "memory")])
+        if rsize:
+            f.range(q + ".data", rptr, rsize)
+        f.computed(q + ".raw_end_so_far", num(raw_end))
+
+    def offset(rva):
+        if rva < headers_size:
+            return rva
+        # Where intervals overlap, the one that starts last holds the address
+        best = None
+        for lo, hi, delta in intervals:
+            if lo <= rva < hi and (best is None or lo > best[0]):
+                best = (lo, delta)
+        assert best is not None, hex(rva)
+        return rva + best[1]
+
+    def present(name):
+        return name in dirs and dirs[name][1] != 0
+
+    # Exports
+    if present("export"):
+        e = offset(dirs["export"][0])
+        q = "$.exports"
+        f.range(q, e, 40)
+        ex, _ = r.seq(q, e, [("characteristics", "I"), ("time_date_stamp", "I"),
+                             ("major_version", "H"), ("minor_version", "H"), ("name_rva", "I"),
+                             ("ordinal_base", "I"), ("number_of_functions", "I"),
+                             ("number_of_names", "I"), ("address_of_functions", "I"),
+                             ("address_of_names", "I"), ("address_of_name_ordinals", "I")])
+        nm = zstr(d, offset(ex["name_rva"]))
+        f.leaf(q + ".name", offset(ex["name_rva"]), len(nm), nm.decode())
+        nf, nn = ex["number_of_functions"], ex["number_of_names"]
+        fa, na, oa = (offset(ex[k]) for k in ("address_of_functions", "address_of_names",
+                                              "address_of_name_ordinals"))
+        f.leaf(q + ".functions", fa, 4 * nf, nf)
+        lo, size = dirs["export"]
+        for k in items(nf):
+            rva = r.num(f"{q}.functions[{k}].rva", fa + 4 * k, "I")
+            if lo <= rva < lo + size:
+                s = zstr(d, offset(rva))
+                f.leaf(f"{q}.functions[{k}].forwarder", offset(rva), len(s), s.decode())
+        f.leaf(q + ".names", na, 4 * nn, nn)
+        for k in items(nn):
+            rva = r.num(f"{q}.names[{k}].rva", na + 4 * k, "I")
+            s = zstr(d, offset(rva))
+            f.leaf(f"{q}.names[{k}].name", offset(rva), len(s), s.decode())
+        f.leaf(q + ".name_ordinals", oa, 2 * nn, nn)
+        for k in items(nn):
+            r.num(f"{q}.name_ordinals[{k}]", oa + 2 * k, "H")
+
+    def thunks(q, at):
+        """An import lookup table, to its zero entry (included)"""
+        w = 8 if is64 else 4
+        rows = []
+        while True:
+            v = r.get(at + w * len(rows), "Q" if is64 else "I")
+            rows.append(v)
+            if v & 0x7FFFFFFF == 0 and v >> (w * 8 - 1) == 0:
+                break
+        f.leaf(q, at, w * len(rows), len(rows))
+        for k in items(len(rows)):
+            t = at + w * k
+            fields = [(31, "hint_name_rva"), (32, None), (1, "by_ordinal")] if is64 else [
+                (31, "hint_name_rva"), (1, "by_ordinal")]
+            _, b = r.bits(f"{q}[{k}].value", t, "Q" if is64 else "I", fields)
+            f.range(f"{q}[{k}]", t, w)
+            if b["by_ordinal"]:
+                f.computed(f"{q}[{k}].ordinal", num(b["hint_name_rva"] & 0xFFFF))
+            elif b["hint_name_rva"]:
+                h = offset(b["hint_name_rva"])
+                r.num(f"{q}[{k}].hint_name.hint", h, "H")
+                s = zstr(d, h + 2)
+                f.leaf(f"{q}[{k}].hint_name.name", h + 2, len(s), s.decode())
+
+    if present("import"):
+        at = offset(dirs["import"][0])
+        count = 0
+        while True:
+            ilt, _, _, name_rva, iat = struct.unpack_from("<IIIII", d, at + 20 * count)
+            count += 1
+            if name_rva == 0 and iat == 0:
+                break
+        f.leaf("$.imports", at, 20 * count, count)
+        for k in items(count):
+            q, a = f"$.imports[{k}]", at + 20 * k
+            f.range(q, a, 20)
+            im, _ = r.seq(q, a, [("original_first_thunk", "I"), ("time_date_stamp", "I"),
+                                 ("forwarder_chain", "I"), ("name_rva", "I"), ("first_thunk", "I")])
+            if im["name_rva"]:
+                s = zstr(d, offset(im["name_rva"]))
+                f.leaf(q + ".name", offset(im["name_rva"]), len(s), s.decode())
+                thunks(q + ".functions", offset(im["original_first_thunk"] or im["first_thunk"]))
+    if present("delay_import"):
+        at = offset(dirs["delay_import"][0])
+        count = 0
+        while True:
+            count += 1
+            if struct.unpack_from("<I", d, at + 32 * (count - 1) + 4)[0] == 0:
+                break
+        f.leaf("$.delay_imports", at, 32 * count, count)
+        for k in items(count):
+            q, a = f"$.delay_imports[{k}]", at + 32 * k
+            f.range(q, a, 32)
+            di, _ = r.seq(q, a, [("attributes", "I"), ("dll_name_rva", "I"),
+                                 ("module_handle_rva", "I"), ("import_address_table_rva", "I"),
+                                 ("import_name_table_rva", "I"),
+                                 ("bound_import_address_table_rva", "I"),
+                                 ("unload_information_table_rva", "I"), ("time_date_stamp", "I")])
+            if di["dll_name_rva"] and di["attributes"] & 1:
+                s = zstr(d, offset(di["dll_name_rva"]))
+                f.leaf(q + ".name", offset(di["dll_name_rva"]), len(s), s.decode())
+            if di["import_name_table_rva"] and di["attributes"] & 1:
+                thunks(q + ".functions", offset(di["import_name_table_rva"]))
+    # Resources: the type, name and language directories
+    if present("resource"):
+        base = offset(dirs["resource"][0])
+        f.computed("$.resource_base", num(base))
+
+        def directory(q, at, level):
+            named, ids = struct.unpack_from("<HH", d, at + 12)
+            r.seq(q, at, [("characteristics", "I"), ("time_date_stamp", "I"),
+                          ("major_version", "H"), ("minor_version", "H"),
+                          ("number_of_named_entries", "H"), ("number_of_id_entries", "H")])
+            n = named + ids
+            f.leaf(q + ".entries", at + 16, 8 * n, n)
+            for k in items(n):
+                e, p2 = at + 16 + 8 * k, f"{q}.entries[{k}]"
+                f.range(p2, e, 8)
+                name, off = struct.unpack_from("<II", d, e)
+                if level == 2:
+                    r.num(p2 + ".language", e, "I")
+                elif name >> 31:
+                    r.bits(p2 + ".name", e, "I", [(31, "string_offset"), (1, "is_string")])
+                    s = base + (name & 0x7FFFFFFF)
+                    length = r.num(p2 + ".name_string.length", s, "H")
+                    t = d[s + 2 : s + 2 + 2 * length].decode("utf-16-le")
+                    f.leaf(p2 + ".name_string.text", s + 2, 2 * length, t)
+                else:
+                    r.bits(p2 + ".name", e, "I", [(31, "id"), (1, "is_string")])
+                r.bits(p2 + ".offset", e + 4, "I", [(31, "offset"), (1, "is_directory")])
+                target = base + (off & 0x7FFFFFFF)
+                if off >> 31 and level < 2:
+                    directory(p2 + ".directory", target, level + 1)
+                elif not off >> 31 and level == 2:
+                    de, _ = r.seq(p2 + ".data", target, [("data_rva", "I"), ("size", "I"),
+                                                         ("code_page", "I"), ("reserved", "I")])
+                    if de["size"]:
+                        f.range(p2 + ".data.data", offset(de["data_rva"]), de["size"])
+
+        directory("$.resources", base, 0)
+    # The exception table, by the machine
+    machine = fh["machine"]
+    if present("exception"):
+        at, size = offset(dirs["exception"][0]), dirs["exception"][1]
+        f.range("$.exceptions", at, size)
+        if machine in (0x8664, 0x200):
+            runtime_x64(r, "$.exceptions.functions", at, size // 12)
+        elif machine in (0xAA64, 0x1C4):
+            runtime_arm64(r, "$.exceptions.functions", at, size // 8)
+    if present("certificate"):
+        at, size = dirs["certificate"]
+        k, a = 0, at
+        rows = []
+        while a < at + size:
+            length = r.get(a, "I")
+            rows.append((a, length))
+            a += length + (8 - length % 8) % 8
+        f.leaf("$.certificates", at, min(a, at + size) - at, len(rows))
+        for k in items(len(rows)):
+            a, length = rows[k]
+            q = f"$.certificates[{k}]"
+            r.seq(q, a, [("length", "I"), ("revision", "H"), ("certificate_type", "H")])
+            f.range(q + ".certificate", a + 8, length - 8)
+    if present("base_relocation"):
+        at, size = offset(dirs["base_relocation"][0]), dirs["base_relocation"][1]
+        blocks, a = [], at
+        while a < at + size:
+            blocks.append(a)
+            a += r.get(a + 4, "I")
+        f.leaf("$.base_relocations", at, size, len(blocks))
+        for k in items(len(blocks)):
+            q, a = f"$.base_relocations[{k}]", blocks[k]
+            page, bsize = r.num(q + ".page_rva", a, "I"), r.num(q + ".block_size", a + 4, "I")
+            m = (bsize - 8) // 2
+            f.leaf(q + ".entries", a + 8, 2 * m, m)
+            for j in items(m):
+                r.bits(f"{q}.entries[{j}]", a + 8 + 2 * j, "H", [(12, "offset"), (4, "type")])
+    if present("debug") and dirs["debug"][1] >= 28:
+        at, n = offset(dirs["debug"][0]), dirs["debug"][1] // 28
+        f.leaf("$.debug", at, 28 * n, n)
+        for k in range(n):
+            q, a = f"$.debug[{k}]", at + 28 * k
+            de, _ = r.seq(q, a, [("characteristics", "I"), ("time_date_stamp", "I"),
+                                 ("major_version", "H"), ("minor_version", "H"), ("type", "I"),
+                                 ("size_of_data", "I"), ("address_of_raw_data", "I"),
+                                 ("pointer_to_raw_data", "I")])
+            ptr, size = de["pointer_to_raw_data"], de["size_of_data"]
+            if not ptr or not size:
+                continue
+            f.range(q + ".data", ptr, size)
+            if de["type"] == 2:
+                sig = d[ptr : ptr + 4]
+                f.leaf(q + ".data.signature", ptr, 4, sig.decode())
+                if sig == b"RSDS":
+                    g = q + ".data.info"
+                    r.seq(g + ".guid", ptr + 4, [("data1", "I"), ("data2", "H"), ("data3", "H")])
+                    f.leaf(g + ".guid.data4", ptr + 12, 8, d[ptr + 12 : ptr + 20].hex())
+                    r.num(g + ".age", ptr + 20, "I")
+                    path = text_or_window(d, ptr + 24, size - 24)
+                    f.leaf(g + ".path", ptr + 24, len(path), path.decode())
+            elif de["type"] == 12:
+                r.seq(q + ".data", ptr, [("pre_vc11", "I"), ("c_and_cpp", "I"), ("gs", "I"),
+                                         ("sdl", "I"), ("guard_n", "I")])
+    if present("tls"):
+        at = offset(dirs["tls"][0])
+        q = "$.tls"
+        t, a = r.seq(q, at, [("start_address_of_raw_data", word),
+                             ("end_address_of_raw_data", word), ("address_of_index", word),
+                             ("address_of_callbacks", word), ("size_of_zero_fill", "I")])
+        r.bits(q + ".characteristics", a, "I", [(20, "reserved"), (4, "align"),
+                                                 (8, "reserved_high")])
+        if t["address_of_callbacks"]:
+            c = offset(t["address_of_callbacks"] - image_base)
+            w = struct.calcsize(word)
+            rows = []
+            while True:
+                rows.append(r.get(c + w * len(rows), word))
+                if rows[-1] == 0:
+                    break
+            f.leaf(q + ".callbacks", c, w * len(rows), len(rows))
+            for k in items(len(rows)):
+                r.num(f"{q}.callbacks[{k}]", c + w * k, word)
+    chpe = None
+    if present("load_config"):
+        at = offset(dirs["load_config"][0])
+        end = at + min(r.get(at, "I"), len(d) - at)
+        q = "$.load_config"
+        f.range(q, at, end - at)
+        lc = {}
+        r.num(q + ".size", at, "I")
+        a = at + 4
+        for name, code in load_config_layout(word):
+            if code == "integrity":
+                if a + 12 <= end:
+                    r.seq(q + ".code_integrity", a, [("flags", "H"), ("catalog", "H"),
+                                                     ("catalog_offset", "I"), ("reserved", "I")])
+                    a += 12
+                continue
+            size = struct.calcsize(code)
+            if a + size > end:
+                break
+            if name == "guard_flags":
+                lc[name], _ = r.bits(q + ".guard_flags", a, "I", [(28, "flags"),
+                                                                  (4, "function_table_stride")])
+            else:
+                lc[name] = r.num(f"{q}.{name}", a, code)
+            a += size
+        if machine in (0x8664, 0xAA64) and lc.get("chpe_metadata_pointer"):
+            chpe = offset(lc["chpe_metadata_pointer"] - image_base)
+    if chpe is not None:
+        q = "$.chpe_metadata"
+        names = ["version", "code_map", "code_map_count", "code_ranges_to_entry_points",
+                 "redirection_metadata", "os_arm64x_dispatch_call_no_redirect",
+                 "os_arm64x_dispatch_ret", "os_arm64x_dispatch_call", "os_arm64x_dispatch_icall",
+                 "os_arm64x_dispatch_icall_cfg", "alternate_entry_point", "auxiliary_iat",
+                 "code_ranges_to_entry_points_count", "redirection_metadata_count",
+                 "get_x64_information_function_pointer", "set_x64_information_function_pointer",
+                 "extra_rfe_table", "extra_rfe_table_size", "os_arm64x_dispatch_fptr",
+                 "auxiliary_iat_copy"]
+        if r.get(chpe, "I") >= 2:
+            names += ["auxiliary_delayload_iat", "auxiliary_delayload_iat_copy",
+                      "hybrid_image_info_bitfield"]
+        m, _ = r.seq(q, chpe, [(n, "I") for n in names])
+        if m["code_map"] and m["code_map_count"]:
+            c, n = offset(m["code_map"]), m["code_map_count"]
+            f.leaf(q + ".code_ranges", c, 8 * n, n)
+            for k in items(n):
+                p2 = f"{q}.code_ranges[{k}]"
+                v, _ = r.bits(p2 + ".start_offset", c + 8 * k, "I", [(2, "kind"),
+                                                                       (30, "start_high")])
+                r.num(p2 + ".length", c + 8 * k + 4, "I")
+                f.computed(p2 + ".start", num(v & 0xFFFFFFFC))
+        if m["extra_rfe_table"]:
+            c = offset(m["extra_rfe_table"])
+            if machine == 0x8664:
+                runtime_arm64(r, q + ".extra_rfe_entries", c, m["extra_rfe_table_size"] // 8)
+            else:
+                runtime_x64(r, q + ".extra_rfe_entries", c, m["extra_rfe_table_size"] // 12)
+    # The real kind: the header's machine, and whether the ARM64EC metadata is there
+    if machine == 0x8664:
+        f.computed("$.architecture", "arm64ec" if chpe is not None else "amd64")
+    elif machine == 0xAA64:
+        f.computed("$.architecture", "arm64x" if chpe is not None else "arm64")
+    if present("clr_runtime_header"):
+        at = offset(dirs["clr_runtime_header"][0])
+        q = "$.clr"
+        _, a = r.seq(q, at, [("cb", "I"), ("major_runtime_version", "H"),
+                             ("minor_runtime_version", "H")])
+        for name in ["metadata", None, "resources", "strong_name_signature", "code_manager_table",
+                     "vtable_fixups", "export_address_table_jumps", "managed_native_header"]:
+            if name is None:
+                r.seq(q, a, [("flags", "I"), ("entry_point_token", "I")])
+                a += 8
+                continue
+            r.seq(f"{q}.{name}", a, [("rva", "I"), ("size", "I")])
+            a += 8
+    if n:
+        overlay = max(raw_end, headers_size)
+        f.computed("$.overlay_offset", num(overlay))
+        if overlay < len(d):
+            f.range("$.overlay", overlay, len(d) - overlay)
+    return f.f
+
+
+def runtime_x64(r, q, at, n):
+    r.f.leaf(q, at, 12 * n, n)
+    for k in items(n):
+        r.seq(f"{q}[{k}]", at + 12 * k, [("begin_address", "I"), ("end_address", "I"),
+                                          ("unwind_info_address", "I")])
+
+
+def runtime_arm64(r, q, at, n):
+    r.f.leaf(q, at, 8 * n, n)
+    for k in items(n):
+        a = at + 8 * k
+        r.num(f"{q}[{k}].begin_address", a, "I")
+        if r.get(a + 4, "I") & 3 == 0:
+            r.num(f"{q}[{k}].unwind_info_address", a + 4, "I")
+        else:
+            r.bits(f"{q}[{k}].packed_unwind_data", a + 4, "I", [
+                (2, "flag"), (11, "function_length"), (3, "reg_f"), (4, "reg_i"), (1, "h"),
+                (2, "cr"), (9, "frame_size")])
+
+
+def load_config_layout(word):
+    """IMAGE_LOAD_CONFIG_DIRECTORY32/64 after its Size"""
+    w = word
+    return [
+        ("time_date_stamp", "I"), ("major_version", "H"), ("minor_version", "H"),
+        ("global_flags_clear", "I"), ("global_flags_set", "I"),
+        ("critical_section_default_timeout", "I"), ("decommit_free_block_threshold", w),
+        ("decommit_total_free_threshold", w), ("lock_prefix_table", w),
+        ("maximum_allocation_size", w), ("virtual_memory_threshold", w),
+    ] + ([("process_affinity_mask", w), ("process_heap_flags", "I")] if w == "Q" else
+         [("process_heap_flags", "I"), ("process_affinity_mask", w)]) + [
+        ("csd_version", "H"), ("dependent_load_flags", "H"), ("edit_list", w),
+        ("security_cookie", w), ("se_handler_table", w), ("se_handler_count", w),
+        ("guard_cf_check_function_pointer", w), ("guard_cf_dispatch_function_pointer", w),
+        ("guard_cf_function_table", w), ("guard_cf_function_count", w), ("guard_flags", "I"),
+        ("code_integrity", "integrity"), ("guard_address_taken_iat_entry_table", w),
+        ("guard_address_taken_iat_entry_count", w), ("guard_long_jump_target_table", w),
+        ("guard_long_jump_target_count", w), ("dynamic_value_reloc_table", w),
+        ("chpe_metadata_pointer", w), ("guard_rf_failure_routine", w),
+        ("guard_rf_failure_routine_function_pointer", w),
+        ("dynamic_value_reloc_table_offset", "I"), ("dynamic_value_reloc_table_section", "H"),
+        ("reserved2", "H"), ("guard_rf_verify_stack_pointer_function_pointer", w),
+        ("hot_patch_table_offset", "I"), ("reserved3", "I"),
+        ("enclave_configuration_pointer", w), ("volatile_metadata_pointer", w),
+        ("guard_eh_continuation_table", w), ("guard_eh_continuation_count", w),
+        ("guard_xfg_check_function_pointer", w), ("guard_xfg_dispatch_function_pointer", w),
+        ("guard_xfg_table_dispatch_function_pointer", w),
+        ("cast_guard_os_determined_failure_mode", w), ("guard_memcpy_function_pointer", w),
+        ("uma_function_pointers", w),
+    ]
+
+
+def pe_signed(x64):
+    """The x64 sample with an attribute certificate table appended (a WIN_CERTIFICATE whose data
+    isn't a real signature: the layout is what's read) and 16 bytes of overlay after it"""
+    d = bytearray(x64)
+    lfanew = struct.unpack_from("<I", d, 60)[0]
+    opt = lfanew + 24
+    assert struct.unpack_from("<H", d, opt)[0] == 0x20B
+    cert = struct.pack("<IHH", 8 + 21, 0x200, 2) + b"not a PKCS#7 signature"[:21]
+    cert += bytes((8 - len(cert) % 8) % 8)
+    while len(d) % 8:
+        d.append(0)
+    at = len(d)
+    # Data directory 4 (the certificate table) holds a file offset and a size
+    struct.pack_into("<II", d, opt + 112 + 8 * 4, at, len(cert))
+    return bytes(d) + cert + b"overlay bytes!!!"
+
+
+# -- ELF (System V gABI; elf.h) --
+
+
+def elf_fields(d):
+    f = Fields()
+    assert d[:4] == b"\x7fELF"
+    cls, data = d[4], d[5]
+    big, is64 = data == 2, cls == 2
+    r = Reader(f, d, big)
+    f.leaf("$.e_ident.magic", 0, 4, "7f454c46")
+    r.seq("$.e_ident", 4, [("class", "B"), ("data", "B"), ("version", "B"), ("osabi", "B"),
+                           ("abiversion", "B")])
+    w = "Q" if is64 else "I"
+    q = "$.header"
+    h, _ = r.seq(q, 16, [("e_type", "H"), ("e_machine", "H"), ("e_version", "I"),
+                         ("e_entry", w), ("e_phoff", w), ("e_shoff", w), ("e_flags", "I"),
+                         ("e_ehsize", "H"), ("e_phentsize", "H"), ("e_phnum", "H"),
+                         ("e_shentsize", "H"), ("e_shnum", "H"), ("e_shstrndx", "H")])
+    shoff, shentsize = h["e_shoff"], h["e_shentsize"]
+
+    def shdr(i):
+        a = shoff + i * shentsize
+        if is64:
+            return dict(zip(["name", "type", "flags", "addr", "offset", "size", "link", "info",
+                             "addralign", "entsize"], r_unpack(r, a, "IIQQQQIIQQ")))
+        return dict(zip(["name", "type", "flags", "addr", "offset", "size", "link", "info",
+                         "addralign", "entsize"], r_unpack(r, a, "IIIIIIIIII")))
+
+    count = h["e_shnum"] or (shdr(0)["size"] if shoff else 0)
+    f.computed(q + ".section_count", num(count))
+    names_at = None
+    if shoff and h["e_shstrndx"]:
+        idx = h["e_shstrndx"] if h["e_shstrndx"] != 0xFFFF else shdr(0)["link"]
+        names_at = shdr(idx)["offset"]
+        f.computed(q + ".section_names", num(names_at))
+    if h["e_phoff"] and h["e_phnum"]:
+        n, size = h["e_phnum"], 56 if is64 else 32
+        f.leaf(q + ".program_headers", h["e_phoff"], n * size, n)
+        for k in range(n):
+            p, a = f"{q}.program_headers[{k}]", h["e_phoff"] + k * size
+            if is64:
+                ph, _ = r.seq(p, a, [("p_type", "I"), ("p_flags", "I"), ("p_offset", "Q"),
+                                     ("p_vaddr", "Q"), ("p_paddr", "Q"), ("p_filesz", "Q"),
+                                     ("p_memsz", "Q"), ("p_align", "Q")])
+            else:
+                ph, _ = r.seq(p, a, [("p_type", "I"), ("p_offset", "I"), ("p_vaddr", "I"),
+                                     ("p_paddr", "I"), ("p_filesz", "I"), ("p_memsz", "I"),
+                                     ("p_flags", "I"), ("p_align", "I")])
+            if ph["p_type"] == 3:
+                s = text_or_window(d, ph["p_offset"], ph["p_filesz"])
+                f.leaf(p + ".interpreter", ph["p_offset"], len(s), s.decode())
+    if not shoff or not count:
+        return f.f
+    size = 64 if is64 else 40
+    f.leaf(q + ".section_headers", shoff, count * size, count)
+    for k in range(count):
+        s = shdr(k)
+        p, a = f"{q}.section_headers[{k}]", shoff + k * size
+        f.range(p, a, size)
+        layout = [("sh_name", "I"), ("sh_type", "I"), ("sh_flags", w), ("sh_addr", w),
+                  ("sh_offset", w), ("sh_size", w), ("sh_link", "I"), ("sh_info", "I"),
+                  ("sh_addralign", w), ("sh_entsize", w)]
+        r.seq(p, a, layout)
+        if names_at is not None:
+            nm = zstr(d, names_at + s["name"])
+            f.leaf(p + ".name", names_at + s["name"], len(nm), nm.decode())
+        t = s["type"]
+        if t in (0, 8) or not s["size"]:
+            continue
+        # A struct read in a window spans what it read: the dynamic section to its DT_NULL
+        c, at, n = p + ".contents", s["offset"], s["size"]
+        if t != 6:
+            f.range(c, at, n)
+        strings = shdr(s["link"])["offset"] if t in (2, 11, 6) else None
+        if t in (2, 11):
+            es = 24 if is64 else 16
+            m = n // es
+            f.leaf(c + ".symbols", at, m * es, m)
+            for j in items(m):
+                y, e = f"{c}.symbols[{j}]", at + j * es
+                if is64:
+                    sym, _ = r.seq(y, e, [("st_name", "I")])
+                    info, other = e + 4, e + 5
+                    r.num(y + ".st_shndx", e + 6, "H")
+                    r.num(y + ".st_value", e + 8, "Q")
+                    r.num(y + ".st_size", e + 16, "Q")
+                else:
+                    sym, _ = r.seq(y, e, [("st_name", "I"), ("st_value", "I"), ("st_size", "I")])
+                    info, other = e + 12, e + 13
+                    r.num(y + ".st_shndx", e + 14, "H")
+                r.bits(y + ".st_info", info, "B", [(4, "type"), (4, "bind")])
+                r.bits(y + ".st_other", other, "B", [(2, "visibility"), (6, "other")])
+                if sym["st_name"]:
+                    nm = zstr(d, strings + sym["st_name"])
+                    f.leaf(y + ".name", strings + sym["st_name"], len(nm), nm.decode())
+        elif t == 6:
+            es = 16 if is64 else 8
+            rows = 0
+            while True:
+                rows += 1
+                if r.get(at + (rows - 1) * es, "q" if is64 else "i") == 0:
+                    break
+            f.range(c, at, rows * es)
+            f.leaf(c + ".entries", at, rows * es, rows)
+            for j in range(rows):
+                y, e = f"{c}.entries[{j}]", at + j * es
+                tag = r.num(y + ".d_tag", e, "q" if is64 else "i")
+                val = r.num(y + ".d_val", e + es // 2, w)
+                if tag in (1, 14, 15, 29):
+                    nm = zstr(d, strings + val)
+                    f.leaf(y + ".name", strings + val, len(nm), nm.decode())
+        elif t in (4, 9):
+            es = (24 if t == 4 else 16) if is64 else (12 if t == 4 else 8)
+            m = n // es
+            f.leaf(c + ".entries", at, m * es, m)
+            for j in items(m):
+                y, e = f"{c}.entries[{j}]", at + j * es
+                r.num(y + ".r_offset", e, w)
+                if is64:
+                    r.bits(y + ".r_info", e + 8, "Q", [(32, "type"), (32, "symbol")])
+                else:
+                    r.bits(y + ".r_info", e + 4, "I", [(8, "type"), (24, "symbol")])
+                if t == 4:
+                    r.num(y + ".r_addend", e + es - (8 if is64 else 4), "q" if is64 else "i")
+        elif t == 7:
+            align = 8 if s["addralign"] == 8 else 4
+            e, j = at, 0
+            while e < at + n:
+                y = f"{c}.notes[{j}]"
+                namesz, descsz = r.num(y + ".namesz", e, "I"), r.num(y + ".descsz", e + 4, "I")
+                r.num(y + ".type", e + 8, "I")
+                name = text_or_window(d, e + 12, namesz)
+                if namesz:
+                    f.leaf(y + ".name", e + 12, len(name), name.decode())
+                desc = e + 12 + namesz + (align - (12 + namesz) % align) % align
+                f.leaf(y + ".desc", desc, descsz, d[desc : desc + descsz].hex())
+                e = desc + descsz + (align - descsz % align) % align
+                j += 1
+            f.leaf(c + ".notes", at, n, j)
+    return f.f
+
+
+def r_unpack(r, at, codes):
+    return struct.unpack_from(r.e + codes, r.d, at)
+
+
+# -- Mach-O (loader.h, fat.h, nlist.h; cs_blobs.h) --
+
+DYLIB_COMMANDS = {0xC, 0xD, 0x80000018, 0x8000001F, 0x20, 0x80000023}
+STRING_COMMANDS = {0xE, 0xF, 0x27, 0x8000001C, 0x12, 0x13, 0x14, 0x15, 0x39}
+LINKEDIT_COMMANDS = {0x1D, 0x1E, 0x26, 0x29, 0x2B, 0x2E, 0x80000033, 0x80000034, 0x36, 0x37, 0x38}
+
+
+def macho_fields(d):
+    f = Fields()
+    magic = struct.unpack_from(">I", d, 0)[0]
+    if magic in (0xCAFEBABE, 0xCAFEBABF):
+        r = Reader(f, d, big=True)
+        wide = magic == 0xCAFEBABF
+        r.num("$.fat.magic", 0, "I")
+        n = r.num("$.fat.nfat_arch", 4, "I")
+        size = 32 if wide else 20
+        f.leaf("$.fat.archs", 8, n * size, n)
+        for k in range(n):
+            p, a = f"$.fat.archs[{k}]", 8 + k * size
+            cpu = r.num(p + ".cputype", a, "i")
+            r.bits(p + ".cpusubtype", a + 4, "I", [(24, "subtype"), (8, "capabilities")])
+            if wide:
+                arch, _ = r.seq(p, a + 8, [("offset", "Q"), ("size", "Q"), ("align", "I"),
+                                           ("reserved", "I")])
+            else:
+                arch, _ = r.seq(p, a + 8, [("offset", "I"), ("size", "I"), ("align", "I")])
+            macho_image(f, d, p + ".macho", arch["offset"], arch["size"])
+    else:
+        macho_image(f, d, "$.macho", 0, len(d))
+    return f.f
+
+
+def macho_image(f, d, p, base, length):
+    big = d[base] == 0xFE
+    r = Reader(f, d, big)
+    f.computed(p + ".base", num(base))
+    magic = r.num(p + ".magic", base, "I")
+    is64 = magic == 0xFEEDFACF
+    r.num(p + ".cputype", base + 4, "i")
+    r.bits(p + ".cpusubtype", base + 8, "I", [(24, "subtype"), (8, "capabilities")])
+    h, at = r.seq(p, base + 12, [("filetype", "I"), ("ncmds", "I"), ("sizeofcmds", "I"),
+                                 ("flags", "I")])
+    if is64:
+        r.num(p + ".reserved", at, "I")
+        at += 4
+    # The image's struct spans its header and commands: what the commands name is read at offsets
+    f.range(p, base, at - base + h["sizeofcmds"])
+    f.leaf(p + ".commands", at, h["sizeofcmds"], h["ncmds"])
+    cmds = {}
+    text_vmaddr = None
+    for k in range(h["ncmds"]):
+        q = f"{p}.commands[{k}]"
+        cmd, size = r.get(at, "I"), r.get(at + 4, "I")
+        cmds.setdefault(cmd, at)
+        f.range(q, at, size)
+        r.num(q + ".cmd", at, "I")
+        r.num(q + ".cmdsize", at + 4, "I")
+        b, body = q + ".body", at + 8
+        if cmd in (0x1, 0x19):
+            wide = cmd == 0x19
+            w = "Q" if wide else "I"
+            seg = text_or_window(d, body, 16)
+            f.leaf(b + ".segname", body, len(seg), seg.decode())
+            sg, a = r.seq(b, body + 16, [("vmaddr", w), ("vmsize", w), ("fileoff", w),
+                                         ("filesize", w), ("maxprot", "I"), ("initprot", "I"),
+                                         ("nsects", "I"), ("flags", "I")])
+            if seg == b"__TEXT" and text_vmaddr is None:
+                text_vmaddr = sg["vmaddr"]
+            ssize = 80 if wide else 68
+            f.leaf(b + ".sections", a, sg["nsects"] * ssize, sg["nsects"])
+            for j in items(sg["nsects"]):
+                s, e = f"{b}.sections[{j}]", a + j * ssize
+                for name, off in (("sectname", 0), ("segname", 16)):
+                    t = text_or_window(d, e + off, 16)
+                    f.leaf(f"{s}.{name}", e + off, len(t), t.decode())
+                sc, e2 = r.seq(s, e + 32, [("addr", w), ("size", w), ("offset", "I"),
+                                           ("align", "I"), ("reloff", "I"), ("nreloc", "I")])
+                _, fl = r.bits(s + ".flags", e2, "I", [(8, "type"), (16, "attributes"),
+                                                        (8, "user_attributes")])
+                r.seq(s, e2 + 4, [("reserved1", "I"), ("reserved2", "I")] +
+                      ([("reserved3", "I")] if wide else []))
+                if sc["offset"] and sc["size"] and fl["type"] not in (0x1, 0xC, 0x12):
+                    f.range(s + ".data", base + sc["offset"], sc["size"])
+        elif cmd == 0x2:
+            r.seq(b, body, [("symoff", "I"), ("nsyms", "I"), ("stroff", "I"), ("strsize", "I")])
+        elif cmd == 0xB:
+            r.seq(b, body, [(n, "I") for n in [
+                "ilocalsym", "nlocalsym", "iextdefsym", "nextdefsym", "iundefsym", "nundefsym",
+                "tocoff", "ntoc", "modtaboff", "nmodtab", "extrefsymoff", "nextrefsyms",
+                "indirectsymoff", "nindirectsyms", "extreloff", "nextrel", "locreloff", "nlocrel"]])
+        elif cmd in DYLIB_COMMANDS:
+            off = r.num(b + ".name_offset", body, "I")
+            r.num(b + ".timestamp", body + 4, "I")
+            for name, a in (("current_version", body + 8), ("compatibility_version", body + 12)):
+                r.bits(f"{b}.{name}", a, "I", [(8, "patch"), (8, "minor"), (16, "major")])
+            s = text_or_window(d, at + off, size - off)
+            f.leaf(b + ".name", at + off, len(s), s.decode())
+        elif cmd in STRING_COMMANDS:
+            off = r.num(b + ".name_offset", body, "I")
+            s = text_or_window(d, at + off, size - off)
+            f.leaf(b + ".name", at + off, len(s), s.decode())
+        elif cmd == 0x1B:
+            f.leaf(b + ".uuid", body, 16, d[body : body + 16].hex())
+        elif cmd in LINKEDIT_COMMANDS:
+            ld, _ = r.seq(b, body, [("dataoff", "I"), ("datasize", "I")])
+            if ld["datasize"]:
+                f.range(b + ".data", base + ld["dataoff"], ld["datasize"])
+        elif cmd == 0x80000028:
+            r.seq(b, body, [("entryoff", "Q"), ("stacksize", "Q")])
+        elif cmd == 0x32:
+            r.num(b + ".platform", body, "I")
+            for name, a in (("minos", body + 4), ("sdk", body + 8)):
+                r.bits(f"{b}.{name}", a, "I", [(8, "patch"), (8, "minor"), (16, "major")])
+            n = r.num(b + ".ntools", body + 12, "I")
+            f.leaf(b + ".tools", body + 16, 8 * n, n)
+            for j in range(n):
+                r.num(f"{b}.tools[{j}].tool", body + 16 + 8 * j, "I")
+                r.bits(f"{b}.tools[{j}].version", body + 20 + 8 * j, "I",
+                       [(8, "patch"), (8, "minor"), (16, "major")])
+        elif cmd == 0x2A:
+            r.bits(b + ".version", body, "Q", [(10, "e"), (10, "d"), (10, "c"), (10, "b"),
+                                                (24, "a")])
+        elif cmd in (0x22, 0x80000022):
+            di, _ = r.seq(b, body, [(n, "I") for n in [
+                "rebase_off", "rebase_size", "bind_off", "bind_size", "weak_bind_off",
+                "weak_bind_size", "lazy_bind_off", "lazy_bind_size", "export_off", "export_size"]])
+            for name in ("rebase", "bind", "weak_bind", "lazy_bind", "export"):
+                if di[name + "_size"]:
+                    f.range(f"{b}.{name}", base + di[name + "_off"], di[name + "_size"])
+        elif cmd not in (0x21, 0x2C, 0x2D, 0x31, 0x80000035, 0x24, 0x25, 0x2F, 0x30):
+            # Any other command: its body as bytes
+            f.leaf(b, body, size - 8, d[body : at + size].hex())
+        at += size
+    if text_vmaddr is not None:
+        f.computed(p + ".text_vmaddr", num(text_vmaddr))
+    if 0x2 in cmds:
+        symoff, nsyms, stroff = (r.get(cmds[0x2] + 8 + o, "I") for o in (0, 4, 8))
+        f.computed(p + ".string_table", num(base + stroff))
+        es = 16 if is64 else 12
+        if nsyms:
+            f.leaf(p + ".symbols", base + symoff, nsyms * es, nsyms)
+        for j in items(nsyms):
+            y, e = f"{p}.symbols[{j}]", base + symoff + j * es
+            strx = r.num(y + ".n_strx", e, "I")
+            r.bits(y + ".n_type", e + 4, "B", [(1, "ext"), (3, "type"), (1, "pext"), (3, "stab")])
+            r.num(y + ".n_sect", e + 5, "B")
+            r.num(y + ".n_desc", e + 6, "H")
+            r.num(y + ".n_value", e + 8, "Q" if is64 else "I")
+            if strx:
+                s = zstr(d, base + stroff + strx)
+                f.leaf(y + ".name", base + stroff + strx, len(s), s.decode())
+    if 0x26 in cmds:
+        off, size = r.get(cmds[0x26] + 8, "I"), r.get(cmds[0x26] + 12, "I")
+        q, a, address = p + ".function_starts", base + off, text_vmaddr
+        f.range(q, a, size)
+        rows = []
+        while True:
+            v, shift, start = 0, 0, a
+            while True:
+                byte = d[a]
+                a += 1
+                v |= (byte & 0x7F) << shift
+                shift += 7
+                if not byte & 0x80:
+                    break
+            rows.append((start, a - start, v))
+            if v == 0:
+                break
+        f.leaf(q + ".starts", base + off, a - base - off, len(rows))
+        for j, (start, n, v) in enumerate(rows):
+            f.leaf(f"{q}.starts[{j}].delta", start, n, num(v))
+            if v:
+                address += v
+                f.computed(f"{q}.starts[{j}].address", num(address))
+    if 0x1D in cmds:
+        macho_signature(f, d, p + ".code_signature", base + r.get(cmds[0x1D] + 8, "I"))
+
+
+def macho_signature(f, d, q, at):
+    """The SuperBlob (cs_blobs.h), big-endian whatever the image's byte order"""
+    r = Reader(f, d, big=True)
+    _, count = r.num(q + ".magic", at, "I"), None
+    r.num(q + ".length", at + 4, "I")
+    count = r.num(q + ".count", at + 8, "I")
+    f.leaf(q + ".index", at + 12, 8 * count, count)
+    for k in range(count):
+        p, e = f"{q}.index[{k}]", at + 12 + 8 * k
+        kind = r.num(p + ".type", e, "I")
+        off = r.num(p + ".offset", e + 4, "I")
+        b = at + off
+        magic, length = struct.unpack_from(">II", d, b)
+        if magic != 0xFADE0C02:
+            f.range(p + ".blob", b, min(length, len(d) - b))
+            r.seq(p + ".blob", b, [("magic", "I"), ("length", "I")])
+            continue
+        cd, a = r.seq(p + ".blob", b, [
+            ("magic", "I"), ("length", "I"), ("version", "I"), ("flags", "I"),
+            ("hash_offset", "I"), ("ident_offset", "I"), ("n_special_slots", "I"),
+            ("n_code_slots", "I"), ("code_limit", "I"), ("hash_size", "B"), ("hash_type", "B"),
+            ("platform", "B"), ("page_size", "B"), ("spare2", "I")])
+        v = cd["version"]
+        more = []
+        if v >= 0x20100:
+            more.append(("scatter_offset", "I"))
+        if v >= 0x20200:
+            more.append(("team_offset", "I"))
+        if v >= 0x20300:
+            more += [("spare3", "I"), ("code_limit_64", "Q")]
+        if v >= 0x20400:
+            more += [("exec_seg_base", "Q"), ("exec_seg_limit", "Q"), ("exec_seg_flags", "Q")]
+        extra, end = r.seq(p + ".blob", a, more)
+        cd.update(extra)
+        # The CodeDirectory's struct spans its header; the identifier and hashes are at offsets
+        f.range(p + ".blob", b, end - b)
+        s = zstr(d, b + cd["ident_offset"])
+        f.leaf(p + ".blob.identifier", b + cd["ident_offset"], len(s), s.decode())
+        if cd.get("team_offset"):
+            s = zstr(d, b + cd["team_offset"])
+            f.leaf(p + ".blob.team_id", b + cd["team_offset"], len(s), s.decode())
+        hs, ns, nc = cd["hash_size"], cd["n_special_slots"], cd["n_code_slots"]
+        h = b + cd["hash_offset"]
+        if ns:
+            f.leaf(p + ".blob.special_slots", h - ns * hs, ns * hs, ns)
+        if nc:
+            f.leaf(p + ".blob.code_slots", h, nc * hs, nc)
+            for j in items(nc):
+                f.leaf(f"{p}.blob.code_slots[{j}]", h + j * hs, hs, d[h + j * hs : h + (j + 1) * hs].hex())
+
+
+ORACLES = {
+    "zip": zip_fields, "tar": tar_fields, "gzip": gzip_fields, "png": png_fields,
+    "pe": pe_fields, "elf": elf_fields, "macho": macho_fields,
+}
 
 # A format the catalog knows and no description reads, and bytes it doesn't know
 NO_VIEW = bytes.fromhex("377abcaf271c0004") + bytes(24)
+# A Java class (JVMS 4.1): CAFEBABE as a fat Mach-O's, then version 52.0 and a constant pool of 3
+# whose first entry is a UTF-8 tag. The catalog tells it from a fat Mach-O, and no description
+# reads it
+JAVA_CLASS = bytes.fromhex("cafebabe00000034000301000141") + bytes(18)
 UNKNOWN = b"Plain words, no format's signature in them.\n"
 
 
@@ -698,6 +1637,16 @@ def cases(samples):
             "error": {
                 "key": "parse.format.read.errors.noView",
                 "values": {"format": "7z archive"},
+            },
+        }
+    )
+    out.append(
+        {
+            "name": "Detected: a Java class, CAFEBABE as a fat Mach-O's, has no format view",
+            "in": {"in": {"hex": JAVA_CLASS.hex()}},
+            "error": {
+                "key": "parse.format.read.errors.noView",
+                "values": {"format": "Java class"},
             },
         }
     )
@@ -745,17 +1694,15 @@ def vectors(samples):
     return {
         "source": "scripts/bitsmixer/format-read-oracle.py: samples made with Python's zipfile, "
         "tarfile and gzip, and by hand from RFC 1952 and the PNG specification with zlib; each "
-        "field's offset and length from the formats' layouts, its value from Python's readers",
+        "field's offset and length from the formats' layouts, its value from Python's readers; "
+        "PE, ELF and Mach-O files built with the platforms' compilers, read by readers written "
+        "from their specs",
         "cases": cases(samples),
     }
 
 
 def load_samples():
-    out = {}
-    for name in SAMPLES:
-        with open(os.path.join(VECTORS, name), "rb") as f:
-            out[name] = f.read()
-    return out
+    return {name: built(name) for name in list(SAMPLES) + BUILT}
 
 
 def main():
@@ -785,6 +1732,7 @@ def main():
         for name, data in samples.items():
             with open(os.path.join(VECTORS, name), "wb") as f:
                 f.write(data)
+        samples.update({name: built(name) for name in BUILT})
         with open(OUT, "w", encoding="utf-8", newline="\n") as f:
             json.dump(vectors(samples), f, ensure_ascii=False, indent=2)
             f.write("\n")

@@ -1,0 +1,380 @@
+# ELF, from the System V gABI (the "Object Files" chapter, 2013 draft, and its later additions) and
+# glibc's elf.h for the GNU and OS values: the identification, then the ELF32 or ELF64 header in the
+# byte order the identification names; the program headers (PT_INTERP's path read); the section
+# headers with their names from the section name table, and each section's contents by its type:
+# symbol tables (their names from the linked string table), the dynamic section (DT_NEEDED,
+# DT_SONAME, DT_RPATH and DT_RUNPATH names), REL and RELA entries, notes, and any other section
+# as its bytes. More than 0xff00 sections are counted in section 0 (sh_size, and sh_link for the
+# name table's index), as the gABI says. Processor-specific values (relocation types, p_type and
+# sh_type in the processor ranges) are shown as numbers.
+format elf {
+  title "ELF executable";
+  version 1;
+  endian le;
+  root elf;
+  detects "elf32", "elf64";
+}
+
+# A section header's fields read by its index, wherever it's read from, in the file's byte order
+fn rd32(o) = _root.e_ident.data == 2 ? u32be(o) : u32le(o);
+fn rd64(o) = _root.e_ident.data == 2 ? u64be(o) : u64le(o);
+fn section_at(i) = _root.header.e_shoff + i * _root.header.e_shentsize;
+fn section_offset(i) = _root.e_ident.class == 2 ? rd64(section_at(i) + 24) : rd32(section_at(i) + 16);
+fn section_link(i) = _root.e_ident.class == 2 ? rd32(section_at(i) + 40) : rd32(section_at(i) + 24);
+fn section_size(i) = _root.e_ident.class == 2 ? rd64(section_at(i) + 32) : rd32(section_at(i) + 20);
+# A note's padding: its section's alignment of 8 (GNU property notes), else 4
+fn note_align(a) = a == 8 ? 8 : 4;
+
+# e_ident[EI_CLASS], [EI_DATA]
+enum elf_class { 0 = none, 1 = elf32, 2 = elf64 }
+enum elf_data { 0 = none, 1 = lsb, 2 = msb }
+# e_ident[EI_OSABI]
+enum osabi {
+  0 = sysv, 1 = hpux, 2 = netbsd, 3 = gnu, 6 = solaris, 7 = aix, 8 = irix, 9 = freebsd,
+  10 = tru64, 11 = modesto, 12 = openbsd, 13 = openvms, 14 = nsk, 15 = aros, 16 = fenixos,
+  17 = cloudabi, 18 = openvos, 64 = arm_aeabi, 97 = arm, 255 = standalone
+}
+# e_type
+enum elf_type { 0 = none, 1 = rel, 2 = exec, 3 = dyn, 4 = core }
+# e_machine
+enum machine {
+  0 = none, 1 = m32, 2 = sparc, 3 = i386, 4 = m68k, 5 = m88k, 6 = iamcu, 7 = i860, 8 = mips,
+  9 = s370, 10 = mips_rs3_le, 15 = parisc, 17 = vpp500, 18 = sparc32plus, 19 = i960, 20 = ppc,
+  21 = ppc64, 22 = s390, 23 = spu, 36 = v800, 37 = fr20, 38 = rh32, 39 = rce, 40 = arm,
+  41 = fake_alpha, 42 = sh, 43 = sparcv9, 44 = tricore, 45 = arc, 46 = h8_300, 47 = h8_300h,
+  48 = h8s, 49 = h8_500, 50 = ia_64, 51 = mips_x, 52 = coldfire, 53 = m68hc12, 54 = mma,
+  55 = pcp, 56 = ncpu, 57 = ndr1, 58 = starcore, 59 = me16, 60 = st100, 61 = tinyj,
+  62 = x86_64, 63 = pdsp, 64 = pdp10, 65 = pdp11, 66 = fx66, 67 = st9plus, 68 = st7,
+  69 = m68hc16, 70 = m68hc11, 71 = m68hc08, 72 = m68hc05, 73 = svx, 74 = st19, 75 = vax,
+  76 = cris, 77 = javelin, 78 = firepath, 79 = zsp, 80 = mmix, 81 = huany, 82 = prism, 83 = avr,
+  84 = fr30, 85 = d10v, 86 = d30v, 87 = v850, 88 = m32r, 89 = mn10300, 90 = mn10200, 91 = pj,
+  92 = openrisc, 93 = arc_compact, 94 = xtensa, 95 = videocore, 96 = tmm_gpp, 97 = ns32k,
+  98 = tpc, 99 = snp1k, 100 = st200, 101 = ip2k, 102 = max, 103 = cr, 104 = f2mc16,
+  105 = msp430, 106 = blackfin, 107 = se_c33, 108 = sep, 109 = arca, 110 = unicore,
+  111 = excess, 112 = dxp, 113 = altera_nios2, 114 = crx, 115 = xgate, 116 = c166, 117 = m16c,
+  118 = dspic30f, 119 = ce, 120 = m32c, 131 = tsk3000, 132 = rs08, 133 = sharc, 134 = ecog2,
+  135 = score7, 136 = dsp24, 137 = videocore3, 138 = latticemico32, 139 = se_c17,
+  140 = ti_c6000, 141 = ti_c2000, 142 = ti_c5500, 143 = ti_arp32, 144 = ti_pru,
+  160 = mmdsp_plus, 161 = cypress_m8c, 162 = r32c, 163 = trimedia, 164 = qdsp6, 165 = i8051,
+  166 = stxp7x, 167 = nds32, 168 = ecog1x, 169 = maxq30, 170 = ximo16, 171 = manik,
+  172 = craynv2, 173 = rx, 174 = metag, 175 = mcst_elbrus, 176 = ecog16, 177 = cr16,
+  178 = etpu, 179 = sle9x, 180 = l10m, 181 = k10m, 183 = aarch64, 185 = avr32, 186 = stm8,
+  187 = tile64, 188 = tilepro, 189 = microblaze, 190 = cuda, 191 = tilegx, 192 = cloudshield,
+  193 = corea_1st, 194 = corea_2nd, 195 = arcv2, 196 = open8, 197 = rl78, 198 = videocore5,
+  199 = m78kor, 200 = m56800ex, 201 = ba1, 202 = ba2, 203 = xcore, 204 = mchp_pic,
+  205 = intelgt, 210 = km32, 211 = kmx32, 212 = emx16, 213 = emx8, 214 = kvarc, 215 = cdp,
+  216 = coge, 217 = cool, 218 = norc, 219 = csr_kalimba, 220 = z80, 221 = visium, 222 = ft32,
+  223 = moxie, 224 = amdgpu, 243 = riscv, 247 = bpf, 252 = csky, 258 = loongarch
+}
+# p_type
+enum segment_type {
+  0 = null, 1 = load, 2 = dynamic, 3 = interp, 4 = note, 5 = shlib, 6 = phdr, 7 = tls,
+  0x6474e550 = gnu_eh_frame, 0x6474e551 = gnu_stack, 0x6474e552 = gnu_relro,
+  0x6474e553 = gnu_property, 0x6474e554 = gnu_sframe, 0x65a3dbe6 = openbsd_randomize,
+  0x65a3dbe7 = openbsd_wxneeded, 0x65a41be6 = openbsd_bootdata, 0x6ffffffa = sunwbss,
+  0x6ffffffb = sunwstack
+}
+# p_flags
+flags segment_flags { 0x1 = x, 0x2 = w, 0x4 = r }
+# sh_type
+enum section_type {
+  0 = null, 1 = progbits, 2 = symtab, 3 = strtab, 4 = rela, 5 = hash, 6 = dynamic, 7 = note,
+  8 = nobits, 9 = rel, 10 = shlib, 11 = dynsym, 14 = init_array, 15 = fini_array,
+  16 = preinit_array, 17 = group, 18 = symtab_shndx, 19 = relr, 0x6ffffff5 = gnu_attributes,
+  0x6ffffff6 = gnu_hash, 0x6ffffff7 = gnu_liblist, 0x6ffffff8 = checksum,
+  0x6ffffffa = sunw_move, 0x6ffffffb = sunw_comdat, 0x6ffffffc = sunw_syminfo,
+  0x6ffffffd = gnu_verdef, 0x6ffffffe = gnu_verneed, 0x6fffffff = gnu_versym
+}
+# sh_flags
+flags section_flags {
+  0x1 = write, 0x2 = alloc, 0x4 = execinstr, 0x10 = merge, 0x20 = strings, 0x40 = info_link,
+  0x80 = link_order, 0x100 = os_nonconforming, 0x200 = group, 0x400 = tls, 0x800 = compressed,
+  0x200000 = gnu_retain, 0x40000000 = ordered, 0x80000000 = exclude
+}
+# ELF32_ST_TYPE, ELF32_ST_BIND, ELF32_ST_VISIBILITY
+enum symbol_type {
+  0 = notype, 1 = object, 2 = func, 3 = section, 4 = file, 5 = common, 6 = tls, 10 = gnu_ifunc
+}
+enum symbol_bind { 0 = local, 1 = global, 2 = weak, 10 = gnu_unique }
+enum symbol_visibility { 0 = default, 1 = internal, 2 = hidden, 3 = protected }
+# d_tag
+enum dynamic_tag {
+  0 = null, 1 = needed, 2 = pltrelsz, 3 = pltgot, 4 = hash, 5 = strtab, 6 = symtab, 7 = rela,
+  8 = relasz, 9 = relaent, 10 = strsz, 11 = syment, 12 = init, 13 = fini, 14 = soname,
+  15 = rpath, 16 = symbolic, 17 = rel, 18 = relsz, 19 = relent, 20 = pltrel, 21 = debug,
+  22 = textrel, 23 = jmprel, 24 = bind_now, 25 = init_array, 26 = fini_array,
+  27 = init_arraysz, 28 = fini_arraysz, 29 = runpath, 30 = flags, 32 = preinit_array,
+  33 = preinit_arraysz, 34 = symtab_shndx, 35 = relrsz, 36 = relr, 37 = relrent,
+  0x6ffffdf5 = gnu_prelinked, 0x6ffffdf6 = gnu_conflictsz, 0x6ffffdf7 = gnu_liblistsz,
+  0x6ffffdf8 = checksum, 0x6ffffdf9 = pltpadsz, 0x6ffffdfa = moveent, 0x6ffffdfb = movesz,
+  0x6ffffdfc = feature_1, 0x6ffffdfd = posflag_1, 0x6ffffdfe = syminsz, 0x6ffffdff = syminent,
+  0x6ffffef5 = gnu_hash, 0x6ffffef6 = tlsdesc_plt, 0x6ffffef7 = tlsdesc_got,
+  0x6ffffef8 = gnu_conflict, 0x6ffffef9 = gnu_liblist, 0x6ffffefa = config,
+  0x6ffffefb = depaudit, 0x6ffffefc = audit, 0x6ffffefd = pltpad, 0x6ffffefe = movetab,
+  0x6ffffeff = syminfo, 0x6ffffff0 = versym, 0x6ffffff9 = relacount, 0x6ffffffa = relcount,
+  0x6ffffffb = flags_1, 0x6ffffffc = verdef, 0x6ffffffd = verdefnum, 0x6ffffffe = verneed,
+  0x6fffffff = verneednum, 0x7ffffffd = auxiliary, 0x7fffffff = filter
+}
+# A "GNU" note's n_type
+enum gnu_note_type {
+  1 = abi_tag, 2 = hwcap, 3 = build_id, 4 = gold_version, 5 = property_type_0
+}
+
+struct elf {
+  ident e_ident;
+  match (e_ident.class) header endian e_ident.data == 2 {
+    1 => elf32;
+    2 => elf64;
+  }
+}
+
+# e_ident
+struct ident {
+  magic magic = "\x7fELF";
+  u8 class enum elf_class;
+  u8 data enum elf_data;
+  require data == 1 || data == 2 "the byte order (EI_DATA) is 1 or 2";
+  u8 version;
+  u8 osabi enum osabi;
+  u8 abiversion;
+  bytes(7) _;
+}
+
+struct elf32 {
+  u16 e_type enum elf_type;
+  u16 e_machine enum machine;
+  u32 e_version;
+  u32 e_entry;
+  u32 e_phoff;
+  u32 e_shoff;
+  u32 e_flags;
+  u16 e_ehsize;
+  u16 e_phentsize;
+  u16 e_phnum;
+  u16 e_shentsize;
+  u16 e_shnum;
+  u16 e_shstrndx;
+  let section_count = e_shnum == 0 && e_shoff != 0 ? section_size(0) : e_shnum;
+  let section_names = section_offset(e_shstrndx == 0xffff ? section_link(0) : e_shstrndx) if e_shoff != 0 && e_shstrndx != 0;
+  program_header32 program_headers[e_phnum] at e_phoff if e_phoff != 0 && e_phnum != 0;
+  section_header32 section_headers[section_count] at e_shoff if e_shoff != 0 && section_count != 0;
+}
+
+struct elf64 {
+  u16 e_type enum elf_type;
+  u16 e_machine enum machine;
+  u32 e_version;
+  u64 e_entry;
+  u64 e_phoff;
+  u64 e_shoff;
+  u32 e_flags;
+  u16 e_ehsize;
+  u16 e_phentsize;
+  u16 e_phnum;
+  u16 e_shentsize;
+  u16 e_shnum;
+  u16 e_shstrndx;
+  let section_count = e_shnum == 0 && e_shoff != 0 ? section_size(0) : e_shnum;
+  let section_names = section_offset(e_shstrndx == 0xffff ? section_link(0) : e_shstrndx) if e_shoff != 0 && e_shstrndx != 0;
+  program_header64 program_headers[e_phnum] at e_phoff if e_phoff != 0 && e_phnum != 0;
+  section_header64 section_headers[section_count] at e_shoff if e_shoff != 0 && section_count != 0;
+}
+
+struct program_header32 {
+  u32 p_type enum segment_type;
+  u32 p_offset;
+  u32 p_vaddr;
+  u32 p_paddr;
+  u32 p_filesz;
+  u32 p_memsz;
+  u32 p_flags flags segment_flags;
+  u32 p_align;
+  strz(p_filesz) interpreter at p_offset size p_filesz if p_type == 3 && p_filesz != 0;
+}
+
+struct program_header64 {
+  u32 p_type enum segment_type;
+  u32 p_flags flags segment_flags;
+  u64 p_offset;
+  u64 p_vaddr;
+  u64 p_paddr;
+  u64 p_filesz;
+  u64 p_memsz;
+  u64 p_align;
+  strz(p_filesz) interpreter at p_offset size p_filesz if p_type == 3 && p_filesz != 0;
+}
+
+struct section_header32 {
+  u32 sh_name;
+  u32 sh_type enum section_type;
+  u32 sh_flags flags section_flags;
+  u32 sh_addr;
+  u32 sh_offset;
+  u32 sh_size;
+  u32 sh_link;
+  u32 sh_info;
+  u32 sh_addralign;
+  u32 sh_entsize;
+  strz(4096) name at section_names + sh_name if exists(section_names);
+  match (sh_type) contents at sh_offset size sh_size if sh_type != 0 && sh_type != 8 && sh_size != 0 {
+    2 => symbols32;
+    11 => symbols32;
+    6 => dynamic32;
+    4 => relas32;
+    9 => rels32;
+    7 => notes;
+    _ => bytes;
+  }
+}
+
+struct section_header64 {
+  u32 sh_name;
+  u32 sh_type enum section_type;
+  u64 sh_flags flags section_flags;
+  u64 sh_addr;
+  u64 sh_offset;
+  u64 sh_size;
+  u32 sh_link;
+  u32 sh_info;
+  u64 sh_addralign;
+  u64 sh_entsize;
+  strz(4096) name at section_names + sh_name if exists(section_names);
+  match (sh_type) contents at sh_offset size sh_size if sh_type != 0 && sh_type != 8 && sh_size != 0 {
+    2 => symbols64;
+    11 => symbols64;
+    6 => dynamic64;
+    4 => relas64;
+    9 => rels64;
+    7 => notes;
+    _ => bytes;
+  }
+}
+
+# Elf32_Sym and Elf64_Sym: the name from the string table the section links
+struct symbols32 {
+  symbol32 symbols[] eos;
+}
+
+struct symbol32 {
+  u32 st_name;
+  u32 st_value;
+  u32 st_size;
+  u8 st_info {
+    4 type enum symbol_type;
+    4 bind enum symbol_bind;
+  }
+  u8 st_other {
+    2 visibility enum symbol_visibility;
+    6 other;
+  }
+  u16 st_shndx;
+  strz(4096) name at section_offset(sh_link) + st_name if st_name != 0;
+}
+
+struct symbols64 {
+  symbol64 symbols[] eos;
+}
+
+struct symbol64 {
+  u32 st_name;
+  u8 st_info {
+    4 type enum symbol_type;
+    4 bind enum symbol_bind;
+  }
+  u8 st_other {
+    2 visibility enum symbol_visibility;
+    6 other;
+  }
+  u16 st_shndx;
+  u64 st_value;
+  u64 st_size;
+  strz(4096) name at section_offset(sh_link) + st_name if st_name != 0;
+}
+
+# Elf32_Dyn and Elf64_Dyn, to DT_NULL; a name's offset is in the linked string table
+struct dynamic32 {
+  dyn32 entries[] until _.d_tag == 0;
+}
+
+struct dyn32 {
+  i32 d_tag enum dynamic_tag;
+  u32 d_val;
+  strz(4096) name at section_offset(sh_link) + d_val if d_tag == 1 || d_tag == 14 || d_tag == 15 || d_tag == 29;
+}
+
+struct dynamic64 {
+  dyn64 entries[] until _.d_tag == 0;
+}
+
+struct dyn64 {
+  i64 d_tag enum dynamic_tag;
+  u64 d_val;
+  strz(4096) name at section_offset(sh_link) + d_val if d_tag == 1 || d_tag == 14 || d_tag == 15 || d_tag == 29;
+}
+
+# Elf32_Rel, Elf32_Rela, Elf64_Rel, Elf64_Rela: r_info's symbol and type
+struct rels32 {
+  rel32 entries[] eos;
+}
+
+struct rel32 {
+  u32 r_offset;
+  u32 r_info {
+    8 type;
+    24 symbol;
+  }
+}
+
+struct relas32 {
+  rela32 entries[] eos;
+}
+
+struct rela32 {
+  u32 r_offset;
+  u32 r_info {
+    8 type;
+    24 symbol;
+  }
+  i32 r_addend;
+}
+
+struct rels64 {
+  rel64 entries[] eos;
+}
+
+struct rel64 {
+  u64 r_offset;
+  u64 r_info {
+    32 type;
+    32 symbol;
+  }
+}
+
+struct relas64 {
+  rela64 entries[] eos;
+}
+
+struct rela64 {
+  u64 r_offset;
+  u64 r_info {
+    32 type;
+    32 symbol;
+  }
+  i64 r_addend;
+}
+
+# Notes: a name and a descriptor, each padded to the section's alignment
+struct notes {
+  note notes[] eos;
+}
+
+struct note {
+  u32 namesz;
+  u32 descsz;
+  u32 type enum gnu_note_type if namesz == 4 && u8(_start + 12) == 0x47 && u8(_start + 13) == 0x4e && u8(_start + 14) == 0x55;
+  u32 type if !(namesz == 4 && u8(_start + 12) == 0x47 && u8(_start + 13) == 0x4e && u8(_start + 14) == 0x55);
+  strz(namesz) name size namesz if namesz != 0;
+  bytes((note_align(sh_addralign) - (12 + namesz) % note_align(sh_addralign)) % note_align(sh_addralign)) _ if _pos < _end && (12 + namesz) % note_align(sh_addralign) != 0;
+  bytes(descsz) desc;
+  bytes((note_align(sh_addralign) - descsz % note_align(sh_addralign)) % note_align(sh_addralign)) _ if _pos < _end && descsz % note_align(sh_addralign) != 0;
+}
