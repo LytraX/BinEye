@@ -42,6 +42,12 @@ struct VectorValue {
     // { "treeSha256": hex }: that tree, minified, by its SHA-256 (a large one, kept out of the
     // vectors file)
     std::string treeSha256;
+    // { "fields": { "$.a[0].b": [offset, length, value], ... } }: a Fields record (format 8) holds
+    // at least these items, each at its path with its range in the input (null and null for a
+    // computed one, whose bytes aren't there) and its value: a leaf's text as JSON writes a
+    // number, text as itself and plain bytes in hex; a container's count of members or items
+    // ([offset, length] alone: the count isn't checked)
+    bool fields = false;
 };
 
 // An op and its parameters (a round trip's step, a case's way back)

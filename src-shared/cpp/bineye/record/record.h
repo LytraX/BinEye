@@ -108,10 +108,12 @@
 //     plain bytes a string (its type says which), a value that's missing null;
 //   - the style: bits 0..4 the leaf's type (field::Type: integers of 1, 2, 4 or 8 bytes, signed or
 //     not, little or big endian; f32 and f64; ASCII, Latin-1, UTF-8, UTF-16LE and UTF-16BE text;
-//     bytes), then kFieldComputed, kFieldPartial, kFieldAt, kFieldZeroEnded;
+//     bytes), then kFieldComputed, kFieldPartial, kFieldAt, kFieldZeroEnded, kFieldHoldsAt;
 //   - a struct's range is the bytes it read in sequence, an array's its items', a struct read at an
 //     offset (`at`) the range it read there; the root's is the whole input. So a container's
-//     children may lie outside its range, and the trailer has kTrailerScattered;
+//     children may lie outside its range, and the trailer has kTrailerScattered; a container with
+//     a field read at an offset anywhere inside it is kFieldHoldsAt, so a search by range looks
+//     inside it too;
 //   - names: each distinct name once, JSON-quoted, in a table in the block after the input (from
 //     the trailer's names offset). An item's bytes 24..27 are its name's offset in that
 //     table, 28..31 its length with the quotes (0: an array's item, or the root). Reader::rawItem
@@ -270,7 +272,9 @@ constexpr uint16_t kFieldComputed = 1 << 5;  // a `let`: its value is in the rec
 constexpr uint16_t kFieldPartial = 1 << 6;   // a data error stopped the parse inside it
 constexpr uint16_t kFieldAt = 1 << 7;        // read at an offset (`at`), not in sequence
 constexpr uint16_t kFieldZeroEnded = 1 << 8; // a string that ended at a zero (not in its range)
-constexpr uint16_t kFieldMarks = kFieldComputed | kFieldPartial | kFieldAt | kFieldZeroEnded;
+constexpr uint16_t kFieldHoldsAt = 1 << 9;   // a field read at an offset is inside it
+constexpr uint16_t kFieldMarks =
+    kFieldComputed | kFieldPartial | kFieldAt | kFieldZeroEnded | kFieldHoldsAt;
 } // namespace style
 
 // A Fields record's leaf types: how a leaf's bytes are read. A struct, an array and a missing value

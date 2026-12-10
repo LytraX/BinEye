@@ -78,3 +78,43 @@ export function loadFormats(dir = FORMATS_DIR) {
       return { id, version: header.version, file, text };
     });
 }
+
+/** Read format's op (src-shared/ops/parse/format-read/), whose list of formats is generated */
+export const FORMAT_READ_ID = 'parse.format.read';
+export const FORMAT_READ_DIR = path.join(REPO, 'src-shared', 'ops', 'parse', 'format-read');
+
+/** A description's id as an enum parameter's value: `macho-fat` is `machoFat`, `pe32+` `pe32Plus` */
+export function formatParamValue(id) {
+  return id
+    .replace(/\+/g, '-plus')
+    .replace(/-+([a-z0-9])/g, (_, c) => c.toUpperCase())
+    .replace(/[^a-zA-Z0-9]/g, '');
+}
+
+/** The `title` in a description's format block (the catalog's title for the format) */
+export function bmfTitle(text) {
+  const m = /(?:^| )format (?:"[^"]*"|[A-Za-z_][A-Za-z0-9_]*) \{(.*?)\}/.exec(bmfTokens(text));
+  const t = m && /(?:^ ?|; ?)title "((?:[^"\\]|\\.)*)" ?;/.exec(m[1]);
+  return t ? t[1] : null;
+}
+
+/**
+ * What Read format's op.json and texts.en.json hold of the descriptions, generated from them and
+ * never typed by hand (gen-format-read.mjs writes it; loadOps refuses a stale copy): its Format
+ * parameter's values, *Detected* first, then each description by its title; their titles; the
+ * descriptions in its cache key; and the formats the badge's *Read with…* offers it for. A
+ * description another op names in its `formats` (Read PQ key's, which need their Kind) is left out.
+ * `ownedElsewhere`: those ids
+ */
+export function formatReadParts(ownedElsewhere, formats = loadFormats()) {
+  const listed = formats
+    .filter(f => !ownedElsewhere.has(f.id))
+    .map(f => ({ ...f, title: bmfTitle(f.text) ?? f.id }))
+    .sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }));
+  return {
+    values: ['detected', ...listed.map(f => formatParamValue(f.id))],
+    titles: Object.fromEntries(listed.map(f => [formatParamValue(f.id), f.title])),
+    formats: listed.map(f => f.id),
+    reads: listed.map(f => ({ id: f.id, params: { format: formatParamValue(f.id) } })),
+  };
+}

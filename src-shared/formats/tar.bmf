@@ -1,0 +1,88 @@
+# tar, from POSIX.1-2017 (IEEE Std 1003.1-2017), pax, "ustar Interchange Format" and "pax
+# Interchange Format": 512-byte headers, each followed by its file's data padded to 512, until a
+# block of zeros ends the archive. The header's fields are text, as the standard writes them; its
+# numbers (octal) are read with parse_int() into computed values. The typeflag is an enum. A pax
+# extended header's records ('x', and 'g' for the global one) are split into their length, key and
+# value.
+#
+# GNU's long names and links ('L', 'K') are read as their typeflags and data only: the name in the
+# data isn't applied to the next header. GNU's base-256 numbers are a data error.
+format tar {
+  title "tar archive";
+  version 1;
+  root tar;
+}
+
+# ustar's typeflag values, pax's 'x' and 'g', and GNU's 'L' and 'K'
+enum typeflag {
+  0x30 = regular, 0x00 = regular_old, 0x31 = link, 0x32 = symbolic_link,
+  0x33 = character_special, 0x34 = block_special, 0x35 = directory, 0x36 = fifo,
+  0x37 = contiguous, 0x78 = pax_extended, 0x67 = pax_global, 0x4c = gnu_long_name,
+  0x4b = gnu_long_link
+}
+
+struct tar {
+  member members[] until _pos + 512 > _end || u8(_pos) == 0 if _size >= 512 && u8(0) != 0;
+  # Two blocks of zeros, and the zeros that fill the last record
+  bytes(_end - _pos) end_of_archive if _pos < _end;
+}
+
+struct member {
+  header header size 512;
+  # Types 1 to 6 have no data (their size is ignored)
+  match (header.typeflag) data size header.size_value
+      if header.size_value > 0 && (header.typeflag < 0x31 || header.typeflag > 0x36) {
+    0x78 => pax_records;
+    0x67 => pax_records;
+    _ => bytes;
+  }
+  # The data's padding to 512 bytes
+  bytes((512 - header.size_value % 512) % 512) _
+      if header.size_value > 0 && (header.typeflag < 0x31 || header.typeflag > 0x36);
+}
+
+# The ustar header block: each text field ends at a NUL, or fills its bytes
+struct header {
+  strz(100) name size 100;
+  asciiz(8) mode size 8;
+  asciiz(8) uid size 8;
+  asciiz(8) gid size 8;
+  asciiz(12) size size 12;
+  asciiz(12) mtime size 12;
+  asciiz(8) chksum size 8;
+  u8 typeflag enum typeflag;
+  strz(100) linkname size 100;
+  # "ustar" and "00" (GNU tar writes "ustar  " with a NUL)
+  asciiz(6) magic size 6;
+  asciiz(2) version size 2;
+  strz(32) uname size 32;
+  strz(32) gname size 32;
+  asciiz(8) devmajor size 8;
+  asciiz(8) devminor size 8;
+  strz(155) prefix size 155;
+  # The block's last 12 bytes are padding
+  bytes(12) _;
+  let mode_value = parse_int(mode, 8);
+  let uid_value = parse_int(uid, 8);
+  let gid_value = parse_int(gid, 8);
+  let size_value = parse_int(size, 8);
+  # Seconds since 1970
+  let mtime_value = parse_int(mtime, 8);
+  # The sum of the header's bytes, the checksum's own counted as spaces
+  let chksum_value = parse_int(chksum, 8);
+}
+
+struct pax_records {
+  pax_record records[] eos;
+}
+
+# "%d %s=%s\n": the record's length in decimal (the whole record's), a space, the key, '=', the
+# value (UTF-8) and a newline
+struct pax_record {
+  ascii(search(" ", _pos, min(_end - 1, _pos + 20)) - _pos) length;
+  bytes(1) _;
+  str(search("=", _pos, _start + parse_int(length, 10) - 2) - _pos) key;
+  bytes(1) _;
+  str(_start + parse_int(length, 10) - 1 - _pos) value;
+  bytes(1) _;
+}

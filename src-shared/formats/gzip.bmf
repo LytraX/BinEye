@@ -1,0 +1,56 @@
+# gzip, from RFC 1952 (GZIP file format specification version 4.3, 1996), 2.3: a member's header
+# (ID1 and ID2, CM, FLG, MTIME, XFL, OS), its optional parts when FLG says (FEXTRA's subfields,
+# FNAME, FCOMMENT, FHCRC), the compressed data as one range, and the trailer (CRC32, ISIZE).
+#
+# A file of several members is read as its first header, the data up to the file's last 8 bytes,
+# and the trailer there: where a member ends is found only by inflating its data.
+format gzip {
+  title "gzip stream";
+  version 1;
+  endian le;
+  root gzip;
+}
+
+# 2.3.1, CM
+enum compression_method { 8 = deflate }
+# 2.3.1, FLG: bits 5 to 7 are reserved
+flags flg { 0x1 = ftext, 0x2 = fhcrc, 0x4 = fextra, 0x8 = fname, 0x10 = fcomment }
+# 2.3.1, XFL for deflate
+enum xfl { 2 = maximum_compression, 4 = fastest }
+# 2.3.1, OS
+enum os {
+  0 = fat, 1 = amiga, 2 = vms, 3 = unix, 4 = vm_cms, 5 = atari_tos, 6 = hpfs, 7 = macintosh,
+  8 = z_system, 9 = cp_m, 10 = tops_20, 11 = ntfs, 12 = qdos, 13 = acorn_riscos, 255 = unknown
+}
+
+struct gzip {
+  magic id = "\x1f\x8b";
+  u8 cm enum compression_method;
+  u8 flg flags flg;
+  # Seconds since 1970 (0: none)
+  u32 mtime;
+  u8 xfl enum xfl;
+  u8 os enum os;
+  extra extra if (flg & 0x4) != 0;
+  # ISO 8859-1, zero-terminated
+  latin1z(65536) name if (flg & 0x8) != 0;
+  latin1z(65536) comment if (flg & 0x10) != 0;
+  # The two least significant bytes of the CRC-32 of the header's bytes before it
+  u16 crc16 if (flg & 0x2) != 0;
+  bytes(_end - 8 - _pos) compressed_data;
+  # 2.3.1, the member's trailer: the CRC-32 and the size of the uncompressed data, mod 2^32
+  u32 crc32;
+  u32 isize;
+}
+
+# 2.3.1.1: XLEN, then subfields of SI1 and SI2, LEN and that many bytes
+struct extra {
+  u16 xlen;
+  subfield subfields[] eos size xlen;
+}
+
+struct subfield {
+  ascii(2) id;
+  u16 length;
+  bytes(length) data;
+}

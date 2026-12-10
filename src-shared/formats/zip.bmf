@@ -1,0 +1,259 @@
+# ZIP, from PKWARE's APPNOTE.TXT 6.3.10 (2022): the end of central directory record (4.3.16), found
+# by a backward search; the ZIP64 end of central directory locator (4.3.15) and record (4.3.14);
+# the central directory (4.3.12), and each entry's local header (4.3.7) read at its offset, with
+# the entry's data as a range and its data descriptor (4.3.9) when bit 3 says there's one. The
+# extra fields (4.5) by their id: ZIP64 (4.5.3) and NTFS (4.5.5) from APPNOTE; the extended
+# timestamp (0x5455) and the Info-ZIP Unix fields (0x5855, 0x7875) from Info-ZIP's extrafld.txt,
+# which APPNOTE 4.6 points to. Any other as its id and data. The data's contents are List archive's
+# and Extract file's work, not a description's.
+format zip {
+  title "ZIP archive";
+  version 1;
+  endian le;
+  root zip;
+}
+
+# 4.4.5
+enum method {
+  0 = stored, 1 = shrunk, 2 = reduced_1, 3 = reduced_2, 4 = reduced_3, 5 = reduced_4,
+  6 = imploded, 8 = deflate, 9 = deflate64, 10 = terse_old, 12 = bzip2, 14 = lzma,
+  16 = cmpsc, 18 = terse, 19 = lz77, 20 = zstd_deprecated, 93 = zstd, 94 = mp3, 95 = xz,
+  96 = jpeg, 97 = wavpack, 98 = ppmd, 99 = aes
+}
+# 4.4.4
+flags gp_flags {
+  0x1 = encrypted, 0x2 = option_1, 0x4 = option_2, 0x8 = data_descriptor,
+  0x10 = enhanced_deflation, 0x20 = patched_data, 0x40 = strong_encryption,
+  0x800 = utf8, 0x2000 = masked_header
+}
+# 4.4.2.2: the upper byte of "version made by"
+enum host_system {
+  0 = ms_dos, 1 = amiga, 2 = openvms, 3 = unix, 4 = vm_cms, 5 = atari_st, 6 = os2_hpfs,
+  7 = macintosh, 8 = z_system, 9 = cp_m, 10 = ntfs, 11 = mvs, 12 = vse, 13 = acorn_risc,
+  14 = vfat, 15 = alternate_mvs, 16 = beos, 17 = tandem, 18 = os_400, 19 = os_x
+}
+# 4.5.2 and 4.6.1
+enum extra_id {
+  0x0001 = zip64, 0x0007 = av_info, 0x0008 = language, 0x0009 = os2, 0x000a = ntfs,
+  0x000c = openvms, 0x000d = unix, 0x000e = stream, 0x000f = patch_descriptor,
+  0x0014 = pkcs7_store, 0x0015 = x509_file, 0x0016 = x509_central, 0x0017 = strong_encryption,
+  0x0018 = record_management, 0x0019 = pkcs7_recipients, 0x0020 = policy_decryption_key,
+  0x0021 = smartcrypt_key, 0x0022 = smartcrypt_data, 0x0065 = ibm_attributes,
+  0x0066 = ibm_compressed_attributes, 0x4690 = poszip, 0x07c8 = macintosh, 0x2605 = zipit_mac,
+  0x334d = info_zip_mac, 0x4341 = acorn, 0x4453 = nt_security, 0x4704 = vm_cms, 0x470f = mvs,
+  0x4c41 = os2_acl, 0x4d49 = info_zip_openvms, 0x5455 = extended_timestamp,
+  0x5855 = info_zip_unix, 0x6375 = unicode_comment, 0x6542 = beos, 0x7075 = unicode_path,
+  0x7855 = info_zip_unix_2, 0x7875 = info_zip_unix_3, 0x9901 = aes, 0xa220 = growth_hint,
+  0xcafe = jar, 0xd935 = android_alignment
+}
+# extrafld.txt, the extended timestamp's flags
+flags timestamp_flags { 0x1 = modified, 0x2 = accessed, 0x4 = created }
+
+struct zip {
+  # 4.3.16: the record is 22 bytes and a comment of up to 65,535
+  let end_at = search("PK\x05\x06", -22, -65557);
+  require end_at >= 0 "no end of central directory record in the last 64 KiB";
+  end_record end at end_at;
+  # 4.3.15: a ZIP64 locator sits right before the record
+  zip64_locator zip64_locator at end_at - 20 if end_at >= 20 && u32le(end_at - 20) == 0x07064b50;
+  zip64_end_record zip64_end at zip64_locator.end_offset if exists(zip64_locator);
+  let cd_offset = exists(zip64_end) ? zip64_end.cd_offset : end.cd_offset;
+  let entries = exists(zip64_end) ? zip64_end.entries_total : end.entries_total;
+  central_entry central_directory[entries] at cd_offset;
+}
+
+# 4.3.16
+struct end_record {
+  magic signature = "PK\x05\x06";
+  u16 disk;
+  u16 cd_disk;
+  u16 entries_here;
+  u16 entries_total;
+  u32 cd_size;
+  u32 cd_offset;
+  u16 comment_length;
+  str(comment_length) comment;
+}
+
+# 4.3.15
+struct zip64_locator {
+  magic signature = "PK\x06\x07";
+  u32 end_disk;
+  u64 end_offset;
+  u32 disks;
+}
+
+# 4.3.14
+struct zip64_end_record {
+  magic signature = "PK\x06\x06";
+  u64 record_size;
+  u8 version_made_by;
+  u8 host_system enum host_system;
+  u16 version_needed;
+  u32 disk;
+  u32 cd_disk;
+  u64 entries_here;
+  u64 entries_total;
+  u64 cd_size;
+  u64 cd_offset;
+  bytes(record_size - 44) extensible_data if record_size > 44;
+}
+
+# 4.4.6: MS-DOS time, two seconds a step
+struct dos_time {
+  u16 value;
+  let hour = value >> 11;
+  let minute = (value >> 5) & 63;
+  let second = (value & 31) * 2;
+}
+
+# 4.4.6: MS-DOS date, from 1980
+struct dos_date {
+  u16 value;
+  let year = (value >> 9) + 1980;
+  let month = (value >> 5) & 15;
+  let day = value & 31;
+}
+
+# 4.3.12
+struct central_entry {
+  magic signature = "PK\x01\x02";
+  u8 version_made_by;
+  u8 host_system enum host_system;
+  u16 version_needed;
+  u16 flags flags gp_flags;
+  u16 method enum method;
+  dos_time modified_time;
+  dos_date modified_date;
+  u32 crc32;
+  u32 compressed_size;
+  u32 uncompressed_size;
+  u16 name_length;
+  u16 extra_length;
+  u16 comment_length;
+  u16 disk_start;
+  u16 internal_attributes;
+  u32 external_attributes;
+  u32 local_header_offset;
+  str(name_length) name;
+  extra_field extra[] eos size extra_length;
+  str(comment_length) comment;
+  let is_directory = name_length > 0 && name[name_length - 1] == 0x2F;
+  # 4.5.3: a value too large for its field is 0xFFFFFFFF there, and in the ZIP64 extra field
+  let zip64_compressed_size = find(extra, _.id == 1).data.compressed_size if compressed_size == 0xFFFFFFFF;
+  let zip64_uncompressed_size = find(extra, _.id == 1).data.original_size if uncompressed_size == 0xFFFFFFFF;
+  let zip64_local_header_offset = find(extra, _.id == 1).data.relative_header_offset if local_header_offset == 0xFFFFFFFF;
+  local_header local at (local_header_offset == 0xFFFFFFFF ? zip64_local_header_offset : local_header_offset);
+}
+
+# 4.3.7, then the entry's data (as large as the central directory says: with bit 3 set, the sizes
+# here may be zero), then its data descriptor
+struct local_header {
+  magic signature = "PK\x03\x04";
+  u16 version_needed;
+  u16 flags flags gp_flags;
+  u16 method enum method;
+  dos_time modified_time;
+  dos_date modified_date;
+  u32 crc32;
+  u32 compressed_size;
+  u32 uncompressed_size;
+  u16 name_length;
+  u16 extra_length;
+  str(name_length) name;
+  extra_field extra[] eos size extra_length;
+  bytes(_parent.compressed_size == 0xFFFFFFFF ? _parent.zip64_compressed_size : _parent.compressed_size) data;
+  data_descriptor data_descriptor if (flags & 8) != 0;
+}
+
+# 4.3.9: its signature is optional; its sizes are eight bytes each in a ZIP64 entry
+struct data_descriptor {
+  bytes(4) signature if _pos + 4 <= _end && u32le(_pos) == 0x08074b50;
+  u32 crc32;
+  u32 compressed_size if !exists(find(_parent.extra, _.id == 1));
+  u32 uncompressed_size if !exists(find(_parent.extra, _.id == 1));
+  u64 compressed_size if exists(find(_parent.extra, _.id == 1));
+  u64 uncompressed_size if exists(find(_parent.extra, _.id == 1));
+}
+
+# 4.5.1: an id, a size and that many bytes
+struct extra_field {
+  u16 id enum extra_id;
+  u16 size;
+  match (id) data size size {
+    0x0001 => zip64_extra;
+    0x000a => ntfs_extra;
+    0x5455 => timestamp_extra;
+    0x5855 => unix_extra;
+    0x7875 => unix_ids_extra;
+    _ => bytes;
+  }
+}
+
+# 4.5.3: each value is here only when its header field is 0xFFFFFFFF (0xFFFF for the disk); a
+# local header's has both sizes
+struct zip64_extra {
+  u64 original_size if uncompressed_size == 0xFFFFFFFF && _pos + 8 <= _end;
+  u64 compressed_size if compressed_size == 0xFFFFFFFF && _pos + 8 <= _end;
+  u64 relative_header_offset if local_header_offset == 0xFFFFFFFF && _pos + 8 <= _end;
+  u32 disk_start_number if disk_start == 0xFFFF && _pos + 4 <= _end;
+}
+
+# 4.5.5: attributes by tag; tag 1 holds the three times, in 100 ns since 1601 (FILETIME)
+struct ntfs_extra {
+  u32 reserved;
+  ntfs_attribute attributes[] eos;
+}
+
+struct ntfs_attribute {
+  u16 tag;
+  u16 size;
+  match (tag) data size size {
+    1 => ntfs_times;
+    _ => bytes;
+  }
+}
+
+struct ntfs_times {
+  u64 modified;
+  u64 accessed;
+  u64 created;
+}
+
+# extrafld.txt, 0x5455: the times that are set, in seconds since 1970; a central directory's
+# holds the modification time alone
+struct timestamp_extra {
+  u8 flags flags timestamp_flags;
+  i32 modified if (flags & 1) != 0 && _pos + 4 <= _end;
+  i32 accessed if (flags & 2) != 0 && _pos + 4 <= _end;
+  i32 created if (flags & 4) != 0 && _pos + 4 <= _end;
+}
+
+# extrafld.txt, 0x5855: the times in seconds since 1970, then the owner's ids (a local header's)
+struct unix_extra {
+  u32 accessed;
+  u32 modified;
+  u16 uid if _pos + 4 <= _end;
+  u16 gid if _pos + 2 <= _end;
+}
+
+# extrafld.txt, 0x7875: the owner's ids, each of the size before it
+struct unix_ids_extra {
+  u8 version;
+  u8 uid_size;
+  match (uid_size) uid {
+    1 => u8;
+    2 => u16;
+    4 => u32;
+    8 => u64;
+    _ => bytes(uid_size);
+  }
+  u8 gid_size;
+  match (gid_size) gid {
+    1 => u8;
+    2 => u16;
+    4 => u32;
+    8 => u64;
+    _ => bytes(gid_size);
+  }
+}

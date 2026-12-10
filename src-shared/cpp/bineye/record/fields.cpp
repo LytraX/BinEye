@@ -304,12 +304,14 @@ public:
         names();
         tables();
         computed();
+        holders();
         bool dup = false;
         Run r = children(t_.root, 1, dup);
         Item it = item(t_.root, r);
-        // The root is the whole input, and has no name
+        // The root is the whole input, and has no name; a list root has no bytes of its own
         it.offset = 0;
-        it.length = input_.size();
+        it.length = t_.nodes[t_.root].kind == Kind::Array ? 0 : input_.size();
+        if (t_.nodes[t_.root].kind == Kind::Array) it.flags |= kSynthetic;
         it.keyDelta = it.keyLength = 0;
         out_.appendShared(input_);
         out_.appendShared(block_.finish());
@@ -380,17 +382,41 @@ private:
         }
     }
 
-    // Each computed integer's eight bytes, in the order of the nodes
+    // Each computed integer's eight bytes and each computed text's bytes, in the order of the
+    // nodes
     void computed() {
         valueAt_.assign(t_.nodes.size(), 0);
         for (size_t k = 0; k < t_.nodes.size(); ++k) {
             const FieldNode& n = t_.nodes[k];
-            if (n.hidden || !(n.marks & style::kFieldComputed) || n.kind != Kind::Number) continue;
-            valueAt_[k] = input_.size() + blockSize_;
-            uint8_t b[8];
-            put64(b, static_cast<uint64_t>(n.value));
-            block(b, 8);
+            if (n.hidden || !(n.marks & style::kFieldComputed)) continue;
+            if (n.kind == Kind::Number) {
+                valueAt_[k] = input_.size() + blockSize_;
+                uint8_t b[8];
+                put64(b, static_cast<uint64_t>(n.value));
+                block(b, 8);
+            } else if (computedText(n)) {
+                valueAt_[k] = input_.size() + blockSize_;
+                const std::string& text = t_.texts[static_cast<size_t>(n.value)];
+                block(text.data(), text.size());
+            }
         }
+    }
+
+    // The containers a field read at an offset is inside (kFieldHoldsAt): a byte's field may be
+    // there though their own ranges don't hold it, so a search by range looks inside them too
+    void holders() {
+        holds_.assign(t_.nodes.size(), 0);
+        for (size_t k = 0; k < t_.nodes.size(); ++k) {
+            const FieldNode& n = t_.nodes[k];
+            if (n.hidden || !(n.marks & style::kFieldAt)) continue;
+            for (uint32_t p = n.parent; p != kNoField && !holds_[p]; p = t_.nodes[p].parent)
+                holds_[p] = 1;
+        }
+    }
+
+    bool computedText(const FieldNode& n) const {
+        return n.text && n.kind == Kind::String && n.value >= 0 &&
+               static_cast<uint64_t>(n.value) < t_.texts.size();
     }
 
     Item item(uint32_t id, const Run& r) {
@@ -400,10 +426,14 @@ private:
         it.offset = n.offset;
         it.length = n.length;
         it.style = static_cast<uint16_t>(n.type | (n.marks & style::kFieldMarks));
+        if (holds_[id]) it.style |= style::kFieldHoldsAt;
         if (n.kind == Kind::Number && field::isInteger(n.type)) it.flags |= kInteger;
         if ((n.marks & style::kFieldComputed) && n.kind == Kind::Number) {
             it.offset = valueAt_[id];
             it.length = 8;
+        } else if (computedText(n)) {
+            it.offset = valueAt_[id];
+            it.length = t_.texts[static_cast<size_t>(n.value)].size();
         }
         if (it.container()) {
             it.count = r.count;
@@ -482,6 +512,7 @@ private:
     uint64_t blockSize_ = 0, tablesAt_ = 0;
     std::vector<std::pair<uint64_t, uint64_t>> nameAt_;
     std::vector<uint64_t> valueAt_;
+    std::vector<uint8_t> holds_;
     std::vector<uint32_t> kids_, shadowed_;
     std::vector<Run> runs_;
     std::vector<std::pair<uint32_t, uint32_t>> named_; // a member's name and place
@@ -492,8 +523,9 @@ private:
 
 void writeFieldsRecord(const FieldsTree& tree, Store& store, const Rope& input, uint64_t budget,
                        ChunkSink& out) {
-    if (tree.root == kNoField || tree.nodes[tree.root].kind != Kind::Object)
-        throw std::logic_error("a Fields record's root is a struct");
+    if (tree.root == kNoField ||
+        (tree.nodes[tree.root].kind != Kind::Object && tree.nodes[tree.root].kind != Kind::Array))
+        throw std::logic_error("a Fields record's root is a struct or a list");
     Writer(tree, store, input, budget, out).run();
 }
 

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "cipher.des.decrypt",
-  "version": 4,
+  "version": 5,
   "paramsVersion": 1,
   "category": "cipher",
   "aliases": [

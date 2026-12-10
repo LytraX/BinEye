@@ -50,6 +50,8 @@ export const FIELD_STYLE = {
   at: 1 << 7,
   /** A string that ended at a zero (the zero isn't in its range) */
   zeroEnded: 1 << 8,
+  /** A container with a field read at an offset inside it, wherever its own range is */
+  holdsAt: 1 << 9,
 } as const;
 
 export const FIELD_STYLE_MASK =
@@ -57,7 +59,8 @@ export const FIELD_STYLE_MASK =
   FIELD_STYLE.computed |
   FIELD_STYLE.partial |
   FIELD_STYLE.at |
-  FIELD_STYLE.zeroEnded;
+  FIELD_STYLE.zeroEnded |
+  FIELD_STYLE.holdsAt;
 
 const NAMES = [
   '',
@@ -252,4 +255,109 @@ export function fieldNumberText(style: number, raw: Uint8Array): string | null {
 export function fieldNonFiniteText(style: number, raw: Uint8Array): string {
   const d = fieldFloat(style, raw);
   return Number.isNaN(d) ? '.nan' : d < 0 ? '-.inf' : '.inf';
+}
+
+/** A Fields record's enum or flags table (`record/fields.h`'s FieldTableText) */
+export interface FieldTable {
+  flags: boolean;
+  entries: { value: bigint; name: string }[];
+}
+
+const u32le = (b: Uint8Array, at: number) =>
+  (b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24)) >>> 0;
+
+/**
+ * How many bytes from the tables' start hold `count` tables, as far as `bytes` (read from there)
+ * tells: the directory first, then each table's head, then its entries. A read of that many tells
+ * more, until it says no more than it has
+ */
+export function fieldTablesNeed(bytes: Uint8Array, count: number): number {
+  let need = 4 * count;
+  if (bytes.length < need) return need;
+  for (let k = 0; k < count; k++) {
+    const at = u32le(bytes, 4 * k);
+    if (bytes.length < at + 8) need = Math.max(need, at + 8);
+    else need = Math.max(need, at + 8 + 16 * u32le(bytes, at + 4));
+  }
+  return need;
+}
+
+/**
+ * The tables from their bytes (`tables`, from the tables' start, `fieldTablesNeed` of them) and the
+ * names (`names`, from the names' start): an entry whose name isn't there has an empty one
+ */
+export function decodeFieldTables(
+  tables: Uint8Array,
+  count: number,
+  names: Uint8Array
+): FieldTable[] {
+  const out: FieldTable[] = [];
+  const view = new DataView(tables.buffer, tables.byteOffset, tables.byteLength);
+  for (let k = 0; k < count; k++) {
+    const table: FieldTable = { flags: false, entries: [] };
+    out.push(table);
+    if (tables.length < 4 * (k + 1)) continue;
+    const at = u32le(tables, 4 * k);
+    if (tables.length < at + 8) continue;
+    table.flags = tables[at] === 1;
+    const n = u32le(tables, at + 4);
+    for (let e = 0; e < n && at + 8 + 16 * (e + 1) <= tables.length; e++) {
+      const p = at + 8 + 16 * e;
+      const value = view.getBigUint64(p, true);
+      const off = u32le(tables, p + 8);
+      const len = u32le(tables, p + 12);
+      let name = '';
+      if (off + len <= names.length) {
+        const quoted = new TextDecoder().decode(names.subarray(off, off + len));
+        try {
+          name = String(JSON.parse(quoted));
+        } catch {
+          name = quoted;
+        }
+      }
+      table.entries.push({ value, name });
+    }
+  }
+  return out;
+}
+
+const hex = (v: bigint) => '0x' + v.toString(16);
+
+/**
+ * An integer field's words in the Tree view: `6592 (0x19c0)`, the hex from 10 up; with an enum,
+ * `0x8 (deflate)` or `0x1234 (unknown)`; with flags, `0x22 (a | b)`, a bit with no name in hex.
+ * `width` is the field's in bytes (an enum's or flags' value is read unsigned at it); `table`
+ * undefined while its table isn't read yet (the hex alone then), null when it has none
+ */
+export function fieldIntegerWords(
+  value: bigint,
+  width: number,
+  table: FieldTable | null | undefined
+): string {
+  if (table === null) return value >= 10n ? `${value} (${hex(value)})` : value.toString();
+  const u = BigInt.asUintN(Math.max(1, width) * 8, value);
+  if (table === undefined) return hex(u);
+  if (!table.flags) {
+    const e = table.entries.find(x => x.value === u);
+    return `${hex(u)} (${e ? e.name : 'unknown'})`;
+  }
+  if (u === 0n) {
+    const zero = table.entries.find(x => x.value === 0n);
+    return zero ? `0x0 (${zero.name})` : '0x0';
+  }
+  const parts: string[] = [];
+  let rest = u;
+  for (const e of table.entries) {
+    if (e.value !== 0n && (u & e.value) === e.value && (rest & e.value) !== 0n) {
+      parts.push(e.name);
+      rest &= ~e.value;
+    }
+  }
+  for (let bit = 1n; rest !== 0n; bit <<= 1n) {
+    if (rest & bit) {
+      parts.push(hex(bit));
+      rest &= ~bit;
+    }
+  }
+  return `${hex(u)} (${parts.join(' | ')})`;
 }

@@ -1,0 +1,89 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.format.read",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "format",
+    "structure",
+    "header",
+    "fields",
+    "png",
+    "zip",
+    "gzip",
+    "tar",
+    "format view",
+    "file format",
+    "binary structure"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "fields",
+      "type": "record"
+    },
+    {
+      "id": "errors",
+      "type": "record"
+    },
+    {
+      "id": "formatName",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["detected", "gzip", "png", "tar", "zip"],
+      "default": "detected",
+      "control": "choice"
+    }
+  ],
+  "formats": ["gzip", "png", "tar", "zip"],
+  "reads": [
+    {
+      "id": "gzip",
+      "params": {
+        "format": "gzip"
+      }
+    },
+    {
+      "id": "png",
+      "params": {
+        "format": "png"
+      }
+    },
+    {
+      "id": "tar",
+      "params": {
+        "format": "tar"
+      }
+    },
+    {
+      "id": "zip",
+      "params": {
+        "format": "zip"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "failsOnInput": true,
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": []
+}

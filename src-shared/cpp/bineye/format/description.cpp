@@ -9,9 +9,9 @@ namespace bineye::format {
 namespace {
 
 const char* const kSpecialNames[] = {
-    "",        "_",     "_index", "_pos",  "_start", "_end",   "_size", "_root",
-    "_parent", "find",  "len",    "min",   "max",    "search", "u8",    "u16le",
-    "u32le",   "u64le", "u16be",  "u32be", "u64be",  "exists",
+    "",        "_",     "_index", "_pos",  "_start", "_end",   "_size",     "_root",
+    "_parent", "find",  "len",    "min",   "max",    "search", "u8",        "u16le",
+    "u32le",   "u64le", "u16be",  "u32be", "u64be",  "exists", "parse_int",
 };
 static_assert(sizeof kSpecialNames / sizeof kSpecialNames[0] == kSpecialCount);
 
@@ -367,6 +367,12 @@ private:
         return true;
     }
 
+    static TypeRef::Text textOf(const std::string& n) {
+        return n.rfind("ascii", 0) == 0    ? TypeRef::Ascii
+               : n.rfind("latin1", 0) == 0 ? TypeRef::Latin1
+                                           : TypeRef::Utf8;
+    }
+
     TypeRef typeref() {
         TypeRef tr;
         std::string n = expectIdent();
@@ -374,10 +380,12 @@ private:
         if (numberType(n, tr)) {
         } else if (n == "bytes") {
             tr.base = Base::Bytes;
-        } else if (n == "str") {
+        } else if (n == "str" || n == "ascii" || n == "latin1") {
             tr.base = Base::Str;
-        } else if (n == "strz") {
+            tr.text = textOf(n);
+        } else if (n == "strz" || n == "asciiz" || n == "latin1z") {
             tr.base = Base::Strz;
+            tr.text = textOf(n);
         } else if (n == "str16" || n == "str16le" || n == "str16be") {
             tr.base = Base::Str16;
             tr.endian = n == "str16" ? -1 : n == "str16be" ? 1 : 0;
@@ -492,6 +500,9 @@ private:
             if (s.array && !s.count && !s.until && !s.eos)
                 fail("an array needs [count], until or eos");
             if (!s.array && (s.until || s.eos)) fail("until and eos need an array: name[]");
+            if (s.name == kUnderscore &&
+                (s.type.base != Base::Bytes || s.array || s.at || s.size || s.table >= 0))
+                fail("a field named _ is padding, read past with no row: bytes(n) _");
         }
         expect(";");
         return s;
@@ -582,9 +593,11 @@ private:
                     while (accept(","));
                     expect(")");
                 }
-                size_t want = e->name == kFnSearch                                             ? 3
-                              : (e->name == kFnFind || e->name == kFnMin || e->name == kFnMax) ? 2
-                                                                                               : 1;
+                size_t want = e->name == kFnSearch ? 3
+                              : (e->name == kFnFind || e->name == kFnMin || e->name == kFnMax ||
+                                 e->name == kFnParseInt)
+                                  ? 2
+                                  : 1;
                 if (e->kids.size() != want)
                     fail(d_.names[e->name] + " takes " + std::to_string(want) + " argument" +
                          (want == 1 ? "" : "s"));

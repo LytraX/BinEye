@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.encoding.detect",
-  "version": 8,
+  "version": 9,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [

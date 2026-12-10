@@ -790,7 +790,10 @@ shared, never copied, and its type says how its bytes are read:
   u64 and i64, each little then big endian (3..14), f32 and f64 likewise (15..18), 19 ASCII, 20
   Latin-1, 21 UTF-8, 22 UTF-16LE, 23 UTF-16BE, 24 bytes. Then the marks: `kFieldComputed` (32, a
   `let`), `kFieldPartial` (64, a data error stopped the parse inside it), `kFieldAt` (128, read at
-  an offset, not in sequence), `kFieldZeroEnded` (256, a string whose zero isn't in its range).
+  an offset, not in sequence), `kFieldZeroEnded` (256, a string whose zero isn't in its range),
+  `kFieldHoldsAt` (512, a container with a field read at an offset somewhere inside it: a ZIP's
+  central directory and its entries, whose local headers are elsewhere; the writer marks every
+  container on the way up from each `kFieldAt` field).
 - **Ranges:** a struct's is the bytes it read in sequence, an array's its items', a struct read
   `at` an offset the range it read there; the root's is the whole input. So a container's children
   may lie outside its range, and the trailer has `kTrailerScattered`.
@@ -7641,7 +7644,8 @@ or refuses a non-finite number. Seeds are the vectors' files.
 A format description says how a format's bytes are laid out; the interpreter (`format/interp.h`)
 runs it over an input and builds the tree a Fields record (format 8, "Fields in the layout" above)
 is written from. No op is in `format/`: an op runs a description and writes the record. Read PQ
-key is the first ("ML-KEM and ML-DSA"). The language is our own, the probe's
+key is the first ("ML-KEM and ML-DSA"); Read format ("Read format", below) runs the shipped
+file formats' (PNG, ZIP, gzip, tar). The language is our own, the probe's
 (`bitsmixer-nodes.md` 5.2) with UTF-16 strings added.
 
 ### Where they live
@@ -7649,7 +7653,8 @@ key is the first ("ML-KEM and ML-DSA"). The language is our own, the probe's
 - **`src-shared/formats/<id>.bmf`**, one file a format, shipped. The id is the detection
   catalog's where there is one.
 - **`src-shared/cpp/bitsmixer/tests/formats/`**: descriptions only the tests and the fuzz target
-  read (PNG and ZIP today, the probe's ported), embedded apart (`formats::kTest`).
+  read, embedded apart (`formats::kTest`); none today (the probe's PNG and ZIP grew into the shipped
+  ones).
 - **Embedded at build time:** the engine's CMake first loads every description with the engine's own
   loader (`bm-format-check`, `tests/format_check_main.cpp`; a Node program in the WebAssembly
   build), then `scripts/bitsmixer/gen-formats.mjs` writes `bm_formats_gen.h`: each description's
@@ -7685,24 +7690,28 @@ struct ek {
 | Integers | `u8` `u16` `u32` `u64`, `i8` … `i64`, each with an optional `le` or `be` (`u32be`) | the struct's endianness (`struct x be { … }`), else the format's |
 | Floats | `f32`, `f64`, with `le` or `be` | |
 | Bytes | `bytes(n)` | plain bytes, shown in hex; `bytes` alone in a `match` arm: the rest of its window |
-| Text | `str(n)` UTF-8 of n bytes; `strz(max)` UTF-8 ending at a zero, looked for in at most `max` bytes; `str16le(n)`, `str16be(n)` n UTF-16 code units; `strz16le(max)`, `strz16be(max)` ending at a zero unit | a zero-ended string's range is its text; the zero is after it (`kFieldZeroEnded`) |
+| Text | `str(n)` UTF-8 of n bytes; `strz(max)` UTF-8 ending at a zero, looked for in at most `max` bytes; `ascii(n)`, `asciiz(max)` and `latin1(n)`, `latin1z(max)` the same in ASCII (a byte past 0x7F is U+FFFD) and ISO 8859-1; `str16le(n)`, `str16be(n)` n UTF-16 code units; `strz16le(max)`, `strz16be(max)` ending at a zero unit | a zero-ended string's range is its text; the zero is after it (`kFieldZeroEnded`); in a window (`size`) with no zero, the text fills the window (tar's 100-byte name), and outside one a missing zero is an error |
 | A struct | its name as the type: `chunk header;` | a field of fields, read in sequence |
 | A field | `TYPE name [modifiers];` | each starts where the last ended |
+| Padding | `bytes(n) _;` | read past, with no row: tar's 12 unused header bytes, a block's padding; only plain bytes can be padding |
 | Arrays | `TYPE name[count]`, `TYPE name[] until EXPR`, `TYPE name[] eos` | `_` is the item just read, `_index` its index; `eos` reads to the window's end; an item of no bytes ends an open array (an error) |
 | A condition | `… if EXPR;` on a field, a `let` or a `match` | a field not read is missing (null): `exists(x)` tests it, and `x.y` of a missing `x` is missing |
 | A choice | `match (EXPR) name [size EXPR] { VALUE => TYPE; "TEXT" => TYPE; _ => TYPE; }` | the first arm that equals; `_` the default; no arm that equals: nothing is read (missing) |
 | A window | `… size EXPR` | the field reads inside a window of that size, and the next field starts after the window, whatever it read; a read past the window is an error, never a read of what follows |
 | An offset | `… at EXPR` | read at that offset of the input, not in sequence (`kFieldAt`); the sequence goes on where it was |
-| A computed value | `let name = EXPR;` | shown as computed; an integer, or a string or bytes value naming a range |
+| A computed value | `let name = EXPR;` | shown as computed; an integer, a text (`let kind = k == 1 ? "one" : "other";`, its bytes in the record's block), or a string or bytes value naming a range |
 | Checks | `require EXPR "message";`, `magic name = "bytes";` | a failed one is a data error at that place, with its message |
 | Enums, flags | `enum NAME { 0 = none, 0x14c = i386 }`, `flags NAME { 0x1 = read, 0x2 = write }`; `u16 machine enum NAME;`, `u32 attrs flags NAME;` | the table goes into the record |
 | Expressions | 64-bit integers (decimal, `0x`); `"strings"` with `\x41`, `\n`, `\r`, `\t`, `\0`, `\\`, `\"`; `+ - * / % << >> & \| ^ ~ ! && \|\| ?:` and comparisons; a string compared with a text or bytes field | overflow, division by zero and a shift past 63 are data errors, never undefined; a `u64` field of 2^63 or more is exact as a value, but in an expression it's a data error in words ("x: 0xffffffffffffffff is larger than an expression can hold (2^63 - 1)") |
 | Names | a field or `let` of this struct or an enclosing one; `a.b`, `a[i]`; `_root`, `_parent` | a name not read yet is missing |
 | Places | `_pos` (the position now), `_start` and `_end` (the struct's window), `_size` (the input's size) | offsets in the input |
-| Functions | `len(x)` (an array's items, a string's or bytes' length); `exists(x)`; `min(a, b)`, `max(a, b)`; `find(array, predicate)` (the first item for which the predicate, over `_`, is true); `search(needle, from, to)` (the needle's offset, or -1; backwards when `from > to`); `u8(o)`, `u16le(o)` … `u64be(o)` (a peek) | an offset below zero counts from the input's end (`search("PK\x05\x06", -22, -65557)`) |
+| Functions | `len(x)` (an array's items, a string's or bytes' length); `exists(x)`; `min(a, b)`, `max(a, b)`; `find(array, predicate)` (the first item for which the predicate, over `_`, is true); `search(needle, from, to)` (the needle's offset, or -1; backwards when `from > to`); `u8(o)`, `u16le(o)` … `u64be(o)` (a peek); `parse_int(text, base)` | an offset below zero counts from the input's end (`search("PK\x05\x06", -22, -65557)`); a `u64` peek of 2^63 or more is a data error in words, as a field's is |
+| `parse_int(text, base)` | a text field or a string as an integer in base 2 to 36, either case: leading spaces, the digits, then only spaces and NULs (tar's `"0000644\0"`, `"   755 "`); only padding is 0 | anything else is a data error at the text's bytes: `parse_int(): "12x4" isn't a base-10 number`, `… is larger than an expression can hold (2^63 - 1)`, `parse_int(): the base 37 isn't 2 to 36` |
+| A float in an expression | its value, toward zero (`-2.75` is -2) | NaN, the infinities and a value past 64 bits are a data error: `x: inf doesn't fit an expression's integer` |
 
 **Not in the language yet** (spec, "The description language"): functions with arguments, `map`,
-bit fields, LEB128 and `parse_int`. They come with the formats that need them.
+bit fields and LEB128, and building a text from others (so ZIP's DOS date is its parts, not an
+ISO date). They come with the formats that need them.
 
 ### The limits
 
@@ -7721,13 +7730,85 @@ at the same place on every machine, native and WebAssembly alike (`format::Limit
 on where the next position is known (after a sized window, a field read `at` an offset); else it
 stops there. A field read `at` an offset whose `at` or `size` expression fails, or whose size is
 more than the input holds, is that kind of error: the field is an error, and the sequence goes on
-after it, as it was. `find()` leaves `_` and `_index` as they were, however its predicate ends. A limit stops the parse, keeps the tree so far, and says which in words: "Stopped at
+after it, as it was. An expression's error that has no bytes of its own (a division by zero) is
+placed at the start of the statement it's in. `find()` leaves `_` and `_index` as they were, however its predicate ends. A limit stops the parse, keeps the tree so far, and says which in words: "Stopped at
 1,000,000 fields.", "Stopped at a depth of 64 structs.", "Stopped at 4,194,304 items in one array
 (chunks).", "Stopped: a search() looked at 1,048,576 bytes.". A data error says where:
 "b at 0x4 needs 8 bytes; 2 left", "s at 0x0: no zero in 65,536 bytes", "m at 0x0 doesn't match".
 
 **Reads go through the rope,** in bounded reads, so a 2 GB value is never loaded
-whole. A cancel's check runs every 4,096 steps.
+whole. The last four runs of bytes read stay pinned, the least recently used one replaced: a
+description that goes back and forth between regions (a ZIP's central directory and each entry's
+local header) keeps their chunks loaded. An input chunk read from a file is dropped at its last
+pin and read whole again at the next, so a single pinned run would read a chunk at each jump: for a
+ZIP of 20,000 entries in Chrome's worker, 37,045 reads of up to 1 MiB with one run pinned, 9 with
+four (`format_interp_tests.cpp`, "input chunks", counts a source's reads). A cancel's check runs
+every 4,096 steps.
+
+### Read format
+
+Read format (`parse.format.read`, `src-shared/ops/parse/format-read/`) runs a shipped description
+over its input and writes the tree: native and WebAssembly, pure, its input whole.
+
+- **Format:** _Detected_ (the default) or a description by its title. The list is generated from
+  `src-shared/formats/` (`scripts/bitsmixer/gen-format-read.mjs` writes op.json's `params`,
+  `formats` and `reads`, and the texts' titles), less the descriptions another op reads (Read PQ
+  key's): `gen-op-table.mjs` refuses a stale list ("run node scripts/bitsmixer/gen-format-read.mjs").
+- **Detected** runs the detection (`detect::detect`) and takes its matches strongest first; for each,
+  its own id, then its chain's ids from the nearest (a DOCX's or a JAR's `zip`), the first that has a
+  description in the list is read. None: the strongest match's title in words, "7z archive was
+  recognised, but there's no format view for it yet."; no match at all, "The format wasn't
+  recognised; pick one in Format.". Both are refusals (the op fails on its input).
+- **Outputs:** `fields`, the Fields record; `errors`, a Fields record too, a list whose items are the
+  data errors, each the range it's about in the input (so a row's click marks it) with its words as
+  a computed `message`; a limit that stopped the read is an item at the end of the last field read,
+  with the limit's words; `formatName`, the id of the description that ran, as text, labelled
+  _Format_ (not `format`: the parameter has that id, as Parse media's).
+- **A limit is not a refusal:** a ZIP of 400,000 entries gives the tree up to the 1,000,000th field,
+  the containers cut short marked partial, and "Stopped at 1,000,000 fields." in `errors`.
+- **The cache key** holds every listed description's id and version (`formats`), so the one that
+  ran, Detected's choice included, is always in it; a description's new version re-reads every
+  format's inputs.
+- **`reads`:** each description's id with `{ "format": <its value> }`, so the format badge knows
+  which formats have a view (UI.md, "Open as format view"). Its aliases: format, structure, header,
+  fields, png, zip, gzip, tar.
+
+The descriptions, each from the specification its header names:
+
+- **PNG** (W3C PNG Third Edition, sections 5 and 11): the signature, then the chunks to IEND; IHDR,
+  PLTE, tRNS (by IHDR's colour type), cHRM, gAMA, iCCP's name and method (the profile as bytes),
+  sRGB, tEXt, zTXt, iTXt, pHYs, tIME, and APNG's acTL and fcTL field by field; any other chunk as its
+  type and data. The colour type, interlace, units, rendering intent and APNG's dispose and blend
+  ops are enums. CRCs are read, not checked; the image data isn't inflated.
+- **ZIP** (APPNOTE 6.3.10): the end record by a backward search from the end, the ZIP64 locator and
+  record when there's one, the central directory read `at` its offset, and each entry's local header
+  read `at` its own, with the data as a range and a data descriptor when bit 3 says so. The extra
+  fields ZIP64, NTFS, the extended timestamp and Info-ZIP's Unix ones are read; any other as its id
+  and data. The method is an enum and the general purpose bits flags; a DOS time and date are their
+  value with the hour, minute, second, year, month and day computed (no ISO date: a text can't be
+  built from parts yet). Entries are read from the central directory, not by a forward scan.
+- **gzip** (RFC 1952): the first member's header (ID, CM, FLG as flags, MTIME, XFL, OS as an enum),
+  FEXTRA's subfields, FNAME and FCOMMENT (ISO 8859-1, zero-ended), FHCRC, the compressed data as one
+  range, and the trailer (CRC32, ISIZE) as the file's last 8 bytes. A file of several members is
+  read so: the first header, the data up to the last 8 bytes, and the trailer there.
+- **tar** (POSIX.1-2017 ustar and pax): the 512-byte headers until a zero block or the end, each
+  field as the standard's text, the numbers through `parse_int(…, 8)` as computed values, the
+  typeflag an enum; a pax header's records split into length, key and value; each member's data as a
+  range, its padding to 512 read past. GNU's L and K are their typeflag and data only (the long name
+  isn't applied to the next header); GNU's base-256 numbers are a data error.
+
+**The tests.** `vectors/oracle.json` is written by `scripts/bitsmixer/format-read-oracle.py` (Python's
+standard library only, `python -I -B`), which makes the samples and the expected fields: ZIPs by
+`zipfile` (stored and deflated entries, a comment, `force_zip64`, a directory, a UTF-8 name) and one
+with a hand-made ZIP64 end, tars by `tarfile` (USTAR, and PAX with a long name and a large uid),
+gzips (a plain member, hand-made FEXTRA, FNAME, FCOMMENT and FHCRC members, checked against
+`zlib.crc32`, and several members), and PNGs built by hand (every chunk above, an unknown one and
+APNG's). Each case checks fields by path in the `fields` form: `{ "$.a.b": [offset, length, value] }`
+(`[null, null, value]` for a computed one, a container's value its count, two elements for the
+range alone). `--check` makes everything again and compares it with what's committed. Detected,
+Format set to each, a 7z (no view) and unrecognised bytes (each refusal), and a PNG cut short
+(its error at its bytes) are among the cases; the 400,000-entry ZIP is made in the interpreter's
+tests.
 
 ### Add a description
 
@@ -7753,7 +7834,10 @@ that name it need no bump of their own for it.
   `vectors/format-descriptions`): loading (each error with its line and column), every leaf type in
   both endiannesses (the record's JSON compared whole), every construct, each limit and data error
   in its words, the PNG and ZIP test descriptions over files made in the test (whole, cut short,
-  forged), and the cache key with `formats`. Each case's report line holds where it stopped, its
+  forged), the additions tar and PNG needed (`parse_int`, the texts' encodings, a text filling its
+  window, padding, computed texts, floats and u64 peeks in expressions, an expression's error placed
+  at its statement), a ZIP of 400,000 entries made in the test that stops at the fields' cap with
+  the tree so far, and the cache key with `formats`. Each case's report line holds where it stopped, its
   words, its errors and the record's SHA-256, so `--report` compares native and WebAssembly.
 - **The record's** (`tests/fields_tests.cpp`, above) and the page's (`record-fields.test.ts`).
 - **Fuzz:** `tests/fuzz_format_views.cpp` (`format-views`, `bm-fuzz-format_views`). The fuzzer's
@@ -7761,8 +7845,8 @@ that name it need no bump of their own for it.
   no hang; the same parse on a rope cut at places (where it stopped, its words, its errors, its
   steps and its tree); every field read inside the input and every name and table one the tree has;
   the record a Reader takes, every item's name and value read, and Format JSON writes it or refuses
-  a non-finite number. Its seeds (`fuzz.mjs`) are Read PQ key's vectors, Parse media's PNGs and
-  Extract file's ZIPs, each with four mutants made from a fixed seed, as the probe's were: up to 16
+  a non-finite number. Its seeds (`fuzz.mjs`) are Read PQ key's vectors, Parse media's PNGs,
+  Extract file's ZIPs and Read format's samples, each with four mutants made from a fixed seed, as the probe's were: up to 16
   bits flipped, a boundary value (0, 1, 0x7F, 0x80, 0xFF, 0x7FFF, 0xFFFF, 0x7FFFFFFF, 0x80000000,
   0xFFFFFFFF, 0x10, 0x1000) written at an aligned offset or in the first KiB, cut short, or a region
   of up to 4 KiB copied after itself. It runs alone when `format/`, `record/fields.*`, the
@@ -8336,7 +8420,7 @@ pass. **Bypass wins:** a bypassed node doesn't repeat.
    marked cut (`{ limit: "passes", value: "<max>" }`), so the page offers *Run with 10×*.
 5a. **The size limit** (fix 1, 2.7's output budget for iteration): a pass after the first whose
    output passes the limit isn't kept; the node gives the pass before, cut at `{ limit: "passSize",
-   value: "<bytes>" }`. The limit is the mode's `maxSize`, or by default the larger of 64 MiB and 4
+value: "<bytes>" }`. The limit is the mode's `maxSize`, or by default the larger of 64 MiB and 4
    times pass 1's input. It's checked as the pass is made: the repeat's job waits on the pass's
    output chunk by chunk and cancels the pass as soon as it's over, so a streaming op stops within a
    chunk (and a slice) of the limit. A whole op's output comes only at its end, so the worst case
@@ -8846,7 +8930,10 @@ The structured-data categories are:
    text loses, an object as `{"object": [[name, value], ...]}` (a shadowed name's pair ends in
    `"shadowed"`), a number as `{"number": text}`, a date-kind string as `{"date": s}` (kind 1),
    `{"data": s}` (5) or `{"kind": k, "string": s}`; or `treeSha256`: that tree, minified, by its
-   SHA-256, for a large one. A case can set its own memory `budget`. Every
+   SHA-256, for a large one; or `fields`, for a Fields record: its fields by path,
+   `{ "$.a.b": [offset, length, value] }` (`$.chunks[2]` an item), a computed one's range `null`, a
+   container's value its count, and two elements for the range alone. A case can set its own memory
+   `budget`. Every
    vector needs:
    - the standard's own vectors, cited by section, where there is a standard;
    - cases several units long (a group, a block, a key's length, a word), with a length that isn't

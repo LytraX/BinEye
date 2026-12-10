@@ -996,8 +996,8 @@ async function fuzzOne(id) {
     }
     seeds = k;
   } else if (id === FORMAT_VIEWS_TARGET) {
-    // The input as it is (every description reads it): Read PQ key's vectors, Parse media's PNGs
-    // and Extract file's ZIPs, each up to --max-len, then mutants of each made from a fixed seed
+    // The input as it is (every description reads it): Read PQ key's vectors, Parse media's PNGs,
+    // Extract file's ZIPs and Read format's samples, each up to --max-len, then mutants of each made from a fixed seed
     // (a few bytes flipped, a boundary value written at an aligned offset or in the first KiB,
     // cut short, a region copied after itself)
     fs.mkdirSync(fresh, { recursive: true });
@@ -1012,6 +1012,7 @@ async function fuzzOne(id) {
     for (const [dir, re] of [
       [path.join(opsDir, 'parse', 'media-parse', 'vectors'), /\.png$/],
       [path.join(opsDir, 'compress', 'archive-extract', 'vectors'), /\.zip$/],
+      [path.join(opsDir, 'parse', 'format-read', 'vectors'), /\.(zip|tar|gz|png)$/],
     ]) {
       for (const f of fs.readdirSync(dir).sort()) {
         if (re.test(f)) samples.push(fs.readFileSync(path.join(dir, f)));

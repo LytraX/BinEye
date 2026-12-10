@@ -328,6 +328,8 @@ describe('BitsMixer ops', () => {
       'parse.csv.parse': 'several ports, no passThrough',
       // A record, a text and a list
       'parse.media.parse': 'several ports, no passThrough',
+      // The fields, the errors and the format's id
+      'parse.format.read': 'several ports, no passThrough',
       // A record alone: P-lists have no comments
       'parse.plist.parse': 'bytes in, record out',
       'format.json.format': 'record in, text out',

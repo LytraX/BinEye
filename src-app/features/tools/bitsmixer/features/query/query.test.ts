@@ -91,6 +91,7 @@ describe('the Query node', () => {
       // Parse ASN.1: each element's offset and lengths are the bytes it read
       'parse.asn1.parse',
       'parse.csv.parse',
+      'parse.format.read',
       'parse.html.parse',
       'parse.json.parse',
       // Parse media: its objects' ranges are the entries, boxes and pictures it read

@@ -8,7 +8,7 @@
 //   [ the tables: their directory (a 4-byte offset from the tables' start each), then each table:
 //     a byte saying enum (0) or flags (1), three zero bytes, its entries' count (4 bytes), and its
 //     entries, 16 bytes each: the value (8), its name's offset in the names (4) and length (4) ]
-//   [ the computed integers: eight bytes each (i64le) ]
+//   [ the computed values: an integer's eight bytes (i64le), a text's UTF-8 bytes ]
 // then the items (each container's children side by side, the root last) and the trailer.
 #include "core/chunk_sink.h"
 #include "core/rope.h"
@@ -28,7 +28,7 @@ constexpr uint32_t kNoField = UINT32_MAX;
 // parent's children
 struct FieldNode {
     uint64_t offset = 0, length = 0;
-    // A computed integer's value
+    // A computed integer's value; a computed text's index into FieldsTree::texts
     int64_t value = 0;
     uint32_t name = kNoField; // an index into FieldsTree::names
     uint32_t table = 0;       // an index into FieldsTree::tables + 1 (0: none)
@@ -39,6 +39,8 @@ struct FieldNode {
     uint16_t marks = 0; // style::kField*
     // Not written: a reader's own (a `let` that names a struct, for its expressions)
     bool hidden = false;
+    // A computed String whose bytes are FieldsTree::texts[value], not a range of the input
+    bool text = false;
 };
 
 struct FieldTable {
@@ -50,6 +52,8 @@ struct FieldsTree {
     std::vector<FieldNode> nodes;
     std::vector<std::string> names;
     std::vector<FieldTable> tables;
+    // The computed texts (a node with `text` set: its `value` is an index here)
+    std::vector<std::string> texts;
     uint32_t root = kNoField;
 
     // A node, added as the last child of `parent` (kNoField: the root)
@@ -57,7 +61,9 @@ struct FieldsTree {
 };
 
 // The record: the input shared, then the block, the items and the trailer. `budget`: the most bytes
-// of its own it may hold in each of its sinks. The root must be a container
+// of its own it may hold in each of its sinks. The root is a struct, the whole input; or a list
+// with no range of its own (marked synthetic), whose items are ranges of the input, as a list of
+// the parse's errors is
 void writeFieldsRecord(const FieldsTree& tree, Store& store, const Rope& input, uint64_t budget,
                        ChunkSink& out);
 

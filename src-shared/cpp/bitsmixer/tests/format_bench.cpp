@@ -4,7 +4,10 @@
 //   the op whole (the description's parse and the record written), the mean of 200 runs each;
 // - the PNG and ZIP test descriptions over files made here: a PNG of 100,000 chunks (the spec's
 //   largest case under the fields cap) and a ZIP of 10,000 entries, each parsed once, with the
-//   record written, its fields and steps beside the time.
+//   record written, its fields and steps beside the time;
+// - Read format on each file in the folder BM_BENCH_FORMAT_FILES names (format-read-oracle.py's
+//   --large: a ZIP of 20,000 entries, a 100 MB tar), by runOp with Format on Detected: the op
+//   whole, once each.
 #include "check.h"
 #include "core/chunk_sink.h"
 #include "core/store.h"
@@ -16,10 +19,13 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -127,7 +133,7 @@ std::vector<uint8_t> makeZip(size_t entries) {
 }
 
 json timeSample(Store& st, const char* id, const std::vector<uint8_t>& bytes) {
-    auto d = formatDescription(id, formats::kTest, formats::kTestCount);
+    auto d = formatDescription(id);
     if (!d) return {{"case", id}, {"error", "no description"}};
     Rope in = ropeOf(st, bytes);
     auto t0 = Clock::now();
@@ -181,6 +187,39 @@ void runFormatBench(const std::string& path, const std::string& opsDir) {
     }
     cases.push_back(timeSample(st, "png", makePng(100'000)));
     cases.push_back(timeSample(st, "zip", makeZip(10'000)));
+
+    const OpSpec* reader = findOp("parse.format.read");
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: only read here, on the runner's thread
+#endif
+    const char* files = std::getenv("BM_BENCH_FORMAT_FILES");
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
+    if (reader && files) {
+        std::vector<std::filesystem::path> found;
+        for (const auto& e : std::filesystem::directory_iterator(files))
+            if (e.is_regular_file()) found.push_back(e.path());
+        std::sort(found.begin(), found.end());
+        for (const auto& file : found) {
+            std::vector<uint8_t> bytes;
+            {
+                std::ifstream f(file, std::ios::binary);
+                bytes.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+            }
+            RawParams params{{"format", RawParam::ofString("detected")}};
+            RunInputs ri;
+            ri["in"] = ropeOf(st, bytes);
+            auto t0 = Clock::now();
+            (void)runOp(st, *reader, params, ri);
+            double ms = msSince(t0);
+            std::string name = file.filename().string();
+            cases.push_back(
+                {{"case", "Read format, " + name}, {"bytes", bytes.size()}, {"ms", ms}});
+            std::printf("Read format %-20s %11zu B  %9.2f ms\n", name.c_str(), bytes.size(), ms);
+        }
+    }
 
     std::ofstream out(path, std::ios::binary);
     out << json{{"cases", cases}}.dump(1) << "\n";

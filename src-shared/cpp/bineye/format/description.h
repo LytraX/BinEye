@@ -62,8 +62,8 @@ enum class Base : uint8_t {
     SInt,
     Float,
     Bytes,
-    Str,    // UTF-8 text of a length (or the rest of a sized window)
-    Strz,   // UTF-8 text ending at a zero byte, at most N bytes scanned
+    Str,    // text of a length (or the rest of a sized window), UTF-8 unless `text` says
+    Strz,   // the same, ending at a zero byte, at most N bytes scanned
     Str16,  // UTF-16 text of N code units (2N bytes)
     Strz16, // UTF-16 text ending at a zero code unit, at most N units scanned
     Struct,
@@ -73,6 +73,8 @@ struct TypeRef {
     Base base = Base::Bytes;
     uint8_t width = 0;  // a number's bytes
     int8_t endian = -1; // -1: the struct's (or the format's), 0 little, 1 big
+    // Str and Strz: the text's encoding (`str`, `ascii`, `latin1` and their `z` forms)
+    enum Text : uint8_t { Utf8, Ascii, Latin1 } text = Utf8;
     uint32_t typeName = 0;
     uint32_t structIndex = UINT32_MAX;
     std::vector<ExprP> args;
@@ -128,6 +130,7 @@ enum Special : uint32_t {
     kFnU32be,
     kFnU64be,
     kFnExists,
+    kFnParseInt,
     kSpecialCount
 };
 

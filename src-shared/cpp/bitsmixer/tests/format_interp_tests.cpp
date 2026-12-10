@@ -21,7 +21,9 @@
 
 #include <nlohmann/json.hpp>
 
+#include <atomic>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -657,7 +659,7 @@ void errors(Tally& t, Store& st, std::ofstream* out) {
     }
 }
 
-// ---- the test descriptions over files made here
+// ---- the PNG and ZIP descriptions over files made here
 // ------------------------------------------------------
 
 Bytes pngChunk(const std::string& type, const Bytes& data) {
@@ -671,8 +673,8 @@ Bytes pngChunk(const std::string& type, const Bytes& data) {
 }
 
 void png(Tally& t, Store& st, std::ofstream* out) {
-    auto d = formatDescription("png", formats::kTest, formats::kTestCount);
-    t.check(d != nullptr, "png: the test description is embedded");
+    auto d = formatDescription("png");
+    t.check(d != nullptr, "png: the description is embedded");
     if (!d) return;
     Bytes f = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     Bytes ihdr;
@@ -724,8 +726,8 @@ void png(Tally& t, Store& st, std::ofstream* out) {
 }
 
 void zip(Tally& t, Store& st, std::ofstream* out) {
-    auto d = formatDescription("zip", formats::kTest, formats::kTestCount);
-    t.check(d != nullptr, "zip: the test description is embedded");
+    auto d = formatDescription("zip");
+    t.check(d != nullptr, "zip: the description is embedded");
     if (!d) return;
     struct Entry {
         std::string name, data;
@@ -797,17 +799,20 @@ void zip(Tally& t, Store& st, std::ofstream* out) {
     const FieldNode* end = p.at("end");
     t.check(end && end->offset == cdAt + cd.size() && end->marks & record::style::kFieldAt,
             "zip: the end record found by search(), read at its offset");
-    t.check(p.at("central") && p.at("central")->children == 2, "zip: two central entries");
-    t.check(p.at("central.0.extra") && p.at("central.0.extra")->children == 1 &&
-                p.at("central.0.extra.0.id")->value == 0x5455,
+    t.check(p.at("central_directory") && p.at("central_directory")->children == 2,
+            "zip: two central entries");
+    t.check(p.at("central_directory.0.extra") && p.at("central_directory.0.extra")->children == 1 &&
+                p.at("central_directory.0.extra.0.id")->value == 0x5455,
             "zip: an extra field read in its size");
-    const FieldNode* data = p.at("central.0.local.data");
+    const FieldNode* data = p.at("central_directory.0.local.data");
     t.check(data && data->offset == 30 + 9 && data->length == 10,
             "zip: the local header's data through its offset");
-    t.check(p.at("central.1.is_dir") && p.at("central.1.is_dir")->value == 1 &&
-                p.at("central.0.is_dir")->value == 0,
+    t.check(p.at("central_directory.1.is_directory") &&
+                p.at("central_directory.1.is_directory")->value == 1 &&
+                p.at("central_directory.0.is_directory")->value == 0,
             "zip: a let indexing a name's bytes");
-    t.check(p.at("central.0.flags") && p.at("central.0.flags")->table != 0, "zip: the flags table");
+    t.check(p.at("central_directory.0.flags") && p.at("central_directory.0.flags")->table != 0,
+            "zip: the flags table");
     report(out, "zip", p);
     // A ZIP whose central directory points at itself: a local header at the central directory's
     // offset doesn't match, and each entry's error is kept while the parse goes on
@@ -858,6 +863,308 @@ void cacheKeys(Tally& t) {
 
 } // namespace
 
+// ---- what tar, PNG and the u64 peeks needed: parse_int, the texts' encodings, a zero-padded text,
+// padding, computed texts, a value past an expression's int64 by any way in
+// ------------------------------------------------------------------------------------
+
+void additions(Tally& t, Store& st, std::ofstream* out) {
+    {
+        // A u64 peek of 2^63 or more: a data error in words, never a negative
+        Bytes in(8, 0xFF);
+        Parsed p = parseWith(st, desc("struct r { let x = u64le(0); }"), in);
+        t.check(p.r.stop == format::Stop::Data &&
+                    p.r.message ==
+                        "u64le(): 0xffffffffffffffff is larger than an expression can hold "
+                        "(2^63 - 1)",
+                "additions: u64le() past int64: " + p.r.message);
+        Bytes be = {0x80, 0, 0, 0, 0, 0, 0, 0};
+        Parsed q = parseWith(st, desc("struct r { let x = u64be(0); }"), be);
+        t.check(q.r.message ==
+                    "u64be(): 0x8000000000000000 is larger than an expression can hold (2^63 - 1)",
+                "additions: u64be() past int64: " + q.r.message);
+        Bytes top = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F};
+        Parsed r = parseWith(st, desc("struct r { let x = u64le(0); }"), top);
+        t.check(r.r.stop == format::Stop::None && r.at("x") && r.at("x")->value == INT64_MAX,
+                "additions: u64le() of 2^63 - 1 is read");
+        report(out, "u64 peeks", p);
+    }
+    {
+        // A float that no int64 holds, in an expression: a data error, never a saturated value
+        Bytes in = {0, 0, 0, 0, 0, 0, 0xF0, 0x7F}; // +infinity
+        // Format JSON refuses an infinity, so the parse is made here, not by parseWith
+        Parsed p;
+        format::LoadResult lr = format::loadDescription(desc("struct r { f64 x; let y = x + 1; }"));
+        p.input = ropeOf(st, in);
+        p.r = format::parse(*lr.desc, p.input, {});
+        t.check(p.r.stop == format::Stop::Data &&
+                    p.r.message == "x: inf doesn't fit an expression's integer",
+                "additions: an infinity in an expression: " + p.r.message);
+        Bytes big;
+        double d = 1e30;
+        uint8_t raw[8];
+        std::memcpy(raw, &d, 8);
+        big.assign(raw, raw + 8);
+        Parsed q = parseWith(st, desc("struct r { f64 x; let y = x; }"), big);
+        t.check(q.r.message == "x: 1e+30 doesn't fit an expression's integer",
+                "additions: 1e30 in an expression: " + q.r.message);
+        double h = -2.75;
+        std::memcpy(raw, &h, 8);
+        Parsed s = parseWith(st, desc("struct r { f64 x; let y = x; }"), Bytes(raw, raw + 8));
+        t.check(s.r.stop == format::Stop::None && s.at("y") && s.at("y")->value == -2,
+                "additions: a float's fraction dropped");
+        report(out, "floats in expressions", p);
+    }
+    {
+        // parse_int: tar's padding, every base, either case; anything else a data error
+        static const char fields[] =
+            "0000644\0"
+            "   755 "
+            "00000001750 "
+            "ff\0\0"
+            "Zz\0\0"
+            "\0\0\0\0";
+        Bytes in(fields, fields + sizeof fields - 1);
+        Parsed p = parseWith(st,
+                             desc("struct r {\n"
+                                  "  strz(8) a size 8; ascii(7) b; ascii(12) c; strz(4) d size 4;\n"
+                                  "  strz(4) e size 4; strz(4) f size 4;\n"
+                                  "  let va = parse_int(a, 8); let vb = parse_int(b, 8);\n"
+                                  "  let vc = parse_int(c, 8); let vd = parse_int(d, 16);\n"
+                                  "  let ve = parse_int(e, 36); let vf = parse_int(f, 8);\n"
+                                  "  let vl = parse_int(\"101\", 2);\n"
+                                  "}\n"),
+                             in);
+        auto value = [&](const char* name) {
+            const FieldNode* n = p.at(name);
+            return n ? n->value : -1;
+        };
+        t.check(p.r.stop == format::Stop::None && value("va") == 0644 && value("vb") == 0755 &&
+                    value("vc") == 01750 && value("vd") == 0xFF && value("ve") == 35 * 36 + 35 &&
+                    value("vf") == 0 && value("vl") == 5,
+                "additions: parse_int's padding and bases: " + p.r.message);
+        Parsed q = parseWith(st, desc("struct r { ascii(4) g; let v = parse_int(g, 10); }"),
+                             Bytes{'1', '2', 'x', '4'});
+        t.check(q.r.stop == format::Stop::Data &&
+                    q.r.message == "parse_int(): \"12x4\" isn't a base-10 number" &&
+                    q.r.errors.size() == 1 && q.r.errors[0].offset == 0 &&
+                    q.r.errors[0].length == 4,
+                "additions: parse_int of a text that isn't a number, at its bytes: " + q.r.message);
+        std::string nines(22, '7');
+        Parsed h = parseWith(st, desc("struct r { ascii(22) g; let v = parse_int(g, 8); }"),
+                             Bytes(nines.begin(), nines.end()));
+        t.check(h.r.message ==
+                    "parse_int(): \"7777777777777777777777\" is larger than an "
+                    "expression can hold (2^63 - 1)",
+                "additions: parse_int past int64: " + h.r.message);
+        Parsed b = parseWith(st, desc("struct r { let v = parse_int(\"1\", 37); }"), Bytes{});
+        t.check(b.r.message == "parse_int(): the base 37 isn't 2 to 36",
+                "additions: parse_int's base: " + b.r.message);
+        Parsed l = parseWith(st, desc("struct r { let v = parse_int(\"1\"); }"), Bytes{});
+        t.check(!l.loaded && l.loadError.find("parse_int takes 2 arguments") != std::string::npos,
+                "additions: parse_int's arguments: " + l.loadError);
+        report(out, "parse_int", p);
+    }
+    {
+        // A zero-ended text in a sized window: it ends at its zero, or fills the window
+        std::string s = std::string("abc\0\0\0", 6) + "wxyzwx";
+        Bytes in(s.begin(), s.end());
+        Parsed p = parseWith(st, desc("struct r { strz(6) a size 6; strz(6) b size 6; }"), in);
+        const FieldNode* a = p.at("a");
+        const FieldNode* b = p.at("b");
+        t.check(p.r.stop == format::Stop::None && p.range("a", 0, 3) &&
+                    (a->marks & record::style::kFieldZeroEnded) && p.range("b", 6, 6) &&
+                    !(b->marks & record::style::kFieldZeroEnded) &&
+                    p.json == "{\"a\":\"abc\",\"b\":\"wxyzwx\"}",
+                "additions: zero-ended texts in windows: " + p.json);
+        Parsed q = parseWith(st, desc("struct r { strz(6) b; }"), Bytes{'w', 'x', 'y'});
+        t.check(q.r.stop == format::Stop::Data && q.r.message == "b at 0x0: no zero in 3 bytes",
+                "additions: out of a window, a zero is still needed: " + q.r.message);
+        report(out, "strz in a window", p);
+    }
+    {
+        // Padding: read past, no row
+        Parsed p = parseWith(st, desc("struct r { u8 a; bytes(2) _; u8 b; }"), Bytes{1, 2, 3, 4});
+        t.check(p.r.stop == format::Stop::None && p.range("b", 3, 1) &&
+                    p.r.tree.nodes[p.r.tree.root].children == 2 && p.json == "{\"a\":1,\"b\":4}",
+                "additions: padding has no row: " + p.json);
+        Parsed q = parseWith(st, desc("struct r { u8 _; }"), Bytes{1});
+        t.check(!q.loaded && q.loadError.find("a field named _ is padding") != std::string::npos,
+                "additions: only bytes are padding: " + q.loadError);
+        Parsed r = parseWith(st, desc("struct r { bytes(5) _; }"), Bytes{1});
+        t.check(
+            r.r.stop == format::Stop::Data && r.r.message == "padding at 0x0 needs 5 bytes; 1 left",
+            "additions: padding past the input: " + r.r.message);
+        report(out, "padding", p);
+    }
+    {
+        // ASCII and Latin-1 texts, decoded by the record's readers as such
+        Bytes in = {'C', 'a', 'f', 0xE9, 'A', 0};
+        Parsed p = parseWith(st, desc("struct r { latin1(4) l; asciiz(2) a; }"), in);
+        t.check(p.r.stop == format::Stop::None && p.at("l")->type == record::field::kLatin1 &&
+                    p.at("a")->type == record::field::kAscii &&
+                    p.json == "{\"l\":\"Caf\xC3\xA9\",\"a\":\"A\"}",
+                "additions: Latin-1 and ASCII: " + p.json);
+        report(out, "texts' encodings", p);
+    }
+    {
+        // A computed text: its bytes are the record's, after the input; an expression reads it
+        Parsed p = parseWith(st,
+                             desc("struct r { u8 k; let kind = k == 1 ? \"one\" : \"other\";\n"
+                                  "  let same = kind == \"one\"; }"),
+                             Bytes{1});
+        const FieldNode* k = p.at("kind");
+        t.check(p.r.stop == format::Stop::None && k && k->text &&
+                    (k->marks & record::style::kFieldComputed) && p.at("same")->value == 1 &&
+                    p.json == "{\"k\":1,\"kind\":\"one\",\"same\":1}",
+                "additions: a computed text: " + p.json);
+        record::Reader rd(p.rec);
+        record::Item kind = rd.child(rd.root(), 1);
+        t.check(rd.valid() && kind.offset >= 1 && kind.length == 3 && rd.text(kind) == "one",
+                "additions: a computed text's bytes are past the input");
+        report(out, "computed text", p);
+    }
+    {
+        // The containers a field read at an offset is inside are marked so, and only those
+        Parsed p = parseWith(st,
+                             desc("struct r { u8 a; s b; u8 c; }\n"
+                                  "struct s { u8 x; t y at 0; }\n"
+                                  "struct t { u8 z; }\n"),
+                             Bytes{1, 2, 3, 4});
+        record::Reader rd(p.rec);
+        auto holds = [](const record::Item& it) {
+            return (it.style & record::style::kFieldHoldsAt) != 0;
+        };
+        record::Item root = rd.root();
+        record::Item b = rd.child(root, 1);
+        record::Item y = rd.child(b, 1);
+        t.check(p.r.stop == format::Stop::None && rd.valid() && holds(root) && holds(b) &&
+                    !holds(y) && (y.style & record::style::kFieldAt) && !holds(rd.child(root, 0)) &&
+                    !holds(rd.child(root, 2)),
+                "additions: the containers holding a field read at an offset are marked");
+        report(out, "holds at", p);
+    }
+    {
+        // An expression's error has no bytes: it's placed at the statement it's in
+        Parsed p = parseWith(st,
+                             desc("struct w { u8 a; let b = a / 0; }\n"
+                                  "struct r { u8 x; w y size 2; u8 after; }"),
+                             Bytes{1, 2, 3, 4});
+        t.check(p.r.errors.size() == 1 && p.r.errors[0].offset == 2 &&
+                    p.r.errors[0].message == "a division by zero",
+                "additions: an expression's error at its statement");
+        report(out, "placed errors", p);
+    }
+    {
+        // A ZIP of 400,000 entries stops at the fields' cap, in words, with what it read
+        auto d = formatDescription("zip");
+        Bytes f, cd;
+        const uint32_t n = 400'000;
+        f.reserve(n * 40);
+        cd.reserve(n * 56);
+        for (uint32_t k = 0; k < n; ++k) {
+            uint32_t at = static_cast<uint32_t>(f.size());
+            std::string name = "f" + std::to_string(k);
+            putText(f, "PK\x03\x04");
+            for (int z = 0; z < 11; ++z) put16le(f, 0);
+            put16le(f, static_cast<unsigned>(name.size()));
+            put16le(f, 0);
+            putText(f, name);
+            putText(cd, "PK\x01\x02");
+            for (int z = 0; z < 12; ++z) put16le(cd, 0);
+            put16le(cd, static_cast<unsigned>(name.size()));
+            for (int z = 0; z < 6; ++z) put16le(cd, 0);
+            put32le(cd, at);
+            putText(cd, name);
+        }
+        uint32_t cdAt = static_cast<uint32_t>(f.size());
+        f.insert(f.end(), cd.begin(), cd.end());
+        putText(f, "PK\x05\x06");
+        put16le(f, 0);
+        put16le(f, 0);
+        put16le(f, 0xFFFF);
+        put16le(f, 0xFFFF);
+        put32le(f, static_cast<uint32_t>(cd.size()));
+        put32le(f, cdAt);
+        put16le(f, 0);
+        // The end record's count is 16 bits: 400,000 entries need ZIP64's, so this one says
+        // 65,535; with a ZIP64 record before it, the count is the whole
+        Bytes rec;
+        putText(rec, "PK\x06\x06");
+        put32le(rec, 44);
+        put32le(rec, 0);
+        put16le(rec, 45);
+        put16le(rec, 45);
+        put32le(rec, 0);
+        put32le(rec, 0);
+        for (uint64_t v : {uint64_t{n}, uint64_t{n}, uint64_t{cd.size()}, uint64_t{cdAt}}) {
+            put32le(rec, static_cast<uint32_t>(v));
+            put32le(rec, static_cast<uint32_t>(v >> 32));
+        }
+        uint64_t recAt = cdAt + cd.size();
+        Bytes loc;
+        putText(loc, "PK\x06\x07");
+        put32le(loc, 0);
+        put32le(loc, static_cast<uint32_t>(recAt));
+        put32le(loc, 0);
+        put32le(loc, 1);
+        Bytes end(f.end() - 22, f.end());
+        f.resize(f.size() - 22);
+        f.insert(f.end(), rec.begin(), rec.end());
+        f.insert(f.end(), loc.begin(), loc.end());
+        f.insert(f.end(), end.begin(), end.end());
+        Parsed p;
+        p.input = ropeOf(st, f);
+        p.r = format::parse(*d, p.input);
+        writeRecord(st, p);
+        const FieldNode* cdn = p.at("central_directory");
+        t.check(p.r.stop == format::Stop::Limit && p.r.message == "Stopped at 1,000,000 fields." &&
+                    p.r.tree.nodes.size() == 1'000'000 && cdn && cdn->children > 10'000 &&
+                    (cdn->marks & record::style::kFieldPartial) &&
+                    p.at("zip64_end.entries_total") && p.at("zip64_end.entries_total")->value == n,
+                "additions: 400,000 entries stop at the fields' cap with the tree so far: " +
+                    p.r.message);
+        record::Reader rd(p.rec);
+        t.check(rd.valid(), "additions: the capped tree is a record");
+        report(out, "zip of 400,000 entries", p);
+    }
+}
+
+// A description that goes back and forth between two chunks of a source that counts its reads:
+// the chunks stay loaded, not read again at each jump (an input chunk from a file is dropped when
+// its last pin goes)
+void inputChunks(Tally& t) {
+    constexpr size_t chunkSize = 4096;
+    struct Counting : ChunkSource {
+        Bytes bytes;
+        mutable std::atomic<uint64_t> reads{0};
+        uint64_t size() const override { return bytes.size(); }
+        bool readAt(uint64_t offset, uint8_t* dst, size_t len) const override {
+            ++reads;
+            std::memcpy(dst, bytes.data() + offset, len);
+            return true;
+        }
+    };
+    auto src = std::make_shared<Counting>();
+    src->bytes.assign(3 * chunkSize, 7);
+    StoreConfig c;
+    c.spill = false;
+    c.chunkSize = chunkSize;
+    Store st(c);
+    Rope input = ropeOverSource(st, src);
+    // Each item reads a byte in the first chunk, then one in the last: 200 jumps each way
+    auto lr = format::loadDescription(desc("struct pair { u8 x at _index; u8 y at " +
+                                           std::to_string(2 * chunkSize) +
+                                           " + _index; }\n"
+                                           "struct r { pair items[200]; }"));
+    t.check(lr.desc != nullptr, "input chunks: the description loads: " + lr.where());
+    if (!lr.desc) return;
+    format::ParseResult r = format::parse(*lr.desc, input);
+    const uint64_t reads = src->reads.load();
+    t.check(r.stop == format::Stop::None && r.errors.empty() && reads <= 4,
+            "input chunks: 200 jumps between two chunks take " + std::to_string(reads) +
+                " reads of the source");
+}
+
 void runFormatInterpTests(Tally& t, std::ofstream* out) {
     cacheKeys(t);
     StoreConfig c;
@@ -871,6 +1178,8 @@ void runFormatInterpTests(Tally& t, std::ofstream* out) {
     errors(t, st, out);
     png(t, st, out);
     zip(t, st, out);
+    additions(t, st, out);
+    inputChunks(t);
 }
 
 } // namespace bineye::bitsmixer::test

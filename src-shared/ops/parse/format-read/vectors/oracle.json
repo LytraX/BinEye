@@ -1,0 +1,1267 @@
+{
+  "source": "scripts/bitsmixer/format-read-oracle.py: samples made with Python's zipfile, tarfile and gzip, and by hand from RFC 1952 and the PNG specification with zlib; each field's offset and length from the formats' layouts, its value from Python's readers",
+  "cases": [
+    {
+      "name": "gzip-crafted.gz: Detected reads it as gzip",
+      "in": {
+        "in": {
+          "file": "gzip-crafted.gz"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.id": [0, 2, "1f8b"],
+            "$.cm": [2, 1, "8"],
+            "$.flg": [3, 1, "31"],
+            "$.mtime": [4, 4, "1706704496"],
+            "$.xfl": [8, 1, "2"],
+            "$.os": [9, 1, "3"],
+            "$.extra.xlen": [10, 2, "12"],
+            "$.extra.subfields[0].id": [12, 2, "AP"],
+            "$.extra.subfields[0].length": [14, 2, "4"],
+            "$.extra.subfields[0].data": [16, 4, "01020304"],
+            "$.extra.subfields[1].id": [20, 2, "Bx"],
+            "$.extra.subfields[1].length": [22, 2, "0"],
+            "$.extra.subfields[1].data": [24, 0, ""],
+            "$.name": [24, 9, "naïve.txt"],
+            "$.comment": [34, 12, "Made by hand"],
+            "$.crc16": [47, 2, "56999"],
+            "$.compressed_data": [
+              49,
+              45,
+              "735448afca2c50c84dcd4d4a2d5228cf2cc950482d4b2daa54c82f28c9cccf4bcc5128482c2ad1e372a4b23a00"
+            ],
+            "$.crc32": [94, 4, "1759277330"],
+            "$.isize": [98, 4, "120"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip-crafted.gz: Format gzip",
+      "params": {
+        "format": "gzip"
+      },
+      "in": {
+        "in": {
+          "file": "gzip-crafted.gz"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.id": [0, 2, "1f8b"],
+            "$.cm": [2, 1, "8"],
+            "$.flg": [3, 1, "31"],
+            "$.mtime": [4, 4, "1706704496"],
+            "$.xfl": [8, 1, "2"],
+            "$.os": [9, 1, "3"],
+            "$.extra.xlen": [10, 2, "12"],
+            "$.extra.subfields[0].id": [12, 2, "AP"],
+            "$.extra.subfields[0].length": [14, 2, "4"],
+            "$.extra.subfields[0].data": [16, 4, "01020304"],
+            "$.extra.subfields[1].id": [20, 2, "Bx"],
+            "$.extra.subfields[1].length": [22, 2, "0"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip-members.gz: Detected reads it as gzip",
+      "in": {
+        "in": {
+          "file": "gzip-members.gz"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.id": [0, 2, "1f8b"],
+            "$.cm": [2, 1, "8"],
+            "$.flg": [3, 1, "0"],
+            "$.mtime": [4, 4, "1706704496"],
+            "$.xfl": [8, 1, "2"],
+            "$.os": [9, 1, "255"],
+            "$.compressed_data": [
+              10,
+              49,
+              "4bcb2c2a2e51c84dcd4d4a2de20200a7f4850a0d0000001f8b0800703eba6502ff2b4e4dcecf4b51c84dcd4d4a2de20200"
+            ],
+            "$.crc32": [59, 4, "239802422"],
+            "$.isize": [63, 4, "14"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip-members.gz: Format gzip",
+      "params": {
+        "format": "gzip"
+      },
+      "in": {
+        "in": {
+          "file": "gzip-members.gz"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.id": [0, 2, "1f8b"],
+            "$.cm": [2, 1, "8"],
+            "$.flg": [3, 1, "0"],
+            "$.mtime": [4, 4, "1706704496"],
+            "$.xfl": [8, 1, "2"],
+            "$.os": [9, 1, "255"],
+            "$.compressed_data": [
+              10,
+              49,
+              "4bcb2c2a2e51c84dcd4d4a2de20200a7f4850a0d0000001f8b0800703eba6502ff2b4e4dcecf4b51c84dcd4d4a2de20200"
+            ],
+            "$.crc32": [59, 4, "239802422"],
+            "$.isize": [63, 4, "14"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip-plain.gz: Detected reads it as gzip",
+      "in": {
+        "in": {
+          "file": "gzip-plain.gz"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.id": [0, 2, "1f8b"],
+            "$.cm": [2, 1, "8"],
+            "$.flg": [3, 1, "8"],
+            "$.mtime": [4, 4, "1706704496"],
+            "$.xfl": [8, 1, "2"],
+            "$.os": [9, 1, "255"],
+            "$.name": [10, 9, "hello.txt"],
+            "$.compressed_data": [20, 18, "f348cdc9c9d75148afca2cd0e3f218080e00"],
+            "$.crc32": [38, 4, "2030803132"],
+            "$.isize": [42, 4, "130"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip-plain.gz: Format gzip",
+      "params": {
+        "format": "gzip"
+      },
+      "in": {
+        "in": {
+          "file": "gzip-plain.gz"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.id": [0, 2, "1f8b"],
+            "$.cm": [2, 1, "8"],
+            "$.flg": [3, 1, "8"],
+            "$.mtime": [4, 4, "1706704496"],
+            "$.xfl": [8, 1, "2"],
+            "$.os": [9, 1, "255"],
+            "$.name": [10, 9, "hello.txt"],
+            "$.compressed_data": [20, 18, "f348cdc9c9d75148afca2cd0e3f218080e00"],
+            "$.crc32": [38, 4, "2030803132"],
+            "$.isize": [42, 4, "130"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "gzip"
+        }
+      }
+    },
+    {
+      "name": "png-indexed.png: Detected reads it as png",
+      "in": {
+        "in": {
+          "file": "png-indexed.png"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.signature": [0, 8, "89504e470d0a1a0a"],
+            "$.chunks[0]": [8, 25, 4],
+            "$.chunks[0].length": [8, 4, "13"],
+            "$.chunks[0].type": [12, 4, "IHDR"],
+            "$.chunks[0].crc": [29, 4, "1164508438"],
+            "$.chunks[0].data.width": [16, 4, "2"],
+            "$.chunks[0].data.height": [20, 4, "2"],
+            "$.chunks[0].data.bit_depth": [24, 1, "8"],
+            "$.chunks[0].data.colour_type": [25, 1, "3"],
+            "$.chunks[0].data.compression_method": [26, 1, "0"],
+            "$.chunks[0].data.filter_method": [27, 1, "0"],
+            "$.chunks[0].data.interlace_method": [28, 1, "0"],
+            "$.chunks[1]": [33, 16, 4],
+            "$.chunks[1].length": [33, 4, "4"],
+            "$.chunks[1].type": [37, 4, "gAMA"],
+            "$.chunks[1].crc": [45, 4, "201089285"],
+            "$.chunks[1].data.gamma": [41, 4, "45455"],
+            "$.chunks[2]": [49, 44, 4],
+            "$.chunks[2].length": [49, 4, "32"],
+            "$.chunks[2].type": [53, 4, "cHRM"],
+            "$.chunks[2].crc": [89, 4, "2629456188"],
+            "$.chunks[2].data.blue_y": [85, 4, "6000"],
+            "$.chunks[3]": [93, 13, 4],
+            "$.chunks[3].length": [93, 4, "1"],
+            "$.chunks[3].type": [97, 4, "sRGB"],
+            "$.chunks[3].crc": [102, 4, "2932743401"],
+            "$.chunks[3].data.rendering_intent": [101, 1, "0"],
+            "$.chunks[4]": [106, 56, 4],
+            "$.chunks[4].length": [106, 4, "44"],
+            "$.chunks[4].type": [110, 4, "iCCP"],
+            "$.chunks[4].crc": [158, 4, "1476566722"],
+            "$.chunks[4].data.profile_name": [114, 12, "Fake profile"],
+            "$.chunks[4].data.compressed_profile": [
+              128,
+              30,
+              "789ccbcb2f514854284a4dcc51f07476562828ca4fcbcc490500556f0797"
+            ],
+            "$.chunks[5]": [162, 21, 4],
+            "$.chunks[5].length": [162, 4, "9"],
+            "$.chunks[5].type": [166, 4, "PLTE"],
+            "$.chunks[5].crc": [179, 4, "759877002"],
+            "$.chunks[5].data.entries": [170, 9, 3],
+            "$.chunks[5].data.entries[0].green": [171, 1, "0"],
+            "$.chunks[5].data.entries[1].green": [174, 1, "255"],
+            "$.chunks[5].data.entries[2].green": [177, 1, "0"],
+            "$.chunks[6]": [183, 15, 4],
+            "$.chunks[6].length": [183, 4, "3"],
+            "$.chunks[6].type": [187, 4, "tRNS"],
+            "$.chunks[6].crc": [194, 4, "2137876600"],
+            "$.chunks[6].data.colour_type": [null, null, "3"],
+            "$.chunks[6].data.alpha": [191, 3, 3],
+            "$.chunks[6].data.alpha[2]": [193, 1, "0"],
+            "$.chunks[7]": [198, 21, 4],
+            "$.chunks[7].length": [198, 4, "9"],
+            "$.chunks[7].type": [202, 4, "pHYs"],
+            "$.chunks[7].crc": [215, 4, "10132504"],
+            "$.chunks[7].data.pixels_per_unit_x": [206, 4, "2835"],
+            "$.chunks[7].data.unit": [214, 1, "1"],
+            "$.chunks[8]": [219, 19, 4],
+            "$.chunks[8].length": [219, 4, "7"],
+            "$.chunks[8].type": [223, 4, "tIME"],
+            "$.chunks[8].crc": [234, 4, "2238929644"],
+            "$.chunks[8].data.year": [227, 2, "2024"],
+            "$.chunks[8].data.second": [233, 1, "56"],
+            "$.chunks[9]": [238, 30, 4],
+            "$.chunks[9].length": [238, 4, "18"],
+            "$.chunks[9].type": [242, 4, "tEXt"],
+            "$.chunks[9].crc": [264, 4, "1073270077"],
+            "$.chunks[9].data.keyword": [246, 5, "Title"],
+            "$.chunks[9].data.text": [252, 12, "Café au lait"],
+            "$.chunks[10]": [268, 44, 4],
+            "$.chunks[10].length": [268, 4, "32"],
+            "$.chunks[10].type": [272, 4, "zTXt"],
+            "$.chunks[10].crc": [308, 4, "372730426"],
+            "$.chunks[10].data.keyword": [276, 7, "Comment"],
+            "$.chunks[10].data.compression_method": [284, 1, "0"],
+            "$.chunks[10].data.compressed_text": [
+              285,
+              23,
+              "789c73cecf2d284a2d2e4e4d512849ad2801002f7005fb"
+            ],
+            "$.chunks[11]": [312, 59, 4],
+            "$.chunks[11].length": [312, 4, "47"],
+            "$.chunks[11].type": [316, 4, "iTXt"],
+            "$.chunks[11].crc": [367, 4, "261062732"],
+            "$.chunks[11].data.keyword": [320, 6, "Author"],
+            "$.chunks[11].data.compression_flag": [327, 1, "0"],
+            "$.chunks[11].data.language_tag": [329, 2, "el"],
+            "$.chunks[11].data.translated_keyword": [332, 20, "Συγγραφέας"],
+            "$.chunks[11].data.text": [353, 14, "Χρήστος"],
+            "$.chunks[12]": [371, 53, 4],
+            "$.chunks[12].length": [371, 4, "41"],
+            "$.chunks[12].type": [375, 4, "iTXt"],
+            "$.chunks[12].crc": [420, 4, "1865149023"],
+            "$.chunks[12].data.keyword": [379, 11, "Description"],
+            "$.chunks[12].data.compression_flag": [391, 1, "1"],
+            "$.chunks[12].data.language_tag": [393, 2, "en"],
+            "$.chunks[12].data.translated_keyword": [396, 0, ""],
+            "$.chunks[12].data.compressed_text": [
+              397,
+              23,
+              "789c73cecf2d284a2d2e4e4d51c80c892801002ed105bf"
+            ],
+            "$.chunks[13]": [424, 20, 4],
+            "$.chunks[13].length": [424, 4, "8"],
+            "$.chunks[13].type": [428, 4, "acTL"],
+            "$.chunks[13].crc": [440, 4, "4086141808"],
+            "$.chunks[13].data.num_frames": [432, 4, "2"],
+            "$.chunks[14]": [444, 38, 4],
+            "$.chunks[14].length": [444, 4, "26"],
+            "$.chunks[14].type": [448, 4, "fcTL"],
+            "$.chunks[14].crc": [478, 4, "3897875456"],
+            "$.chunks[14].data.sequence_number": [452, 4, "0"],
+            "$.chunks[14].data.delay_den": [474, 2, "10"],
+            "$.chunks[14].data.dispose_op": [476, 1, "0"],
+            "$.chunks[14].data.blend_op": [477, 1, "0"],
+            "$.chunks[15]": [482, 26, 4],
+            "$.chunks[15].length": [482, 4, "14"],
+            "$.chunks[15].type": [486, 4, "IDAT"],
+            "$.chunks[15].crc": [504, 4, "3330833656"],
+            "$.chunks[15].data": [490, 14, "789c6360606460620000000e0004"],
+            "$.chunks[16]": [508, 38, 4],
+            "$.chunks[16].length": [508, 4, "26"],
+            "$.chunks[16].type": [512, 4, "fcTL"],
+            "$.chunks[16].crc": [542, 4, "490419971"],
+            "$.chunks[16].data.sequence_number": [516, 4, "1"],
+            "$.chunks[16].data.delay_den": [538, 2, "10"],
+            "$.chunks[16].data.dispose_op": [540, 1, "1"],
+            "$.chunks[16].data.blend_op": [541, 1, "1"],
+            "$.chunks[17]": [546, 30, 4],
+            "$.chunks[17].length": [546, 4, "18"],
+            "$.chunks[17].type": [550, 4, "fdAT"],
+            "$.chunks[17].crc": [572, 4, "4014127566"],
+            "$.chunks[17].data": [554, 18, "00000002789c6360606460620000000e0004"],
+            "$.chunks[18]": [576, 27, 4],
+            "$.chunks[18].length": [576, 4, "15"],
+            "$.chunks[18].type": [580, 4, "prVt"],
+            "$.chunks[18].crc": [599, 4, "4074770713"],
+            "$.chunks[18].data": [584, 15, "612070726976617465206368756e6b"],
+            "$.chunks[19]": [603, 12, 4],
+            "$.chunks[19].length": [603, 4, "0"],
+            "$.chunks[19].type": [607, 4, "IEND"],
+            "$.chunks[19].crc": [611, 4, "2923585666"],
+            "$.chunks[19].data": [611, 0, ""],
+            "$.chunks": [8, 607, 20]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "png"
+        }
+      }
+    },
+    {
+      "name": "png-indexed.png: Format png",
+      "params": {
+        "format": "png"
+      },
+      "in": {
+        "in": {
+          "file": "png-indexed.png"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.signature": [0, 8, "89504e470d0a1a0a"],
+            "$.chunks[0]": [8, 25, 4],
+            "$.chunks[0].length": [8, 4, "13"],
+            "$.chunks[0].type": [12, 4, "IHDR"],
+            "$.chunks[0].crc": [29, 4, "1164508438"],
+            "$.chunks[0].data.width": [16, 4, "2"],
+            "$.chunks[0].data.height": [20, 4, "2"],
+            "$.chunks[0].data.bit_depth": [24, 1, "8"],
+            "$.chunks[0].data.colour_type": [25, 1, "3"],
+            "$.chunks[0].data.compression_method": [26, 1, "0"],
+            "$.chunks[0].data.filter_method": [27, 1, "0"],
+            "$.chunks[0].data.interlace_method": [28, 1, "0"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "png"
+        }
+      }
+    },
+    {
+      "name": "png-truecolour.png: Detected reads it as png",
+      "in": {
+        "in": {
+          "file": "png-truecolour.png"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.signature": [0, 8, "89504e470d0a1a0a"],
+            "$.chunks[0]": [8, 25, 4],
+            "$.chunks[0].length": [8, 4, "13"],
+            "$.chunks[0].type": [12, 4, "IHDR"],
+            "$.chunks[0].crc": [29, 4, "3084959499"],
+            "$.chunks[0].data.width": [16, 4, "1"],
+            "$.chunks[0].data.height": [20, 4, "1"],
+            "$.chunks[0].data.bit_depth": [24, 1, "16"],
+            "$.chunks[0].data.colour_type": [25, 1, "2"],
+            "$.chunks[0].data.compression_method": [26, 1, "0"],
+            "$.chunks[0].data.filter_method": [27, 1, "0"],
+            "$.chunks[0].data.interlace_method": [28, 1, "1"],
+            "$.chunks[1]": [33, 18, 4],
+            "$.chunks[1].length": [33, 4, "6"],
+            "$.chunks[1].type": [37, 4, "tRNS"],
+            "$.chunks[1].crc": [47, 4, "3377179637"],
+            "$.chunks[1].data.colour_type": [null, null, "2"],
+            "$.chunks[1].data.red": [41, 2, "1"],
+            "$.chunks[1].data.green": [43, 2, "2"],
+            "$.chunks[1].data.blue": [45, 2, "3"],
+            "$.chunks[2]": [51, 23, 4],
+            "$.chunks[2].length": [51, 4, "11"],
+            "$.chunks[2].type": [55, 4, "IDAT"],
+            "$.chunks[2].crc": [70, 4, "2995170548"],
+            "$.chunks[2].data": [59, 11, "789c636000030000070001"],
+            "$.chunks[3]": [74, 12, 4],
+            "$.chunks[3].length": [74, 4, "0"],
+            "$.chunks[3].type": [78, 4, "IEND"],
+            "$.chunks[3].crc": [82, 4, "2923585666"],
+            "$.chunks[3].data": [82, 0, ""],
+            "$.chunks": [8, 78, 4]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "png"
+        }
+      }
+    },
+    {
+      "name": "png-truecolour.png: Format png",
+      "params": {
+        "format": "png"
+      },
+      "in": {
+        "in": {
+          "file": "png-truecolour.png"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.signature": [0, 8, "89504e470d0a1a0a"],
+            "$.chunks[0]": [8, 25, 4],
+            "$.chunks[0].length": [8, 4, "13"],
+            "$.chunks[0].type": [12, 4, "IHDR"],
+            "$.chunks[0].crc": [29, 4, "3084959499"],
+            "$.chunks[0].data.width": [16, 4, "1"],
+            "$.chunks[0].data.height": [20, 4, "1"],
+            "$.chunks[0].data.bit_depth": [24, 1, "16"],
+            "$.chunks[0].data.colour_type": [25, 1, "2"],
+            "$.chunks[0].data.compression_method": [26, 1, "0"],
+            "$.chunks[0].data.filter_method": [27, 1, "0"],
+            "$.chunks[0].data.interlace_method": [28, 1, "1"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "png"
+        }
+      }
+    },
+    {
+      "name": "tar-pax.tar: Detected reads it as tar",
+      "in": {
+        "in": {
+          "file": "tar-pax.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 5120, 6],
+            "$.end_of_archive": [5120, 5120],
+            "$.members[0].header": [0, 512],
+            "$.members[0].header.name": [0, 5, "docs/"],
+            "$.members[0].header.mode": [100, 7, "0000755"],
+            "$.members[0].header.mode_value": [null, null, "493"],
+            "$.members[0].header.size_value": [null, null, "0"],
+            "$.members[0].header.mtime_value": [null, null, "1706704496"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.typeflag": [156, 1, "53"],
+            "$.members[0].header.uname": [265, 6, "bineye"],
+            "$.members[1].header": [512, 512],
+            "$.members[1].header.name": [512, 15, "docs/readme.txt"],
+            "$.members[1].header.mode": [612, 7, "0000644"],
+            "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.size_value": [null, null, "560"],
+            "$.members[1].header.mtime_value": [null, null, "1706704496"],
+            "$.members[1].header.uid_value": [null, null, "1000"],
+            "$.members[1].header.typeflag": [668, 1, "48"],
+            "$.members[1].header.uname": [777, 6, "bineye"],
+            "$.members[1].data": [
+              1024,
+              560,
+              "41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a"
+            ],
+            "$.members[2].header": [2048, 512],
+            "$.members[2].header.name": [2048, 9, "docs/link"],
+            "$.members[2].header.mode": [2148, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.size_value": [null, null, "0"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].header.uid_value": [null, null, "1000"],
+            "$.members[2].header.typeflag": [2204, 1, "50"],
+            "$.members[2].header.linkname": [2205, 10, "readme.txt"],
+            "$.members[2].header.uname": [2313, 6, "bineye"],
+            "$.members[4].header": [3584, 512],
+            "$.members[4].header.name": [
+              3584,
+              100,
+              "docs/a-long-name-a-long-name-a-long-name-a-long-name-a-long-name-a-long-name-a-long-name-a-long-name"
+            ],
+            "$.members[4].header.mode": [3684, 7, "0000644"],
+            "$.members[4].header.mode_value": [null, null, "420"],
+            "$.members[4].header.size_value": [null, null, "4"],
+            "$.members[4].header.mtime_value": [null, null, "1706704496"],
+            "$.members[4].header.typeflag": [3740, 1, "48"],
+            "$.members[4].header.uname": [3849, 6, "bineye"],
+            "$.members[4].data": [4096, 4, "7061780a"],
+            "$.members[3].header.typeflag": [2716, 1, "120"],
+            "$.members[3].data.records[0].length": [3072, 3, "139"],
+            "$.members[3].data.records[0].key": [3076, 4, "path"],
+            "$.members[3].data.records[0].value": [
+              3081,
+              129,
+              "docs/a-long-name-a-long-name-a-long-name-a-long-name-a-long-name-a-long-name-a-long-name-a-long-name-a-long-name-a-long-name-.txt"
+            ],
+            "$.members[3].data.records[1].length": [3211, 2, "15"],
+            "$.members[3].data.records[1].key": [3214, 3, "uid"],
+            "$.members[3].data.records[1].value": [3218, 7, "3000000"],
+            "$.members[3].data.records": [3072, 154, 2],
+            "$.members[5].header": [4608, 512],
+            "$.members[5].header.name": [4608, 9, "empty.bin"],
+            "$.members[5].header.mode": [4708, 7, "0000644"],
+            "$.members[5].header.mode_value": [null, null, "420"],
+            "$.members[5].header.size_value": [null, null, "0"],
+            "$.members[5].header.mtime_value": [null, null, "1706704496"],
+            "$.members[5].header.uid_value": [null, null, "1000"],
+            "$.members[5].header.typeflag": [4764, 1, "48"],
+            "$.members[5].header.uname": [4873, 6, "bineye"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax.tar: Format tar",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "tar-pax.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 5120, 6],
+            "$.end_of_archive": [5120, 5120],
+            "$.members[0].header": [0, 512],
+            "$.members[0].header.name": [0, 5, "docs/"],
+            "$.members[0].header.mode": [100, 7, "0000755"],
+            "$.members[0].header.mode_value": [null, null, "493"],
+            "$.members[0].header.size_value": [null, null, "0"],
+            "$.members[0].header.mtime_value": [null, null, "1706704496"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.typeflag": [156, 1, "53"],
+            "$.members[0].header.uname": [265, 6, "bineye"],
+            "$.members[1].header": [512, 512]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-ustar.tar: Detected reads it as tar",
+      "in": {
+        "in": {
+          "file": "tar-ustar.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3072, 4],
+            "$.end_of_archive": [3072, 7168],
+            "$.members[0].header": [0, 512],
+            "$.members[0].header.name": [0, 5, "docs/"],
+            "$.members[0].header.mode": [100, 7, "0000755"],
+            "$.members[0].header.mode_value": [null, null, "493"],
+            "$.members[0].header.size_value": [null, null, "0"],
+            "$.members[0].header.mtime_value": [null, null, "1706704496"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.typeflag": [156, 1, "53"],
+            "$.members[0].header.uname": [265, 6, "bineye"],
+            "$.members[1].header": [512, 512],
+            "$.members[1].header.name": [512, 15, "docs/readme.txt"],
+            "$.members[1].header.mode": [612, 7, "0000644"],
+            "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.size_value": [null, null, "560"],
+            "$.members[1].header.mtime_value": [null, null, "1706704496"],
+            "$.members[1].header.uid_value": [null, null, "1000"],
+            "$.members[1].header.typeflag": [668, 1, "48"],
+            "$.members[1].header.uname": [777, 6, "bineye"],
+            "$.members[1].data": [
+              1024,
+              560,
+              "41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a41207461722073616d706c652e0a"
+            ],
+            "$.members[2].header": [2048, 512],
+            "$.members[2].header.name": [2048, 9, "docs/link"],
+            "$.members[2].header.mode": [2148, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.size_value": [null, null, "0"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].header.uid_value": [null, null, "1000"],
+            "$.members[2].header.typeflag": [2204, 1, "50"],
+            "$.members[2].header.linkname": [2205, 10, "readme.txt"],
+            "$.members[2].header.uname": [2313, 6, "bineye"],
+            "$.members[3].header": [2560, 512],
+            "$.members[3].header.name": [2560, 9, "empty.bin"],
+            "$.members[3].header.mode": [2660, 7, "0000644"],
+            "$.members[3].header.mode_value": [null, null, "420"],
+            "$.members[3].header.size_value": [null, null, "0"],
+            "$.members[3].header.mtime_value": [null, null, "1706704496"],
+            "$.members[3].header.uid_value": [null, null, "1000"],
+            "$.members[3].header.typeflag": [2716, 1, "48"],
+            "$.members[3].header.uname": [2825, 6, "bineye"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-ustar.tar: Format tar",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "tar-ustar.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3072, 4],
+            "$.end_of_archive": [3072, 7168],
+            "$.members[0].header": [0, 512],
+            "$.members[0].header.name": [0, 5, "docs/"],
+            "$.members[0].header.mode": [100, 7, "0000755"],
+            "$.members[0].header.mode_value": [null, null, "493"],
+            "$.members[0].header.size_value": [null, null, "0"],
+            "$.members[0].header.mtime_value": [null, null, "1706704496"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.typeflag": [156, 1, "53"],
+            "$.members[0].header.uname": [265, 6, "bineye"],
+            "$.members[1].header": [512, 512]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "zip-main.zip: Detected reads it as zip",
+      "in": {
+        "in": {
+          "file": "zip-main.zip"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.end": [1007, 41],
+            "$.end.comment": [1029, 19, "BinEye's ZIP sample"],
+            "$.end.entries_total": [1017, 2, "5"],
+            "$.central_directory": [649, 358, 5],
+            "$.central_directory[0]": [649, 80],
+            "$.central_directory[0].host_system": [654, 1, "3"],
+            "$.central_directory[0].flags": [657, 2, "0"],
+            "$.central_directory[0].method": [659, 2, "0"],
+            "$.central_directory[0].modified_time.value": [661, 2, "25692"],
+            "$.central_directory[0].modified_date.year": [null, null, "2024"],
+            "$.central_directory[0].modified_date.month": [null, null, "1"],
+            "$.central_directory[0].modified_date.day": [null, null, "31"],
+            "$.central_directory[0].modified_time.hour": [null, null, "12"],
+            "$.central_directory[0].modified_time.minute": [null, null, "34"],
+            "$.central_directory[0].modified_time.second": [null, null, "56"],
+            "$.central_directory[0].crc32": [665, 4, "4035382038"],
+            "$.central_directory[0].compressed_size": [669, 4, "18"],
+            "$.central_directory[0].uncompressed_size": [673, 4, "18"],
+            "$.central_directory[0].external_attributes": [687, 4, "2175008768"],
+            "$.central_directory[0].local_header_offset": [691, 4, "0"],
+            "$.central_directory[0].name": [695, 10, "readme.txt"],
+            "$.central_directory[0].is_directory": [null, null, "0"],
+            "$.central_directory[0].extra": [705, 24, 2],
+            "$.central_directory[0].extra[0].id": [705, 2, "21589"],
+            "$.central_directory[0].extra[0].size": [707, 2, "5"],
+            "$.central_directory[0].extra[0].data.flags": [709, 1, "1"],
+            "$.central_directory[0].extra[0].data.modified": [710, 4, "1706704496"],
+            "$.central_directory[0].extra[1].id": [714, 2, "30837"],
+            "$.central_directory[0].extra[1].size": [716, 2, "11"],
+            "$.central_directory[0].extra[1].data.uid": [720, 4, "1000"],
+            "$.central_directory[0].extra[1].data.gid": [725, 4, "1000"],
+            "$.central_directory[0].local.name": [30, 10, "readme.txt"],
+            "$.central_directory[0].local.method": [8, 2, "0"],
+            "$.central_directory[0].local.crc32": [14, 4, "4035382038"],
+            "$.central_directory[0].local.extra[0].id": [40, 2, "21589"],
+            "$.central_directory[0].local.extra[0].size": [42, 2, "5"],
+            "$.central_directory[0].local.extra[0].data.flags": [44, 1, "1"],
+            "$.central_directory[0].local.extra[0].data.modified": [45, 4, "1706704496"],
+            "$.central_directory[0].local.extra[1].id": [49, 2, "30837"],
+            "$.central_directory[0].local.extra[1].size": [51, 2, "11"],
+            "$.central_directory[0].local.extra[1].data.uid": [55, 4, "1000"],
+            "$.central_directory[0].local.extra[1].data.gid": [60, 4, "1000"],
+            "$.central_directory[0].local.data": [64, 18, "53746f7265642c2061732069742069732e0a"],
+            "$.central_directory[1]": [729, 99],
+            "$.central_directory[1].host_system": [734, 1, "3"],
+            "$.central_directory[1].flags": [737, 2, "0"],
+            "$.central_directory[1].method": [739, 2, "8"],
+            "$.central_directory[1].modified_time.value": [741, 2, "25692"],
+            "$.central_directory[1].modified_date.year": [null, null, "2024"],
+            "$.central_directory[1].modified_date.month": [null, null, "1"],
+            "$.central_directory[1].modified_date.day": [null, null, "31"],
+            "$.central_directory[1].modified_time.hour": [null, null, "12"],
+            "$.central_directory[1].modified_time.minute": [null, null, "34"],
+            "$.central_directory[1].modified_time.second": [null, null, "56"],
+            "$.central_directory[1].crc32": [745, 4, "2559094960"],
+            "$.central_directory[1].compressed_size": [749, 4, "30"],
+            "$.central_directory[1].uncompressed_size": [753, 4, "500"],
+            "$.central_directory[1].external_attributes": [767, 4, "2175008768"],
+            "$.central_directory[1].local_header_offset": [771, 4, "82"],
+            "$.central_directory[1].name": [775, 17, "text/deflated.txt"],
+            "$.central_directory[1].is_directory": [null, null, "0"],
+            "$.central_directory[1].extra": [792, 36, 1],
+            "$.central_directory[1].extra[0].id": [792, 2, "10"],
+            "$.central_directory[1].extra[0].size": [794, 2, "32"],
+            "$.central_directory[1].extra[0].data.attributes[0].tag": [800, 2, "1"],
+            "$.central_directory[1].extra[0].data.attributes[0].data.modified": [
+              804,
+              8,
+              "133511780960000000"
+            ],
+            "$.central_directory[1].extra[0].data.attributes[0].data.accessed": [
+              812,
+              8,
+              "133511780960000001"
+            ],
+            "$.central_directory[1].extra[0].data.attributes[0].data.created": [
+              820,
+              8,
+              "133511780960000002"
+            ],
+            "$.central_directory[1].local.name": [112, 17, "text/deflated.txt"],
+            "$.central_directory[1].local.method": [90, 2, "8"],
+            "$.central_directory[1].local.crc32": [96, 4, "2559094960"],
+            "$.central_directory[1].local.extra[0].id": [129, 2, "10"],
+            "$.central_directory[1].local.extra[0].size": [131, 2, "32"],
+            "$.central_directory[1].local.extra[0].data.attributes[0].tag": [137, 2, "1"],
+            "$.central_directory[1].local.extra[0].data.attributes[0].data.modified": [
+              141,
+              8,
+              "133511780960000000"
+            ],
+            "$.central_directory[1].local.extra[0].data.attributes[0].data.accessed": [
+              149,
+              8,
+              "133511780960000001"
+            ],
+            "$.central_directory[1].local.extra[0].data.attributes[0].data.created": [
+              157,
+              8,
+              "133511780960000002"
+            ],
+            "$.central_directory[1].local.data": [
+              165,
+              30,
+              "73494dcb492c494d512849ad28d151284a2d480571f5145c462586ab0400"
+            ],
+            "$.central_directory[2]": [828, 56],
+            "$.central_directory[2].host_system": [833, 1, "3"],
+            "$.central_directory[2].flags": [836, 2, "0"],
+            "$.central_directory[2].method": [838, 2, "0"],
+            "$.central_directory[2].modified_time.value": [840, 2, "25692"],
+            "$.central_directory[2].modified_date.year": [null, null, "2024"],
+            "$.central_directory[2].modified_date.month": [null, null, "1"],
+            "$.central_directory[2].modified_date.day": [null, null, "31"],
+            "$.central_directory[2].modified_time.hour": [null, null, "12"],
+            "$.central_directory[2].modified_time.minute": [null, null, "34"],
+            "$.central_directory[2].modified_time.second": [null, null, "56"],
+            "$.central_directory[2].crc32": [844, 4, "0"],
+            "$.central_directory[2].compressed_size": [848, 4, "0"],
+            "$.central_directory[2].uncompressed_size": [852, 4, "0"],
+            "$.central_directory[2].external_attributes": [866, 4, "1106051072"],
+            "$.central_directory[2].local_header_offset": [870, 4, "195"],
+            "$.central_directory[2].name": [874, 10, "empty dir/"],
+            "$.central_directory[2].is_directory": [null, null, "1"],
+            "$.central_directory[2].extra": [884, 0, 0],
+            "$.central_directory[2].local.name": [225, 10, "empty dir/"],
+            "$.central_directory[2].local.method": [203, 2, "0"],
+            "$.central_directory[2].local.crc32": [209, 4, "0"],
+            "$.central_directory[2].local.data": [235, 0, ""],
+            "$.central_directory[3]": [884, 61],
+            "$.central_directory[3].host_system": [889, 1, "3"],
+            "$.central_directory[3].flags": [892, 2, "2048"],
+            "$.central_directory[3].method": [894, 2, "8"],
+            "$.central_directory[3].modified_time.value": [896, 2, "25692"],
+            "$.central_directory[3].modified_date.year": [null, null, "2024"],
+            "$.central_directory[3].modified_date.month": [null, null, "1"],
+            "$.central_directory[3].modified_date.day": [null, null, "31"],
+            "$.central_directory[3].modified_time.hour": [null, null, "12"],
+            "$.central_directory[3].modified_time.minute": [null, null, "34"],
+            "$.central_directory[3].modified_time.second": [null, null, "56"],
+            "$.central_directory[3].crc32": [900, 4, "1275057402"],
+            "$.central_directory[3].compressed_size": [904, 4, "23"],
+            "$.central_directory[3].uncompressed_size": [908, 4, "20"],
+            "$.central_directory[3].external_attributes": [922, 4, "2175008768"],
+            "$.central_directory[3].local_header_offset": [926, 4, "235"],
+            "$.central_directory[3].name": [930, 15, "ünïcödé.txt"],
+            "$.central_directory[3].is_directory": [null, null, "0"],
+            "$.central_directory[3].extra": [945, 0, 0],
+            "$.central_directory[3].local.name": [265, 15, "ünïcödé.txt"],
+            "$.central_directory[3].local.method": [243, 2, "8"],
+            "$.central_directory[3].local.crc32": [249, 4, "1275057402"],
+            "$.central_directory[3].local.data": [
+              280,
+              23,
+              "732f3abce7f0fc541d8573bbcef79c6f3eb7e7dc562e00"
+            ],
+            "$.central_directory[4]": [945, 62],
+            "$.central_directory[4].host_system": [950, 1, "3"],
+            "$.central_directory[4].flags": [953, 2, "0"],
+            "$.central_directory[4].method": [955, 2, "8"],
+            "$.central_directory[4].modified_time.value": [957, 2, "25692"],
+            "$.central_directory[4].modified_date.year": [null, null, "2024"],
+            "$.central_directory[4].modified_date.month": [null, null, "1"],
+            "$.central_directory[4].modified_date.day": [null, null, "31"],
+            "$.central_directory[4].modified_time.hour": [null, null, "12"],
+            "$.central_directory[4].modified_time.minute": [null, null, "34"],
+            "$.central_directory[4].modified_time.second": [null, null, "56"],
+            "$.central_directory[4].crc32": [961, 4, "3070970918"],
+            "$.central_directory[4].compressed_size": [965, 4, "280"],
+            "$.central_directory[4].uncompressed_size": [969, 4, "1024"],
+            "$.central_directory[4].external_attributes": [983, 4, "2175008768"],
+            "$.central_directory[4].local_header_offset": [987, 4, "303"],
+            "$.central_directory[4].name": [991, 16, "forced zip64.bin"],
+            "$.central_directory[4].is_directory": [null, null, "0"],
+            "$.central_directory[4].extra": [1007, 0, 0],
+            "$.central_directory[4].local.name": [333, 16, "forced zip64.bin"],
+            "$.central_directory[4].local.method": [311, 2, "8"],
+            "$.central_directory[4].local.crc32": [317, 4, "3070970918"],
+            "$.central_directory[4].local.extra[0].id": [349, 2, "1"],
+            "$.central_directory[4].local.extra[0].size": [351, 2, "16"],
+            "$.central_directory[4].local.extra[0].data.original_size": [353, 8, "1024"],
+            "$.central_directory[4].local.extra[0].data.compressed_size": [361, 8, "280"],
+            "$.central_directory[4].local.data": [
+              369,
+              280,
+              "6360646266616563e7e0e4e2e6e1e5e3171014121611151397909492969195935750545256515553d7d0d4d2d6d1d5d33730343236313533b7b0b4b2b6b1b5b37770747276717573f7f0f4f2f6f1f5f30f080c0a0e090d0b8f888c8a8e898d8b4f484c4a4e494d4bcfc8cccacec9cdcb2f282c2a2e292d2bafa8acaaaea9adab6f686c6a6e696d6befe8eceaeee9edeb9f3071d2e42953a74d9f3173d6ec3973e7cd5fb070d1e2254b972d5fb172d5ea356bd7addfb071d3e62d5bb76ddfb173d7ee3d7bf7ed3f70f0d0e123478f1d3f71f2d4e93367cf9dbf70f1d2e52b57af5dbf71f3d6ed3b77efdd7ff0f0d1e3274f9f3d7ff1f2d5eb376fdfbdfff0f1d3e72f5fbf7dfff1f3d7ef3f7ffffd6718f5ffa8ff47b0ff01"
+            ]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "zip"
+        }
+      }
+    },
+    {
+      "name": "zip-main.zip: Format zip",
+      "params": {
+        "format": "zip"
+      },
+      "in": {
+        "in": {
+          "file": "zip-main.zip"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.end": [1007, 41],
+            "$.end.comment": [1029, 19, "BinEye's ZIP sample"],
+            "$.end.entries_total": [1017, 2, "5"],
+            "$.central_directory": [649, 358, 5],
+            "$.central_directory[0]": [649, 80],
+            "$.central_directory[0].host_system": [654, 1, "3"],
+            "$.central_directory[0].flags": [657, 2, "0"],
+            "$.central_directory[0].method": [659, 2, "0"],
+            "$.central_directory[0].modified_time.value": [661, 2, "25692"],
+            "$.central_directory[0].modified_date.year": [null, null, "2024"],
+            "$.central_directory[0].modified_date.month": [null, null, "1"],
+            "$.central_directory[0].modified_date.day": [null, null, "31"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "zip"
+        }
+      }
+    },
+    {
+      "name": "zip-zip64-end.zip: Detected reads it as zip",
+      "in": {
+        "in": {
+          "file": "zip-zip64-end.zip"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.end": [1083, 41],
+            "$.end.comment": [1105, 19, "BinEye's ZIP sample"],
+            "$.end.entries_total": [1093, 2, "65535"],
+            "$.zip64_locator.end_offset": [1071, 8, "1007"],
+            "$.zip64_end": [1007, 56],
+            "$.zip64_end.entries_total": [1039, 8, "5"],
+            "$.zip64_end.cd_offset": [1055, 8, "649"],
+            "$.central_directory": [649, 358, 5],
+            "$.central_directory[0]": [649, 80],
+            "$.central_directory[0].host_system": [654, 1, "3"],
+            "$.central_directory[0].flags": [657, 2, "0"],
+            "$.central_directory[0].method": [659, 2, "0"],
+            "$.central_directory[0].modified_time.value": [661, 2, "25692"],
+            "$.central_directory[0].modified_date.year": [null, null, "2024"],
+            "$.central_directory[0].modified_date.month": [null, null, "1"],
+            "$.central_directory[0].modified_date.day": [null, null, "31"],
+            "$.central_directory[0].modified_time.hour": [null, null, "12"],
+            "$.central_directory[0].modified_time.minute": [null, null, "34"],
+            "$.central_directory[0].modified_time.second": [null, null, "56"],
+            "$.central_directory[0].crc32": [665, 4, "4035382038"],
+            "$.central_directory[0].compressed_size": [669, 4, "18"],
+            "$.central_directory[0].uncompressed_size": [673, 4, "18"],
+            "$.central_directory[0].external_attributes": [687, 4, "2175008768"],
+            "$.central_directory[0].local_header_offset": [691, 4, "0"],
+            "$.central_directory[0].name": [695, 10, "readme.txt"],
+            "$.central_directory[0].is_directory": [null, null, "0"],
+            "$.central_directory[0].extra": [705, 24, 2],
+            "$.central_directory[0].extra[0].id": [705, 2, "21589"],
+            "$.central_directory[0].extra[0].size": [707, 2, "5"],
+            "$.central_directory[0].extra[0].data.flags": [709, 1, "1"],
+            "$.central_directory[0].extra[0].data.modified": [710, 4, "1706704496"],
+            "$.central_directory[0].extra[1].id": [714, 2, "30837"],
+            "$.central_directory[0].extra[1].size": [716, 2, "11"],
+            "$.central_directory[0].extra[1].data.uid": [720, 4, "1000"],
+            "$.central_directory[0].extra[1].data.gid": [725, 4, "1000"],
+            "$.central_directory[0].local.name": [30, 10, "readme.txt"],
+            "$.central_directory[0].local.method": [8, 2, "0"],
+            "$.central_directory[0].local.crc32": [14, 4, "4035382038"],
+            "$.central_directory[0].local.extra[0].id": [40, 2, "21589"],
+            "$.central_directory[0].local.extra[0].size": [42, 2, "5"],
+            "$.central_directory[0].local.extra[0].data.flags": [44, 1, "1"],
+            "$.central_directory[0].local.extra[0].data.modified": [45, 4, "1706704496"],
+            "$.central_directory[0].local.extra[1].id": [49, 2, "30837"],
+            "$.central_directory[0].local.extra[1].size": [51, 2, "11"],
+            "$.central_directory[0].local.extra[1].data.uid": [55, 4, "1000"],
+            "$.central_directory[0].local.extra[1].data.gid": [60, 4, "1000"],
+            "$.central_directory[0].local.data": [64, 18, "53746f7265642c2061732069742069732e0a"],
+            "$.central_directory[1]": [729, 99],
+            "$.central_directory[1].host_system": [734, 1, "3"],
+            "$.central_directory[1].flags": [737, 2, "0"],
+            "$.central_directory[1].method": [739, 2, "8"],
+            "$.central_directory[1].modified_time.value": [741, 2, "25692"],
+            "$.central_directory[1].modified_date.year": [null, null, "2024"],
+            "$.central_directory[1].modified_date.month": [null, null, "1"],
+            "$.central_directory[1].modified_date.day": [null, null, "31"],
+            "$.central_directory[1].modified_time.hour": [null, null, "12"],
+            "$.central_directory[1].modified_time.minute": [null, null, "34"],
+            "$.central_directory[1].modified_time.second": [null, null, "56"],
+            "$.central_directory[1].crc32": [745, 4, "2559094960"],
+            "$.central_directory[1].compressed_size": [749, 4, "30"],
+            "$.central_directory[1].uncompressed_size": [753, 4, "500"],
+            "$.central_directory[1].external_attributes": [767, 4, "2175008768"],
+            "$.central_directory[1].local_header_offset": [771, 4, "82"],
+            "$.central_directory[1].name": [775, 17, "text/deflated.txt"],
+            "$.central_directory[1].is_directory": [null, null, "0"],
+            "$.central_directory[1].extra": [792, 36, 1],
+            "$.central_directory[1].extra[0].id": [792, 2, "10"],
+            "$.central_directory[1].extra[0].size": [794, 2, "32"],
+            "$.central_directory[1].extra[0].data.attributes[0].tag": [800, 2, "1"],
+            "$.central_directory[1].extra[0].data.attributes[0].data.modified": [
+              804,
+              8,
+              "133511780960000000"
+            ],
+            "$.central_directory[1].extra[0].data.attributes[0].data.accessed": [
+              812,
+              8,
+              "133511780960000001"
+            ],
+            "$.central_directory[1].extra[0].data.attributes[0].data.created": [
+              820,
+              8,
+              "133511780960000002"
+            ],
+            "$.central_directory[1].local.name": [112, 17, "text/deflated.txt"],
+            "$.central_directory[1].local.method": [90, 2, "8"],
+            "$.central_directory[1].local.crc32": [96, 4, "2559094960"],
+            "$.central_directory[1].local.extra[0].id": [129, 2, "10"],
+            "$.central_directory[1].local.extra[0].size": [131, 2, "32"],
+            "$.central_directory[1].local.extra[0].data.attributes[0].tag": [137, 2, "1"],
+            "$.central_directory[1].local.extra[0].data.attributes[0].data.modified": [
+              141,
+              8,
+              "133511780960000000"
+            ],
+            "$.central_directory[1].local.extra[0].data.attributes[0].data.accessed": [
+              149,
+              8,
+              "133511780960000001"
+            ],
+            "$.central_directory[1].local.extra[0].data.attributes[0].data.created": [
+              157,
+              8,
+              "133511780960000002"
+            ],
+            "$.central_directory[1].local.data": [
+              165,
+              30,
+              "73494dcb492c494d512849ad28d151284a2d480571f5145c462586ab0400"
+            ],
+            "$.central_directory[2]": [828, 56],
+            "$.central_directory[2].host_system": [833, 1, "3"],
+            "$.central_directory[2].flags": [836, 2, "0"],
+            "$.central_directory[2].method": [838, 2, "0"],
+            "$.central_directory[2].modified_time.value": [840, 2, "25692"],
+            "$.central_directory[2].modified_date.year": [null, null, "2024"],
+            "$.central_directory[2].modified_date.month": [null, null, "1"],
+            "$.central_directory[2].modified_date.day": [null, null, "31"],
+            "$.central_directory[2].modified_time.hour": [null, null, "12"],
+            "$.central_directory[2].modified_time.minute": [null, null, "34"],
+            "$.central_directory[2].modified_time.second": [null, null, "56"],
+            "$.central_directory[2].crc32": [844, 4, "0"],
+            "$.central_directory[2].compressed_size": [848, 4, "0"],
+            "$.central_directory[2].uncompressed_size": [852, 4, "0"],
+            "$.central_directory[2].external_attributes": [866, 4, "1106051072"],
+            "$.central_directory[2].local_header_offset": [870, 4, "195"],
+            "$.central_directory[2].name": [874, 10, "empty dir/"],
+            "$.central_directory[2].is_directory": [null, null, "1"],
+            "$.central_directory[2].extra": [884, 0, 0],
+            "$.central_directory[2].local.name": [225, 10, "empty dir/"],
+            "$.central_directory[2].local.method": [203, 2, "0"],
+            "$.central_directory[2].local.crc32": [209, 4, "0"],
+            "$.central_directory[2].local.data": [235, 0, ""],
+            "$.central_directory[3]": [884, 61],
+            "$.central_directory[3].host_system": [889, 1, "3"],
+            "$.central_directory[3].flags": [892, 2, "2048"],
+            "$.central_directory[3].method": [894, 2, "8"],
+            "$.central_directory[3].modified_time.value": [896, 2, "25692"],
+            "$.central_directory[3].modified_date.year": [null, null, "2024"],
+            "$.central_directory[3].modified_date.month": [null, null, "1"],
+            "$.central_directory[3].modified_date.day": [null, null, "31"],
+            "$.central_directory[3].modified_time.hour": [null, null, "12"],
+            "$.central_directory[3].modified_time.minute": [null, null, "34"],
+            "$.central_directory[3].modified_time.second": [null, null, "56"],
+            "$.central_directory[3].crc32": [900, 4, "1275057402"],
+            "$.central_directory[3].compressed_size": [904, 4, "23"],
+            "$.central_directory[3].uncompressed_size": [908, 4, "20"],
+            "$.central_directory[3].external_attributes": [922, 4, "2175008768"],
+            "$.central_directory[3].local_header_offset": [926, 4, "235"],
+            "$.central_directory[3].name": [930, 15, "ünïcödé.txt"],
+            "$.central_directory[3].is_directory": [null, null, "0"],
+            "$.central_directory[3].extra": [945, 0, 0],
+            "$.central_directory[3].local.name": [265, 15, "ünïcödé.txt"],
+            "$.central_directory[3].local.method": [243, 2, "8"],
+            "$.central_directory[3].local.crc32": [249, 4, "1275057402"],
+            "$.central_directory[3].local.data": [
+              280,
+              23,
+              "732f3abce7f0fc541d8573bbcef79c6f3eb7e7dc562e00"
+            ],
+            "$.central_directory[4]": [945, 62],
+            "$.central_directory[4].host_system": [950, 1, "3"],
+            "$.central_directory[4].flags": [953, 2, "0"],
+            "$.central_directory[4].method": [955, 2, "8"],
+            "$.central_directory[4].modified_time.value": [957, 2, "25692"],
+            "$.central_directory[4].modified_date.year": [null, null, "2024"],
+            "$.central_directory[4].modified_date.month": [null, null, "1"],
+            "$.central_directory[4].modified_date.day": [null, null, "31"],
+            "$.central_directory[4].modified_time.hour": [null, null, "12"],
+            "$.central_directory[4].modified_time.minute": [null, null, "34"],
+            "$.central_directory[4].modified_time.second": [null, null, "56"],
+            "$.central_directory[4].crc32": [961, 4, "3070970918"],
+            "$.central_directory[4].compressed_size": [965, 4, "280"],
+            "$.central_directory[4].uncompressed_size": [969, 4, "1024"],
+            "$.central_directory[4].external_attributes": [983, 4, "2175008768"],
+            "$.central_directory[4].local_header_offset": [987, 4, "303"],
+            "$.central_directory[4].name": [991, 16, "forced zip64.bin"],
+            "$.central_directory[4].is_directory": [null, null, "0"],
+            "$.central_directory[4].extra": [1007, 0, 0],
+            "$.central_directory[4].local.name": [333, 16, "forced zip64.bin"],
+            "$.central_directory[4].local.method": [311, 2, "8"],
+            "$.central_directory[4].local.crc32": [317, 4, "3070970918"],
+            "$.central_directory[4].local.extra[0].id": [349, 2, "1"],
+            "$.central_directory[4].local.extra[0].size": [351, 2, "16"],
+            "$.central_directory[4].local.extra[0].data.original_size": [353, 8, "1024"],
+            "$.central_directory[4].local.extra[0].data.compressed_size": [361, 8, "280"],
+            "$.central_directory[4].local.data": [
+              369,
+              280,
+              "6360646266616563e7e0e4e2e6e1e5e3171014121611151397909492969195935750545256515553d7d0d4d2d6d1d5d33730343236313533b7b0b4b2b6b1b5b37770747276717573f7f0f4f2f6f1f5f30f080c0a0e090d0b8f888c8a8e898d8b4f484c4a4e494d4bcfc8cccacec9cdcb2f282c2a2e292d2bafa8acaaaea9adab6f686c6a6e696d6befe8eceaeee9edeb9f3071d2e42953a74d9f3173d6ec3973e7cd5fb070d1e2254b972d5fb172d5ea356bd7addfb071d3e62d5bb76ddfb173d7ee3d7bf7ed3f70f0d0e123478f1d3f71f2d4e93367cf9dbf70f1d2e52b57af5dbf71f3d6ed3b77efdd7ff0f0d1e3274f9f3d7ff1f2d5eb376fdfbdfff0f1d3e72f5fbf7dfff1f3d7ef3f7ffffd6718f5ffa8ff47b0ff01"
+            ]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "zip"
+        }
+      }
+    },
+    {
+      "name": "zip-zip64-end.zip: Format zip",
+      "params": {
+        "format": "zip"
+      },
+      "in": {
+        "in": {
+          "file": "zip-zip64-end.zip"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.end": [1083, 41],
+            "$.end.comment": [1105, 19, "BinEye's ZIP sample"],
+            "$.end.entries_total": [1093, 2, "65535"],
+            "$.zip64_locator.end_offset": [1071, 8, "1007"],
+            "$.zip64_end": [1007, 56],
+            "$.zip64_end.entries_total": [1039, 8, "5"],
+            "$.zip64_end.cd_offset": [1055, 8, "649"],
+            "$.central_directory": [649, 358, 5],
+            "$.central_directory[0]": [649, 80],
+            "$.central_directory[0].host_system": [654, 1, "3"],
+            "$.central_directory[0].flags": [657, 2, "0"],
+            "$.central_directory[0].method": [659, 2, "0"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "zip"
+        }
+      }
+    },
+    {
+      "name": "Detected: a 7z archive, which has no format view",
+      "in": {
+        "in": {
+          "hex": "377abcaf271c0004000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "parse.format.read.errors.noView",
+        "values": {
+          "format": "7z archive"
+        }
+      }
+    },
+    {
+      "name": "Detected: nothing recognised",
+      "in": {
+        "in": {
+          "hex": "506c61696e20776f7264732c206e6f20666f726d61742773207369676e617475726520696e207468656d2e0a"
+        }
+      },
+      "error": {
+        "key": "parse.format.read.errors.notRecognised",
+        "values": {}
+      }
+    },
+    {
+      "name": "png-truecolour.png cut after 41 bytes: IHDR read, the tRNS chunk's data cut",
+      "params": {
+        "format": "png"
+      },
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000001000000011002000001b7e0bf0b0000000674524e53"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.chunks[0].data.width": [16, 4, "1"],
+            "$.chunks[1].length": [33, 4, "6"]
+          }
+        },
+        "errors": {
+          "fields": {
+            "$": [0, 0, 1],
+            "$[0]": [41, 0, 1],
+            "$[0].message": [null, null, "data (its size) at 0x29 needs 6 bytes; 0 left"]
+          }
+        },
+        "formatName": {
+          "text": "png"
+        }
+      }
+    }
+  ]
+}

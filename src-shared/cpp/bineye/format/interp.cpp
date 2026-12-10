@@ -2,8 +2,10 @@
 #include "format/interp.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace bineye::format {
@@ -35,8 +37,11 @@ std::string hexOffset(uint64_t off) {
     return "0x" + s;
 }
 
-// The input, read through its rope: the run of bytes read last stays pinned, so reading
-// neighbouring fields costs no rope lookup each
+// The input, read through its rope. The last few runs of bytes read stay pinned, the least
+// recently used one replaced: reading neighbouring fields costs no rope lookup each, and a
+// description that goes back and forth between regions (a ZIP's central directory and each
+// entry's local header) doesn't unpin a chunk each time. An input chunk read from a file is
+// dropped when its last pin goes, and read whole again at the next.
 class Source {
 public:
     explicit Source(const Rope& r) : r_(r), size_(r.size()) {}
@@ -45,9 +50,17 @@ public:
     // [off, off + n), inside the input (the caller checked)
     void read(uint64_t off, size_t n, uint8_t* dst) {
         if (!n) return;
-        if (!inside(off, n)) pin_ = SpanPin(r_, off);
-        if (inside(off, n)) {
-            std::memcpy(dst, pin_.data() + (off - pin_.start()), n);
+        size_t k = 0;
+        while (k < kPins && !inside(pins_[k], off, n)) ++k;
+        if (k == kPins) {
+            k = 0;
+            for (size_t i = 1; i < kPins; ++i)
+                if (used_[i] < used_[k]) k = i;
+            pins_[k] = SpanPin(r_, off);
+        }
+        used_[k] = ++clock_;
+        if (inside(pins_[k], off, n)) {
+            std::memcpy(dst, pins_[k].data() + (off - pins_[k].start()), n);
             return;
         }
         r_.read(off, n, dst); // across two pieces
@@ -59,12 +72,15 @@ public:
     }
 
 private:
-    bool inside(uint64_t off, size_t n) const {
-        return pin_.data() && off >= pin_.start() && off + n <= pin_.start() + pin_.size();
+    static constexpr size_t kPins = 4;
+    static bool inside(const SpanPin& p, uint64_t off, size_t n) {
+        return p.data() && off >= p.start() && off + n <= p.start() + p.size();
     }
     const Rope& r_;
     uint64_t size_;
-    SpanPin pin_;
+    std::array<SpanPin, kPins> pins_;
+    std::array<uint64_t, kPins> used_{};
+    uint64_t clock_ = 0;
 };
 
 struct Val {
@@ -111,7 +127,7 @@ public:
         } catch (const DataFail& e) {
             out_.stop = Stop::Data;
             out_.message = e.message;
-            out_.errors.push_back({e.offset, e.length, e.message});
+            out_.errors.push_back(placed(e));
         } catch (const LimitFail& e) {
             out_.stop = Stop::Limit;
             out_.message = e.message;
@@ -130,6 +146,12 @@ private:
     };
 
     // ---- the counts
+
+    // An error at its bytes; an expression's, which has none, at the statement it's in
+    DataError placed(const DataFail& e) const {
+        if (!e.offset && !e.length) return {here_, 0, e.message};
+        return {e.offset, e.length, e.message};
+    }
 
     void step(uint64_t n = 1) {
         steps_ += n;
@@ -224,10 +246,25 @@ private:
         return false;
     }
 
-    static int64_t saturate(double x) {
-        if (std::isnan(x)) return 0;
-        if (x >= 9223372036854775807.0) return INT64_MAX;
-        if (x <= -9223372036854775808.0) return INT64_MIN;
+    // An unsigned value past an expression's int64, in words: "u64le(): 0xffffffffffffffff is
+    // larger than an expression can hold (2^63 - 1)"
+    static DataFail tooLarge(const std::string& what, uint64_t value, uint64_t offset,
+                             uint64_t length) {
+        return DataFail{
+            what + hexOffset(value) + " is larger than an expression can hold (2^63 - 1)", offset,
+            length};
+    }
+
+    // A float as an expression's integer, its fraction dropped; NaN, the infinities and a value
+    // past int64's range are a data error, never a saturated or made-up number
+    int64_t floatToInt(double x, const FieldNode& n) const {
+        if (std::isnan(x) || !(x >= -9223372036854775808.0 && x < 9223372036854775808.0)) {
+            char text[40];
+            std::snprintf(text, sizeof text, "%.17g", x);
+            std::string what = n.name != kNoField ? t_.names[n.name] + ": " : std::string();
+            throw DataFail{what + text + " doesn't fit an expression's integer", n.offset,
+                           n.length};
+        }
         return static_cast<int64_t>(x);
     }
 
@@ -244,17 +281,20 @@ private:
             if (field::isFloat(n.type)) {
                 double d;
                 std::memcpy(&d, &n.value, 8);
-                return num(saturate(d));
+                return num(floatToInt(d, n));
             }
             // A u64 of 2^63 or more has no int64: a data error in words, never a negative
             if (n.value < 0 && !field::isSigned(n.type) && field::width(n.type) == 8) {
                 std::string what = n.name != kNoField ? t_.names[n.name] + ": " : std::string();
-                throw DataFail{what + hexOffset(static_cast<uint64_t>(n.value)) +
-                                   " is larger than an expression can hold (2^63 - 1)",
-                               n.offset, n.length};
+                throw tooLarge(what, static_cast<uint64_t>(n.value), n.offset, n.length);
             }
             return num(n.value);
         case Kind::String:
+            if (n.text) {
+                v.t = Val::Str;
+                v.s = &t_.texts[static_cast<size_t>(n.value)];
+                return v;
+            }
             v.t = Val::Bytes;
             v.off = n.offset;
             v.len = n.length;
@@ -432,6 +472,69 @@ private:
         return num(-1);
     }
 
+    // parse_int(text, base): the digits of a base from 2 to 36 (either case past 9), after any
+    // spaces and before any spaces and NUL bytes, as tar pads its numbers ("0000644 \0", "   644
+    // "); a text of only padding is 0. Anything else, and a value past 2^63 - 1, is a data error
+    int64_t parseInt(const Val& v, int64_t base, const Frame& f) {
+        if (base < 2 || base > 36)
+            throw DataFail{"parse_int(): the base " + std::to_string(base) + " isn't 2 to 36",
+                           f.pos, 0};
+        uint64_t off = 0, len = 0;
+        if (v.t == Val::Bytes) {
+            off = v.off;
+            len = v.len;
+        } else if (v.t == Val::Str) {
+            len = v.s->size();
+        } else {
+            throw DataFail{"parse_int() needs a text", f.pos, 0};
+        }
+        step(1 + len / 64);
+        auto at = [&](uint64_t k) -> uint8_t {
+            return v.t == Val::Str ? static_cast<uint8_t>((*v.s)[static_cast<size_t>(k)])
+                                   : src_.byte(off + k);
+        };
+        // The text in words: at most 32 bytes, quoted, those that aren't printable ASCII as \xNN
+        auto shown = [&]() {
+            std::string s = "\"";
+            for (uint64_t k = 0; k < len && k < 32; ++k) {
+                uint8_t c = at(k);
+                if (c >= 0x20 && c < 0x7f && c != '"' && c != '\\') {
+                    s.push_back(static_cast<char>(c));
+                } else {
+                    static const char* hex = "0123456789abcdef";
+                    s += "\\x";
+                    s.push_back(hex[c >> 4]);
+                    s.push_back(hex[c & 15]);
+                }
+            }
+            return s + (len > 32 ? "...\"" : "\"");
+        };
+        auto bad = [&](const std::string& why) {
+            return DataFail{"parse_int(): " + shown() + why, v.t == Val::Bytes ? off : f.pos,
+                            v.t == Val::Bytes ? len : 0};
+        };
+        uint64_t k = 0;
+        while (k < len && at(k) == ' ') ++k;
+        uint64_t value = 0;
+        for (; k < len; ++k) {
+            uint8_t c = at(k);
+            int d = c >= '0' && c <= '9'   ? c - '0'
+                    : c >= 'a' && c <= 'z' ? c - 'a' + 10
+                    : c >= 'A' && c <= 'Z' ? c - 'A' + 10
+                                           : 99;
+            if (d >= base) break;
+            if (value > (static_cast<uint64_t>(INT64_MAX) - static_cast<uint64_t>(d)) /
+                            static_cast<uint64_t>(base))
+                throw bad(" is larger than an expression can hold (2^63 - 1)");
+            value = value * static_cast<uint64_t>(base) + static_cast<uint64_t>(d);
+        }
+        for (; k < len; ++k) {
+            uint8_t c = at(k);
+            if (c != ' ' && c != 0) throw bad(" isn't a base-" + std::to_string(base) + " number");
+        }
+        return static_cast<int64_t>(value);
+    }
+
     Val call(const Expr& e, const Frame& f) {
         auto arg = [&](size_t k) -> Val { return eval(*e.kids[k], f); };
         switch (e.name) {
@@ -464,8 +567,14 @@ private:
             int64_t o = absOffset(asInt(arg(0), "an offset"));
             if (o < 0) throw DataFail{word(e.name) + "() before the input's start", 0, 0};
             need(static_cast<uint64_t>(o), w, src_.size(), word(e.name) + "()");
-            return num(static_cast<int64_t>(readUint(static_cast<uint64_t>(o), w, big)));
+            uint64_t u = readUint(static_cast<uint64_t>(o), w, big);
+            // A u64 of 2^63 or more has no int64: a data error in words, never a negative
+            if (u > static_cast<uint64_t>(INT64_MAX))
+                throw tooLarge(word(e.name) + "(): ", u, static_cast<uint64_t>(o), w);
+            return num(static_cast<int64_t>(u));
         }
+        case kFnParseInt:
+            return num(parseInt(arg(0), asInt(arg(1), "parse_int()'s base"), f));
         case kFnSearch: {
             Val nd = arg(0);
             int64_t from = asInt(arg(1), "search()'s from"), to = asInt(arg(2), "search()'s to");
@@ -622,6 +731,12 @@ private:
         }
     }
 
+    static uint8_t textType(const TypeRef& tr) {
+        return tr.text == TypeRef::Ascii    ? field::kAscii
+               : tr.text == TypeRef::Latin1 ? field::kLatin1
+                                            : field::kUtf8;
+    }
+
     // The first zero of `unit` bytes (aligned to them) in [pos, pos + max units), or -1
     int64_t findZero(uint64_t pos, uint64_t maxBytes, unsigned unit) {
         uint8_t buf[4096];
@@ -692,7 +807,7 @@ private:
             FieldNode node;
             node.kind = Kind::String;
             node.type = tr.base == Base::Bytes ? field::kBytes
-                        : tr.base == Base::Str ? field::kUtf8
+                        : tr.base == Base::Str ? textType(tr)
                         : bigOf(tr.endian, f)  ? field::kUtf16be
                                                : field::kUtf16le;
             node.offset = pos;
@@ -712,22 +827,29 @@ private:
             uint64_t room = std::min<uint64_t>(end - pos, mx);
             step(1 + room / 64);
             int64_t z = findZero(pos, room, unit);
-            if (z < 0) {
+            // In a sized window (`strz(100) name size 100`, as tar's fields are) the text that
+            // fills the whole window has no zero after it, and ends at the window's end
+            bool fills = z < 0 && sized && room == end - pos;
+            if (z < 0 && !fills) {
                 throw DataFail{
                     label + " at " + hexOffset(pos) + ": no zero in " + grouped(room) + " bytes",
                     pos, room};
             }
             FieldNode node;
             node.kind = Kind::String;
-            node.type = tr.base == Base::Strz ? field::kUtf8
+            node.type = tr.base == Base::Strz ? textType(tr)
                         : bigOf(tr.endian, f) ? field::kUtf16be
                                               : field::kUtf16le;
-            node.marks = style::kFieldZeroEnded;
             node.offset = pos;
-            node.length = static_cast<uint64_t>(z); // the text, without its zero
             node.name = name;
+            if (fills) {
+                node.length = room - room % unit;
+            } else {
+                node.marks = style::kFieldZeroEnded;
+                node.length = static_cast<uint64_t>(z); // the text, without its zero
+            }
             uint32_t id = add(node, parent);
-            pos += static_cast<uint64_t>(z) + unit;
+            pos += fills ? node.length : static_cast<uint64_t>(z) + unit;
             return id;
         }
         case Base::Struct: {
@@ -759,6 +881,14 @@ private:
     // One field (or match) statement: the array, `at`, `size`, and the recovery where the next
     // position is known (a sized window, or a field read at an offset)
     void readField(const Stmt& s, const TypeRef& tr, Frame& f, int depth) {
+        // `bytes(n) _;`: padding, read past with no row (the parser allows nothing else named _)
+        if (s.name == kUnderscore) {
+            uint64_t n = tr.args.empty() ? (f.pos <= f.end ? f.end - f.pos : 0)
+                                         : asCount(eval(*tr.args[0], f), "padding's length");
+            need(f.pos, n, f.end, "padding");
+            f.pos += n;
+            return;
+        }
         uint32_t name = nameOf(s.name);
         const std::string& label = word(s.name);
         uint64_t start;
@@ -770,7 +900,8 @@ private:
             try {
                 o = asInt(eval(*s.at, f), "an offset");
             } catch (const DataFail& e) {
-                out_.errors.push_back({e.offset, e.length, label + ": " + e.message});
+                out_.errors.push_back(
+                    placed(DataFail{label + ": " + e.message, e.offset, e.length}));
                 return;
             }
             // Reading at an offset leaves the position where it was, so the parse goes on
@@ -807,7 +938,7 @@ private:
                 need(start, n, end, label + " (its size)");
             } catch (const DataFail& e) {
                 if (!pointer) throw;
-                out_.errors.push_back({e.offset, e.length, e.message});
+                out_.errors.push_back(placed(e));
                 return;
             }
             end = start + n;
@@ -828,7 +959,7 @@ private:
             if (pushed) activePointers_.pop_back();
             pushed = false;
             if (!sized && !pointer) throw;
-            out_.errors.push_back({e.offset, e.length, e.message});
+            out_.errors.push_back(placed(e));
             if (t_.nodes.size() > before) t_.nodes[before].marks |= style::kFieldPartial;
         }
         if (pushed) activePointers_.pop_back();
@@ -911,7 +1042,7 @@ private:
             // An array stops at its first broken item; where the next field starts is known only
             // when the array is sized or read at an offset
             if (!sized && !pointer) throw why;
-            out_.errors.push_back({why.offset, why.length, why.message});
+            out_.errors.push_back(placed(why));
         }
     }
 
@@ -934,6 +1065,16 @@ private:
             n.type = v.type;
             n.offset = v.off;
             n.length = v.len;
+            break;
+        case Val::Str:
+            // A text the description gives (`let kind = cond ? "a" : "b"`): its bytes are the
+            // record's, after the input
+            n.kind = Kind::String;
+            n.type = field::kUtf8;
+            n.length = v.s->size();
+            n.value = static_cast<int64_t>(t_.texts.size());
+            n.text = true;
+            t_.texts.push_back(*v.s);
             break;
         case Val::Node:
             // A name for a struct or an array, for the expressions after it: not a row
@@ -961,6 +1102,7 @@ private:
         } sync{pos, f};
         for (const Stmt& s : sd.body) {
             step();
+            here_ = f.pos;
             switch (s.kind) {
             case StmtKind::Let:
                 if (s.cond && !truthy(eval(*s.cond, f))) break;
@@ -1019,6 +1161,8 @@ private:
     ParseResult& out_;
     record::FieldsTree& t_;
     uint64_t maxSteps_ = 0, maxFields_ = 0, steps_ = 0;
+    // Where the statement being read starts
+    uint64_t here_ = 0;
     std::vector<uint32_t> recName_;
     std::vector<uint32_t> items_;
     uint32_t curItem_ = kNoField;

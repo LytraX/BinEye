@@ -280,6 +280,12 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         out.json = v["tree"].dump();
         return out;
     }
+    if (v.contains("fields")) {
+        out.record = true;
+        out.fields = true;
+        out.json = v["fields"].dump();
+        return out;
+    }
     if (v.contains("treeSha256")) {
         out.record = true;
         out.tree = true;
@@ -617,6 +623,27 @@ static json treeOf(const record::Reader& r, const record::Item& it, int depth) {
     }
 }
 
+// Each item of a Fields record by its path: [offset, length, value] (a "fields" value, vectors.h)
+static void fieldsOf(const record::Reader& r, const record::Item& it, const std::string& path,
+                     json& out, int depth) {
+    if (depth > 512) throw std::runtime_error("nested too deep for a fields value");
+    bool computed = (it.style & record::style::kFieldComputed) != 0;
+    json at = computed ? json(nullptr) : json(it.offset);
+    json length = computed ? json(nullptr) : json(it.length);
+    if (it.container()) {
+        out[path] = json::array({at, length, it.count});
+        for (uint32_t k = 0; k < it.count; ++k) {
+            record::Item c = r.child(it, k);
+            std::string p = it.kind == record::Kind::Array ? path + "[" + std::to_string(k) + "]"
+                                                           : path + "." + r.key(c);
+            fieldsOf(r, c, p, out, depth + 1);
+        }
+        return;
+    }
+    std::string value = it.kind == record::Kind::Number ? r.numberText(it) : r.text(it);
+    out[path] = json::array({at, length, value});
+}
+
 bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string& detail,
                 std::vector<uint8_t>* text) {
     try {
@@ -624,6 +651,29 @@ bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string
         if (!r.valid()) {
             detail = "not a record";
             return false;
+        }
+        if (want.fields) {
+            json all = json::object();
+            fieldsOf(r, r.root(), "$", all, 0);
+            json expected = json::parse(want.json);
+            for (auto& [path, v] : expected.items()) {
+                auto it = all.find(path);
+                if (it == all.end()) {
+                    detail = "no field " + path;
+                    return false;
+                }
+                // [offset, length] alone: a container whose count the case doesn't check
+                bool same = v.size() == 2 ? (*it)[0] == v[0] && (*it)[1] == v[1] : *it == v;
+                if (!same) {
+                    detail = "the field " + path + " is " + it->dump() + ", not " + v.dump();
+                    return false;
+                }
+            }
+            if (text) {
+                std::string s = all.dump();
+                text->assign(s.begin(), s.end());
+            }
+            return true;
         }
         if (want.tree) {
             json a = treeOf(r, r.root(), 0);
