@@ -186,6 +186,67 @@ describe('a Fields record whose fields are read at offsets outside their parents
 });
 
 /**
+ * A Fields record shaped as a PE's (no names): a 30-byte input whose root holds `headers` (bytes
+ * 0..1) with a section's `data` read at 10 (bytes 10..29), then `imports` (bytes 2..3) with a DLL's
+ * `name` read at 14 (bytes 14..15), inside that section's data. Both containers hold a field read
+ * at an offset, and the two fields overlap
+ */
+function peLikeRecord(): Uint8Array {
+  const at = FIELD_STYLE.at;
+  const holds = FIELD_STYLE.holdsAt;
+  // kind, style, offset, length, count, first
+  const list: [number, number, number, number, number, number][] = [
+    [4, FIELD_TYPE.bytes | at, 10, 20, 0, 0], // 0: the section's data
+    [4, FIELD_TYPE.bytes | at, 14, 2, 0, 0], // 1: the DLL's name
+    [6, holds, 0, 2, 1, 0], // 2: headers
+    [6, holds, 2, 2, 1, 1], // 3: imports
+    [6, holds, 0, 30, 2, 2], // 4: the root
+  ];
+  const items = new Uint8Array(list.length * ITEM_SIZE);
+  const iv = new DataView(items.buffer);
+  list.forEach(([kind, style, offset, length, count, first], i) => {
+    const p = i * ITEM_SIZE;
+    items[p] = kind;
+    iv.setUint32(p + 2, offset, true);
+    iv.setUint32(p + 8, length, true);
+    iv.setUint16(p + 14, style, true);
+    iv.setUint32(p + 16, count, true);
+    iv.setUint32(p + 20, first, true);
+  });
+  const itemsOffset = 30;
+  const t = new Uint8Array(TRAILER_SIZE);
+  const tv = new DataView(t.buffer);
+  t.set(new TextEncoder().encode('BMR1'));
+  tv.setUint16(4, 2, true);
+  tv.setUint16(6, FORMAT.fields, true);
+  tv.setUint32(8, list.length, true);
+  tv.setUint32(16, list.length - 1, true);
+  tv.setUint32(24, itemsOffset, true);
+  tv.setUint32(36, TRAILER_SCATTERED, true);
+  tv.setUint32(40, 30, true);
+  tv.setUint32(48, 30, true);
+  const all = new Uint8Array(itemsOffset + items.length + TRAILER_SIZE);
+  all.set(items, itemsOffset);
+  all.set(t, itemsOffset + items.length);
+  return all;
+}
+
+describe('fields read at offsets that overlap', () => {
+  const view = viewOf(peLikeRecord());
+
+  it("finds the smallest of them: a DLL's name inside its section's data", async () => {
+    expect(await deepestPath(view, 14)).toEqual([1, 0]);
+    expect(await deepestPath(view, 15)).toEqual([1, 0]);
+  });
+
+  it("finds the section's data where nothing smaller holds the byte", async () => {
+    expect(await deepestPath(view, 10)).toEqual([0, 0]);
+    expect(await deepestPath(view, 16)).toEqual([0, 0]);
+    expect(await deepestPath(view, 29)).toEqual([0, 0]);
+  });
+});
+
+/**
  * A Fields record shaped as Read format's errors: a list with no bytes of its own (synthetic) of
  * errors in the order the parse met them, each its range in the input with a computed `message`
  * (its words in the block after the input). `ranges` are the errors' [offset, length], in order

@@ -9,8 +9,10 @@
  * in the input's order and may lie outside its range. Its children are looked through in turn:
  * the first, past the computed ones, whose range holds the offset is taken; when none does, those
  * marked as holding a field read at an offset (FIELD_STYLE.holdsAt: a ZIP's central directory,
- * whose entries' local headers are elsewhere) are looked inside, in order. Items are read a page at
- * a time, so a directory of 20,000 entries costs a few hundred reads.
+ * whose entries' local headers are elsewhere) are looked inside, each of them. Such fields can
+ * overlap (a PE section's data holds its import table, read again as the imports), so the path
+ * whose deepest field is the smallest is taken, the first of those as long. Items are read a page
+ * at a time, so a directory of 20,000 entries costs a few hundred reads.
  */
 import {
   recordItemOf,
@@ -64,19 +66,28 @@ const startOf = (it: RecordItem) =>
 
 const holdsAt = (it: RecordItem) => (it.style & FIELD_STYLE.holdsAt) !== 0;
 
+/** A walk's find: the path to a field, and that field's length */
+interface Found {
+  path: number[];
+  length: number;
+}
+
+const under = (k: number, below: Found): Found => ({ path: [k, ...below.path], length: below.length });
+
 /**
- * A Fields record's walk below `item`: the path to the deepest field holding `offset`, [] when
- * `item` holds it and nothing below does, null when neither
+ * A Fields record's walk below `item`: the path to the deepest field holding `offset` with its
+ * length, [] when `item` holds it and nothing below does, null when neither
  */
 async function fieldPath(
   get: (index: number) => Promise<RecordItem | null>,
   item: RecordItem,
   offset: number,
   depth: number
-): Promise<number[] | null> {
+): Promise<Found | null> {
   const holds =
     !isComputedField(item) && offset >= item.offset && offset < item.offset + item.length;
-  if (!isContainer(item) || item.count === 0 || depth >= 4096) return holds ? [] : null;
+  const self = holds ? { path: [], length: item.length } : null;
+  if (!isContainer(item) || item.count === 0 || depth >= 4096) return self;
   // An array the reader read in sequence, with no field read at an offset inside: its items are
   // in the input's order, side by side, and the one holding the offset is found by a binary
   // search. A list made after the read (a synthetic one) is in its own order, and is looked
@@ -90,30 +101,32 @@ async function fieldPath(
       if (!c) break;
       if (offset < c.offset) hi = mid - 1;
       else if (offset >= c.offset + c.length) lo = mid + 1;
-      else return [mid, ...((await fieldPath(get, c, offset, depth + 1)) ?? [])];
+      else
+        return under(mid, (await fieldPath(get, c, offset, depth + 1)) ?? { path: [], length: c.length });
     }
-    return holds ? [] : null;
+    return self;
   }
   // A child whose own range holds the offset
   for (let k = 0; k < item.count; k++) {
     const c = await get(item.first + k);
-    if (!c) return holds ? [] : null;
+    if (!c) return self;
     if (!isComputedField(c) && offset >= c.offset && offset < c.offset + c.length) {
       const below = await fieldPath(get, c, offset, depth + 1);
-      return [k, ...(below ?? [])];
+      return under(k, below ?? { path: [], length: c.length });
     }
   }
-  // Else inside a child that holds a field read at an offset
+  // Else inside a child that holds a field read at an offset: the smallest field any of them holds
+  let best: Found | null = null;
   if (holdsAt(item)) {
     for (let k = 0; k < item.count; k++) {
       const c = await get(item.first + k);
       if (!c) break;
       if (!holdsAt(c)) continue;
       const below = await fieldPath(get, c, offset, depth + 1);
-      if (below) return [k, ...below];
+      if (below && (!best || below.length < best.length)) best = under(k, below);
     }
   }
-  return holds ? [] : null;
+  return best ?? self;
 }
 
 /** The path of positions to the deepest item holding `offset`, or null outside the root */
@@ -148,7 +161,7 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
   if (t.format === FORMAT.fields) {
     const below = await fieldPath(get, item, offset, 0);
     if (below === null) return path.length ? path : null;
-    return [...path, ...below];
+    return [...path, ...below.path];
   }
   for (let depth = 0; depth < 4096 && item && isContainer(item) && item.count > 0; depth++) {
     // The last child that starts at or before the offset
