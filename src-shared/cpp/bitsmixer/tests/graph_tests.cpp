@@ -34,6 +34,7 @@
 #include "check.h"
 #include "engine/evaluator.h"
 #include "engine/list.h"
+#include "engine/op.h"
 #include "engine/op_spec.h"
 #include "engine/patch.h"
 #include "graph_json.h"
@@ -815,6 +816,57 @@ StoreConfig unitStore(uint64_t budget, size_t chunk, const std::string& spillRoo
     return c;
 }
 
+constexpr size_t kSideChunk = 4096;
+constexpr ErrorId kBadHeader{"testHeader", false};
+
+struct TestLinkedSide : ChunkSource {
+    uint64_t size() const override { return 3 * kSideChunk; }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+        ++reads;
+        if (reads == changeOnRead) changed = true;
+        if (cancelOnRead) cancelOnRead();
+        std::fill_n(dst, n, 0);
+        if (offset == kSideChunk && (invalid || (changed && corruptOnChange))) dst[0] = 1;
+        return true;
+    }
+    bool stillReadable() const override {
+        ++checks;
+        return !changed;
+    }
+    std::string_view inputNode() const override { return "file"; }
+    mutable size_t reads = 0, checks = 0;
+    mutable bool changed = false;
+    bool invalid = false;
+    bool corruptOnChange = true;
+    size_t changeOnRead = 0;
+    std::function<void()> cancelOnRead;
+};
+
+class ReadLinkedSide : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        uint8_t byte;
+        readWindow(ctx, 0, 1, &byte);
+        ctx.out(0).write(&byte, 1);
+    }
+    int64_t windowSize(OpContext&) override { return 1; }
+    bool readWindow(OpContext& ctx, uint64_t, size_t, uint8_t* dst) override {
+        uint8_t byte = 0;
+        for (size_t offset = 0; offset < ctx.input(1).size(); offset += kSideChunk) {
+            ctx.input(1).read(offset, 1, &byte);
+            if (byte != 0) throw InputError(kBadHeader);
+        }
+        *dst = byte;
+        return true;
+    }
+};
+
+OpSpec readLinkedSideSpec() {
+    auto spec = *findOp("bytes.join.concat");
+    spec.make = []() -> std::unique_ptr<Op> { return std::make_unique<ReadLinkedSide>(); };
+    return spec;
+}
+
 } // namespace
 
 void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestItem& item) {
@@ -997,6 +1049,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                 "the patched input reports a change before publishing");
         t.check(run("streaming change") == Ticket::Outcome::Error,
                 "the streaming op checks the input before publishing its digest");
+        t.check(source->checks == 1, "the streaming head checks its source once");
         for (const char* path : {"lift", "group"}) {
             t.check(run(path) == Ticket::Outcome::Value, std::string(path) + " publishes a list");
             t.check(source->reads <= 30, std::string(path) + " needed " +
@@ -1037,6 +1090,116 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                     done.front().status.errorKey == "engine.errors.ioError" &&
                     done.front().status.errorNode == "file",
                 "the session attributes a patched snapshot failure to its File node");
+    });
+
+    item("evaluator/linked-side-across-lift-items", [&] {
+        constexpr size_t items = 1000;
+        Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+        SlicedExecutor exec(1);
+        Evaluator ev(store, exec);
+        const auto source = std::make_shared<TestLinkedSide>();
+        const auto side = InputValue::source(store, source, "linked-side");
+        ChunkSink sink(store);
+        list::Builder list(store, sink, ValueType::Bytes);
+        for (size_t i = 0; i < items; ++i) {
+            const uint8_t bytes[] = {static_cast<uint8_t>(i), static_cast<uint8_t>(i >> 8)};
+            const uint64_t at = sink.written();
+            sink.write(bytes, sizeof(bytes));
+            list.add(at, sizeof(bytes));
+        }
+        list.finish();
+        auto spec = readLinkedSideSpec();
+        Graph graph;
+        addInput(graph, "items",
+                 InputValue::ofRope(sink.finish(), VType::listOf(ValueType::Bytes)));
+        addInput(graph, "file", side);
+        addOp(graph, "read", spec.id.c_str());
+        const_cast<Node*>(graph.node("read"))->spec = &spec;
+        graph.connect({{"items", "out"}, {"read", "a"}});
+        graph.connect({{"file", "out"}, {"read", "b"}});
+        ev.load(graph);
+        Request rq;
+        rq.node = "read";
+        const auto ticket = ev.request(rq);
+        while (!ticket->done() && exec.pump(1)) {
+        }
+        t.check(ticket->outcome() == Ticket::Outcome::Value &&
+                    list::Reader(ticket->window()).count() == items,
+                "all 1,000 whole-op items complete");
+        std::printf("1,000 whole-op lift items: %zu source reads, %zu snapshot checks\n",
+                    source->reads, source->checks);
+        t.check(source->reads <= 6, "three hot chunks need at most six source reads");
+        t.check(source->checks == 1, "the lift checks its side source once at the end");
+    });
+
+    item("evaluator/linked-source-error-precedence", [&] {
+        const auto spec = readLinkedSideSpec();
+        for (bool window : {false, true}) {
+            for (bool changed : {false, true}) {
+                Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+                SlicedExecutor exec(1);
+                Evaluator ev(store, exec);
+                auto source = std::make_shared<TestLinkedSide>();
+                source->changeOnRead = changed ? 2 : 0;
+                source->invalid = !changed;
+                Graph graph;
+                const uint8_t byte = 0;
+                addInput(graph, "in", InputValue::bytes(store, &byte, 1, ValueType::Bytes));
+                addInput(graph, "file", InputValue::source(store, source, "linked-side"));
+                addOp(graph, "read", spec.id.c_str());
+                const_cast<Node*>(graph.node("read"))->spec = &spec;
+                graph.connect({{"in", "out"}, {"read", "a"}});
+                graph.connect({{"file", "out"}, {"read", "b"}});
+                ev.load(graph);
+                Request rq;
+                rq.node = "read";
+                if (window) rq.length = 1;
+                const auto ticket = ev.request(rq);
+                while (!ticket->done() && exec.pump(1)) {
+                }
+                const auto& status = ticket->status();
+                t.check(!window || ev.counters("read").seeks == 1, "the evaluator runs a window");
+                const auto label = std::string(window ? "window" : "step") +
+                                   (changed ? " changed: " : " unchanged: ");
+                t.check(ticket->outcome() == Ticket::Outcome::Error &&
+                            status.errorKey == (changed ? "engine.errors.ioError"
+                                                        : spec.id + ".errors.testHeader") &&
+                            status.errorNode == (changed ? "file" : "read"),
+                        label + status.errorKey + " from " + status.errorNode);
+            }
+        }
+        for (uint64_t stepBytes : {0, 1}) {
+            for (bool cancel : {false, true}) {
+                Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+                CancelToken token;
+                auto source = std::make_shared<TestLinkedSide>();
+                source->changeOnRead = 2;
+                source->corruptOnChange = !cancel;
+                if (cancel)
+                    source->cancelOnRead = [&] {
+                        if (source->changed) token.cancel();
+                    };
+                const uint8_t byte = 0;
+                const RunInputs inputs{
+                    {"a", InputValue::bytes(store, &byte, 1, ValueType::Bytes)->rope},
+                    {"b", InputValue::source(store, source, "linked-side")->rope},
+                };
+                RunOptions options;
+                options.cancel = &token;
+                options.stepBytes = stepBytes;
+                std::string key, node;
+                try {
+                    runOp(store, spec, {}, inputs, options);
+                } catch (const OpError& error) {
+                    key = error.key(spec.id);
+                    node = sourceErrorNode(error, "");
+                }
+                t.check(cancel ? key == "engine.errors.cancelled" && source->checks == 0
+                               : key == "engine.errors.ioError" && node == "file",
+                        std::string(stepBytes ? "direct stepped" : "direct whole") +
+                            (cancel ? " cancelled run: " : " changed run: ") + key);
+            }
+        }
     });
 
     // A ticket dropped before anything ran: the work planned for it goes too, the upstream job of

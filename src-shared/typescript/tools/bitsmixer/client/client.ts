@@ -341,6 +341,13 @@ export class BmClient {
     return { size: Number(r.size), quick: String(r.quick) };
   }
 
+  /** The linked snapshot's cache identity, without reading any file bytes. */
+  async fileStamp(file: string): Promise<string> {
+    await this.ready();
+    const r = await this.command({ cmd: 'fileStamp', file });
+    return String(r.stamp);
+  }
+
   /**
    * A window of a node's output: [offset, offset + length), shorter where the value ends. Cut
    * into the transport's pieces when it's larger than one.

@@ -57,6 +57,7 @@ public:
     // Files can recheck their snapshots after reads served from retained chunks.
     virtual bool stillReadable() const { return true; }
     virtual std::string_view inputNode() const { return {}; }
+    virtual std::string_view inputStamp() const { return {}; }
 };
 
 class Chunk {
@@ -147,17 +148,19 @@ public:
     SourceChunkWalk& operator=(const SourceChunkWalk&) = delete;
 
     // Sets the walk and slice counter for synchronous reads, including reads inside ops.
-    // Nested runs share the enclosing walk's bound.
+    // A whole step inside an item walk also retains its reads in that walk.
     class Scope {
     public:
         explicit Scope(SourceChunkWalk& walk, uint64_t* spent = nullptr);
         ~Scope();
+        bool checksAtStageEnd() const;
         Scope(const Scope&) = delete;
         Scope& operator=(const Scope&) = delete;
 
     private:
         friend class Chunk;
         friend class ChunkPin;
+        void touch(const ChunkPtr& chunk);
         static thread_local Scope* current_;
         SourceChunkWalk& walk_;
         uint64_t* spent_;
@@ -171,7 +174,7 @@ public:
 private:
     friend class Chunk;
     friend class ChunkPin;
-    void touch(const ChunkPtr& chunk);
+    void touch(const ChunkPtr& chunk, bool checkEviction = false);
     void drop(size_t at);
     void checkSource(size_t at, size_t end);
 

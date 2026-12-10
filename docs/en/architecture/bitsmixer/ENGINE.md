@@ -2474,9 +2474,12 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
   100 k-item list runs that item alone (99,999 found). A list past 4 M items keeps no keys. The
   list's own value key is the node's as for any value (125 fix 2), and a skipped item runs again.
 - **Source chunks across items:** the lift or group job's `SourceChunkWalk` retains up to four
-  source chunks for memo-key hashing and sequential item reads. A whole op inside the job uses
-  its own eight-chunk walk for each step, then restores the outer walk. It rechecks its file
-  snapshots before publishing the step. Cancellation and completion release the retained chunks.
+  source chunks for memo-key hashing, sequential item reads and the most recent reads of whole ops.
+  A whole-op step inside the job uses an eight-chunk walk and also touches each chunk in the enclosing
+  four-chunk walk. Together the walks hold up to twelve chunk slots, or 12 MiB at the default chunk
+  size. Successful item steps defer snapshot checks until the stage finishes. If a whole op throws,
+  the engine checks the inputs before reporting the error. Cancellation takes precedence and releases
+  the retained chunks, as does completion.
   Idle chunks count against the store budget and can be evicted. An active `ChunkPin` keeps the
   bytes valid for its reader.
 - **Bypass** passes the list through: a bypassed node's pair output is what its input gets.
@@ -7757,12 +7760,13 @@ nearby fields use the same chunk. The evaluator's whole-op step also retains up 
 used source chunks across all inputs to the step, which covers jumps among more regions than the
 interpreter can pin. These eight chunks are at most 8 MiB with the default 1 MiB chunk size and
 count against the store budget. Once unpinned they can be evicted to make room for other chunks.
-The interpreter can pin up to four additional chunks independently. The step rechecks each file
-when its last retained chunk is displaced or the step ends, then releases its retained chunks
-on completion, yield, I/O error or cancellation. The interpreter checks for cancellation every
-4,096 steps.
+The interpreter can pin up to four additional chunks independently. A standalone step rechecks
+each file when its last retained chunk is displaced or the step ends. A snapshot read error takes
+precedence over an op error, and cancellation takes precedence over snapshot checks. The interpreter
+checks for cancellation every 4,096 steps.
 
-A snapshot failure names the supplying File node, including when a Hex patch wraps the link.
+A snapshot failure carries the supplying File node and the file's stamp identity, including when
+a Hex patch wraps the link.
 Streaming reads check source snapshots before finishing, including hashes. A lift or group checks
 its inputs before publishing the finished list. Desktop checks use the open handle's size and
 modification time. A touch counts as a change even if the bytes are identical. Chromium and

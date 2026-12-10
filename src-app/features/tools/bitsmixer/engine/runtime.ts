@@ -32,19 +32,39 @@ import {
 } from '@/bitsmixer/stores/chain-step';
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
-import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
+import { isKnownSourceDoc } from '@shared/format/bitsmixer/schema';
 
-/** A linked source whose file failed a read: changed (the web's files throw once they change) */
-function linkReadFailed(nodeId: string): void {
-  const node = nodeOfEnginePath(nodeId);
-  if (!node || node.kind !== 'file' || !node.source) return;
-  const sources = useSourceStore.getState();
-  const s = sources.sources[node.source];
-  const ref = s?.ref as { kind?: string; mode?: string } | undefined;
-  if (!s || ref?.kind !== 'file' || ref.mode !== 'linked' || s.state !== 'ready') return;
-  sources.patch(node.source, { state: 'changed', value: null, now: undefined });
+function linkedPath(source: SourceRuntime): string | undefined {
+  const { ref, resolvedPath } = source;
+  if (!isKnownSourceDoc(ref) || ref.kind !== 'file' || ref.mode !== 'linked') return undefined;
+  const path = resolvedPath ?? ref.path?.absolute ?? undefined;
+  return ref.path?.platform === 'windows' ? path?.replace(/\\/g, '/').toLowerCase() : path;
+}
+
+/** Multiple links can share a snapshot, even after the node that opened it has been deleted. */
+function linkReadFailed(nodeId?: string, stamp?: string): void {
+  const node = nodeId && nodeOfEnginePath(nodeId);
+  const sourceId = node && node.kind === 'file' ? node.source : undefined;
+  if (!stamp && !sourceId) return;
+  const store = useSourceStore.getState();
+  const links = Object.entries(store.sources).filter(
+    ([, { ref }]) => isKnownSourceDoc(ref) && ref.kind === 'file' && ref.mode === 'linked'
+  );
+  const matches = (id: string, s: SourceRuntime) =>
+    stamp ? s.fileStamp === stamp : id === sourceId;
+  const paths = new Set(
+    links.filter(([id, s]) => s.state === 'ready' && matches(id, s)).map(([, s]) => linkedPath(s))
+  );
+  for (const [id, s] of links) {
+    if (s.state !== 'ready') continue;
+    const path = linkedPath(s);
+    if (matches(id, s) || (path && paths.has(path))) {
+      store.patch(id, { state: 'changed', value: null, now: undefined });
+    }
+  }
 }
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { BmEdge, BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
@@ -993,7 +1013,9 @@ class Runtime {
     if (e.type === 'status') {
       if (e.generation === this.client?.generation) {
         for (const { error } of Object.values(e.nodes)) {
-          if (error?.key === 'engine.errors.ioError' && error.node) linkReadFailed(error.node);
+          if (error?.key === 'engine.errors.ioError') {
+            linkReadFailed(error.node, error.values?.fileStamp);
+          }
         }
       }
       // Inside an instance, the shown nodes' statuses are the inner ones, asked by path
@@ -1410,7 +1432,7 @@ class Runtime {
         // A linked file that can't be read in a run has changed under it (bitsmixer-sources.md
         // 2.4: Chrome's NotReadableError, Safari's NotFoundError): its source says so, with Reload
         if ((error.key ?? 'engine.errors.ioError') === 'engine.errors.ioError') {
-          linkReadFailed(error.node ?? id);
+          linkReadFailed(error.node ?? id, error.values?.fileStamp);
         }
         // The value ended in its error: the node's run is over, as for a complete value, whatever
         // status came last (a snapshot taken while it ran) or never came. Its status gives way to

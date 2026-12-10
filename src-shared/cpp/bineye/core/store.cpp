@@ -44,8 +44,7 @@ void Chunk::read(size_t offset, uint8_t* dst, size_t n) {
         if (!readInput(offset, dst, n)) throw inputError();
         if (scope) {
             if (scope->spent_) *scope->spent_ += n;
-            if (scope->walk_.use_ == SourceChunkWalk::Use::WholeStep)
-                scope->walk_.touch(self_.lock());
+            if (scope->walk_.use_ == SourceChunkWalk::Use::WholeStep) scope->touch(self_.lock());
         }
         return;
     }
@@ -72,7 +71,7 @@ ChunkPin::ChunkPin(ChunkPtr c, bool residentOnly) : chunk_(std::move(c)) {
     }
     if (auto* scope = SourceChunkWalk::Scope::current_; scope && chunk_->fromInput()) {
         if (scope->spent_) *scope->spent_ += loaded;
-        scope->walk_.touch(chunk_);
+        scope->touch(chunk_);
     }
 }
 
@@ -110,7 +109,17 @@ SourceChunkWalk::Scope::~Scope() {
     if (current_ == this) current_ = previous_;
 }
 
-void SourceChunkWalk::touch(const ChunkPtr& chunk) {
+bool SourceChunkWalk::Scope::checksAtStageEnd() const {
+    return walk_.use_ == Use::WholeStep && previous_ && previous_->walk_.use_ == Use::Items;
+}
+
+void SourceChunkWalk::Scope::touch(const ChunkPtr& chunk) {
+    const bool stageEnd = checksAtStageEnd();
+    walk_.touch(chunk, walk_.use_ == Use::WholeStep && !stageEnd);
+    if (stageEnd) previous_->walk_.touch(chunk);
+}
+
+void SourceChunkWalk::touch(const ChunkPtr& chunk, bool checkEviction) {
     size_t oldest = 0;
     for (size_t i = 0; i < count_; ++i) {
         auto& e = entries_[i];
@@ -123,7 +132,7 @@ void SourceChunkWalk::touch(const ChunkPtr& chunk) {
     const size_t limit = use_ == Use::WholeStep ? entries_.size() : 4;
     if (count_ == limit) {
         // Check a source when its last chunk leaves the step's cache, or at the end of the step.
-        if (use_ == Use::WholeStep) checkSource(oldest, count_);
+        if (checkEviction) checkSource(oldest, count_);
         drop(oldest);
     }
     chunk->store().retainSource(chunk.get());
@@ -457,7 +466,9 @@ const void* Chunk::inputIdentity() const {
 }
 
 SourceReadError Chunk::inputError() const {
-    return SourceReadError(external_ ? std::string(external_->inputNode()) : std::string());
+    if (!external_) return SourceReadError("");
+    return SourceReadError(std::string(external_->inputNode()),
+                           std::string(external_->inputStamp()));
 }
 
 void Chunk::checkInput() const {

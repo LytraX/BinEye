@@ -327,10 +327,7 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
                 ctx.checkCancel();
             }
         } else {
-            SourceChunkWalk walk(SourceChunkWalk::Use::WholeStep);
-            SourceChunkWalk::Scope scope(walk);
-            whole->run(ctx);
-            walk.checkReads();
+            withSourceCache(ctx, [&] { whole->run(ctx); });
         }
     } else if (spec.shape == Shape::Streaming) {
         auto* streaming = dynamic_cast<StreamingOp*>(op.get());
@@ -338,7 +335,7 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
         streaming->begin(ctx);
         if (!pr.inputs.empty()) feed(ctx, *streaming, pr.inputs[0].rope(), 0, options.feed);
         ctx.checkCancel();
-        for (const auto& v : pr.inputs) v.rope().checkSources();
+        ctx.checkInputSources();
         streaming->end(ctx);
     } else {
         throw std::logic_error(spec.id + ": the engine doesn't run this shape yet");
@@ -372,11 +369,10 @@ std::optional<Rope> runFrom(Store& store, const OpSpec& spec, const RawParams& p
     }
     auto* whole = dynamic_cast<WholeOp*>(op.get());
     if (!whole) throw std::logic_error(spec.id + ": a whole op must be a WholeOp");
-    SourceChunkWalk walk(SourceChunkWalk::Use::WholeStep);
-    SourceChunkWalk::Scope scope(walk);
     std::vector<uint8_t> window(static_cast<size_t>(n));
-    const bool read = whole->readWindow(ctx, offset, window.size(), window.data());
-    walk.checkReads();
+    bool read;
+    withSourceCache(ctx,
+                    [&] { read = whole->readWindow(ctx, offset, window.size(), window.data()); });
     if (!read) return std::nullopt;
     sinks[0].write(window.data(), window.size());
     return sinks[0].finish();
@@ -392,7 +388,8 @@ int64_t wholeWindowSize(Store& store, const OpSpec& spec, const RawParams& param
     std::unique_ptr<Op> op = spec.make();
     auto* whole = dynamic_cast<WholeOp*>(op.get());
     if (!whole) throw std::logic_error(spec.id + ": a whole op must be a WholeOp");
-    int64_t known = whole->windowSize(ctx);
+    int64_t known;
+    withSourceCache(ctx, [&] { known = whole->windowSize(ctx); });
     if (known < 0 && !pr.inputs.empty()) known = spec.outputSize.forInput(pr.inputs[0].size());
     return known;
 }

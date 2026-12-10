@@ -39,6 +39,8 @@ export interface SourceRuntime {
   size: number | null;
   /** The engine's file id of a linked file or a file just picked */
   file?: string;
+  /** Identifies this open snapshot for read errors shared through the engine cache. */
+  fileStamp?: string;
   /** The extension's token for the original file behind this local snapshot */
   vscodeFile?: string;
   /** Why (an error, the path that's missing, the real path a link points to) */

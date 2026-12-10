@@ -119,10 +119,16 @@ struct EngineError : OpError {
 };
 
 struct SourceReadError : EngineError {
-    explicit SourceReadError(std::string node)
-        : EngineError(engine_errors::ioError, {{"what", "reading an input"}}),
-          node(std::move(node)) {}
+    explicit SourceReadError(std::string node, std::string stamp = {})
+        : EngineError(engine_errors::ioError, valuesFor(std::move(stamp))), node(std::move(node)) {}
     std::string node;
+
+private:
+    static std::vector<ErrorValue> valuesFor(std::string stamp) {
+        std::vector<ErrorValue> values{{"what", "reading an input"}};
+        if (!stamp.empty()) values.push_back({"fileStamp", std::move(stamp)});
+        return values;
+    }
 };
 
 inline const std::string& sourceErrorNode(const OpError& error, const std::string& fallback) {

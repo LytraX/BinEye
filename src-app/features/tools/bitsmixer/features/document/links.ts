@@ -91,6 +91,11 @@ function docs(): Promise<Documents> {
   return import('./document').then(m => m.documents);
 }
 
+export async function linkedFileValue(file: string) {
+  const client = await runtime.ensureClient();
+  return { file, value: { file }, fileStamp: await client.fileStamp(file) };
+}
+
 const platformName = (): 'windows' | 'posix' =>
   /win/i.test(navigator.platform || navigator.userAgent) ? 'windows' : 'posix';
 
@@ -141,7 +146,7 @@ export async function linkPicked(
   const quick = await client.fileQuick(file.file);
   let mtime: string | null = null;
   let path: LinkedFileDoc['path'];
-  let value = { file: file.file };
+  let opened = file.file;
   if (d.host === 'vscode' && picked.path) {
     const abs = picked.path;
     const docPath = useDocStore.getState().path;
@@ -178,7 +183,7 @@ export async function linkPicked(
     if (picked.handle) await web.putHandle(d.docId, id, picked.handle);
     if (needsCopy()) {
       const h = await copyIntoOpfs(d.docId, id, picked.source);
-      value = { file: (await client.openFile(h)).file };
+      opened = (await client.openFile(h)).file;
     }
   }
   const ref: LinkedFileDoc = {
@@ -194,9 +199,8 @@ export async function linkPicked(
   return {
     ref,
     state: 'ready',
-    value,
+    ...(await linkedFileValue(opened)),
     size: file.size,
-    file: value.file,
     ...(typeof picked.source === 'string' ? { resolvedPath: picked.source } : {}),
     ...(picked.path ? { resolvedPath: picked.path } : {}),
     ...(picked.vscodeFile ? { vscodeFile: picked.vscodeFile } : {}),
@@ -290,9 +294,10 @@ export async function resolveOne(id: string): Promise<void> {
       const size = Number(r.size);
       const mtime = typeof r.mtime === 'string' ? r.mtime : null;
       const same = await sameFile(ref, file, size, mtime);
+      const input = same ? await linkedFileValue(file) : { value: null, fileStamp: undefined };
       useSourceStore.getState().patch(id, {
         state: same ? 'ready' : 'changed',
-        value: same ? { file } : null,
+        ...input,
         size: same ? size : ref.fingerprint.size,
         file,
         resolvedPath: typeof r.real === 'string' ? r.real : path,
@@ -377,9 +382,10 @@ async function resolveVscode(id: string, ref: LinkedFileDoc, d: Documents): Prom
     }
     const file = await vsLinkFile(id, { token, size });
     const same = await sameFile(ref, file, size, mtime);
+    const input = same ? await linkedFileValue(file) : { value: null, fileStamp: undefined };
     useSourceStore.getState().patch(id, {
       state: same ? 'ready' : 'changed',
-      value: same ? { file } : null,
+      ...input,
       size: same ? size : ref.fingerprint.size,
       file,
       vscodeFile: token,
@@ -430,9 +436,10 @@ async function openHandle(
   const opened = await client.openFile(file);
   const mtime = new Date(file.lastModified).toISOString();
   const same = await sameFile(ref, opened.file, file.size, mtime);
+  const input = same ? await linkedFileValue(opened.file) : { value: null, fileStamp: undefined };
   useSourceStore.getState().patch(id, {
     state: same ? 'ready' : 'changed',
-    value: same ? { file: opened.file } : null,
+    ...input,
     file: opened.file,
     size: same ? file.size : ref.fingerprint.size,
     now: same ? undefined : { size: file.size, mtime },
@@ -443,27 +450,40 @@ async function openHandle(
 // ---- change detection on focus (3.1 (b)) ----------------------------------------------------------
 
 let checking: Promise<void> | null = null;
+let focusing: Promise<void> | null = null;
 
-/** On focus: a stat of each ready link (the desktop's host, the web's handle); changed or missing */
+/** On focus: join the ready-link check and look for links that were already missing. */
 export function focusCheck(): Promise<void> {
+  if (focusing) return focusing;
+  const missing = Object.entries(useSourceStore.getState().sources).filter(
+    ([, s]) => isLinked(s.ref) && s.state === 'missing'
+  );
+  focusing = checkLinksAfterRun()
+    .then(async () => {
+      for (const [id, source] of missing) {
+        if (useSourceStore.getState().sources[id] === source) {
+          await resolveOne(id).catch(() => undefined);
+        }
+      }
+    })
+    .finally(() => {
+      focusing = null;
+    });
+  return focusing;
+}
+
+/** VS Code serves a private copy. Strips finishing together share a stat of each ready link. */
+export function checkLinksAfterRun(): Promise<void> {
+  if (focusing) return checking ?? focusing;
   return (checking ??= checkLinks().finally(() => {
     checking = null;
   }));
 }
 
-/** VS Code serves a private copy. Stat the original after a run, including during a focus check. */
-export function checkLinksAfterRun(): Promise<void> {
-  return checkLinks();
-}
-
 async function checkLinks(): Promise<void> {
   const d = await docs();
   for (const [id, s] of Object.entries(useSourceStore.getState().sources)) {
-    if (!isLinked(s.ref) || (s.state !== 'ready' && s.state !== 'missing')) continue;
-    if (s.state === 'missing') {
-      await resolveOne(id).catch(() => undefined); // a recreated file works again
-      continue;
-    }
+    if (!isLinked(s.ref) || s.state !== 'ready') continue;
     const fp = s.ref.fingerprint;
     if (d.host === 'desktop' || d.host === 'vscode') {
       if (!s.resolvedPath) continue;
@@ -562,12 +582,12 @@ export async function reload(id: string): Promise<void> {
     mtime = typeof r.mtime === 'string' ? r.mtime : mtime;
   }
   const quick = await client.fileQuick(file);
+  const input = await linkedFileValue(file);
   useSourceStore.getState().patch(id, {
     ref: { ...s.ref, fingerprint: { size, mtime, quick: quick.quick, content: null } },
     state: 'ready',
-    value: { file },
+    ...input,
     size,
-    file,
     ...(vscodeFile ? { vscodeFile } : {}),
     now: undefined,
     detail: undefined,
@@ -721,10 +741,10 @@ export async function applyPicked(
   const mtime = new Date(file.lastModified).toISOString();
   const same = await sameFile(ref, opened.file, file.size, mtime);
   const quick = same ? ref.fingerprint.quick : (await client.fileQuick(opened.file)).quick;
+  const input = await linkedFileValue(opened.file);
   useSourceStore.getState().patch(id, {
     state: 'ready',
-    value: { file: opened.file },
-    file: opened.file,
+    ...input,
     size: file.size,
     // A different file is used too, and says so in the popover
     detail: same ? undefined : 'different',

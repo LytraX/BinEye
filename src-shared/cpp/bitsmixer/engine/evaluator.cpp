@@ -223,7 +223,8 @@ struct GroupJob {
     bool begun = false;
     std::map<std::string, Rope> singles; // the ports that aren't run per item
     std::unique_ptr<GroupRunner> runner; // the item (or the run) under way
-    NodeId at;                           // its inner node running, for the status (under mu)
+    SourceChunkWalk inputChunks;
+    NodeId at; // its inner node running, for the status (under mu)
     // A request on an inner node: one item's (or pass's) run, its values kept
     bool probe = false;
     NodeId probeNode;
@@ -1914,6 +1915,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[0];
         LiftJob& lj = *j.lift;
         const GroupProgram& prog = *j.group->program;
+        if (j.cancel.cancelled()) throw Cancelled();
         checkStageSources(st);
         flushPending(lj);
         std::vector<Rope> outs(lj.sinks.size());
@@ -1963,6 +1965,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[0];
         GroupJob& gj = *j.group;
         const GroupProgram& prog = *gj.program;
+        if (j.cancel.cancelled()) throw Cancelled();
         if (!gj.runner->failure()) checkStageSources(st);
         beforeGroupFinish(st.node, false, false);
         std::lock_guard<std::mutex> l(mu);
@@ -2097,6 +2100,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!gj.begun) beginGroup(j);
             if (gj.probe) return stepProbe(j, budget, used, feed);
             if (!j.lift) {
+                SourceChunkWalk::Scope inputScope(gj.inputChunks, &spent);
                 if (!gj.runner)
                     gj.runner =
                         std::make_unique<GroupRunner>(store, gj.program, gj.singles, j.cancel);
@@ -2158,7 +2162,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         } catch (const OpError& e) {
             // The group job's deadline or an error preparing or building its lists.
             std::lock_guard<std::mutex> l(mu);
-            if (e.kind() == OpError::Kind::Cancelled)
+            if (j.cancel.cancelled() || e.kind() == OpError::Kind::Cancelled)
                 abandon(j, 0, true);
             else
                 failFrom(j, 0, {e.key(""), e.values(), sourceErrorNode(e, st.node)}, false);
@@ -3503,6 +3507,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     StepResult finishLift(Job& j, size_t& used, uint64_t spent, size_t feed) {
         Stage& st = *j.stages[0];
         LiftJob& lj = *j.lift;
+        if (j.cancel.cancelled()) throw Cancelled();
         checkStageSources(st);
         flushPending(lj);
         std::vector<Rope> outs;
@@ -3514,6 +3519,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             outs.push_back(lj.sinks[p].finish());
         }
         std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
         LiftStatus f;
         f.on = true;
         f.items = lj.count;
@@ -3584,7 +3593,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         } catch (const OpError& e) {
             // Around the items: a list that can't be read, the store's budget
             std::lock_guard<std::mutex> l(mu);
-            if (e.kind() == OpError::Kind::Cancelled)
+            if (j.cancel.cancelled() || e.kind() == OpError::Kind::Cancelled)
                 abandon(j, 0, true);
             else
                 failFrom(j, 0, {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)},
@@ -3828,13 +3837,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (owing(st)) owe(j, i, UINT64_MAX);
             try {
                 st.ctx->checkCancel();
-                for (const auto& v : st.pr->inputs) v.rope().checkSources();
+                // The head's main input was streamed into the op and is now complete.
+                if (i == 0 && st.main) st.main->produced.checkSources();
+                st.ctx->checkInputSources();
                 op->end(*st.ctx);
                 if (st.mainIndex >= 0) {
                     const PortSpec& port = st.spec->inputs[st.mainIndex];
                     checkLength(port.id, port.constraint, st.consumed);
                 }
             } catch (const OpError& e) {
+                if (j.cancel.cancelled()) throw Cancelled();
                 throw stageError(i, st, e);
             }
             st.ended = true;
@@ -3985,11 +3997,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                         j.endAt = 0;
                     }
                 }
-                if (piece.empty()) {
-                    // Its producer is complete, so its rope is stable outside the evaluator lock.
-                    if (const auto& src = j.stages.front()->main) src->produced.checkSources();
-                    continue;
-                }
+                if (piece.empty()) continue;
                 if (feed < chunk && piece.pieceCount() &&
                     (!j.headPin || j.headPin.chunk() != piece.piece(0).chunk)) {
                     j.headPin = ChunkPin(piece.piece(0).chunk);
@@ -4122,37 +4130,36 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     ++used;
                 }
                 if (ended) {
-                    for (const auto& v : pr.inputs) v.rope().checkSources();
+                    ctx.checkCancel();
+                    ctx.checkInputSources();
                     s->end(ctx);
                 }
                 window = sinks[0].finish().slice(sp.skip, need);
             } else {
                 auto* w = static_cast<WholeOp*>(op.get());
-                SourceChunkWalk inputChunks(SourceChunkWalk::Use::WholeStep);
-                SourceChunkWalk::Scope inputScope(inputChunks);
-                // The op's own size, else outputSize of the main input (exact for a whole op
-                // without windowSize: the runner's seek check holds it to that)
-                int64_t known = w->windowSize(ctx);
-                if (known < 0 && st.mainIndex >= 0) {
-                    known = st.spec->outputSize.forInput(
-                        pr.inputs[static_cast<size_t>(st.mainIndex)].size());
-                }
-                uint64_t size = static_cast<uint64_t>(std::max<int64_t>(0, known));
-                uint64_t off = std::min(j.offset, size);
-                start = off;
-                uint64_t n = std::min(j.length, size - off);
-                std::vector<uint8_t> buf(static_cast<size_t>(n));
-                // An op may decline a window for this run (its contract): the value is run
-                // instead, below
-                if (w->readWindow(ctx, off, buf.size(), buf.data())) {
-                    sinks[0].write(buf.data(), buf.size());
-                    window = sinks[0].finish();
-                    exactSize = known;
-                } else {
-                    declined = true;
-                }
-                inputChunks.checkReads();
-                used = static_cast<size_t>(n / store.config().chunkSize) + 1;
+                withSourceCache(ctx, [&] {
+                    // The op's own size, else outputSize of the main input (exact for a whole op
+                    // without windowSize: the runner's seek check holds it to that)
+                    int64_t known = w->windowSize(ctx);
+                    if (known < 0 && st.mainIndex >= 0) {
+                        known = st.spec->outputSize.forInput(
+                            pr.inputs[static_cast<size_t>(st.mainIndex)].size());
+                    }
+                    uint64_t size = static_cast<uint64_t>(std::max<int64_t>(0, known));
+                    uint64_t off = std::min(j.offset, size);
+                    start = off;
+                    uint64_t n = std::min(j.length, size - off);
+                    std::vector<uint8_t> buf(static_cast<size_t>(n));
+                    // An op may decline a window for this run: the value is run instead.
+                    if (w->readWindow(ctx, off, buf.size(), buf.data())) {
+                        sinks[0].write(buf.data(), buf.size());
+                        window = sinks[0].finish();
+                        exactSize = known;
+                    } else {
+                        declined = true;
+                    }
+                    used = static_cast<size_t>(n / store.config().chunkSize) + 1;
+                });
             }
             // The sink counts only the window's bytes: a window that ends past the output limit
             // is one a run never gives, so it fails on the limit as the run does. The test is on

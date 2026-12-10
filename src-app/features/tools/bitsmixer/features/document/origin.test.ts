@@ -76,6 +76,7 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
 }));
 
 const client = {
+  fileStamp: jest.fn((file: string) => Promise.resolve(file)),
   fileQuick: jest.fn((file: string) => {
     const f = files.get(file);
     return Promise.resolve({ size: f?.size ?? 0, quick: f?.quick ?? '' });
@@ -114,6 +115,7 @@ jest.mock('./document', () => ({
   },
 }));
 jest.mock('./links', () => ({
+  linkedFileValue: jest.requireActual('./links').linkedFileValue,
   noteLinkCopy: jest.fn(),
   parentDir: (p: string) => p.slice(0, p.lastIndexOf('\\')),
   relativePath: () => null,

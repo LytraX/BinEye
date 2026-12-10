@@ -903,8 +903,10 @@ VS Code) or `getFile()` (Chromium). A different size or modification time is `ch
 with identical bytes counts. Gone is `missing`, and a missing link that's back is ready again.
 Whole-op steps and finished streaming reads also check their sources. Desktop reads check the
 open handle against its size and modification time at open. Chromium and Safari check the File
-snapshot with an uncached read. A snapshot read error names the File node and gives it Reload,
-including when the node has Hex edits. VS Code's worker reads a private copy and the editor checks
+snapshot with an uncached read. A snapshot read error names the File node and carries the file's
+stamp identity, including when the node has Hex edits. Every ready link to the same snapshot or
+resolved path goes to Changed and offers Reload. The stamp still identifies the snapshot when
+the supplying node was deleted. VS Code's worker reads a private copy and the editor checks
 the original through the extension before showing the finished result. Firefox's private copy
 continues to serve the session's snapshot until the user picks the file again.
 

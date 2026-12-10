@@ -107,6 +107,9 @@ public:
     const Value& input(size_t index = 0) const { return inputs_.at(index); }
     ChunkSink& out(size_t index = 0) { return outputs_.at(index); }
     void checkCancel() const { cancel.check(); }
+    void checkInputSources() const {
+        for (const auto& input : inputs_) input.rope().checkSources();
+    }
     // The store, for a list's index (list::Builder); throws when the run has none
     Store& store() const;
     // The memory the op may still take for its own work (arrays, tables), in bytes: an op that
@@ -156,6 +159,25 @@ public:
     virtual ~Op() = default;
 };
 
+template <class Work>
+void withSourceCache(OpContext& ctx, Work work) {
+    SourceChunkWalk walk(SourceChunkWalk::Use::WholeStep);
+    SourceChunkWalk::Scope scope(walk);
+    try {
+        work();
+    } catch (const OpError& error) {
+        if (ctx.cancel.cancelled()) throw Cancelled();
+        if (error.kind() != OpError::Kind::Cancelled) {
+            if (!scope.checksAtStageEnd()) walk.checkReads();
+            // A source can change after its last chunk left the walk.
+            ctx.checkInputSources();
+        }
+        throw;
+    }
+    if (ctx.cancel.cancelled()) throw Cancelled();
+    if (!scope.checksAtStageEnd()) walk.checkReads();
+}
+
 class WholeOp : public Op {
 public:
     virtual void run(OpContext& ctx) = 0;
@@ -171,10 +193,8 @@ public:
         return true;
     }
     bool stepWithSourceCache(OpContext& ctx, uint64_t bytes) {
-        SourceChunkWalk walk(SourceChunkWalk::Use::WholeStep);
-        SourceChunkWalk::Scope scope(walk);
-        const bool done = step(ctx, bytes);
-        walk.checkReads();
+        bool done;
+        withSourceCache(ctx, [&] { done = step(ctx, bytes); });
         return done;
     }
     // A seekable whole op ("seekable": true) reads a window of its first output straight from its

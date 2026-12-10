@@ -4,6 +4,8 @@
 #include "core/number.h"
 #include "core/chunk_sink.h"
 
+#include <blake3.h>
+
 #include <algorithm>
 #include <thread>
 
@@ -47,6 +49,16 @@ std::string asHex(const std::vector<uint8_t>& bytes) {
         result[i * 2 + 1] = digits[bytes[i] & 15];
     }
     return result;
+}
+
+// A compact identifier for error replies, including stamps with long browser file names.
+std::string fileStampKey(const std::string& identity) {
+    blake3_hasher h;
+    blake3_hasher_init(&h);
+    blake3_hasher_update(&h, identity.data(), identity.size());
+    std::vector<uint8_t> digest(16);
+    blake3_hasher_finalize(&h, digest.data(), digest.size());
+    return asHex(digest);
 }
 
 } // namespace
@@ -106,18 +118,20 @@ namespace {
 // Node identity belongs to a graph input. One open file can serve several inputs.
 class LinkedInputSource : public ChunkSource {
 public:
-    LinkedInputSource(std::shared_ptr<const ChunkSource> file, NodeId node)
-        : file_(std::move(file)), node_(std::move(node)) {}
+    LinkedInputSource(std::shared_ptr<const ChunkSource> file, NodeId node, std::string stamp)
+        : file_(std::move(file)), node_(std::move(node)), stamp_(std::move(stamp)) {}
     uint64_t size() const override { return file_->size(); }
     bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
         return file_->readAt(offset, dst, n);
     }
     bool stillReadable() const override { return file_->stillReadable(); }
     std::string_view inputNode() const override { return node_; }
+    std::string_view inputStamp() const override { return stamp_; }
 
 private:
     std::shared_ptr<const ChunkSource> file_;
     NodeId node_;
+    std::string stamp_;
 };
 
 } // namespace
@@ -177,7 +191,9 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v, const Nod
     if (v.contains("file") || v.contains("entry")) {
         std::string identity;
         auto base = baseSource(v, identity);
-        if (v.contains("file")) base = std::make_shared<LinkedInputSource>(std::move(base), node);
+        if (v.contains("file"))
+            base =
+                std::make_shared<LinkedInputSource>(std::move(base), node, fileStampKey(identity));
         if (!v.contains("patch")) return InputValue::source(*store_, base, identity, type);
         // A patch over it: keyed by the base's identity and the patch's hash, so the
         // same base and patch hit the cache and another patch misses it
@@ -316,6 +332,12 @@ json Session::command(const json& cmd) {
         if (!bytes.empty() && !source->readAt(at, bytes.data(), bytes.size()))
             throw FormError("input window could not be read");
         return json{{"hex", asHex(bytes)}};
+    }
+    if (name == "fileStamp") {
+        const auto& file = cmd.at("file");
+        std::string identity;
+        baseSource(json{{"file", file}}, identity);
+        return json{{"stamp", fileStampKey(identity)}};
     }
     if (name == "load") {
         if (!cmd.contains("graph")) throw FormError("load needs a graph");

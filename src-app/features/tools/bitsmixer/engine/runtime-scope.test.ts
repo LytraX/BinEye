@@ -32,6 +32,8 @@ import { keptResults, runtime, scopeGraph, shownErrorNode, withProbes } from './
 import { chainErrorText } from './chain-path';
 import { errorText } from './ops';
 import { i18n } from '@i18n';
+import * as system from '@utils/system';
+import * as vs from '@/bitsmixer/features/document/vscode-host';
 
 /** The engine client's status calls, each answered when the test says */
 const statusCalls: { nodes?: string[]; answer: (s: Record<string, BmNodeStatus>) => void }[] = [];
@@ -56,6 +58,10 @@ jest.mock('./engine-client', () => ({
   engineClient: () => Promise.resolve(mockClient),
   isEngineOffline: () => false,
 }));
+jest.mock('@/bitsmixer/features/document/document', () => ({
+  documents: { host: 'vscode', docId: 'test-doc' },
+}));
+jest.mock('@/bitsmixer/features/document/vscode-host', () => ({ request: jest.fn() }));
 
 const xy = (x = 0, y = 0) => ({ x, y });
 const edge = (from: string, to: string, port = 'out', receiver = 'in') => ({
@@ -316,6 +322,62 @@ test('an operation status naming a failed File input makes that link reloadable'
   }
 });
 
+test.each([false, true])('marks both links to a failed snapshot (first deleted: %s)', deleted => {
+  goTo(0);
+  const sheet = useSheetStore.getState();
+  const sources = useSourceStore.getState();
+  const addFile = (fileStamp: string, file: string, path?: string) => {
+    const source = sources.newId();
+    const node = sheet.addNode({ kind: 'file' }, xy());
+    sources.put(source, {
+      ref: {
+        id: source,
+        kind: 'file',
+        kindVersion: 1,
+        mode: 'linked',
+        name: 'snapshot.zip',
+        follow: 'snapshot',
+        fingerprint: { size: 20 << 20, mtime: null, quick: '', content: null },
+      },
+      fileStamp,
+      resolvedPath: path,
+      value: { file },
+      size: 20 << 20,
+      state: 'ready',
+    });
+    sheet.setSource(node, source);
+    return { source, node };
+  };
+  const first = addFile('old-snapshot', 'f1');
+  const second = addFile('old-snapshot', 'f2', '/same/snapshot.zip');
+  const samePath = addFile('another-stamp', 'f3', '/same/snapshot.zip');
+  const other = addFile('other-snapshot', 'f4', '/other/snapshot.zip');
+  const remove = ({ source, node }: ReturnType<typeof addFile>) => {
+    sheet.removeNode(node);
+    sources.remove(source);
+  };
+  try {
+    if (deleted) remove(first);
+    const notify = mockClient.on.mock.calls[0][0];
+    const error = {
+      key: 'engine.errors.ioError',
+      values: { what: 'reading an input', fileStamp: 'old-snapshot' },
+      node: first.node,
+    };
+    notify({ type: 'status', generation: 1, nodes: { rev: { state: 'error', error } } });
+    for (const { source } of deleted ? [second, samePath] : [first, second, samePath]) {
+      expect(useSourceStore.getState().sources[source]).toMatchObject({
+        state: 'changed',
+        value: null,
+      });
+    }
+    expect(useSourceStore.getState().sources[other.source].state).toBe('ready');
+  } finally {
+    if (!deleted) remove(first);
+    [second, samePath, other].forEach(remove);
+  }
+});
+
 /** The inner chain's version as the document holds it (the reader repairs a fixture's hash) */
 const innerHash = () =>
   (useChainsStore.getState().versions.find(v => v.id === inner.id) as ChainDoc).hash;
@@ -323,6 +385,66 @@ const innerHash = () =>
 const ticks = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
+
+test('three finished VS Code strips wait for one stat pass and leave missing links alone', async () => {
+  goTo(0);
+  const sheet = useSheetStore.getState();
+  const sources = useSourceStore.getState();
+  const ids = Array.from({ length: 3 }, () => sheet.addNode({ kind: 'input' }, xy()));
+  const size = 20 << 20;
+  const links = (['ready', 'missing'] as const).map(state => {
+    const id = sources.newId();
+    sources.put(id, {
+      ref: {
+        id,
+        kind: 'file',
+        kindVersion: 1,
+        mode: 'linked',
+        name: id + '.zip',
+        follow: 'snapshot',
+        fingerprint: { size, mtime: null, quick: null, content: null },
+      },
+      resolvedPath: '/files/' + id + '.zip',
+      state,
+      size,
+      value: state === 'ready' ? { file: id } : null,
+    });
+    return id;
+  });
+  await ticks();
+  const host = jest.replaceProperty(system, 'isVSCode', true);
+  const request = jest.spyOn(mockClient, 'request').mockReturnValue({
+    result: Promise.resolve({ bytes: Uint8Array.of(1), size: 1, state: 'done' }),
+    cancel: () => undefined,
+  });
+  let finishStat!: (result: Record<string, unknown>) => void;
+  const stat = new Promise<Record<string, unknown>>(resolve => {
+    finishStat = resolve;
+  });
+  const statRequest = jest
+    .mocked(vs.request)
+    .mockImplementation(req => (req.op === 'stat' ? stat : Promise.resolve({ state: 'missing' })));
+  try {
+    for (const id of ids) runtime.refreshStrip(id);
+    await ticks();
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(ids.every(id => !useEngineStore.getState().results[id])).toBe(true);
+    finishStat({ exists: true, size: size + 1 });
+    await ticks();
+    expect(statRequest.mock.calls.map(([r]) => r.op)).toEqual(['stat']);
+    expect(useSourceStore.getState().sources[links[0]].state).toBe('changed');
+    expect(useSourceStore.getState().sources[links[1]].state).toBe('missing');
+    expect(ids.every(id => useEngineStore.getState().results[id]?.state === 'done')).toBe(true);
+  } finally {
+    finishStat({ exists: true, size });
+    await ticks();
+    statRequest.mockReset();
+    request.mockRestore();
+    host.restore();
+    ids.forEach(id => sheet.removeNode(id));
+    links.forEach(id => sources.remove(id));
+  }
+});
 
 // Every status call answered, so the next test starts with none under way
 afterEach(async () => {

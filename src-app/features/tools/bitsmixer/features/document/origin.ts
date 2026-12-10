@@ -26,7 +26,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import type { Documents } from './document';
-import { noteLinkCopy, parentDir, relativePath } from './links';
+import { linkedFileValue, noteLinkCopy, parentDir, relativePath } from './links';
 import * as vs from './vscode-host';
 import { copyOpened } from './vscode-pick';
 import * as web from './web-storage';
@@ -387,15 +387,15 @@ export function linkToOrigin(id: string): Promise<OriginOutcome> {
         fingerprint: { size: r.size, mtime: r.mtime, quick: r.quick, content: null },
         follow: typeof old?.follow === 'string' ? old.follow : 'snapshot',
       };
+      const input = await linkedFileValue(r.file);
       d.forget(id);
       if (r.copy) noteLinkCopy(id, r.copy);
       if (d.host === 'web' && r.handle) await web.putHandle(d.docId, id, r.handle);
       useSourceStore.getState().put(id, {
         ref,
         state: 'ready',
-        value: { file: r.file },
+        ...input,
         size: r.size,
-        file: r.file,
         ...(r.path ? { resolvedPath: r.path } : {}),
         ...(r.vscodeFile ? { vscodeFile: r.vscodeFile } : {}),
       });
