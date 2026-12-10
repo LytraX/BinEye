@@ -17,6 +17,7 @@ import { TEXT_AUTO } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   recordItemOf,
   decodeTrailer,
+  FORMAT,
   isContainer,
   isMarkup,
   ITEM_SIZE,
@@ -51,7 +52,7 @@ import {
   xmlLeafText,
   xmlPreviewOf,
 } from '../tree/tree-view';
-import { PAGE_ITEMS } from '../tree/use-record';
+import { PAGE_ITEMS, readFieldTables } from '../tree/use-record';
 import { clipped, reportReader, REPORT_TEXT_MAX, type ReportSlotSource } from './report-values';
 import { REPORT_IMAGE_MAX, reportImageData } from './report-images';
 import { reportPalette } from './report-palette';
@@ -102,6 +103,11 @@ async function treeOutline(read: Read): Promise<ReportValue> {
   const parsed = decodeTrailer(tail.bytes);
   if (!parsed) throw new Error('The record is incomplete.');
   const trailer = parsed;
+  // A Fields record's enum and flags fields show their names, as in the Tree view
+  const tables =
+    trailer.format === FORMAT.fields
+      ? await readFieldTables(trailer, async (offset, n) => (await read(offset, n)).bytes)
+      : null;
   const pages = new Map<number, Uint8Array>();
   const rows: string[] = [];
   let total = 0;
@@ -137,7 +143,7 @@ async function treeOutline(read: Read): Promise<ReportValue> {
     const bytes = (offset: number, length: number) =>
       ranges.find(range => range.offset === offset && range.length === length)?.bytes;
     const head = ranges.find(range => range.offset === row.offset)?.bytes;
-    const preview = (xml ? xmlPreviewOf(row, head) : previewOf(row, head)) ?? '';
+    const preview = (xml ? xmlPreviewOf(row, head) : previewOf(row, head, tables)) ?? '';
     const label = index < 0 ? '$' : (keyOf(row, { bytes }) ?? String(index));
     const shape = !xml && isContainer(row) ? treeContainerText(row, i18n.t.bind(i18n)) : row.kind;
     const data = preview || shape;
