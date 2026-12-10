@@ -6,11 +6,7 @@ import {
   STYLE,
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
-import {
-  FIELD_STYLE,
-  FIELD_TYPE,
-  withFieldBits,
-} from '@shared/tools/bitsmixer/record/fields-text';
+import { FIELD_STYLE, FIELD_TYPE, withFieldBits } from '@shared/tools/bitsmixer/record/fields-text';
 import { fieldRangeText, previewOf } from './tree-view';
 
 const STRING = 4;

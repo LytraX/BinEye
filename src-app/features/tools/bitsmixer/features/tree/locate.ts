@@ -72,7 +72,10 @@ interface Found {
   length: number;
 }
 
-const under = (k: number, below: Found): Found => ({ path: [k, ...below.path], length: below.length });
+const under = (k: number, below: Found): Found => ({
+  path: [k, ...below.path],
+  length: below.length,
+});
 
 /**
  * A Fields record's walk below `item`: the path to the deepest field holding `offset` with its
@@ -102,7 +105,10 @@ async function fieldPath(
       if (offset < c.offset) hi = mid - 1;
       else if (offset >= c.offset + c.length) lo = mid + 1;
       else
-        return under(mid, (await fieldPath(get, c, offset, depth + 1)) ?? { path: [], length: c.length });
+        return under(
+          mid,
+          (await fieldPath(get, c, offset, depth + 1)) ?? { path: [], length: c.length }
+        );
     }
     return self;
   }

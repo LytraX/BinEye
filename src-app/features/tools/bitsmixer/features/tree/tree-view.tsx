@@ -194,9 +194,7 @@ export function fieldRangeText(item: RecordItem): string {
   if (!(item.style & FIELD_STYLE.bits)) return range;
   const shift = fieldBitShift(item.style);
   const count = fieldBitCount(item.style);
-  return count === 1
-    ? `${range} · bit ${shift}`
-    : `${range} · bits ${shift}–${shift + count - 1}`;
+  return count === 1 ? `${range} · bit ${shift}` : `${range} · bits ${shift}–${shift + count - 1}`;
 }
 
 /** An XML row's words: what it shows of its node, read from its first bytes */
