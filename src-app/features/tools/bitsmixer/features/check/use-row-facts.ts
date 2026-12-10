@@ -81,6 +81,16 @@ async function decisive(
   return { index, trues };
 }
 
+/** A read that may be refused in words: null then, so the facts read before and after it stay */
+async function orNull<T>(f: () => Promise<T | null>): Promise<T | null> {
+  try {
+    return await f();
+  } catch (e) {
+    if (e instanceof BmError) return null;
+    throw e;
+  }
+}
+
 function countOf(b: Uint8Array): number | null {
   const n = readNumber(b);
   return n && n.kind === 'integer' ? Number(n.value) : null;
@@ -124,11 +134,14 @@ export function useRowFacts(
           f.passing = trues;
           if (index !== null && quant !== 'any' && quant !== 'exactly') {
             f.item = { index, count: info.count };
-            const list = await readListInfo(client, ends.left.node, ends.left.port, PRIORITY);
-            if (list && list.count === info.count) {
-              const it = await readListItem(client, ends.left.node, ends.left.port, list, index);
-              if (it) f.left = { type: subject, head: it.head, size: it.length };
-            }
+            // A match that has no value of its own (an object or an array, for is of type) can't
+            // be read as an item: the row's words go on without it, and keep the kind below
+            const it = await orNull(async () => {
+              const list = await readListInfo(client, ends.left.node, ends.left.port, PRIORITY);
+              if (!list || list.count !== info.count) return null;
+              return readListItem(client, ends.left.node, ends.left.port, list, index);
+            });
+            if (it) f.left = { type: subject, head: it.head, size: it.length };
             if (row.test === 'ofType') {
               const kinds = rowNodeId(check, row.id, 'k');
               const kl = await readListInfo(client, kinds, 'out', PRIORITY);

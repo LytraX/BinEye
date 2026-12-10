@@ -4812,7 +4812,8 @@ Now, whatever order the messages come in:
 - a strip's error (the op refused its input, or failed) ends that node's run too: its status gives
   way to the error, so the icon shows the refusal, never the spinner. The desktop engine also sends
   a last status after any request that finished, though it was never seen busy (a run between two of
-  its looks), as the WebAssembly worker does.
+  its looks). The WebAssembly worker sends its last status when a pump ends idle that started busy,
+  or that followed a pump that ended busy.
   No timer clears a spinner: a run the engine still has goes on showing (a new running status starts
   it again).
 
