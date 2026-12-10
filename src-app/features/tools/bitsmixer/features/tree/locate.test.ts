@@ -247,6 +247,73 @@ describe('fields read at offsets that overlap', () => {
 });
 
 /**
+ * A Fields record of integers read as bit fields, as Read format writes them: `characteristics` as
+ * in pe-x64.dll's first section header (0x22c: `20 flags; 4 align; 8 memory;` of a u32le, each bit
+ * field's range the whole bytes that hold its bits), then a big-endian `u16be y { 4 low; 12 high;
+ * }` at 0x230
+ */
+function bitFieldsRecord(): Uint8Array {
+  const bits = FIELD_STYLE.bits;
+  // kind, style, offset, length, count or [shift, bits], first
+  const list: [number, number, number, number, number | [number, number], number][] = [
+    [3, FIELD_TYPE.u32le | bits, 0x22c, 4, [0, 20], 0], // 0: flags
+    [3, FIELD_TYPE.u8 | bits, 0x22e, 1, [4, 4], 0], // 1: align
+    [3, FIELD_TYPE.u8 | bits, 0x22f, 1, [0, 8], 0], // 2: memory
+    [3, FIELD_TYPE.u8 | bits, 0x231, 1, [0, 4], 0], // 3: y.low
+    [3, FIELD_TYPE.u16be | bits, 0x230, 2, [4, 12], 0], // 4: y.high
+    [6, 0, 0x22c, 4, 3, 0], // 5: characteristics
+    [6, 0, 0x230, 2, 2, 3], // 6: y
+    [6, 0, 0x22c, 6, 2, 5], // 7: the root
+  ];
+  const items = new Uint8Array(list.length * ITEM_SIZE);
+  const iv = new DataView(items.buffer);
+  list.forEach(([kind, style, offset, length, count, first], i) => {
+    const p = i * ITEM_SIZE;
+    items[p] = kind;
+    iv.setUint32(p + 2, offset, true);
+    iv.setUint32(p + 8, length, true);
+    iv.setUint16(p + 14, style, true);
+    if (typeof count === 'number') {
+      iv.setUint32(p + 16, count, true);
+      iv.setUint32(p + 20, first, true);
+    } else {
+      items[p + 20] = count[0];
+      items[p + 21] = count[1];
+    }
+  });
+  const end = 0x232;
+  const all = new Uint8Array(end + items.length + TRAILER_SIZE);
+  all.set(items, end);
+  const tv = new DataView(all.buffer, end + items.length);
+  all.set(new TextEncoder().encode('BMR1'), end + items.length);
+  tv.setUint16(4, 2, true);
+  tv.setUint16(6, FORMAT.fields, true);
+  tv.setUint32(8, list.length, true);
+  tv.setUint32(16, list.length - 1, true);
+  tv.setUint32(24, end, true);
+  tv.setUint32(36, TRAILER_SCATTERED, true);
+  tv.setUint32(40, end, true);
+  tv.setUint32(48, end, true);
+  return all;
+}
+
+describe('bit fields, whose ranges overlap', () => {
+  const view = viewOf(bitFieldsRecord());
+
+  it('finds the bit field with bits in the byte: flags, align, memory', async () => {
+    expect(await deepestPath(view, 0x22c)).toEqual([0, 0]);
+    expect(await deepestPath(view, 0x22d)).toEqual([0, 0]);
+    expect(await deepestPath(view, 0x22e)).toEqual([0, 1]);
+    expect(await deepestPath(view, 0x22f)).toEqual([0, 2]);
+  });
+
+  it("reads a big-endian integer's bytes from its highest", async () => {
+    expect(await deepestPath(view, 0x230)).toEqual([1, 1]);
+    expect(await deepestPath(view, 0x231)).toEqual([1, 0]);
+  });
+});
+
+/**
  * A Fields record shaped as Read format's errors: a list with no bytes of its own (synthetic) of
  * errors in the order the parse met them, each its range in the input with a computed `message`
  * (its words in the block after the input). `ranges` are the errors' [offset, length], in order

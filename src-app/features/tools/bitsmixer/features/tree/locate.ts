@@ -13,6 +13,10 @@
  * overlap (a PE section's data holds its import table, read again as the imports), so the path
  * whose deepest field is the smallest is taken, the first of those as long. Items are read a page
  * at a time, so a directory of 20,000 entries costs a few hundred reads.
+ *
+ * An integer's bit fields overlap too: each one's range is the whole bytes that hold its bits. The
+ * one taken is the bit field with bits in the clicked byte, the one of fewest bits when several
+ * have some; when none has, the integer itself.
  */
 import {
   recordItemOf,
@@ -23,7 +27,13 @@ import {
   ITEM_SIZE,
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
-import { FIELD_STYLE } from '@shared/tools/bitsmixer/record/fields-text';
+import {
+  FIELD_STYLE,
+  fieldBitCount,
+  fieldBitShift,
+  fieldType,
+  isBigField,
+} from '@shared/tools/bitsmixer/record/fields-text';
 import type { RecordView } from './use-record';
 
 /** Items read at once by a Fields record's walk */
@@ -65,6 +75,17 @@ const startOf = (it: RecordItem) =>
   it.keyLength > 0 && it.keyOffset < it.offset ? it.keyOffset : it.offset;
 
 const holdsAt = (it: RecordItem) => (it.style & FIELD_STYLE.holdsAt) !== 0;
+
+const isBitField = (it: RecordItem) => (it.style & FIELD_STYLE.bits) !== 0;
+
+/** Whether a bit field has bits in the byte at `offset`, one of the bytes of its range */
+function bitsInByte(it: RecordItem, offset: number): boolean {
+  const k = offset - it.offset;
+  // The byte's place in its integer, counted from the lowest
+  const low = isBigField(fieldType(it.style)) ? it.length - 1 - k : k;
+  const shift = fieldBitShift(it.style);
+  return low * 8 < shift + fieldBitCount(it.style) && low * 8 + 8 > shift;
+}
 
 /** A walk's find: the path to a field, and that field's length */
 interface Found {
@@ -112,13 +133,29 @@ async function fieldPath(
     }
     return self;
   }
-  // A child whose own range holds the offset
+  // A child whose own range holds the offset; among bit fields, the one of fewest bits that has
+  // bits in the byte
   for (let k = 0; k < item.count; k++) {
     const c = await get(item.first + k);
     if (!c) return self;
     if (!isComputedField(c) && offset >= c.offset && offset < c.offset + c.length) {
-      const below = await fieldPath(get, c, offset, depth + 1);
-      return under(k, below ?? { path: [], length: c.length });
+      if (!isBitField(c)) {
+        const below = await fieldPath(get, c, offset, depth + 1);
+        return under(k, below ?? { path: [], length: c.length });
+      }
+      let pick = -1;
+      let fewest = Infinity;
+      for (let j = k; j < item.count; j++) {
+        const b = j === k ? c : await get(item.first + j);
+        if (!b) break;
+        if (!isBitField(b) || offset < b.offset || offset >= b.offset + b.length) continue;
+        if (bitsInByte(b, offset) && fieldBitCount(b.style) < fewest) {
+          pick = j;
+          fewest = fieldBitCount(b.style);
+        }
+      }
+      if (pick < 0) return self ?? { path: [], length: c.length };
+      return { path: [pick], length: (await get(item.first + pick))?.length ?? c.length };
     }
   }
   // Else inside a child that holds a field read at an offset: the smallest field any of them holds

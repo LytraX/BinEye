@@ -2767,7 +2767,11 @@ input.
   512 at a time: a click on a local header's byte selects that field, though the local header is
   under its central directory entry. Such fields can overlap, so the smallest field found wins, the
   first of those as small: a PE section's data holds its import table, and a click on a DLL's name
-  selects `imports[n].name`, not the section's data. A computed row marks nothing. A Query's matches over the
+  selects `imports[n].name`, not the section's data. An integer's bit fields overlap too (each one's
+  range is the whole bytes that hold its bits): the click selects the bit field with bits in the
+  clicked byte, the one of fewest bits when several have some, and the integer when none has. In a
+  PE section's `characteristics { 20 flags; 4 align; 8 memory; }`, its third byte selects `align`
+  and its fourth `memory`. A computed row marks nothing. A Query's matches over the
   record (`$.*`) keep their root synthetic: it shows no range, a Hex click selects the match there,
   and Kinds gives each match's kind.
 - **Pins** as JSON's, by the field's type (`pin-model.ts`, `typeOfItem`): an integer a `number`
