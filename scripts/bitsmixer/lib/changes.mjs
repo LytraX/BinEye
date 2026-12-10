@@ -145,18 +145,61 @@ export function includedRecordFiles(op, repo = REPO) {
   return includedSharedFiles(op, repo).filter(f => f.startsWith(RECORD_LIB));
 }
 
+/** An op.json's text without its version, or null when it isn't JSON */
+function opJsonButVersion(text) {
+  try {
+    const spec = JSON.parse(text);
+    if (spec && typeof spec === 'object') delete spec.version;
+    return canonicalJson(spec);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * The ops whose built files (.cpp, .h, op.json, texts.en.json; the vectors aren't built in) changed
- * in code since `base`
+ * True if an op.json changed since `base` in more than its version. A version raised alone (the
+ * version check asks for it when a shared file the op includes changes) changes none of the op's
+ * own code
+ */
+function opJsonChanged(base, file, repo) {
+  const was = git(['show', `${base}:${file}`], repo);
+  const abs = path.join(repo, file);
+  if (!was.ok || !fs.existsSync(abs)) return true;
+  const before = opJsonButVersion(was.out);
+  return before === null || before !== opJsonButVersion(fs.readFileSync(abs, 'utf8'));
+}
+
+/**
+ * The ops whose own built files (.cpp, .h, op.json, texts.en.json in their folder; the vectors
+ * aren't built in) changed in code since `base`: a new op, or a change in its folder. An op.json
+ * whose version alone was raised isn't a change. A shared file the op includes isn't followed: the
+ * size step's question is what the op itself adds (sharedChanges names those files)
  */
 export function changedOps(base, ops, repo = REPO) {
   return ops
     .filter(op =>
       changedCode(base, [opFolder(op, repo)], repo).some(
-        f => !f.includes('/vectors/') && /(\.cpp|\.h|\/op\.json|\/texts\.en\.json)$/.test(f)
+        f =>
+          !f.includes('/vectors/') &&
+          /(\.cpp|\.h|\/op\.json|\/texts\.en\.json)$/.test(f) &&
+          (!f.endsWith('/op.json') || opJsonChanged(base, f, repo))
       )
     )
     .map(op => op.spec.id);
+}
+
+/**
+ * The shared engine files (src-shared/cpp/bineye/) whose code changed since `base`, and how many of
+ * `ops` include one of them (includedSharedFiles). A change in the engine's core is every op's: the
+ * count is all of them
+ */
+export function sharedChanges(base, ops, repo = REPO) {
+  const files = changedCode(base, [SHARED_LIB], repo).sort();
+  if (!files.length) return { files, ops: 0 };
+  if (files.some(f => f.startsWith(`${SHARED_LIB}${CORE}/`))) return { files, ops: ops.length };
+  const changed = new Set(files);
+  const including = ops.filter(op => includedSharedFiles(op, repo).some(f => changed.has(f)));
+  return { files, ops: including.length };
 }
 
 /** JSON text of a value with every object's members by name, so a reordering isn't a change */

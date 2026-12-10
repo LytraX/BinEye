@@ -46,10 +46,25 @@ function git(...args: string[]) {
 }
 
 /** changedCode, changedOps and fuzzPlan against the first commit, run under Node */
-function selection(): { code: string[]; ops: string[]; plan: { mode: string; ops: string[] } } {
+function selection(): {
+  code: string[];
+  ops: string[];
+  plan: { mode: string; ops: string[] };
+} {
+  const { code, ops, plan } = sizeSelection();
+  return { code, ops, plan };
+}
+
+/** The same, with sharedChanges: what the size step measures and the shared files it names */
+function sizeSelection(): {
+  code: string[];
+  ops: string[];
+  shared: { files: string[]; ops: number };
+  plan: { mode: string; ops: string[] };
+} {
   const script = `
     import path from 'node:path';
-    import { changedCode, changedOps, fuzzPlan } from ${JSON.stringify(CHANGES)};
+    import { changedCode, changedOps, fuzzPlan, sharedChanges } from ${JSON.stringify(CHANGES)};
     const repo = ${JSON.stringify(repo)};
     const ops = [
       { spec: { id: 'bytes.double.run' }, dir: path.join(repo, 'src-shared/ops/bytes/double') },
@@ -60,6 +75,7 @@ function selection(): { code: string[]; ops: string[]; plan: { mode: string; ops
     console.log(JSON.stringify({
       code: changedCode(base, [], repo).sort(),
       ops: changedOps(base, ops, repo),
+      shared: sharedChanges(base, ops, repo),
       plan: { mode: plan.mode, ops: plan.ops },
     }));
   `;
@@ -118,7 +134,10 @@ describe('what changed as code', () => {
   });
 
   it("a JSON change counts as changed: op.json selects its op, the vectors aren't built in", () => {
-    put('src-shared/ops/bytes/double/op.json', '{ "id": "bytes.double.run", "version": 2 }\n');
+    put(
+      'src-shared/ops/bytes/double/op.json',
+      '{ "id": "bytes.double.run", "version": 2, "aliases": ["twice"] }\n'
+    );
     put('src-shared/ops/bytes/halve/vectors/halve.json', '{ "cases": [{}] }\n');
     expect(selection()).toEqual({
       code: [
@@ -130,11 +149,59 @@ describe('what changed as code', () => {
     });
   });
 
+  it("an op.json whose version alone was raised is no size to measure; the fuzzer's plan keeps it", () => {
+    put('src-shared/ops/bytes/double/op.json', '{ "id": "bytes.double.run", "version": 2 }\n');
+    expect(selection()).toEqual({
+      code: ['src-shared/ops/bytes/double/op.json'],
+      ops: [],
+      plan: { mode: 'ops', ops: ['bytes.double.run'] },
+    });
+  });
+
   it('a code change in a core script runs every target', () => {
     put('scripts/bitsmixer/lib/helper.mjs', '// Reads the ops\nexport const a = 2;\n');
     const s = selection();
     expect(s.code).toEqual(['scripts/bitsmixer/lib/helper.mjs']);
     expect(s.plan.mode).toBe('all');
+  });
+});
+
+describe('what the size step measures', () => {
+  const LIB = 'src-shared/cpp/bineye/record/';
+
+  beforeEach(() => {
+    // double includes the record library, halve doesn't
+    put('src-shared/ops/bytes/double/double.cpp', `#include "record/record.h"\n${OP_CPP}`);
+    put(`${LIB}record.h`, '#pragma once\nint record();\n');
+    put(`${LIB}record.cpp`, '#include "record.h"\nint record() { return 1; }\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'record');
+    git('tag', '-f', 'base');
+  });
+
+  it("record/ changed alone, its includers' versions raised: no op measured, the shared files named", () => {
+    put(`${LIB}record.cpp`, '#include "record.h"\nint record() { return 2; }\n');
+    put('src-shared/ops/bytes/double/op.json', '{ "id": "bytes.double.run", "version": 2 }\n');
+    const s = sizeSelection();
+    expect(s.ops).toEqual([]);
+    expect(s.shared).toEqual({ files: [`${LIB}record.cpp`], ops: 1 });
+  });
+
+  it("a change in one op's folder measures that op, with no shared line", () => {
+    put('src-shared/ops/bytes/halve/halve.cpp', OP_CPP.replace('n + 1', 'n + 3'));
+    const s = sizeSelection();
+    expect(s.ops).toEqual(['bytes.halve.run']);
+    expect(s.shared).toEqual({ files: [], ops: 0 });
+  });
+
+  it('a new op is measured', () => {
+    fs.rmSync(path.join(repo, 'src-shared/ops/bytes/halve'), { recursive: true });
+    git('add', '-A');
+    git('commit', '-q', '-m', 'no halve');
+    git('tag', '-f', 'base');
+    put('src-shared/ops/bytes/halve/halve.cpp', OP_CPP);
+    put('src-shared/ops/bytes/halve/op.json', '{ "id": "bytes.halve.run", "version": 1 }\n');
+    expect(sizeSelection().ops).toEqual(['bytes.halve.run']);
   });
 });
 
@@ -173,7 +240,9 @@ describe("an op's examples and its version", () => {
     id,
     source: 'written by hand',
     graph: graph(text),
-    steps: [{ name: step, request: { node: 'trim' }, expect: { outcome: 'value', out: { text: out } } }],
+    steps: [
+      { name: step, request: { node: 'trim' }, expect: { outcome: 'value', out: { text: out } } },
+    ],
   });
   const file = (...examples: unknown[]) => ({ examples });
   const ops = ['text.case.change', 'text.trim.trim'];
@@ -198,16 +267,17 @@ describe("an op's examples and its version", () => {
   it('a rename with a changed result is a change, named as it is now', () => {
     const before = file(example('upper', 'abc', 'ABC', 'out'));
     const now = file(example('to-upper', 'abc', 'ABX', 'the upper-case text'));
-    expect(changedResults(before, now)).toEqual([
-      { name: 'to-upper / the upper-case text', ops },
-    ]);
+    expect(changedResults(before, now)).toEqual([{ name: 'to-upper / the upper-case text', ops }]);
   });
 
   it("a rename alone, or the graph's members in another order, changes nothing", () => {
     const before = file(example('upper', 'abc', 'ABC', 'out'));
     const renamed = example('to-upper', 'abc', 'ABC', 'the upper-case text');
     const { nodes, wires } = renamed.graph;
-    const reordered = { ...renamed, graph: { wires, nodes: { trim: nodes.trim, up: nodes.up, src: nodes.src } } };
+    const reordered = {
+      ...renamed,
+      graph: { wires, nodes: { trim: nodes.trim, up: nodes.up, src: nodes.src } },
+    };
     expect(changedResults(before, file(renamed))).toEqual([]);
     expect(changedResults(before, file(reordered))).toEqual([]);
   });
@@ -216,7 +286,13 @@ describe("an op's examples and its version", () => {
   const failing = (entries: unknown[]) =>
     call<{ id: string; ok: boolean; line: string }[]>('opVersionVerdicts', entries, 'base');
   const changedExample = { name: 'upper / out', ops: ['text.case.change', 'text.trim.trim'] };
-  const entry = (id: string, base: number, version: number, reasons: string[] = [], examples: unknown[] = []) => ({
+  const entry = (
+    id: string,
+    base: number,
+    version: number,
+    reasons: string[] = [],
+    examples: unknown[] = []
+  ) => ({
     id,
     base,
     version,

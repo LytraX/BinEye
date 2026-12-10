@@ -9244,9 +9244,12 @@ every op on every push grew with each op added: 78.5 of the job's 83 minutes in 
 - **On a push or a PR** (task 150), only the ops whose folder's built files changed are measured
   (`--base`): its `.cpp`, `.h`, `op.json` or `texts.en.json`, not its vectors. The base is the
   version bump's: the push's `before`, or the PR's base (`lib/changes.mjs`'s `changedFiles` and
-  `opFolder`). Shared code that changed outside an op's folder isn't chased: the whole engine's
-  size covers it. The build count is 1 plus the ops changed (`wasm-size.mjs` prints each build's
-  minutes and the total).
+  `opFolder`). An `op.json` whose `version` alone was raised isn't a change: the version check
+  asks for that raise when a shared file the op includes changes, and it adds nothing of the op's
+  own. Shared code that changed outside an op's folder isn't chased: the whole engine's size covers
+  it, and one line names the shared engine files that changed (`src-shared/cpp/bineye/`) and how
+  many ops include them (`sharedChanges`). The build count is 1 plus the ops changed
+  (`wasm-size.mjs` prints each build's minutes and the total).
 - **No op changed:** the step says so and gives only the whole engine. A push that creates the
   branch has no commit before it: the same.
 - **Every op** (`--all`, also the engine with no op, the core): the manual run's input

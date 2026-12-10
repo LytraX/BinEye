@@ -7,18 +7,19 @@
 //   node scripts/bitsmixer/wasm-size.mjs --work <dir> (--base <ref> | --all) [--emsdk <dir>]
 //        [--vcpkg <root>] [--installed <dir>] [--json <file>] [--limit-kb 100]
 //
-// --base <ref>: the engine with every op, and once without each op whose folder's code changed
-//   since <ref> (its .cpp, .h, op.json or texts.en.json; its vectors aren't built in; a change to
-//   comments only isn't a change: lib/changes.mjs). Shared code
-//   outside an op's folder isn't chased: the whole engine's size covers it. No op changed: only
-//   the whole engine. (CI on a push or a PR.)
+// --base <ref>: the engine with every op, and once without each op whose own files changed since
+//   <ref>: a new op, or its folder's .cpp, .h, op.json or texts.en.json (its vectors aren't built
+//   in; a change to comments only, or an op.json whose version alone was raised, isn't a change:
+//   lib/changes.mjs). Shared engine code outside an op's folder isn't chased: the whole engine's
+//   size covers it, and one line names the shared files that changed and how many ops include
+//   them. No op changed: only the whole engine. (CI on a push or a PR.)
 // --all: also the engine with no op (the core), and once without every op: about one build per
 //   op, over an hour (CI's manual run with sizes: all).
 // Shares over --limit-kb gzipped are listed (CI: they need a maintainer's "size-ok" label).
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { changedOps, isCommit } from './lib/changes.mjs';
+import { changedOps, isCommit, sharedChanges } from './lib/changes.mjs';
 import { loadOps, REPO } from './lib/ops.mjs';
 import { log, parseArgs, run } from './lib/toolchain.mjs';
 
@@ -35,6 +36,7 @@ const limitKb = Number(a['limit-kb'] ?? 100);
 const ops = loadOps();
 
 let measured;
+let shared = null;
 if (a.all) {
   measured = ops.map(o => o.spec.id);
   log(`every op: ${measured.length}`);
@@ -46,7 +48,13 @@ if (a.all) {
       ? `the ops changed since ${a.base}: ${measured.join(', ')}`
       : `no op changed since ${a.base}: only the whole engine`
   );
+  shared = sharedChanges(a.base, ops);
 }
+const sharedLine = shared?.files.length
+  ? `Shared engine files changed since ${a.base} (in the whole engine's size, not measured per op;` +
+    ` ${shared.ops} op(s) include them): ${shared.files.join(', ')}`
+  : null;
+if (sharedLine) log(sharedLine);
 
 let builds = 0;
 function build(name, exclude) {
@@ -99,6 +107,7 @@ if (!a.all) {
       ? `\nMeasured: the ops changed since ${a.base}. Every op: the manual run with sizes: all.`
       : `\nNo op changed since ${a.base}: only the whole engine. Every op: the manual run with sizes: all.`
   );
+  if (sharedLine) console.log(sharedLine);
 }
 const over = shares.filter(s => s.gzip > limitKb * 1024);
 for (const s of over)
@@ -107,6 +116,6 @@ log(`${builds} build(s) in ${((Date.now() - started) / 60000).toFixed(1)} min`);
 if (a.json) {
   fs.writeFileSync(
     a.json,
-    `${JSON.stringify({ base: a.base ?? null, all, empty, measured, shares }, null, 2)}\n`
+    `${JSON.stringify({ base: a.base ?? null, all, empty, measured, shared, shares }, null, 2)}\n`
   );
 }
