@@ -10,11 +10,11 @@
 #
 # A pax extended header's records ('x', and 'g' for the global one) are split into their length,
 # key and value. An 'x' header's `size` record is the next member's data size (POSIX: its records
-# override that header's fields), the last one when it has several; a pax header after it ('x' or
-# 'g') keeps its own size, and the size goes on to the member after the run of 'x' headers (the
-# run's first that has one, as Python's tarfile reads them). Its other records, `path` and
-# `linkpath` among them, stay as text and aren't applied to the next header, and a 'g' header's size
-# isn't applied.
+# override that header's fields), the last one when it has several. A pax header after it ('x' or
+# 'g') and a GNU long name or link ('L', 'K') keep their own sizes, and the size goes on past them
+# to the next member that isn't one (in a run of 'x' headers, the first that has a size wins), as
+# Python's tarfile reads them. Its other records, `path` and `linkpath` among them, stay as text and
+# aren't applied to the next header, and a 'g' header's size isn't applied.
 #
 # GNU's long names and links ('L', 'K') are read as their typeflags and data only: the name in the
 # data isn't applied to the next header.
@@ -40,14 +40,15 @@ struct tar {
 
 struct member {
   header header size 512;
-  # The member before, when it's a pax extended header ('x') that passes on a `size`: that size is
-  # this member's (the ustar field holds 0 when the size needs more than 11 octal digits). A pax
-  # header itself ('x' or 'g') has its own size: what an 'x' passes on goes past it to the member
-  # that isn't one
+  # The member before, when it passes on an 'x' header's `size`: that size is this member's (the
+  # ustar field holds 0 when the size needs more than 11 octal digits). A pax header ('x', 'g') or
+  # a GNU long name or link ('L', 'K') has its own size: what an 'x' passes on goes past it to the
+  # member that isn't one
   let before = _parent.members[len(_parent.members) - 1] if len(_parent.members) > 0;
   let pax_size = before.size_for_next
-      if exists(before) && before.header.typeflag == 0x78 && exists(before.size_for_next)
-          && header.typeflag != 0x78 && header.typeflag != 0x67;
+      if exists(before) && exists(before.size_for_next)
+          && header.typeflag != 0x78 && header.typeflag != 0x67
+          && header.typeflag != 0x4c && header.typeflag != 0x4b;
   let data_size = exists(pax_size) ? pax_size : header.size_value
       if exists(pax_size) || exists(header.size_value);
   # Types 1 to 6 have no data (their size is ignored); any other needs its size, or the next
@@ -64,15 +65,16 @@ struct member {
   # The data's padding to 512 bytes
   bytes((512 - data_size % 512) % 512) _
       if (header.typeflag < 0x31 || header.typeflag > 0x36) && data_size > 0;
-  # An 'x' header's size for the member after it: its last `size` record (a later record
-  # overrides an earlier one), or, after a run of 'x' headers, the size the run's first one with a
-  # `size` passed on (as Python's tarfile reads them)
+  # The size for the member after it. An 'x' header's is its last `size` record (a later record
+  # overrides an earlier one), unless a size is passed on to it: the first 'x' header with one wins
+  # (as Python's tarfile reads them). A 'g', 'L' or 'K' header passes on the size it was given
   let last_size = find_last(data.records, _.key == "size")
       if header.typeflag == 0x78 && exists(find_last(data.records, _.key == "size"));
-  let size_for_next = exists(before) && before.header.typeflag == 0x78 && exists(before.size_for_next)
+  let size_for_next = exists(before) && exists(before.size_for_next)
       ? before.size_for_next : parse_int(last_size.value, 10)
-      if header.typeflag == 0x78 && (exists(last_size)
-          || exists(before) && before.header.typeflag == 0x78 && exists(before.size_for_next));
+      if (header.typeflag == 0x78 || header.typeflag == 0x67 || header.typeflag == 0x4c
+              || header.typeflag == 0x4b)
+          && (exists(last_size) || exists(before) && exists(before.size_for_next));
 }
 
 # The ustar header block: each text field ends at a NUL, or fills its bytes

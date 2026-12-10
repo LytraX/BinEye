@@ -7715,7 +7715,7 @@ struct ek {
 | A float in an expression | its value, toward zero (`-2.75` is -2) | NaN, the infinities and a value past 64 bits are a data error: `x: inf doesn't fit an expression's integer` |
 | Functions | `fn rva_to_offset(rva) = rva < _root.headers_size ? rva : rva + _root.sections_map[rva];`, called as `rva_to_offset(x)` | one expression over its arguments; its body sees its arguments, `_root`, `_size`, and `_` and `_index` in a `find()`'s predicate, never the fields where it's called (the load refuses another name: "f: y isn't one of its arguments"); a function may call another and be written after its use; calls nest at most 64 deep, recursion included ("Stopped at a depth of 64 function calls."); a call's error is the statement's that called it |
 | An interval lookup | `let m = map(array, start, length, value);`, then `m[x]` | built once, where the `let` is read (it's only a `let`'s whole expression), over the array's items (`_`, `_index`): each item's interval `[start, start + length)` with its value, an empty one left out; kept as disjoint sorted ranges, so `m[x]` is a binary search (O(log n)); where intervals overlap, the one that starts last holds the address (a section inside another), and of two that start together, the first in the array; an address in no interval is a data error at the statement that asked: `past: 0x1100 is in none of m's intervals`; a map is not a row |
-| Bit fields | `u16 characteristics { 1 relocs_stripped; 1 executable_image; 3 _; 4 align enum align; }` | an unsigned integer's bits from the lowest, each a field (`_`: read past), at most its bits; the integer is a container whose range is its bytes, and in an expression it is its integer (`characteristics & 0x2000`, `let c = characteristics;`); each field's range is the bytes that hold its bits (1, 2, 4 or 8 of them, inside the integer), its type their unsigned integer and its bits their shift and count there (`kFieldBits`), so a click marks those bytes; an enum or flags goes on a field, not the integer; the `;` after the block is optional |
+| Bit fields | `u16 characteristics { 1 relocs_stripped; 1 executable_image; 3 _; 4 align enum align; }` | an unsigned integer's bits from the lowest, each a field (`_`: read past), at most its bits; the integer is a container whose range is its bytes, and in an expression it is its integer wherever a value is used: arithmetic, a comparison (`==` included), a condition (`if`, `!`, `?:`, `&&`), a `match`'s selector, an `until` and a `let` (`characteristics & 0x2000`, `require c != 0`, `let c = characteristics;`); a u64 of 2^63 or more fails there as an integer field does; each field's range is the bytes that hold its bits (1, 2, 4 or 8 of them, inside the integer), its type their unsigned integer and its bits their shift and count there (`kFieldBits`), so a click marks those bytes; an enum or flags goes on a field, not the integer; the `;` after the block is optional |
 | LEB128 | `uleb128 delta;`, `sleb128 addend;` | DWARF's and Mach-O's variable-length integers: seven bits a byte, lowest first, at most 10 bytes; a ULEB128 is unsigned 64-bit, an SLEB128 signed (its last byte's bit 6 the sign); one of more than 10 bytes, a tenth byte past bit 63 (more than 1 unsigned, other than 0 or 0x7f signed), or one not ended in its window is a data error: `v at 0x0: a ULEB128 of more than 10 bytes`, `… past 64 bits`, `… not ended in the 2 bytes left`; padding bytes (`0x80 0x00`) are allowed |
 | A byte order from the data | `… endian EXPR` on a field: `elf_body body endian e_ident.data == 2;` | 0 little-endian, 1 big-endian: the field's own numbers, and a struct's and every struct inside it that doesn't say its own (`struct x be { … }`), arrays' items and fields read `at` an offset included; anything else is an error as a size's is: `b: the byte order 2 isn't 0 (little-endian) or 1 (big-endian)`; a number type that says `le` or `be` (`u32be`) and a peek keep theirs |
 
@@ -7816,9 +7816,9 @@ The descriptions, each from the specification its header names:
   the members there ("this member's size can't be read, so where the next member starts isn't
   known"), the rest an unread tail, never read as headers. A pax `x` header's `size` record is the
   next member's data size (`data_size`), its last `size` record when it has several (POSIX's later
-  record overrides, as Python's `tarfile` reads it); a pax header after it (`x` or `g`) keeps its own
-  size, and the size goes on to the member after the run of `x` headers (`size_for_next`, the run's
-  first that has one, as `tarfile`). Its `path` and `linkpath` stay text, not applied, and a `g`
+  record overrides, as Python's `tarfile` reads it); a pax header after it (`x` or `g`) and a GNU long
+  name or link (`L`, `K`) keep their own sizes, and the size goes on past them to the next member
+  that isn't one (`size_for_next`; in a run of `x` headers the first that has one, as `tarfile`). Its `path` and `linkpath` stay text, not applied, and a `g`
   header's `size` isn't applied. GNU's L and K are their typeflag and data only (the long name
   isn't applied to the next header).
 - **PE** (Microsoft's "PE Format", winnt.h of SDK 10.0.26100; ARM64EC and ARM64X by "Overview of
@@ -7832,8 +7832,9 @@ The descriptions, each from the specification its header names:
   forwarders as texts), the imports and the delay imports (each DLL's name and its thunks, by
   ordinal or with hint and name, 32- or 64-bit by the magic), the debug directory (CodeView's RSDS
   with its GUID, age and PDB path, and NB10), the base relocations (each entry a 4-bit type and a 12-bit
-  offset), the exception table (`.pdata`: x64's 12-byte entries, ARM64's 8-byte ones with their
-  packed bits), TLS, the CLR's COR20 header, the resources three levels deep (type, name,
+  offset), the exception table (`.pdata`: x64's 12-byte entries, ARM64's and ARMv7's 8-byte ones
+  with their packed bits, each split its own way: "ARM64 exception handling", "ARM exception
+  handling"), TLS, the CLR's COR20 header, the resources three levels deep (type, name,
   language; names as UTF-16 texts, each data entry its range), the load configuration (32 or 64,
   read as far as its Size says) and, from it, the CHPE metadata: its code ranges (the kind in the
   low 2 bits) and its extra exception table, whose entries are the other architecture's. The
@@ -7884,8 +7885,8 @@ standard library only, `python -I -B`), which makes the samples and the expected
 with a hand-made ZIP64 end, tars by `tarfile` (USTAR, PAX with a long name and a large uid, GNU with a base-256 uid and gid of
 3,000,000,000 and 3,000,000,001 and a negative mtime, each with members after it) and a hand-made
 PAX whose `size=1000` is over a ustar size of 0, two `x` headers in a row (the first with `size=1000`)
-and one `x` header with two `size` records (5, then 1000), each before a member of 1,000 bytes and one
-after it,
+and one `x` header with two `size` records (5, then 1000), and an `x` header's `size=1000` followed by
+a GNU long name (`L`) or a `g` header, each before a member of 1,000 bytes and one after it,
 gzips (a plain member, hand-made FEXTRA, FNAME, FCOMMENT and FHCRC members, checked against
 `zlib.crc32`, and several members), and PNGs built by hand (every chunk above, an unknown one and
 APNG's). Each case checks fields by path in the `fields` form: `{ "$.a.b": [offset, length, value] }`
@@ -7900,7 +7901,9 @@ and committed: the PE DLLs by VS 18's MSVC (x86, x64, ARM64, ARM64EC, ARM64X), a
 `csc /deterministic`, the ELFs by gcc 13 and clang 18 on Ubuntu 24.04 (x86-64 PIE, executable and
 `.so`; i386, AArch64, big-endian MIPS and PowerPC64 objects), the Mach-Os by Apple clang, `lipo` and
 `codesign` on macOS 26 (arm64, a dylib, x86-64, a two-slice fat file, a fat file of `fat_arch_64` entries, an i386 object);
-`pe-signed.dll` is the x64 DLL with a certificate table appended by the oracle. The oracle reads
+`pe-signed.dll` is the x64 DLL with a certificate table appended by the oracle, and `pe-armnt.dll` an
+ARMv7 PE32 the oracle makes (no installed MSVC builds for 32-bit ARM): its headers and one `.pdata`
+section of an `.xdata` entry, a packed one and a packed fragment. The oracle reads
 each with its own reader, by the specifications above (the first two and the last items of an
 array), and its values were checked against `dumpbin`, `readelf` and `otool -l`. The interpreter's
 tests read a PE of 65,535 sections (COFF's most), made there.

@@ -4,7 +4,7 @@
 # characteristics as bit fields with its alignment; then each directory's contents, found through
 # the sections (an RVA's file offset is its section's raw data): imports, delay-load imports,
 # exports, debug entries (CodeView's RSDS and NB10), base relocations, the exception table
-# (.pdata: x64's and ARM64's entries), TLS, the CLR (COR20) header, the resource
+# (.pdata: x64's, ARM64's and ARMv7's entries), TLS, the CLR (COR20) header, the resource
 # directory's three levels (type, name, language), the load configuration, the ARM64EC metadata
 # its CHPE pointer names, and the certificate table (a file offset, not an RVA). The bytes after
 # the last section's raw data are the overlay. The Rich header (in the stub) and the COFF symbol
@@ -123,8 +123,10 @@ flags clr_flags {
   0x1 = ilonly, 0x2 = required_32bit, 0x4 = il_library, 0x8 = strongnamesigned,
   0x10 = native_entrypoint, 0x10000 = trackdebugdata, 0x20000 = preferred_32bit
 }
-# ARM64 .pdata's Flag (the ARM64 exception handling document)
+# ARM64's and ARMv7's .pdata Flag ("ARM64 exception handling", "ARM exception handling")
 enum arm64_pdata_flag { 0 = xdata, 1 = packed, 2 = packed_fragment, 3 = reserved }
+# ARMv7's packed Ret: how the function returns ("ARM exception handling")
+enum armnt_ret { 0 = pop_pc, 1 = branch_16, 2 = branch_32, 3 = no_epilogue }
 # An ARM64EC code range's kind (the low two bits of its start)
 enum code_range_kind { 0 = arm64, 1 = arm64ec, 2 = amd64 }
 
@@ -160,7 +162,7 @@ struct pe {
     0x8664 => pdata_x64;
     0x200 => pdata_x64;
     0xaa64 => pdata_arm64;
-    0x1c4 => pdata_arm64;
+    0x1c4 => pdata_armnt;
     _ => bytes;
   }
   relocation_block base_relocations[] eos at rva_to_offset(headers.optional_header.directories.base_relocation.rva) size headers.optional_header.directories.base_relocation.size if exists(headers.optional_header.directories.base_relocation) && headers.optional_header.directories.base_relocation.size != 0;
@@ -498,7 +500,7 @@ struct runtime_function_x64 {
   u32 unwind_info_address;
 }
 
-# ARM64's (and ARMv7's): an .xdata RVA, or the unwind data packed in the entry
+# ARM64's ("ARM64 exception handling"): an .xdata RVA, or the unwind data packed in the entry
 struct pdata_arm64 {
   runtime_function_arm64 functions[] eos;
 }
@@ -514,7 +516,29 @@ struct runtime_function_arm64 {
     1 h;
     2 cr;
     9 frame_size;
-  } if (u32le(_pos) & 3) != 0;
+  } if !exists(unwind_info_address);
+}
+
+# ARMv7's ("ARM exception handling"): the same two words, the packed unwind data split ARMv7's way
+# (a function start's low bit set for Thumb code)
+struct pdata_armnt {
+  runtime_function_armnt functions[] eos;
+}
+
+struct runtime_function_armnt {
+  u32 begin_address;
+  u32 unwind_info_address if (u32le(_pos) & 3) == 0;
+  u32 packed_unwind_data {
+    2 flag enum arm64_pdata_flag;
+    11 function_length;
+    2 ret enum armnt_ret;
+    1 h;
+    3 reg;
+    1 r;
+    1 l;
+    1 c;
+    10 stack_adjust;
+  } if !exists(unwind_info_address);
 }
 
 # "The TLS Directory": addresses are VAs; the callbacks end at a zero

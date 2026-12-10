@@ -162,12 +162,26 @@ def pax_record(key, value):
 def tar_pax_run(*headers):
     """'x' headers made by hand, each with its records, then a member whose ustar size is 0 and
     whose 1000 bytes of data the headers' size gives, one more member and the end"""
+    return tar_pax_chain(*(("x", records) for records in headers))
+
+
+def tar_pax_chain(*headers):
+    """Headers made by hand: ('x', records) and ('g', records) pax headers and ('L', name) GNU long
+    names, then a member whose ustar size is 0 and whose 1000 bytes of data an 'x' header's size
+    gives, one more member and the end"""
     pad = lambda n: b"\0" * ((512 - n % 512) % 512)
     out = b""
-    for k, records in enumerate(headers):
-        rec = b"".join(pax_record(key, value) for key, value in records)
+    for k, (kind, value) in enumerate(headers):
+        if kind == "L":
+            body = value.encode() + b"\0"
+            h = tarfile.TarInfo("././@LongLink")
+            h.type, h.size, h.mtime, h.mode = tarfile.GNUTYPE_LONGNAME, len(body), 0, 0o644
+            out += h.tobuf(tarfile.GNU_FORMAT) + body + pad(len(body))
+            continue
+        rec = b"".join(pax_record(key, v) for key, v in value)
         x = tarfile.TarInfo(f"./PaxHeaders/big{k}.bin")
-        x.type, x.size, x.mtime, x.mode = tarfile.XHDTYPE, len(rec), WHEN_UNIX, 0o644
+        x.type = tarfile.XHDTYPE if kind == "x" else tarfile.XGLTYPE
+        x.size, x.mtime, x.mode = len(rec), WHEN_UNIX, 0o644
         out += x.tobuf(tarfile.USTAR_FORMAT) + rec + pad(len(rec))
     big = tarfile.TarInfo("big.bin")
     big.size, big.mtime, big.mode = 0, WHEN_UNIX, 0o644
@@ -268,6 +282,12 @@ SAMPLES = {
     "tar-pax-run.tar": lambda: tar_pax_run([("size", 1000)], [("comment", "a second pax header")]),
     # Two size records in one 'x' header: the last is the size
     "tar-pax-sizes.tar": lambda: tar_pax_run([("size", 5), ("size", 1000)]),
+    # A GNU long name, then a global pax header, between an 'x' header's size and its member: the
+    # size goes past each to the member
+    "tar-pax-longname.tar": lambda: tar_pax_chain(("x", [("size", 1000)]), ("L", "long-name.bin")),
+    "tar-pax-global.tar": lambda: tar_pax_chain(
+        ("x", [("size", 1000)]), ("g", [("comment", "a global header")])
+    ),
     "gzip-plain.gz": gzip_plain,
     "gzip-crafted.gz": gzip_crafted,
     "gzip-members.gz": gzip_members,
@@ -294,6 +314,40 @@ def built(name):
 
 
 SAMPLES["pe-signed.dll"] = lambda: pe_signed(built("pe-x64.dll"))
+
+
+def armnt_packed(flag, length, ret, h, reg, r, l, c, adjust):
+    """ARMv7's packed unwind word, lowest bits first"""
+    return (flag | length << 2 | ret << 13 | h << 15 | reg << 16 | r << 19 | l << 20 | c << 21
+            | adjust << 22)
+
+
+def pe_armnt():
+    """A PE32 for ARMv7 (machine 0x1c4) made by hand, as no installed toolchain builds one: the
+    headers and one .pdata section, its exception directory's three entries an .xdata RVA, packed
+    unwind data and a packed fragment"""
+    pdata = struct.pack("<6I",
+                        0x1001, 0x1100,
+                        0x1041, armnt_packed(1, 0x20, 0, 1, 4, 0, 1, 1, 0x10),
+                        0x1081, armnt_packed(2, 0x7FF, 3, 0, 7, 1, 0, 0, 0x3FF))
+    dos = bytearray(64)
+    dos[0:2] = b"MZ"
+    struct.pack_into("<I", dos, 60, 64)
+    coff = struct.pack("<HHIIIHH", 0x1C4, 1, 0, 0, 0, 224, 0x2102)
+    opt = struct.pack("<HBBIIIIIIIIIHHHHHHIIIIHHIIIIII",
+                      0x10B, 14, 50, 0, 0x200, 0, 0, 0x1000, 0x1000, 0x10000000, 0x1000, 0x200,
+                      6, 2, 0, 0, 6, 2, 0, 0x2000, 0x200, 0, 2, 0x0140,
+                      0x100000, 0x1000, 0x100000, 0x1000, 0, 16)
+    dirs = bytearray(128)
+    struct.pack_into("<II", dirs, 8 * 3, 0x1000, len(pdata))
+    section = b".pdata" + bytes(2) + struct.pack("<IIIIIIHHI", len(pdata), 0x1000, 0x200, 0x200,
+                                                  0, 0, 0, 0, 0x40000040)
+    head = bytes(dos) + b"PE" + bytes(2) + coff + opt + bytes(dirs) + section
+    assert len(opt) + len(dirs) == 224
+    return head + bytes(0x200 - len(head)) + pdata + bytes(0x200 - len(pdata))
+
+
+SAMPLES["pe-armnt.dll"] = pe_armnt
 
 
 # ---- what Read format must read ------------------------------------------------------------------
@@ -452,15 +506,16 @@ def tar_fields(data):
     # The headers' offsets, by POSIX's rules: each header, then its data padded to 512 (types 1
     # to 6 have none); an 'x' header's size record is the next member's size; the end is a header
     # block of zeros
-    # A pax header ('x' or 'g') keeps its own size; an 'x' header's last size record goes on past
-    # the 'x' headers after it to the next member, and in a run of them the first that has one wins
-    # (tarfile applies the run's headers to the member from the last to the first)
+    # A pax header ('x' or 'g') or a GNU long name or link ('L', 'K') keeps its own size; an 'x'
+    # header's last size record goes on past them to the next member, and in a run of 'x' headers
+    # the first that has one wins (tarfile applies the run's headers to the member from the last to
+    # the first)
     heads, sizes, at, pax_size = [], [], 0, None
     while at + 512 <= len(data) and data[at] != 0:
         heads.append(at)
         size = tar_number(data[at + 124 : at + 136])
         kind = data[at + 156 : at + 157]
-        if pax_size is not None and kind not in (b"x", b"g"):
+        if pax_size is not None and kind not in (b"x", b"g", b"L", b"K"):
             size = pax_size
         sizes.append(size)
         if kind == b"x":
@@ -470,7 +525,7 @@ def tar_fields(data):
                     own = int(data[eq + 1 : pos + length - 1])
             if pax_size is None:
                 pax_size = own
-        else:
+        elif kind not in (b"g", b"L", b"K"):
             pax_size = None
         if size and kind not in b"123456":
             at += 512 + (size + 511) // 512 * 512
@@ -511,13 +566,15 @@ def tar_fields(data):
         if m.size and m.type not in b"123456":
             f.leaf(p + ".data", m.offset_data, m.size, data[m.offset_data : m.offset_data + m.size].hex())
         # The pax extended headers before it: their records, as tarfile read them (the run's
-        # first header's last)
+        # first header's last); the 'g', 'L' and 'K' headers among them are passed over
         run = k
-        while run > 0 and data[heads[run - 1] + 156] == ord("x"):
+        while run > 0 and data[heads[run - 1] + 156] in b"xgLK":
             run -= 1
         seen = {}
         for j in range(k - 1, run - 1, -1):
             x = heads[j]
+            if data[x + 156] != ord("x"):
+                continue
             q = f"$.members[{j}]"
             f.leaf(q + ".header.typeflag", x + 156, 1, num(ord("x")))
             records = pax_records(data, x + 512, sizes[j])
@@ -989,8 +1046,10 @@ def pe_fields(d):
         f.range("$.exceptions", at, size)
         if machine in (0x8664, 0x200):
             runtime_x64(r, "$.exceptions.functions", at, size // 12)
-        elif machine in (0xAA64, 0x1C4):
+        elif machine == 0xAA64:
             runtime_arm64(r, "$.exceptions.functions", at, size // 8)
+        elif machine == 0x1C4:
+            runtime_armnt(r, "$.exceptions.functions", at, size // 8)
     if present("certificate"):
         at, size = dirs["certificate"]
         k, a = 0, at
@@ -1164,6 +1223,21 @@ def runtime_arm64(r, q, at, n):
             r.bits(f"{q}[{k}].packed_unwind_data", a + 4, "I", [
                 (2, "flag"), (11, "function_length"), (3, "reg_f"), (4, "reg_i"), (1, "h"),
                 (2, "cr"), (9, "frame_size")])
+
+
+def runtime_armnt(r, q, at, n):
+    """ARMv7's entries ("ARM exception handling"): the same two words as ARM64's, the packed word
+    split ARMv7's way"""
+    r.f.leaf(q, at, 8 * n, n)
+    for k in items(n):
+        a = at + 8 * k
+        r.num(f"{q}[{k}].begin_address", a, "I")
+        if r.get(a + 4, "I") & 3 == 0:
+            r.num(f"{q}[{k}].unwind_info_address", a + 4, "I")
+        else:
+            r.bits(f"{q}[{k}].packed_unwind_data", a + 4, "I", [
+                (2, "flag"), (11, "function_length"), (2, "ret"), (1, "h"), (3, "reg"), (1, "r"),
+                (1, "l"), (1, "c"), (10, "stack_adjust")])
 
 
 def load_config_layout(word):

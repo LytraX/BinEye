@@ -1485,6 +1485,46 @@ void executables(Tally& t, Store& st, std::ofstream* out) {
         report(out, "bit fields", p);
     }
     {
+        // An integer read as bit fields is its integer wherever a value is used: compared, as a
+        // condition, a match's selector, an array's end and a find()'s predicate
+        Bytes in = {5, 0, 0, 0, 0x11, 0x22, 0x21, 0x00};
+        Parsed p = parseWith(st,
+                             desc("struct sel { u8 v { 4 lo; 4 hi; } }\n"
+                                  "struct r {\n"
+                                  "  u16le c { 1 a; 15 b; }\n"
+                                  "  u16le z { 1 a; 15 b; }\n"
+                                  "  require c != 0 \"c\";\n"
+                                  "  let eq = c == 5;\n"
+                                  "  let ne = z != 0;\n"
+                                  "  let t = c ? 1 : 2;\n"
+                                  "  let tz = z ? 1 : 2;\n"
+                                  "  let nz = !z;\n"
+                                  "  let both = c && z;\n"
+                                  "  u8 never if z;\n"
+                                  "  u8 once if c;\n"
+                                  "  match (c) m { 5 => u8; _ => u16le; }\n"
+                                  "  sel items[] until _.v == 0;\n"
+                                  "  let found = find(items, _.v == 0x21);\n"
+                                  "  let fh = found.v.hi; }"),
+                             in);
+        t.check(
+            p.r.stop == format::Stop::None && p.r.errors.empty() && valueAt(p, "eq") == 1 &&
+                valueAt(p, "ne") == 0 && valueAt(p, "t") == 1 && valueAt(p, "tz") == 2 &&
+                valueAt(p, "nz") == 1 && valueAt(p, "both") == 0 && !p.at("never") &&
+                p.range("once", 4, 1) && p.at("m") && p.at("m")->type == record::field::kU8 &&
+                p.range("items", 6, 2) && p.at("items")->children == 2 && valueAt(p, "fh") == 2,
+            "executables: a bit fields' integer in every expression: " + p.error() + " " + p.json);
+        Bytes top(8, 0);
+        top[7] = 0x80;
+        Parsed q = parseWith(st,
+                             desc("struct r { u64le big { 63 lo; 1 hi; }\n"
+                                  "  let b = big ? 1 : 0; }"),
+                             top);
+        t.check(q.error().find("larger than an expression can hold") != std::string::npos,
+                "executables: a bit fields' u64 past int64 as a condition: " + q.error());
+        report(out, "bit fields' integer", p);
+    }
+    {
         // LEB128: unsigned and signed, ten bytes at most, the tenth inside 64 bits
         Bytes in = {0xE5, 0x8E, 0x26,                                           // 624485
                     0xC0, 0xBB, 0x78,                                           // -123456

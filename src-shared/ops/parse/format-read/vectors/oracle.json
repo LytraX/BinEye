@@ -8703,6 +8703,215 @@
       }
     },
     {
+      "name": "pe-armnt.dll: Detected reads it as pe",
+      "in": {
+        "in": {
+          "file": "pe-armnt.dll"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.dos_header.e_magic": [0, 2, "4d5a"],
+            "$.dos_header.e_cblp": [2, 2, "0"],
+            "$.dos_header.e_cp": [4, 2, "0"],
+            "$.dos_header.e_crlc": [6, 2, "0"],
+            "$.dos_header.e_cparhdr": [8, 2, "0"],
+            "$.dos_header.e_minalloc": [10, 2, "0"],
+            "$.dos_header.e_maxalloc": [12, 2, "0"],
+            "$.dos_header.e_ss": [14, 2, "0"],
+            "$.dos_header.e_sp": [16, 2, "0"],
+            "$.dos_header.e_csum": [18, 2, "0"],
+            "$.dos_header.e_ip": [20, 2, "0"],
+            "$.dos_header.e_cs": [22, 2, "0"],
+            "$.dos_header.e_lfarlc": [24, 2, "0"],
+            "$.dos_header.e_ovno": [26, 2, "0"],
+            "$.dos_header.e_res": [28, 8, 4],
+            "$.dos_header.e_res2": [40, 20, 10],
+            "$.dos_header.e_lfanew": [60, 4, "64"],
+            "$.dos_header": [0, 64],
+            "$.headers.signature": [64, 4, "50450000"],
+            "$.headers.file_header.machine": [68, 2, "452"],
+            "$.headers.file_header.number_of_sections": [70, 2, "1"],
+            "$.headers.file_header.time_date_stamp": [72, 4, "0"],
+            "$.headers.file_header.pointer_to_symbol_table": [76, 4, "0"],
+            "$.headers.file_header.number_of_symbols": [80, 4, "0"],
+            "$.headers.file_header.size_of_optional_header": [84, 2, "224"],
+            "$.headers.file_header.characteristics": [86, 2, "8450"],
+            "$.headers.optional_header": [88, 224],
+            "$.headers.optional_header.magic": [88, 2, "267"],
+            "$.headers.optional_header.major_linker_version": [90, 1, "14"],
+            "$.headers.optional_header.minor_linker_version": [91, 1, "50"],
+            "$.headers.optional_header.size_of_code": [92, 4, "0"],
+            "$.headers.optional_header.size_of_initialized_data": [96, 4, "512"],
+            "$.headers.optional_header.size_of_uninitialized_data": [100, 4, "0"],
+            "$.headers.optional_header.address_of_entry_point": [104, 4, "0"],
+            "$.headers.optional_header.base_of_code": [108, 4, "4096"],
+            "$.headers.optional_header.base_of_data": [112, 4, "4096"],
+            "$.headers.optional_header.image_base": [116, 4, "268435456"],
+            "$.headers.optional_header.section_alignment": [120, 4, "4096"],
+            "$.headers.optional_header.file_alignment": [124, 4, "512"],
+            "$.headers.optional_header.major_operating_system_version": [128, 2, "6"],
+            "$.headers.optional_header.minor_operating_system_version": [130, 2, "2"],
+            "$.headers.optional_header.major_image_version": [132, 2, "0"],
+            "$.headers.optional_header.minor_image_version": [134, 2, "0"],
+            "$.headers.optional_header.major_subsystem_version": [136, 2, "6"],
+            "$.headers.optional_header.minor_subsystem_version": [138, 2, "2"],
+            "$.headers.optional_header.win32_version_value": [140, 4, "0"],
+            "$.headers.optional_header.size_of_image": [144, 4, "8192"],
+            "$.headers.optional_header.size_of_headers": [148, 4, "512"],
+            "$.headers.optional_header.checksum": [152, 4, "0"],
+            "$.headers.optional_header.subsystem": [156, 2, "2"],
+            "$.headers.optional_header.dll_characteristics": [158, 2, "320"],
+            "$.headers.optional_header.size_of_stack_reserve": [160, 4, "1048576"],
+            "$.headers.optional_header.size_of_stack_commit": [164, 4, "4096"],
+            "$.headers.optional_header.size_of_heap_reserve": [168, 4, "1048576"],
+            "$.headers.optional_header.size_of_heap_commit": [172, 4, "4096"],
+            "$.headers.optional_header.loader_flags": [176, 4, "0"],
+            "$.headers.optional_header.number_of_rva_and_sizes": [180, 4, "16"],
+            "$.headers.optional_header.directories": [184, 128],
+            "$.headers.optional_header.directories.export": [184, 8],
+            "$.headers.optional_header.directories.export.rva": [184, 4, "0"],
+            "$.headers.optional_header.directories.export.size": [188, 4, "0"],
+            "$.headers.optional_header.directories.import": [192, 8],
+            "$.headers.optional_header.directories.import.rva": [192, 4, "0"],
+            "$.headers.optional_header.directories.import.size": [196, 4, "0"],
+            "$.headers.optional_header.directories.resource": [200, 8],
+            "$.headers.optional_header.directories.resource.rva": [200, 4, "0"],
+            "$.headers.optional_header.directories.resource.size": [204, 4, "0"],
+            "$.headers.optional_header.directories.exception": [208, 8],
+            "$.headers.optional_header.directories.exception.rva": [208, 4, "4096"],
+            "$.headers.optional_header.directories.exception.size": [212, 4, "24"],
+            "$.headers.optional_header.directories.certificate": [216, 8],
+            "$.headers.optional_header.directories.certificate.rva": [216, 4, "0"],
+            "$.headers.optional_header.directories.certificate.size": [220, 4, "0"],
+            "$.headers.optional_header.directories.base_relocation": [224, 8],
+            "$.headers.optional_header.directories.base_relocation.rva": [224, 4, "0"],
+            "$.headers.optional_header.directories.base_relocation.size": [228, 4, "0"],
+            "$.headers.optional_header.directories.debug": [232, 8],
+            "$.headers.optional_header.directories.debug.rva": [232, 4, "0"],
+            "$.headers.optional_header.directories.debug.size": [236, 4, "0"],
+            "$.headers.optional_header.directories.architecture": [240, 8],
+            "$.headers.optional_header.directories.architecture.rva": [240, 4, "0"],
+            "$.headers.optional_header.directories.architecture.size": [244, 4, "0"],
+            "$.headers.optional_header.directories.global_ptr": [248, 8],
+            "$.headers.optional_header.directories.global_ptr.rva": [248, 4, "0"],
+            "$.headers.optional_header.directories.global_ptr.size": [252, 4, "0"],
+            "$.headers.optional_header.directories.tls": [256, 8],
+            "$.headers.optional_header.directories.tls.rva": [256, 4, "0"],
+            "$.headers.optional_header.directories.tls.size": [260, 4, "0"],
+            "$.headers.optional_header.directories.load_config": [264, 8],
+            "$.headers.optional_header.directories.load_config.rva": [264, 4, "0"],
+            "$.headers.optional_header.directories.load_config.size": [268, 4, "0"],
+            "$.headers.optional_header.directories.bound_import": [272, 8],
+            "$.headers.optional_header.directories.bound_import.rva": [272, 4, "0"],
+            "$.headers.optional_header.directories.bound_import.size": [276, 4, "0"],
+            "$.headers.optional_header.directories.iat": [280, 8],
+            "$.headers.optional_header.directories.iat.rva": [280, 4, "0"],
+            "$.headers.optional_header.directories.iat.size": [284, 4, "0"],
+            "$.headers.optional_header.directories.delay_import": [288, 8],
+            "$.headers.optional_header.directories.delay_import.rva": [288, 4, "0"],
+            "$.headers.optional_header.directories.delay_import.size": [292, 4, "0"],
+            "$.headers.optional_header.directories.clr_runtime_header": [296, 8],
+            "$.headers.optional_header.directories.clr_runtime_header.rva": [296, 4, "0"],
+            "$.headers.optional_header.directories.clr_runtime_header.size": [300, 4, "0"],
+            "$.headers.optional_header.directories.reserved": [304, 8],
+            "$.headers.optional_header.directories.reserved.rva": [304, 4, "0"],
+            "$.headers.optional_header.directories.reserved.size": [308, 4, "0"],
+            "$.is64": [null, null, "0"],
+            "$.headers_size": [null, null, "512"],
+            "$.image_base": [null, null, "268435456"],
+            "$.headers.sections": [312, 40, 1],
+            "$.headers": [64, 288],
+            "$.headers.sections[0]": [312, 40],
+            "$.headers.sections[0].name": [312, 6, ".pdata"],
+            "$.headers.sections[0].virtual_size": [320, 4, "24"],
+            "$.headers.sections[0].virtual_address": [324, 4, "4096"],
+            "$.headers.sections[0].size_of_raw_data": [328, 4, "512"],
+            "$.headers.sections[0].pointer_to_raw_data": [332, 4, "512"],
+            "$.headers.sections[0].pointer_to_relocations": [336, 4, "0"],
+            "$.headers.sections[0].pointer_to_linenumbers": [340, 4, "0"],
+            "$.headers.sections[0].number_of_relocations": [344, 2, "0"],
+            "$.headers.sections[0].number_of_linenumbers": [346, 2, "0"],
+            "$.headers.sections[0].characteristics": [348, 4],
+            "$.headers.sections[0].characteristics.flags": [348, 4, "64"],
+            "$.headers.sections[0].characteristics.align": [350, 1, "0"],
+            "$.headers.sections[0].characteristics.memory": [351, 1, "64"],
+            "$.headers.sections[0].data": [512, 512],
+            "$.headers.sections[0].raw_end_so_far": [null, null, "1024"],
+            "$.exceptions": [512, 24],
+            "$.exceptions.functions": [512, 24, 3],
+            "$.exceptions.functions[0].begin_address": [512, 4, "4097"],
+            "$.exceptions.functions[0].unwind_info_address": [516, 4, "4352"],
+            "$.exceptions.functions[1].begin_address": [520, 4, "4161"],
+            "$.exceptions.functions[1].packed_unwind_data": [524, 4],
+            "$.exceptions.functions[1].packed_unwind_data.flag": [524, 1, "1"],
+            "$.exceptions.functions[1].packed_unwind_data.function_length": [524, 2, "32"],
+            "$.exceptions.functions[1].packed_unwind_data.ret": [525, 1, "0"],
+            "$.exceptions.functions[1].packed_unwind_data.h": [525, 1, "1"],
+            "$.exceptions.functions[1].packed_unwind_data.reg": [526, 1, "4"],
+            "$.exceptions.functions[1].packed_unwind_data.r": [526, 1, "0"],
+            "$.exceptions.functions[1].packed_unwind_data.l": [526, 1, "1"],
+            "$.exceptions.functions[1].packed_unwind_data.c": [526, 1, "1"],
+            "$.exceptions.functions[1].packed_unwind_data.stack_adjust": [526, 2, "16"],
+            "$.exceptions.functions[2].begin_address": [528, 4, "4225"],
+            "$.exceptions.functions[2].packed_unwind_data": [532, 4],
+            "$.exceptions.functions[2].packed_unwind_data.flag": [532, 1, "2"],
+            "$.exceptions.functions[2].packed_unwind_data.function_length": [532, 2, "2047"],
+            "$.exceptions.functions[2].packed_unwind_data.ret": [533, 1, "3"],
+            "$.exceptions.functions[2].packed_unwind_data.h": [533, 1, "0"],
+            "$.exceptions.functions[2].packed_unwind_data.reg": [534, 1, "7"],
+            "$.exceptions.functions[2].packed_unwind_data.r": [534, 1, "1"],
+            "$.exceptions.functions[2].packed_unwind_data.l": [534, 1, "0"],
+            "$.exceptions.functions[2].packed_unwind_data.c": [534, 1, "0"],
+            "$.exceptions.functions[2].packed_unwind_data.stack_adjust": [534, 2, "1023"],
+            "$.overlay_offset": [null, null, "1024"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "pe"
+        }
+      }
+    },
+    {
+      "name": "pe-armnt.dll: Format pe",
+      "params": {
+        "format": "pe"
+      },
+      "in": {
+        "in": {
+          "file": "pe-armnt.dll"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.dos_header.e_magic": [0, 2, "4d5a"],
+            "$.dos_header.e_cblp": [2, 2, "0"],
+            "$.dos_header.e_cp": [4, 2, "0"],
+            "$.dos_header.e_crlc": [6, 2, "0"],
+            "$.dos_header.e_cparhdr": [8, 2, "0"],
+            "$.dos_header.e_minalloc": [10, 2, "0"],
+            "$.dos_header.e_maxalloc": [12, 2, "0"],
+            "$.dos_header.e_ss": [14, 2, "0"],
+            "$.dos_header.e_sp": [16, 2, "0"],
+            "$.dos_header.e_csum": [18, 2, "0"],
+            "$.dos_header.e_ip": [20, 2, "0"],
+            "$.dos_header.e_cs": [22, 2, "0"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "pe"
+        }
+      }
+    },
+    {
       "name": "pe-clr.dll: Detected reads it as pe",
       "in": {
         "in": {
@@ -11756,6 +11965,188 @@
             "$.members[0].header.mtime_value": [null, null, "-1000"],
             "$.members[0].data_size": [null, null, "6"],
             "$.members[0].header.typeflag": [156, 1, "48"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax-global.tar: Detected reads it as tar",
+      "in": {
+        "in": {
+          "file": "tar-pax-global.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 4608, 4],
+            "$.end_of_archive": [4608, 1024],
+            "$.members[2].header": [2048, 512],
+            "$.members[2].header.name": [2048, 7, "big.bin"],
+            "$.members[2].header.mode": [2148, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "0"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "1000"],
+            "$.members[2].header.typeflag": [2204, 1, "48"],
+            "$.members[2].header.uname": [2313, 0, ""],
+            "$.members[2].data": [
+              2560,
+              1000,
+              "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9"
+            ],
+            "$.members[0].header.typeflag": [156, 1, "120"],
+            "$.members[0].data.records[0].length": [512, 2, "13"],
+            "$.members[0].data.records[0].key": [515, 4, "size"],
+            "$.members[0].data.records[0].value": [520, 4, "1000"],
+            "$.members[0].data.records": [512, 13, 1],
+            "$.members[1].size_for_next": [null, null, "1000"],
+            "$.members[3].header": [3584, 512],
+            "$.members[3].header.name": [3584, 9, "after.txt"],
+            "$.members[3].header.mode": [3684, 7, "0000644"],
+            "$.members[3].header.mode_value": [null, null, "420"],
+            "$.members[3].header.uid_value": [null, null, "0"],
+            "$.members[3].header.gid_value": [null, null, "0"],
+            "$.members[3].header.size_value": [null, null, "6"],
+            "$.members[3].header.mtime_value": [null, null, "1706704496"],
+            "$.members[3].data_size": [null, null, "6"],
+            "$.members[3].header.typeflag": [3740, 1, "48"],
+            "$.members[3].header.uname": [3849, 0, ""],
+            "$.members[3].data": [4096, 6, "61667465720a"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax-global.tar: Format tar",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "tar-pax-global.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 4608, 4],
+            "$.end_of_archive": [4608, 1024],
+            "$.members[2].header": [2048, 512],
+            "$.members[2].header.name": [2048, 7, "big.bin"],
+            "$.members[2].header.mode": [2148, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "0"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "1000"],
+            "$.members[2].header.typeflag": [2204, 1, "48"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax-longname.tar: Detected reads it as tar",
+      "in": {
+        "in": {
+          "file": "tar-pax-longname.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 4608, 4],
+            "$.end_of_archive": [4608, 1024],
+            "$.members[2].header": [2048, 512],
+            "$.members[2].header.name": [2048, 7, "big.bin"],
+            "$.members[2].header.mode": [2148, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "0"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "1000"],
+            "$.members[2].header.typeflag": [2204, 1, "48"],
+            "$.members[2].header.uname": [2313, 0, ""],
+            "$.members[2].data": [
+              2560,
+              1000,
+              "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9"
+            ],
+            "$.members[0].header.typeflag": [156, 1, "120"],
+            "$.members[0].data.records[0].length": [512, 2, "13"],
+            "$.members[0].data.records[0].key": [515, 4, "size"],
+            "$.members[0].data.records[0].value": [520, 4, "1000"],
+            "$.members[0].data.records": [512, 13, 1],
+            "$.members[1].size_for_next": [null, null, "1000"],
+            "$.members[3].header": [3584, 512],
+            "$.members[3].header.name": [3584, 9, "after.txt"],
+            "$.members[3].header.mode": [3684, 7, "0000644"],
+            "$.members[3].header.mode_value": [null, null, "420"],
+            "$.members[3].header.uid_value": [null, null, "0"],
+            "$.members[3].header.gid_value": [null, null, "0"],
+            "$.members[3].header.size_value": [null, null, "6"],
+            "$.members[3].header.mtime_value": [null, null, "1706704496"],
+            "$.members[3].data_size": [null, null, "6"],
+            "$.members[3].header.typeflag": [3740, 1, "48"],
+            "$.members[3].header.uname": [3849, 0, ""],
+            "$.members[3].data": [4096, 6, "61667465720a"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax-longname.tar: Format tar",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "tar-pax-longname.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 4608, 4],
+            "$.end_of_archive": [4608, 1024],
+            "$.members[2].header": [2048, 512],
+            "$.members[2].header.name": [2048, 7, "big.bin"],
+            "$.members[2].header.mode": [2148, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "0"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "1000"],
+            "$.members[2].header.typeflag": [2204, 1, "48"]
           }
         },
         "errors": {

@@ -278,7 +278,14 @@ private:
             throw DataFail{std::string(what) + " is negative (" + std::to_string(i) + ")", 0, 0};
         return static_cast<uint64_t>(i);
     }
-    bool truthy(const Val& v) const {
+    // An integer read as bit fields is its integer wherever a value is used, not a name for its
+    // container; any other value as it is
+    Val scalar(const Val& v) const {
+        if (v.t == Val::Node && holders_.count(v.node)) return num(asInt(v, "a value"));
+        return v;
+    }
+    bool truthy(const Val& given) const {
+        const Val v = scalar(given);
         switch (v.t) {
         case Val::Null:
             return false;
@@ -438,7 +445,8 @@ private:
         return true;
     }
 
-    bool equal(const Val& a, const Val& b) {
+    bool equal(const Val& givenA, const Val& givenB) {
+        const Val a = scalar(givenA), b = scalar(givenB);
         if (a.t == Val::Null || b.t == Val::Null) return false;
         if (a.t == Val::Int && b.t == Val::Int) return a.i == b.i;
         auto size = [](const Val& v) -> int64_t {
@@ -1438,7 +1446,7 @@ private:
     void readLet(const Stmt& s, Frame& f, uint32_t node) {
         Val v = eval(*s.expr, f);
         // An integer read as bit fields is a number here, not a name for its container
-        if (v.t == Val::Node && holders_.count(v.node)) v = num(asInt(v, "a value"));
+        v = scalar(v);
         FieldNode n;
         n.name = nameOf(s.name);
         n.offset = f.pos;
