@@ -13,7 +13,11 @@ const wire = (from: string, to: string, out = 'out', input = 'in') => ({
 });
 const passThrough = (
   valueType: string,
-  fallback: { form: string; value: unknown; numberReading?: { bits: number; signed: boolean } }
+  fallback: {
+    form: string;
+    value: unknown;
+    numberReading?: { bits: number; signed: boolean; widthChosen?: boolean };
+  }
 ) => ({
   id: 'ch-' + '1'.repeat(32),
   hash,
@@ -78,15 +82,18 @@ it('projects typed scalar forms through the corresponding input readers', () => 
   expect(inputDefault(node('list<bytes>', 'list', '00 ff'))).toBeUndefined();
 });
 
-it('projects a Number input default at its stored width and signedness', () => {
+it.each([
+  [false, '00010800d6'],
+  [true, '00032000d6ffffff'],
+])('projects a Number input default with widthChosen=%s', (widthChosen, hex) => {
   const node = ChainInputNodeSchema.parse(
     passThrough('number', {
       form: 'number',
       value: '-42',
-      numberReading: { bits: 32, signed: true },
+      numberReading: { bits: 32, signed: true, ...(widthChosen && { widthChosen: true }) },
     }).sheet.nodes[0]
   );
-  expect(inputDefault(node)).toEqual({ hex: '00012000d6ffffff', valueType: 'number' });
+  expect(inputDefault(node)).toEqual({ hex, valueType: 'number' });
 });
 
 it('projects the saved List reader settings and fills only absent options', () => {
@@ -185,7 +192,7 @@ it('projects list defaults, explicit sources, reroutes, converters, normalized r
   });
   expect(result.nodes.numb).toEqual({
     type: 'input',
-    value: { hex: '000020002a000000', valueType: 'number' },
+    value: { hex: '000008002a', valueType: 'number' },
   });
   expect(result.nodes.list).toMatchObject({
     op: 'list.make.lines',
