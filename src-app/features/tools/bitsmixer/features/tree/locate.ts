@@ -77,9 +77,11 @@ async function fieldPath(
   const holds =
     !isComputedField(item) && offset >= item.offset && offset < item.offset + item.length;
   if (!isContainer(item) || item.count === 0 || depth >= 4096) return holds ? [] : null;
-  // An array with no field read at an offset inside: its items are in the input's order, side
-  // by side, and the one holding the offset is found by a binary search
-  if (item.kind === 'array' && !holdsAt(item)) {
+  // An array the reader read in sequence, with no field read at an offset inside: its items are
+  // in the input's order, side by side, and the one holding the offset is found by a binary
+  // search. A list made after the read (a synthetic one) is in its own order, and is looked
+  // through in turn below
+  if (item.kind === 'array' && !holdsAt(item) && (item.flags & FLAG.synthetic) === 0) {
     let lo = 0;
     let hi = item.count - 1;
     while (lo <= hi) {
@@ -121,12 +123,16 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
   let item: RecordItem | null = await itemAt(record, t.root);
   if (!item) return null;
   const path: number[] = [];
-  // A query's list of matches has no bytes of its own, and its matches are in the
-  // query's order, not the source's: the first of them (up to 256) that holds the offset
+  // A list made after the read has no bytes of its own, and its items are in its own order, not
+  // the source's (a query's matches, a format reader's errors in the order the parse met them):
+  // the first of them that holds the offset. A query's list is looked through up to 256 matches;
+  // a Fields record's list, as its errors, to its end, a page of items at a time
+  const get = pagedItems(record);
   if ((item.flags & FLAG.synthetic) !== 0) {
+    const fields = t.format === FORMAT.fields;
     let found: RecordItem | null = null;
-    for (let k = 0; k < Math.min(item.count, 256) && !found; k++) {
-      const c = await itemAt(record, item.first + k);
+    for (let k = 0; k < (fields ? item.count : Math.min(item.count, 256)) && !found; k++) {
+      const c = fields ? await get(item.first + k) : await itemAt(record, item.first + k);
       if (c && offset >= c.offset && offset < c.offset + c.length) {
         found = c;
         path.push(k);
@@ -140,7 +146,7 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
   )
     return null;
   if (t.format === FORMAT.fields) {
-    const below = await fieldPath(pagedItems(record), item, offset, 0);
+    const below = await fieldPath(get, item, offset, 0);
     if (below === null) return path.length ? path : null;
     return [...path, ...below];
   }

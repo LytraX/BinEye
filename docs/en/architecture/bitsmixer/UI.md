@@ -2907,7 +2907,10 @@ path's end, on hover only, says it's editable (task 127).
   own words) isn't over its input, so its op isn't a parser (task 212).
   The list was written by hand before, and left Parse XML out from task 125 to 129 fix 1.
   Deepest-row lookups start at a Query's list of matches by its first 256
-  matches, which are in the query's order, not the source's. Every hex monitor showing one of them marks the range (the hex
+  matches, which are in the query's order, not the source's; a Fields record's own list (Read
+  format's errors, in the order the parse met them) is looked through to its end, a page of items
+  at a time. In a Fields record, only an array the reader read in sequence is binary-searched; any
+  other container is looked through in turn. Every hex monitor showing one of them marks the range (the hex
   view's selection band) and scrolls to it when it's off screen; every text monitor selects it and
   jumps there.
 - **Bytes to their row:** a click on a byte in a hex monitor showing one of them picks it; the Tree

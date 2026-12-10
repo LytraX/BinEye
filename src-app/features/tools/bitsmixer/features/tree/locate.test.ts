@@ -184,3 +184,86 @@ describe('a Fields record whose fields are read at offsets outside their parents
     expect(await deepestPath(view, 19)).toEqual([0, 1, 0]);
   });
 });
+
+/**
+ * A Fields record shaped as Read format's errors: a list with no bytes of its own (synthetic) of
+ * errors in the order the parse met them, each its range in the input with a computed `message`
+ * (its words in the block after the input). `ranges` are the errors' [offset, length], in order
+ */
+function errorsRecord(inputSize: number, ranges: [number, number][]): Uint8Array {
+  const n = ranges.length;
+  const names = new TextEncoder().encode('"message"');
+  const namesAt = inputSize;
+  const blockAt = namesAt + names.length;
+  const itemsOffset = blockAt + n;
+  const items = new Uint8Array((2 * n + 1) * ITEM_SIZE);
+  const iv = new DataView(items.buffer);
+  const put = (
+    i: number,
+    kind: number,
+    style: number,
+    offset: number,
+    length: number,
+    count: number,
+    first: number,
+    flags = 0,
+    key: [number, number] | null = null
+  ) => {
+    const p = i * ITEM_SIZE;
+    items[p] = kind;
+    items[p + 1] = flags;
+    iv.setUint32(p + 2, offset, true);
+    iv.setUint32(p + 8, length, true);
+    iv.setUint16(p + 14, style, true);
+    iv.setUint32(p + 16, count, true);
+    iv.setUint32(p + 20, first, true);
+    if (key) {
+      iv.setUint32(p + 24, key[0], true);
+      iv.setUint32(p + 28, key[1], true);
+    }
+  };
+  // The messages (one byte of words each), then the errors, then the list
+  ranges.forEach((_, k) =>
+    put(k, 4, FIELD_TYPE.utf8 | FIELD_STYLE.computed, blockAt + k, 1, 0, 0, 0, [0, 9])
+  );
+  ranges.forEach(([offset, length], k) => put(n + k, 6, 0, offset, length, 1, k));
+  put(2 * n, 5, 0, 0, 0, n, n, FLAG.synthetic);
+  const t = new Uint8Array(TRAILER_SIZE);
+  const tv = new DataView(t.buffer);
+  t.set(new TextEncoder().encode('BMR1'));
+  tv.setUint16(4, 2, true);
+  tv.setUint16(6, FORMAT.fields, true);
+  tv.setUint32(8, 2 * n + 1, true);
+  tv.setUint32(16, 2 * n, true);
+  tv.setUint32(24, itemsOffset, true);
+  tv.setUint32(36, TRAILER_SCATTERED, true);
+  tv.setUint32(40, namesAt, true);
+  tv.setUint32(48, blockAt, true);
+  const all = new Uint8Array(itemsOffset + items.length + TRAILER_SIZE);
+  all.set(names, namesAt);
+  all.set(items, itemsOffset);
+  all.set(t, itemsOffset + items.length);
+  return all;
+}
+
+describe("Read format's errors, in the order the parse met them", () => {
+  it('finds an error earlier in the file listed after one at its end', async () => {
+    const view = viewOf(
+      errorsRecord(100, [
+        [90, 10],
+        [10, 5],
+      ])
+    );
+    expect(await deepestPath(view, 12)).toEqual([1]);
+    expect(await deepestPath(view, 95)).toEqual([0]);
+    expect(await deepestPath(view, 50)).toBeNull();
+  });
+
+  it('finds an error past the first 256, the list in reverse order', async () => {
+    const ranges: [number, number][] = [];
+    for (let k = 0; k < 300; k++) ranges.push([(299 - k) * 10, 10]);
+    const view = viewOf(errorsRecord(3000, ranges));
+    expect(await deepestPath(view, 5)).toEqual([299]);
+    expect(await deepestPath(view, 2995)).toEqual([0]);
+  });
+});
