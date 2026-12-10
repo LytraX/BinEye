@@ -1031,6 +1031,10 @@
 .portField {
   flex: 1;
   min-width: 0;
+
+  [data-bm-input-line] {
+    padding-inline: 2px;
+  }
 }
 
 // The clear cross in the row’s control place

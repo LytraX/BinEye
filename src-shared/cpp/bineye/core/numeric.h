@@ -2,12 +2,13 @@
 // The Math ops' semantics (ENGINE.md, "The kind table", "The Math ops"): the calculator's
 // (docs/en/architecture/sheets/calculator/nodes/OPERATION.md and FLOAT_OPERATION.md, sections 3
 // and 4), on BitsMixer's number value, as own C++ code. Words' TypeScript is the oracle
-// (scripts/bitsmixer/math-oracle.test.ts), never copied.
+// (src-app/features/tools/bitsmixer/oracle/math-oracle.test.ts).
 //
-// - Integers with a chosen width use Words' Wrap mode at the widest data operand's width,
-//   signed when any operand is signed. Logic widens patterns by zeros and is unsigned.
-//   Otherwise the exact result gets the narrowest width that holds it, signed when negative.
-//   Logic uses sign-extended two's complement and operations that depend on a width refuse it.
+// - Integers with a chosen width wrap at the widest data operand's width. Arithmetic is signed
+//   when a chosen operand is signed. Bitwise logic zero-extends chosen patterns, uses the exact
+//   value of adapted operands and gives an unsigned result at that width.
+// - With no chosen width, the exact result gets the narrowest width that holds it, signed when
+//   negative. Logic uses sign-extended two's complement and width-dependent operations refuse it.
 // - Floats: binary64, rounded to nearest, ties to even (FLOAT_OPERATION.md with format binary64
 //   and that rounding). NaNs follow its rule, by hand so every platform agrees: a NaN input
 //   propagates (the first signaling one in port order, else the first quiet one), made quiet; an

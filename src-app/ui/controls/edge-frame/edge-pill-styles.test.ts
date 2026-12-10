@@ -169,6 +169,7 @@ function subjectClasses(selector: string): string[] {
 const EDGE_USERS = [
   'src-app/features/tools/bitsmixer/features/check/choice-chip.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/date-pattern-field.tsx',
+  'src-app/features/tools/bitsmixer/features/nodes/integer-input.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/param-action.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/param-row.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/template-editor.tsx',
