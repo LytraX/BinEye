@@ -36,14 +36,151 @@
       }
     },
     {
-      "name": "a hidden width does not make additional bits available",
+      "name": "parity of adapted -1 needs a width",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "error": "engine.errors.chooseIntegerWidth"
+    },
+    {
+      "name": "parity of adapted -2 needs a width",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800fe"
+        }
+      },
+      "error": "engine.errors.chooseIntegerWidth"
+    },
+    {
+      "name": "parity of adapted -256 needs a width",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001100000ff"
+        }
+      },
+      "error": "engine.errors.chooseIntegerWidth"
+    },
+    {
+      "name": "parity of chosen i8 -2",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of adapted 5",
       "params": {
         "operation": "bit",
         "bit": 8
       },
       "in": {
         "a": {
-          "hex": "000040000100000000000000"
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of adapted 300",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of adapted -1",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of adapted 5",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of adapted -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of chosen u8 is refused",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "0002080005"
         }
       },
       "error": "math.bits.test.errors.bitPastWidth"

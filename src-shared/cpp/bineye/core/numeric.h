@@ -88,7 +88,7 @@ Num integerShift(ShiftOp op, const Num& a, uint64_t amount);
 enum class WidthOp : uint8_t { SignExtend, ZeroExtend, Truncate, Resize, AsSigned, AsUnsigned };
 Num integerWidth(WidthOp op, const Num& a, unsigned target);
 bool parity(const Num& a);
-// The bit at `index` (0 the lowest); false past the width (the caller refuses that)
+// The bit at `index` (0 the lowest). An adapted value extends its sign past the stored pattern.
 bool testBit(const Num& a, uint64_t index);
 
 // ---- floats (FLOAT_OPERATION.md, binary64, nearest) ---------------------------------------------

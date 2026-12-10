@@ -41,6 +41,44 @@
           "name": "b"
         }
       }
+    },
+    {
+      "name": "mul of adapted -300 and chosen u8 200",
+      "params": {
+        "operation": "mul"
+      },
+      "in": {
+        "a": {
+          "hex": "00011000d4fe"
+        },
+        "b": {
+          "hex": "00020800c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000a015"
+        }
+      }
+    },
+    {
+      "name": "mod of adapted -300 and chosen u8 200",
+      "params": {
+        "operation": "mod"
+      },
+      "in": {
+        "a": {
+          "hex": "00011000d4fe"
+        },
+        "b": {
+          "hex": "00020800c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210009cff"
+        }
+      }
     }
   ]
 }

@@ -3155,7 +3155,8 @@ branches of its own (`bitsmixer-lists.md` 5.1b):
 
 - **Integers with a chosen width on any data operand** use the calculator's *Wrap at input width*.
   The result has a chosen width equal to the widest data operand, including adapted operands.
-  Arithmetic is signed when any data operand is signed. Bitwise logic zero-extends chosen
+  Arithmetic is signed when a data operand with a chosen width is signed. Adapted operands
+  enter arithmetic by their exact values. Bitwise logic zero-extends chosen
   patterns, reduces each adapted operand's exact value modulo the result width and returns
   unsigned. Chosen-width shifts and rotates use the calculator's amount rules.
 - **Integers with no chosen width** give the exact result at the narrowest width that fits, signed
@@ -3195,7 +3196,7 @@ to it):
 | **Bitwise** (`math.bits.bitwise`) | A, B → number | AND, OR, XOR (integers) |
 | **Bits of one integer** (`math.bits.one`) | A → number | NOT, POPCNT, CLZ, CTZ, MSB (0 has no highest bit: an error) |
 | **Shift** (`math.bits.shift`) | Value, *Amount* (0–1024, wireable) → number | <<, >> (the sign bit in when signed), >>>, ROL, ROR |
-| **Bit test** (`math.bits.test`) | Value, *Bit* (wireable) → bool | BIT (past the width: an error), PARITY |
+| **Bit test** (`math.bits.test`) | Value, *Bit* (wireable) → bool | BIT, PARITY |
 | **Compare** (`math.compare.compare`) | A, B → bool | =, ≠, <, ≤, >, ≥ |
 | **Change width** (`math.width.change`) | A, *To* (8–1024) → number | SEXT, ZEXT, TRUNC, RESIZE, SIGNED, UNSIGNED |
 | **Float conversions** (`math.float.convert`) | A → number | ITOF; FTOI to a width, signed or not (truncated, clamped, NaN 0) |
@@ -3208,6 +3209,9 @@ to it):
 - Words' AND, OR, XOR, NOT and Rotate on bytes (the *Bits* category, task 116) stay; the new ones
   work on numbers, and the hovers tell them apart.
 - Compare's outputs and Bit test's are bools (BitsMixer's 1-bit value), so Filter takes them.
+  BIT uses the integer's two's complement. With Auto width, bits above the value extend its
+  sign, up to index 1023. With a chosen width, an index at or beyond that width is an error.
+  PARITY of a negative adapted integer requires a chosen width.
 
 ### Read number and Write number (`bridge.number.read`, `bridge.number.write`)
 

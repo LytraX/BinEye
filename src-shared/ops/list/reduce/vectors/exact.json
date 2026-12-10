@@ -243,6 +243,32 @@
       }
     },
     {
+      "name": "sum keeps a chosen unsigned reading after an adapted negative",
+      "params": {
+        "by": "sum"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00010800ff"
+              },
+              {
+                "hex": "00020800c8"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800c7"
+        }
+      }
+    },
+    {
       "name": "minimum preserves the chosen signed width",
       "params": {
         "by": "min"

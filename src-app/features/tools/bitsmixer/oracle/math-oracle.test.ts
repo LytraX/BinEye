@@ -814,35 +814,57 @@ const unaryBits: Record<string, (a: Value) => ComputedValue> = {
 
 function modelBinary(op: string, a: ModelInt, b: ModelInt): ModelInt {
   const logic = gate[op as keyof typeof gate];
-  if (a.chosen || b.chosen) {
-    const width = Math.max(a.bits, b.bits);
+  const width = Math.max(a.bits, b.bits);
+  if (logic) {
+    if (!a.chosen && !b.chosen) return exactInt(logic(exact(a), exact(b)));
     const pattern = (operand: ModelInt) =>
       operand.chosen ? operand : int(exact(operand), width, false);
-    const r = logic ? logicGate(logic, [pattern(a), pattern(b)]) : arithmetic(op, a, b);
+    return chosenInt(logicGate(logic, [pattern(a), pattern(b)]) as Value);
+  }
+  if (a.chosen && b.chosen) {
+    const r = arithmetic(op, a, b);
     if (!r) throw new Error('math.arithmetic.two.errors.divideByZero');
     return chosenInt(r);
   }
-  const x = exact(a),
-    y = exact(b);
-  if (logic) return exactInt(logic(x, y));
+  const value = exactArithmetic(op, exact(a), exact(b));
+  const chosenOperand = a.chosen ? a : b.chosen ? b : null;
+  return chosenOperand ? chosenInt(int(value, width, chosenOperand.signed)) : exactInt(value);
+}
+
+function exactArithmetic(op: string, x: bigint, y: bigint): bigint {
   if ((op === 'div' || op === 'mod') && y === 0n)
     throw new Error('math.arithmetic.two.errors.divideByZero');
   switch (op) {
     case 'add':
-      return exactInt(x + y);
+      return x + y;
     case 'sub':
-      return exactInt(x - y);
+      return x - y;
     case 'mul':
-      return exactInt(x * y);
+      return x * y;
     case 'div':
-      return exactInt(x / y);
+      return x / y;
     case 'mod':
-      return exactInt(x % y);
+      return x % y;
     case 'min':
-      return exactInt(x < y ? x : y);
+      return x < y ? x : y;
     default:
-      return exactInt(x > y ? x : y);
+      return x > y ? x : y;
   }
+}
+
+function modelBitTest(operation: string, a: ModelInt, bit: number): boolean {
+  if (a.chosen) {
+    const r =
+      operation === 'parity'
+        ? parity(a)
+        : bitTest(a, null, { bConnected: false, amount: bit }).value;
+    if (!r) throw new Error('math.bits.test.errors.bitPastWidth');
+    return r.value === 1n;
+  }
+  const value = exact(a);
+  if (operation === 'bit') return ((value >> BigInt(bit)) & 1n) === 1n;
+  if (value < 0n) throw new Error('engine.errors.chooseIntegerWidth');
+  return value.toString(2).replace(/0/g, '').length % 2 === 1;
 }
 
 function modelBits(op: string, a: ModelInt): ModelInt {
@@ -1039,12 +1061,7 @@ function modelCases() {
         case 'bit-test': {
           params.operation = pick(['parity', 'bit']);
           params.bit = pick([0, a.bits - 1, Math.min(1023, a.bits)]);
-          const r =
-            params.operation === 'parity'
-              ? parity(a)
-              : bitTest(a, null, { bConnected: false, amount: params.bit }).value;
-          if (!r) throw new Error('math.bits.test.errors.bitPastWidth');
-          boolOut(r.value === 1n);
+          boolOut(modelBitTest(params.operation, a, params.bit));
           break;
         }
         case 'compare':
@@ -1179,6 +1196,7 @@ function exactVectors(): Record<string, Case[]> {
     (cases[folder] ??= []).push(test);
   };
   const n = (value: bigint) => modelHex(exactInt(value));
+  const u8 = (value: bigint) => modelHex(chosenInt(int(value, 8, false)));
   const two = (a: bigint, b: bigint) => ({ a: n(a), b: n(b) });
   const a = (value: bigint) => ({ a: n(value) });
   for (const [operation, x, y, answer] of [
@@ -1215,6 +1233,19 @@ function exactVectors(): Record<string, Case[]> {
     { a: modelHex(chosenInt(int(250n, 8, false))), b: n(65535n) },
     modelHex(chosenInt(int(249n, 16, false)))
   );
+  for (const [operation, x, y, answer] of [
+    ['add', 200n, -1n, 199n],
+    ['max', 200n, -1n, 200n],
+    ['sub', 5n, 10n, 251n],
+    ['div', 200n, -2n, 156n],
+  ] as const)
+    addCase(
+      'arithmetic',
+      operation + ' of chosen u8 and adapted integer',
+      { operation },
+      { a: u8(x), b: n(y) },
+      u8(answer)
+    );
   const max = (1n << 1024n) - 1n;
   const tooWide = 'engine.errors.integerResultTooWide';
   const needWidth = 'engine.errors.chooseIntegerWidth';
@@ -1344,11 +1375,40 @@ function exactVectors(): Record<string, Case[]> {
   );
   addCase('bit-test', 'adapted parity', { operation: 'parity' }, a(7n), { hex: '01' });
   addCase('bit-test', 'adapted bit test', { operation: 'bit', bit: 7 }, a(-3n), { hex: '01' });
+  for (const value of [-1n, -2n, -256n])
+    addCase(
+      'bit-test',
+      'parity of adapted ' + value + ' needs a width',
+      { operation: 'parity' },
+      a(value),
+      needWidth
+    );
   addCase(
     'bit-test',
-    'a hidden width does not make additional bits available',
+    'parity of chosen i8 -2',
+    { operation: 'parity' },
+    { a: modelHex(chosenInt(int(-2n, 8, true))) },
+    { hex: '01' }
+  );
+  for (const [value, bit, answer] of [
+    [5n, 8, '00'],
+    [300n, 8, '01'],
+    [-1n, 8, '01'],
+    [5n, 1023, '00'],
+    [-1n, 1023, '01'],
+  ] as const)
+    addCase(
+      'bit-test',
+      'bit ' + bit + ' of adapted ' + value,
+      { operation: 'bit', bit },
+      a(value),
+      { hex: answer }
+    );
+  addCase(
+    'bit-test',
+    'bit 8 of chosen u8 is refused',
     { operation: 'bit', bit: 8 },
-    { a: { hex: valueHex(int(1n, 64, false), false) } },
+    { a: u8(5n) },
     'math.bits.test.errors.bitPastWidth'
   );
   addCase(
@@ -1419,6 +1479,13 @@ function exactVectors(): Record<string, Case[]> {
   ] as const)
     addCase('reduce', by + ' of adapted values', { by }, list(input.map(n)), result);
   const picked = modelHex(chosenInt(int(7n, 16, true)));
+  addCase(
+    'reduce',
+    'sum keeps a chosen unsigned reading after an adapted negative',
+    { by: 'sum' },
+    list([n(-1n), u8(200n)]),
+    u8(199n)
+  );
   addCase(
     'reduce',
     'minimum preserves the chosen signed width',

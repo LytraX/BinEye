@@ -173,7 +173,7 @@ uint64_t toFloat(const Num& n) {
 bool integerOp(IntOp op, const Num& a, const Num& b, Num& out) {
     bool chosen = a.widthChosen || b.widthChosen;
     unsigned width = a.width > b.width ? a.width : b.width;
-    bool isSigned = a.isSigned || b.isSigned;
+    bool isSigned = (a.widthChosen && a.isSigned) || (b.widthChosen && b.isSigned);
     wide::Int result;
     switch (op) {
     case IntOp::Add:
@@ -337,12 +337,14 @@ Num integerWidth(WidthOp op, const Num& a, unsigned target) {
 }
 
 bool parity(const Num& a) {
-    return (wide::popcount(patternOf(a)) & 1) != 0;
+    if (!a.widthChosen && wide::isNegative(a.i))
+        throw InputError(engine_errors::chooseIntegerWidth);
+    return (wide::popcount(a.widthChosen ? patternOf(a) : a.i) & 1) != 0;
 }
 
 bool testBit(const Num& a, uint64_t index) {
-    if (index >= a.width) return false;
-    return wide::bit(patternOf(a), static_cast<unsigned>(index));
+    if (index >= a.width) return !a.widthChosen && wide::isNegative(a.i);
+    return wide::bit(a.i, static_cast<unsigned>(index));
 }
 
 // ---- floats -------------------------------------------------------------------------------------

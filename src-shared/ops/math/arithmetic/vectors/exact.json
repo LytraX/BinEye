@@ -193,6 +193,82 @@
       }
     },
     {
+      "name": "add of chosen u8 and adapted integer",
+      "params": {
+        "operation": "add"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800c7"
+        }
+      }
+    },
+    {
+      "name": "max of chosen u8 and adapted integer",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800c8"
+        }
+      }
+    },
+    {
+      "name": "sub of chosen u8 and adapted integer",
+      "params": {
+        "operation": "sub"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080005"
+        },
+        "b": {
+          "hex": "000008000a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800fb"
+        }
+      }
+    },
+    {
+      "name": "div of chosen u8 and adapted integer",
+      "params": {
+        "operation": "div"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208009c"
+        }
+      }
+    },
+    {
       "name": "addition past the maximum",
       "params": {
         "operation": "add"

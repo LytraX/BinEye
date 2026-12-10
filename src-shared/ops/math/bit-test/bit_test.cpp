@@ -25,7 +25,7 @@ public:
         if (p.operation == spec::Operation::parity) {
             yes = parity(a);
         } else {
-            if (static_cast<uint64_t>(p.bit) >= a.width)
+            if (a.widthChosen && static_cast<uint64_t>(p.bit) >= a.width)
                 throw InputError(spec::errors::bitPastWidth, {{"bit", std::to_string(p.bit)},
                                                               {"width", std::to_string(a.width)}});
             yes = testBit(a, static_cast<uint64_t>(p.bit));

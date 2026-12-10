@@ -9,6 +9,8 @@ Everything else is Words' own code's (src-app/features/tools/bitsmixer/oracle/ma
   2^53; a NaN is unordered: only ≠ holds; ±∞ beyond every integer).
 - **A float where integers are taken:** MOD, Bitwise, Bits of one integer, Shift, Bit test, Width
   and sign refuse it, naming the port.
+- **Mixed integer arithmetic:** calculate by value, then encode at the widest operand's width
+  with the chosen operand's reading.
 - **Float conversions:** a float given to To float comes out as it is; an integer given to To
   integer is its value clamped to the width's range (as FTOI clamps a float).
 - **Logic and Not** on bools: Python's and, or, !=, not.
@@ -93,6 +95,20 @@ def refused(op_id, folder, params_list, two):
             out.append({"name": "%s: a float in %s is refused" % (json.dumps(params), port),
                         "params": params, "in": ins,
                         "error": {"key": key, "values": {"name": port}}})
+    return out
+
+
+def arithmetic_cases():
+    out = refused("math.arithmetic.two", "arithmetic", [{"operation": "mod"}], True)
+    for operation, calculate in (("mul", lambda x, y: x * y),
+                                 ("mod", lambda x, y: -(abs(x) % y))):
+        x, y = -300, 200
+        out.append({
+            "name": "%s of adapted -300 and chosen u8 200" % operation,
+            "params": {"operation": operation},
+            "in": {"a": {"hex": ival(x, chosen=False)}, "b": {"hex": ival(y, 8, False)}},
+            "out": {"out": {"hex": ival(calculate(x, y), 16, False)}},
+        })
     return out
 
 
@@ -221,7 +237,7 @@ def bools_cases():
 
 FILES = {
     "compare": compare_cases,
-    "arithmetic": lambda: refused("math.arithmetic.two", "arithmetic", [{"operation": "mod"}], True),
+    "arithmetic": arithmetic_cases,
     "bitwise": lambda: refused("math.bits.bitwise", "bitwise",
                                [{"operation": o} for o in ("and", "or", "xor")], True),
     "bits-one": lambda: refused("math.bits.one", "bits-one", [{"operation": "not"}, {"operation": "popcount"}], False),
