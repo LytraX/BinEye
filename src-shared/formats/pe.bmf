@@ -142,15 +142,7 @@ struct pe {
   export_directory exports at rva_to_offset(headers.optional_header.directories.export.rva) if exists(headers.optional_header.directories.export) && headers.optional_header.directories.export.size != 0;
   import_descriptor imports[] until _.name_rva == 0 && _.first_thunk == 0 at rva_to_offset(headers.optional_header.directories.import.rva) if exists(headers.optional_header.directories.import) && headers.optional_header.directories.import.size != 0;
   resource_type_directory resources at resource_base if exists(resource_base);
-  match (headers.file_header.machine) exceptions at rva_to_offset(headers.optional_header.directories.exception.rva) size headers.optional_header.directories.exception.size if exists(headers.optional_header.directories.exception) && headers.optional_header.directories.exception.size != 0 {
-    0x8664 => pdata_x64;
-    0x200 => pdata_x64;
-    0xaa64 => pdata_arm64;
-    0x1c4 => pdata_arm64;
-    _ => bytes;
-  }
   certificate certificates[] eos at headers.optional_header.directories.certificate.rva size headers.optional_header.directories.certificate.size if exists(headers.optional_header.directories.certificate) && headers.optional_header.directories.certificate.size != 0;
-  relocation_block base_relocations[] eos at rva_to_offset(headers.optional_header.directories.base_relocation.rva) size headers.optional_header.directories.base_relocation.size if exists(headers.optional_header.directories.base_relocation) && headers.optional_header.directories.base_relocation.size != 0;
   debug_entry debug[headers.optional_header.directories.debug.size / 28] at rva_to_offset(headers.optional_header.directories.debug.rva) if exists(headers.optional_header.directories.debug) && headers.optional_header.directories.debug.size >= 28;
   tls32 tls at rva_to_offset(headers.optional_header.directories.tls.rva) if !is64 && exists(headers.optional_header.directories.tls) && headers.optional_header.directories.tls.size != 0;
   tls64 tls at rva_to_offset(headers.optional_header.directories.tls.rva) if is64 && exists(headers.optional_header.directories.tls) && headers.optional_header.directories.tls.size != 0;
@@ -163,6 +155,15 @@ struct pe {
   clr_header clr at rva_to_offset(headers.optional_header.directories.clr_runtime_header.rva) if exists(headers.optional_header.directories.clr_runtime_header) && headers.optional_header.directories.clr_runtime_header.size != 0;
   let overlay_offset = max(headers.sections[len(headers.sections) - 1].raw_end_so_far, headers_size) if len(headers.sections) > 0;
   bytes(_size - overlay_offset) overlay at overlay_offset if exists(overlay_offset) && overlay_offset < _size;
+  # The two tables that grow with the code come last, so a large image's limit stops in them
+  match (headers.file_header.machine) exceptions at rva_to_offset(headers.optional_header.directories.exception.rva) size headers.optional_header.directories.exception.size if exists(headers.optional_header.directories.exception) && headers.optional_header.directories.exception.size != 0 {
+    0x8664 => pdata_x64;
+    0x200 => pdata_x64;
+    0xaa64 => pdata_arm64;
+    0x1c4 => pdata_arm64;
+    _ => bytes;
+  }
+  relocation_block base_relocations[] eos at rva_to_offset(headers.optional_header.directories.base_relocation.rva) size headers.optional_header.directories.base_relocation.size if exists(headers.optional_header.directories.base_relocation) && headers.optional_header.directories.base_relocation.size != 0;
 }
 
 # IMAGE_DOS_HEADER
