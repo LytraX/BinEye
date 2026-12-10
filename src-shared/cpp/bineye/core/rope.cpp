@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <unordered_set>
 
 namespace bineye {
 
@@ -79,6 +80,17 @@ ValueKey Rope::key() const {
         h.add((static_cast<uint64_t>(p.offset) << 32) | p.length);
     }
     return h.finish();
+}
+
+void Rope::checkSources() const {
+    std::unordered_set<const void*> checked;
+    const void* previous = nullptr;
+    for (const Piece& piece : pieces_) {
+        const void* source = piece.chunk->inputIdentity();
+        if (source && source != previous && checked.insert(source).second)
+            piece.chunk->checkInput();
+        previous = source;
+    }
 }
 
 Rope ropeOverFile(Store& store, const plat::File& f) {

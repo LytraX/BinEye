@@ -122,7 +122,7 @@ json runOnce(const json& chains, const json& run, const Case& k, const std::stri
         }
         // A case's input by its Chain input's type; any other value (a default, an inner Input)
         // through the tests' own reader
-        auto resolve = [&](const json& v) -> std::shared_ptr<const InputValue> {
+        auto resolve = [&](const json& v, const NodeId&) -> std::shared_ptr<const InputValue> {
             if (!v.contains("case")) return readInputValue(store, v);
             std::string port = v["case"];
             const VectorValue& val = k.in.at(port);

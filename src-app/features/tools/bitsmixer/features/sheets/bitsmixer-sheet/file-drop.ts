@@ -46,6 +46,7 @@ export function planDrop<F>(
 export interface DropItem {
   kind: string;
   getAsFile(): File | null;
+  getAsFileSystemHandle?(): Promise<FileSystemHandle | null>;
   webkitGetAsEntry?(): { isDirectory: boolean } | null;
 }
 
@@ -60,10 +61,10 @@ export interface DroppedFiles {
  * says it's a directory (`webkitGetAsEntry`), and is left out; a browser that can't tell gives
  * every file
  */
-export function droppedFiles(data: {
-  files: ArrayLike<File>;
-  items?: ArrayLike<DropItem>;
-}): DroppedFiles {
+export function droppedFiles(
+  data: { files: ArrayLike<File>; items?: ArrayLike<DropItem> },
+  onFile?: (file: File, item: DropItem) => void
+): DroppedFiles {
   const items = data.items ? Array.from(data.items).filter(i => i.kind === 'file') : [];
   if (!items.length) return { files: Array.from(data.files), folders: 0 };
   const files: File[] = [];
@@ -74,7 +75,10 @@ export function droppedFiles(data: {
       continue;
     }
     const file = item.getAsFile();
-    if (file) files.push(file);
+    if (file) {
+      files.push(file);
+      onFile?.(file, item);
+    }
   }
   return { files, folders };
 }

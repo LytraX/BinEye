@@ -442,59 +442,67 @@ async function openHandle(
 
 // ---- change detection on focus (3.1 (b)) ----------------------------------------------------------
 
-let checking = false;
+let checking: Promise<void> | null = null;
 
 /** On focus: a stat of each ready link (the desktop's host, the web's handle); changed or missing */
-export async function focusCheck(): Promise<void> {
-  if (checking) return;
-  checking = true;
-  try {
-    const d = await docs();
-    for (const [id, s] of Object.entries(useSourceStore.getState().sources)) {
-      if (!isLinked(s.ref) || (s.state !== 'ready' && s.state !== 'missing')) continue;
-      if (s.state === 'missing') {
-        await resolveOne(id).catch(() => undefined); // a recreated file works again
-        continue;
+export function focusCheck(): Promise<void> {
+  return (checking ??= checkLinks().finally(() => {
+    checking = null;
+  }));
+}
+
+/** VS Code serves a private copy. Stat the original after a run, including during a focus check. */
+export function checkLinksAfterRun(): Promise<void> {
+  return checkLinks();
+}
+
+async function checkLinks(): Promise<void> {
+  const d = await docs();
+  for (const [id, s] of Object.entries(useSourceStore.getState().sources)) {
+    if (!isLinked(s.ref) || (s.state !== 'ready' && s.state !== 'missing')) continue;
+    if (s.state === 'missing') {
+      await resolveOne(id).catch(() => undefined); // a recreated file works again
+      continue;
+    }
+    const fp = s.ref.fingerprint;
+    if (d.host === 'desktop' || d.host === 'vscode') {
+      if (!s.resolvedPath) continue;
+      const st =
+        d.host === 'vscode'
+          ? await vs.request({ op: 'stat', doc: d.docId, path: s.resolvedPath }).catch(() => null)
+          : await docFile(globalThis, {
+              op: 'stat',
+              doc: d.docId,
+              docPath: useDocStore.getState().path ?? '',
+              path: s.resolvedPath,
+            }).catch(() => null);
+      if (!st || useSourceStore.getState().sources[id] !== s) continue;
+      const mtime = typeof st.mtime === 'string' ? st.mtime : null;
+      if (st.exists !== true) {
+        useSourceStore.getState().patch(id, { state: 'missing', value: null });
+      } else if (Number(st.size) !== fp.size || (fp.mtime && mtime !== fp.mtime)) {
+        useSourceStore
+          .getState()
+          .patch(id, { state: 'changed', value: null, now: { size: Number(st.size), mtime } });
       }
-      const fp = s.ref.fingerprint;
-      if (d.host === 'desktop' || d.host === 'vscode') {
-        if (!s.resolvedPath) continue;
-        const st =
-          d.host === 'vscode'
-            ? await vs.request({ op: 'stat', doc: d.docId, path: s.resolvedPath }).catch(() => null)
-            : await docFile(globalThis, {
-                op: 'stat',
-                doc: d.docId,
-                docPath: useDocStore.getState().path ?? '',
-                path: s.resolvedPath,
-              }).catch(() => null);
-        if (!st) continue;
-        const mtime = typeof st.mtime === 'string' ? st.mtime : null;
-        if (st.exists !== true) {
-          useSourceStore.getState().patch(id, { state: 'missing', value: null });
-        } else if (Number(st.size) !== fp.size || (fp.mtime && mtime !== fp.mtime)) {
+    } else {
+      const h = await web.getHandle(d.docId, id);
+      if (!h) continue;
+      try {
+        const f = await h.getFile();
+        if (useSourceStore.getState().sources[id] !== s) continue;
+        const mtime = new Date(f.lastModified).toISOString();
+        if (f.size !== fp.size || mtime !== fp.mtime) {
           useSourceStore
             .getState()
-            .patch(id, { state: 'changed', value: null, now: { size: Number(st.size), mtime } });
+            .patch(id, { state: 'changed', value: null, now: { size: f.size, mtime } });
         }
-      } else {
-        const h = await web.getHandle(d.docId, id);
-        if (!h) continue;
-        try {
-          const f = await h.getFile();
-          const mtime = new Date(f.lastModified).toISOString();
-          if (f.size !== fp.size || mtime !== fp.mtime) {
-            useSourceStore
-              .getState()
-              .patch(id, { state: 'changed', value: null, now: { size: f.size, mtime } });
-          }
-        } catch {
+      } catch {
+        if (useSourceStore.getState().sources[id] === s) {
           useSourceStore.getState().patch(id, { state: 'missing', value: null });
         }
       }
     }
-  } finally {
-    checking = false;
   }
 }
 
@@ -523,7 +531,7 @@ export async function reload(id: string): Promise<void> {
   let mtime = s.now?.mtime ?? null;
   if (d.host === 'web') {
     const h = await web.getHandle(d.docId, id);
-    if (!h) return;
+    if (!h) return pickAgain(id);
     const f = await h.getFile();
     file = (await client.openFile(f)).file;
     size = f.size;

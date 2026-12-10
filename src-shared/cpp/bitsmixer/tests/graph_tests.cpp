@@ -34,6 +34,8 @@
 #include "check.h"
 #include "engine/evaluator.h"
 #include "engine/list.h"
+#include "engine/op_spec.h"
+#include "engine/patch.h"
 #include "graph_json.h"
 #include "session/session.h"
 #include "vectors.h"
@@ -905,15 +907,63 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
             Store store(unitStore(16u << 20, 1u << 20, spillRoot));
             SlicedExecutor exec(1);
             Evaluator ev(store, exec);
-            auto input = InputValue::source(store, source, mode);
+            std::shared_ptr<const ChunkSource> backing = source;
+            if (mode == "patched change")
+                backing = std::make_shared<PatchedSource>(source, Patch{{11, 1, {0}}});
+            const auto original = InputValue::source(store, backing, mode);
+            auto input = original;
+            const bool grouped = mode == "group";
+            // Lists of records are refused by the normal graph rules. For the direct lift,
+            // expose the same operation's record bytes as opaque byte items in this fixture.
+            auto liftedFormat = *findOp("parse.format.read");
+            for (auto& port : liftedFormat.outputs) {
+                if (port.type == ValueType::Record) port.type = ValueType::Bytes;
+            }
+            if (mode == "lift" || grouped) {
+                ChunkSink sink(store);
+                sink.appendShared(original->rope);
+                list::Builder list(store, sink, ValueType::Bytes, list::kSource);
+                list.add(0, original->rope.size());
+                list.finish();
+                input = InputValue::ofRope(sink.finish(), VType::listOf(ValueType::Bytes));
+            }
             Graph graph;
-            addInput(graph, "in", input);
-            addOp(graph, "read", "parse.format.read", {{"format", RawParam::ofString("zip")}});
-            graph.connect({{"in", "out"}, {"read", "in"}});
+            if (grouped) {
+                graph = readGraph(store, json::parse(R"({
+                    "nodes":{"in":{"type":"input","value":{"hex":""}},
+                             "read":{"type":"chain","chain":"zip"}},
+                    "wires":[{"from":"in.out","to":"read.file"}],
+                    "chains":{"zip":{
+                        "nodes":{"source":{"type":"chainInput","port":"file","valueType":"bytes"},
+                                 "parse":{"type":"op","op":"parse.format.read","params":{"format":"zip"}}},
+                        "wires":[{"from":"source.out","to":"parse.in"}],
+                        "outputs":[{"port":"name","from":"parse.formatName","valueType":"text"}]
+                    }}
+                })"));
+                Edit edit;
+                edit.kind = Edit::Kind::SetInput;
+                edit.nodeId = "in";
+                edit.input = input;
+                graph = graph.applied(edit);
+            } else {
+                addInput(graph, "in", input);
+                if (mode == "streaming change")
+                    addOp(graph, "read", "hash.sha2.digest");
+                else if (mode == "window")
+                    addOp(graph, "read", "compress.archive.extract",
+                          {{"entry", RawParam::ofString("a")},
+                           {"format", RawParam::ofString("zip")}});
+                else
+                    addOp(graph, "read", "parse.format.read",
+                          {{"format", RawParam::ofString("zip")}});
+                if (mode == "lift") const_cast<Node*>(graph.node("read"))->spec = &liftedFormat;
+                graph.connect({{"in", "out"}, {"read", "in"}});
+            }
             ev.load(graph);
             Request request;
             request.node = "read";
-            request.port = "fields";
+            request.port = mode == "streaming change" || mode == "window" ? "out" : "fields";
+            if (grouped) request.port = "name";
             request.length = 64;
             auto ticket = ev.request(request);
             source->reads = 0;
@@ -921,17 +971,17 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
             source->changed = false;
             source->onRead = [&](size_t reads) {
                 if (mode == "cancel" && reads == 3) ticket->cancel();
-                if (mode == "change" && reads == 6) source->changed = true;
+                if (mode.find("change") != std::string::npos && reads == 6) source->changed = true;
             };
             while (!ticket->done() && exec.pump(1)) {
             }
             source->onRead = {};
-            for (size_t i = 0; i < input->rope.pieceCount(); ++i)
-                t.check(!input->rope.piece(i).chunk->resident(),
+            for (size_t i = 0; i < original->rope.pieceCount(); ++i)
+                t.check(!original->rope.piece(i).chunk->resident(),
                         "the " + mode + " run releases its source chunks");
-            if (mode == "change")
+            if (mode.find("change") != std::string::npos)
                 t.check(ticket->status().errorKey == "engine.errors.ioError",
-                        "a changed input reports a source read error");
+                        mode + " reports a source read error");
             return ticket->outcome();
         };
         t.check(run("scattered ZIP reads") == Ticket::Outcome::Value,
@@ -943,6 +993,50 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                 "a source that changes after its chunks were read fails the step");
         t.check(run("cancel") == Ticket::Outcome::Cancelled,
                 "cancelling during a source read stops the run");
+        t.check(run("patched change") == Ticket::Outcome::Error,
+                "the patched input reports a change before publishing");
+        t.check(run("streaming change") == Ticket::Outcome::Error,
+                "the streaming op checks the input before publishing its digest");
+        for (const char* path : {"lift", "group"}) {
+            t.check(run(path) == Ticket::Outcome::Value, std::string(path) + " publishes a list");
+            t.check(source->reads <= 30, std::string(path) + " needed " +
+                                             std::to_string(source->reads) + " source reads");
+            std::printf("whole-source-cache %s: %zu source reads\n", path, source->reads);
+        }
+        t.check(run("window") == Ticket::Outcome::Value, "a stored ZIP entry is seekable");
+        t.check(source->reads <= 20,
+                "the ZIP window needed " + std::to_string(source->reads) + " source reads");
+        std::printf("whole-source-cache ZIP window: %zu source reads\n", source->reads);
+
+        SessionConfig config;
+        config.store = unitStore(16u << 20, 1u << 20, spillRoot);
+        config.sliced = true;
+        Session session(config);
+        source->reads = 0;
+        source->changed = false;
+        source->onRead = [&](size_t reads) {
+            if (reads == 6) source->changed = true;
+        };
+        session.addFile("zip", source, "snapshot");
+        session.command(json::parse(R"({"cmd":"load","graph":{
+            "nodes":{"file":{"type":"input","value":{"file":"zip",
+                                "patch":[{"at":11,"delete":1,"hex":"00"}]}},
+                     "read":{"type":"op","op":"parse.format.read","params":{"format":"zip"}}},
+            "wires":[{"from":"file.out","to":"read.in"}]
+        }})"));
+        Request rq;
+        rq.node = "read";
+        rq.port = "fields";
+        rq.length = 64;
+        session.request(1, rq, 0);
+        while (session.pendingCount() && session.pump(1)) {
+        }
+        source->onRead = {};
+        const auto done = session.takeCompletions();
+        t.check(done.size() == 1 && done.front().outcome == Ticket::Outcome::Error &&
+                    done.front().status.errorKey == "engine.errors.ioError" &&
+                    done.front().status.errorNode == "file",
+                "the session attributes a patched snapshot failure to its File node");
     });
 
     // A ticket dropped before anything ran: the work planned for it goes too, the upstream job of

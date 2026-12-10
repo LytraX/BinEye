@@ -59,7 +59,8 @@ struct FormError : std::runtime_error {
 
 // Makes an input node's value from its JSON (the node's "value", with "valueType" when the node
 // has one): nullptr or a throw refuses it
-using InputResolver = std::function<std::shared_ptr<const InputValue>(const nlohmann::json& value)>;
+using InputResolver = std::function<std::shared_ptr<const InputValue>(const nlohmann::json& value,
+                                                                      const NodeId& node)>;
 
 RawParam readRawParam(const nlohmann::json& v);
 NodeLimits readLimits(const nlohmann::json& v);

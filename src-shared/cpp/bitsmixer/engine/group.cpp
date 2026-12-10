@@ -813,7 +813,7 @@ struct OpRun : Work {
     std::vector<ChunkSink>& outs() { return lists ? *lists : sinks; }
 
     void failWith(const OpError& e) {
-        auto f = failureOf(e.key(st.spec->id), e.values(), st.path);
+        auto f = failureOf(e.key(st.spec->id), e.values(), sourceErrorNode(e, st.path));
         own = !e.id().engine && e.kind() == OpError::Kind::Input;
         out.assign(st.spec->outputs.size(), Rope());
         failed.assign(st.spec->outputs.size(), f);
@@ -874,7 +874,7 @@ struct OpRun : Work {
                 if (!wop) throw std::logic_error(st.spec->id + ": a whole op must be a WholeOp");
                 ctx->checkCancel();
                 const uint64_t remaining = room - (spent - start);
-                if (!wop->step(*ctx, remaining)) {
+                if (!wop->stepWithSourceCache(*ctx, remaining)) {
                     ctx->checkCancel();
                     spent = std::max(spent, start + room);
                     return false;

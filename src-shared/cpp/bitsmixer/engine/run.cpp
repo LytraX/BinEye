@@ -322,12 +322,15 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
         ctx.checkCancel();
         if (options.memoryLimit) ctx.memoryLimit = options.memoryLimit;
         if (options.stepBytes) {
-            while (!whole->step(ctx, options.stepBytes)) {
+            while (!whole->stepWithSourceCache(ctx, options.stepBytes)) {
                 if (options.afterStep) options.afterStep();
                 ctx.checkCancel();
             }
         } else {
+            SourceChunkWalk walk(SourceChunkWalk::Use::WholeStep);
+            SourceChunkWalk::Scope scope(walk);
             whole->run(ctx);
+            walk.checkReads();
         }
     } else if (spec.shape == Shape::Streaming) {
         auto* streaming = dynamic_cast<StreamingOp*>(op.get());
@@ -335,6 +338,7 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
         streaming->begin(ctx);
         if (!pr.inputs.empty()) feed(ctx, *streaming, pr.inputs[0].rope(), 0, options.feed);
         ctx.checkCancel();
+        for (const auto& v : pr.inputs) v.rope().checkSources();
         streaming->end(ctx);
     } else {
         throw std::logic_error(spec.id + ": the engine doesn't run this shape yet");
@@ -368,8 +372,12 @@ std::optional<Rope> runFrom(Store& store, const OpSpec& spec, const RawParams& p
     }
     auto* whole = dynamic_cast<WholeOp*>(op.get());
     if (!whole) throw std::logic_error(spec.id + ": a whole op must be a WholeOp");
+    SourceChunkWalk walk(SourceChunkWalk::Use::WholeStep);
+    SourceChunkWalk::Scope scope(walk);
     std::vector<uint8_t> window(static_cast<size_t>(n));
-    if (!whole->readWindow(ctx, offset, window.size(), window.data())) return std::nullopt;
+    const bool read = whole->readWindow(ctx, offset, window.size(), window.data());
+    walk.checkReads();
+    if (!read) return std::nullopt;
     sinks[0].write(window.data(), window.size());
     return sinks[0].finish();
 }

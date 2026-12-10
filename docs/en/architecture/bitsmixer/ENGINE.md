@@ -2473,11 +2473,12 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
   instead of running it. Items side by side there are shared as one slice. Changing one item of a
   100 k-item list runs that item alone (99,999 found). A list past 4 M items keeps no keys. The
   list's own value key is the node's as for any value (125 fix 2), and a skipped item runs again.
-- **Source chunks across items:** the lift or group job owns a `SourceChunkWalk`, shared by
-  memo-key hashing and the item ops, including nested work. A walk retains up to four source
-  chunks, replacing the least recently used entry when a fifth is needed. Cancellation and
-  completion release the remaining chunks. Idle retained chunks count against the store budget
-  and can be evicted under pressure. An active `ChunkPin` keeps the bytes valid for its reader.
+- **Source chunks across items:** the lift or group job's `SourceChunkWalk` retains up to four
+  source chunks for memo-key hashing and sequential item reads. A whole op inside the job uses
+  its own eight-chunk walk for each step, then restores the outer walk. It rechecks its file
+  snapshots before publishing the step. Cancellation and completion release the retained chunks.
+  Idle chunks count against the store budget and can be evicted. An active `ChunkPin` keeps the
+  bytes valid for its reader.
 - **Bypass** passes the list through: a bypassed node's pair output is what its input gets.
   **Repeat** runs each pass on the whole list, the pass a lifted job; its text rule and `same` look
   at the items (`readableItems`, `sameItems`).
@@ -7760,6 +7761,14 @@ The interpreter can pin up to four additional chunks independently. The step rec
 when its last retained chunk is displaced or the step ends, then releases its retained chunks
 on completion, yield, I/O error or cancellation. The interpreter checks for cancellation every
 4,096 steps.
+
+A snapshot failure names the supplying File node, including when a Hex patch wraps the link.
+Streaming reads check source snapshots before finishing, including hashes. A lift or group checks
+its inputs before publishing the finished list. Desktop checks use the open handle's size and
+modification time. A touch counts as a change even if the bytes are identical. Chromium and
+Safari check through an uncached read of the picked File. Firefox and VS Code run on private
+copies. In VS Code the editor also stats the original through the extension before displaying a
+finished result. See [linked sources](DOCUMENT.md#sources) for Reload and host permissions.
 
 ### Read format
 

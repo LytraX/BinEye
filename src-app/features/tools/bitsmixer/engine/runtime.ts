@@ -38,7 +38,7 @@ import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-vi
 
 /** A linked source whose file failed a read: changed (the web's files throw once they change) */
 function linkReadFailed(nodeId: string): void {
-  const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
+  const node = nodeOfEnginePath(nodeId);
   if (!node || node.kind !== 'file' || !node.source) return;
   const sources = useSourceStore.getState();
   const s = sources.sources[node.source];
@@ -62,6 +62,7 @@ import {
   setBoundaryHasValue,
 } from '@/bitsmixer/stores/ports';
 import { engineClient, isEngineOffline } from './engine-client';
+import { isVSCode } from '@utils/system';
 import { editNode, GraphSync } from './graph-sync';
 import {
   entropyId,
@@ -78,6 +79,7 @@ import {
   chainInputEnd,
   chainInputHasValue,
   engineScope,
+  nodeOfEnginePath,
   positionCommitInProgress,
   setWireSource,
   useOpenChain,
@@ -989,6 +991,11 @@ class Runtime {
   private onClientEvent(e: BmClientEvent): void {
     const store = useEngineStore.getState();
     if (e.type === 'status') {
+      if (e.generation === this.client?.generation) {
+        for (const { error } of Object.values(e.nodes)) {
+          if (error?.key === 'engine.errors.ioError' && error.node) linkReadFailed(error.node);
+        }
+      }
       // Inside an instance, the shown nodes' statuses are the inner ones, asked by path
       if (this.scope.prefix) {
         void this.innerStatus();
@@ -1321,9 +1328,17 @@ class Runtime {
     const key = useEngineStore.getState().keys[id];
     this.strips.set(id, r);
     r.result.then(
-      w => {
+      async w => {
+        if (isVSCode && this.strips.get(id) === r && (w.state === 'done' || w.state === 'cut')) {
+          // The worker reads a private copy. Check the original through the extension before
+          // showing a finished result, even if its editor never lost focus.
+          await import('@/bitsmixer/features/document/links')
+            .then(({ checkLinksAfterRun }) => checkLinksAfterRun())
+            .catch(error => console.warn('BitsMixer: linked file check failed', error));
+        }
         if (this.strips.get(id) !== r) return;
         this.strips.delete(id);
+        if (isVSCode && missingInput(currentSheet(), id) !== null) return;
         this.goneStreak = 0;
         const store = useEngineStore.getState();
         if (store.problem?.kind === 'failing') store.setProblem(null);

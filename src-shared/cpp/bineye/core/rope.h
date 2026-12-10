@@ -43,6 +43,8 @@ public:
 
     // Copies [offset, offset + n) into dst, pinning each chunk it touches; returns the bytes copied
     size_t read(uint64_t offset, size_t n, uint8_t* dst) const;
+    // At a streaming run's end, check the backing snapshots once per source in this rope.
+    void checkSources() const;
 
     // The structural key (scheme A)
     ValueKey key() const;

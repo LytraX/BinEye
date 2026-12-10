@@ -118,6 +118,18 @@ struct EngineError : OpError {
         : OpError(Kind::Engine, id, std::move(values)) {}
 };
 
+struct SourceReadError : EngineError {
+    explicit SourceReadError(std::string node)
+        : EngineError(engine_errors::ioError, {{"what", "reading an input"}}),
+          node(std::move(node)) {}
+    std::string node;
+};
+
+inline const std::string& sourceErrorNode(const OpError& error, const std::string& fallback) {
+    const auto* source = dynamic_cast<const SourceReadError*>(&error);
+    return source && !source->node.empty() ? source->node : fallback;
+}
+
 // A byte count for an error's values ("1 048 576 bytes" is the UI's to format; this is plain)
 std::string byteCount(uint64_t n);
 

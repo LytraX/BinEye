@@ -91,7 +91,7 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
             const json& value = n["default"];
             if (!value.is_object()) invalid();
             try {
-                node.value = inputs(value);
+                node.value = inputs(value, id);
             } catch (const FormError&) {
                 invalid();
             }
@@ -117,7 +117,7 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
             if (!value.is_object()) throw FormError("an input's value must be an object");
             value["valueType"] = n["valueType"];
         }
-        node.value = inputs(value);
+        node.value = inputs(value, id);
         if (!node.value) throw FormError("input " + id + ": its value was refused");
         return node;
     }
@@ -462,7 +462,7 @@ Edit readEdit(const json& e, const InputResolver& inputs) {
             const json& x = e["setInput"];
             ed.kind = Edit::Kind::SetInput;
             ed.nodeId = str(x, "node");
-            ed.input = inputs(member(x, "value"));
+            ed.input = inputs(member(x, "value"), ed.nodeId);
             if (!ed.input) throw FormError("setInput: the value was refused");
         } else {
             throw FormError("unknown edit");

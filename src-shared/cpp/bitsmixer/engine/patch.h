@@ -45,6 +45,8 @@ std::string patchHash(const Patch& p);
 class PatchedSource : public ChunkSource {
 public:
     PatchedSource(std::shared_ptr<const ChunkSource> base, Patch patch);
+    bool stillReadable() const override { return base_->stillReadable(); }
+    std::string_view inputNode() const override { return base_->inputNode(); }
     uint64_t size() const override { return size_; }
     bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override;
 

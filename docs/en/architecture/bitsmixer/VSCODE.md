@@ -363,9 +363,10 @@ rules.ts` is `Links.cpp`'s classify and `EngineHost.cpp`'s resolve ported, with 
   reads it at once) and the engine reads the copy, a snapshot by construction. A link whose size
   differs is `changed` before anything is copied; one of the same size but another time is copied,
   then compared by its quick fingerprint. _Reload_ and _Locate…_ copy again and drop the old copy.
-- **Change detection:** a `stat` through the extension when the window comes back (VS Code's
-  window focus, sent as `focus`) and on the page's own focus and visibility. `auto-reload` and
-  watchers wait.
+- **Change detection:** a `stat` through the extension on focus and visibility and before the
+  editor displays a finished run. A size or modification time change on a ready link marks
+  the File node `changed` and offers _Reload_. Touching the original counts even if its bytes
+  are identical. `auto-reload` and watchers wait.
 - **VS Code's own guard:** the extension host refuses a UNC host its setting
   `security.allowedUNCHosts` doesn't list, before any network access; such a link is `blocked` with
   that reason once the user allows it.

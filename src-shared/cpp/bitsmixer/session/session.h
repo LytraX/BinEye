@@ -121,7 +121,7 @@ public:
     static nlohmann::json liftToJson(const LiftStatus& l);
 
 private:
-    std::shared_ptr<const InputValue> resolveInput(const nlohmann::json& v);
+    std::shared_ptr<const InputValue> resolveInput(const nlohmann::json& v, const NodeId& node);
     void collectLocked();
     nlohmann::json docCommand(const std::string& name, const nlohmann::json& cmd);
     // An entry's bytes, unmasked as they're read, and its identity for the cache

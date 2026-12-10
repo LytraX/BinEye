@@ -5,6 +5,7 @@ import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
 import type { BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { inRun, useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -36,6 +37,7 @@ import { i18n } from '@i18n';
 const statusCalls: { nodes?: string[]; answer: (s: Record<string, BmNodeStatus>) => void }[] = [];
 const mockClient = {
   on: jest.fn(),
+  checkpoint: jest.fn(),
   generation: 1,
   load: () => Promise.resolve(1),
   edit: () => Promise.resolve(1),
@@ -277,6 +279,41 @@ beforeAll(async () => {
   jest.spyOn(runtime, 'refreshAll');
   runtime.start();
   for (let i = 0; i < 20; i++) await Promise.resolve();
+});
+
+test('an operation status naming a failed File input makes that link reloadable', () => {
+  goTo(0);
+  const sheet = useSheetStore.getState();
+  const sources = useSourceStore.getState();
+  const source = sources.newId();
+  const file = sheet.addNode({ kind: 'file' }, xy());
+  sources.put(source, {
+    ref: {
+      id: source,
+      kind: 'file',
+      kindVersion: 1,
+      mode: 'linked',
+      name: 'snapshot.zip',
+      follow: 'snapshot',
+      fingerprint: { size: 20 << 20, mtime: null, quick: '', content: null },
+    },
+    value: { file: 'opened' },
+    size: 20 << 20,
+    state: 'ready',
+  });
+  sheet.setSource(file, source);
+  try {
+    const notify = mockClient.on.mock.calls[0][0];
+    const error = { key: 'engine.errors.ioError', values: {}, node: file };
+    notify({ type: 'status', generation: 1, nodes: { rev: { state: 'error', error } } });
+    expect(useSourceStore.getState().sources[source]).toMatchObject({
+      state: 'changed',
+      value: null,
+    });
+  } finally {
+    sheet.removeNode(file);
+    sources.remove(source);
+  }
 });
 
 /** The inner chain's version as the document holds it (the reader repairs a fixture's hash) */

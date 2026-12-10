@@ -1914,6 +1914,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[0];
         LiftJob& lj = *j.lift;
         const GroupProgram& prog = *j.group->program;
+        checkStageSources(st);
         flushPending(lj);
         std::vector<Rope> outs(lj.sinks.size());
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
@@ -1962,6 +1963,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[0];
         GroupJob& gj = *j.group;
         const GroupProgram& prog = *gj.program;
+        if (!gj.runner->failure()) checkStageSources(st);
         beforeGroupFinish(st.node, false, false);
         std::lock_guard<std::mutex> l(mu);
         if (j.cancel.cancelled()) {
@@ -2159,7 +2161,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (e.kind() == OpError::Kind::Cancelled)
                 abandon(j, 0, true);
             else
-                failFrom(j, 0, {e.key(""), e.values(), st.node}, false);
+                failFrom(j, 0, {e.key(""), e.values(), sourceErrorNode(e, st.node)}, false);
             return StepResult::Finished;
         }
     }
@@ -3089,7 +3091,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     StageError stageError(size_t i, const Stage& st, const OpError& e) {
         StageError se;
         se.index = i;
-        se.failure = {e.key(st.spec->id), e.values(), st.node};
+        se.failure = {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)};
         se.limit = e.kind() == OpError::Kind::Limit;
         se.cancelled = e.kind() == OpError::Kind::Cancelled;
         if (e.id().name == std::string("limitOutput")) {
@@ -3419,8 +3421,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 lj.ctx->checkCancel();
                 uint64_t in = 0;
                 for (auto& v : lj.pr->inputs) in += v.size();
-                bool done =
-                    op->step(*lj.ctx, std::max<uint64_t>(budget - std::min(budget, spent), 1));
+                bool done = op->stepWithSourceCache(
+                    *lj.ctx, std::max<uint64_t>(budget - std::min(budget, spent), 1));
                 if (!done) {
                     spent = std::max(spent, budget);
                     return;
@@ -3477,7 +3479,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             st.progress.set(lj.next, lj.count);
             return;
         }
-        throw LiftFailure{withItem(lj, {e.key(st.spec->id), e.values(), st.node})};
+        throw LiftFailure{
+            withItem(lj, {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)})};
     }
 
     // An item's failure: the op's error with the item's number, the count, and where the item's
@@ -3500,6 +3503,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     StepResult finishLift(Job& j, size_t& used, uint64_t spent, size_t feed) {
         Stage& st = *j.stages[0];
         LiftJob& lj = *j.lift;
+        checkStageSources(st);
         flushPending(lj);
         std::vector<Rope> outs;
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
@@ -3583,7 +3587,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (e.kind() == OpError::Kind::Cancelled)
                 abandon(j, 0, true);
             else
-                failFrom(j, 0, {e.key(st.spec->id), e.values(), st.node}, false);
+                failFrom(j, 0, {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)},
+                         false);
             return StepResult::Finished;
         }
     }
@@ -3607,10 +3612,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             st.ctx->checkCancel();
             uint64_t before = 0;
             for (auto& s : st.sinks) before += s.written();
-            SourceChunkWalk inputChunks(SourceChunkWalk::Use::WholeStep);
-            SourceChunkWalk::Scope inputScope(inputChunks);
-            bool done = op->step(*st.ctx, static_cast<uint64_t>(maxChunks) * feed);
-            inputChunks.checkReads();
+            bool done = op->stepWithSourceCache(*st.ctx, static_cast<uint64_t>(maxChunks) * feed);
             uint64_t wrote = 0;
             for (auto& s : st.sinks) wrote += s.written();
             stepped = wrote - before;
@@ -3810,6 +3812,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         pend.clear();
     }
 
+    // A group or lift has complete inputs, and publishes only after all of its items finish.
+    static void checkStageSources(const Stage& st) {
+        if (st.main) st.main->produced.checkSources();
+        for (const auto& [port, run] : st.sides) run->produced.checkSources();
+    }
+
     // Ends stage i: its op's end, then its last output, published and queued for the next
     void endStage(Job& j, size_t i, std::vector<Pending>& pend) {
         Stage& st = *j.stages[i];
@@ -3820,6 +3828,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (owing(st)) owe(j, i, UINT64_MAX);
             try {
                 st.ctx->checkCancel();
+                for (const auto& v : st.pr->inputs) v.rope().checkSources();
                 op->end(*st.ctx);
                 if (st.mainIndex >= 0) {
                     const PortSpec& port = st.spec->inputs[st.mainIndex];
@@ -3974,8 +3983,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     if (piece.empty()) {
                         // The input has ended: so does every stage, in order
                         j.endAt = 0;
-                        continue;
                     }
+                }
+                if (piece.empty()) {
+                    // Its producer is complete, so its rope is stable outside the evaluator lock.
+                    if (const auto& src = j.stages.front()->main) src->produced.checkSources();
+                    continue;
                 }
                 if (feed < chunk && piece.pieceCount() &&
                     (!j.headPin || j.headPin.chunk() != piece.piece(0).chunk)) {
@@ -4108,10 +4121,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     s->push(ctx, ByteSpan{pin.data() + pc.offset + skip, pc.length - skip});
                     ++used;
                 }
-                if (ended) s->end(ctx);
+                if (ended) {
+                    for (const auto& v : pr.inputs) v.rope().checkSources();
+                    s->end(ctx);
+                }
                 window = sinks[0].finish().slice(sp.skip, need);
             } else {
                 auto* w = static_cast<WholeOp*>(op.get());
+                SourceChunkWalk inputChunks(SourceChunkWalk::Use::WholeStep);
+                SourceChunkWalk::Scope inputScope(inputChunks);
                 // The op's own size, else outputSize of the main input (exact for a whole op
                 // without windowSize: the runner's seek check holds it to that)
                 int64_t known = w->windowSize(ctx);
@@ -4133,6 +4151,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 } else {
                     declined = true;
                 }
+                inputChunks.checkReads();
                 used = static_cast<size_t>(n / store.config().chunkSize) + 1;
             }
             // The sink counts only the window's bytes: a window that ends past the output limit
@@ -4148,7 +4167,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         } catch (const Cancelled&) {
             cancelled = true;
         } catch (const OpError& e) {
-            failure = Failure{e.key(st.spec->id), e.values(), st.node};
+            failure = Failure{e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)};
             overLimit = e.kind() == OpError::Kind::Limit;
             // A streaming op's run keeps its prefix at the output limit, cut: the window comes
             // from that run, as a declined window does

@@ -92,6 +92,7 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
+import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
 import { dragFileCount, droppedFiles, planDrop } from './file-drop';
 import { PickerToggles, SidebarToggle } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
@@ -789,7 +790,16 @@ export function BitsMixerSheet() {
     if (!DROP_FILES || !draggingFiles(e)) return;
     e.preventDefault();
     // A folder is left out, here and on an Input alike; the snackbar says so
-    const { files, folders } = droppedFiles(e.dataTransfer);
+    const handles = new Map<File, Promise<FileSystemHandle | null>>();
+    const { files, folders } = droppedFiles(e.dataTransfer, (file, item) => {
+      // The drop grants a handle only during this event. Keep it so Reload can reopen the link.
+      if (file.size > EMBED_DEFAULT_MAX_BYTES && item.getAsFileSystemHandle) {
+        handles.set(
+          file,
+          item.getAsFileSystemHandle().catch(() => null)
+        );
+      }
+    });
     if (folders) showSnack(t('tools.bitsmixer.sheet.dropFolders', { count: folders }));
     if (!files.length) return;
     const under = inputUnder(e);
@@ -806,7 +816,18 @@ export function BitsMixerSheet() {
     }
     for (const { file, at } of plan.fileNodes) {
       const id = useSheetStore.getState().addNode({ kind: 'file' }, at);
-      void openFileInto(id, { source: file, name: file.name });
+      const handle = handles.get(file);
+      if (handle) {
+        void handle.then(h =>
+          openFileInto(id, {
+            source: file,
+            name: file.name,
+            handle: h?.kind === 'file' ? (h as FileSystemFileHandle) : null,
+          })
+        );
+      } else {
+        void openFileInto(id, { source: file, name: file.name });
+      }
     }
   };
 

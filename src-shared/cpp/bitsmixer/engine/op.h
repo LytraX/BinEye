@@ -170,6 +170,13 @@ public:
         run(ctx);
         return true;
     }
+    bool stepWithSourceCache(OpContext& ctx, uint64_t bytes) {
+        SourceChunkWalk walk(SourceChunkWalk::Use::WholeStep);
+        SourceChunkWalk::Scope scope(walk);
+        const bool done = step(ctx, bytes);
+        walk.checkReads();
+        return done;
+    }
     // A seekable whole op ("seekable": true) reads a window of its first output straight from its
     // input, with no pass; false if it can't for this run
     virtual bool readWindow(OpContext& ctx, uint64_t offset, size_t n, uint8_t* dst) {

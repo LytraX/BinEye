@@ -41,9 +41,12 @@ void Chunk::read(size_t offset, uint8_t* dst, size_t n) {
             }
         }
         // A small read need only fetch the part it uses when the chunk is absent.
-        if (!readInput(offset, dst, n))
-            throw EngineError(engine_errors::ioError, {{"what", "reading an input"}});
-        if (scope && scope->spent_) *scope->spent_ += n;
+        if (!readInput(offset, dst, n)) throw inputError();
+        if (scope) {
+            if (scope->spent_) *scope->spent_ += n;
+            if (scope->walk_.use_ == SourceChunkWalk::Use::WholeStep)
+                scope->walk_.touch(self_.lock());
+        }
         return;
     }
     ChunkPin pin(self_.lock());
@@ -94,12 +97,17 @@ void ChunkPin::reset() {
 
 thread_local SourceChunkWalk::Scope* SourceChunkWalk::Scope::current_ = nullptr;
 
-SourceChunkWalk::Scope::Scope(SourceChunkWalk& walk, uint64_t* spent) : walk_(walk), spent_(spent) {
-    if (!current_) current_ = this;
+SourceChunkWalk::Scope::Scope(SourceChunkWalk& walk, uint64_t* spent)
+    : walk_(walk),
+      spent_(spent      ? spent
+             : current_ ? current_->spent_
+                        : nullptr),
+      previous_(current_) {
+    if (!current_ || walk.use_ == Use::WholeStep) current_ = this;
 }
 
 SourceChunkWalk::Scope::~Scope() {
-    if (current_ == this) current_ = nullptr;
+    if (current_ == this) current_ = previous_;
 }
 
 void SourceChunkWalk::touch(const ChunkPtr& chunk) {
@@ -123,19 +131,22 @@ void SourceChunkWalk::touch(const ChunkPtr& chunk) {
 }
 
 void SourceChunkWalk::checkSource(size_t at, size_t end) {
-    if (!readable_) return;
+    if (failure_) return;
     const Chunk& chunk = *entries_[at].chunk;
     for (size_t i = 0; i < end; ++i) {
         const Chunk& other = *entries_[i].chunk;
         if (i != at && chunk.source_ == other.source_ && chunk.external_ == other.external_) return;
     }
-    readable_ = chunk.external_ ? chunk.external_->stillReadable()
-                                : plat::inputFileReadable(*chunk.source_);
+    try {
+        chunk.checkInput();
+    } catch (const SourceReadError& e) {
+        failure_ = e;
+    }
 }
 
 void SourceChunkWalk::checkReads() {
     for (size_t i = 0; i < count_; ++i) checkSource(i, i);
-    if (!readable_) throw EngineError(engine_errors::ioError, {{"what", "reading an input"}});
+    if (failure_) throw *failure_;
 }
 
 void SourceChunkWalk::drop(size_t at) {
@@ -147,7 +158,7 @@ void SourceChunkWalk::drop(size_t at) {
 
 void SourceChunkWalk::clear() {
     while (count_) drop(count_ - 1);
-    readable_ = true;
+    failure_.reset();
 }
 
 // ---- ChunkWriter --------------------------------------------------------------------------------
@@ -441,6 +452,20 @@ bool Chunk::readInput(size_t offset, uint8_t* dst, size_t n) const {
     return plat::readAt(*source_, sourceOffset_ + offset, dst, n);
 }
 
+const void* Chunk::inputIdentity() const {
+    return external_ ? static_cast<const void*>(external_.get()) : source_;
+}
+
+SourceReadError Chunk::inputError() const {
+    return SourceReadError(external_ ? std::string(external_->inputNode()) : std::string());
+}
+
+void Chunk::checkInput() const {
+    const bool readable =
+        external_ ? external_->stillReadable() : !source_ || plat::inputFileReadable(*source_);
+    if (!readable) throw inputError();
+}
+
 ChunkPtr Store::sourceChunk(std::shared_ptr<const ChunkSource> src, uint64_t offset,
                             size_t length) {
     auto* c = new Chunk(this);
@@ -511,8 +536,8 @@ const uint8_t* Store::pin(Chunk* c, size_t* loaded, bool residentOnly) {
         if (buf) plat::chunkFree(buf, need);
         used_ -= need;
         if (!buf) throw LimitError(engine_errors::outOfMemory, {{"size", byteCount(need)}});
-        throw EngineError(engine_errors::ioError,
-                          {{"what", c->fromInput() ? "reading an input" : "reading the spill"}});
+        if (c->fromInput()) throw c->inputError();
+        throw EngineError(engine_errors::ioError, {{"what", "reading the spill"}});
     }
     c->data_ = buf;
     c->reserved_ = need;

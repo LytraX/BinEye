@@ -165,12 +165,12 @@ std::shared_ptr<const InputValue> readInputValue(Store& store, const json& v) {
 
 Graph readGraph(Store& store, const json& g) {
     return bineye::bitsmixer::readGraph(
-        g, [&store](const json& v) { return readInputValue(store, v); });
+        g, [&store](const json& v, const NodeId&) { return readInputValue(store, v); });
 }
 
 Edit readEdit(Store& store, const json& e) {
     return bineye::bitsmixer::readEdit(
-        e, [&store](const json& v) { return readInputValue(store, v); });
+        e, [&store](const json& v, const NodeId&) { return readInputValue(store, v); });
 }
 
 } // namespace bineye::bitsmixer::test

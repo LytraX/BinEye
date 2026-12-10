@@ -56,6 +56,7 @@ public:
     virtual bool readAt(uint64_t offset, uint8_t* dst, size_t n) const = 0;
     // Files can recheck their snapshots after reads served from retained chunks.
     virtual bool stillReadable() const { return true; }
+    virtual std::string_view inputNode() const { return {}; }
 };
 
 class Chunk {
@@ -77,6 +78,7 @@ private:
     friend class ChunkPin;
     friend class ChunkWriter;
     friend class SourceChunkWalk;
+    friend class Rope;
     explicit Chunk(Store* s) : store_(s) {}
 
     Store* store_;
@@ -99,6 +101,9 @@ private:
     uint64_t sourceOffset_ = 0;
     bool fromInput() const { return source_ || external_; }
     bool readInput(size_t offset, uint8_t* dst, size_t n) const;
+    const void* inputIdentity() const;
+    void checkInput() const;
+    SourceReadError inputError() const;
     int64_t spillOffset_ = -1; // its copy in the spill file
     size_t spillLength_ = 0;
 };
@@ -156,6 +161,7 @@ public:
         static thread_local Scope* current_;
         SourceChunkWalk& walk_;
         uint64_t* spent_;
+        Scope* previous_;
     };
 
     // Call before publishing a whole step's results, including a yielded step.
@@ -175,7 +181,7 @@ private:
     };
     std::array<Entry, 8> entries_{};
     Use use_;
-    bool readable_ = true;
+    std::optional<SourceReadError> failure_;
     size_t count_ = 0;
     uint64_t clock_ = 0;
 };

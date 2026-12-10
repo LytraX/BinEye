@@ -101,7 +101,28 @@ size_t Session::fileCount() const {
     return files_.size();
 }
 
-std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
+namespace {
+
+// Node identity belongs to a graph input. One open file can serve several inputs.
+class LinkedInputSource : public ChunkSource {
+public:
+    LinkedInputSource(std::shared_ptr<const ChunkSource> file, NodeId node)
+        : file_(std::move(file)), node_(std::move(node)) {}
+    uint64_t size() const override { return file_->size(); }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+        return file_->readAt(offset, dst, n);
+    }
+    bool stillReadable() const override { return file_->stillReadable(); }
+    std::string_view inputNode() const override { return node_; }
+
+private:
+    std::shared_ptr<const ChunkSource> file_;
+    NodeId node_;
+};
+
+} // namespace
+
+std::shared_ptr<const InputValue> Session::resolveInput(const json& v, const NodeId& node) {
     if (!v.is_object()) throw FormError("an input's value must be an object");
     ValueType type = ValueType::Bytes;
     if (v.contains("valueType")) {
@@ -156,6 +177,7 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
     if (v.contains("file") || v.contains("entry")) {
         std::string identity;
         auto base = baseSource(v, identity);
+        if (v.contains("file")) base = std::make_shared<LinkedInputSource>(std::move(base), node);
         if (!v.contains("patch")) return InputValue::source(*store_, base, identity, type);
         // A patch over it: keyed by the base's identity and the patch's hash, so the
         // same base and patch hit the cache and another patch misses it
@@ -249,7 +271,7 @@ json Session::command(const json& cmd) {
         throw FormError("a command is { cmd: <name>, ... }");
     }
     auto name = cmd["cmd"].get<std::string>();
-    auto inputs = [this](const json& v) { return resolveInput(v); };
+    auto inputs = [this](const json& v, const NodeId& node) { return resolveInput(v, node); };
     if (name == "stageInput") {
         const auto id = cmd.at("id").get<std::string>();
         const auto hash = cmd.at("hash").get<std::string>();

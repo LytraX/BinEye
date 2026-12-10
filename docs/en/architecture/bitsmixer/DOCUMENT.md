@@ -898,14 +898,19 @@ with *Allow*, *Don't read*, *Allow all*), else "N linked files need your permiss
 else "N linked files need attention", or "N inputs need attention" when some of them are embedded
 (an embedded file, an Input node's data).
 
-**Change detection** (3.1 (b)): on the window's focus and visibility, a `stat` of each ready link
-(the desktop's host) or its handle's `getFile()` (Chromium): a different size or time is `changed`;
-gone is `missing`, and a missing link that's back is ready again. On the web a read that fails in a
-run (Chrome's `NotReadableError`, Safari's `NotFoundError`, task 104's probe A and B) makes the link
-`changed`. A whole-op step that retains source chunks also rechecks the input before publishing
-its results. Native files are checked against the size and modification time of the open handle.
-The web worker makes an uncached read of the original File snapshot. `snapshot` is the only
-`follow`; `auto-reload` and watchers wait.
+**Change detection** (3.1 (b)): focus and visibility checks use the host's `stat` (desktop and
+VS Code) or `getFile()` (Chromium). A different size or modification time is `changed`. A touch
+with identical bytes counts. Gone is `missing`, and a missing link that's back is ready again.
+Whole-op steps and finished streaming reads also check their sources. Desktop reads check the
+open handle against its size and modification time at open. Chromium and Safari check the File
+snapshot with an uncached read. A snapshot read error names the File node and gives it Reload,
+including when the node has Hex edits. VS Code's worker reads a private copy and the editor checks
+the original through the extension before showing the finished result. Firefox's private copy
+continues to serve the session's snapshot until the user picks the file again.
+
+Reload opens a fresh desktop handle, takes a fresh Chromium File, or makes a fresh VS Code copy.
+Without a browser handle, Reload asks the user to pick the file again. The new fingerprint keys
+the next run. `snapshot` is the only `follow`; `auto-reload` and watchers wait.
 
 **The web's files** (2.4, 6): Chromium keeps each link's `FileSystemFileHandle` in IndexedDB
 (`bineye-bitsmixer`, keyed by document id and source id), never in the file. After a reload the
