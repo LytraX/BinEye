@@ -19,6 +19,7 @@ on:
       # changes what the chain vectors run. chain-plan.test.ts holds the lists to that closure
       - 'src-shared/ops-fixtures/**'
       - 'src-shared/typescript/tools/bitsmixer/projection/**'
+      - 'src-shared/typescript/tools/bitsmixer/number-value.ts'
       - 'src-shared/typescript/tools/bitsmixer/encodings/**'
       - 'src-shared/typescript/tools/bitsmixer/chain-entry.ts'
       - 'src-shared/typescript/tools/bitsmixer/chain-spec.ts'
@@ -52,6 +53,7 @@ on:
       - 'src-shared/ops/**'
       - 'src-shared/ops-fixtures/**'
       - 'src-shared/typescript/tools/bitsmixer/projection/**'
+      - 'src-shared/typescript/tools/bitsmixer/number-value.ts'
       - 'src-shared/typescript/tools/bitsmixer/encodings/**'
       - 'src-shared/typescript/tools/bitsmixer/chain-entry.ts'
       - 'src-shared/typescript/tools/bitsmixer/chain-spec.ts'

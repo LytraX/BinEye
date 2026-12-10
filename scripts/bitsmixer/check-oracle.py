@@ -55,12 +55,13 @@ def load(name, file):
 
 # ---- values --------------------------------------------------------------------------------------
 
-def int_value(n):
+def int_value(n, chosen=False):
+    flags = 2 if chosen else 0
     for w in (8, 16, 32, 64, 128, 256, 512, 1024):
         if 0 <= n < (1 << w):
-            return bytes([0, 0, w & 255, w >> 8]) + n.to_bytes(w // 8, "little")
+            return bytes([0, flags, w & 255, w >> 8]) + n.to_bytes(w // 8, "little")
         if n < 0 and n >= -(1 << (w - 1)):
-            return bytes([0, 1, w & 255, w >> 8]) + (n % (1 << w)).to_bytes(w // 8, "little")
+            return bytes([0, flags | 1, w & 255, w >> 8]) + (n % (1 << w)).to_bytes(w // 8, "little")
     raise ValueError(n)
 
 
@@ -72,8 +73,8 @@ def float_value(d):
     return bytes([1, 1, 64, 0]) + struct.pack("<d", d)
 
 
-def num(x):
-    return {"hex": (int_value(x) if isinstance(x, int) else float_value(x)).hex()}
+def num(x, chosen=False):
+    return {"hex": (int_value(x, chosen) if isinstance(x, int) else float_value(x)).hex()}
 
 
 def boolean(b):
@@ -408,14 +409,14 @@ def within_cases():
     cases = []
     for name, a, b, tol in rows:
         t = read_tolerance(tol)
-        cases.append(case(name, {"tolerance": tol}, {"a": num(a), "b": num(b)},
+        cases.append(case(name, {"tolerance": tol}, {"a": num(a, True), "b": num(b, True)},
                           {"out": boolean(within(a, b, t))}))
     for name, tol, err, values in [
         ("a negative tolerance", "-1", "negative", {"value": "-1"}),
         ("a negative float tolerance", "-0.5", "negative", {"value": "-0.5"}),
         ("a tolerance that isn't a number", "abc", "notNumber", {"text": "abc"}),
     ]:
-        cases.append(case(name, {"tolerance": tol}, {"a": num(1), "b": num(2)},
+        cases.append(case(name, {"tolerance": tol}, {"a": num(1, True), "b": num(2, True)},
                           error={"key": "math.compare.within.errors." + err, "values": values}))
     return cases
 
