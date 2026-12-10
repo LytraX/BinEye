@@ -4765,8 +4765,19 @@ head matches while the run has a prefix. Tail signatures become available when t
 Independent matches appear together, for example PE32 · ZIP.
 
 Click the badge for the strengths and signature offsets. **Read with…** adds the format's reader
-and wires it to the output. **Detect format** exposes the same evidence as a record for the Tree
-view and Query, with a text output for the first ID.
+and wires it to the output.
+
+**Open as format view** is first in the menu when a format the badge shows (a match, or a format in
+its chain from the nearest: a DOCX's ZIP) has a description: Read format's `reads`
+(`open-format-view.ts`). It adds Read format with its Format set to that format (not Detected), wired
+from the badge's output, and a Tree view wired to its `fields`. Each goes where no node is
+(`findFreeNear`, each node's measured rect or its estimate, the reader's counted when the Tree view
+is placed), to the right of the output's node and in view when there's room, so a tall node
+nearby is stepped around. One undo step ("Undo Open as format view") removes both. Read format
+isn't offered as a _Read with…_ of its own.
+
+**Detect format** exposes the same evidence as a record for the Tree view and Query, with a text
+output for the first ID.
 
 The reusable control lives in `src-app/ui/controls/format-badge/`. The sheet passes it the
 matches and builds actions from each op's `reads` declarations.

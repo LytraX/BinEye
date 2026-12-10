@@ -206,6 +206,12 @@ own; their changes are listed under the release they lead to. Versions follow
   set found from the size. Each row gives its offset and length, a click marks its bytes in a Hex
   view, and a pin wires any part out. A size that fits another kind says which one ("the size of
   an ML-KEM-768 decapsulation key").
+- BitsMixer: Read format shows a PNG, ZIP, gzip or tar file as a Tree of its fields, read by their
+  specifications: chunks, headers, the central directory and each entry, pax records. Each row
+  gives its offset and length and marks its bytes in a Hex view; numbers show in decimal and hex,
+  enums and flags with their names (`0x8 (deflate)`). Format is the detected one, or one you pick;
+  a damaged or cut file is read as far as it goes, with what was wrong listed with its bytes. A
+  format badge's _Open as format view_ adds Read format and a Tree view in one step.
 
 ### Changed
 

@@ -1647,6 +1647,7 @@ export default {
     strong: 'Strong · {{offset}}',
     weak: 'Maybe · {{offset}}',
     readWith: 'Read with {{op}}',
+    openFormatView: 'Open as format view',
     noReader: 'No reader yet',
   },
   strip: {
@@ -1953,6 +1954,7 @@ export default {
       copyHere: 'Use a copy here',
       newChain: 'New chain',
       insertParse: 'Insert parser',
+      openFormatView: 'Open as format view',
       source: 'Edit source',
       takeVersion: 'Take chain version',
     },
