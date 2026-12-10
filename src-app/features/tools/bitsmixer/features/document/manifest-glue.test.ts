@@ -156,6 +156,39 @@ describe('chain manifests', () => {
     return manifest;
   }
 
+  it('keeps a chain number default’s chosen width on save and reopen', () => {
+    const manifest = chainManifest();
+    const chain = manifest.chains?.[0] as ChainDoc;
+    const numberDefault = {
+      form: 'number' as const,
+      value: '250',
+      numberReading: { bits: 8 as const, signed: false, widthChosen: true },
+    };
+    chain.inputs.push({ port: 'i1', node: 'number' });
+    chain.sheet.nodes.push({
+      ...position,
+      id: 'number',
+      type: 'chainInput',
+      port: 'i1',
+      name: 'Number',
+      order: 0,
+      valueType: 'number',
+      default: numberDefault,
+    });
+    chain.hash = hashChain(chain);
+    const instance = manifest.sheets[0].nodes[0];
+    if (instance.type === 'chain') instance.hash = chain.hash;
+    const opened = parsed(serializeManifest(manifest));
+    const read = fromManifest(opened);
+    const reopened = parsed(
+      serializeManifest(toManifest(opened, read.sheets, read.activeSheet, read.sources))
+    );
+    expect((reopened.chains?.[0] as ChainDoc).sheet.nodes[1]).toHaveProperty(
+      'default',
+      numberDefault
+    );
+  });
+
   it('keeps definitions, instances, converters and twin sockets through open and save', () => {
     const manifest = parsed(JSON.stringify(chainManifest()));
     const read = fromManifest(manifest);

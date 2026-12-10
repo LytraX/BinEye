@@ -80,7 +80,8 @@ def hmac_(name, key, msg):
 # ---- the number value (ENGINE.md, "The number value"): an unsigned integer at a width ---------
 
 def number_at(v, width):
-    return bytes([0, 0, width & 0xFF, width >> 8]) + v.to_bytes(width // 8, "little")
+    stored = next(w for w in (8, 16, 32, 64) if w >= width)
+    return bytes([0, 2, stored & 0xFF, stored >> 8]) + v.to_bytes(stored // 8, "little")
 
 
 # ---- HKDF, from RFC 5869 section 2 --------------------------------------------------------------
@@ -180,7 +181,7 @@ def _blake2_ctor(name):
 def _crc(p, ins):
     w, poly, init, refin, refout, xorout = model_of(p)
     v = crc_bits(ins["in"], w, poly, init, refin, refout, xorout)
-    return number_at(v, (w + 7) // 8 * 8)
+    return number_at(v, w)
 
 
 def _scrypt(p, ins):
@@ -634,7 +635,7 @@ def std_crc(d):
         if got != (w, poly, init, refin, refout, xorout):
             raise ValueError(f"{name}: the catalogue says {got}")
         check, residue = int(m.group(7), 16), int(m.group(8), 16)
-        width = (w + 7) // 8 * 8
+        width = w
         cases.append({"name": f"{name}: check (\"123456789\")", "params": {"preset": value},
                       "in": {"in": textv("123456789")}, "out": {"out": hexv(number_at(check, width))}})
         # The residue: the register after a codeword (the message and its CRC, in the order the

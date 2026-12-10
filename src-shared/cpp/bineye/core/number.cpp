@@ -1,5 +1,6 @@
 #include "number.h"
 #include "core/floats.h"
+#include "core/wide.h"
 
 #include <algorithm>
 #include <charconv>
@@ -15,6 +16,26 @@ constexpr unsigned kWidths[] = {8, 16, 32, 64, 128, 256, 512, 1024};
 
 bool knownWidth(unsigned w) {
     return std::find(std::begin(kWidths), std::end(kWidths), w) != std::end(kWidths);
+}
+
+// Decode with the stored reading before removing redundant high bits.
+unsigned adaptedWidth(const uint8_t* twos, unsigned width, bool& isSigned) {
+    if (width == 8) {
+        isSigned = isSigned && (twos[0] & 0x80);
+        return width;
+    }
+    const auto value = wide::fromPattern(twos, width, isSigned);
+    isSigned = wide::isNegative(value);
+    return wide::narrowest(value);
+}
+
+std::vector<uint8_t> integerBytes(const uint8_t* twos, unsigned width, bool isSigned,
+                                  bool widthChosen) {
+    auto flags = static_cast<uint8_t>((isSigned ? kSigned : 0) | (widthChosen ? kWidthChosen : 0));
+    std::vector<uint8_t> out = {0, flags, static_cast<uint8_t>(width & 0xFF),
+                                static_cast<uint8_t>(width >> 8)};
+    out.insert(out.end(), twos, twos + width / 8);
+    return out;
 }
 
 // A non-negative integer in 32-bit limbs, little-endian
@@ -211,8 +232,9 @@ ReadResult read(const uint8_t* p, size_t n) {
     r.value.kind = Kind::Integer;
     r.value.negative = (p[1] & kSigned) != 0;
     r.value.widthChosen = (p[1] & kWidthChosen) != 0;
+    if (!r.value.widthChosen) width = adaptedWidth(p + 4, width, r.value.negative);
     r.value.width = width;
-    r.value.bits.assign(p + 4, p + n);
+    r.value.bits.assign(p + 4, p + 4 + width / 8);
     return r;
 }
 
@@ -264,17 +286,14 @@ unsigned writeInteger(std::vector<uint8_t> mag, bool negative, std::vector<uint8
             carry = x >> 8;
         }
     }
-    out = integerAt(v.data(), width, negative);
+    out = integerBytes(v.data(), width, negative, false);
     return 0;
 }
 
 std::vector<uint8_t> integerAt(const uint8_t* twos, unsigned width, bool isSigned,
                                bool widthChosen) {
-    auto flags = static_cast<uint8_t>((isSigned ? kSigned : 0) | (widthChosen ? kWidthChosen : 0));
-    std::vector<uint8_t> out = {0, flags, static_cast<uint8_t>(width & 0xFF),
-                                static_cast<uint8_t>(width >> 8)};
-    out.insert(out.end(), twos, twos + width / 8);
-    return out;
+    if (!widthChosen) width = adaptedWidth(twos, width, isSigned);
+    return integerBytes(twos, width, isSigned, widthChosen);
 }
 
 uint64_t float32To64(uint32_t f) {

@@ -4,6 +4,7 @@
  * the same number; only a real float takes the float field.
  */
 import '@i18n';
+import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import { inputDefault } from '@shared/tools/bitsmixer/projection';
@@ -58,20 +59,19 @@ describe('a number constant’s field', () => {
     }
   });
 
-  it.each<[string, string, string, string, number, 'Signed' | 'Unsigned', number]>([
-    // what it is, stored, form, the field's text when opened, its width, its reading, its base
-    ['0x1F', '0x1F', 'number', '1F', 8, 'Unsigned', 16],
-    ['-0x10', '-0x10', 'number', 'F0', 8, 'Signed', 16],
-    ['+5', '+5', 'number', '5', 8, 'Unsigned', 10],
-    ['0b101', '0b101', 'number', '101', 8, 'Unsigned', 2],
-    ['-0o7', '-0o7', 'number', '371', 8, 'Signed', 8],
-    ['1F in the hex form', '1F', 'hex', '1F', 8, 'Unsigned', 16],
-    ['2^64', big(2n ** 64n), 'number', big(2n ** 64n), 128, 'Unsigned', 10],
-    ['-2^1023', '-' + big(2n ** 1023n), 'number', '-' + big(2n ** 1023n), 1024, 'Signed', 10],
-    ['a 1024-bit hex value', hex1024, 'number', 'F'.repeat(256), 1024, 'Unsigned', 16],
+  it.each<[string, string, string, string, number]>([
+    ['0x1F', '0x1F', 'number', '1F', 16],
+    ['-0x10', '-0x10', 'number', '-10', 16],
+    ['+5', '+5', 'number', '5', 10],
+    ['0b101', '0b101', 'number', '101', 2],
+    ['-0o7', '-0o7', 'number', '-7', 8],
+    ['1F in the hex form', '1F', 'hex', '1F', 16],
+    ['2^64', big(2n ** 64n), 'number', big(2n ** 64n), 10],
+    ['-2^1023', '-' + big(2n ** 1023n), 'number', '-' + big(2n ** 1023n), 10],
+    ['a 1024-bit hex value', hex1024, 'number', 'F'.repeat(256), 16],
   ])(
     'shows %s as the integer it is, and gives it back unchanged',
-    (_, stored, form, text, bits, reading, base) => {
+    (_, stored, form, text, base) => {
       const onCommit = jest.fn();
       const { container } = render(
         <NumberConstant
@@ -81,9 +81,9 @@ describe('a number constant’s field', () => {
         />
       );
       const words = container.textContent ?? '';
-      expect(words).toContain(`${bits} BIT`);
+      expect(words).toContain('Auto width');
       expect(words).toContain(`BASE ${base}`);
-      expect(words).toContain(reading);
+      expect(words).not.toMatch(/signed/i);
       expect(words).not.toContain('FLOAT');
       expect(typeIn(container).toUpperCase()).toBe(text.toUpperCase());
       expect(onCommit).not.toHaveBeenCalled();
@@ -134,16 +134,15 @@ describe('a number constant’s field', () => {
     const { container, rerender } = render(
       <NumberConstant value={{ form: 'number', value: '200' }} width={248} onCommit={onCommit} />
     );
-    expect(container.textContent).toContain('8 BIT');
-    expect(container.textContent).toContain('Unsigned');
+    expect(container.textContent).toContain('Auto width');
+    expect(container.textContent).not.toMatch(/signed/i);
     rerender(
       <NumberConstant value={{ form: 'number', value: '-200' }} width={248} onCommit={onCommit} />
     );
-    expect(container.textContent).toContain('16 BIT');
-    expect(container.textContent).toContain('Signed');
+    expect(container.textContent).toContain('Auto width');
+    expect(container.textContent).not.toMatch(/signed/i);
     expect(typeIn(container)).toBe('-200');
     expect(onCommit).not.toHaveBeenCalled();
-    // And back, wider than the width chosen
     rerender(
       <NumberConstant
         value={{ form: 'number', value: big(2n ** 1023n) }}
@@ -151,10 +150,62 @@ describe('a number constant’s field', () => {
         onCommit={onCommit}
       />
     );
-    expect(container.textContent).toContain('1024 BIT');
-    expect(container.textContent).toContain('Unsigned');
+    expect(container.textContent).toContain('Auto width');
+    expect(container.textContent).not.toMatch(/signed/i);
     expect(typeIn(container)).toBe(big(2n ** 1023n));
     expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('chooses a width, keeps it through an edit and sign change, then returns to Auto', () => {
+    const onCommit = jest.fn();
+    function EditableDefault() {
+      const [value, setValue] = useState<Constant>({ form: 'number', value: '250' });
+      return (
+        <NumberConstant
+          value={value}
+          width={248}
+          onCommit={next => {
+            setValue(next);
+            onCommit(next);
+          }}
+        />
+      );
+    }
+
+    const { container } = render(<EditableDefault />);
+    const widthChip = screen.getByRole('button', { name: 'Width' });
+    expect(widthChip).toHaveTextContent('Auto width');
+    fireEvent.click(widthChip);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Auto width' })).toBeChecked();
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '8 bit' }));
+    expect(onCommit).toHaveBeenLastCalledWith({
+      form: 'number',
+      value: '250',
+      numberReading: { bits: 8, signed: false, widthChosen: true },
+    });
+
+    typeIn(container, '251');
+    expect(onCommit).toHaveBeenLastCalledWith({
+      form: 'number',
+      value: '251',
+      numberReading: { bits: 8, signed: false, widthChosen: true },
+    });
+    fireEvent.click(screen.getByText('Unsigned', { exact: true }));
+    expect(onCommit).toHaveBeenLastCalledWith({
+      form: 'number',
+      value: '-5',
+      numberReading: { bits: 8, signed: true, widthChosen: true },
+    });
+
+    fireEvent.click(widthChip);
+    expect(screen.getByRole('menuitemcheckbox', { name: '8 bit' })).toBeChecked();
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Auto width' }));
+    expect(onCommit).toHaveBeenLastCalledWith({
+      form: 'number',
+      value: '-5',
+      numberReading: { bits: 8, signed: true },
+    });
+    expect(container.textContent).not.toMatch(/signed/i);
   });
 
   it('takes the float field only for a real float', () => {

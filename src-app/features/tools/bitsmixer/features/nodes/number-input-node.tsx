@@ -17,13 +17,10 @@ import {
   adaptedInteger,
   floatPattern,
   floatText,
-  integerPattern,
-  integerText,
-  INPUT_BITS,
   isFloatText,
+  numberInputInteger,
   toFloatText,
   toIntegerText,
-  type InputBits,
 } from '@shared/tools/bitsmixer/projection/number-input';
 import {
   FILE_OUT,
@@ -33,6 +30,7 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
 import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
+import { IntegerInput } from './integer-input';
 import styles from './bm-node.module.scss';
 
 const WIDTH = 300;
@@ -43,22 +41,12 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
   const { t } = useTranslation();
   const outRef = useRef<HTMLDivElement>(null);
   const [base, setBase] = useState(10);
+  const [refused, setRefused] = useState(false);
   const float = isFloatText(node.text);
+  const showRefusal = refused && float && !Number.isFinite(Number(node.text));
   const set = (
     fields: Partial<Pick<NumberInputModel, 'text' | 'bits' | 'signed' | 'widthChosen'>>
   ) => useSheetStore.getState().setInputFields(node.id, fields);
-  const pattern = integerPattern(node);
-  const integer = node.signed ? BigInt.asIntN(node.bits, pattern) : pattern;
-  const widthChosen = node.widthChosen === true;
-  const chooseWidth = (choice: string) => {
-    if (choice === 'auto') {
-      set({ ...adaptedInteger(integer), text: integer.toString(), widthChosen: false });
-    } else {
-      const bits = Number(choice) as InputBits;
-      set({ bits, text: integerText(integer, bits, node.signed), widthChosen: true });
-    }
-  };
-
   const anchorRefs = useMemo(
     () => new Map<string, React.RefObject<HTMLElement | null>>([[FILE_OUT, outRef]]),
     []
@@ -104,10 +92,15 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
                 label={t('tools.bitsmixer.nodes.numberInput.kind')}
                 onChange={v => {
                   // The number as the node reads it, kept as near as the other kind holds it
-                  if (v === 'float' && !float) set({ text: toFloatText(node) });
+                  if (v === 'float' && !float) {
+                    setRefused(false);
+                    set({ text: toFloatText(node) });
+                  }
                   if (v === 'integer' && float) {
                     const text = toIntegerText(node);
-                    set(widthChosen ? { text } : { text, ...adaptedInteger(BigInt(text)) });
+                    setRefused(text === null);
+                    if (text !== null)
+                      set(node.widthChosen ? { text } : { text, ...adaptedInteger(BigInt(text)) });
                   }
                 }}
               />
@@ -125,54 +118,31 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
                 showBase
                 fixedWidth={FIELD_WIDTH}
                 noWrap
-                onChange={pattern => set({ text: floatText(pattern) })}
+                invalid={showRefusal}
+                onChange={pattern => {
+                  setRefused(false);
+                  set({ text: floatText(pattern) });
+                }}
               />
             ) : (
-              <CompactNumberInput
+              <IntegerInput
                 onTyping={historyTyping}
-                type="integer"
                 base={base}
-                intValue={integer}
-                bits={widthChosen ? node.bits : undefined}
-                displayBits={node.bits}
-                displaySigned={node.signed}
-                fullIntegerEntry
-                showBits={widthChosen}
-                showSign={widthChosen}
-                widthChip={
-                  <select
-                    aria-label={t('tools.bitsmixer.nodes.numberInput.width')}
-                    value={widthChosen ? node.bits : 'auto'}
-                    onChange={event => chooseWidth(event.currentTarget.value)}
-                  >
-                    <option value="auto">{t('tools.bitsmixer.nodes.numberInput.autoWidth')}</option>
-                    {INPUT_BITS.map(bits => (
-                      <option key={bits} value={bits}>
-                        {t('tools.bitsmixer.nodes.numberInput.widthBits', { bits })}
-                      </option>
-                    ))}
-                  </select>
-                }
-                showBase
+                value={numberInputInteger(node)}
+                reading={node}
                 fixedWidth={FIELD_WIDTH}
-                noWrap
                 onBaseChange={setBase}
-                onSignChange={signed =>
-                  set({ signed, text: integerText(pattern, node.bits, signed) })
+                onCommit={(value, { bits, signed, widthChosen }) =>
+                  set({ text: value.toString(), bits, signed, widthChosen: widthChosen ?? false })
                 }
-                onChange={(pattern, meta) => {
-                  const bits = (
-                    meta && INPUT_BITS.includes(meta.bits as InputBits) ? meta.bits : node.bits
-                  ) as InputBits;
-                  const signed = meta?.signed ?? node.signed;
-                  const text = integerText(pattern, bits, signed);
-                  set(
-                    widthChosen ? { bits, signed, text } : { ...adaptedInteger(BigInt(text)), text }
-                  );
-                }}
               />
             )}
           </div>
+          {showRefusal && (
+            <div className={styles.fileFailure} role="alert">
+              {t('tools.bitsmixer.nodes.numberInput.nonFiniteInteger')}
+            </div>
+          )}
         </div>
         <ResultStrip ref={outRef} nodeId={node.id} type="number" />
       </div>

@@ -202,9 +202,10 @@ bool integerOp(IntOp op, const Num& a, const Num& b, Num& out) {
     case IntOp::And:
     case IntOp::Or:
     case IntOp::Xor: {
-        // A chosen width uses the zero-extended input patterns.
-        wide::Int pa = chosen ? patternOf(a) : a.i;
-        wide::Int pb = chosen ? patternOf(b) : b.i;
+        // A chosen operand supplies its pattern. An adapted operand supplies its exact
+        // two's complement, whose low bits are the pattern at the result width.
+        wide::Int pa = a.widthChosen ? patternOf(a) : a.i;
+        wide::Int pb = b.widthChosen ? patternOf(b) : b.i;
         result = op == IntOp::And  ? wide::bitAnd(pa, pb)
                  : op == IntOp::Or ? wide::bitOr(pa, pb)
                                    : wide::bitXor(pa, pb);
@@ -244,7 +245,8 @@ bool integerUnary(UnaryOp op, const Num& a, Num& out) {
     case UnaryOp::TrailingZeros: {
         unsigned n = 0;
         if (wide::isZero(p)) {
-            n = a.widthChosen ? a.width : wide::narrowest(p);
+            if (!a.widthChosen) throw InputError(engine_errors::chooseIntegerWidth);
+            n = a.width;
         } else {
             while (!wide::bit(p, n)) ++n;
         }
@@ -304,6 +306,17 @@ Num integerShift(ShiftOp op, const Num& a, uint64_t amount) {
 }
 
 Num integerWidth(WidthOp op, const Num& a, unsigned target) {
+    if (!a.widthChosen) {
+        bool isSigned = op == WidthOp::SignExtend || op == WidthOp::AsSigned ||
+                        ((op == WidthOp::Resize || op == WidthOp::Truncate) && a.isSigned);
+        if ((op == WidthOp::SignExtend || op == WidthOp::ZeroExtend || op == WidthOp::Resize) &&
+            !wide::fits(a.i, target, isSigned))
+            throw InputError(engine_errors::integerWidthRange,
+                             {{"value", wide::toDecimal(a.i)},
+                              {"bits", std::to_string(target)},
+                              {"reading", isSigned ? "signed" : "unsigned"}});
+        return wrappedInteger(a.i, target, isSigned);
+    }
     wide::Int p = patternOf(a);
     switch (op) {
     case WidthOp::SignExtend:

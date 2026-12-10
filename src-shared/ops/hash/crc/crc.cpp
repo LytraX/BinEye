@@ -10,9 +10,8 @@
 // Eight bytes at a time with eight tables (slice-by-8, Kounavis and Berry, Intel 2005), the rest a
 // byte at a time. The tables are made for the run's parameters when it begins (8 × 256 entries).
 //
-// The output is an unsigned integer number value at the CRC's width rounded up to whole bytes (a
-// CRC-32 is always a u32, whatever its value), so it compares in a Check and writes with Write
-// number.
+// The output is a chosen unsigned integer at the smallest supported number width that
+// holds the CRC register. CRC-32 is always a u32, whatever its value.
 #include "bm_ops_gen.h"
 #include "core/number.h"
 #include "engine/op.h"
@@ -168,10 +167,11 @@ public:
         uint64_t crc = m_.refin ? reflect(reg_, w) : reg_ >> (64 - w);
         if (m_.refout) crc = reflect(crc, w);
         crc = (crc ^ m_.xorout) & mask(w);
-        unsigned bytes = (w + 7) / 8;
+        unsigned width = 8;
+        while (width < w) width *= 2;
         uint8_t le[8];
         for (unsigned i = 0; i < 8; ++i) le[i] = static_cast<uint8_t>(crc >> (8 * i));
-        auto v = number::integerAt(le, bytes * 8, false);
+        auto v = number::integerAt(le, width, false, true);
         ctx.out(spec::outputs::out).write(v.data(), v.size());
     }
 

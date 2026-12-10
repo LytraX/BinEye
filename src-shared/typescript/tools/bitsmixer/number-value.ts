@@ -16,7 +16,19 @@ export type NumberValue =
 export const INTEGER_SIGNED = 0x01;
 export const INTEGER_WIDTH_CHOSEN = 0x02;
 const INTEGER_FLAGS = INTEGER_SIGNED | INTEGER_WIDTH_CHOSEN;
-const WIDTHS = new Set([8, 16, 32, 64, 128, 256, 512, 1024]);
+export const INTEGER_WIDTHS = [8, 16, 32, 64, 128, 256, 512, 1024] as const;
+export type IntegerWidth = (typeof INTEGER_WIDTHS)[number];
+const WIDTHS = new Set<number>(INTEGER_WIDTHS);
+
+/** Storage for an integer read by its value. */
+export function adaptedInteger(value: bigint): { bits: IntegerWidth; signed: boolean } {
+  const signed = value < 0n;
+  const bits =
+    INTEGER_WIDTHS.find(w =>
+      signed ? value >= -(1n << BigInt(w - 1)) : value < 1n << BigInt(w)
+    ) ?? 1024;
+  return { bits, signed };
+}
 
 /** A number value's bytes, or null when they aren't one */
 export function readNumber(b: Uint8Array): NumberValue | null {
@@ -37,12 +49,17 @@ export function readNumber(b: Uint8Array): NumberValue | null {
   for (let i = body.byteLength - 1; i >= 0; i--) v = (v << 8n) | BigInt(body[i]);
   const signed = (b[1] & INTEGER_SIGNED) !== 0;
   if (signed && body.byteLength && body[body.byteLength - 1] & 0x80) v -= 1n << BigInt(width);
+  const widthChosen = (b[1] & INTEGER_WIDTH_CHOSEN) !== 0;
+  if (!widthChosen) {
+    const reading = adaptedInteger(v);
+    return { kind: 'integer', value: v, width: reading.bits, signed: reading.signed, widthChosen };
+  }
   return {
     kind: 'integer',
     value: v,
     width,
     signed,
-    widthChosen: (b[1] & INTEGER_WIDTH_CHOSEN) !== 0,
+    widthChosen,
   };
 }
 

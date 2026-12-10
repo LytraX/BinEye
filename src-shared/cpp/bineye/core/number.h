@@ -52,6 +52,7 @@ struct ReadResult {
     std::string why;
     unsigned kind = 0; // the kind byte, for numberKind's message
 };
+// Adapted integers are read at the narrowest width that fits, signed only when negative.
 ReadResult read(const uint8_t* p, size_t n);
 inline ReadResult read(const std::vector<uint8_t>& v) {
     return read(v.data(), v.size());
@@ -65,8 +66,8 @@ std::vector<uint8_t> writeFloatBits(uint64_t bits);
 unsigned writeInteger(std::vector<uint8_t> magnitude, bool negative, std::vector<uint8_t>& out);
 
 // An integer value of a width (8, 16, ... 1024) from its two's complement, little-endian, width / 8
-// bytes; `isSigned` is its reading (byte 1): a signed value may be positive (Words'
-// signedness: a signed 16-bit read of 0x0005 is a signed 5)
+// bytes. The reading decodes the supplied pattern. An adapted integer is written at its narrowest
+// width, signed only when negative. A chosen integer keeps the supplied width and reading.
 std::vector<uint8_t> integerAt(const uint8_t* twos, unsigned width, bool isSigned,
                                bool widthChosen = false);
 

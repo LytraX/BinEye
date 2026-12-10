@@ -15,7 +15,11 @@ import {
 
 describe("the Number input's value", () => {
   it('an integer at its width and reading; a signed value may be positive', () => {
-    expect(numberInputHex({ text: '5', bits: 16, signed: true })).toBe('000110000500');
+    expect(numberInputHex({ text: '5', bits: 16, signed: true, widthChosen: true })).toBe(
+      '000310000500'
+    );
+    expect(numberInputHex({ text: '5', bits: 16, signed: true })).toBe('0000080005');
+    expect(numberInputHex({ text: '1000', bits: 8, signed: false })).toBe('00001000e803');
     expect(numberInputHex({ text: '5', bits: 8, signed: false })).toBe('0000080005');
     expect(numberInputHex({ text: '-1', bits: 8, signed: true })).toBe('00010800ff');
     expect(numberInputHex({ text: '255', bits: 8, signed: false })).toBe('00000800ff');
@@ -94,19 +98,29 @@ describe("the Number input's value", () => {
     for (const [text, bits, signed, value] of cases) {
       const float = toFloatText({ text, bits, signed });
       expect([text, isFloatText(float), Number(float)]).toEqual([text, true, value]);
-      // Back: the same integer, or the width's nearest end past a binary64's range
+      // Only a finite conversion can return to Integer.
       const back = toIntegerText({ text: float, bits, signed });
       expect([text, back]).toEqual([
         text,
-        Number.isFinite(value) ? BigInt(value).toString() : max1024.toString(),
+        Number.isFinite(value) ? BigInt(value).toString() : null,
       ]);
     }
     // A decimal integer's float is the same as before: its value and `.0`
     expect(toFloatText({ text: '5', bits: 8, signed: false })).toBe('5.0');
     // The integer as the node reads it: 255 at int8 is -1
-    expect(toFloatText({ text: '255', bits: 8, signed: true })).toBe('-1.0');
-    expect(toIntegerText({ text: '1.0e3', bits: 8, signed: false })).toBe('255');
-    expect(toIntegerText({ text: 'NaN', bits: 8, signed: false })).toBe('0');
+    expect(toFloatText({ text: '255', bits: 8, signed: true, widthChosen: true })).toBe('-1.0');
+    expect(toFloatText({ text: '255', bits: 8, signed: true })).toBe('255.0');
+    expect(toIntegerText({ text: '1000.5', bits: 8, signed: false })).toBe('1000');
+    expect(toIntegerText({ text: '-2.5', bits: 8, signed: false })).toBe('-2');
+    expect(toIntegerText({ text: '1000.5', bits: 8, signed: false, widthChosen: true })).toBe(
+      '255'
+    );
+    expect(toIntegerText({ text: '-2.5', bits: 8, signed: false, widthChosen: true })).toBe('0');
+  });
+
+  it.each(['NaN', 'Infinity', '-Infinity'])('refuses to convert %s back to Integer', text => {
+    expect(toIntegerText({ text, bits: 8, signed: false })).toBeNull();
+    expect(toIntegerText({ text, bits: 8, signed: true, widthChosen: true })).toBeNull();
   });
 
   it('keeps a decimal integer wider than 1024 bits an integer, wrapped as the node wraps it', () => {
@@ -116,7 +130,10 @@ describe("the Number input's value", () => {
     expect(integerPattern({ text, bits: 1024 })).toBe(BigInt.asUintN(1024, wide));
     expect(integerPattern({ text, bits: 8 })).toBe(0x34n);
     expect(integerText(integerPattern({ text, bits: 8 }), 8, true)).toBe('52');
-    expect(numberInputHex({ text, bits: 8, signed: true })).toBe('0001080034');
-    expect(numberInputHex({ text: '-' + text, bits: 8, signed: true })).toBe('00010800cc');
+    expect(numberInputHex({ text, bits: 8, signed: true, widthChosen: true })).toBe('0003080034');
+    expect(numberInputHex({ text: '-' + text, bits: 8, signed: true, widthChosen: true })).toBe(
+      '00030800cc'
+    );
+    expect(numberInputHex({ text, bits: 8, signed: true })).toBe('000010003412');
   });
 });

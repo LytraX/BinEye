@@ -1432,9 +1432,10 @@ below), and every reader refuses a kind it doesn't know.
 Readers refuse unknown integer flag bits. A negative integer is always signed, and a signed one
 may be positive. For example, `00 03 10 00 05 00` represents signed 5 at a chosen 16-bit width.
 Read number, a Number input with a width set by hand, Change width, Float conversions to an integer,
-and typed Fields integers through pins and Query's Values choose a width. Text readers, adapted
-Number inputs, counts, sizes and dates leave the width unchosen. A number list stores each item's
-flags with that item.
+typed Fields integers and fixed-width checksums choose a width. Text readers, adapted Number
+inputs, computed Fields values, counts, sizes and dates leave the width unchosen. Readers decode
+the stored integer before adapting it. Readers and writers use the narrowest width that fits
+an unchosen value, signed only when negative. A number list stores each item's flags with that item.
 
 A JSON number with no fraction and no exponent is an integer, exactly, up to 1024 bits (Words'
 widest); anything else is binary64 (correctly rounded, `std::from_chars`). An integer past 1024 bits
@@ -3154,16 +3155,21 @@ branches of its own (`bitsmixer-lists.md` 5.1b):
 
 - **Integers with a chosen width on any data operand** use the calculator's *Wrap at input width*.
   The result has a chosen width equal to the widest data operand, including adapted operands.
-  Arithmetic is signed when any data operand is signed. Bitwise logic widens the patterns by zeros
-  and returns unsigned. Chosen-width shifts and rotates use the calculator's amount rules.
+  Arithmetic is signed when any data operand is signed. Bitwise logic zero-extends chosen
+  patterns, reduces each adapted operand's exact value modulo the result width and returns
+  unsigned. Chosen-width shifts and rotates use the calculator's amount rules.
 - **Integers with no chosen width** give the exact result at the narrowest width that fits, signed
   when negative. Division truncates toward zero and the remainder takes the dividend's sign.
   AND, OR, XOR and NOT act on indefinitely sign-extended two's complement. Left shifts are exact
   and right shifts extend the sign. An unsigned right shift of a negative, a rotate, popcount of a
-  negative, or a leading-zeros count needs a chosen width. The error says “Choose a width with
-  Change width to use this operation”. The trailing-zeros count uses the lowest set bit (zero gives
-  8 at an adapted width). The highest-bit index uses the magnitude. A result beyond the supported width
+  negative, a leading-zeros count or a trailing-zeros count of zero needs a chosen width.
+  The error says “Choose a width with Change width to use this operation”. For a chosen zero, CTZ
+  returns the width. The highest-bit index uses the magnitude. A result beyond the supported width
   gives “The result needs more than 1,024 bits”.
+- **Change width with an adapted input** keeps the exact value for SEXT, ZEXT and RESIZE, or
+  reports when the value cannot fit the target reading. TRUNC, SIGNED and UNSIGNED keep the low
+  bits at the target. For a chosen input, SIGNED and UNSIGNED keep its width and reinterpret the
+  pattern.
 - **Floats** follow FLOAT_OPERATION.md at binary64, rounded to nearest, ties to even. The NaNs are
   made by hand, so native code and WebAssembly agree with Words: a NaN input propagates (the first
   signaling one in port order, else the first quiet one), made quiet, its sign and payload kept;
@@ -3995,9 +4001,9 @@ modes are MACs of their own.
     `crc32` would serve CRC-32C alone): 1.4 GB/s natively for every model.
 - **Adler-32** (RFC 1950 section 8.2), own code: the two sums modulo 65521, taken once per 5552
   bytes (zlib's NMAX).
-- **Out:** a `number`, an unsigned integer at the CRC's width rounded up to whole bytes (a CRC-32
-  is always a u32; Adler-32 a u32), its value as the catalogue writes it, so it compares in a Check
-  and writes with Write number.
+- **Out** is a chosen unsigned integer. CRC uses the smallest supported number width that holds
+  its register (8, 16, 32 or 64 bits), so CRC-24 uses 32 bits. Adler-32 uses 32 bits. The numeric
+  value compares in a Check and can be written with Write number.
 
 ### The KDFs (`kdf.*`)
 

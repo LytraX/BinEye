@@ -440,6 +440,7 @@ export default {
       width: 'Width',
       autoWidth: 'Auto width',
       widthBits: '{{bits}} bit',
+      nonFiniteInteger: 'Only a finite float can become an integer',
     },
     listInput: {
       title: 'List',

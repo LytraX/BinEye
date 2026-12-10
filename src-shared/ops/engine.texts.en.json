@@ -43,6 +43,7 @@
     "numberInvalid": "This isn't a number value",
     "integerResultTooWide": "The result needs more than 1,024 bits",
     "chooseIntegerWidth": "Choose a width with Change width to use this operation",
+    "integerWidthRange": "{{value}} does not fit a {{bits}}-bit {{reading}} integer",
     "chainCycle": "{{chain}} contains itself (through {{through}}), so it computes nothing",
     "chainTooDeep": "{{chain}} is nested deeper than {{depth}}, so it computes nothing",
     "chainTooLarge": "{{chain}} would expand to {{nodes}} nodes on this sheet, past the limit of {{limit}}",

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "hash.adler32.checksum",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "hash",
   "aliases": ["adler32", "adler-32", "adler", "checksum", "zlib", "rfc 1950"],

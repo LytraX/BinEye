@@ -155,6 +155,25 @@
       }
     },
     {
+      "name": "chosen u8 plus adapted ten stored signed at 64 bits",
+      "params": {
+        "operation": "add"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800fa"
+        },
+        "b": {
+          "hex": "000140000a00000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080004"
+        }
+      }
+    },
+    {
       "name": "an adapted wider input participates in the chosen width",
       "params": {
         "operation": "add"

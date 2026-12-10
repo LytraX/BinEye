@@ -8,7 +8,7 @@
     },
     "out": {
       "label": "Adler-32",
-      "tooltip": "An unsigned 32-bit integer"
+      "tooltip": "An unsigned integer with a chosen width of 32 bits"
     }
   },
   "params": {},

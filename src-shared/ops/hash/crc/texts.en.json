@@ -8,7 +8,7 @@
     },
     "out": {
       "label": "CRC",
-      "tooltip": "An unsigned integer of the CRC's width (rounded up to whole bytes)"
+      "tooltip": "An unsigned integer at the CRC's chosen width, rounded up to 8, 16, 32 or 64 bits"
     }
   },
   "params": {

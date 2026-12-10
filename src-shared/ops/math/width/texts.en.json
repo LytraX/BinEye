@@ -1,6 +1,6 @@
 {
   "title": "Change width",
-  "description": "Changes an integer's width or how its bits are read, as the calculator: SEXT extends by copies of the top bit (signed), ZEXT by zeros (unsigned), TRUNC keeps the low bits, RESIZE grows by the value's own sign and shrinks to the low bits; SIGNED and UNSIGNED read the same bits the other way (FF: −1 or 255). Integers only. On lists, item by item.",
+  "description": "Changes an integer's width or reading. For a chosen width, SEXT extends by the top bit, ZEXT by zeros, TRUNC keeps low bits and RESIZE follows the reading. SIGNED and UNSIGNED keep that width and reinterpret the bits. For Auto width, SEXT, ZEXT and RESIZE keep the exact value and refuse a target that cannot hold it. TRUNC, SIGNED and UNSIGNED keep the low bits at the target. On lists, item by item.",
   "ports": {
     "a": {
       "label": "A",
@@ -14,7 +14,7 @@
   "params": {
     "operation": {
       "label": "Operation",
-      "tooltip": "SEXT, ZEXT, TRUNC, RESIZE: to the target width (narrower keeps the low bits in all four). SIGNED, UNSIGNED: the same bits and width, read signed or unsigned",
+      "tooltip": "SEXT reads signed, ZEXT reads unsigned, and TRUNC and RESIZE follow the input's reading. SIGNED and UNSIGNED reinterpret a chosen pattern at its own width, or an adapted value at the target width.",
       "values": {
         "signExtend": "SEXT",
         "zeroExtend": "ZEXT",
@@ -26,7 +26,7 @@
     },
     "target": {
       "label": "To",
-      "tooltip": "The result's width",
+      "tooltip": "The result's width. SIGNED and UNSIGNED keep the input's width if it was chosen.",
       "values": {
         "w8": "8 bits",
         "w16": "16 bits",

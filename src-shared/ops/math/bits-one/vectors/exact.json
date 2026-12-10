@@ -101,6 +101,34 @@
         }
       },
       "error": "engine.errors.chooseIntegerWidth"
+    },
+    {
+      "name": "trailing zeros of an adapted zero need a width",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "error": "engine.errors.chooseIntegerWidth"
+    },
+    {
+      "name": "trailing zeros of a chosen zero give its width",
+      "params": {
+        "operation": "trailingZeros"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200020000000"
+        }
+      }
     }
   ]
 }

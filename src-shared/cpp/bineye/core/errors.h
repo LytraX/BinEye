@@ -51,6 +51,7 @@ inline constexpr ErrorId numberKind{"numberKind", true};
 inline constexpr ErrorId numberInvalid{"numberInvalid", true};
 inline constexpr ErrorId integerResultTooWide{"integerResultTooWide", true};
 inline constexpr ErrorId chooseIntegerWidth{"chooseIntegerWidth", true};
+inline constexpr ErrorId integerWidthRange{"integerWidthRange", true};
 } // namespace engine_errors
 
 struct ErrorValue {

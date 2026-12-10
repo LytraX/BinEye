@@ -767,7 +767,7 @@ describe("the Math ops' vectors from Words' calculation code", () => {
   });
 });
 
-type ModelInt = Value & { chosen: boolean };
+type ModelInt = Value & { chosen: boolean; wire?: Value };
 const MODEL_SEED = 0x227e80e4;
 const MODEL_COUNT = 20_000;
 
@@ -785,6 +785,7 @@ const chosenInt = (a: Value) => ({ ...a, chosen: true });
 const modelHex = (a: Value | ModelInt) => ({
   hex: valueHex(a, 'chosen' in a && a.chosen),
 });
+const inputModelHex = (a: ModelInt) => (a.wire ? { hex: valueHex(a.wire, false) } : modelHex(a));
 const gate = {
   and: (a: bigint, b: bigint) => a & b,
   or: (a: bigint, b: bigint) => a | b,
@@ -814,7 +815,10 @@ const unaryBits: Record<string, (a: Value) => ComputedValue> = {
 function modelBinary(op: string, a: ModelInt, b: ModelInt): ModelInt {
   const logic = gate[op as keyof typeof gate];
   if (a.chosen || b.chosen) {
-    const r = logic ? logicGate(logic, [a, b]) : arithmetic(op, a, b);
+    const width = Math.max(a.bits, b.bits);
+    const pattern = (operand: ModelInt) =>
+      operand.chosen ? operand : int(exact(operand), width, false);
+    const r = logic ? logicGate(logic, [pattern(a), pattern(b)]) : arithmetic(op, a, b);
     if (!r) throw new Error('math.arithmetic.two.errors.divideByZero');
     return chosenInt(r);
   }
@@ -850,11 +854,14 @@ function modelBits(op: string, a: ModelInt): ModelInt {
   }
   const x = exact(a);
   if (op === 'not') return exactInt(~x);
-  if (op === 'leadingZeros' || (op === 'popcount' && x < 0n))
+  if (
+    op === 'leadingZeros' ||
+    (op === 'popcount' && x < 0n) ||
+    (op === 'trailingZeros' && x === 0n)
+  )
     throw new Error('engine.errors.chooseIntegerWidth');
   if (op === 'popcount') return exactInt(BigInt(x.toString(2).replace(/0/g, '').length));
-  if (op === 'trailingZeros')
-    return exactInt(BigInt(x === 0n ? a.bits : (x & -x).toString(2).length - 1));
+  if (op === 'trailingZeros') return exactInt(BigInt((x & -x).toString(2).length - 1));
   if (x === 0n) throw new Error(noBit);
   return exactInt(BigInt((x < 0n ? -x : x).toString(2).length - 1));
 }
@@ -872,6 +879,23 @@ function modelShift(op: keyof typeof shifts, a: ModelInt, amount: number): Model
   if (op.startsWith('rotate') || (op === 'shiftRightUnsigned' && x < 0n))
     throw new Error('engine.errors.chooseIntegerWidth');
   return exactInt(op === 'shiftLeft' ? x << BigInt(amount) : x >> BigInt(amount));
+}
+
+function modelWidth(op: string, a: ModelInt, target: number): ModelInt {
+  if (a.chosen) {
+    const value =
+      op === 'asSigned' || op === 'asUnsigned'
+        ? reinterpret(a, op === 'asSigned')
+        : changeWidth(widths[op as keyof typeof widths], a, target);
+    return chosenInt(value as Value);
+  }
+  const signed =
+    op === 'signExtend' || op === 'asSigned' || (['resize', 'truncate'].includes(op) && a.signed);
+  const v = exact(a);
+  const converted = chosenInt(int(v, target, signed));
+  if (['signExtend', 'zeroExtend', 'resize'].includes(op) && exact(converted) !== v)
+    throw new Error('engine.errors.integerWidthRange');
+  return converted;
 }
 
 // Round the rational once to binary64, keeping the quotient and remainder exact.
@@ -929,7 +953,9 @@ function modelCases() {
     for (let bits = 0; bits < w; bits += 32) p = (p << 32n) | BigInt(next());
     const raw = int(p, w, signed);
     const v = next() % 3 === 0 ? int(BigInt(next() % 513) - 256n, w, signed) : raw;
-    return chosen ? chosenInt(v) : exactInt(exact(v));
+    if (chosen) return chosenInt(v);
+    const adapted = exactInt(exact(v));
+    return w > adapted.bits ? { ...adapted, wire: v } : adapted;
   };
 
   const folders = [
@@ -955,9 +981,9 @@ function modelCases() {
     const a = randomInt(),
       b = randomInt(),
       c = randomInt();
-    const A = modelHex(a),
-      B = modelHex(b),
-      C = modelHex(c);
+    const A = inputModelHex(a),
+      B = inputModelHex(b),
+      C = inputModelHex(c);
     const params: Case['params'] = {};
     const test: Case = { name: 'model ' + i, params, in: { a: A } };
     const numberOut = (v: Value) => {
@@ -1039,11 +1065,7 @@ function modelCases() {
           const op = pick([...Object.keys(widths), 'asSigned', 'asUnsigned']);
           params.target = 'w' + target;
           params.operation = op;
-          const r =
-            op === 'asSigned' || op === 'asUnsigned'
-              ? reinterpret(a, op === 'asSigned')
-              : changeWidth(widths[op as keyof typeof widths], a, target);
-          numberOut(chosenInt(r as Value));
+          numberOut(modelWidth(op, a, target));
           break;
         }
         case 'float-convert':
@@ -1078,7 +1100,7 @@ function modelCases() {
           ]);
           const items = [a, b, c, randomInt()].slice(0, 1 + (next() % 4));
           params.by = by;
-          test.in = { in: { list: { type: 'number', items: items.map(modelHex) } } };
+          test.in = { in: { list: { type: 'number', items: items.map(inputModelHex) } } };
           numberOut(modelReduce(by, items));
           break;
         }
@@ -1178,6 +1200,16 @@ function exactVectors(): Record<string, Case[]> {
   );
   addCase(
     'arithmetic',
+    'chosen u8 plus adapted ten stored signed at 64 bits',
+    { operation: 'add' },
+    {
+      a: modelHex(chosenInt(int(250n, 8, false))),
+      b: { hex: valueHex(int(10n, 64, true), false) },
+    },
+    modelHex(chosenInt(int(4n, 8, false)))
+  );
+  addCase(
+    'arithmetic',
     'an adapted wider input participates in the chosen width',
     { operation: 'add' },
     { a: modelHex(chosenInt(int(250n, 8, false))), b: n(65535n) },
@@ -1231,6 +1263,21 @@ function exactVectors(): Record<string, Case[]> {
       two(-1n, 256n),
       n(answer)
     );
+  for (const [operation, answer] of [
+    ['and', 0x12345678n],
+    ['or', 0xffffffffn],
+    ['xor', 0xedcba987n],
+  ] as const)
+    addCase(
+      'bitwise',
+      operation + ' of chosen u32 and adapted negative one',
+      { operation },
+      {
+        a: modelHex(chosenInt(int(0x12345678n, 32, false))),
+        b: n(-1n),
+      },
+      modelHex(chosenInt(int(answer, 32, false)))
+    );
   for (const [operation, value, answer] of [
     ['not', 5n, -6n],
     ['popcount', 257n, 2n],
@@ -1253,6 +1300,20 @@ function exactVectors(): Record<string, Case[]> {
       a(value),
       needWidth
     );
+  addCase(
+    'bits-one',
+    'trailing zeros of an adapted zero need a width',
+    { operation: 'trailingZeros' },
+    a(0n),
+    needWidth
+  );
+  addCase(
+    'bits-one',
+    'trailing zeros of a chosen zero give its width',
+    { operation: 'trailingZeros' },
+    { a: modelHex(chosenInt(int(0n, 32, false))) },
+    modelHex(chosenInt(int(32n, 32, false)))
+  );
   for (const [operation, value] of [
     ['rotateLeft', 3n],
     ['rotateRight', -3n],
@@ -1284,6 +1345,13 @@ function exactVectors(): Record<string, Case[]> {
   addCase('bit-test', 'adapted parity', { operation: 'parity' }, a(7n), { hex: '01' });
   addCase('bit-test', 'adapted bit test', { operation: 'bit', bit: 7 }, a(-3n), { hex: '01' });
   addCase(
+    'bit-test',
+    'a hidden width does not make additional bits available',
+    { operation: 'bit', bit: 8 },
+    { a: { hex: valueHex(int(1n, 64, false), false) } },
+    'math.bits.test.errors.bitPastWidth'
+  );
+  addCase(
     'compare',
     'adapted and chosen integers compare by value',
     { operation: 'eq' },
@@ -1294,11 +1362,12 @@ function exactVectors(): Record<string, Case[]> {
     hex: '01',
   });
   for (const [operation, value, target, answer, bits, signed] of [
-    ['signExtend', 255n, 16, -1n, 16, true],
-    ['zeroExtend', -1n, 16, 255n, 16, false],
+    ['signExtend', 200n, 16, 200n, 16, true],
+    ['zeroExtend', 200n, 16, 200n, 16, false],
     ['truncate', 256n, 8, 0n, 8, false],
     ['resize', -1n, 16, -1n, 16, true],
-    ['asSigned', 255n, 8, -1n, 8, true],
+    ['asSigned', 200n, 8, -56n, 8, true],
+    ['asSigned', 200n, 16, 200n, 16, true],
     ['asUnsigned', -1n, 8, 255n, 8, false],
   ] as const)
     addCase(
@@ -1307,6 +1376,18 @@ function exactVectors(): Record<string, Case[]> {
       { operation, target: 'w' + target },
       a(value),
       modelHex(chosenInt(int(answer, bits, signed)))
+    );
+  for (const [operation, value, target] of [
+    ['signExtend', 200n, 8],
+    ['zeroExtend', -1n, 16],
+    ['resize', 256n, 8],
+  ] as const)
+    addCase(
+      'width',
+      operation + ' of an adapted value outside the target',
+      { operation, target: 'w' + target },
+      a(value),
+      'engine.errors.integerWidthRange'
     );
   addCase(
     'float-convert',
@@ -1360,6 +1441,13 @@ function exactVectors(): Record<string, Case[]> {
     'engine.errors.numberInvalid'
   );
   addCase('reduce', 'sum exceeds 1024 bits', { by: 'sum' }, list([n(max), n(1n)]), tooWide);
+  addCase(
+    'reduce',
+    'AND folds a mixed list by value',
+    { by: 'and' },
+    list([n(-1n), modelHex(chosenInt(int(0x12345678n, 32, false)))]),
+    modelHex(chosenInt(int(0x12345678n, 32, false)))
+  );
   return cases;
 }
 

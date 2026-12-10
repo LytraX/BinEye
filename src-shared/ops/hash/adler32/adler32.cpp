@@ -34,7 +34,7 @@ public:
     void end(OpContext& ctx) override {
         uint32_t v = (b_ << 16) | a_;
         uint8_t le[4] = {uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), uint8_t(v >> 24)};
-        auto out = number::integerAt(le, 32, false);
+        auto out = number::integerAt(le, 32, false, true);
         ctx.out(spec::outputs::out).write(out.data(), out.size());
     }
 

@@ -13,43 +13,16 @@ import {
 import {
   floatPattern,
   floatText,
-  INPUT_BITS,
+  adaptedInteger,
   isFloatText,
-  type InputBits,
+  numberInputInteger,
+  type IntegerReading,
 } from '@shared/tools/bitsmixer/projection/number-input';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { ChainNumberDisclosure } from './chain-number-disclosure';
+import { IntegerInput } from './integer-input';
 
 type Constant = NonNullable<ChainInputNodeDoc['default']>;
-
-/** The narrowest width the Number input offers that holds an integer, signed or not */
-function bitsFor(value: bigint, signed: boolean): InputBits {
-  for (const bits of INPUT_BITS) {
-    const b = BigInt(bits);
-    const fits = signed
-      ? value >= -(1n << (b - 1n)) && value < 1n << (b - 1n)
-      : value >= 0n && value < 1n << b;
-    if (fits) return bits;
-  }
-  return INPUT_BITS[INPUT_BITS.length - 1];
-}
-
-/** The widest signed integer's bound: a value at it or above is read unsigned */
-const SIGNED_LIMIT = 1n << 1023n;
-
-/**
- * An integer's reading and width in the field: the reading chosen while it holds the value (a
- * negative value is signed; one only an unsigned 1024-bit integer holds is unsigned), and the
- * chosen width widened to the narrowest that holds it. So a value set elsewhere (an undo, a change
- * on another level) is shown as it is, never wrapped
- */
-export function integerShown(
-  value: bigint,
-  chosen: { bits: InputBits; signed: boolean }
-): { bits: InputBits; signed: boolean } {
-  const signed = value < 0n || (chosen.signed && value < SIGNED_LIMIT);
-  return { bits: Math.max(chosen.bits, bitsFor(value, signed)) as InputBits, signed };
-}
 
 /**
  * A number in Words' number input, as the Number input node has it: an integer in any form the
@@ -76,10 +49,8 @@ export function NumberConstant({
           value: 0n,
           base: 10 as const,
         });
-  const integer = read.integer ? read.value : 0n;
   const refused = useOpenChain(s => s.flash);
   const [base, setBase] = useState<number>(read.integer ? read.base : 10);
-  const { bits, signed } = integerShown(integer, reading ?? { bits: 8, signed: integer < 0n });
   if (!read.integer) {
     return (
       <CompactNumberInput
@@ -104,8 +75,13 @@ export function NumberConstant({
       />
     );
   }
-  const commit = (next: bigint, nextReading: { bits: InputBits; signed: boolean }) => {
-    const changedReading = bits !== nextReading.bits || signed !== nextReading.signed;
+  const integer = reading?.widthChosen ? numberInputInteger({ text, ...reading }) : read.value;
+  const currentReading: IntegerReading = reading?.widthChosen ? reading : adaptedInteger(integer);
+  const commit = (next: bigint, nextReading: IntegerReading) => {
+    const changedReading =
+      currentReading.bits !== nextReading.bits ||
+      currentReading.signed !== nextReading.signed ||
+      Boolean(currentReading.widthChosen) !== Boolean(nextReading.widthChosen);
     if (next === integer && !changedReading) return;
     onCommit({
       form: 'number',
@@ -113,40 +89,21 @@ export function NumberConstant({
       numberReading: nextReading,
     });
   };
-  const pattern = BigInt.asUintN(bits, integer);
   return (
-    <CompactNumberInput
+    <IntegerInput
       key={refused}
-      type="integer"
       base={base}
-      intValue={integer}
-      displayBits={bits}
-      displaySigned={signed}
-      fullIntegerEntry
+      value={integer}
+      reading={currentReading}
       clippedAction={() => (
         <ChainNumberDisclosure
           key={`${base}:${integer}`}
           text={integerConstantText(integer, base)}
         />
       )}
-      showBase
       fixedWidth={width}
-      noWrap
       onBaseChange={setBase}
-      onSignChange={next => {
-        // The same bits read the other way, as the Number input's sign chip does
-        commit(next ? BigInt.asIntN(bits, pattern) : pattern, { bits, signed: next });
-      }}
-      onChange={(edited, meta) => {
-        const width = (
-          meta && INPUT_BITS.includes(meta.bits as InputBits) ? meta.bits : bits
-        ) as InputBits;
-        const sign = meta?.signed ?? signed;
-        commit(sign ? BigInt.asIntN(width, edited) : BigInt.asUintN(width, edited), {
-          bits: width,
-          signed: sign,
-        });
-      }}
+      onCommit={commit}
     />
   );
 }

@@ -21,6 +21,8 @@ export interface CompactNumberInputProps {
   /** Read an adaptive integer over the full signed and unsigned ranges and preserve its
    * stored reading when the displayed text is confirmed unchanged. */
   fullIntegerEntry?: boolean;
+  /** Show the integer's signed value in every base. */
+  exactIntegerDisplay?: boolean;
   /** A disclosure rendered beside the readout when its text overflows. */
   clippedAction?: () => React.ReactNode;
   locked?: boolean;

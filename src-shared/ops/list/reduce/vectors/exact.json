@@ -337,6 +337,32 @@
         }
       },
       "error": "engine.errors.integerResultTooWide"
+    },
+    {
+      "name": "AND folds a mixed list by value",
+      "params": {
+        "by": "and"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00010800ff"
+              },
+              {
+                "hex": "0002200078563412"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200078563412"
+        }
+      }
     }
   ]
 }

@@ -6,19 +6,12 @@
  */
 import type { NumberInputNode } from './sheet';
 import { integerConstantOf } from '../../../format/bitsmixer/chain-constants';
-import { INTEGER_SIGNED, INTEGER_WIDTH_CHOSEN } from '../number-value';
+import { adaptedInteger, INTEGER_SIGNED, INTEGER_WIDTH_CHOSEN } from '../number-value';
+export { adaptedInteger, INTEGER_WIDTHS as INPUT_BITS } from '../number-value';
+export type { IntegerWidth as InputBits } from '../number-value';
 
-export type InputBits = NumberInputNode['bits'];
-export const INPUT_BITS: readonly InputBits[] = [8, 16, 32, 64, 128, 256, 512, 1024];
-
-/** The narrowest stored width for an adapted integer. */
-export function adaptedInteger(value: bigint): { bits: InputBits; signed: boolean } {
-  const signed = value < 0n;
-  const bits =
-    INPUT_BITS.find(w => (signed ? value >= -(1n << BigInt(w - 1)) : value < 1n << BigInt(w))) ??
-    1024;
-  return { bits, signed };
-}
+export type IntegerReading = Pick<NumberInputNode, 'bits' | 'signed' | 'widthChosen'>;
+type NumberInputReading = IntegerReading & Pick<NumberInputNode, 'text'>;
 
 /**
  * The integer a text holds in any integer form a number constant takes, whatever its size (the
@@ -42,29 +35,38 @@ export function integerPattern(node: Pick<NumberInputNode, 'text' | 'bits'>): bi
   return value === null ? 0n : BigInt.asUintN(node.bits, value);
 }
 
+/** A chosen width interprets the pattern. Adapted text supplies the integer directly. */
+export function numberInputInteger(node: NumberInputReading): bigint {
+  const value = integerOf(node.text) ?? 0n;
+  if (node.widthChosen)
+    return node.signed ? BigInt.asIntN(node.bits, value) : BigInt.asUintN(node.bits, value);
+  // Keep old text beyond the supported range editable at the global integer limit.
+  return value < 0n ? BigInt.asIntN(1024, value) : BigInt.asUintN(1024, value);
+}
+
 /**
  * The node's number as a float's text, from the value as the node reads it (its width and
  * reading), as near as a binary64 holds it: past its range, ±Infinity
  */
-export function toFloatText(node: Pick<NumberInputNode, 'text' | 'bits' | 'signed'>): string {
+export function toFloatText(node: NumberInputReading): string {
   if (isFloatText(node.text)) return node.text;
-  const value = integerText(integerPattern(node), node.bits, node.signed);
+  const value = numberInputInteger(node).toString();
   return floatText(floatPattern(value));
 }
 
 /**
- * The node's number as an integer's text at its width and reading: a float's whole part, past the
- * width's range its nearest end (an infinity too), NaN 0
+ * A finite number's whole part, clamped only at a chosen width. A non-finite float has no
+ * integer value.
  */
-export function toIntegerText(node: Pick<NumberInputNode, 'text' | 'bits' | 'signed'>): string {
-  if (!isFloatText(node.text)) return integerText(integerPattern(node), node.bits, node.signed);
+export function toIntegerText(node: NumberInputReading): string | null {
+  if (!isFloatText(node.text)) return numberInputInteger(node).toString();
   const d = Number(node.text.trim());
+  if (!Number.isFinite(d)) return null;
+  const whole = BigInt(Math.trunc(d));
+  if (!node.widthChosen) return whole.toString();
   const bits = BigInt(node.bits);
   const min = node.signed ? -(1n << (bits - 1n)) : 0n;
   const max = node.signed ? (1n << (bits - 1n)) - 1n : (1n << bits) - 1n;
-  if (Number.isNaN(d)) return '0';
-  if (!Number.isFinite(d)) return (d > 0 ? max : min).toString();
-  const whole = BigInt(Math.trunc(d));
   return (whole < min ? min : whole > max ? max : whole).toString();
 }
 
@@ -110,11 +112,10 @@ function le(pattern: bigint, n: number): number[] {
  * The engine's number value, as hex: an integer at the node's width and reading (byte 1: a signed
  * value may be positive), or a binary64
  */
-export function numberInputHex(
-  node: Pick<NumberInputNode, 'text' | 'bits' | 'signed' | 'widthChosen'>
-): string {
+export function numberInputHex(node: NumberInputReading): string {
   if (isFloatText(node.text)) return hexOf([1, 1, 64, 0, ...le(floatPattern(node.text), 8)]);
-  const p = integerPattern(node);
-  const flags = (node.signed ? INTEGER_SIGNED : 0) | (node.widthChosen ? INTEGER_WIDTH_CHOSEN : 0);
-  return hexOf([0, flags, node.bits & 0xff, node.bits >> 8, ...le(p, node.bits / 8)]);
+  const value = numberInputInteger(node);
+  const { bits, signed } = node.widthChosen ? node : adaptedInteger(value);
+  const flags = (signed ? INTEGER_SIGNED : 0) | (node.widthChosen ? INTEGER_WIDTH_CHOSEN : 0);
+  return hexOf([0, flags, bits & 0xff, bits >> 8, ...le(value, bits / 8)]);
 }

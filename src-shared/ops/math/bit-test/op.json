@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "math.bits.test",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "math",
   "aliases": ["bit test", "test bit", "is bit set", "flag"],

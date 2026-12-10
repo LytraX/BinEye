@@ -39,11 +39,7 @@
       "type": "enum",
       "values": ["w8", "w16", "w32", "w64", "w128", "w256", "w512", "w1024"],
       "default": "w16",
-      "control": "choice",
-      "visibleWhen": {
-        "param": "operation",
-        "in": ["signExtend", "zeroExtend", "truncate", "resize"]
-      }
+      "control": "choice"
     }
   ],
   "shape": "whole",

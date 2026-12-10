@@ -58,6 +58,63 @@
           "hex": "00011000fffe"
         }
       }
+    },
+    {
+      "name": "and of chosen u32 and adapted negative one",
+      "params": {
+        "operation": "and"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200078563412"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200078563412"
+        }
+      }
+    },
+    {
+      "name": "or of chosen u32 and adapted negative one",
+      "params": {
+        "operation": "or"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200078563412"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "xor of chosen u32 and adapted negative one",
+      "params": {
+        "operation": "xor"
+      },
+      "in": {
+        "a": {
+          "hex": "0002200078563412"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200087a9cbed"
+        }
+      }
     }
   ]
 }

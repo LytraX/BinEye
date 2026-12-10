@@ -10,12 +10,12 @@
       },
       "in": {
         "a": {
-          "hex": "00000800ff"
+          "hex": "00000800c8"
         }
       },
       "out": {
         "out": {
-          "hex": "00031000ffff"
+          "hex": "00031000c800"
         }
       }
     },
@@ -27,12 +27,12 @@
       },
       "in": {
         "a": {
-          "hex": "00010800ff"
+          "hex": "00000800c8"
         }
       },
       "out": {
         "out": {
-          "hex": "00021000ff00"
+          "hex": "00021000c800"
         }
       }
     },
@@ -78,12 +78,29 @@
       },
       "in": {
         "a": {
-          "hex": "00000800ff"
+          "hex": "00000800c8"
         }
       },
       "out": {
         "out": {
-          "hex": "00030800ff"
+          "hex": "00030800c8"
+        }
+      }
+    },
+    {
+      "name": "asSigned of an adapted value",
+      "params": {
+        "operation": "asSigned",
+        "target": "w16"
+      },
+      "in": {
+        "a": {
+          "hex": "00000800c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00031000c800"
         }
       }
     },
@@ -103,6 +120,45 @@
           "hex": "00020800ff"
         }
       }
+    },
+    {
+      "name": "signExtend of an adapted value outside the target",
+      "params": {
+        "operation": "signExtend",
+        "target": "w8"
+      },
+      "in": {
+        "a": {
+          "hex": "00000800c8"
+        }
+      },
+      "error": "engine.errors.integerWidthRange"
+    },
+    {
+      "name": "zeroExtend of an adapted value outside the target",
+      "params": {
+        "operation": "zeroExtend",
+        "target": "w16"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "error": "engine.errors.integerWidthRange"
+    },
+    {
+      "name": "resize of an adapted value outside the target",
+      "params": {
+        "operation": "resize",
+        "target": "w8"
+      },
+      "in": {
+        "a": {
+          "hex": "000010000001"
+        }
+      },
+      "error": "engine.errors.integerWidthRange"
     }
   ]
 }

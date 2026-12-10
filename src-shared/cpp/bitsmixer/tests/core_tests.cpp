@@ -402,12 +402,15 @@ void numbers(Tally& t) {
                     std::string(numeric::read(sv.data(), sv.size(), n, kind)) == "numberInvalid",
                 "number readers refuse unknown integer flag bit " + std::to_string(bit));
     }
-    const uint8_t zero[] = {0, 0, 16, 0, 0, 0};
-    numeric::read(zero, sizeof zero, n, kind);
-    numeric::Num trailing;
-    t.check(numeric::integerUnary(numeric::UnaryOp::TrailingZeros, n, trailing) &&
-                numeric::write(trailing) == std::vector<uint8_t>{0, 0, 8, 0, 8},
-            "trailing zeros of an adapted zero use the narrowest representation");
+    const uint8_t legacy[] = {0, 1, 16, 0, 200, 0};
+    numeric::read(legacy, sizeof legacy, n, kind);
+    auto rd = number::read(legacy, sizeof legacy);
+    t.check(rd.why.empty() && rd.value.width == 8 && !rd.value.negative &&
+                rd.value.bits == std::vector<uint8_t>{200} && n.width == 8 && !n.isSigned &&
+                wide::toDecimal(n.i) == "200",
+            "readers normalize an adapted positive signed pattern without changing its value");
+    t.check(number::integerAt(legacy + 4, 16, true) == std::vector<uint8_t>{0, 0, 8, 0, 200},
+            "the pattern writer narrows an adapted positive signed integer");
 }
 
 // An error's values are capped where the error is made: a long one keeps its first characters,

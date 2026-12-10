@@ -34,6 +34,19 @@
           "hex": "01"
         }
       }
+    },
+    {
+      "name": "a hidden width does not make additional bits available",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
     }
   ]
 }

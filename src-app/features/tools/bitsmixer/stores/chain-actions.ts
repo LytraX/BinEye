@@ -29,8 +29,7 @@ import {
   type ChainRef,
 } from '@shared/tools/bitsmixer/chain-edit';
 import {
-  integerText,
-  integerPattern,
+  numberInputInteger,
   isFloatText,
   floatPattern,
   floatText,
@@ -185,7 +184,7 @@ function prepareCollapse(
             ? Object.is(Number(node.text), -0)
               ? '-0.0'
               : floatText(floatPattern(node.text))
-            : integerText(integerPattern(node), node.bits, node.signed);
+            : numberInputInteger(node).toString();
           return { form: 'number', value, numberReading };
         }
         const source = sources[node.source];

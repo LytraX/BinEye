@@ -1,0 +1,16 @@
+.widthChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-transform: inherit;
+
+  &:hover {
+    color: var(--joy-palette-neutral-200);
+  }
+}

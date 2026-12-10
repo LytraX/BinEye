@@ -3321,16 +3321,17 @@ says what each does. Their hovers say a character is a code point and that no lo
 
 - **The Number input** (`features/nodes/number-input-node.tsx`, kind `input.number`, in the
   picker's _Inputs_): one number typed the calculator's way, in the calculator's own field (Words'
-  `CompactNumberInput`): _Kind_ Integer or Float (a segmented control). The width chip reads
-  _Auto width_ while typing adapts the width. Select 8 to 1024 bits in the chip to choose a width
-  and show the sign and bit controls. Select _Auto width_ to adapt again. The base chip switches
+  `CompactNumberInput`): _Kind_ Integer or Float (a segmented control). The width chip opens an
+  anchored context menu. Select 8 to 1024 bits to choose a width and show the sign and bit
+  controls. Select _Auto width_ to adapt to the value and hide those controls. A number default or
+  test value in a Chain input uses the same integer field and saves its width choice. The base chip switches
   between 10 and 16. The field also reads typed `0x`, `0b`, and `0o` prefixes and stores floats
   as binary64. A stored text in any integer form a
   number constant takes (`0x1F`, `-0x1F`, `+5`, `0b101`, `-0o7`) is an integer, its sign read apart
-  from its digits, whatever its size (the node's width and reading decide the value); only a text
-  that isn't one is a float. _Kind_ switches from the value as the node reads it: Float takes that
-  integer as near as a 64-bit float holds it (past its range, an infinity), Integer a float's whole
-  part at the node's width and reading (past the range, its nearest end). The document keeps the
+  from its digits. A chosen width interprets the pattern at that width. Switching to Float
+  rounds to binary64, giving infinity on overflow. Switching a finite float to Integer truncates
+  toward zero and adapts the width in Auto, or clamps to the chosen width's range. NaN and
+  infinities stay Float and show a refusal below the field. The document keeps the
   number's text, width, reading and whether the width was chosen. The strip shows the resulting
   number from `projection/number-input.ts`.
 - **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): _Items_ (a select:

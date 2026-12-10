@@ -20,6 +20,7 @@ import { type CompactNumberInputProps, type TextProblem, type TextProblemKind } 
 
 /** Why a typed text isn't read, without the text */
 type Problem = Omit<TextProblem, 'text'>;
+const displayExact = (n: bigint, radix: number) => n.toString(radix).toUpperCase();
 
 export function useCompactNumberInputHandler({
   type,
@@ -30,6 +31,7 @@ export function useCompactNumberInputHandler({
   signed: propSigned,
   displaySigned: propDisplaySigned,
   fullIntegerEntry = false,
+  exactIntegerDisplay = false,
   locked = false,
   showAnalysis = true,
   showColor = false,
@@ -97,12 +99,14 @@ export function useCompactNumberInputHandler({
   const [value, setValue] = useState(() =>
     type === 'float'
       ? printToFloat(intValue, optimalState.bits, floatMode)
-      : printToBase({
-          value: intValue & ((1n << BigInt(optimalState.bits)) - 1n),
-          base,
-          signed: optimalState.signed,
-          bits: optimalState.bits,
-        })
+      : exactIntegerDisplay
+        ? displayExact(intValue, base)
+        : printToBase({
+            value: intValue & ((1n << BigInt(optimalState.bits)) - 1n),
+            base,
+            signed: optimalState.signed,
+            bits: optimalState.bits,
+          })
   );
   const [isEditing, setIsEditing] = useState(false);
   const [isValid, setIsValid] = useState(true);
@@ -127,7 +131,11 @@ export function useCompactNumberInputHandler({
         fullIntegerEntry && propSigned == null && !clean.trimStart().startsWith('-')
           ? 'unsigned'
           : options.signed;
-      const v = validateMultibaseNumber(clean, { ...options, signed });
+      const v = validateMultibaseNumber(clean, {
+        ...options,
+        signed,
+        allowNegativeForNonDecimal: exactIntegerDisplay || options.allowNegativeForNonDecimal,
+      });
       const read = (
         isValid: boolean,
         value: bigint | undefined,
@@ -153,7 +161,7 @@ export function useCompactNumberInputHandler({
       const fits = size.value >= v.min && size.value <= v.max;
       return read(fits, fits ? size.value : undefined);
     },
-    [fullIntegerEntry, propSigned, sizeUnits]
+    [fullIntegerEntry, propSigned, sizeUnits, exactIntegerDisplay]
   );
   const capturedViewHeightRef = useRef<number | null>(null);
 
@@ -173,16 +181,19 @@ export function useCompactNumberInputHandler({
 
     return type === 'float'
       ? printToFloat(intValue, optimalState.bits, floatMode)
-      : printToBase({
-          value: maskedIntValue,
-          base,
-          signed: optimalState.signed,
-          bits: optimalState.bits,
-        });
+      : exactIntegerDisplay
+        ? displayExact(intValue, base)
+        : printToBase({
+            value: maskedIntValue,
+            base,
+            signed: optimalState.signed,
+            bits: optimalState.bits,
+          });
   }, [
     isEditing,
     value,
     type,
+    exactIntegerDisplay,
     intValue,
     optimalState.bits,
     optimalState.signed,
@@ -456,12 +467,14 @@ export function useCompactNumberInputHandler({
               : base;
 
           // Update display value with final sign and bits
-          const finalDisplayValue = printToBase({
-            value: validation.value,
-            base: nextBase,
-            signed: finalSigned,
-            bits: finalBits,
-          });
+          const finalDisplayValue = exactIntegerDisplay
+            ? displayExact(validation.value, nextBase)
+            : printToBase({
+                value: validation.value,
+                base: nextBase,
+                signed: finalSigned,
+                bits: finalBits,
+              });
 
           // Convert to unsigned bit pattern for storage (BitInt stores unsigned values)
           const mask = (1n << BigInt(finalBits)) - 1n;
@@ -535,6 +548,7 @@ export function useCompactNumberInputHandler({
     [
       type,
       fullIntegerEntry,
+      exactIntegerDisplay,
       lastValidValue,
       propBits,
       propSigned,

@@ -1666,7 +1666,7 @@ void runFormatInterpTests(Tally& t, std::ofstream* out) {
     inputChunks(t);
 
     Parsed fields =
-        parseWith(st, desc("struct r { u16le count; let calculated = count + 1; }"), {5, 0});
+        parseWith(st, desc("struct r { u16le count; let calculated = count + 5; }"), {5, 0});
     RunInputs inputs{{"in", fields.rec}};
     const Bytes chosen{0, 2, 16, 0, 5, 0};
     auto pin =
@@ -1678,8 +1678,16 @@ void runFormatInterpTests(Tally& t, std::ofstream* out) {
         inputs);
     list::Reader values(query.outputs.at(2));
     t.check(values.count() == 2 && values.itemBytes(0) == chosen &&
-                values.itemBytes(1) == Bytes{0, 0, 8, 0, 6},
+                values.itemBytes(1) == Bytes{0, 0, 8, 0, 10},
             "Query Values keeps the typed width and adapts a computed number");
+    auto calculated = runOp(st, *findOp("record.path.number"),
+                            {{"path", RawParam::ofString("$.calculated")}}, inputs);
+    t.check(readRope(calculated.outputs.at(0)) == Bytes{0, 0, 8, 0, 10},
+            "a computed pin writes the narrowest representation");
+    auto sum = runOp(st, *findOp("math.arithmetic.two"), {},
+                     {{"a", ropeOf(st, {0, 2, 8, 0, 250})}, {"b", calculated.outputs.at(0)}});
+    t.check(readRope(sum.outputs.at(0)) == Bytes{0, 2, 8, 0, 4},
+            "a computed pin and chosen u8 add at the chosen width");
 }
 
 } // namespace bineye::bitsmixer::test
