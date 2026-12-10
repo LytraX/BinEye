@@ -2764,10 +2764,15 @@ input.
   (`locate.ts`); an array with nothing read `at` an offset inside is searched by halves. When no
   member's range holds the byte, the members marked as holding a field read at an offset
   (`kFieldHoldsAt`: a ZIP's central directory and its entries) are each looked inside, items read
-  512 at a time: a click on a local header's byte selects that field, though the local header is
+  4,096 at a time (one engine request each; an item of a page already read is taken without
+  waiting, and only its range and style are read from its bytes unless the walk takes it): a click on a local header's byte selects that field, though the local header is
   under its central directory entry. Such fields can overlap, so the smallest field found wins, the
-  first of those as small: a PE section's data holds its import table, and a click on a DLL's name
-  selects `imports[n].name`, not the section's data. An integer's bit fields overlap too (each one's
+  first of those as small, and the look stops at a field of 1 byte, as nothing smaller holds the
+  byte: a PE section's data holds its import table, and a click on a DLL's name
+  selects `imports[n].name`, not the section's data. An unstripped library's symbols each hold a
+  name read at an offset, so a click outside them still looks inside every symbol: 50,893 symbols
+  in a 118 MiB library (400,000 items) answer in 0.14 to 0.2 s in Chrome (0.5 s with items read
+  512 at a time and each decoded). An integer's bit fields overlap too (each one's
   range is the whole bytes that hold its bits): the click selects the bit field with bits in the
   clicked byte, the one of fewest bits when several have some, and the integer when none has. In a
   PE section's `characteristics { 20 flags; 4 align; 8 memory; }`, its third byte selects `align`

@@ -11,8 +11,10 @@
  * marked as holding a field read at an offset (FIELD_STYLE.holdsAt: a ZIP's central directory,
  * whose entries' local headers are elsewhere) are looked inside, each of them. Such fields can
  * overlap (a PE section's data holds its import table, read again as the imports), so the path
- * whose deepest field is the smallest is taken, the first of those as long. Items are read a page
- * at a time, so a directory of 20,000 entries costs a few hundred reads.
+ * whose deepest field is the smallest is taken, the first of those as long, and the look stops at a
+ * field of 1 byte, as nothing smaller holds the byte. Items are read a page at a time, so a
+ * directory of 20,000 entries costs a few reads. Nothing in an item says where the fields read at
+ * an offset below it lie, so a holds-at child can't be skipped without looking inside it.
  *
  * An integer's bit fields overlap too: each one's range is the whole bytes that hold its bits. The
  * one taken is the bit field with bits in the clicked byte, the one of fewest bits when several
@@ -26,6 +28,7 @@ import {
   isContainer,
   ITEM_SIZE,
   type RecordItem,
+  type RecordTrailer,
 } from '@shared/tools/bitsmixer/record/record';
 import {
   FIELD_STYLE,
@@ -36,8 +39,11 @@ import {
 } from '@shared/tools/bitsmixer/record/fields-text';
 import type { RecordView } from './use-record';
 
-/** Items read at once by a Fields record's walk */
-const PAGE = 512;
+/**
+ * Items read at once by a Fields record's walk: each read is a request to the engine, so a walk
+ * through a library's 50,000 symbols (400,000 items) is about 100 requests, not 800
+ */
+const PAGE = 4096;
 
 async function itemAt(record: RecordView, index: number): Promise<RecordItem | null> {
   const t = record.trailer;
@@ -46,25 +52,89 @@ async function itemAt(record: RecordView, index: number): Promise<RecordItem | n
   return b.byteLength === ITEM_SIZE ? recordItemOf(b, 0, t) : null;
 }
 
-/** A walk's items, read a page at a time and kept for the walk */
-function pagedItems(record: RecordView) {
-  const pages = new Map<number, Promise<RecordItem[]>>();
-  return async (index: number): Promise<RecordItem | null> => {
-    const t = record.trailer;
-    if (!t || index >= t.itemCount) return null;
+/**
+ * A walk's items, read a page at a time and kept for the walk. An item of a page already here is
+ * given at once, not through a promise, and decoded only when the walk takes it: a walk through
+ * every symbol of a library looks at hundreds of thousands of items, and most of them only for
+ * their range and style (`peek`)
+ */
+type Get = (index: number) => RecordItem | null | Promise<RecordItem | null>;
+
+/** What `peek` tells of an item: its range holds the offset (and it isn't computed), it's holds-at */
+const HOLDS = 1;
+const HOLDS_AT = 2;
+/** An item's HOLDS and HOLDS_AT from its bytes; -1 past the items */
+type Peek = (index: number, offset: number) => number | Promise<number>;
+
+interface Page {
+  b: Uint8Array;
+  items: (RecordItem | undefined)[];
+}
+
+function u48At(b: Uint8Array, at: number): number {
+  let v = 0;
+  for (let i = 5; i >= 0; i--) v = v * 256 + b[at + i];
+  return v;
+}
+
+function pagedItems(record: RecordView): { get: Get; peek: Peek } {
+  const loaded = new Map<number, Page>();
+  const loading = new Map<number, Promise<Page>>();
+  const load = async (p: number, t: RecordTrailer): Promise<Page> => {
+    const n = Math.min(PAGE, t.itemCount - p * PAGE);
+    const b = await record.read(t.itemsOffset + p * PAGE * ITEM_SIZE, n * ITEM_SIZE);
+    const page: Page = { b, items: [] };
+    loaded.set(p, page);
+    return page;
+  };
+  const pageOf = (index: number, t: RecordTrailer): Page | Promise<Page> => {
     const p = Math.floor(index / PAGE);
-    let page = pages.get(p);
-    if (!page) {
-      const n = Math.min(PAGE, t.itemCount - p * PAGE);
-      page = record.read(t.itemsOffset + p * PAGE * ITEM_SIZE, n * ITEM_SIZE).then(b => {
-        const list: RecordItem[] = [];
-        for (let i = 0; i + ITEM_SIZE <= b.byteLength; i += ITEM_SIZE)
-          list.push(recordItemOf(b, i, t));
-        return list;
-      });
-      pages.set(p, page);
+    const page = loaded.get(p);
+    if (page) return page;
+    let wait = loading.get(p);
+    if (!wait) {
+      wait = load(p, t);
+      loading.set(p, wait);
     }
-    return (await page)[index - p * PAGE] ?? null;
+    return wait;
+  };
+  const itemIn = (page: Page, index: number, t: RecordTrailer): RecordItem | null => {
+    const k = index % PAGE;
+    if ((k + 1) * ITEM_SIZE > page.b.byteLength) return null;
+    return (page.items[k] ??= recordItemOf(page.b, k * ITEM_SIZE, t));
+  };
+  const peekIn = (page: Page, index: number, offset: number): number => {
+    const at = (index % PAGE) * ITEM_SIZE;
+    const b = page.b;
+    if (at + ITEM_SIZE > b.byteLength) return -1;
+    const style = b[at + 14] | (b[at + 15] << 8);
+    const start = u48At(b, at + 2);
+    let f = (style & FIELD_STYLE.holdsAt) !== 0 ? HOLDS_AT : 0;
+    if (
+      (style & FIELD_STYLE.computed) === 0 &&
+      offset >= start &&
+      offset < start + u48At(b, at + 8)
+    )
+      f |= HOLDS;
+    return f;
+  };
+  return {
+    get: (index: number) => {
+      const t = record.trailer;
+      if (!t || index >= t.itemCount) return null;
+      const page = pageOf(index, t);
+      return page instanceof Promise
+        ? page.then(pg => itemIn(pg, index, t))
+        : itemIn(page, index, t);
+    },
+    peek: (index: number, offset: number) => {
+      const t = record.trailer;
+      if (!t || index >= t.itemCount) return -1;
+      const page = pageOf(index, t);
+      return page instanceof Promise
+        ? page.then(pg => peekIn(pg, index, offset))
+        : peekIn(page, index, offset);
+    },
   };
 }
 
@@ -103,7 +173,7 @@ const under = (k: number, below: Found): Found => ({
  * length, [] when `item` holds it and nothing below does, null when neither
  */
 async function fieldPath(
-  get: (index: number) => Promise<RecordItem | null>,
+  items: { get: Get; peek: Peek },
   item: RecordItem,
   offset: number,
   depth: number
@@ -112,6 +182,7 @@ async function fieldPath(
     !isComputedField(item) && offset >= item.offset && offset < item.offset + item.length;
   const self = holds ? { path: [], length: item.length } : null;
   if (!isContainer(item) || item.count === 0 || depth >= 4096) return self;
+  const { get, peek } = items;
   // An array the reader read in sequence, with no field read at an offset inside: its items are
   // in the input's order, side by side, and the one holding the offset is found by a binary
   // search. A list made after the read (a synthetic one) is in its own order, and is looked
@@ -121,14 +192,15 @@ async function fieldPath(
     let hi = item.count - 1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
-      const c = await get(item.first + mid);
+      let c = get(item.first + mid);
+      if (c instanceof Promise) c = await c;
       if (!c) break;
       if (offset < c.offset) hi = mid - 1;
       else if (offset >= c.offset + c.length) lo = mid + 1;
       else
         return under(
           mid,
-          (await fieldPath(get, c, offset, depth + 1)) ?? { path: [], length: c.length }
+          (await fieldPath(items, c, offset, depth + 1)) ?? { path: [], length: c.length }
         );
     }
     return self;
@@ -136,17 +208,22 @@ async function fieldPath(
   // A child whose own range holds the offset; among bit fields, the one of fewest bits that has
   // bits in the byte
   for (let k = 0; k < item.count; k++) {
-    const c = await get(item.first + k);
-    if (!c) return self;
-    if (!isComputedField(c) && offset >= c.offset && offset < c.offset + c.length) {
+    let f = peek(item.first + k, offset);
+    if (f instanceof Promise) f = await f;
+    if (f < 0) return self;
+    if (f & HOLDS) {
+      let c = get(item.first + k);
+      if (c instanceof Promise) c = await c;
+      if (!c) return self;
       if (!isBitField(c)) {
-        const below = await fieldPath(get, c, offset, depth + 1);
+        const below = await fieldPath(items, c, offset, depth + 1);
         return under(k, below ?? { path: [], length: c.length });
       }
       let pick = -1;
       let fewest = Infinity;
       for (let j = k; j < item.count; j++) {
-        const b = j === k ? c : await get(item.first + j);
+        let b = j === k ? c : get(item.first + j);
+        if (b instanceof Promise) b = await b;
         if (!b) break;
         if (!isBitField(b) || offset < b.offset || offset >= b.offset + b.length) continue;
         if (bitsInByte(b, offset) && fieldBitCount(b.style) < fewest) {
@@ -155,18 +232,25 @@ async function fieldPath(
         }
       }
       if (pick < 0) return self ?? { path: [], length: c.length };
-      return { path: [pick], length: (await get(item.first + pick))?.length ?? c.length };
+      const picked = await get(item.first + pick);
+      return { path: [pick], length: picked?.length ?? c.length };
     }
   }
   // Else inside a child that holds a field read at an offset: the smallest field any of them holds
   let best: Found | null = null;
   if (holdsAt(item)) {
     for (let k = 0; k < item.count; k++) {
-      const c = await get(item.first + k);
+      let f = peek(item.first + k, offset);
+      if (f instanceof Promise) f = await f;
+      if (f < 0) break;
+      if (!(f & HOLDS_AT)) continue;
+      let c = get(item.first + k);
+      if (c instanceof Promise) c = await c;
       if (!c) break;
-      if (!holdsAt(c)) continue;
-      const below = await fieldPath(get, c, offset, depth + 1);
+      const below = await fieldPath(items, c, offset, depth + 1);
       if (below && (!best || below.length < best.length)) best = under(k, below);
+      // Nothing holding the byte is smaller than the byte
+      if (best && best.length <= 1) break;
     }
   }
   return best ?? self;
@@ -183,12 +267,12 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
   // the source's (a query's matches, a format reader's errors in the order the parse met them):
   // the first of them that holds the offset. A query's list is looked through up to 256 matches;
   // a Fields record's list, as its errors, to its end, a page of items at a time
-  const get = pagedItems(record);
+  const items = pagedItems(record);
   if ((item.flags & FLAG.synthetic) !== 0) {
     const fields = t.format === FORMAT.fields;
     let found: RecordItem | null = null;
     for (let k = 0; k < (fields ? item.count : Math.min(item.count, 256)) && !found; k++) {
-      const c = fields ? await get(item.first + k) : await itemAt(record, item.first + k);
+      const c = fields ? await items.get(item.first + k) : await itemAt(record, item.first + k);
       if (c && offset >= c.offset && offset < c.offset + c.length) {
         found = c;
         path.push(k);
@@ -202,7 +286,7 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
   )
     return null;
   if (t.format === FORMAT.fields) {
-    const below = await fieldPath(get, item, offset, 0);
+    const below = await fieldPath(items, item, offset, 0);
     if (below === null) return path.length ? path : null;
     return [...path, ...below.path];
   }

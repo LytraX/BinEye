@@ -395,3 +395,91 @@ describe("Read format's errors, in the order the parse met them", () => {
     expect(await deepestPath(view, 2995)).toEqual([0]);
   });
 });
+
+/**
+ * A Fields record shaped as a symbol table's (no names): `symbols`, an array of `n` 8-byte entries
+ * at 0, each with its `name` read at an offset past the table (8n + i * nameLength). The names come
+ * first in the items, then the entries, the array and the root, as the engine's writer puts a
+ * container after its children
+ */
+function symbolsLikeRecord(n: number, nameLength: number): Uint8Array {
+  const at = FIELD_STYLE.at;
+  const holds = FIELD_STYLE.holdsAt;
+  const count = 2 * n + 2;
+  const items = new Uint8Array(count * ITEM_SIZE);
+  const iv = new DataView(items.buffer);
+  const put = (
+    i: number,
+    kind: number,
+    style: number,
+    offset: number,
+    length: number,
+    children = 0,
+    first = 0
+  ) => {
+    const p = i * ITEM_SIZE;
+    items[p] = kind;
+    iv.setUint32(p + 2, offset, true);
+    iv.setUint32(p + 8, length, true);
+    iv.setUint16(p + 14, style, true);
+    iv.setUint32(p + 16, children, true);
+    iv.setUint32(p + 20, first, true);
+  };
+  for (let i = 0; i < n; i++) {
+    put(i, 4, FIELD_TYPE.bytes | at, 8 * n + i * nameLength, nameLength);
+    put(n + i, 6, holds, 8 * i, 8, 1, i);
+  }
+  put(2 * n, 5, holds, 0, 8 * n, n, n);
+  const size = 8 * n + n * nameLength;
+  put(2 * n + 1, 6, holds, 0, size, 1, 2 * n);
+  const itemsOffset = size;
+  const t = new Uint8Array(TRAILER_SIZE);
+  const tv = new DataView(t.buffer);
+  t.set(new TextEncoder().encode('BMR1'));
+  tv.setUint16(4, 2, true);
+  tv.setUint16(6, FORMAT.fields, true);
+  tv.setUint32(8, count, true);
+  tv.setUint32(16, count - 1, true);
+  tv.setUint32(24, itemsOffset, true);
+  tv.setUint32(36, TRAILER_SCATTERED, true);
+  tv.setUint32(40, size, true);
+  tv.setUint32(48, size, true);
+  const all = new Uint8Array(itemsOffset + items.length + TRAILER_SIZE);
+  all.set(items, itemsOffset);
+  all.set(t, itemsOffset + items.length);
+  return all;
+}
+
+/** A view that counts its reads: each is a request to the engine */
+function countedViewOf(rec: Uint8Array): { view: RecordView; reads: () => number } {
+  let reads = 0;
+  const view = viewOf(rec);
+  return {
+    view: {
+      ...view,
+      trailer: view.trailer,
+      read: (o: number, k: number) => (reads++, view.read(o, k)),
+    },
+    reads: () => reads,
+  };
+}
+
+describe('a walk through many fields read at offsets', () => {
+  it('reads the items in few requests when it looks through every entry', async () => {
+    const n = 20000;
+    const { view, reads } = countedViewOf(symbolsLikeRecord(n, 2));
+    // The 12,345th entry's name: every entry is looked inside, as one of a later entry's could be
+    // smaller; 40,002 items
+    expect(await deepestPath(view, 8 * n + 12345 * 2 + 1)).toEqual([0, 12345, 0]);
+    expect(reads()).toBeLessThanOrEqual(12);
+  });
+
+  it('stops at a field of one byte, as nothing holding the byte is smaller', async () => {
+    const n = 20000;
+    const { view, reads } = countedViewOf(symbolsLikeRecord(n, 1));
+    expect(await deepestPath(view, 8 * n + 5)).toEqual([0, 5, 0]);
+    // The root, the entries' six pages (each entry's own range is looked at first), then the
+    // names' first page only: a walk to the end would read four more
+    expect(reads()).toBeLessThanOrEqual(8);
+  });
+});
