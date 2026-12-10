@@ -242,13 +242,15 @@ export function describeOpFolders(group: keyof typeof FOLDER_GROUPS): void {
           collect(readJson(path.join(dir, f)));
         }
         // Input files, in subfolders too (Parse JSON's jsontestsuite/, whose .json files are
-        // inputs); a folder's LICENSE and *.md say where its files come from
+        // inputs); a folder's LICENSE and *.md say where its files come from, and a top-level
+        // src/ holds the sources and build scripts the built inputs are made from, not inputs
         const files: string[] = [];
         const walk = (sub: string): void => {
           for (const e of fs.readdirSync(path.join(dir, sub), { withFileTypes: true })) {
             const rel = sub ? `${sub}/${e.name}` : e.name;
-            if (e.isDirectory()) walk(rel);
-            else if (
+            if (e.isDirectory()) {
+              if (rel !== 'src') walk(rel);
+            } else if (
               sub ? e.name !== 'LICENSE' && !e.name.endsWith('.md') : !e.name.endsWith('.json')
             )
               files.push(rel);
