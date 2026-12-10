@@ -637,11 +637,14 @@ private:
             int64_t from = asInt(arg(1), "search()'s from"), to = asInt(arg(2), "search()'s to");
             return search(nd, from, to);
         }
-        case kFnFind: {
+        case kFnFind:
+        case kFnFindLast: {
+            // find(): the first item for which the predicate is true; find_last(): the last
+            bool last = e.name == kFnFindLast;
             Val a = arg(0);
             if (a.t == Val::Null) return Val{};
             if (a.t != Val::Node || t_.nodes[a.node].kind != Kind::Array)
-                throw DataFail{"find() needs an array", f.pos, 0};
+                throw DataFail{word(e.name) + "() needs an array", f.pos, 0};
             // `_` and `_index` are the caller's again on every way out, a predicate that fails too
             struct Restore {
                 uint32_t& item;
@@ -654,8 +657,9 @@ private:
                 }
             } restore{curItem_, curIndex_, curItem_, curIndex_};
             Val out;
-            for (uint32_t k = 0, n = itemCount(a.node); k < n; ++k) {
+            for (uint32_t j = 0, n = itemCount(a.node); j < n; ++j) {
                 step();
+                uint32_t k = last ? n - 1 - j : j;
                 curItem_ = itemOf(a.node, k);
                 curIndex_ = k;
                 if (truthy(eval(*e.kids[1], f))) {

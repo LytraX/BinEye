@@ -103,10 +103,13 @@ async function treeOutline(read: Read): Promise<ReportValue> {
   const parsed = decodeTrailer(tail.bytes);
   if (!parsed) throw new Error('The record is incomplete.');
   const trailer = parsed;
-  // A Fields record's enum and flags fields show their names, as in the Tree view
+  // A Fields record's enum and flags fields show their names, as in the Tree view. Tables that
+  // can't be read leave the values in bare hex: the outline is still exported
   const tables =
     trailer.format === FORMAT.fields
-      ? await readFieldTables(trailer, async (offset, n) => (await read(offset, n)).bytes)
+      ? await readFieldTables(trailer, async (offset, n) => (await read(offset, n)).bytes).catch(
+          () => null
+        )
       : null;
   const pages = new Map<number, Uint8Array>();
   const rows: string[] = [];

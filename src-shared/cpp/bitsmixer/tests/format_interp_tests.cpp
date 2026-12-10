@@ -1298,6 +1298,25 @@ void inputChunks(Tally& t) {
                 " reads of the source");
 }
 
+// The additions the executables need: find_last(), functions, the interval lookup, bit fields,
+// LEB128 and a byte order chosen from the data
+void executables(Tally& t, Store& st, std::ofstream* out) {
+    {
+        // find_last(): the last item for which the predicate is true; find() the first
+        Parsed p = parseWith(st,
+                             desc("struct kv { u8 k; u8 v; }\n"
+                                  "struct r { kv items[4];\n"
+                                  "  let first = find(items, _.k == 1).v;\n"
+                                  "  let last = find_last(items, _.k == 1).v;\n"
+                                  "  let none = exists(find_last(items, _.k == 9)); }"),
+                             Bytes{1, 10, 2, 20, 1, 30, 3, 40});
+        t.check(p.r.stop == format::Stop::None && p.at("first") && p.at("first")->value == 10 &&
+                    p.at("last") && p.at("last")->value == 30 && p.at("none")->value == 0,
+                "executables: find_last() finds the last match: " + p.json);
+        report(out, "find_last", p);
+    }
+}
+
 void runFormatInterpTests(Tally& t, std::ofstream* out) {
     cacheKeys(t);
     StoreConfig c;
@@ -1312,6 +1331,7 @@ void runFormatInterpTests(Tally& t, std::ofstream* out) {
     png(t, st, out);
     zip(t, st, out);
     additions(t, st, out);
+    executables(t, st, out);
     inputChunks(t);
 }
 

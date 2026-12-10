@@ -147,6 +147,35 @@ def tar_pax_size():
     return out + b"\0" * 1024
 
 
+def pax_record(key, value):
+    """A pax record, "%d %s=%s\n", its length counting its own digits"""
+    body = f" {key}={value}\n".encode()
+    n = len(body) + 1
+    while len(str(n)) + len(body) != n:
+        n += 1
+    return str(n).encode() + body
+
+
+def tar_pax_run(*headers):
+    """'x' headers made by hand, each with its records, then a member whose ustar size is 0 and
+    whose 1000 bytes of data the headers' size gives, one more member and the end"""
+    pad = lambda n: b"\0" * ((512 - n % 512) % 512)
+    out = b""
+    for k, records in enumerate(headers):
+        rec = b"".join(pax_record(key, value) for key, value in records)
+        x = tarfile.TarInfo(f"./PaxHeaders/big{k}.bin")
+        x.type, x.size, x.mtime, x.mode = tarfile.XHDTYPE, len(rec), WHEN_UNIX, 0o644
+        out += x.tobuf(tarfile.USTAR_FORMAT) + rec + pad(len(rec))
+    big = tarfile.TarInfo("big.bin")
+    big.size, big.mtime, big.mode = 0, WHEN_UNIX, 0o644
+    data = bytes(range(250)) * 4
+    after = tarfile.TarInfo("after.txt")
+    after.size, after.mtime, after.mode = 6, WHEN_UNIX, 0o644
+    out += big.tobuf(tarfile.USTAR_FORMAT) + data + pad(len(data))
+    out += after.tobuf(tarfile.USTAR_FORMAT) + b"after\n" + pad(6)
+    return out + b"\0" * 1024
+
+
 def gzip_plain():
     b = io.BytesIO()
     with gzip.GzipFile(filename="hello.txt", mode="wb", fileobj=b, mtime=WHEN_UNIX) as g:
@@ -232,6 +261,10 @@ SAMPLES = {
     "tar-gnu-ids.tar": lambda: tar_gnu(uid=3_000_000_000, gid=3_000_000_001),
     "tar-gnu-mtime.tar": lambda: tar_gnu(mtime=-1000),
     "tar-pax-size.tar": tar_pax_size,
+    # Two 'x' headers in a row, the first with the size: the second keeps its own size
+    "tar-pax-run.tar": lambda: tar_pax_run([("size", 1000)], [("comment", "a second pax header")]),
+    # Two size records in one 'x' header: the last is the size
+    "tar-pax-sizes.tar": lambda: tar_pax_run([("size", 5), ("size", 1000)]),
     "gzip-plain.gz": gzip_plain,
     "gzip-crafted.gz": gzip_crafted,
     "gzip-members.gz": gzip_members,
@@ -396,19 +429,26 @@ def tar_fields(data):
     # The headers' offsets, by POSIX's rules: each header, then its data padded to 512 (types 1
     # to 6 have none); an 'x' header's size record is the next member's size; the end is a header
     # block of zeros
+    # A pax header ('x' or 'g') keeps its own size; an 'x' header's last size record goes on past
+    # the 'x' headers after it to the next member, and in a run of them the first that has one wins
+    # (tarfile applies the run's headers to the member from the last to the first)
     heads, sizes, at, pax_size = [], [], 0, None
     while at + 512 <= len(data) and data[at] != 0:
         heads.append(at)
         size = tar_number(data[at + 124 : at + 136])
-        if pax_size is not None:
+        kind = data[at + 156 : at + 157]
+        if pax_size is not None and kind not in (b"x", b"g"):
             size = pax_size
         sizes.append(size)
-        kind = data[at + 156 : at + 157]
-        pax_size = None
         if kind == b"x":
+            own = None
             for pos, sp, length, key, eq in pax_records(data, at + 512, size):
                 if key == "size":
-                    pax_size = int(data[eq + 1 : pos + length - 1])
+                    own = int(data[eq + 1 : pos + length - 1])
+            if pax_size is None:
+                pax_size = own
+        else:
+            pax_size = None
         if size and kind not in b"123456":
             at += 512 + (size + 511) // 512 * 512
         else:
@@ -447,14 +487,17 @@ def tar_fields(data):
         f.leaf(p + ".header.uname", hoff + 265, len(m.uname), m.uname)
         if m.size and m.type not in b"123456":
             f.leaf(p + ".data", m.offset_data, m.size, data[m.offset_data : m.offset_data + m.size].hex())
-        # A pax extended header before it: its records, as tarfile read them
-        if k > 0 and data[heads[k - 1] + 156] == ord("x"):
-            x = heads[k - 1]
-            q = f"$.members[{k - 1}]"
+        # The pax extended headers before it: their records, as tarfile read them (the run's
+        # first header's last)
+        run = k
+        while run > 0 and data[heads[run - 1] + 156] == ord("x"):
+            run -= 1
+        seen = {}
+        for j in range(k - 1, run - 1, -1):
+            x = heads[j]
+            q = f"$.members[{j}]"
             f.leaf(q + ".header.typeflag", x + 156, 1, num(ord("x")))
-            size = tar_number(data[x + 124 : x + 136])
-            seen = {}
-            records = pax_records(data, x + 512, size)
+            records = pax_records(data, x + 512, sizes[j])
             for r, (pos, sp, length, key, eq) in enumerate(records):
                 value = data[eq + 1 : pos + length - 1].decode()
                 rr = f"{q}.data.records[{r}]"
@@ -462,8 +505,12 @@ def tar_fields(data):
                 f.leaf(rr + ".key", sp + 1, eq - sp - 1, key)
                 f.leaf(rr + ".value", eq + 1, pos + length - 2 - eq, value)
                 seen[key] = value
-            assert seen == {k: str(v) for k, v in m.pax_headers.items()}, (seen, m.pax_headers)
-            f.leaf(q + ".data.records", x + 512, size, len(records))
+            f.leaf(q + ".data.records", x + 512, sizes[j], len(records))
+        if run < k:
+            # tarfile keeps the run's first header's records on the member
+            assert all(seen.get(k) == str(v) for k, v in m.pax_headers.items()), (seen, m.pax_headers)
+            if "size" in m.pax_headers:
+                f.computed(f"$.members[{k - 1}].size_for_next", num(m.size))
     return f.f
 
 

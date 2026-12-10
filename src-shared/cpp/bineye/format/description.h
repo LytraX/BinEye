@@ -133,6 +133,7 @@ enum Special : uint32_t {
     kFnParseInt,
     kFnUintBe,
     kFnIntBe,
+    kFnFindLast,
     kSpecialCount
 };
 

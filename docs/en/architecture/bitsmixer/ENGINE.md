@@ -7705,7 +7705,7 @@ struct ek {
 | Expressions | 64-bit integers (decimal, `0x`); `"strings"` with `\x41`, `\n`, `\r`, `\t`, `\0`, `\\`, `\"`; `+ - * / % << >> & \| ^ ~ ! && \|\| ?:` and comparisons; a string compared with a text or bytes field | overflow, division by zero and a shift past 63 are data errors, never undefined; a `u64` field of 2^63 or more is exact as a value, but in an expression it's a data error in words ("x: 0xffffffffffffffff is larger than an expression can hold (2^63 - 1)") |
 | Names | a field or `let` of this struct or an enclosing one; `a.b`, `a[i]`; `_root`, `_parent` | a name not read yet is missing |
 | Places | `_pos` (the position now), `_start` and `_end` (the struct's window), `_size` (the input's size) | offsets in the input |
-| Functions | `len(x)` (an array's items, a string's or bytes' length); `exists(x)`; `min(a, b)`, `max(a, b)`; `find(array, predicate)` (the first item for which the predicate, over `_`, is true); `search(needle, from, to)` (the needle's offset, or -1; backwards when `from > to`); `u8(o)`, `u16le(o)` … `u64be(o)` (a peek); `uint_be(o, n)`, `int_be(o, n)` (n bytes, 1 to 16, big-endian, unsigned or two's complement); `parse_int(text, base)` | an offset below zero counts from the input's end (`search("PK\x05\x06", -22, -65557)`); a `u64` peek of 2^63 or more is a data error in words, as a field's is; `uint_be()` and `int_be()` take leading bytes that only extend the value (zeros, or a negative's 0xFF), and a value past 64 bits is a data error at those bytes: `uint_be(): the 12 bytes at 0x7c are larger than an expression can hold (2^63 - 1)`, `int_be(): … are below -2^63`, `uint_be(): the length 17 isn't 1 to 16` |
+| Functions | `len(x)` (an array's items, a string's or bytes' length); `exists(x)`; `min(a, b)`, `max(a, b)`; `find(array, predicate)` (the first item for which the predicate, over `_`, is true) and `find_last(array, predicate)` (the last); `search(needle, from, to)` (the needle's offset, or -1; backwards when `from > to`); `u8(o)`, `u16le(o)` … `u64be(o)` (a peek); `uint_be(o, n)`, `int_be(o, n)` (n bytes, 1 to 16, big-endian, unsigned or two's complement); `parse_int(text, base)` | an offset below zero counts from the input's end (`search("PK\x05\x06", -22, -65557)`); a `u64` peek of 2^63 or more is a data error in words, as a field's is; `uint_be()` and `int_be()` take leading bytes that only extend the value (zeros, or a negative's 0xFF), and a value past 64 bits is a data error at those bytes: `uint_be(): the 12 bytes at 0x7c are larger than an expression can hold (2^63 - 1)`, `int_be(): … are below -2^63`, `uint_be(): the length 17 isn't 1 to 16` |
 | `parse_int(text, base)` | a text field or a string as an integer in base 2 to 36, either case: leading spaces, the digits, then only spaces and NULs (tar's `"0000644\0"`, `"   755 "`); only padding is 0 | anything else is a data error at the text's bytes: `parse_int(): "12x4" isn't a base-10 number`, `… is larger than an expression can hold (2^63 - 1)`, `parse_int(): the base 37 isn't 2 to 36` |
 | A float in an expression | its value, toward zero (`-2.75` is -2) | NaN, the infinities and a value past 64 bits are a data error: `x: inf doesn't fit an expression's integer` |
 
@@ -7804,7 +7804,10 @@ The descriptions, each from the specification its header names:
   can't be read is a data error of its own and the member goes on; a size that can't be read stops
   the members there ("this member's size can't be read, so where the next member starts isn't
   known"), the rest an unread tail, never read as headers. A pax `x` header's `size` record is the
-  next member's data size (`data_size`); its `path` and `linkpath` stay text, not applied, and a `g`
+  next member's data size (`data_size`), its last `size` record when it has several (POSIX's later
+  record overrides, as Python's `tarfile` reads it); a pax header after it (`x` or `g`) keeps its own
+  size, and the size goes on to the member after the run of `x` headers (`size_for_next`, the run's
+  first that has one, as `tarfile`). Its `path` and `linkpath` stay text, not applied, and a `g`
   header's `size` isn't applied. GNU's L and K are their typeflag and data only (the long name
   isn't applied to the next header).
 
@@ -7813,7 +7816,9 @@ standard library only, `python -I -B`), which makes the samples and the expected
 `zipfile` (stored and deflated entries, a comment, `force_zip64`, a directory, a UTF-8 name) and one
 with a hand-made ZIP64 end, tars by `tarfile` (USTAR, PAX with a long name and a large uid, GNU with a base-256 uid and gid of
 3,000,000,000 and 3,000,000,001 and a negative mtime, each with members after it) and a hand-made
-PAX whose `size=1000` is over a ustar size of 0,
+PAX whose `size=1000` is over a ustar size of 0, two `x` headers in a row (the first with `size=1000`)
+and one `x` header with two `size` records (5, then 1000), each before a member of 1,000 bytes and one
+after it,
 gzips (a plain member, hand-made FEXTRA, FNAME, FCOMMENT and FHCRC members, checked against
 `zlib.crc32`, and several members), and PNGs built by hand (every chunk above, an unknown one and
 APNG's). Each case checks fields by path in the `fields` form: `{ "$.a.b": [offset, length, value] }`

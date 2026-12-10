@@ -169,3 +169,36 @@ it("exports a Fields record's enum field with its name, as the Tree view shows i
   expect(value).toMatchObject({ kind: 'code' });
   expect((value as { text: string }).text.split('\n')[1]).toBe('  method: 0x8 (deflate)');
 });
+
+it("exports a Fields record's enum field in bare hex when its tables can't be read", async () => {
+  const data = enumRecord();
+  const tablesAt = 1 + '"method""deflate"'.length;
+  const records = {
+    request: (_node: string, _port: string, offset: number, n: number) => ({
+      // Every read of the tables' bytes fails; the rest of the record reads
+      result:
+        offset === tablesAt
+          ? Promise.reject(new Error('the read failed'))
+          : Promise.resolve({
+              bytes: data.slice(offset, offset + n),
+              offset,
+              size: data.length,
+              state: 'done',
+            }),
+      cancel: () => undefined,
+    }),
+  } as unknown as BmClient;
+  const value = await readReportViewExport(
+    records,
+    'report',
+    'in:fields',
+    'view',
+    { resultId: 'reader', port: 'out', type: 'record' } as Parameters<
+      typeof readReportViewExport
+    >[4],
+    { view: 'tree' } as Parameters<typeof readReportViewExport>[5],
+    new AbortController().signal
+  );
+  expect(value).toMatchObject({ kind: 'code' });
+  expect((value as { text: string }).text.split('\n')[1]).toBe('  method: 0x8');
+});

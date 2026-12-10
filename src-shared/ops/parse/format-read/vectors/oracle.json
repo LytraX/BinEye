@@ -692,6 +692,102 @@
       }
     },
     {
+      "name": "tar-pax-run.tar: Detected reads it as tar",
+      "in": {
+        "in": {
+          "file": "tar-pax-run.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 4608, 4],
+            "$.end_of_archive": [4608, 1024],
+            "$.members[2].header": [2048, 512],
+            "$.members[2].header.name": [2048, 7, "big.bin"],
+            "$.members[2].header.mode": [2148, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "0"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "1000"],
+            "$.members[2].header.typeflag": [2204, 1, "48"],
+            "$.members[2].header.uname": [2313, 0, ""],
+            "$.members[2].data": [
+              2560,
+              1000,
+              "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9"
+            ],
+            "$.members[1].header.typeflag": [1180, 1, "120"],
+            "$.members[1].data.records[0].length": [1536, 2, "31"],
+            "$.members[1].data.records[0].key": [1539, 7, "comment"],
+            "$.members[1].data.records[0].value": [1547, 19, "a second pax header"],
+            "$.members[1].data.records": [1536, 31, 1],
+            "$.members[0].header.typeflag": [156, 1, "120"],
+            "$.members[0].data.records[0].length": [512, 2, "13"],
+            "$.members[0].data.records[0].key": [515, 4, "size"],
+            "$.members[0].data.records[0].value": [520, 4, "1000"],
+            "$.members[0].data.records": [512, 13, 1],
+            "$.members[1].size_for_next": [null, null, "1000"],
+            "$.members[3].header": [3584, 512],
+            "$.members[3].header.name": [3584, 9, "after.txt"],
+            "$.members[3].header.mode": [3684, 7, "0000644"],
+            "$.members[3].header.mode_value": [null, null, "420"],
+            "$.members[3].header.uid_value": [null, null, "0"],
+            "$.members[3].header.gid_value": [null, null, "0"],
+            "$.members[3].header.size_value": [null, null, "6"],
+            "$.members[3].header.mtime_value": [null, null, "1706704496"],
+            "$.members[3].data_size": [null, null, "6"],
+            "$.members[3].header.typeflag": [3740, 1, "48"],
+            "$.members[3].header.uname": [3849, 0, ""],
+            "$.members[3].data": [4096, 6, "61667465720a"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax-run.tar: Format tar",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "tar-pax-run.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 4608, 4],
+            "$.end_of_archive": [4608, 1024],
+            "$.members[2].header": [2048, 512],
+            "$.members[2].header.name": [2048, 7, "big.bin"],
+            "$.members[2].header.mode": [2148, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "0"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "1000"],
+            "$.members[2].header.typeflag": [2204, 1, "48"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
       "name": "tar-pax-size.tar: Detected reads it as tar",
       "in": {
         "in": {
@@ -724,6 +820,7 @@
             "$.members[0].data.records[0].key": [515, 4, "size"],
             "$.members[0].data.records[0].value": [520, 4, "1000"],
             "$.members[0].data.records": [512, 13, 1],
+            "$.members[0].size_for_next": [null, null, "1000"],
             "$.members[2].header": [2560, 512],
             "$.members[2].header.name": [2560, 9, "after.txt"],
             "$.members[2].header.mode": [2660, 7, "0000644"],
@@ -754,6 +851,100 @@
       "in": {
         "in": {
           "file": "tar-pax-size.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3584, 3],
+            "$.end_of_archive": [3584, 1024],
+            "$.members[1].header": [1024, 512],
+            "$.members[1].header.name": [1024, 7, "big.bin"],
+            "$.members[1].header.mode": [1124, 7, "0000644"],
+            "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.uid_value": [null, null, "0"],
+            "$.members[1].header.gid_value": [null, null, "0"],
+            "$.members[1].header.size_value": [null, null, "0"],
+            "$.members[1].header.mtime_value": [null, null, "1706704496"],
+            "$.members[1].data_size": [null, null, "1000"],
+            "$.members[1].header.typeflag": [1180, 1, "48"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax-sizes.tar: Detected reads it as tar",
+      "in": {
+        "in": {
+          "file": "tar-pax-sizes.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3584, 3],
+            "$.end_of_archive": [3584, 1024],
+            "$.members[1].header": [1024, 512],
+            "$.members[1].header.name": [1024, 7, "big.bin"],
+            "$.members[1].header.mode": [1124, 7, "0000644"],
+            "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.uid_value": [null, null, "0"],
+            "$.members[1].header.gid_value": [null, null, "0"],
+            "$.members[1].header.size_value": [null, null, "0"],
+            "$.members[1].header.mtime_value": [null, null, "1706704496"],
+            "$.members[1].data_size": [null, null, "1000"],
+            "$.members[1].header.typeflag": [1180, 1, "48"],
+            "$.members[1].header.uname": [1289, 0, ""],
+            "$.members[1].data": [
+              1536,
+              1000,
+              "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9"
+            ],
+            "$.members[0].header.typeflag": [156, 1, "120"],
+            "$.members[0].data.records[0].length": [512, 1, "9"],
+            "$.members[0].data.records[0].key": [514, 4, "size"],
+            "$.members[0].data.records[0].value": [519, 1, "5"],
+            "$.members[0].data.records[1].length": [521, 2, "13"],
+            "$.members[0].data.records[1].key": [524, 4, "size"],
+            "$.members[0].data.records[1].value": [529, 4, "1000"],
+            "$.members[0].data.records": [512, 22, 2],
+            "$.members[0].size_for_next": [null, null, "1000"],
+            "$.members[2].header": [2560, 512],
+            "$.members[2].header.name": [2560, 9, "after.txt"],
+            "$.members[2].header.mode": [2660, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "6"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "6"],
+            "$.members[2].header.typeflag": [2716, 1, "48"],
+            "$.members[2].header.uname": [2825, 0, ""],
+            "$.members[2].data": [3072, 6, "61667465720a"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax-sizes.tar: Format tar",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "tar-pax-sizes.tar"
         }
       },
       "out": {

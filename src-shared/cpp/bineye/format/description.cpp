@@ -9,9 +9,9 @@ namespace bineye::format {
 namespace {
 
 const char* const kSpecialNames[] = {
-    "",      "_",     "_index", "_pos",   "_start",    "_end",    "_size",  "_root", "_parent",
-    "find",  "len",   "min",    "max",    "search",    "u8",      "u16le",  "u32le", "u64le",
-    "u16be", "u32be", "u64be",  "exists", "parse_int", "uint_be", "int_be",
+    "",      "_",     "_index", "_pos",   "_start",    "_end",    "_size",  "_root",     "_parent",
+    "find",  "len",   "min",    "max",    "search",    "u8",      "u16le",  "u32le",     "u64le",
+    "u16be", "u32be", "u64be",  "exists", "parse_int", "uint_be", "int_be", "find_last",
 };
 static_assert(sizeof kSpecialNames / sizeof kSpecialNames[0] == kSpecialCount);
 
@@ -593,12 +593,12 @@ private:
                     while (accept(","));
                     expect(")");
                 }
-                size_t want =
-                    e->name == kFnSearch ? 3
-                    : (e->name == kFnFind || e->name == kFnMin || e->name == kFnMax ||
-                       e->name == kFnParseInt || e->name == kFnUintBe || e->name == kFnIntBe)
-                        ? 2
-                        : 1;
+                size_t want = e->name == kFnSearch ? 3
+                              : (e->name == kFnFind || e->name == kFnFindLast ||
+                                 e->name == kFnMin || e->name == kFnMax || e->name == kFnParseInt ||
+                                 e->name == kFnUintBe || e->name == kFnIntBe)
+                                  ? 2
+                                  : 1;
                 if (e->kids.size() != want)
                     fail(d_.names[e->name] + " takes " + std::to_string(want) + " argument" +
                          (want == 1 ? "" : "s"));
