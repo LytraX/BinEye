@@ -902,7 +902,10 @@ else "N linked files need attention", or "N inputs need attention" when some of 
 (the desktop's host) or its handle's `getFile()` (Chromium): a different size or time is `changed`;
 gone is `missing`, and a missing link that's back is ready again. On the web a read that fails in a
 run (Chrome's `NotReadableError`, Safari's `NotFoundError`, task 104's probe A and B) makes the link
-`changed`. `snapshot` is the only `follow`; `auto-reload` and watchers wait.
+`changed`. A whole-op step that retains source chunks also rechecks the input before publishing
+its results. Native files are checked against the size and modification time of the open handle.
+The web worker makes an uncached read of the original File snapshot. `snapshot` is the only
+`follow`; `auto-reload` and watchers wait.
 
 **The web's files** (2.4, 6): Chromium keeps each link's `FileSystemFileHandle` in IndexedDB
 (`bineye-bitsmixer`, keyed by document id and source id), never in the file. After a reload the

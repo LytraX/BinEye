@@ -43,7 +43,7 @@ void Chunk::read(size_t offset, uint8_t* dst, size_t n) {
         // A small read need only fetch the part it uses when the chunk is absent.
         if (!readInput(offset, dst, n))
             throw EngineError(engine_errors::ioError, {{"what", "reading an input"}});
-        if (scope) scope->spent_ += n;
+        if (scope && scope->spent_) *scope->spent_ += n;
         return;
     }
     ChunkPin pin(self_.lock());
@@ -68,7 +68,7 @@ ChunkPin::ChunkPin(ChunkPtr c, bool residentOnly) : chunk_(std::move(c)) {
         return;
     }
     if (auto* scope = SourceChunkWalk::Scope::current_; scope && chunk_->fromInput()) {
-        scope->spent_ += loaded;
+        if (scope->spent_) *scope->spent_ += loaded;
         scope->walk_.touch(chunk_);
     }
 }
@@ -94,7 +94,7 @@ void ChunkPin::reset() {
 
 thread_local SourceChunkWalk::Scope* SourceChunkWalk::Scope::current_ = nullptr;
 
-SourceChunkWalk::Scope::Scope(SourceChunkWalk& walk, uint64_t& spent) : walk_(walk), spent_(spent) {
+SourceChunkWalk::Scope::Scope(SourceChunkWalk& walk, uint64_t* spent) : walk_(walk), spent_(spent) {
     if (!current_) current_ = this;
 }
 
@@ -112,9 +112,30 @@ void SourceChunkWalk::touch(const ChunkPtr& chunk) {
         }
         if (e.recent < entries_[oldest].recent) oldest = i;
     }
-    if (count_ == entries_.size()) drop(oldest);
+    const size_t limit = use_ == Use::WholeStep ? entries_.size() : 4;
+    if (count_ == limit) {
+        // Check a source when its last chunk leaves the step's cache, or at the end of the step.
+        if (use_ == Use::WholeStep) checkSource(oldest, count_);
+        drop(oldest);
+    }
     chunk->store().retainSource(chunk.get());
     entries_[count_++] = {chunk, ++clock_};
+}
+
+void SourceChunkWalk::checkSource(size_t at, size_t end) {
+    if (!readable_) return;
+    const Chunk& chunk = *entries_[at].chunk;
+    for (size_t i = 0; i < end; ++i) {
+        const Chunk& other = *entries_[i].chunk;
+        if (i != at && chunk.source_ == other.source_ && chunk.external_ == other.external_) return;
+    }
+    readable_ = chunk.external_ ? chunk.external_->stillReadable()
+                                : plat::inputFileReadable(*chunk.source_);
+}
+
+void SourceChunkWalk::checkReads() {
+    for (size_t i = 0; i < count_; ++i) checkSource(i, i);
+    if (!readable_) throw EngineError(engine_errors::ioError, {{"what", "reading an input"}});
 }
 
 void SourceChunkWalk::drop(size_t at) {
@@ -126,6 +147,7 @@ void SourceChunkWalk::drop(size_t at) {
 
 void SourceChunkWalk::clear() {
     while (count_) drop(count_ - 1);
+    readable_ = true;
 }
 
 // ---- ChunkWriter --------------------------------------------------------------------------------

@@ -103,17 +103,14 @@ Rope ropeOverSource(Store& store, std::shared_ptr<const ChunkSource> src) {
 }
 
 std::shared_ptr<FileSource> FileSource::open(const std::string& utf8Path) {
-    plat::File f = plat::openFile(utf8Path, plat::OpenMode::Read);
-    if (!f.ok()) return nullptr;
-    std::shared_ptr<FileSource> s(new FileSource());
-    s->file_ = f;
-    return s;
+    return adopt(plat::openFile(utf8Path, plat::OpenMode::Read));
 }
 
 std::shared_ptr<FileSource> FileSource::adopt(plat::File file) {
     if (!file.ok()) return nullptr;
     std::shared_ptr<FileSource> s(new FileSource());
     s->file_ = file;
+    s->modified_ = plat::inputFileModified(file);
     return s;
 }
 
@@ -123,6 +120,11 @@ FileSource::~FileSource() {
 
 bool FileSource::readAt(uint64_t offset, uint8_t* dst, size_t n) const {
     return plat::readAt(file_, offset, dst, n);
+}
+
+bool FileSource::stillReadable() const {
+    return plat::inputFileReadable(file_) &&
+           (!modified_ || plat::inputFileModified(file_) == modified_);
 }
 
 Rope ropeFromBytes(Store& store, const uint8_t* p, size_t n, size_t chunkSize) {

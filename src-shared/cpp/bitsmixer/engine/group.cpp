@@ -955,7 +955,7 @@ struct ListRun : Work {
     std::unique_ptr<GroupRunner> takeKept() override { return std::move(kept); }
 
     bool advance(uint64_t room, uint64_t& spent) override {
-        SourceChunkWalk::Scope inputScope(inputChunks, spent);
+        SourceChunkWalk::Scope inputScope(inputChunks, &spent);
         uint64_t start = spent;
         if (!begun) {
             begun = true;

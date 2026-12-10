@@ -115,6 +115,16 @@ uint64_t fileLength(const File& f) {
     return static_cast<uint64_t>(size.QuadPart);
 }
 
+bool inputFileReadable(const File& f) {
+    return fileLength(f) == f.size;
+}
+
+std::optional<uint64_t> inputFileModified(const File& f) {
+    FILETIME modified{};
+    if (!GetFileTime(h(f), nullptr, nullptr, &modified)) return std::nullopt;
+    return (static_cast<uint64_t>(modified.dwHighDateTime) << 32) | modified.dwLowDateTime;
+}
+
 bool truncateFile(const File& f, uint64_t size) {
     FILE_END_OF_FILE_INFO info{};
     info.EndOfFile.QuadPart = static_cast<LONGLONG>(size);

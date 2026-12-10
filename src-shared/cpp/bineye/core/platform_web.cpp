@@ -229,6 +229,21 @@ bool readAt(const File& f, uint64_t offset, void* dst, size_t n) {
     return true;
 }
 
+bool inputFileReadable(const File& f) {
+    if (!isWeb(f)) return fileLength(f) == f.size;
+    if (f.size == 0) return true;
+    // A disk File's snapshot can fail even when the last bytes asked for are in the cache.
+    uint8_t byte = 0;
+    const int h = webHandle(f);
+    if (readWebDirect(h, f.size - 1, &byte, 1)) return true;
+    invalidateReads(h);
+    return false;
+}
+
+std::optional<uint64_t> inputFileModified(const File&) {
+    return std::nullopt; // the worker's File enforces its own snapshot on a read
+}
+
 bool writeAt(const File& f, uint64_t offset, const void* src, size_t n) {
     if (isWeb(f)) {
         int h = webHandle(f);

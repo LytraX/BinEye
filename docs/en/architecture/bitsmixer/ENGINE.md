@@ -7751,14 +7751,15 @@ outermost array was reading when it was reached (a ZIP's central directory entry
 else the field last read (`ParseResult::stopAt`). A data error says where:
 "b at 0x4 needs 8 bytes; 2 left", "s at 0x0: no zero in 65,536 bytes", "m at 0x0 doesn't match".
 
-**Reads go through the rope,** in bounded reads, so a 2 GB value is never loaded
-whole. The last four runs of bytes read stay pinned, the least recently used one replaced: a
-description that goes back and forth between regions (a ZIP's central directory and each entry's
-local header) keeps their chunks loaded. An input chunk read from a file is dropped at its last
-pin and read whole again at the next, so a single pinned run would read a chunk at each jump: for a
-ZIP of 20,000 entries in Chrome's worker, 37,045 reads of up to 1 MiB with one run pinned, 9 with
-four (`format_interp_tests.cpp`, "input chunks", counts a source's reads). A cancel's check runs
-every 4,096 steps.
+**Reads go through the rope** in bounded ranges. The interpreter pins the last four spans, so
+nearby fields use the same chunk. The evaluator's whole-op step also retains up to eight recently
+used source chunks across all inputs to the step, which covers jumps among more regions than the
+interpreter can pin. These eight chunks are at most 8 MiB with the default 1 MiB chunk size and
+count against the store budget. Once unpinned they can be evicted to make room for other chunks.
+The interpreter can pin up to four additional chunks independently. The step rechecks each file
+when its last retained chunk is displaced or the step ends, then releases its retained chunks
+on completion, yield, I/O error or cancellation. The interpreter checks for cancellation every
+4,096 steps.
 
 ### Read format
 

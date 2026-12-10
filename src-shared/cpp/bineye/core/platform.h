@@ -8,6 +8,7 @@
 // Nothing else in the engine calls the OS.
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -34,6 +35,10 @@ File openFile(const std::string& utf8Path, OpenMode mode);
 void closeFile(File& f);
 // Positional I/O; false on a short read or write
 bool readAt(const File& f, uint64_t offset, void* dst, size_t n);
+// Recheck an input whose reads could have been served by a cache.
+bool inputFileReadable(const File& f);
+// Native input timestamps come from the open handle, not the current path.
+std::optional<uint64_t> inputFileModified(const File& f);
 bool writeAt(const File& f, uint64_t offset, const void* src, size_t n);
 // The file's length now (it grows as it's written; File::size is the size at open)
 uint64_t fileLength(const File& f);

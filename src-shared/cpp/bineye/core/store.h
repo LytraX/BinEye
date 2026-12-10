@@ -54,6 +54,8 @@ public:
     virtual uint64_t size() const = 0;
     // Exactly n bytes at offset; false on an error
     virtual bool readAt(uint64_t offset, uint8_t* dst, size_t n) const = 0;
+    // Files can recheck their snapshots after reads served from retained chunks.
+    virtual bool stillReadable() const { return true; }
 };
 
 class Chunk {
@@ -74,6 +76,7 @@ private:
     friend class Store;
     friend class ChunkPin;
     friend class ChunkWriter;
+    friend class SourceChunkWalk;
     explicit Chunk(Store* s) : store_(s) {}
 
     Store* store_;
@@ -86,7 +89,7 @@ private:
     // Under Store::mutex_
     uint8_t* data_ = nullptr;
     int pins_ = 0;
-    size_t readers_ = 0; // item walks retaining this source chunk between reads
+    size_t readers_ = 0; // walks retaining this source chunk between reads
     bool inLru_ = false;
     std::list<Chunk*>::iterator lruIt_;
     bool loading_ = false; // another thread is bringing it back
@@ -128,11 +131,12 @@ private:
     const uint8_t* data_ = nullptr;
 };
 
-// Retains up to four source chunks between item reads. Idle chunks remain evictable so a
-// walk does not take memory away from an active read or write.
+// Retains source chunks between reads. Idle chunks remain evictable so a walk does not take
+// memory away from an active read or write.
 class SourceChunkWalk {
 public:
-    SourceChunkWalk() = default;
+    enum class Use { Items, WholeStep };
+    explicit SourceChunkWalk(Use use = Use::Items) : use_(use) {}
     ~SourceChunkWalk() { clear(); }
     SourceChunkWalk(const SourceChunkWalk&) = delete;
     SourceChunkWalk& operator=(const SourceChunkWalk&) = delete;
@@ -141,7 +145,7 @@ public:
     // Nested runs share the enclosing walk's bound.
     class Scope {
     public:
-        Scope(SourceChunkWalk& walk, uint64_t& spent);
+        explicit Scope(SourceChunkWalk& walk, uint64_t* spent = nullptr);
         ~Scope();
         Scope(const Scope&) = delete;
         Scope& operator=(const Scope&) = delete;
@@ -151,9 +155,11 @@ public:
         friend class ChunkPin;
         static thread_local Scope* current_;
         SourceChunkWalk& walk_;
-        uint64_t& spent_;
+        uint64_t* spent_;
     };
 
+    // Call before publishing a whole step's results, including a yielded step.
+    void checkReads();
     void clear();
 
 private:
@@ -161,12 +167,15 @@ private:
     friend class ChunkPin;
     void touch(const ChunkPtr& chunk);
     void drop(size_t at);
+    void checkSource(size_t at, size_t end);
 
     struct Entry {
         ChunkPtr chunk;
         uint64_t recent;
     };
-    std::array<Entry, 4> entries_{};
+    std::array<Entry, 8> entries_{};
+    Use use_;
+    bool readable_ = true;
     size_t count_ = 0;
     uint64_t clock_ = 0;
 };

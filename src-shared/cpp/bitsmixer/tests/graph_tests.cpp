@@ -853,6 +853,98 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     });
 
+    item("evaluator/whole-source-cache", [&] {
+        constexpr uint32_t stride = 4u << 20;
+        constexpr uint32_t directory = 5 * stride;
+        constexpr uint32_t entries = 100;
+        constexpr uint32_t end = directory + entries * 47;
+        struct CountingSource : ChunkSource {
+            std::vector<uint8_t> bytes;
+            mutable size_t reads = 0;
+            mutable size_t checks = 0;
+            bool changed = false;
+            std::function<void(size_t)> onRead;
+            uint64_t size() const override { return bytes.size(); }
+            bool readAt(uint64_t offset, uint8_t* dst, size_t length) const override {
+                ++reads;
+                if (onRead) onRead(reads);
+                std::copy_n(bytes.data() + offset, length, dst);
+                return true;
+            }
+            bool stillReadable() const override {
+                ++checks;
+                return !changed;
+            }
+        };
+        auto source = std::make_shared<CountingSource>();
+        source->bytes.resize(end + 22);
+        auto put = [&](uint32_t at, uint32_t value, uint32_t width) {
+            for (uint32_t i = 0; i < width; ++i)
+                source->bytes[at + i] = static_cast<uint8_t>(value >> (i * 8));
+        };
+        // One central directory, with successive entries pointing to local headers in five
+        // increasingly distant regions in round-robin order. All six working chunks fit.
+        for (uint32_t i = 0; i < entries; ++i) {
+            const uint32_t local = (i % 5) * stride + (i / 5) * 31;
+            const uint32_t central = directory + i * 47;
+            put(local, 0x04034b50, 4);
+            put(local + 26, 1, 2);
+            put(local + 30, 'a', 1);
+            put(central, 0x02014b50, 4);
+            put(central + 28, 1, 2);
+            put(central + 42, local, 4);
+            put(central + 46, 'a', 1);
+        }
+        put(end, 0x06054b50, 4);
+        put(end + 8, entries, 2);
+        put(end + 10, entries, 2);
+        put(end + 12, end - directory, 4);
+        put(end + 16, directory, 4);
+
+        auto run = [&](const std::string& mode) {
+            Store store(unitStore(16u << 20, 1u << 20, spillRoot));
+            SlicedExecutor exec(1);
+            Evaluator ev(store, exec);
+            auto input = InputValue::source(store, source, mode);
+            Graph graph;
+            addInput(graph, "in", input);
+            addOp(graph, "read", "parse.format.read", {{"format", RawParam::ofString("zip")}});
+            graph.connect({{"in", "out"}, {"read", "in"}});
+            ev.load(graph);
+            Request request;
+            request.node = "read";
+            request.port = "fields";
+            request.length = 64;
+            auto ticket = ev.request(request);
+            source->reads = 0;
+            source->checks = 0;
+            source->changed = false;
+            source->onRead = [&](size_t reads) {
+                if (mode == "cancel" && reads == 3) ticket->cancel();
+                if (mode == "change" && reads == 6) source->changed = true;
+            };
+            while (!ticket->done() && exec.pump(1)) {
+            }
+            source->onRead = {};
+            for (size_t i = 0; i < input->rope.pieceCount(); ++i)
+                t.check(!input->rope.piece(i).chunk->resident(),
+                        "the " + mode + " run releases its source chunks");
+            if (mode == "change")
+                t.check(ticket->status().errorKey == "engine.errors.ioError",
+                        "a changed input reports a source read error");
+            return ticket->outcome();
+        };
+        t.check(run("scattered ZIP reads") == Ticket::Outcome::Value,
+                "the scattered ZIP read completes");
+        t.check(source->reads <= 10, "six hot chunks need at most ten source reads, got " +
+                                         std::to_string(source->reads));
+        t.check(source->checks == 1, "a whole step checks one source once");
+        t.check(run("change") == Ticket::Outcome::Error,
+                "a source that changes after its chunks were read fails the step");
+        t.check(run("cancel") == Ticket::Outcome::Cancelled,
+                "cancelling during a source read stops the run");
+    });
+
     // A ticket dropped before anything ran: the work planned for it goes too, the upstream job of
     // a fan-out (b64, read by enc and by rev) included, though nothing has been asked of it yet
     item("evaluator/cancel-fanout", [&] {

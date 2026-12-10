@@ -189,6 +189,12 @@ end block. Close and reopen for creation also clear its blocks, including for th
 handle. The cache holds the bytes as stored on disk, so a document entry or spill read still applies
 its own mask after reading.
 
+A whole-op step can also retain up to eight 1 MiB source chunks under the engine's store budget.
+This avoids sending repeated full chunks through `FileReaderSync` while a step jumps among file
+regions. Before publishing results the engine probes the original File snapshot with an uncached
+read, so a changed File can still raise a read error. The retained chunks are released when the
+step ends, including on failure or cancellation.
+
 **Spill to OPFS.** Before the engine starts, the worker:
 
 1. sweeps: every OPFS folder `bm-spill-*` whose `navigator.locks` lock nobody holds or waits for

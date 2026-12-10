@@ -2106,7 +2106,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return finishGroupOnce(j, used, spent, feed);
             }
             LiftJob& lj = *j.lift;
-            SourceChunkWalk::Scope inputScope(lj.inputChunks, spent);
+            SourceChunkWalk::Scope inputScope(lj.inputChunks, &spent);
             while (spent < budget) {
                 if (j.cancel.cancelled()) throw Cancelled();
                 if (!gj.runner) {
@@ -3548,7 +3548,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!lj.begun) {
                 if (auto r = beginLift(j)) return *r;
             }
-            SourceChunkWalk::Scope inputScope(lj.inputChunks, spent);
+            SourceChunkWalk::Scope inputScope(lj.inputChunks, &spent);
             while (spent < budget) {
                 if (j.cancel.cancelled()) throw Cancelled();
                 if (!lj.inItem) {
@@ -3607,7 +3607,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             st.ctx->checkCancel();
             uint64_t before = 0;
             for (auto& s : st.sinks) before += s.written();
+            SourceChunkWalk inputChunks(SourceChunkWalk::Use::WholeStep);
+            SourceChunkWalk::Scope inputScope(inputChunks);
             bool done = op->step(*st.ctx, static_cast<uint64_t>(maxChunks) * feed);
+            inputChunks.checkReads();
             uint64_t wrote = 0;
             for (auto& s : st.sinks) wrote += s.written();
             stepped = wrote - before;

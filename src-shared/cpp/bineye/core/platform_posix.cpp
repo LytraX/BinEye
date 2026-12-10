@@ -84,6 +84,21 @@ uint64_t fileLength(const File& f) {
     return static_cast<uint64_t>(st.st_size);
 }
 
+bool inputFileReadable(const File& f) {
+    return fileLength(f) == f.size;
+}
+
+std::optional<uint64_t> inputFileModified(const File& f) {
+    struct stat st{};
+    if (fstat(fd(f), &st) != 0) return std::nullopt;
+#ifdef __APPLE__
+    const auto& modified = st.st_mtimespec;
+#else
+    const auto& modified = st.st_mtim;
+#endif
+    return static_cast<uint64_t>(modified.tv_sec) * 1'000'000'000 + modified.tv_nsec;
+}
+
 bool truncateFile(const File& f, uint64_t size) {
     return f.ok() && ::ftruncate(fd(f), static_cast<off_t>(size)) == 0;
 }
