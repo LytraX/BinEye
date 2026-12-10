@@ -51,6 +51,8 @@ const PRIORITY = 10;
 export const MAX_COMMENTS = 65536;
 /** A Fields record's tables, and its names, are read up to this size: past it, no names are shown */
 export const MAX_TABLE_BYTES = 1 << 20;
+/** Reads of a value's tables at most: one that failed is asked again, up to this many in all */
+const TABLE_TRIES = 3;
 
 /** Where a record value is in the engine: a node's output port */
 export interface RecordEnd {
@@ -73,7 +75,10 @@ class Reads {
   comments: RecordComment[] | null = null;
   /** A Fields record's tables, once asked and read */
   fieldTables: FieldTable[] | null = null;
+  /** Their read is on its way, or done */
   fieldTablesAsked = false;
+  /** Their reads started for this value: one that failed may be asked again, a few times */
+  fieldTablesTries = 0;
 
   /** The item as written (an alias stays one) */
   rawItem(i: number): RecordItem | undefined {
@@ -153,6 +158,30 @@ export interface RecordView {
   fieldTables?: FieldTable[] | null;
   /** Reads a Fields record's tables and their names, once */
   wantFieldTables?(): void;
+}
+
+/**
+ * A Fields record's enum and flags tables with the names they point at, read through `get`: null
+ * when they're larger than a view reads (MAX_TABLE_BYTES); a read that comes back short throws, as
+ * one that failed does
+ */
+export async function readFieldTables(
+  t: RecordTrailer,
+  get: (offset: number, n: number) => Promise<Uint8Array>
+): Promise<FieldTable[] | null> {
+  if (!t.tables) return [];
+  const room = Math.min(t.itemsOffset - t.tablesAt, MAX_TABLE_BYTES);
+  let bytes: Uint8Array = new Uint8Array(0);
+  // The directory, then the heads, then the entries: each read says what the next needs
+  for (let need = fieldTablesNeed(bytes, t.tables); need > bytes.length; ) {
+    if (need > room) return null;
+    bytes = await get(t.tablesAt, need);
+    if (bytes.length < need) throw new Error('The record is incomplete.');
+    need = fieldTablesNeed(bytes, t.tables);
+  }
+  const namesSize = t.tablesAt - t.namesAt;
+  const names = namesSize <= MAX_TABLE_BYTES ? await get(t.namesAt, namesSize) : new Uint8Array(0);
+  return decodeFieldTables(bytes, t.tables, names);
 }
 
 export function useRecord(end: RecordEnd | null): RecordView {
@@ -369,8 +398,15 @@ export function useRecord(end: RecordEnd | null): RecordView {
   const wantFieldTables = useCallback(() => {
     const reads = fresh.current;
     const t = reads.trailer;
-    if (!t || !end || reads.fieldTablesAsked) return;
+    if (!t || !end || reads.fieldTablesAsked || reads.fieldTablesTries >= TABLE_TRIES) return;
     reads.fieldTablesAsked = true;
+    reads.fieldTablesTries++;
+    // A read that failed (the engine busy with a new run, its value not all there yet) leaves the
+    // tables to be asked again when the view next wants them; a value's tables are asked a few
+    // times at most, so a read that always fails isn't asked over and over
+    const failed = () => {
+      if (fresh.current === reads) reads.fieldTablesAsked = false;
+    };
     if (!t.tables) {
       reads.fieldTables = [];
       bump();
@@ -378,24 +414,15 @@ export function useRecord(end: RecordEnd | null): RecordView {
     }
     void (async () => {
       const client = await runtime.ensureClient();
-      const get = async (offset: number, n: number) =>
-        (await client.request(end.node, end.port, offset, n, { priority: PRIORITY }).result).bytes;
-      const room = Math.min(t.itemsOffset - t.tablesAt, MAX_TABLE_BYTES);
-      let bytes: Uint8Array = new Uint8Array(0);
-      // The directory, then the heads, then the entries: each read says what the next needs
-      for (let need = fieldTablesNeed(bytes, t.tables); need > bytes.length; ) {
-        if (need > room) return;
-        bytes = await get(t.tablesAt, need);
-        if (fresh.current !== reads || bytes.length < need) return;
-        need = fieldTablesNeed(bytes, t.tables);
-      }
-      const namesSize = t.tablesAt - t.namesAt;
-      const names =
-        namesSize <= MAX_TABLE_BYTES ? await get(t.namesAt, namesSize) : new Uint8Array(0);
-      if (fresh.current !== reads) return;
-      reads.fieldTables = decodeFieldTables(bytes, t.tables, names);
+      const tables = await readFieldTables(
+        t,
+        async (offset, n) =>
+          (await client.request(end.node, end.port, offset, n, { priority: PRIORITY }).result).bytes
+      );
+      if (fresh.current !== reads || !tables) return;
+      reads.fieldTables = tables;
       bump();
-    })().catch(() => undefined);
+    })().catch(failed);
   }, [end]);
 
   // One object per read that arrived (version) and per value (epoch): the effects that take it
