@@ -123,6 +123,17 @@ describe("the Number input's value", () => {
     expect(toIntegerText({ text, bits: 8, signed: true, widthChosen: true })).toBeNull();
   });
 
+  it('keeps the largest representable float integers exact in Auto', () => {
+    const reading = { bits: 8, signed: false } as const;
+    for (const value of [-(2 ** 1023), Number.MAX_VALUE]) {
+      expect(toIntegerText({ ...reading, text: String(value) })).toBe(BigInt(value).toString());
+    }
+    expect(toIntegerText({ ...reading, text: String(-Number.MAX_VALUE) })).toBeNull();
+    expect(toIntegerText({ ...reading, text: String(-Number.MAX_VALUE), widthChosen: true })).toBe(
+      '0'
+    );
+  });
+
   it('keeps a decimal integer wider than 1024 bits an integer, wrapped as the node wraps it', () => {
     const wide = (1n << 1100n) + 0x1234n;
     const text = wide.toString();

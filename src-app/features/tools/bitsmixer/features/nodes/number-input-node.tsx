@@ -41,9 +41,9 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
   const { t } = useTranslation();
   const outRef = useRef<HTMLDivElement>(null);
   const [base, setBase] = useState(10);
-  const [refused, setRefused] = useState(false);
+  const [refusedText, setRefusedText] = useState<string | null>(null);
   const float = isFloatText(node.text);
-  const showRefusal = refused && float && !Number.isFinite(Number(node.text));
+  const showRefusal = float && refusedText === node.text;
   const set = (
     fields: Partial<Pick<NumberInputModel, 'text' | 'bits' | 'signed' | 'widthChosen'>>
   ) => useSheetStore.getState().setInputFields(node.id, fields);
@@ -93,12 +93,12 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
                 onChange={v => {
                   // The number as the node reads it, kept as near as the other kind holds it
                   if (v === 'float' && !float) {
-                    setRefused(false);
+                    setRefusedText(null);
                     set({ text: toFloatText(node) });
                   }
                   if (v === 'integer' && float) {
                     const text = toIntegerText(node);
-                    setRefused(text === null);
+                    setRefusedText(text === null ? node.text : null);
                     if (text !== null)
                       set(node.widthChosen ? { text } : { text, ...adaptedInteger(BigInt(text)) });
                   }
@@ -120,7 +120,7 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
                 noWrap
                 invalid={showRefusal}
                 onChange={pattern => {
-                  setRefused(false);
+                  setRefusedText(null);
                   set({ text: floatText(pattern) });
                 }}
               />
@@ -140,7 +140,11 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
           </div>
           {showRefusal && (
             <div className={styles.fileFailure} role="alert">
-              {t('tools.bitsmixer.nodes.numberInput.nonFiniteInteger')}
+              {t(
+                Number.isFinite(Number(node.text))
+                  ? 'tools.bitsmixer.nodes.numberInput.integerTooWide'
+                  : 'tools.bitsmixer.nodes.numberInput.nonFiniteInteger'
+              )}
             </div>
           )}
         </div>

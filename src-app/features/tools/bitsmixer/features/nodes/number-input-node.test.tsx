@@ -59,3 +59,10 @@ it.each(['NaN', 'Infinity', '-Infinity'])('keeps %s in Float and shows a refusal
   expect(screen.getByRole('radio', { name: 'Float' })).toBeChecked();
   expect(screen.getByRole('alert')).toHaveTextContent(/integer/i);
 });
+
+it('keeps a finite Float when its exact integer needs more than 1024 bits in Auto', () => {
+  showFloat(String(-Number.MAX_VALUE));
+  expect(mockSetInputFields).not.toHaveBeenCalled();
+  expect(screen.getByRole('radio', { name: 'Float' })).toBeChecked();
+  expect(screen.getByRole('alert')).toHaveTextContent('1,024 bits');
+});

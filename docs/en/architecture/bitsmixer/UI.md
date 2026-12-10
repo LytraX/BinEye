@@ -3330,8 +3330,9 @@ says what each does. Their hovers say a character is a code point and that no lo
   number constant takes (`0x1F`, `-0x1F`, `+5`, `0b101`, `-0o7`) is an integer, its sign read apart
   from its digits. A chosen width interprets the pattern at that width. Switching to Float
   rounds to binary64, giving infinity on overflow. Switching a finite float to Integer truncates
-  toward zero and adapts the width in Auto, or clamps to the chosen width's range. NaN and
-  infinities stay Float and show a refusal below the field. The document keeps the
+  toward zero and adapts the width in Auto, or clamps to the chosen width's range. NaN,
+  infinities and Auto results beyond 1024 bits stay Float and show a refusal below the field.
+  The document keeps the
   number's text, width, reading and whether the width was chosen. The strip shows the resulting
   number from `projection/number-input.ts`.
 - **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): _Items_ (a select:

@@ -12,6 +12,8 @@ export type { IntegerWidth as InputBits } from '../number-value';
 
 export type IntegerReading = Pick<NumberInputNode, 'bits' | 'signed' | 'widthChosen'>;
 type NumberInputReading = IntegerReading & Pick<NumberInputNode, 'text'>;
+const MAX_INTEGER_BITS = 1024;
+const AUTO_MINIMUM = -(1n << BigInt(MAX_INTEGER_BITS - 1));
 
 /**
  * The integer a text holds in any integer form a number constant takes, whatever its size (the
@@ -41,7 +43,9 @@ export function numberInputInteger(node: NumberInputReading): bigint {
   if (node.widthChosen)
     return node.signed ? BigInt.asIntN(node.bits, value) : BigInt.asUintN(node.bits, value);
   // Keep old text beyond the supported range editable at the global integer limit.
-  return value < 0n ? BigInt.asIntN(1024, value) : BigInt.asUintN(1024, value);
+  return value < 0n
+    ? BigInt.asIntN(MAX_INTEGER_BITS, value)
+    : BigInt.asUintN(MAX_INTEGER_BITS, value);
 }
 
 /**
@@ -55,15 +59,15 @@ export function toFloatText(node: NumberInputReading): string {
 }
 
 /**
- * A finite number's whole part, clamped only at a chosen width. A non-finite float has no
- * integer value.
+ * A finite number's whole part, clamped only at a chosen width. An adapted integer must fit
+ * the number format's range.
  */
 export function toIntegerText(node: NumberInputReading): string | null {
   if (!isFloatText(node.text)) return numberInputInteger(node).toString();
   const d = Number(node.text.trim());
   if (!Number.isFinite(d)) return null;
   const whole = BigInt(Math.trunc(d));
-  if (!node.widthChosen) return whole.toString();
+  if (!node.widthChosen) return whole < AUTO_MINIMUM ? null : whole.toString();
   const bits = BigInt(node.bits);
   const min = node.signed ? -(1n << (bits - 1n)) : 0n;
   const max = node.signed ? (1n << (bits - 1n)) - 1n : (1n << bits) - 1n;
