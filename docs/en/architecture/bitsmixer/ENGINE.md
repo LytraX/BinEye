@@ -7897,7 +7897,8 @@ Format set to each, a 7z (no view) and unrecognised bytes (each refusal), and a 
 tests.
 
 The executables' samples (`vectors/pe-*`, `elf-*`, `macho-*`, about 650 KB in all) were built once
-and committed: the PE DLLs by VS 18's MSVC (x86, x64, ARM64, ARM64EC, ARM64X), a C# one by Roslyn's
+and committed, their sources and a build script for each machine in `vectors/src/` (its README
+says which source makes which sample, and how a rebuild compares): the PE DLLs by VS 18's MSVC (x86, x64, ARM64, ARM64EC, ARM64X), a C# one by Roslyn's
 `csc /deterministic`, the ELFs by gcc 13 and clang 18 on Ubuntu 24.04 (x86-64 PIE, executable and
 `.so`; i386, AArch64, big-endian MIPS and PowerPC64 objects), the Mach-Os by Apple clang, `lipo` and
 `codesign` on macOS 26 (arm64, a dylib, x86-64, a two-slice fat file, a fat file of `fat_arch_64` entries, an i386 object);
