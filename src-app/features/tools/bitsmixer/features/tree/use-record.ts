@@ -9,6 +9,9 @@
  *   blocks are kept.
  * - **The comments**: the comment table after the items, read whole once a view asks
  *   for it (`wantComments`, the row menu's toggle), up to MAX_COMMENTS (1 MiB of table).
+ * - **A Fields record's tables** (its enums' and flags' names): read whole once a view shows a
+ *   Fields record that has any (`wantFieldTables`), with the names they point at, up to
+ *   MAX_TABLE_BYTES each.
  * - **The stale layer:** a new value of the same source (an edit upstream, a new generation) keeps
  *   the old value's reads on screen until the new one's trailer and the rows' items are here, an
  *   error, or 1 s: the tree never blanks while its value changes (as the hex monitor).
@@ -29,6 +32,11 @@ import {
   type RecordItem,
   type RecordTrailer,
 } from '@shared/tools/bitsmixer/record/record';
+import {
+  decodeFieldTables,
+  fieldTablesNeed,
+  type FieldTable,
+} from '@shared/tools/bitsmixer/record/fields-text';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
@@ -41,6 +49,8 @@ const STALE_MS = 1000;
 const PRIORITY = 10;
 /** The comments a view reads at most (16 bytes each): the first ones in the file past it */
 export const MAX_COMMENTS = 65536;
+/** A Fields record's tables, and its names, are read up to this size: past it, no names are shown */
+export const MAX_TABLE_BYTES = 1 << 20;
 
 /** Where a record value is in the engine: a node's output port */
 export interface RecordEnd {
@@ -61,6 +71,9 @@ class Reads {
   notRecord = false;
   /** The comment table, in file order, once asked and read */
   comments: RecordComment[] | null = null;
+  /** A Fields record's tables, once asked and read */
+  fieldTables: FieldTable[] | null = null;
+  fieldTablesAsked = false;
 
   /** The item as written (an alias stays one) */
   rawItem(i: number): RecordItem | undefined {
@@ -136,6 +149,10 @@ export interface RecordView {
   comments: RecordComment[] | null;
   /** Reads the comment table (the first MAX_COMMENTS), once */
   wantComments(): void;
+  /** A Fields record's enum and flags tables, once `wantFieldTables` read them; null before */
+  fieldTables?: FieldTable[] | null;
+  /** Reads a Fields record's tables and their names, once */
+  wantFieldTables?(): void;
 }
 
 export function useRecord(end: RecordEnd | null): RecordView {
@@ -349,6 +366,38 @@ export function useRecord(end: RecordEnd | null): RecordView {
     [end]
   );
 
+  const wantFieldTables = useCallback(() => {
+    const reads = fresh.current;
+    const t = reads.trailer;
+    if (!t || !end || reads.fieldTablesAsked) return;
+    reads.fieldTablesAsked = true;
+    if (!t.tables) {
+      reads.fieldTables = [];
+      bump();
+      return;
+    }
+    void (async () => {
+      const client = await runtime.ensureClient();
+      const get = async (offset: number, n: number) =>
+        (await client.request(end.node, end.port, offset, n, { priority: PRIORITY }).result).bytes;
+      const room = Math.min(t.itemsOffset - t.tablesAt, MAX_TABLE_BYTES);
+      let bytes: Uint8Array = new Uint8Array(0);
+      // The directory, then the heads, then the entries: each read says what the next needs
+      for (let need = fieldTablesNeed(bytes, t.tables); need > bytes.length; ) {
+        if (need > room) return;
+        bytes = await get(t.tablesAt, need);
+        if (fresh.current !== reads || bytes.length < need) return;
+        need = fieldTablesNeed(bytes, t.tables);
+      }
+      const namesSize = t.tablesAt - t.namesAt;
+      const names =
+        namesSize <= MAX_TABLE_BYTES ? await get(t.namesAt, namesSize) : new Uint8Array(0);
+      if (fresh.current !== reads) return;
+      reads.fieldTables = decodeFieldTables(bytes, t.tables, names);
+      bump();
+    })().catch(() => undefined);
+  }, [end]);
+
   // One object per read that arrived (version) and per value (epoch): the effects that take it
   // run again only then
   const stale = shown.current !== null;
@@ -369,6 +418,8 @@ export function useRecord(end: RecordEnd | null): RecordView {
       epoch,
       comments: view.comments,
       wantComments,
+      fieldTables: view.fieldTables,
+      wantFieldTables,
     };
-  }, [version, epoch, want, read, stale, wantComments]);
+  }, [version, epoch, want, read, stale, wantComments, wantFieldTables]);
 }

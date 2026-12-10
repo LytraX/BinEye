@@ -40,8 +40,13 @@ import { htmlKeyText, htmlNamespace } from '@shared/tools/bitsmixer/record/html-
 import {
   FIELD_STYLE,
   FIELD_TYPE,
+  fieldInteger,
+  fieldIntegerWords,
   fieldNonFiniteText,
   fieldType,
+  fieldWidth,
+  isIntegerField,
+  type FieldTable,
 } from '@shared/tools/bitsmixer/record/fields-text';
 import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
@@ -58,6 +63,9 @@ const INDENT = 14;
 /** The bytes a row reads of a name, and of a value's start */
 const KEY_READ = 256;
 const VALUE_READ = 120;
+
+/** A YAML item's style; 0 for the other formats, whose style bits mean other things */
+const yamlStyle = (item: RecordItem) => (item.format === FORMAT.yaml ? item.style : 0);
 /** The bytes before a YAML value a row reads for its tag and anchor (`!tag &name value`) */
 const PROPS_READ = 96;
 
@@ -85,7 +93,7 @@ export function propsOf(
   item: RecordItem,
   record: { bytes(offset: number, n: number): Uint8Array | undefined }
 ): { tag: string | null; anchor: string | null } | null {
-  if ((item.style & (STYLE.tagged | STYLE.anchored)) === 0) return null;
+  if ((yamlStyle(item) & (STYLE.tagged | STYLE.anchored)) === 0) return null;
   const start = valueStart(item);
   const from = Math.max(0, start - PROPS_READ);
   const b = record.bytes(from, start - from);
@@ -118,9 +126,16 @@ export function treeContainerText(
     : `[ ${t('tools.bitsmixer.nodes.tree.itemsCount', { count: item.count })} ]`;
 }
 
-/** What a row shows of a scalar: its text, cut to the bytes read */
-export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): string | null {
-  if (item.format === FORMAT.fields) return fieldPreviewOf(item, bytes);
+/**
+ * What a row shows of a scalar: its text, cut to the bytes read. `tables`: a Fields record's enum
+ * and flags tables, once read
+ */
+export function previewOf(
+  item: RecordItem,
+  bytes: Uint8Array | undefined,
+  tables?: readonly FieldTable[] | null
+): string | null {
+  if (item.format === FORMAT.fields) return fieldPreviewOf(item, bytes, tables);
   switch (item.kind) {
     case 'null':
     case 'true':
@@ -143,12 +158,23 @@ export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): stri
 }
 
 /**
- * A Fields record's scalar (Read PQ key's): a number's value, text in quotes, plain bytes in hex,
- * each cut to the bytes read
+ * A Fields record's scalar (Read PQ key's, Read format's): an integer as `6592 (0x19c0)`, through
+ * its enum or flags when it has one (`0x8 (deflate)`, `0x22 (a | b)`); a float's value; text in
+ * quotes, plain bytes in hex, each cut to the bytes read
  */
-function fieldPreviewOf(item: RecordItem, bytes: Uint8Array | undefined): string | null {
+function fieldPreviewOf(
+  item: RecordItem,
+  bytes: Uint8Array | undefined,
+  tables?: readonly FieldTable[] | null
+): string | null {
   if (!bytes) return null;
   const whole = item.length <= VALUE_READ;
+  const type = fieldType(item.style);
+  if (item.kind === 'number' && isIntegerField(type)) {
+    // A table not read yet: its value's hex alone, its names when they're here
+    const table = !item.table ? null : tables ? (tables[item.table - 1] ?? null) : undefined;
+    return fieldIntegerWords(fieldInteger(item.style, bytes), fieldWidth(type), table);
+  }
   if (item.kind === 'number')
     return numberJsonOf(item, bytes) ?? fieldNonFiniteText(item.style, bytes);
   if (item.kind !== 'string') return item.kind;
@@ -241,7 +267,7 @@ export function rangesOf(item: RecordItem): { offset: number; length: number }[]
   }
   if (item.alias)
     out.push({ offset: item.alias.offset, length: Math.min(item.alias.length, KEY_READ) });
-  if (item.style & (STYLE.tagged | STYLE.anchored)) {
+  if (yamlStyle(item) & (STYLE.tagged | STYLE.anchored)) {
     const start = valueStart(item);
     out.push({ offset: Math.max(0, start - PROPS_READ), length: Math.min(start, PROPS_READ) });
   }
@@ -357,6 +383,9 @@ function TreeViewComponent({
       if (it) ranges.push(...rangesOf(it));
     }
     record.want(items, ranges);
+    // A Fields record's enums and flags: their names, read once
+    if (record.trailer?.format === FORMAT.fields && record.trailer.tables > 0)
+      record.wantFieldTables?.();
     // record.version: a read came, so the ranges of the items it brought are known now
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first, Math.min(shown, readShown), root, record.version, record.trailer, selectedRow]);
@@ -785,7 +814,8 @@ function RowContent({
     item,
     item.kind === 'string' || item.kind === 'number'
       ? record.bytes(item.offset, Math.min(item.length, VALUE_READ))
-      : undefined
+      : undefined,
+    record.fieldTables
   );
   const shadowed = (item.flags & FLAG.dupShadowed) !== 0;
   const complex = isComplexKey(item);
@@ -835,12 +865,12 @@ function RowContent({
         <span className={styles.index}>{k}</span>
       )}
       {row.path.length > 0 && <span className={styles.colon}>:</span>}
-      {props?.tag !== undefined && (item.style & STYLE.tagged) !== 0 && (
+      {props?.tag !== undefined && (yamlStyle(item) & STYLE.tagged) !== 0 && (
         <span className={styles.chip} title={t('tools.bitsmixer.nodes.tree.tag')} data-bm-tree-tag>
           {props.tag ?? '!'}
         </span>
       )}
-      {props?.anchor !== undefined && (item.style & STYLE.anchored) !== 0 && !item.alias && (
+      {props?.anchor !== undefined && (yamlStyle(item) & STYLE.anchored) !== 0 && !item.alias && (
         <span className={styles.chip} title={t('tools.bitsmixer.nodes.tree.anchor')}>
           {props.anchor ?? '&'}
         </span>

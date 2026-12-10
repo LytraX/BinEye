@@ -2724,11 +2724,21 @@ so the Tree view shows them as XML's (above), with these differences.
 #### Fields: Read PQ key (task 224)
 
 The same view reads a Fields record (format 8, ENGINE.md, "Fields in the layout"), Read PQ key's
-today: each row is a field a format description read, and its value is a range of the input.
+and Read format's: each row is a field a format description read, and its value is a range of the
+input.
 
 - **The value** is read by the field's type (`fields-text.ts`, the engine's twin): an integer as
-  its decimal (a u64 whole, never cut at 2^53), a float as its shortest text, text quoted, plain
-  bytes in hex, unquoted (`a496f9c16d55…`). A container shows its count, as JSON's.
+  its decimal (a u64 whole, never cut at 2^53) with its hex after it from 10 up, `6592 (0x19c0)`,
+  `9`; a float as its shortest text, text quoted, plain bytes in hex, unquoted (`a496f9c16d55…`). A
+  container shows its count, as JSON's.
+- **Enums and flags** (`fieldIntegerWords`): an enum's value in hex with its name, `0x8 (deflate)`,
+  or `0x1234 (unknown)` for one the table doesn't name; flags in hex with the names of the bits
+  set, `0x22 (executable_image | large_address_aware)`, a bit with no name in hex
+  (`0x62 (… | 0x40)`). A signed field's value is read unsigned at its width there. The tables are
+  read once a view shows a Fields record that has any (`use-record.ts`, `wantFieldTables`: the directory, the
+  heads, the entries, then the names they point at, each up to 1 MiB); until they're here a row
+  shows the hex alone. The words are the view's: _Copy_ of a row gives the JSON number (`8`), and a
+  Query and a pin see the number, a pin's kind staying the field's.
 - **Its bytes, quietly:** after the value, each row with bytes in the input shows its offset and
   length in a quiet, smaller type (`0x30 · 3,200 B`, `fieldRangeText`), its hover saying "Its bytes
   in the input: from byte 48, 3,200 bytes"; a row the parse stopped inside (partial) shows it
@@ -2744,9 +2754,13 @@ today: each row is a field a format description read, and its value is a range o
   part's bytes in a Hex view of the key, and the root marks the whole key. A click in that Hex view
   selects the field there ("Highlighting" below): a struct's members are looked through in order,
   past the computed rows, so the field found is the one whose range holds the byte
-  (`locate.ts`). A computed row marks nothing. A Query's matches over the record (`$.*`) keep
-  their root synthetic: it shows no range, a Hex click selects the match there, and Kinds gives
-  each match's kind.
+  (`locate.ts`); an array with nothing read `at` an offset inside is searched by halves. When no
+  member's range holds the byte, the members marked as holding a field read at an offset
+  (`kFieldHoldsAt`: a ZIP's central directory and its entries) are looked inside, in order, items
+  read 512 at a time: a click on a local header's byte selects that field, though the local header
+  is under its central directory entry. A computed row marks nothing. A Query's matches over the
+  record (`$.*`) keep their root synthetic: it shows no range, a Hex click selects the match there,
+  and Kinds gives each match's kind.
 - **Pins** as JSON's, by the field's type (`pin-model.ts`, `typeOfItem`): an integer a `number`
   (its chip `int64`), text `text`, plain bytes `bytes` (its chip "raw bytes": the part's own
   bytes, zero copy), a struct a `record` (its chip "tree"), an array a `list` of its first item's

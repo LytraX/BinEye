@@ -117,3 +117,70 @@ describe("a query's matches over a Fields record", () => {
     expect(await deepestPath(view, 6)).toBeNull();
   });
 });
+
+/**
+ * A Fields record shaped as a ZIP's (no names): a 20-byte input whose root holds `cd`, an array read
+ * at 10 (bytes 10..19) of two entries; each entry is 5 bytes there, and its `local` struct is read
+ * at an offset before the directory (0..4 and 5..9), with one 5-byte field. The containers that
+ * hold a field read at an offset are marked so, as the engine's writer marks them
+ */
+function zipLikeRecord(): Uint8Array {
+  const input = new Uint8Array(20);
+  const at = FIELD_STYLE.at;
+  const holds = FIELD_STYLE.holdsAt;
+  // kind, style, offset, length, count, first
+  const list: [number, number, number, number, number, number][] = [
+    [4, FIELD_TYPE.bytes, 0, 5, 0, 0], // 0: entry 0's local.signature
+    [4, FIELD_TYPE.bytes, 5, 5, 0, 0], // 1: entry 1's local.signature
+    [4, FIELD_TYPE.bytes, 10, 5, 0, 0], // 2: entry 0's name
+    [6, at, 0, 5, 1, 0], // 3: entry 0's local
+    [4, FIELD_TYPE.bytes, 15, 5, 0, 0], // 4: entry 1's name
+    [6, at, 5, 5, 1, 1], // 5: entry 1's local
+    [6, holds, 10, 5, 2, 2], // 6: entry 0
+    [6, holds, 15, 5, 2, 4], // 7: entry 1
+    [5, at | holds, 10, 10, 2, 6], // 8: cd
+    [6, holds, 0, 20, 1, 8], // 9: the root
+  ];
+  const items = new Uint8Array(list.length * ITEM_SIZE);
+  const iv = new DataView(items.buffer);
+  list.forEach(([kind, style, offset, length, count, first], i) => {
+    const p = i * ITEM_SIZE;
+    items[p] = kind;
+    iv.setUint32(p + 2, offset, true);
+    iv.setUint32(p + 8, length, true);
+    iv.setUint16(p + 14, style, true);
+    iv.setUint32(p + 16, count, true);
+    iv.setUint32(p + 20, first, true);
+  });
+  const itemsOffset = input.length;
+  const t = new Uint8Array(TRAILER_SIZE);
+  const tv = new DataView(t.buffer);
+  t.set(new TextEncoder().encode('BMR1'));
+  tv.setUint16(4, 2, true);
+  tv.setUint16(6, FORMAT.fields, true);
+  tv.setUint32(8, list.length, true);
+  tv.setUint32(16, list.length - 1, true);
+  tv.setUint32(24, itemsOffset, true);
+  tv.setUint32(36, TRAILER_SCATTERED, true);
+  tv.setUint32(40, input.length, true);
+  tv.setUint32(48, input.length, true);
+  const all = new Uint8Array(itemsOffset + items.length + TRAILER_SIZE);
+  all.set(items, itemsOffset);
+  all.set(t, itemsOffset + items.length);
+  return all;
+}
+
+describe('a Fields record whose fields are read at offsets outside their parents', () => {
+  const view = viewOf(zipLikeRecord());
+
+  it('finds a field read at an offset, through the containers marked as holding one', async () => {
+    // Entry 0's local header (bytes 0..4), entry 1's (5..9): outside the directory's range
+    expect(await deepestPath(view, 2)).toEqual([0, 0, 1, 0]);
+    expect(await deepestPath(view, 7)).toEqual([0, 1, 1, 0]);
+  });
+
+  it('finds a field by its range as before', async () => {
+    expect(await deepestPath(view, 12)).toEqual([0, 0, 0]);
+    expect(await deepestPath(view, 19)).toEqual([0, 1, 0]);
+  });
+});

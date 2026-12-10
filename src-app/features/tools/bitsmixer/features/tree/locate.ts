@@ -2,10 +2,15 @@
  * The deepest row that holds a byte (bitsmixer-nodes.md 5.4: "a walk down the tree by range"):
  * from the root, a binary search of each container's children, which are in document order, for
  * the one whose bytes (its name's included) hold the offset; a few item reads per level, so a
- * million-item array costs about 20. A Fields record's struct is read in turn instead: its
- * computed values' ranges are in the record's block and a field read at an offset may be anywhere,
- * so its children aren't in the input's order (a struct's fields are few; an array's items are in
- * order, and searched as above).
+ * million-item array costs about 20.
+ *
+ * A Fields record is walked by its fields instead: a struct's computed values' ranges are in the
+ * record's block, and a field read at an offset may be anywhere, so a container's children aren't
+ * in the input's order and may lie outside its range. Its children are looked through in turn:
+ * the first, past the computed ones, whose range holds the offset is taken; when none does, those
+ * marked as holding a field read at an offset (FIELD_STYLE.holdsAt: a ZIP's central directory,
+ * whose entries' local headers are elsewhere) are looked inside, in order. Items are read a page at
+ * a time, so a directory of 20,000 entries costs a few hundred reads.
  */
 import {
   recordItemOf,
@@ -16,7 +21,11 @@ import {
   ITEM_SIZE,
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
+import { FIELD_STYLE } from '@shared/tools/bitsmixer/record/fields-text';
 import type { RecordView } from './use-record';
+
+/** Items read at once by a Fields record's walk */
+const PAGE = 512;
 
 async function itemAt(record: RecordView, index: number): Promise<RecordItem | null> {
   const t = record.trailer;
@@ -25,11 +34,85 @@ async function itemAt(record: RecordView, index: number): Promise<RecordItem | n
   return b.byteLength === ITEM_SIZE ? recordItemOf(b, 0, t) : null;
 }
 
+/** A walk's items, read a page at a time and kept for the walk */
+function pagedItems(record: RecordView) {
+  const pages = new Map<number, Promise<RecordItem[]>>();
+  return async (index: number): Promise<RecordItem | null> => {
+    const t = record.trailer;
+    if (!t || index >= t.itemCount) return null;
+    const p = Math.floor(index / PAGE);
+    let page = pages.get(p);
+    if (!page) {
+      const n = Math.min(PAGE, t.itemCount - p * PAGE);
+      page = record.read(t.itemsOffset + p * PAGE * ITEM_SIZE, n * ITEM_SIZE).then(b => {
+        const list: RecordItem[] = [];
+        for (let i = 0; i + ITEM_SIZE <= b.byteLength; i += ITEM_SIZE)
+          list.push(recordItemOf(b, i, t));
+        return list;
+      });
+      pages.set(p, page);
+    }
+    return (await page)[index - p * PAGE] ?? null;
+  };
+}
+
 // Items as written: a YAML alias is its own bytes (`*name`), and the walk stops at it. A name
 // before the value (a member's, an XML attribute's) starts the item; an XML element's name is
 // inside it
 const startOf = (it: RecordItem) =>
   it.keyLength > 0 && it.keyOffset < it.offset ? it.keyOffset : it.offset;
+
+const holdsAt = (it: RecordItem) => (it.style & FIELD_STYLE.holdsAt) !== 0;
+
+/**
+ * A Fields record's walk below `item`: the path to the deepest field holding `offset`, [] when
+ * `item` holds it and nothing below does, null when neither
+ */
+async function fieldPath(
+  get: (index: number) => Promise<RecordItem | null>,
+  item: RecordItem,
+  offset: number,
+  depth: number
+): Promise<number[] | null> {
+  const holds =
+    !isComputedField(item) && offset >= item.offset && offset < item.offset + item.length;
+  if (!isContainer(item) || item.count === 0 || depth >= 4096) return holds ? [] : null;
+  // An array with no field read at an offset inside: its items are in the input's order, side
+  // by side, and the one holding the offset is found by a binary search
+  if (item.kind === 'array' && !holdsAt(item)) {
+    let lo = 0;
+    let hi = item.count - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const c = await get(item.first + mid);
+      if (!c) break;
+      if (offset < c.offset) hi = mid - 1;
+      else if (offset >= c.offset + c.length) lo = mid + 1;
+      else return [mid, ...((await fieldPath(get, c, offset, depth + 1)) ?? [])];
+    }
+    return holds ? [] : null;
+  }
+  // A child whose own range holds the offset
+  for (let k = 0; k < item.count; k++) {
+    const c = await get(item.first + k);
+    if (!c) return holds ? [] : null;
+    if (!isComputedField(c) && offset >= c.offset && offset < c.offset + c.length) {
+      const below = await fieldPath(get, c, offset, depth + 1);
+      return [k, ...(below ?? [])];
+    }
+  }
+  // Else inside a child that holds a field read at an offset
+  if (holdsAt(item)) {
+    for (let k = 0; k < item.count; k++) {
+      const c = await get(item.first + k);
+      if (!c) break;
+      if (!holdsAt(c)) continue;
+      const below = await fieldPath(get, c, offset, depth + 1);
+      if (below) return [k, ...below];
+    }
+  }
+  return holds ? [] : null;
+}
 
 /** The path of positions to the deepest item holding `offset`, or null outside the root */
 export async function deepestPath(record: RecordView, offset: number): Promise<number[] | null> {
@@ -51,23 +134,17 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
     }
     if (!found) return null;
     item = found;
-  } else if (offset < item.offset || offset >= item.offset + item.length) return null;
-  const fields = t.format === FORMAT.fields;
+  } else if (
+    t.format !== FORMAT.fields &&
+    (offset < item.offset || offset >= item.offset + item.length)
+  )
+    return null;
+  if (t.format === FORMAT.fields) {
+    const below = await fieldPath(pagedItems(record), item, offset, 0);
+    if (below === null) return path.length ? path : null;
+    return [...path, ...below];
+  }
   for (let depth = 0; depth < 4096 && item && isContainer(item) && item.count > 0; depth++) {
-    if (fields && item.kind === 'object') {
-      // The first field, in the struct's order, whose bytes in the input hold the offset
-      let next: { k: number; it: RecordItem } | null = null;
-      for (let k = 0; k < item.count && !next; k++) {
-        const c = await itemAt(record, item.first + k);
-        if (!c) return path;
-        if (!isComputedField(c) && offset >= c.offset && offset < c.offset + c.length)
-          next = { k, it: c };
-      }
-      if (!next) return path;
-      path.push(next.k);
-      item = next.it;
-      continue;
-    }
     // The last child that starts at or before the offset
     let lo = 0;
     let hi: number = item.count - 1;
