@@ -42,6 +42,7 @@ function CompactNumberInputComponent({
   colorLabel,
   showBits = true,
   widthChip,
+  keepPillOnBitHover = false,
   showBase = false,
   showSign = true,
   onSignChange,
@@ -180,7 +181,7 @@ function CompactNumberInputComponent({
             className={sizeChip ? styles.pillSizes : undefined}
             corner={<CompactNumberCopy text={displayValue.toString()} />}
           >
-            {hoveredBit !== null ? (
+            {hoveredBit !== null && !keepPillOnBitHover ? (
               <span>BIT {hoveredBit + 1}</span>
             ) : (
               <>
@@ -201,11 +202,7 @@ function CompactNumberInputComponent({
                   ))}
                 {/* `{bits} BIT`, not `labels.bits`: two text nodes, as an export scene has
                       always measured this chip */}
-                {widthChip ? (
-                  <span className={styles.chipToggle}>{widthChip}</span>
-                ) : (
-                  showBits && <span>{bits} BIT</span>
-                )}
+                {widthChip ?? (showBits && <span>{bits} BIT</span>)}
                 {labels.base &&
                   (onBaseChange ? (
                     <span className={styles.chipToggle} onClick={handleBaseClick}>

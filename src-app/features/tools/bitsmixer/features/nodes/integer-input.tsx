@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuChevronDown } from 'react-icons/lu';
 import { ContextMenu } from '@ui/menu';
+import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import type { CompactNumberInputProps } from '@ui/controls/compact-number/compact-number-input/types';
 import {
@@ -10,7 +10,6 @@ import {
   type InputBits,
   type IntegerReading,
 } from '@shared/tools/bitsmixer/projection/number-input';
-import styles from './integer-input.module.scss';
 
 type Props = Pick<CompactNumberInputProps, 'fixedWidth' | 'clippedAction' | 'onTyping'> & {
   value: bigint;
@@ -33,68 +32,67 @@ export function IntegerInput({ value, reading, base, onBaseChange, onCommit, ...
   const label = (bits: InputBits) => t('tools.bitsmixer.nodes.numberInput.widthBits', { bits });
 
   return (
-    <CompactNumberInput
-      {...props}
-      type="integer"
-      intValue={value}
-      base={base}
-      bits={chosen ? bits : undefined}
-      displayBits={bits}
-      displaySigned={signed}
-      fullIntegerEntry
-      exactIntegerDisplay={!chosen}
-      showBase
-      showBits={chosen}
-      showSign={chosen}
-      noWrap
-      onBaseChange={onBaseChange}
-      onSignChange={next =>
-        onCommit(readPattern(value, bits, next), { bits, signed: next, widthChosen: true })
-      }
-      onChange={(pattern, meta) => {
-        const width = meta?.bits ?? bits;
-        const sign = meta?.signed ?? signed;
-        const next = readPattern(pattern, width, sign);
-        onCommit(next, chosen ? { bits, signed: sign, widthChosen: true } : adaptedInteger(next));
-      }}
-      widthChip={
-        <>
-          <button
-            type="button"
-            className={styles.widthChip}
+    <>
+      <CompactNumberInput
+        {...props}
+        type="integer"
+        intValue={value}
+        base={base}
+        bits={chosen ? bits : undefined}
+        displayBits={bits}
+        displaySigned={signed}
+        fullIntegerEntry
+        exactIntegerDisplay={!chosen}
+        showBase
+        showBits={chosen}
+        showSign={chosen}
+        keepPillOnBitHover={!!anchor}
+        noWrap
+        onBaseChange={onBaseChange}
+        onSignChange={next =>
+          onCommit(readPattern(value, bits, next), { bits, signed: next, widthChosen: true })
+        }
+        onChange={(pattern, meta) => {
+          const width = meta?.bits ?? bits;
+          const sign = meta?.signed ?? signed;
+          const next = readPattern(pattern, width, sign);
+          onCommit(next, chosen ? { bits, signed: sign, widthChosen: true } : adaptedInteger(next));
+        }}
+        widthChip={
+          <EdgeChip
+            dropdown
             aria-label={t('tools.bitsmixer.nodes.numberInput.width')}
             aria-haspopup="menu"
             aria-expanded={!!anchor}
             onClick={e => setAnchor(e.currentTarget)}
           >
             {chosen ? label(bits) : auto}
-            <LuChevronDown aria-hidden="true" />
-          </button>
-          {anchor && (
-            <ContextMenu anchorEl={anchor} triggerEl={anchor} open onClose={() => setAnchor(null)}>
-              <ContextMenu.Item
-                label={auto}
-                checked={!chosen}
-                onAction={() => onCommit(value, adaptedInteger(value))}
-              />
-              {INPUT_BITS.map(width => (
-                <ContextMenu.Item
-                  key={width}
-                  label={label(width)}
-                  checked={chosen && bits === width}
-                  onAction={() =>
-                    onCommit(readPattern(value, width, signed), {
-                      bits: width,
-                      signed,
-                      widthChosen: true,
-                    })
-                  }
-                />
-              ))}
-            </ContextMenu>
-          )}
-        </>
-      }
-    />
+          </EdgeChip>
+        }
+      />
+      {anchor && (
+        <ContextMenu anchorEl={anchor} triggerEl={anchor} open onClose={() => setAnchor(null)}>
+          <ContextMenu.Item
+            label={auto}
+            checked={!chosen}
+            onAction={() => onCommit(value, adaptedInteger(value))}
+          />
+          {INPUT_BITS.map(width => (
+            <ContextMenu.Item
+              key={width}
+              label={label(width)}
+              checked={chosen && bits === width}
+              onAction={() =>
+                onCommit(readPattern(value, width, signed), {
+                  bits: width,
+                  signed,
+                  widthChosen: true,
+                })
+              }
+            />
+          ))}
+        </ContextMenu>
+      )}
+    </>
   );
 }

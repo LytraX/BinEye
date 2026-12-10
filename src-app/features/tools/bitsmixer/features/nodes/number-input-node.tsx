@@ -7,6 +7,7 @@ import { historyTyping } from '@/bitsmixer/stores/history';
  * (projection/number-input.ts) and given on its port as a `number`; nothing but those is saved.
  */
 import React, { memo, useMemo, useRef, useState } from 'react';
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -79,7 +80,10 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
       anchorRefs={anchorRefs}
     >
       <div className={styles.inputWrap} data-bm-number-input={node.id}>
-        <div className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
+        <div
+          className={cc([styles.inputBody, styles.numberInputBody])}
+          onMouseDown={e => e.stopPropagation()}
+        >
           <div className={styles.row}>
             <span className={styles.paramLabel}>{t('tools.bitsmixer.nodes.numberInput.kind')}</span>
             <span className={styles.control}>

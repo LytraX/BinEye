@@ -11,6 +11,7 @@
  * far as the room above a node below it.
  */
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
@@ -149,7 +150,11 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
       anchorRefs={anchorRefs}
     >
       <div className={styles.inputWrap} data-bm-list-input={node.id}>
-        <div ref={bodyRef} className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
+        <div
+          ref={bodyRef}
+          className={cc([styles.inputBody, styles.listInputBody])}
+          onMouseDown={e => e.stopPropagation()}
+        >
           <div className={styles.row}>
             <span className={styles.paramLabel}>
               {label('itemType')}

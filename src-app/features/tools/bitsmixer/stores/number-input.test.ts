@@ -2,8 +2,6 @@ import {
   adaptedInteger,
   floatPattern,
   floatText,
-  integerPattern,
-  integerText,
   isFloatText,
   numberInputHex,
   toFloatText,
@@ -42,10 +40,7 @@ describe("the Number input's value", () => {
     expect(numberInputHex({ ...reading, widthChosen: true })).toBe('000310007fff');
   });
 
-  it('keeps an integer in text by its reading, and a whole float a float', () => {
-    expect(integerText(0xffn, 8, true)).toBe('-1');
-    expect(integerText(0xffn, 8, false)).toBe('255');
-    expect(integerPattern({ text: '-1', bits: 16 })).toBe(0xffffn);
+  it('keeps a whole float a float', () => {
     expect(floatText(floatPattern('2'))).toBe('2.0');
     expect(floatText(floatPattern('0.1'))).toBe('0.1');
     expect(isFloatText(floatText(floatPattern('1e300')))).toBe(true);
@@ -71,11 +66,6 @@ describe("the Number input's value", () => {
     ];
     for (const [text, bits, signed, value] of cases) {
       expect([text, isFloatText(text)]).toEqual([text, false]);
-      expect([text, integerPattern({ text, bits })]).toEqual([text, BigInt.asUintN(bits, value)]);
-      expect([text, integerText(integerPattern({ text, bits }), bits, signed)]).toEqual([
-        text,
-        value.toString(),
-      ]);
       expect([text, numberInputHex({ text, bits, signed })]).toEqual([
         text,
         integer(value, bits, signed),
@@ -138,9 +128,6 @@ describe("the Number input's value", () => {
     const wide = (1n << 1100n) + 0x1234n;
     const text = wide.toString();
     expect(isFloatText(text)).toBe(false);
-    expect(integerPattern({ text, bits: 1024 })).toBe(BigInt.asUintN(1024, wide));
-    expect(integerPattern({ text, bits: 8 })).toBe(0x34n);
-    expect(integerText(integerPattern({ text, bits: 8 }), 8, true)).toBe('52');
     expect(numberInputHex({ text, bits: 8, signed: true, widthChosen: true })).toBe('0003080034');
     expect(numberInputHex({ text: '-' + text, bits: 8, signed: true, widthChosen: true })).toBe(
       '00030800cc'

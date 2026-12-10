@@ -31,12 +31,6 @@ export function isFloatText(text: string): boolean {
   return integerOf(text) === null;
 }
 
-/** An integer's pattern at the node's width: the text's value, wrapped (the field keeps it in range) */
-export function integerPattern(node: Pick<NumberInputNode, 'text' | 'bits'>): bigint {
-  const value = integerOf(node.text);
-  return value === null ? 0n : BigInt.asUintN(node.bits, value);
-}
-
 /** A chosen width interprets the pattern. Adapted text supplies the integer directly. */
 export function numberInputInteger(node: NumberInputReading): bigint {
   const value = integerOf(node.text) ?? 0n;
@@ -72,12 +66,6 @@ export function toIntegerText(node: NumberInputReading): string | null {
   const min = node.signed ? -(1n << (bits - 1n)) : 0n;
   const max = node.signed ? (1n << (bits - 1n)) - 1n : (1n << bits) - 1n;
   return (whole < min ? min : whole > max ? max : whole).toString();
-}
-
-/** The integer a pattern stands for, by its reading, as the node's text */
-export function integerText(pattern: bigint, bits: number, signed: boolean): string {
-  const v = signed ? BigInt.asIntN(bits, pattern) : BigInt.asUintN(bits, pattern);
-  return v.toString();
 }
 
 /** A float's binary64 pattern */

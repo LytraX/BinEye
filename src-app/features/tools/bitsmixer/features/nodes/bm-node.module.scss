@@ -429,6 +429,23 @@
   }
 }
 
+.numberInputBody,
+.portBody {
+  padding: 8px 16px 2px;
+
+  .fileFailure {
+    padding-inline: 0;
+  }
+}
+
+.listInputBody {
+  padding-block-start: 8px;
+
+  > .row {
+    padding-inline: 32px;
+  }
+}
+
 // The Number input: the calculator's field, under the kind's switch
 .numberInputField {
   display: flex;
@@ -978,10 +995,6 @@
 
 .portConstant {
   padding-bottom: 4px;
-
-  .fileFailure {
-    padding-inline: 0;
-  }
 
   &[data-muted='true'] > :not(.portConstantNote, .fileFailure) {
     opacity: 0.6;
