@@ -5,7 +5,7 @@
     "in": { "label": "Bytes", "tooltip": "The bytes to read the number from" },
     "out": {
       "label": "Number",
-      "tooltip": "The number: an integer at the type's width (24 bits are read as a 32-bit number), signed when Signed is on; or a float as a 64-bit float (a 32-bit float's value exactly)"
+      "tooltip": "The number: an integer at the type's chosen width (24 bits are read as a 32-bit number), signed when Signed is on; or a float as a 64-bit float (a 32-bit float's value exactly)"
     }
   },
   "params": {

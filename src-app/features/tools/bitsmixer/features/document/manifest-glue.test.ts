@@ -71,6 +71,23 @@ function parsed(text: string): ManifestDoc {
   return r.manifest;
 }
 
+it('round trips a chosen Number input width and reads a legacy width as adapted', () => {
+  const m = manifest();
+  const field = { type: 'numberInput', x: 0, y: 0, text: '10', bits: 16, signed: false };
+  const nodes = [
+    { ...field, id: 'legacy' },
+    { ...field, id: 'chosen', widthChosen: true },
+  ];
+  const saved = parsed(JSON.stringify({ ...m, sheets: [{ ...m.sheets[0], nodes }] }));
+  const ui = fromManifest(saved);
+  expect(ui.sheets[0].nodes[0]).not.toHaveProperty('widthChosen');
+  expect(ui.sheets[0].nodes[1]).toHaveProperty('widthChosen', true);
+  const reopened = parsed(
+    serializeManifest(toManifest(saved, ui.sheets, ui.activeSheet, ui.sources))
+  );
+  expect(reopened.sheets[0].nodes).toEqual(nodes);
+});
+
 describe('chain manifests', () => {
   const position = { x: 0, y: 0 };
   const chainId = 'ch-1234567890abcdef1234567890abcdef';

@@ -8,7 +8,7 @@
   "params": {
     "by": {
       "label": "By",
-      "tooltip": "Sum and Product: ADD and MUL from the first item on, as a chain of Arithmetic nodes: integers at the widest width so far, wrapping at it; from the first float on, 64-bit floats. Min, Max: the item itself, compared by value (an integer and a float exactly; the first of equal ones; a NaN wins). Average and Median: a 64-bit float, the exact mean rounded once; a Median of an even count is the mean of the middle two. AND, OR, XOR: of every integer's bits, at the widest width, unsigned. An empty list: Sum 0, Product 1, AND 255 (all ones at 8 bits), OR and XOR 0; Min, Max, Average and Median have no answer",
+      "tooltip": "Sum and Product: ADD and MUL from the first item on, as a chain of Arithmetic nodes: integers are exact until a chosen width enters the fold, then wrap at the widest width so far. From the first float on, 64-bit floats. Min, Max: the item itself, compared by value (an integer and a float exactly; the first of equal ones; a NaN wins). Average and Median: a 64-bit float, the exact mean rounded once; a Median of an even count is the mean of the middle two. AND, OR, XOR: fold the items by the Bitwise rules. An empty list: Sum 0, Product 1, AND 255 (all ones at 8 bits), OR and XOR 0; Min, Max, Average and Median have no answer",
       "values": {
         "sum": "Sum",
         "product": "Product",

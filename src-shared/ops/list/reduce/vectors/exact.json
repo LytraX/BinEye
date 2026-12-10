@@ -1,0 +1,342 @@
+{
+  "source": "BigInt integer-width rules (math-oracle.test.ts)",
+  "made": true,
+  "cases": [
+    {
+      "name": "sum of adapted values",
+      "params": {
+        "by": "sum"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00000800c8"
+              },
+              {
+                "hex": "0000080064"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010002c01"
+        }
+      }
+    },
+    {
+      "name": "product of adapted values",
+      "params": {
+        "by": "product"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00000800c8"
+              },
+              {
+                "hex": "0000080064"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000204e"
+        }
+      }
+    },
+    {
+      "name": "min of adapted values",
+      "params": {
+        "by": "min"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00000800c8"
+              },
+              {
+                "hex": "0000080064"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080064"
+        }
+      }
+    },
+    {
+      "name": "max of adapted values",
+      "params": {
+        "by": "max"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00000800c8"
+              },
+              {
+                "hex": "0000080064"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800c8"
+        }
+      }
+    },
+    {
+      "name": "average of adapted values",
+      "params": {
+        "by": "average"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00000800c8"
+              },
+              {
+                "hex": "0000080064"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000c06240"
+        }
+      }
+    },
+    {
+      "name": "median of adapted values",
+      "params": {
+        "by": "median"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "0000080002"
+              },
+              {
+                "hex": "0000080004"
+              },
+              {
+                "hex": "0000080007"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000840"
+        }
+      }
+    },
+    {
+      "name": "and of adapted values",
+      "params": {
+        "by": "and"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00010800ff"
+              },
+              {
+                "hex": "000010000001"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000001"
+        }
+      }
+    },
+    {
+      "name": "or of adapted values",
+      "params": {
+        "by": "or"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00010800ff"
+              },
+              {
+                "hex": "000010000001"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "xor of adapted values",
+      "params": {
+        "by": "xor"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00010800ff"
+              },
+              {
+                "hex": "000010000001"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000fffe"
+        }
+      }
+    },
+    {
+      "name": "minimum preserves the chosen signed width",
+      "params": {
+        "by": "min"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000310000700"
+              },
+              {
+                "hex": "0000080008"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000310000700"
+        }
+      }
+    },
+    {
+      "name": "maximum preserves the chosen signed width",
+      "params": {
+        "by": "max"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080006"
+              },
+              {
+                "hex": "000310000700"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000310000700"
+        }
+      }
+    },
+    {
+      "name": "unknown integer flag",
+      "params": {
+        "by": "sum"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000310000700"
+              },
+              {
+                "hex": "0080080001"
+              }
+            ]
+          }
+        }
+      },
+      "error": "engine.errors.numberInvalid"
+    },
+    {
+      "name": "sum exceeds 1024 bits",
+      "params": {
+        "by": "sum"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              },
+              {
+                "hex": "0000080001"
+              }
+            ]
+          }
+        }
+      },
+      "error": "engine.errors.integerResultTooWide"
+    }
+  ]
+}

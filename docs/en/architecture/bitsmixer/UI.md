@@ -3259,15 +3259,14 @@ A `number` or a `bool` is shown as its value everywhere, never as the bytes of i
 
 - **A number:** an integer's digits (`12`, `-3`, the whole of a 1024-bit one), a binary64 as Words
   writes one (the shortest text that reads back: `19.99`, `0.30000000000000004`, `20.0` for a whole
-  one, `NaN`, `Infinity`, `-0.0`; `@utils/float/text`'s `shortestText`). Its kind beside it, quiet:
-  `uint8`, `int16` (the width and whether it's stored signed, as ENGINE.md's head says), `binary64`.
+  one, `NaN`, `Infinity`, `-0.0`; `@utils/float/text`'s `shortestText`). An adapted integer
+  shows its digits alone. A chosen width adds the reading in quiet text, such as `uint8` or
+  `int16`. A float shows `binary64`.
   A kind this BinEye doesn't know (2, the reserved decimal) says so.
 - **A bool:** `true` or `false`.
-- **Where:** an op's strip (Count's "12 uint8", Item at on numbers, Text to number), an input row
-  ("number · 12 uint8"), a number parameter while wired (Item at's index: the wired value, or the
-  summary of a wired list; before, the parameter's own stored number showed, locked), a list's
-  first item and Tree rows, a pin's row and chip (task 120's chip said `u8`, `i32`; now `uint8`,
-  `int32`), Query's Count.
+- **Where:** output strips and hovers, input rows, wired number parameters, Tree rows and pin
+  chips. List summaries show the item count and a value preview. A list's Tree rows show each
+  item's own reading when its width was chosen.
 - **In a Hex or Text view** (and a list's item there; task 133 fix 1, `ScalarInView`): like Words'
   numbers, the value large in monospace, centred, its kind small and quiet under it (`binary64`,
   `int16`, `bool`). Its size follows the view (`scalarLayout`): as large as fits the view's width
@@ -3322,16 +3321,18 @@ says what each does. Their hovers say a character is a code point and that no lo
 
 - **The Number input** (`features/nodes/number-input-node.tsx`, kind `input.number`, in the
   picker's _Inputs_): one number typed the calculator's way, in the calculator's own field (Words'
-  `CompactNumberInput`): _Kind_ Integer or Float (a segmented control); an integer with its width
-  chip (8 to 1024 bits; typing adapts it), its sign chip (a toggle) and its base chip (10 or 16;
-  `0x`, `0b`, `0o` typed are read too); a float as a 64-bit one. A stored text in any integer form a
+  `CompactNumberInput`): _Kind_ Integer or Float (a segmented control). The width chip reads
+  _Auto width_ while typing adapts the width. Select 8 to 1024 bits in the chip to choose a width
+  and show the sign and bit controls. Select _Auto width_ to adapt again. The base chip switches
+  between 10 and 16. The field also reads typed `0x`, `0b`, and `0o` prefixes and stores floats
+  as binary64. A stored text in any integer form a
   number constant takes (`0x1F`, `-0x1F`, `+5`, `0b101`, `-0o7`) is an integer, its sign read apart
   from its digits, whatever its size (the node's width and reading decide the value); only a text
   that isn't one is a float. _Kind_ switches from the value as the node reads it: Float takes that
   integer as near as a 64-bit float holds it (past its range, an infinity), Integer a float's whole
-  part at the node's width and reading (past the range, its nearest end). The node keeps the number as text,
-  its width and its reading (`stores/number-input.ts` makes the engine's value; DOCUMENT.md). Its
-  strip shows the value as a number's strip does.
+  part at the node's width and reading (past the range, its nearest end). The document keeps the
+  number's text, width, reading and whether the width was chosen. The strip shows the resulting
+  number from `projection/number-input.ts`.
 - **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): _Items_ (a select:
   Text, Numbers, Bools, Bytes (hex)); for numbers the reader's _Decimal mark_, _Group separator_ and
   _As_; then a field of lines, one item a line. The lines are a `data` source's text, written as an

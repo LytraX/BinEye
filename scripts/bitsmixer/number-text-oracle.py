@@ -27,7 +27,7 @@ OP = "bridge.number.to-text"
 GROUPS = {"none": "", "comma": ",", "dot": ".", "space": " ", "apostrophe": "'", "underscore": "_"}
 
 
-def int_value(n, width=None, signed=None):
+def int_value(n, width=None, signed=None, chosen=False):
     if width is None:
         for w in (8, 16, 32, 64, 128, 256, 512, 1024):
             if 0 <= n < (1 << w):
@@ -36,7 +36,8 @@ def int_value(n, width=None, signed=None):
             if n < 0 and n >= -(1 << (w - 1)):
                 width, signed = w, True
                 break
-    return bytes([0, 1 if signed else 0, width & 255, width >> 8]) + (n % (1 << width)).to_bytes(
+    flags = int(signed) | (2 if chosen else 0)
+    return bytes([0, flags, width & 255, width >> 8]) + (n % (1 << width)).to_bytes(
         width // 8, "little"), width
 
 
@@ -129,7 +130,7 @@ def make():
             cases.append(case("fixed 2: %r, %s and %s" % (x, mark, group), float_value(x), p2,
                               marks(format(x, ".2f"), mark, group)))
     for n, at in INTS:
-        vb, width = int_value(n) if at is None else int_value(n, *at)
+        vb, width = int_value(n) if at is None else int_value(n, *at, chosen=True)
         label = "%d%s" % (n, "" if at is None else " (%d bits, read signed)" % at[0])
         cases.append(case("integer " + label, vb, {}, str(n)))
         cases.append(case("integer, fixed decimals don't apply: " + label, vb,
@@ -147,6 +148,10 @@ def make():
                           {"mark": mark, "group": group}, error=OP + ".errors.sameMarks"))
     cases.append(case("a separator in base 16 doesn't apply", int_value(255)[0],
                       {"base": "hex", "group": "dot"}, "0xFF"))
+    cases.append(case("an adapted negative uses its narrowest width", int_value(-1, 16, True)[0],
+                      {"base": "hex"}, "0xFF"))
+    cases.append(case("a chosen negative keeps its width", int_value(-1, 16, True, chosen=True)[0],
+                      {"base": "hex"}, "0xFFFF"))
     cases.append({"name": "a decimal kind is refused", "params": {},
                   "in": {"in": {"hex": "020040000000000000000000"}},
                   "error": {"key": "engine.errors.numberKind", "values": {"kind": "2"}}})

@@ -63,6 +63,15 @@ describe('the generated texts module', () => {
     }
   });
 
+  it('explains the exact integer limit and operations that require a width', () => {
+    expect(at(loaded, 'engine.errors.integerResultTooWide')).toBe(
+      'The result needs more than 1,024 bits'
+    );
+    expect(at(loaded, 'engine.errors.chooseIntegerWidth')).toBe(
+      'Choose a width with Change width to use this operation'
+    );
+  });
+
   it('uses i18next placeholders only', () => {
     const texts: string[] = [];
     const walk = (n: unknown) => {

@@ -133,15 +133,16 @@ std::string toText(const Value& v, const TextOptions& o, std::string& out) {
         }
         return "";
     }
+    wide::Int i = wide::fromPattern(v.bits.data(), v.width, v.negative);
     if (o.base == Base::Decimal) {
-        wide::Int i = wide::fromPattern(v.bits.data(), v.width, v.negative);
         std::string digits = wide::toDecimal(i);
         bool negative = !digits.empty() && digits[0] == '-';
         out = assemble(negative, negative ? digits.substr(1) : digits, "", o);
         return "";
     }
     // Words' printToBase: the pattern, unsigned, at the value's width
-    wide::Int p = wide::fromPattern(v.bits.data(), v.width, false);
+    unsigned width = v.widthChosen ? v.width : wide::narrowest(i);
+    wide::Int p = wide::wrap(i, width, false);
     unsigned base = o.base == Base::Hex ? 16 : o.base == Base::Octal ? 8 : 2;
     const char* prefix = o.base == Base::Hex ? "0x" : o.base == Base::Octal ? "0o" : "0b";
     out = (o.prefix ? std::string(prefix) : std::string()) + wide::toBase(p, base);

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "math.bits.bitwise",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "math",
   "aliases": ["bitwise", "bit logic", "mask"],

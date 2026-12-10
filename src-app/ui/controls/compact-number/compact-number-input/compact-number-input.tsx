@@ -41,6 +41,7 @@ function CompactNumberInputComponent({
   noWrap = false,
   colorLabel,
   showBits = true,
+  widthChip,
   showBase = false,
   showSign = true,
   onSignChange,
@@ -200,7 +201,11 @@ function CompactNumberInputComponent({
                   ))}
                 {/* `{bits} BIT`, not `labels.bits`: two text nodes, as an export scene has
                       always measured this chip */}
-                {showBits && <span>{bits} BIT</span>}
+                {widthChip ? (
+                  <span className={styles.chipToggle}>{widthChip}</span>
+                ) : (
+                  showBits && <span>{bits} BIT</span>
+                )}
                 {labels.base &&
                   (onBaseChange ? (
                     <span className={styles.chipToggle} onClick={handleBaseClick}>

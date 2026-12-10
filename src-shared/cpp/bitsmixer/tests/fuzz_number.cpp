@@ -97,6 +97,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         if (!r.why.empty()) return 0;
         number::ReadResult v = number::read(r.value);
         if (!v.why.empty()) fail("the reader wrote a value it can't read");
+        if (v.value.widthChosen) fail("a width was chosen by the text reader");
         number::TextOptions to;
         to.mark = o.mark;
         to.group = o.group;
@@ -126,6 +127,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             if (offset + kSizes[t] <= rest.size()) fail("Read number refused enough bytes");
             return 0;
         }
+        auto read = number::read(num);
+        if (!read.why.empty() || (t < 6 && !read.value.widthChosen))
+            fail("Read number didn't write a number at the chosen width");
         if (!run("bridge.number.write", p, num, bytes)) fail("Write number refused what was read");
         std::vector<uint8_t> want(rest.begin() + static_cast<long>(offset),
                                   rest.begin() + static_cast<long>(offset + kSizes[t]));
@@ -142,7 +146,13 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         unsigned width = 8u << ((a >> 1) % 8);
         std::vector<uint8_t> twos(width / 8, 0);
         for (size_t i = 0; i < twos.size() && i < rest.size(); ++i) twos[i] = rest[i];
-        value = number::integerAt(twos.data(), width, (a >> 4) & 1);
+        value = number::integerAt(twos.data(), width, (a >> 4) & 1, (a >> 5) & 1);
+        if (a & 0x40) {
+            value[1] |= static_cast<uint8_t>(4u << (b % 6));
+            if (number::read(value).why != "numberInvalid")
+                fail("an unknown integer flag was accepted");
+            return 0;
+        }
     }
     static const char* bases[] = {"dec", "hex", "bin", "oct"};
     static const char* groups[] = {"none", "comma", "dot", "space", "apostrophe", "underscore"};

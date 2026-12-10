@@ -164,7 +164,9 @@ export type ListReading = zInfer<typeof ListReadingSchema>;
 const PortConstant = looseObject({
   form: zEnum(['hex', 'text', 'number', 'bool', 'list', 'bin', 'oct']),
   value: zUnknown(),
-  numberReading: optional(looseObject({ bits: NumberInputBits, signed: boolean() })),
+  numberReading: optional(
+    looseObject({ bits: NumberInputBits, signed: boolean(), widthChosen: optional(boolean()) })
+  ),
   listReading: optional(ListReadingSchema),
 });
 
@@ -274,6 +276,7 @@ export const NumberInputNodeSchema = looseObject({
   text: string(),
   bits: NumberInputBits,
   signed: boolean(),
+  widthChosen: optional(boolean()),
 });
 
 /**

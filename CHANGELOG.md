@@ -117,7 +117,7 @@ own; their changes are listed under the release they lead to. Versions follow
   clock units, compare two dates, inspect Date parts in a Tree, or store the current UTC time with Now.
   Offset fields offer presets and still accept typed fixed offsets.
 - BitsMixer: Number inputs and chain constants adapt their integer width and signedness to the
-  value typed, up to 1024 bits.
+  value typed, up to 1024 bits. Integer arithmetic is exact until a width is chosen.
 - BitsMixer: Parse P-list reads Apple property lists, binary or XML, as a Tree, in Parse: dates
   and data show as such, integers keep all their digits, and a damaged file is refused where it is.
   A P-list inside a signed profile (`.mobileprovision`) is pointed at, with the range to Slice.

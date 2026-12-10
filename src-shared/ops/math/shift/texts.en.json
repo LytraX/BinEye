@@ -1,6 +1,6 @@
 {
   "title": "Shift",
-  "description": "Shifts or rotates an integer's bits by an amount, at its width, as the calculator: << and >> keep A's sign (>> fills with the sign bit when A is signed), >>> fills with zeros and is unsigned, a rotate is unsigned. Integers only. On numbers; the Bits category's Rotate works on bytes. On lists, item by item.",
+  "description": "Shifts or rotates an integer's bits. Adapted integers shift exactly up to 1,024 bits. A negative integer needs a chosen width for >>>, and all rotates need a chosen width. Shifts at a chosen width follow the calculator. Integers only. On numbers; the Bits category's Rotate works on bytes. On lists, item by item.",
   "ports": {
     "a": {
       "label": "Value",
@@ -8,7 +8,7 @@
     },
     "out": {
       "label": "Result",
-      "tooltip": "At A's width"
+      "tooltip": "An exact integer or a result at A's chosen width"
     }
   },
   "params": {
@@ -25,7 +25,7 @@
     },
     "amount": {
       "label": "Amount",
-      "tooltip": "Bits to shift by, 0 to 1024: a shift by the width or more shifts every bit out (0, or all ones for >> of a negative); a rotate by the width's remainder"
+      "tooltip": "Bits to shift by, 0 to 1024: at a chosen width, a shift by the width or more shifts every bit out (0, or all ones for >> of a negative). A rotate uses the remainder"
     }
   },
   "errors": {

@@ -4,11 +4,10 @@
 // and 4), on BitsMixer's number value, as own C++ code. Words' TypeScript is the oracle
 // (scripts/bitsmixer/math-oracle.test.ts), never copied.
 //
-// - Integers: a pattern of a width (8 to 1024) and its reading, signed or not (byte 1: a signed
-//   value may be positive, as Words' ComputedValue has `signed`). The ops follow OPERATION.md in
-//   Wrap mode (the calculator's "Wrap at input width"): the result is the exact result wrapped to
-//   the widest data operand's width, signed when any data operand is signed; logic widens by
-//   zeros and is unsigned; amounts are clamped as "Amounts" says. Flags aren't outputs.
+// - Integers with a chosen width use Words' Wrap mode at the widest data operand's width,
+//   signed when any operand is signed. Logic widens patterns by zeros and is unsigned.
+//   Otherwise the exact result gets the narrowest width that holds it, signed when negative.
+//   Logic uses sign-extended two's complement and operations that depend on a width refuse it.
 // - Floats: binary64, rounded to nearest, ties to even (FLOAT_OPERATION.md with format binary64
 //   and that rounding). NaNs follow its rule, by hand so every platform agrees: a NaN input
 //   propagates (the first signaling one in port order, else the first quiet one), made quiet; an
@@ -32,17 +31,19 @@ namespace bineye::numeric {
 // A number value read for the ops
 struct Num {
     number::Kind kind = number::Kind::Integer;
-    wide::Int i;           // an integer: the integer it stands for (by its own sign)
-    unsigned width = 8;    // an integer's width
-    bool isSigned = false; // an integer's reading
-    uint64_t f = 0;        // a float's bits
+    wide::Int i;              // an integer: the integer it stands for (by its own sign)
+    unsigned width = 8;       // an integer's width
+    bool isSigned = false;    // an integer's reading
+    bool widthChosen = false; // whether the width participates in wrapping
+    uint64_t f = 0;           // a float's bits
 };
 
 // The number value read; "" when it can be, else engine.errors' numberKind or numberInvalid (the
 // kind byte in `kind`)
 const char* read(const uint8_t* p, size_t n, Num& out, unsigned& kind);
-// The number value of an integer result: `v` wrapped to `width` and read by `isSigned`
-std::vector<uint8_t> integerValue(const wide::Int& v, unsigned width, bool isSigned);
+// The number value of an integer result at its stored width and reading
+std::vector<uint8_t> integerValue(const wide::Int& v, unsigned width, bool isSigned,
+                                  bool widthChosen = false);
 std::vector<uint8_t> floatValue(uint64_t bits);
 std::vector<uint8_t> write(const Num& n);
 
@@ -60,10 +61,13 @@ Kinds kindsOf(number::Kind a, number::Kind b);
 // An operand as binary64: a float's bits, an integer rounded once to nearest (Words' ITOF)
 uint64_t toFloat(const Num& n);
 
-// ---- integers (OPERATION.md, Wrap mode) ---------------------------------------------------------
+// ---- integers -----------------------------------------------------------------------------------
+
+// A value at its narrowest width, signed when negative. Throws when the width limit is exceeded.
+Num exactInteger(const wide::Int& v);
 
 enum class IntOp : uint8_t { Add, Sub, Mul, Div, Mod, Min, Max, And, Or, Xor };
-// False for a division or a remainder by zero
+// False for a division or a remainder by zero. A result beyond the width limit throws.
 bool integerOp(IntOp op, const Num& a, const Num& b, Num& out);
 enum class UnaryOp : uint8_t {
     Negate,
@@ -74,11 +78,12 @@ enum class UnaryOp : uint8_t {
     TrailingZeros,
     HighestBit
 };
-// False for the highest bit of zero (no bit is set)
+// False for the highest bit of zero (no bit is set). A result needing a chosen width or
+// exceeding the width limit throws.
 bool integerUnary(UnaryOp op, const Num& a, Num& out);
 enum class ShiftOp : uint8_t { Left, Right, RightUnsigned, RotateLeft, RotateRight };
-// `amount` is 0 or more; it's clamped as OPERATION.md's "Amounts" does (a shift by the width or
-// more shifts everything out; a rotate by the width's remainder)
+// With a chosen width, a shift by the width or more shifts everything out and a rotate uses
+// the remainder. With an adapted width, shifts are exact and rotates require a chosen width.
 Num integerShift(ShiftOp op, const Num& a, uint64_t amount);
 enum class WidthOp : uint8_t { SignExtend, ZeroExtend, Truncate, Resize, AsSigned, AsUnsigned };
 Num integerWidth(WidthOp op, const Num& a, unsigned target);

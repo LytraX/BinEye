@@ -390,12 +390,24 @@ void numbers(Tally& t) {
                 " random floats (" + std::to_string(tripBad) + " differ)");
     // A signed 16-bit 5 (byte 1 set, top bit clear): every reader reads 5
     uint8_t five[2] = {5, 0};
-    std::vector<uint8_t> sv = number::integerAt(five, 16, true);
+    std::vector<uint8_t> sv = number::integerAt(five, 16, true, true);
     numeric::Num n;
     unsigned kind = 0;
     numeric::read(sv.data(), sv.size(), n, kind);
-    t.check(number::text(sv) == "5" && wide::toDecimal(n.i) == "5" && n.isSigned,
-            "a signed value that's positive reads positive");
+    t.check(number::text(sv) == "5" && wide::toDecimal(n.i) == "5" && n.isSigned && n.widthChosen,
+            "a positive signed value at a chosen width reads positive");
+    for (unsigned bit = 2; bit < 8; ++bit) {
+        sv[1] = static_cast<uint8_t>(number::kIntegerFlags | (1u << bit));
+        t.check(number::read(sv).why == "numberInvalid" &&
+                    std::string(numeric::read(sv.data(), sv.size(), n, kind)) == "numberInvalid",
+                "number readers refuse unknown integer flag bit " + std::to_string(bit));
+    }
+    const uint8_t zero[] = {0, 0, 16, 0, 0, 0};
+    numeric::read(zero, sizeof zero, n, kind);
+    numeric::Num trailing;
+    t.check(numeric::integerUnary(numeric::UnaryOp::TrailingZeros, n, trailing) &&
+                numeric::write(trailing) == std::vector<uint8_t>{0, 0, 8, 0, 8},
+            "trailing zeros of an adapted zero use the narrowest representation");
 }
 
 // An error's values are capped where the error is made: a long one keeps its first characters,

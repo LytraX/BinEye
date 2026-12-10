@@ -437,6 +437,9 @@ export default {
       kind: 'Kind',
       integer: 'Integer',
       float: 'Float',
+      width: 'Width',
+      autoWidth: 'Auto width',
+      widthBits: '{{bits}} bit',
     },
     listInput: {
       title: 'List',

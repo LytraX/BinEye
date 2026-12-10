@@ -1,5 +1,6 @@
 #include "record.h"
 #include "core/floats.h"
+#include "core/number.h"
 
 #include "fields.h"
 #include "html_text.h"
@@ -898,9 +899,7 @@ NumberResult numberValue(std::string_view text) {
                 carry = v >> 8;
             }
         }
-        r.value = {0, static_cast<uint8_t>(negative ? 1 : 0), static_cast<uint8_t>(width & 0xFF),
-                   static_cast<uint8_t>(width >> 8)};
-        r.value.insert(r.value.end(), mag.begin(), mag.end());
+        r.value = number::integerAt(mag.data(), static_cast<unsigned>(width), negative);
         return r;
     }
     double d = 0;
@@ -952,49 +951,12 @@ NumberResult numberValue(std::string_view text) {
         r.why = "floatOverflow";
         return r;
     }
-    uint64_t bits;
-    std::memcpy(&bits, &d, 8);
-    r.value = {1, 1, 64, 0};
-    for (int i = 0; i < 8; ++i) r.value.push_back(static_cast<uint8_t>(bits >> (8 * i)));
+    r.value = number::writeFloat(d);
     return r;
 }
 
 std::string numberValueText(const std::vector<uint8_t>& v) {
-    if (v.size() < 4) return "?";
-    size_t width = v[2] | (size_t{v[3]} << 8);
-    if (v.size() != 4 + width / 8) return "?";
-    if (v[0] == 1) {
-        uint64_t bits = 0;
-        for (int i = 0; i < 8; ++i) bits |= uint64_t{v[4 + i]} << (8 * i);
-        double d;
-        std::memcpy(&d, &bits, 8);
-        char buf[40];
-        return std::string(buf, floats::shortest(buf, buf + sizeof buf, d));
-    }
-    // An integer: its magnitude in decimal
-    std::vector<uint8_t> mag(v.begin() + 4, v.end());
-    bool negative = v[1] == 1 && !mag.empty() && (mag.back() & 0x80);
-    if (negative) {
-        unsigned carry = 1;
-        for (auto& b : mag) {
-            unsigned x = static_cast<uint8_t>(~b) + carry;
-            b = static_cast<uint8_t>(x);
-            carry = x >> 8;
-        }
-    }
-    std::string digits;
-    while (std::any_of(mag.begin(), mag.end(), [](uint8_t b) { return b != 0; })) {
-        unsigned rem = 0;
-        for (size_t i = mag.size(); i-- > 0;) {
-            unsigned cur = (rem << 8) | mag[i];
-            mag[i] = static_cast<uint8_t>(cur / 10);
-            rem = cur % 10;
-        }
-        digits += static_cast<char>('0' + rem);
-    }
-    if (digits.empty()) digits = "0";
-    std::reverse(digits.begin(), digits.end());
-    return negative ? "-" + digits : digits;
+    return number::text(v);
 }
 
 } // namespace bineye::record

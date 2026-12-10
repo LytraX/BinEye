@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.yaml.parse",
-  "version": 7,
+  "version": 8,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": ["yaml", "yml", "parse yaml", "read yaml", "decode yaml", "tree"],

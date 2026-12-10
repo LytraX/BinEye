@@ -15,12 +15,13 @@ import { shortestText } from '@utils/float/text';
 export interface NumberShown {
   text: string;
   /** `uint8`, `int64`, `binary64` */
-  kind: string;
+  kind: string | null;
 }
 
 /** The kind of a number value: `uint8` … `int1024`, or `binary64` */
-export function numberKindName(n: Exclude<NumberValue, { kind: 'unknownKind' }>): string {
+export function numberKindName(n: Exclude<NumberValue, { kind: 'unknownKind' }>): string | null {
   if (n.kind === 'float') return 'binary64';
+  if (!n.widthChosen) return null;
   return `${n.signed ? 'int' : 'uint'}${n.width}`;
 }
 

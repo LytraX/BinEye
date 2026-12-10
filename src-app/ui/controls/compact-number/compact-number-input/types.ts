@@ -31,6 +31,8 @@ export interface CompactNumberInputProps {
   colorValue?: Partial<RGBA>;
   /** The width chip and the bit strip (default: shown) */
   showBits?: boolean;
+  /** A width control in place of the ordinary width label. */
+  widthChip?: React.ReactNode;
   /** The base chip (`BASE 16`, `FLOAT 32`; default: hidden) */
   showBase?: boolean;
   /** The sign chip, for integers (default: shown) */

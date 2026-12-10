@@ -7,7 +7,7 @@
 - **Read number:** struct.unpack (b B h H i I q Q f d, with < and >) for 8 to 64 bits and the
   floats; int.from_bytes(..., signed=) for 24 and 128 bits. The number value it gives (ENGINE.md,
   "The number value") is written by this script: an integer at the type's width (24 bits at 32),
-  byte 1 the reading (1 when Signed is on, whatever the value's sign); a float as binary64, from
+  byte 1 records the chosen width and the reading (signed or unsigned); a float as binary64, from
   struct.pack('<d', the value struct gave). Every type, sign and byte order; the edges (0, 1, -1,
   the extremes); an offset; too few bytes (the error names how many there were).
 - **Write number:** struct.pack and int.to_bytes(..., signed=), whose OverflowError is the
@@ -37,7 +37,7 @@ TYPES = {"int8": 1, "int16": 2, "int24": 3, "int32": 4, "int64": 8, "int128": 16
 FMT = {1: "b", 2: "h", 4: "i", 8: "q"}
 
 
-def int_value(n, width=None, signed=None):
+def int_value(n, width=None, signed=None, chosen=False):
     """A number value of a Python int: at `width` with byte 1 `signed`, or the narrowest"""
     if width is None:
         for w in (8, 16, 32, 64, 128, 256, 512, 1024):
@@ -47,7 +47,8 @@ def int_value(n, width=None, signed=None):
             if n < 0 and n >= -(1 << (w - 1)):
                 width, signed = w, True
                 break
-    return bytes([0, 1 if signed else 0, width & 255, width >> 8]) + (n % (1 << width)).to_bytes(
+    flags = int(signed) | (2 if chosen else 0)
+    return bytes([0, flags, width & 255, width >> 8]) + (n % (1 << width)).to_bytes(
         width // 8, "little")
 
 
@@ -85,7 +86,7 @@ def read_case(name, data, typ, signed, order, offset=0):
         value = float_value(struct.unpack(f, chunk)[0])
     else:
         width = 32 if n == 3 else n * 8
-        value = int_value(read_int(chunk, n, signed, order), width, signed)
+        value = int_value(read_int(chunk, n, signed, order), width, signed, chosen=True)
     case["out"] = {"out": {"hex": value.hex()}}
     return case
 

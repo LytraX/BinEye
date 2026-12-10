@@ -250,7 +250,7 @@ export interface SheetState extends BmSheet {
   /** A Number input's or a List input's own fields */
   setInputFields(
     id: string,
-    fields: Partial<Pick<NumberInputNode, 'text' | 'bits' | 'signed'>> &
+    fields: Partial<Pick<NumberInputNode, 'text' | 'bits' | 'signed' | 'widthChosen'>> &
       Partial<Pick<ListInputNode, 'itemType' | 'mark' | 'group' | 'as'>>
   ): void;
   setBytesForm(id: string, param: string, form: BytesForm): void;

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.regex.find",
-  "version": 9,
+  "version": 10,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [

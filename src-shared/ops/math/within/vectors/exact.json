@@ -1,0 +1,25 @@
+{
+  "source": "BigInt integer-width rules (math-oracle.test.ts)",
+  "made": true,
+  "cases": [
+    {
+      "name": "adapted integers within tolerance",
+      "params": {
+        "tolerance": "4"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800fb"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    }
+  ]
+}

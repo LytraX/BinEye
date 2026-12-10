@@ -78,7 +78,7 @@ public:
         uint8_t twos[16];
         bool negative = p.isSigned && (le[n - 1] & 0x80);
         for (unsigned i = 0; i < width / 8; ++i) twos[i] = i < n ? le[i] : (negative ? 0xFF : 0x00);
-        std::vector<uint8_t> v = number::integerAt(twos, width, p.isSigned);
+        std::vector<uint8_t> v = number::integerAt(twos, width, p.isSigned, true);
         out.write(v.data(), v.size());
     }
 };

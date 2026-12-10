@@ -38,7 +38,7 @@ public:
         wide::Int v = a.i;
         if (wide::compare(v, hi) > 0) v = hi;
         if (wide::compare(v, lo) < 0) v = lo;
-        writeOutput(out, Num{number::Kind::Integer, v, width, p.isSigned, 0});
+        writeOutput(out, Num{number::Kind::Integer, v, width, p.isSigned, true, 0});
     }
 };
 

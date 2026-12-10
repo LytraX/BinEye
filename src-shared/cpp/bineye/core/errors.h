@@ -49,6 +49,8 @@ inline constexpr ErrorId limitItems{"limitItems", true};
 // one that isn't a number value
 inline constexpr ErrorId numberKind{"numberKind", true};
 inline constexpr ErrorId numberInvalid{"numberInvalid", true};
+inline constexpr ErrorId integerResultTooWide{"integerResultTooWide", true};
+inline constexpr ErrorId chooseIntegerWidth{"chooseIntegerWidth", true};
 } // namespace engine_errors
 
 struct ErrorValue {

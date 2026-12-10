@@ -147,7 +147,8 @@ describe('a list’s summary: its count, never its bytes', () => {
 
 describe('a number or a bool in a Hex or Text view: one line', () => {
   it('says the value and its kind', () => {
-    expect(scalarLine(t, 'number', new Uint8Array([0, 0, 8, 0, 12]))).toBe('Number: 12, uint8');
+    expect(scalarLine(t, 'number', new Uint8Array([0, 2, 8, 0, 12]))).toBe('Number: 12, uint8');
+    expect(scalarLine(t, 'number', new Uint8Array([0, 0, 8, 0, 12]))).toBe('12');
     expect(scalarLine(t, 'number', float(19.99))).toBe('Number: 19.99, binary64');
     expect(scalarLine(t, 'bool', new Uint8Array([1]))).toBe('Bool: true');
     expect(scalarLine(t, 'number', new Uint8Array([2, 0, 64, 0]))).toBe(

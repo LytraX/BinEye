@@ -1,6 +1,6 @@
 {
   "title": "Bitwise",
-  "description": "AND, OR or XOR of two integers' bits, at the widest input's width; a narrower input is widened by zeros, and the result is unsigned, as the calculator's gates. Integers only. On numbers; the Bits category's AND, OR and XOR work on bytes. On lists, item by item.",
+  "description": "AND, OR or XOR of two integers' bits, using sign extension for adapted integers. When either width is chosen, the input patterns are widened by zeros to the widest input's width and the result is unsigned. Integers only. On numbers; the Bits category's AND, OR and XOR work on bytes. On lists, item by item.",
   "ports": {
     "a": {
       "label": "A",

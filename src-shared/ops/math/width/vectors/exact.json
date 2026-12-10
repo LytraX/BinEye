@@ -1,0 +1,108 @@
+{
+  "source": "BigInt integer-width rules (math-oracle.test.ts)",
+  "made": true,
+  "cases": [
+    {
+      "name": "signExtend of an adapted value",
+      "params": {
+        "operation": "signExtend",
+        "target": "w16"
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00031000ffff"
+        }
+      }
+    },
+    {
+      "name": "zeroExtend of an adapted value",
+      "params": {
+        "operation": "zeroExtend",
+        "target": "w16"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ff00"
+        }
+      }
+    },
+    {
+      "name": "truncate of an adapted value",
+      "params": {
+        "operation": "truncate",
+        "target": "w8"
+      },
+      "in": {
+        "a": {
+          "hex": "000010000001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "resize of an adapted value",
+      "params": {
+        "operation": "resize",
+        "target": "w16"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00031000ffff"
+        }
+      }
+    },
+    {
+      "name": "asSigned of an adapted value",
+      "params": {
+        "operation": "asSigned",
+        "target": "w8"
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00030800ff"
+        }
+      }
+    },
+    {
+      "name": "asUnsigned of an adapted value",
+      "params": {
+        "operation": "asUnsigned",
+        "target": "w8"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800ff"
+        }
+      }
+    }
+  ]
+}

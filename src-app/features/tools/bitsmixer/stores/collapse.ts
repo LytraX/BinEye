@@ -42,12 +42,12 @@ import type {
   ConverterOp,
   InputNode,
   ListInputNode,
-  ListItemType,
   NumberInputNode,
+  ListItemType,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@features/node-canvas/placement/placement';
 import { estimatedSize } from './node-sizes';
-import { INPUT_BITS } from '@shared/tools/bitsmixer/projection/number-input';
+import { adaptedInteger } from '@shared/tools/bitsmixer/projection/number-input';
 
 export interface PortRef {
   node: string;
@@ -524,16 +524,6 @@ export interface Expanded {
 
 const isBoundary = (n: BmUiNode) => n.kind === 'chainInput' || n.kind === 'chainOutput';
 
-/** The smallest width an integer fits at, signed when it's negative */
-function widthOf(value: bigint): NumberInputNode['bits'] {
-  const signed = value < 0n;
-  for (const bits of INPUT_BITS) {
-    const b = BigInt(bits);
-    if (signed ? value >= -(1n << (b - 1n)) : value < 1n << b) return bits;
-  }
-  return 1024;
-}
-
 /** A float as the Number input's text: always with a point or an exponent, its zero's sign kept */
 function floatText(value: number): string {
   const s = Object.is(value, -0) ? '-0' : String(value);
@@ -599,8 +589,7 @@ function defaultHolder(
       kind: 'input.number',
       // In decimal, as the node writes it: the form a number was typed in isn't kept with it
       text: value.value.toString(),
-      bits: widthOf(value.value),
-      signed: value.value < 0n,
+      ...adaptedInteger(value.value),
     };
   }
   return null;

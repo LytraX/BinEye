@@ -1,8 +1,8 @@
 // Reduce (bitsmixer-lists.md 5.3): one number from a list of numbers, taken whole.
 //
 // - Sum, Product: ADD and MUL folded from the first item, as a chain of Arithmetic nodes
-//   (core/numeric.h, the kind table): integers at the widest width so far, wrapping at it
-//   (bitsmixer-lists.md 8.3); from the first float on, binary64. Empty: 0 and 1, unsigned 8-bit.
+//   (core/numeric.h, the kind table): integers are exact until a chosen width enters the fold
+//   and wraps the result. From the first float on, binary64. Empty: 0 and 1.
 // - Min, Max: the item itself, its kind and width kept, by value (Compare's order); the first of
 //   equal ones; a NaN wins (IEEE's minimum and maximum), the first NaN as it is.
 // - Average, Median: binary64. The average is the exact mean rounded once: every item's exact
@@ -10,8 +10,8 @@
 //   need), divided by the count, rounded to nearest, ties to even. A median of an even count is
 //   the exact mean of the middle two. A NaN gives the NaN (the first, made quiet); +∞ with -∞ in
 //   the average gives the positive NaN.
-// - AND, OR, XOR of all: every integer's bits, at the widest width, unsigned (the calculator's
-//   gates); empty: 255 (AND: all ones at 8 bits), 0 (OR, XOR).
+// - AND, OR, XOR of all: the same fold as Bitwise, exact until a width is chosen.
+//   Empty: 255 (AND), 0 (OR, XOR).
 // Sum, Product, AND, OR and XOR are checked against Words' code (math-oracle.test.ts); Min, Max,
 // Average and Median against Python's fractions (math-rules-oracle.py).
 #include "bm_ops_gen.h"
@@ -166,18 +166,19 @@ public:
     }
 
 private:
-    // Sum and Product while every item is an integer of 64 bits or less (for speed): the
+    // Sum and Product while every item has a chosen integer width of 64 bits or less: the
     // same rule as integerOp's (the widest width so far, signed when any is, the exact result
     // wrapped), on 64-bit patterns: a sum or product modulo 2^64 is right modulo 2^width. The
-    // first item that isn't such an integer hands the state to the general path
+    // first item that needs exact arithmetic or a wider pattern uses the general path
     bool fast(const uint8_t* p, size_t n) {
         if (by_ != spec::By::sum && by_ != spec::By::product) return false;
-        if (!fastOn_ || n < 5 || p[0] != 0 || p[1] > 1) return leaveFast();
+        if (!fastOn_ || !number::validIntegerHeader(p, n) || !(p[1] & number::kWidthChosen))
+            return leaveFast();
         unsigned w = p[2] | (unsigned{p[3]} << 8);
-        if (w > 64 || n != 4 + w / 8) return leaveFast();
+        if (w > 64) return leaveFast();
         uint64_t v = 0;
         for (unsigned i = 0; i < w / 8; ++i) v |= uint64_t{p[4 + i]} << (8 * i);
-        bool isSigned = p[1] == 1;
+        bool isSigned = (p[1] & number::kSigned) != 0;
         // By its own reading, to 64 bits
         if (isSigned && w < 64 && (v >> (w - 1)) & 1) v |= ~uint64_t{0} << w;
         if (at_ == 0) {
@@ -206,6 +207,7 @@ private:
         Num n;
         n.width = fastW_;
         n.isSigned = fastS_;
+        n.widthChosen = true;
         n.i = fastS_ ? wide::fromI64(static_cast<int64_t>(fastP_)) : wide::fromU64(fastP_);
         n.i = wide::wrap(n.i, fastW_, fastS_);
         return n;
@@ -249,8 +251,10 @@ private:
                 throw InputError(spec::errors::notInteger, {{"position", std::to_string(at_ + 1)}});
             if (first) {
                 acc_ = n;
-                acc_.i = wide::wrap(n.i, n.width, false);
-                acc_.isSigned = false;
+                if (n.widthChosen) {
+                    acc_.i = wide::wrap(n.i, n.width, false);
+                    acc_.isSigned = false;
+                }
                 break;
             }
             static const IntOp ops[] = {IntOp::And, IntOp::Or, IntOp::Xor};
@@ -291,7 +295,7 @@ private:
         case spec::By::sum:
         case spec::By::product:
             if (!count) return integerNum(by_ == spec::By::sum ? 0 : 1);
-            return fastOn_ ? fastNum() : acc_;
+            return fastOn_ ? fastNum() : foldResult();
         case spec::By::min:
         case spec::By::max:
             if (!count) throw InputError(spec::errors::noItems);
@@ -319,8 +323,14 @@ private:
         }
         default:
             if (!count) return integerNum(by_ == spec::By::and_ ? 0xFF : 0);
-            return acc_;
+            return foldResult();
         }
+    }
+
+    Num foldResult() const {
+        return at_ == 1 && acc_.kind == number::Kind::Integer && !acc_.widthChosen
+                   ? exactInteger(acc_.i)
+                   : acc_;
     }
 
     static Num integerNum(uint64_t v) {

@@ -6,9 +6,9 @@
 // An Int is an exact signed integer in two's complement over kBits (1152) bits, in 32-bit limbs,
 // little-endian. Every value a number holds (at most 1024 bits, signed or not) and every exact
 // intermediate the ops need (a sum or a difference of two, a quotient, Range's from + i * step
-// with i below 2^24) fits, so the arithmetic is exact; a product is exact modulo 2^kBits, which is
-// all a wrapping multiply at a width of at most 1024 needs. The ops wrap their exact result to
-// the width they keep (wrap(), Words' Wrap mode: OPERATION.md, "Width").
+// with i below 2^24) fits. Products are exact modulo 2^kBits. Exact multiplications and left
+// shifts check the operand bit lengths first, so a result past the number's width limit can
+// never wrap into range.
 #include <array>
 #include <cstdint>
 #include <string>
@@ -49,8 +49,9 @@ Int bitAnd(const Int& a, const Int& b);
 Int bitOr(const Int& a, const Int& b);
 Int bitXor(const Int& a, const Int& b);
 Int bitNot(const Int& a);
-Int shiftLeft(const Int& a, unsigned n);  // n < kBits
-Int shiftRight(const Int& a, unsigned n); // logical, over kBits; n < kBits
+Int shiftLeft(const Int& a, unsigned n);            // n < kBits
+Int shiftRight(const Int& a, unsigned n);           // logical, over kBits; n < kBits
+Int shiftRightArithmetic(const Int& a, unsigned n); // sign-extended; n < kBits
 bool bit(const Int& a, unsigned i);
 // Bits of a non-negative value (0 for zero)
 unsigned bitLength(const Int& a);

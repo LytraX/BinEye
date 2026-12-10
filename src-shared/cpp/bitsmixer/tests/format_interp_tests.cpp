@@ -7,6 +7,7 @@
 #include "check.h"
 #include "engine/cache.h"
 #include "engine/format_descriptions.h"
+#include "engine/list.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "format/description.h"
@@ -1663,6 +1664,22 @@ void runFormatInterpTests(Tally& t, std::ofstream* out) {
     executables(t, st, out);
     peSections(t, st, out);
     inputChunks(t);
+
+    Parsed fields =
+        parseWith(st, desc("struct r { u16le count; let calculated = count + 1; }"), {5, 0});
+    RunInputs inputs{{"in", fields.rec}};
+    const Bytes chosen{0, 2, 16, 0, 5, 0};
+    auto pin =
+        runOp(st, *findOp("record.path.number"), {{"path", RawParam::ofString("$.count")}}, inputs);
+    t.check(readRope(pin.outputs.at(0)) == chosen, "a u16 pin keeps its chosen width");
+    auto query = runOp(
+        st, *findOp("record.path.query"),
+        {{"expression", RawParam::ofString("$.*")}, {"itemType", RawParam::ofString("number")}},
+        inputs);
+    list::Reader values(query.outputs.at(2));
+    t.check(values.count() == 2 && values.itemBytes(0) == chosen &&
+                values.itemBytes(1) == Bytes{0, 0, 8, 0, 6},
+            "Query Values keeps the typed width and adapts a computed number");
 }
 
 } // namespace bineye::bitsmixer::test

@@ -1,4 +1,5 @@
 import {
+  adaptedInteger,
   floatPattern,
   floatText,
   integerPattern,
@@ -26,6 +27,15 @@ describe("the Number input's value", () => {
     expect(numberInputHex({ text: '1.5', bits: 64, signed: false })).toBe(
       '01014000000000000000f83f'
     );
+  });
+
+  it('writes the width flag only after an explicit width choice', () => {
+    expect(adaptedInteger(256n)).toEqual({ bits: 16, signed: false });
+    expect(adaptedInteger(-128n)).toEqual({ bits: 8, signed: true });
+    expect(adaptedInteger(-129n)).toEqual({ bits: 16, signed: true });
+    const reading = { text: '-129', ...adaptedInteger(-129n) };
+    expect(numberInputHex(reading)).toBe('000110007fff');
+    expect(numberInputHex({ ...reading, widthChosen: true })).toBe('000310007fff');
   });
 
   it('keeps an integer in text by its reading, and a whole float a float', () => {

@@ -22,7 +22,7 @@
     },
     "target": {
       "label": "Width",
-      "tooltip": "The integer's width",
+      "tooltip": "The integer's chosen width",
       "values": {
         "w8": "8 bits",
         "w16": "16 bits",

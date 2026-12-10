@@ -166,6 +166,17 @@
 // A chip that toggles (the base, when its owner lets it change)
 .chipToggle {
   cursor: pointer;
+
+  select {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: inherit;
+    font: inherit;
+    padding: 0;
+    text-transform: inherit;
+  }
 }
 
 // A size's chip (`sizeUnits`): the value in its largest exact IEC unit, as written

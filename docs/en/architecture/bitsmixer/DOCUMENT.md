@@ -293,7 +293,8 @@ the op's (below).
     `0x`, `0b`, `0o`, a sign, `+`: `0x1F`, `-0o7`) as an integer, its sign apart from its digits.
     Only a text that isn't such an integer is a float;
   - `bits`: 8, 16, 32, 64, 128, 256, 512 or 1024 (an integer's width; a float's is 64 whatever it
-    says); `signed`: the integer's reading;
+    says); `signed`: the integer's reading; `widthChosen`: true when the width was set by hand.
+    An absent flag means the width adapts to the number typed;
   - **an older reader** (before 133) doesn't know `numberInput`: an opaque frame, kept and written
     back as it is (below, "Versioning"), its wires kept.
 - **The List input** (task 133), `listInput`: items typed or pasted, one a line, in a `data`

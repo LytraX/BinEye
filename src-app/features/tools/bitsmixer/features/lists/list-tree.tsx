@@ -29,7 +29,7 @@ import {
   VALUE_PAGE,
   type ValuePage,
 } from '@/bitsmixer/features/tree/row-value';
-import { numberText } from '@/bitsmixer/features/tree/pin-model';
+import { numberText, numberWidth } from '@/bitsmixer/features/tree/pin-model';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -276,6 +276,7 @@ export function ListTree({
         <div style={{ height: info.count * LIST_ROW_HEIGHT, position: 'relative' }}>
           {shown.map(i => {
             const row = rows.get(i);
+            const reading = row && info.item === 'number' ? numberWidth(row.head) : null;
             const isPinned = !!pinned && (pinned.has(i) || pinned.has(i - info.count));
             return (
               <div
@@ -310,6 +311,7 @@ export function ListTree({
                 </span>
                 <span className={cc([styles.value, info.item === 'bytes' && styles.hex])}>
                   {row ? itemPreview(t, info.item, row) : '…'}
+                  {reading && <span className={styles.reading}> {reading}</span>}
                 </span>
                 {onPin && (
                   <button

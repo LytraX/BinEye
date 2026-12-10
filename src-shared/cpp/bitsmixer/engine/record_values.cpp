@@ -1,6 +1,6 @@
 #include "engine/record_values.h"
 
-#include <cstring>
+#include "record/fields.h"
 
 namespace bineye::bitsmixer {
 
@@ -72,6 +72,12 @@ bool ValuesWriter::convert(const Item& it, const std::string* markupText,
         } else if (it.kind == Kind::String) {
             text = r_.text(it);
         } else if (it.kind == Kind::Number) {
+            if (r_.format() == record::kFormatFields && o.as != number::As::Float &&
+                !(it.style & record::style::kFieldComputed) &&
+                record::field::isInteger(it.style & record::style::kFieldTypeMask)) {
+                value = record::fieldNumberValue(it, r_.raw(it));
+                return true;
+            }
             // As JSON writes it, so read with JSON's own marks
             text = r_.numberText(it);
             if (text.empty()) {

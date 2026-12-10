@@ -152,7 +152,7 @@ function numbersOf(recipe: string): string[] {
     if (bytes[0] === 0 && bytes.length === 4 + (bytes[2] | (bytes[3] << 8)) / 8) {
       const pattern = bytes.slice(4).reduceRight((v, b) => (v << 8n) | BigInt(b), 0n);
       const bits = bytes[2] | (bytes[3] << 8);
-      const signed = bytes[1] === 1;
+      const signed = (bytes[1] & 1) !== 0;
       return value(signed ? BigInt.asIntN(bits, pattern) : pattern, bits, signed);
     }
     return hex;

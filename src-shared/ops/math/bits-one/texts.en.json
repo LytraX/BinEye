@@ -1,6 +1,6 @@
 {
   "title": "Bits of one integer",
-  "description": "NOT (the bits flipped), or a count of A's bits: set ones, leading zeros, trailing zeros, or the highest set bit's index. At A's width, unsigned, as the calculator. Integers only. On lists, item by item.",
+  "description": "NOT (the bits flipped), or a count of A's bits: set ones, leading zeros, trailing zeros, or the highest set bit's index. A chosen width gives an unsigned result at that width. With an adapted width, NOT flips the indefinitely sign-extended value, MSB uses the magnitude, and CLZ and POPCNT of a negative need Change width. Integers only. On lists, item by item.",
   "ports": {
     "a": {
       "label": "A",
@@ -8,13 +8,13 @@
     },
     "out": {
       "label": "Result",
-      "tooltip": "At A's width, unsigned"
+      "tooltip": "An exact integer, or unsigned at A's chosen width"
     }
   },
   "params": {
     "operation": {
       "label": "Operation",
-      "tooltip": "NOT: every bit flipped. POPCNT: the bits set. CLZ: the zeros above the top set bit (of 0, the width). CTZ: the zeros below the lowest set bit (of 0, the width). MSB: the top set bit's index, the lowest bit 0 (0 has none: an error)",
+      "tooltip": "NOT: every bit flipped. POPCNT: the bits set. CLZ: the zeros above the top set bit at a chosen width. CTZ: the zeros below the lowest set bit (of 0, the width). MSB: the top set bit's index, the lowest bit 0 (0 has none: an error)",
       "values": {
         "not": "NOT",
         "popcount": "POPCNT",

@@ -1422,20 +1422,19 @@ the value, little-endian.
 | Bytes | Integer | Float |
 | --- | --- | --- |
 | 0 | 0 | 1 |
-| 1 | 1 when read signed | 1 (binary64) |
+| 1 | flags: `0x01` signed, `0x02` chosen width | 1 (binary64) |
 | 2..3 | the width in bits: 8, 16, 32, ... 1024 | 64 |
 | 4.. | two's complement, `width / 8` bytes | IEEE 754 binary64 |
 
 Byte 0 is the kind: 0 an integer, 1 a float; **2 is reserved for a decimal** (task 131, "Lists"
 below), and every reader refuses a kind it doesn't know.
 
-**Byte 1 is the integer's reading** (task 133), as the calculator's `ComputedValue` has `signed`:
-1 reads the pattern as two's complement, 0 as unsigned. A negative integer is always signed; a
-signed one may be positive (a signed 16-bit 5: `00 01 10 00 05 00`), and every reader reads it as
-5 (`number::read`, `number::text`, the page's `number-value.ts`; tested in `core_tests.cpp`). The
-readers of texts (the reader, JSON's numbers, the pins) write the narrowest width and set byte 1
-only for a negative; Read number, the Number input and the Math ops keep the width and the reading
-they compute (OPERATION.md's sign rule).
+Readers refuse unknown integer flag bits. A negative integer is always signed, and a signed one
+may be positive. For example, `00 03 10 00 05 00` represents signed 5 at a chosen 16-bit width.
+Read number, a Number input with a width set by hand, Change width, Float conversions to an integer,
+and typed Fields integers through pins and Query's Values choose a width. Text readers, adapted
+Number inputs, counts, sizes and dates leave the width unchosen. A number list stores each item's
+flags with that item.
 
 A JSON number with no fraction and no exponent is an integer, exactly, up to 1024 bits (Words'
 widest); anything else is binary64 (correctly rounded, `std::from_chars`). An integer past 1024 bits
@@ -3129,10 +3128,8 @@ slices (`op-oracle.py`'s `slice_`).
   while it exists; else the first in a fixed order, `made.json` first, then the files by name (task
   153: 146's `legacy.json`, before `made.json` by name, had changed PBKDF2's choice).
 
-### The number value's reading, and the wide integers (`core/wide.h`)
+### Wide integers (`core/wide.h`)
 
-- **Byte 1** is the integer's reading ("The number value" above): the Math ops follow the
-  calculator's sign rule, so a signed result may be positive.
 - **Wide integers:** own code, no dependency. An `Int` is an exact signed integer in two's
   complement over 1152 bits (36 32-bit limbs): every value a number holds (1024 bits, signed or
   not) and every exact intermediate the ops need (a sum, a difference, a quotient, Range's
@@ -3155,10 +3152,18 @@ branches of its own (`bitsmixer-lists.md` 5.1b):
 | float | floats | floats | not yet |
 | decimal | not yet | not yet | not yet |
 
-- **Integers** follow OPERATION.md in Wrap mode (the calculator's *Wrap at input width*, decided
-  in 8.3): the result is the exact result wrapped to the widest data operand's width, signed when
-  any data operand is; logic widens by zeros and is unsigned; amounts are clamped as its "Amounts"
-  says. Flags (carry, borrow, overflow) aren't outputs.
+- **Integers with a chosen width on any data operand** use the calculator's *Wrap at input width*.
+  The result has a chosen width equal to the widest data operand, including adapted operands.
+  Arithmetic is signed when any data operand is signed. Bitwise logic widens the patterns by zeros
+  and returns unsigned. Chosen-width shifts and rotates use the calculator's amount rules.
+- **Integers with no chosen width** give the exact result at the narrowest width that fits, signed
+  when negative. Division truncates toward zero and the remainder takes the dividend's sign.
+  AND, OR, XOR and NOT act on indefinitely sign-extended two's complement. Left shifts are exact
+  and right shifts extend the sign. An unsigned right shift of a negative, a rotate, popcount of a
+  negative, or a leading-zeros count needs a chosen width. The error says “Choose a width with
+  Change width to use this operation”. The trailing-zeros count uses the lowest set bit (zero gives
+  8 at an adapted width). The highest-bit index uses the magnitude. A result beyond the supported width
+  gives “The result needs more than 1,024 bits”.
 - **Floats** follow FLOAT_OPERATION.md at binary64, rounded to nearest, ties to even. The NaNs are
   made by hand, so native code and WebAssembly agree with Words: a NaN input propagates (the first
   signaling one in port order, else the first quiet one), made quiet, its sign and payload kept;
@@ -3186,14 +3191,14 @@ to it):
 | **Shift** (`math.bits.shift`) | Value, *Amount* (0–1024, wireable) → number | <<, >> (the sign bit in when signed), >>>, ROL, ROR |
 | **Bit test** (`math.bits.test`) | Value, *Bit* (wireable) → bool | BIT (past the width: an error), PARITY |
 | **Compare** (`math.compare.compare`) | A, B → bool | =, ≠, <, ≤, >, ≥ |
-| **Width and sign** (`math.width.change`) | A, *To* (8–1024) → number | SEXT, ZEXT, TRUNC, RESIZE, SIGNED, UNSIGNED |
+| **Change width** (`math.width.change`) | A, *To* (8–1024) → number | SEXT, ZEXT, TRUNC, RESIZE, SIGNED, UNSIGNED |
 | **Float conversions** (`math.float.convert`) | A → number | ITOF; FTOI to a width, signed or not (truncated, clamped, NaN 0) |
 | **Logic** (`math.logic.two`) | bool A, B → bool | AND, OR, XOR |
 | **Not** (`math.logic.not`) | bool A → bool | NOT |
 
 - An operation that takes integers given a float (MOD, the bit ops, Width and sign) is the node's
-  error naming the port, never a silent conversion. ITOF of a float and FTOI of an integer go
-  through as that conversion would leave them (FTOI clamps an integer to the width's range).
+  error naming the port. ITOF of a float returns that float. FTOI of an integer clamps it to the
+  target range and chooses that width.
 - Words' AND, OR, XOR, NOT and Rotate on bytes (the *Bits* category, task 116) stay; the new ones
   work on numbers, and the hovers tell them apart.
 - Compare's outputs and Bit test's are bools (BitsMixer's 1-bit value), so Filter takes them.
@@ -3202,7 +3207,7 @@ to it):
 
 - **Read number:** at an *Offset* (wireable), an integer of 8, 16, 24, 32, 64 or 128 bits, signed
   or not, or a float of 32 or 64 bits, little or big endian. Windowed: it reads only the bytes it
-  needs. An integer is a number at the type's width (24 bits at 32, sign-extended when signed),
+  needs. An integer has a chosen width from the type (24 bits at 32, sign-extended when signed),
   read signed when *Signed* is on. A float32 becomes the binary64 of the same value, its bits
   widened by hand (`number::float32To64`: a NaN's sign and payload kept). Too few bytes is the
   node's error, naming how many were there. On a list of chunks (Chunk by 4) it runs per item.
@@ -3333,18 +3338,19 @@ before, on every machine.
 
 - **Reduce** (`list.reduce.numbers`) on a `list<number>`, *By*:
   - Sum, Product: ADD and MUL folded from the first item, the kind table at each step (a chain of
-    Arithmetic nodes): integers at the widest width so far, wrapping (8.3); from the first float on,
-    binary64. While every item is an integer of 64 bits or less, the fold runs on 64-bit patterns
+    Arithmetic nodes): exact until a chosen integer width enters the fold, then wrapping. From
+    the first float on, binary64. While every item has a chosen integer width of 64 bits or less,
+    the fold runs on 64-bit patterns
     (a sum or a product modulo 2^64 is right modulo the width), the same rule without wide
     arithmetic;
-  - Min, Max: the item itself, its kind and width kept; the first of equal ones; a NaN wins
+  - Min, Max: the item itself, including its flags; the first of equal ones; a NaN wins
     (IEEE's minimum and maximum), the first, as it is;
   - Average, Median: binary64, the exact mean rounded once (the finite values summed in fixed
     point, 2^-1074 a unit, 2304 bits; divided by the count; rounded to nearest, ties to even);
     a Median of an even count is the exact mean of the middle two; a NaN gives the quiet NaN; +∞
     with −∞ in the average gives the positive NaN;
-  - AND, OR, XOR of all: integers only, the calculator's gate over all of them (widest width, zero
-    widening, unsigned); a list of one gives its bits, unsigned;
+  - AND, OR, XOR of all: a fold of Bitwise operations. A single adapted integer keeps its value.
+    A single chosen integer gives its unsigned pattern at that width.
   - **An empty list:** Sum 0, Product 1, AND 255 (all ones at 8 bits), OR and XOR 0, each an
     unsigned 8-bit integer; Min, Max, Average and Median the node's error "no items".
 - **All / Any** (`list.reduce.bools`) on a `list<bool>`: All of an empty list is true, Any false.

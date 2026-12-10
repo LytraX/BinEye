@@ -176,7 +176,11 @@ function prepareCollapse(
     infer: {
       inputValue(node): ChainInputNodeDoc['default'] | null {
         if (node.kind === 'input.number') {
-          const numberReading = { bits: node.bits, signed: node.signed };
+          const numberReading = {
+            bits: node.bits,
+            signed: node.signed,
+            ...(node.widthChosen && { widthChosen: true }),
+          };
           const value = isFloatText(node.text)
             ? Object.is(Number(node.text), -0)
               ? '-0.0'

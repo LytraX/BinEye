@@ -63,8 +63,9 @@ describe('the pins', () => {
     expect(numberText(f)).toBe('12.75');
     expect(numberWidth(f)).toBe('binary64');
     // The kind as the strips name it (`int16`, not `i16`)
-    expect(numberWidth(new Uint8Array([0, 1, 16, 0, 0, 0]))).toBe('int16');
-    expect(numberWidth(new Uint8Array([0, 0, 8, 0, 12]))).toBe('uint8');
+    expect(numberWidth(new Uint8Array([0, 3, 16, 0, 0, 0]))).toBe('int16');
+    expect(numberWidth(new Uint8Array([0, 2, 8, 0, 12]))).toBe('uint8');
+    expect(numberWidth(new Uint8Array([0, 0, 8, 0, 12]))).toBeNull();
   });
 
   it('show their value by type', () => {

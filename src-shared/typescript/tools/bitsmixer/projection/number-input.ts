@@ -6,9 +6,19 @@
  */
 import type { NumberInputNode } from './sheet';
 import { integerConstantOf } from '../../../format/bitsmixer/chain-constants';
+import { INTEGER_SIGNED, INTEGER_WIDTH_CHOSEN } from '../number-value';
 
 export type InputBits = NumberInputNode['bits'];
 export const INPUT_BITS: readonly InputBits[] = [8, 16, 32, 64, 128, 256, 512, 1024];
+
+/** The narrowest stored width for an adapted integer. */
+export function adaptedInteger(value: bigint): { bits: InputBits; signed: boolean } {
+  const signed = value < 0n;
+  const bits =
+    INPUT_BITS.find(w => (signed ? value >= -(1n << BigInt(w - 1)) : value < 1n << BigInt(w))) ??
+    1024;
+  return { bits, signed };
+}
 
 /**
  * The integer a text holds in any integer form a number constant takes, whatever its size (the
@@ -100,8 +110,11 @@ function le(pattern: bigint, n: number): number[] {
  * The engine's number value, as hex: an integer at the node's width and reading (byte 1: a signed
  * value may be positive), or a binary64
  */
-export function numberInputHex(node: Pick<NumberInputNode, 'text' | 'bits' | 'signed'>): string {
+export function numberInputHex(
+  node: Pick<NumberInputNode, 'text' | 'bits' | 'signed' | 'widthChosen'>
+): string {
   if (isFloatText(node.text)) return hexOf([1, 1, 64, 0, ...le(floatPattern(node.text), 8)]);
   const p = integerPattern(node);
-  return hexOf([0, node.signed ? 1 : 0, node.bits & 0xff, node.bits >> 8, ...le(p, node.bits / 8)]);
+  const flags = (node.signed ? INTEGER_SIGNED : 0) | (node.widthChosen ? INTEGER_WIDTH_CHOSEN : 0);
+  return hexOf([0, flags, node.bits & 0xff, node.bits >> 8, ...le(p, node.bits / 8)]);
 }

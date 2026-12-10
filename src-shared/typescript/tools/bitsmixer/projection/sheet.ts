@@ -136,6 +136,7 @@ export interface NumberInputNode {
   text: string;
   bits: 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
   signed: boolean;
+  widthChosen?: boolean;
   extra?: Record<string, unknown>;
 }
 

@@ -41,6 +41,8 @@
     "listOfRecords": "{{op}} gives a record for each item, and a list of records doesn't exist yet: parsers don't take lists",
     "numberKind": "A number kind this version of BinEye doesn't know ({{kind}})",
     "numberInvalid": "This isn't a number value",
+    "integerResultTooWide": "The result needs more than 1,024 bits",
+    "chooseIntegerWidth": "Choose a width with Change width to use this operation",
     "chainCycle": "{{chain}} contains itself (through {{through}}), so it computes nothing",
     "chainTooDeep": "{{chain}} is nested deeper than {{depth}}, so it computes nothing",
     "chainTooLarge": "{{chain}} would expand to {{nodes}} nodes on this sheet, past the limit of {{limit}}",

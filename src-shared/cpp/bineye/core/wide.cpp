@@ -206,6 +206,10 @@ Int shiftRight(const Int& a, unsigned n) {
     return r;
 }
 
+Int shiftRightArithmetic(const Int& a, unsigned n) {
+    return isNegative(a) ? bitNot(shiftRight(bitNot(a), n)) : shiftRight(a, n);
+}
+
 bool bit(const Int& a, unsigned i) {
     return ((a.w[i / 32] >> (i % 32)) & 1u) != 0;
 }
@@ -245,9 +249,9 @@ bool fits(const Int& v, unsigned width, bool isSigned) {
 }
 
 unsigned narrowest(const Int& v) {
-    bool neg = isNegative(v);
+    unsigned bits = isNegative(v) ? bitLength(bitNot(v)) + 1 : bitLength(v);
     for (unsigned w : kWidths) {
-        if (fits(v, w, neg)) return w;
+        if (bits <= w) return w;
     }
     return 0;
 }

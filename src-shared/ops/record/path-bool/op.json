@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "record.path.bool",
-  "version": 9,
+  "version": 10,
   "paramsVersion": 1,
   "category": "record",
   "internal": true,

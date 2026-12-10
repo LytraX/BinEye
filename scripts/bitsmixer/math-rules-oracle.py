@@ -25,7 +25,7 @@ REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 OPS = os.path.join(REPO, "src-shared", "ops", "math")
 
 
-def ival(n, width=None, signed=None):
+def ival(n, width=None, signed=None, chosen=True):
     if width is None:
         for w in (8, 16, 32, 64, 128, 256, 512, 1024):
             if 0 <= n < (1 << w):
@@ -34,7 +34,7 @@ def ival(n, width=None, signed=None):
             if n < 0 and n >= -(1 << (w - 1)):
                 width, signed = w, True
                 break
-    return (bytes([0, 1 if signed else 0, width & 255, width >> 8]) +
+    return (bytes([0, int(signed) | (2 if chosen else 0), width & 255, width >> 8]) +
             (n % (1 << width)).to_bytes(width // 8, "little")).hex()
 
 
@@ -108,7 +108,8 @@ def convert_cases():
                 v = min(max(n, lo), hi)
                 out.append({"name": "to %s%d: the integer %d, clamped" % ("s" if signed else "u", w, n),
                             "params": {"operation": "toInteger", "target": "w%d" % w, "isSigned": signed},
-                            "in": {"a": {"hex": ival(n)}}, "out": {"out": {"hex": ival(v, w, signed)}}})
+                            "in": {"a": {"hex": ival(n, chosen=True)}},
+                            "out": {"out": {"hex": ival(v, w, signed, chosen=True)}}})
     return out
 
 
@@ -189,16 +190,22 @@ def reduce_rule_cases():
     # Empty lists: Sum 0, Product 1, AND 255, OR and XOR 0 (8 bits, unsigned); the rest no answer
     for by, v in (("sum", 0), ("product", 1), ("and", 255), ("or", 0), ("xor", 0)):
         out.append({"name": "%s of an empty list" % by, "params": {"by": by}, "in": {"in": lst([])},
-                    "out": {"out": {"hex": ival(v, 8, False)}}})
+                    "out": {"out": {"hex": ival(v, 8, False, chosen=False)}}})
     for by in ("min", "max", "average", "median"):
         out.append({"name": "%s of an empty list" % by, "params": {"by": by}, "in": {"in": lst([])},
                     "error": "list.reduce.numbers.errors.noItems"})
     # One item: the gates give its bits, unsigned at its width (Words' gates take two or more)
     for by in ("and", "or", "xor"):
-        out.append({"name": "%s of one item" % by, "params": {"by": by}, "in": {"in": lst([-1])},
-                    "out": {"out": {"hex": ival(255, 8, False)}}})
+        out.append({"name": "%s of one item" % by, "params": {"by": by},
+                    "in": {"in": {"list": {"type": "number", "items": [{"hex": ival(-1, chosen=True)}]}}},
+                    "out": {"out": {"hex": ival(255, 8, False, chosen=True)}}})
         out.append({"name": "%s with a float" % by, "params": {"by": by}, "in": {"in": lst([1, 2.5])},
                     "error": {"key": "list.reduce.numbers.errors.notInteger", "values": {"position": "2"}}})
+    for by in ("sum", "product", "and", "or", "xor"):
+        wide = {"hex": ival(-1, 16, True, chosen=False)}
+        out.append({"name": "%s narrows a single adapted integer" % by, "params": {"by": by},
+                    "in": {"in": {"list": {"type": "number", "items": [wide]}}},
+                    "out": {"out": {"hex": ival(-1, chosen=False)}}})
     return out
 
 

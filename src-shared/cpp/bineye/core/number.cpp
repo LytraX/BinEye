@@ -172,6 +172,12 @@ std::string charText(uint32_t c) {
 
 // ---- the value ----------------------------------------------------------------------------------
 
+bool validIntegerHeader(const uint8_t* p, size_t n) {
+    if (n < 4 || p[0] != 0 || (p[1] & ~kIntegerFlags)) return false;
+    unsigned width = p[2] | (unsigned{p[3]} << 8);
+    return knownWidth(width) && n == 4 + width / 8;
+}
+
 ReadResult read(const uint8_t* p, size_t n) {
     ReadResult r;
     if (n < 4) {
@@ -198,12 +204,13 @@ ReadResult read(const uint8_t* p, size_t n) {
         std::memcpy(&r.value.f, &bits, 8);
         return r;
     }
-    if (!knownWidth(width) || n != 4 + width / 8 || p[1] > 1) {
+    if (!validIntegerHeader(p, n)) {
         r.why = "numberInvalid";
         return r;
     }
     r.value.kind = Kind::Integer;
-    r.value.negative = p[1] == 1;
+    r.value.negative = (p[1] & kSigned) != 0;
+    r.value.widthChosen = (p[1] & kWidthChosen) != 0;
     r.value.width = width;
     r.value.bits.assign(p + 4, p + n);
     return r;
@@ -257,15 +264,14 @@ unsigned writeInteger(std::vector<uint8_t> mag, bool negative, std::vector<uint8
             carry = x >> 8;
         }
     }
-    out = {0, static_cast<uint8_t>(negative ? 1 : 0), static_cast<uint8_t>(width & 0xFF),
-           static_cast<uint8_t>(width >> 8)};
-    out.insert(out.end(), v.begin(), v.end());
+    out = integerAt(v.data(), width, negative);
     return 0;
 }
 
-std::vector<uint8_t> integerAt(const uint8_t* twos, unsigned width, bool isSigned) {
-    std::vector<uint8_t> out = {0, static_cast<uint8_t>(isSigned ? 1 : 0),
-                                static_cast<uint8_t>(width & 0xFF),
+std::vector<uint8_t> integerAt(const uint8_t* twos, unsigned width, bool isSigned,
+                               bool widthChosen) {
+    auto flags = static_cast<uint8_t>((isSigned ? kSigned : 0) | (widthChosen ? kWidthChosen : 0));
+    std::vector<uint8_t> out = {0, flags, static_cast<uint8_t>(width & 0xFF),
                                 static_cast<uint8_t>(width >> 8)};
     out.insert(out.end(), twos, twos + width / 8);
     return out;

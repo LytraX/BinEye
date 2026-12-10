@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "math.arithmetic.two",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "math",
   "aliases": ["arithmetic", "calculate", "math", "plus", "minus", "times"],

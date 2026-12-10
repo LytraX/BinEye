@@ -14,6 +14,7 @@ import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-i
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
+  adaptedInteger,
   floatPattern,
   floatText,
   integerPattern,
@@ -43,8 +44,20 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
   const outRef = useRef<HTMLDivElement>(null);
   const [base, setBase] = useState(10);
   const float = isFloatText(node.text);
-  const set = (fields: Partial<Pick<NumberInputModel, 'text' | 'bits' | 'signed'>>) =>
-    useSheetStore.getState().setInputFields(node.id, fields);
+  const set = (
+    fields: Partial<Pick<NumberInputModel, 'text' | 'bits' | 'signed' | 'widthChosen'>>
+  ) => useSheetStore.getState().setInputFields(node.id, fields);
+  const pattern = integerPattern(node);
+  const integer = node.signed ? BigInt.asIntN(node.bits, pattern) : pattern;
+  const widthChosen = node.widthChosen === true;
+  const chooseWidth = (choice: string) => {
+    if (choice === 'auto') {
+      set({ ...adaptedInteger(integer), text: integer.toString(), widthChosen: false });
+    } else {
+      const bits = Number(choice) as InputBits;
+      set({ bits, text: integerText(integer, bits, node.signed), widthChosen: true });
+    }
+  };
 
   const anchorRefs = useMemo(
     () => new Map<string, React.RefObject<HTMLElement | null>>([[FILE_OUT, outRef]]),
@@ -92,7 +105,10 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
                 onChange={v => {
                   // The number as the node reads it, kept as near as the other kind holds it
                   if (v === 'float' && !float) set({ text: toFloatText(node) });
-                  if (v === 'integer' && float) set({ text: toIntegerText(node) });
+                  if (v === 'integer' && float) {
+                    const text = toIntegerText(node);
+                    set(widthChosen ? { text } : { text, ...adaptedInteger(BigInt(text)) });
+                  }
                 }}
               />
             </span>
@@ -116,27 +132,43 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
                 onTyping={historyTyping}
                 type="integer"
                 base={base}
-                intValue={
-                  node.signed
-                    ? BigInt.asIntN(node.bits, integerPattern(node))
-                    : integerPattern(node)
-                }
+                intValue={integer}
+                bits={widthChosen ? node.bits : undefined}
                 displayBits={node.bits}
                 displaySigned={node.signed}
                 fullIntegerEntry
+                showBits={widthChosen}
+                showSign={widthChosen}
+                widthChip={
+                  <select
+                    aria-label={t('tools.bitsmixer.nodes.numberInput.width')}
+                    value={widthChosen ? node.bits : 'auto'}
+                    onChange={event => chooseWidth(event.currentTarget.value)}
+                  >
+                    <option value="auto">{t('tools.bitsmixer.nodes.numberInput.autoWidth')}</option>
+                    {INPUT_BITS.map(bits => (
+                      <option key={bits} value={bits}>
+                        {t('tools.bitsmixer.nodes.numberInput.widthBits', { bits })}
+                      </option>
+                    ))}
+                  </select>
+                }
                 showBase
                 fixedWidth={FIELD_WIDTH}
                 noWrap
                 onBaseChange={setBase}
                 onSignChange={signed =>
-                  set({ signed, text: integerText(integerPattern(node), node.bits, signed) })
+                  set({ signed, text: integerText(pattern, node.bits, signed) })
                 }
                 onChange={(pattern, meta) => {
                   const bits = (
                     meta && INPUT_BITS.includes(meta.bits as InputBits) ? meta.bits : node.bits
                   ) as InputBits;
                   const signed = meta?.signed ?? node.signed;
-                  set({ bits, signed, text: integerText(pattern, bits, signed) });
+                  const text = integerText(pattern, bits, signed);
+                  set(
+                    widthChosen ? { bits, signed, text } : { ...adaptedInteger(BigInt(text)), text }
+                  );
                 }}
               />
             )}

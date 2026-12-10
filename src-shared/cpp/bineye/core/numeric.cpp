@@ -1,5 +1,6 @@
 // The Math ops' semantics: numeric.h says what's here.
 #include "core/numeric.h"
+#include "core/errors.h"
 
 #include <cmath>
 #include <cstring>
@@ -44,13 +45,22 @@ wide::Int patternOf(const Num& a) {
     return wide::wrap(a.i, a.width, false);
 }
 
-Num integer(const wide::Int& v, unsigned width, bool isSigned) {
+Num wrappedInteger(const wide::Int& v, unsigned width, bool isSigned) {
     Num n;
-    n.kind = number::Kind::Integer;
+    n.widthChosen = true;
     n.width = width;
     n.isSigned = isSigned;
     n.i = wide::wrap(v, width, isSigned);
     return n;
+}
+
+wide::Int exactProduct(const wide::Int& a, const wide::Int& b) {
+    unsigned aBits = wide::bitLength(wide::absolute(a));
+    unsigned bBits = wide::bitLength(wide::absolute(b));
+    // A nonzero product needs at least aBits + bBits - 1 magnitude bits.
+    if (aBits && bBits && aBits + bBits > number::kMaxWidth + 1)
+        throw InputError(engine_errors::integerResultTooWide);
+    return wide::mul(a, b);
 }
 
 wide::Int maskOf(unsigned width) {
@@ -77,6 +87,15 @@ Order flip(Order o) {
 }
 
 } // namespace
+
+Num exactInteger(const wide::Int& v) {
+    Num n;
+    n.width = wide::narrowest(v);
+    if (!n.width) throw InputError(engine_errors::integerResultTooWide);
+    n.isSigned = wide::isNegative(v);
+    n.i = v;
+    return n;
+}
 
 double asDouble(uint64_t bits) {
     double d;
@@ -107,14 +126,16 @@ const char* read(const uint8_t* p, size_t n, Num& out, unsigned& kind) {
     }
     out.width = r.value.width;
     out.isSigned = r.value.negative;
+    out.widthChosen = r.value.widthChosen;
     out.i = wide::fromPattern(r.value.bits.data(), out.width, out.isSigned);
     return "";
 }
 
-std::vector<uint8_t> integerValue(const wide::Int& v, unsigned width, bool isSigned) {
+std::vector<uint8_t> integerValue(const wide::Int& v, unsigned width, bool isSigned,
+                                  bool widthChosen) {
     uint8_t buf[wide::kBits / 8];
     wide::toPattern(v, width, buf);
-    return number::integerAt(buf, width, isSigned);
+    return number::integerAt(buf, width, isSigned, widthChosen);
 }
 
 std::vector<uint8_t> floatValue(uint64_t bits) {
@@ -122,7 +143,8 @@ std::vector<uint8_t> floatValue(uint64_t bits) {
 }
 
 std::vector<uint8_t> write(const Num& n) {
-    return n.kind == number::Kind::Float ? floatValue(n.f) : integerValue(n.i, n.width, n.isSigned);
+    return n.kind == number::Kind::Float ? floatValue(n.f)
+                                         : integerValue(n.i, n.width, n.isSigned, n.widthChosen);
 }
 
 // ---- the kind table -----------------------------------------------------------------------------
@@ -149,108 +171,134 @@ uint64_t toFloat(const Num& n) {
 // ---- integers -----------------------------------------------------------------------------------
 
 bool integerOp(IntOp op, const Num& a, const Num& b, Num& out) {
+    bool chosen = a.widthChosen || b.widthChosen;
     unsigned width = a.width > b.width ? a.width : b.width;
     bool isSigned = a.isSigned || b.isSigned;
+    wide::Int result;
     switch (op) {
     case IntOp::Add:
-        out = integer(wide::add(a.i, b.i), width, isSigned);
-        return true;
+        result = wide::add(a.i, b.i);
+        break;
     case IntOp::Sub:
-        out = integer(wide::sub(a.i, b.i), width, isSigned);
-        return true;
+        result = wide::sub(a.i, b.i);
+        break;
     case IntOp::Mul:
-        out = integer(wide::mul(a.i, b.i), width, isSigned);
-        return true;
+        result = chosen ? wide::mul(a.i, b.i) : exactProduct(a.i, b.i);
+        break;
     case IntOp::Div:
     case IntOp::Mod: {
         wide::Int q, r;
         if (!wide::divide(a.i, b.i, q, r)) return false;
-        out = integer(op == IntOp::Div ? q : r, width, isSigned);
-        return true;
+        result = op == IntOp::Div ? q : r;
+        break;
     }
     case IntOp::Min:
     case IntOp::Max: {
-        // By value; equal values give A, as Words' extreme() does
         int c = wide::compare(a.i, b.i);
         bool first = op == IntOp::Min ? c <= 0 : c >= 0;
-        out = integer(first ? a.i : b.i, width, isSigned);
-        return true;
+        result = first ? a.i : b.i;
+        break;
     }
     case IntOp::And:
     case IntOp::Or:
     case IntOp::Xor: {
-        // Logic: the patterns widened by zeros, unsigned
-        wide::Int pa = patternOf(a), pb = patternOf(b);
-        wide::Int r = op == IntOp::And  ? wide::bitAnd(pa, pb)
-                      : op == IntOp::Or ? wide::bitOr(pa, pb)
-                                        : wide::bitXor(pa, pb);
-        out = integer(r, width, false);
-        return true;
+        // A chosen width uses the zero-extended input patterns.
+        wide::Int pa = chosen ? patternOf(a) : a.i;
+        wide::Int pb = chosen ? patternOf(b) : b.i;
+        result = op == IntOp::And  ? wide::bitAnd(pa, pb)
+                 : op == IntOp::Or ? wide::bitOr(pa, pb)
+                                   : wide::bitXor(pa, pb);
+        isSigned = false;
+        break;
     }
     }
-    return false;
+    out = chosen ? wrappedInteger(result, width, isSigned) : exactInteger(result);
+    return true;
 }
 
 bool integerUnary(UnaryOp op, const Num& a, Num& out) {
-    wide::Int p = patternOf(a);
+    wide::Int p = a.widthChosen ? patternOf(a) : a.i;
+    wide::Int result;
+    bool isSigned = false;
     switch (op) {
     case UnaryOp::Negate:
-        out = integer(wide::negate(a.i), a.width, a.isSigned);
-        return true;
+        result = wide::negate(a.i);
+        isSigned = a.isSigned;
+        break;
     case UnaryOp::Absolute:
-        out = integer(wide::absolute(a.i), a.width, a.isSigned);
-        return true;
+        result = wide::absolute(a.i);
+        isSigned = a.isSigned;
+        break;
     case UnaryOp::Not:
-        out = integer(wide::bitNot(p), a.width, false);
-        return true;
+        result = wide::bitNot(p);
+        break;
     case UnaryOp::Popcount:
-        out = integer(wide::fromU64(wide::popcount(p)), a.width, false);
-        return true;
+        if (!a.widthChosen && wide::isNegative(p))
+            throw InputError(engine_errors::chooseIntegerWidth);
+        result = wide::fromU64(wide::popcount(p));
+        break;
     case UnaryOp::LeadingZeros:
-        out = integer(wide::fromU64(a.width - wide::bitLength(p)), a.width, false);
-        return true;
+        if (!a.widthChosen) throw InputError(engine_errors::chooseIntegerWidth);
+        result = wide::fromU64(a.width - wide::bitLength(p));
+        break;
     case UnaryOp::TrailingZeros: {
         unsigned n = 0;
         if (wide::isZero(p)) {
-            n = a.width;
+            n = a.widthChosen ? a.width : wide::narrowest(p);
         } else {
             while (!wide::bit(p, n)) ++n;
         }
-        out = integer(wide::fromU64(n), a.width, false);
-        return true;
+        result = wide::fromU64(n);
+        break;
     }
     case UnaryOp::HighestBit:
         if (wide::isZero(p)) return false;
-        out = integer(wide::fromU64(wide::bitLength(p) - 1), a.width, false);
-        return true;
+        result = wide::fromU64(wide::bitLength(wide::absolute(p)) - 1);
+        break;
     }
-    return false;
+    out = a.widthChosen ? wrappedInteger(result, a.width, isSigned) : exactInteger(result);
+    return true;
 }
 
 Num integerShift(ShiftOp op, const Num& a, uint64_t amount) {
+    if (!a.widthChosen) {
+        bool negative = wide::isNegative(a.i);
+        if (op == ShiftOp::RotateLeft || op == ShiftOp::RotateRight ||
+            (op == ShiftOp::RightUnsigned && negative))
+            throw InputError(engine_errors::chooseIntegerWidth);
+        if (op == ShiftOp::Left) {
+            unsigned bits = wide::bitLength(wide::absolute(a.i));
+            if (bits == 0) return exactInteger(wide::Int{});
+            if (amount > number::kMaxWidth - bits)
+                throw InputError(engine_errors::integerResultTooWide);
+            return exactInteger(wide::shiftLeft(a.i, static_cast<unsigned>(amount)));
+        }
+        return exactInteger(wide::shiftRightArithmetic(
+            a.i, static_cast<unsigned>(amount < wide::kBits ? amount : wide::kBits - 1)));
+    }
     wide::Int p = patternOf(a);
     unsigned w = a.width;
     wide::Int mask = maskOf(w);
     if (op == ShiftOp::RotateLeft || op == ShiftOp::RotateRight) {
         auto k = static_cast<unsigned>(amount % w);
-        if (k == 0) return integer(p, w, false);
+        if (k == 0) return wrappedInteger(p, w, false);
         unsigned l = op == ShiftOp::RotateLeft ? k : w - k;
         wide::Int r = wide::bitOr(wide::shiftLeft(p, l), wide::shiftRight(p, w - l));
-        return integer(wide::bitAnd(r, mask), w, false);
+        return wrappedInteger(wide::bitAnd(r, mask), w, false);
     }
     unsigned used = amount > w ? w : static_cast<unsigned>(amount);
     bool negative = op == ShiftOp::Right && a.isSigned && wide::bit(p, w - 1);
     bool keepsSign = op != ShiftOp::RightUnsigned && a.isSigned;
-    if (used >= w) return integer(negative ? mask : wide::Int{}, w, keepsSign);
+    if (used >= w) return wrappedInteger(negative ? mask : wide::Int{}, w, keepsSign);
     switch (op) {
     case ShiftOp::Left:
-        return integer(wide::bitAnd(wide::shiftLeft(p, used), mask), w, keepsSign);
+        return wrappedInteger(wide::bitAnd(wide::shiftLeft(p, used), mask), w, keepsSign);
     case ShiftOp::RightUnsigned:
-        return integer(wide::shiftRight(p, used), w, false);
+        return wrappedInteger(wide::shiftRight(p, used), w, false);
     default: {
         wide::Int r = wide::shiftRight(p, used);
         if (negative) r = wide::bitOr(r, wide::bitXor(mask, wide::shiftRight(mask, used)));
-        return integer(r, w, keepsSign);
+        return wrappedInteger(r, w, keepsSign);
     }
     }
 }
@@ -260,17 +308,17 @@ Num integerWidth(WidthOp op, const Num& a, unsigned target) {
     switch (op) {
     case WidthOp::SignExtend:
         // The top bit is the sign whatever A's reading
-        return integer(wide::wrap(p, a.width, true), target, true);
+        return wrappedInteger(wide::wrap(p, a.width, true), target, true);
     case WidthOp::ZeroExtend:
-        return integer(p, target, false);
+        return wrappedInteger(p, target, false);
     case WidthOp::Truncate:
-        return integer(p, target, a.isSigned);
+        return wrappedInteger(p, target, a.isSigned);
     case WidthOp::Resize:
-        return integer(a.i, target, a.isSigned);
+        return wrappedInteger(a.i, target, a.isSigned);
     case WidthOp::AsSigned:
-        return integer(p, a.width, true);
+        return wrappedInteger(p, a.width, true);
     case WidthOp::AsUnsigned:
-        return integer(p, a.width, false);
+        return wrappedInteger(p, a.width, false);
     }
     return a;
 }
@@ -339,14 +387,14 @@ Num floatToInteger(uint64_t a, unsigned width, bool isSigned) {
         isSigned ? wide::negate(wide::shiftLeft(wide::fromU64(1), width - 1)) : wide::Int{};
     wide::Int hi = wide::sub(wide::shiftLeft(wide::fromU64(1), isSigned ? width - 1 : width),
                              wide::fromU64(1));
-    if (isNaN(a)) return integer(wide::Int{}, width, isSigned);
+    if (isNaN(a)) return wrappedInteger(wide::Int{}, width, isSigned);
     double d = asDouble(a);
-    if (std::isinf(d)) return integer(d > 0 ? hi : lo, width, isSigned);
+    if (std::isinf(d)) return wrappedInteger(d > 0 ? hi : lo, width, isSigned);
     wide::Int v;
     wide::fromDouble(std::trunc(d), v);
     if (wide::compare(v, hi) > 0) v = hi;
     if (wide::compare(v, lo) < 0) v = lo;
-    return integer(v, width, isSigned);
+    return wrappedInteger(v, width, isSigned);
 }
 
 // ---- compare ------------------------------------------------------------------------------------

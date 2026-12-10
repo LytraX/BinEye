@@ -70,7 +70,9 @@ export function scalarLine(t: T, type: 'number' | 'bool', bytes: Uint8Array): st
     ? t('tools.bitsmixer.scalar.numberLine', { value: parts.text, kind: parts.kind })
     : type === 'bool'
       ? t('tools.bitsmixer.scalar.boolLine', { value: parts.text })
-      : t('tools.bitsmixer.scalar.numberOnly', { value: parts.text });
+      : bytes[0] === 0
+        ? parts.text
+        : t('tools.bitsmixer.scalar.numberOnly', { value: parts.text });
 }
 
 /** The scalar view's value: its font's range in px at 100 % (UI.md, "Numbers and bools") */
@@ -161,11 +163,7 @@ export function ScalarInView({
   }
   const ratio = measureCharWidthRatio() ?? FALLBACK_CHAR_WIDTH_RATIO;
   const layout = scalarLayout(parts.text.length, width, height, ratio);
-  const kind =
-    parts.kind ??
-    (type === 'bool'
-      ? t('tools.bitsmixer.scalar.boolKind')
-      : t('tools.bitsmixer.scalar.numberKind'));
+  const kind = parts.kind ?? (type === 'bool' ? t('tools.bitsmixer.scalar.boolKind') : null);
   return (
     <div
       className={styles.scalarView}
@@ -188,16 +186,18 @@ export function ScalarInView({
         {parts.text}
         {layout.cut && <HoverHint hint={() => parts.text} />}
       </span>
-      <span className={styles.scalarViewKind} data-bm-scalar-kind>
-        {kind}
-        <HoverHint
-          hint={() =>
-            type === 'number'
-              ? t('tools.bitsmixer.scalar.numberWhy')
-              : t('tools.bitsmixer.scalar.boolWhy')
-          }
-        />
-      </span>
+      {kind && (
+        <span className={styles.scalarViewKind} data-bm-scalar-kind>
+          {kind}
+          <HoverHint
+            hint={() =>
+              type === 'number'
+                ? t('tools.bitsmixer.scalar.numberWhy')
+                : t('tools.bitsmixer.scalar.boolWhy')
+            }
+          />
+        </span>
+      )}
     </div>
   );
 }

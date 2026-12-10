@@ -1086,6 +1086,39 @@ void paramPortLists(Tally& t, const std::string& spillRoot, std::ofstream* repor
     }
 }
 
+void exactListArithmetic(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    Store store(liftStore(16u << 20, spillRoot));
+    SlicedExecutor exec(2);
+    Graph g;
+    for (const auto& pair :
+         {std::pair{"a", "10\n20\n-30\n40"}, std::pair{"b", "11\n-22\n33\n44"}}) {
+        std::string id = pair.first;
+        Bytes src = text(pair.second);
+        addInputNode(g, id + "-text",
+                     InputValue::bytes(store, src.data(), src.size(), ValueType::Text));
+        addOpNode(g, id, "list.make.lines", {{"itemType", RawParam::ofString("number")}});
+        g.connect({{id + "-text", "out"}, {id, "in"}});
+    }
+    addOpNode(g, "sub", "math.arithmetic.two", {{"operation", RawParam::ofString("sub")}});
+    g.connect({{"a", "out"}, {"sub", "a"}});
+    g.connect({{"b", "out"}, {"sub", "b"}});
+    Evaluator ev(store, exec);
+    ev.load(g);
+    Got got = ask(ev, "sub");
+    const std::vector<Bytes> want{
+        {0, 1, 8, 0, 255}, {0, 0, 8, 0, 42}, {0, 1, 8, 0, 193}, {0, 1, 8, 0, 252}};
+    std::vector<Bytes> values;
+    if (got.outcome == Ticket::Outcome::Value) values = itemsOf(got.value);
+    bool ok = t.check(values == want, "two typed lists subtract to [-1, 42, -63, -4]");
+    if (report && *report)
+        *report << json{{"op", "lift-edges"},
+                        {"case", "two typed lists subtract exactly"},
+                        {"result", values},
+                        {"checks", {{"expected", ok}}}}
+                       .dump()
+                << "\n";
+}
+
 void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
                   std::ofstream* report) {
     std::vector<OpVectors> all = loadVectors(opsDir);
@@ -1122,6 +1155,7 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
     itemKeyDeadline(t, spillRoot, report);
     bigCancel(t, spillRoot, report);
     paramPortLists(t, spillRoot, report);
+    exactListArithmetic(t, spillRoot, report);
 }
 
 } // namespace bineye::bitsmixer::test

@@ -29,10 +29,17 @@ enum class Kind : uint8_t { Integer = 0, Float = 1, Decimal = 2 };
 inline constexpr unsigned kMaxWidth = 1024;
 inline constexpr uint8_t kKnownKinds = 2; // 0 and 1; 2 (decimal) is reserved
 
+inline constexpr uint8_t kSigned = 0x01;
+inline constexpr uint8_t kWidthChosen = 0x02;
+inline constexpr uint8_t kIntegerFlags = kSigned | kWidthChosen;
+
+bool validIntegerHeader(const uint8_t* p, size_t n);
+
 struct Value {
     Kind kind = Kind::Integer;
-    bool negative = false;     // an integer read signed (byte 1); below zero only when its top bit
-                               // is set too (a signed value may be positive)
+    bool negative = false; // an integer read signed (byte 1); below zero only when its top bit
+                           // is set too (a signed value may be positive)
+    bool widthChosen = false;
     unsigned width = 8;        // an integer's width in bits (8, 16, ... 1024); 64 for a float
     std::vector<uint8_t> bits; // an integer's two's complement, little-endian, width / 8 bytes
     double f = 0;              // a float's value
@@ -60,7 +67,8 @@ unsigned writeInteger(std::vector<uint8_t> magnitude, bool negative, std::vector
 // An integer value of a width (8, 16, ... 1024) from its two's complement, little-endian, width / 8
 // bytes; `isSigned` is its reading (byte 1): a signed value may be positive (Words'
 // signedness: a signed 16-bit read of 0x0005 is a signed 5)
-std::vector<uint8_t> integerAt(const uint8_t* twos, unsigned width, bool isSigned);
+std::vector<uint8_t> integerAt(const uint8_t* twos, unsigned width, bool isSigned,
+                               bool widthChosen = false);
 
 // binary32 <-> binary64 by their bits (Read number and Write number), the same on every
 // platform: a NaN keeps its sign and its payload's top bits, by hand, never through the

@@ -57,7 +57,7 @@ interface Case {
   name: string;
   params: Record<string, string | number | boolean>;
   in: Record<string, { hex: string } | { list: { type: string; items: { hex: string }[] } }>;
-  out?: { out: { hex: string } };
+  out?: Record<string, { hex: string } | { list: { type: string; items: { hex: string }[] } }>;
   error?: string;
 }
 
@@ -86,10 +86,16 @@ function le(pattern: bigint, n: number): number[] {
 }
 
 /** A BitsMixer number value of a Words value: an integer, or a binary64 pattern */
-function valueHex(v: Value): string {
+function valueHex(v: Value, chosen = true): string {
   if (v.float === 'binary64') return hexBytes([1, 1, 64, 0, ...le(v.value, 8)]);
   if (v.float) throw new Error('only binary64');
-  return hexBytes([0, v.signed ? 1 : 0, v.bits & 0xff, v.bits >> 8, ...le(v.value, v.bits / 8)]);
+  return hexBytes([
+    0,
+    Number(v.signed) | (chosen ? 2 : 0),
+    v.bits & 0xff,
+    v.bits >> 8,
+    ...le(v.value, v.bits / 8),
+  ]);
 }
 
 function int(exact: bigint, bits: number, signed: boolean): Value {
@@ -757,12 +763,617 @@ describe("the Math ops' vectors from Words' calculation code", () => {
   });
 
   it('counts the vectors per op and width', () => {
-    if (WRITE) {
-      fs.writeFileSync(
-        path.join(REPO, 'docs/local/tasks/133-bitsmixer-numbers/logs/words-counts.json'),
-        JSON.stringify(counts, null, 2) + '\n'
-      );
-    }
     expect(Object.keys(counts).length).toBe(11);
+  });
+});
+
+type ModelInt = Value & { chosen: boolean };
+const MODEL_SEED = 0x227e80e4;
+const MODEL_COUNT = 20_000;
+
+function exactInt(value: bigint): ModelInt {
+  const signed = value < 0n;
+  const bits = WIDTHS.find(w =>
+    signed ? value >= -(1n << BigInt(w - 1)) : value < 1n << BigInt(w)
+  );
+  if (!bits) throw new Error('engine.errors.integerResultTooWide');
+  return { ...int(value, bits, signed), chosen: false };
+}
+
+const exact = (a: Value) => (a.signed ? BigInt.asIntN(a.bits, a.value) : a.value);
+const chosenInt = (a: Value) => ({ ...a, chosen: true });
+const modelHex = (a: Value | ModelInt) => ({
+  hex: valueHex(a, 'chosen' in a && a.chosen),
+});
+const gate = {
+  and: (a: bigint, b: bigint) => a & b,
+  or: (a: bigint, b: bigint) => a | b,
+  xor: (a: bigint, b: bigint) => a ^ b,
+};
+const shifts = {
+  shiftLeft: BitOperations.ShiftLeft,
+  shiftRight: BitOperations.ShiftRight,
+  shiftRightUnsigned: BitOperations.ShiftRightUnsigned,
+  rotateLeft: BitOperations.RotateLeft,
+  rotateRight: BitOperations.RotateRight,
+} as const;
+const widths = {
+  signExtend: BitOperations.SignExtend,
+  zeroExtend: BitOperations.ZeroExtend,
+  truncate: BitOperations.Truncate,
+  resize: BitOperations.Resize,
+} as const;
+const unaryBits: Record<string, (a: Value) => ComputedValue> = {
+  not: bitwiseNot,
+  popcount,
+  leadingZeros,
+  trailingZeros,
+  highestBit,
+};
+
+function modelBinary(op: string, a: ModelInt, b: ModelInt): ModelInt {
+  const logic = gate[op as keyof typeof gate];
+  if (a.chosen || b.chosen) {
+    const r = logic ? logicGate(logic, [a, b]) : arithmetic(op, a, b);
+    if (!r) throw new Error('math.arithmetic.two.errors.divideByZero');
+    return chosenInt(r);
+  }
+  const x = exact(a),
+    y = exact(b);
+  if (logic) return exactInt(logic(x, y));
+  if ((op === 'div' || op === 'mod') && y === 0n)
+    throw new Error('math.arithmetic.two.errors.divideByZero');
+  switch (op) {
+    case 'add':
+      return exactInt(x + y);
+    case 'sub':
+      return exactInt(x - y);
+    case 'mul':
+      return exactInt(x * y);
+    case 'div':
+      return exactInt(x / y);
+    case 'mod':
+      return exactInt(x % y);
+    case 'min':
+      return exactInt(x < y ? x : y);
+    default:
+      return exactInt(x > y ? x : y);
+  }
+}
+
+function modelBits(op: string, a: ModelInt): ModelInt {
+  const noBit = 'math.bits.one.errors.noBitSet';
+  if (a.chosen) {
+    const r = unaryBits[op](a);
+    if (!r) throw new Error(noBit);
+    return chosenInt(r);
+  }
+  const x = exact(a);
+  if (op === 'not') return exactInt(~x);
+  if (op === 'leadingZeros' || (op === 'popcount' && x < 0n))
+    throw new Error('engine.errors.chooseIntegerWidth');
+  if (op === 'popcount') return exactInt(BigInt(x.toString(2).replace(/0/g, '').length));
+  if (op === 'trailingZeros')
+    return exactInt(BigInt(x === 0n ? a.bits : (x & -x).toString(2).length - 1));
+  if (x === 0n) throw new Error(noBit);
+  return exactInt(BigInt((x < 0n ? -x : x).toString(2).length - 1));
+}
+
+function modelShift(op: keyof typeof shifts, a: ModelInt, amount: number): ModelInt {
+  const options = { bConnected: false, amount };
+  if (a.chosen) {
+    const r =
+      op === 'rotateLeft' || op === 'rotateRight'
+        ? rotateOutcome(shifts[op], a, null, options)
+        : shiftOutcome(shifts[op], a, null, options);
+    return chosenInt(r.value as Value);
+  }
+  const x = exact(a);
+  if (op.startsWith('rotate') || (op === 'shiftRightUnsigned' && x < 0n))
+    throw new Error('engine.errors.chooseIntegerWidth');
+  return exactInt(op === 'shiftLeft' ? x << BigInt(amount) : x >> BigInt(amount));
+}
+
+// Round the rational once to binary64, keeping the quotient and remainder exact.
+function mean(values: bigint[]): Value {
+  const sum = values.reduce((a, b) => a + b);
+  if (sum === 0n) return f64(0);
+  const abs = sum < 0n ? -sum : sum;
+  const count = BigInt(values.length);
+  let exponent = abs.toString(2).length - count.toString(2).length;
+  if (exponent >= 0 ? abs < count << BigInt(exponent) : abs << BigInt(-exponent) < count)
+    exponent--;
+  const shift = exponent - 52;
+  const scaled = shift < 0 ? abs << BigInt(-shift) : abs;
+  const unit = shift > 0 ? count << BigInt(shift) : count;
+  let q = scaled / unit;
+  const twice = 2n * (scaled % unit);
+  if (twice > unit || (twice === unit && (q & 1n) !== 0n)) q += 1n;
+  return f64((sum < 0n ? -1 : 1) * Number(q) * 2 ** shift);
+}
+
+function modelReduce(by: string, list: ModelInt[]): Value {
+  if (by === 'min' || by === 'max')
+    return list.reduce((a, b) =>
+      (by === 'min' ? exact(b) < exact(a) : exact(b) > exact(a)) ? b : a
+    );
+  if (by === 'average') return mean(list.map(exact));
+  if (by === 'median') {
+    const sorted = list.map(exact).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    const mid = Math.floor(sorted.length / 2);
+    return mean(sorted.slice(mid - (sorted.length % 2 === 0 ? 1 : 0), mid + 1));
+  }
+  const operation = by === 'sum' ? 'add' : by === 'product' ? 'mul' : by;
+  const [first, ...rest] = list;
+  const start =
+    gate[operation as keyof typeof gate] && first.chosen
+      ? chosenInt(int(first.value, first.bits, false))
+      : first;
+  return rest.reduce((a, b) => modelBinary(operation, a, b), start);
+}
+
+function modelCases() {
+  let state = MODEL_SEED;
+  const next = () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return state >>> 0;
+  };
+  const pick = <T>(a: readonly T[]): T => a[next() % a.length];
+  const randomInt = (): ModelInt => {
+    const w = pick(WIDTHS),
+      signed = Boolean(next() & 1),
+      chosen = Boolean(next() & 1);
+    let p = 0n;
+    for (let bits = 0; bits < w; bits += 32) p = (p << 32n) | BigInt(next());
+    const raw = int(p, w, signed);
+    const v = next() % 3 === 0 ? int(BigInt(next() % 513) - 256n, w, signed) : raw;
+    return chosen ? chosenInt(v) : exactInt(exact(v));
+  };
+
+  const folders = [
+    'arithmetic',
+    'arithmetic-one',
+    'fma',
+    'bitwise',
+    'bits-one',
+    'shift',
+    'bit-test',
+    'compare',
+    'within',
+    'width',
+    'float-convert',
+    'reduce',
+    'logic',
+    'logic-not',
+    'checks',
+  ];
+  const result: Record<string, Case[]> = {};
+  for (let i = 0; i < MODEL_COUNT; i++) {
+    const folder = folders[i % folders.length];
+    const a = randomInt(),
+      b = randomInt(),
+      c = randomInt();
+    const A = modelHex(a),
+      B = modelHex(b),
+      C = modelHex(c);
+    const params: Case['params'] = {};
+    const test: Case = { name: 'model ' + i, params, in: { a: A } };
+    const numberOut = (v: Value) => {
+      test.out = { out: modelHex(v) };
+    };
+    const boolOut = (v: boolean) => {
+      test.out = { out: { hex: boolHex(v) } };
+    };
+    try {
+      switch (folder) {
+        case 'arithmetic':
+        case 'bitwise':
+          params.operation = pick(
+            folder === 'arithmetic'
+              ? ['add', 'sub', 'mul', 'div', 'mod', 'min', 'max']
+              : ['and', 'or', 'xor']
+          );
+          test.in.b = B;
+          numberOut(modelBinary(params.operation, a, b));
+          break;
+        case 'arithmetic-one':
+          params.operation = pick(['negate', 'absolute', 'sqrt']);
+          if (params.operation === 'sqrt')
+            numberOut(floatOutcome(BitOperations.FloatSqrt, [itof(a)], SETTING).value as Value);
+          else if (a.chosen)
+            numberOut(
+              chosenInt((params.operation === 'negate' ? negate : absolute)(a, true).value as Value)
+            );
+          else
+            numberOut(
+              exactInt(params.operation === 'negate' || exact(a) < 0n ? -exact(a) : exact(a))
+            );
+          break;
+        case 'fma':
+          test.in.b = B;
+          test.in.c = C;
+          numberOut(
+            floatOutcome(BitOperations.FloatFma, [itof(a), itof(b), itof(c)], SETTING)
+              .value as Value
+          );
+          break;
+        case 'bits-one':
+          params.operation = pick(Object.keys(unaryBits));
+          numberOut(modelBits(params.operation, a));
+          break;
+        case 'shift': {
+          const op = pick(Object.keys(shifts) as (keyof typeof shifts)[]);
+          params.operation = op;
+          params.amount = pick([0, 1, 100, a.bits - 1, a.bits, next() % 1025]);
+          numberOut(modelShift(op, a, params.amount));
+          break;
+        }
+        case 'bit-test': {
+          params.operation = pick(['parity', 'bit']);
+          params.bit = pick([0, a.bits - 1, Math.min(1023, a.bits)]);
+          const r =
+            params.operation === 'parity'
+              ? parity(a)
+              : bitTest(a, null, { bConnected: false, amount: params.bit }).value;
+          if (!r) throw new Error('math.bits.test.errors.bitPastWidth');
+          boolOut(r.value === 1n);
+          break;
+        }
+        case 'compare':
+          params.operation = pick(['eq', 'ne', 'lt', 'le', 'gt', 'ge']);
+          test.in.b = B;
+          boolOut(intCompare(params.operation, a, b));
+          break;
+        case 'within': {
+          const tolerance = BigInt(next() % 1025);
+          params.tolerance = tolerance.toString();
+          test.in.b = B;
+          const d = exact(a) - exact(b);
+          boolOut(d >= -tolerance && d <= tolerance);
+          break;
+        }
+        case 'width': {
+          const target = pick(WIDTHS);
+          const op = pick([...Object.keys(widths), 'asSigned', 'asUnsigned']);
+          params.target = 'w' + target;
+          params.operation = op;
+          const r =
+            op === 'asSigned' || op === 'asUnsigned'
+              ? reinterpret(a, op === 'asSigned')
+              : changeWidth(widths[op as keyof typeof widths], a, target);
+          numberOut(chosenInt(r as Value));
+          break;
+        }
+        case 'float-convert':
+          params.operation = pick(['toFloat', 'toInteger']);
+          if (params.operation === 'toFloat') numberOut(itof(a));
+          else {
+            const f = itof(a),
+              target = pick(WIDTHS),
+              isSigned = Boolean(next() & 1);
+            test.in.a = modelHex(f);
+            params.target = 'w' + target;
+            params.isSigned = isSigned;
+            const r = floatOutcome(BitOperations.FloatToInt, [f], SETTING, {
+              bits: target,
+              unsigned: !isSigned,
+              format: null,
+            }).value as Value;
+            numberOut(chosenInt(r));
+          }
+          break;
+        case 'reduce': {
+          const by = pick([
+            'sum',
+            'product',
+            'min',
+            'max',
+            'average',
+            'median',
+            'and',
+            'or',
+            'xor',
+          ]);
+          const items = [a, b, c, randomInt()].slice(0, 1 + (next() % 4));
+          params.by = by;
+          test.in = { in: { list: { type: 'number', items: items.map(modelHex) } } };
+          numberOut(modelReduce(by, items));
+          break;
+        }
+        case 'logic':
+        case 'logic-not': {
+          const x = Boolean(next() & 1),
+            y = Boolean(next() & 1);
+          test.in.a = { hex: boolHex(x) };
+          if (folder === 'logic-not') boolOut(!x);
+          else {
+            params.operation = pick(['and', 'or', 'xor']);
+            test.in.b = { hex: boolHex(y) };
+            boolOut(
+              params.operation === 'and' ? x && y : params.operation === 'or' ? x || y : x !== y
+            );
+          }
+          break;
+        }
+        case 'checks': {
+          params.rows = 2;
+          params.notChecked = next() % 3;
+          const x = Boolean(next() & 1),
+            y = Boolean(next() & 1);
+          const failures = 2 - Number(x) - Number(y) + params.notChecked;
+          test.in = { row1: { hex: boolHex(x) }, row2: { hex: boolHex(y) } };
+          test.out = {
+            passed: { hex: boolHex(failures === 0) },
+            failures: modelHex(exactInt(BigInt(failures))),
+          };
+          break;
+        }
+      }
+    } catch (e) {
+      if (!(e instanceof Error) || !/^(engine|math)\.\w+\./.test(e.message)) throw e;
+      test.error = e.message;
+    }
+    (result[folder] ??= []).push(test);
+  }
+  return result;
+}
+
+it('models 20,000 seeded integer-rule cases for the native and WebAssembly vector runners', () => {
+  const cases = modelCases();
+  expect(Object.values(cases).flat()).toHaveLength(MODEL_COUNT);
+  expect(Object.keys(cases)).toHaveLength(15);
+  const output = process.env.BM_INTEGER_MODEL_OPS;
+  if (!output) return;
+  for (const [folder, vectors] of Object.entries(cases)) {
+    const source = path.join(folder === 'reduce' ? LIST_OPS : OPS, folder);
+    const op = path.join(output, folder);
+    fs.mkdirSync(path.join(op, 'vectors'), { recursive: true });
+    fs.copyFileSync(path.join(source, 'op.json'), path.join(op, 'op.json'));
+    fs.writeFileSync(
+      path.join(op, 'vectors', 'integer-model.json'),
+      JSON.stringify({
+        source: 'Seeded BigInt and Words model, seed 0x' + MODEL_SEED.toString(16),
+        made: true,
+        cases: vectors,
+      }) + '\n'
+    );
+  }
+});
+
+function exactVectors(): Record<string, Case[]> {
+  const cases: Record<string, Case[]> = {};
+  const addCase = (
+    folder: string,
+    name: string,
+    params: Case['params'],
+    inputs: Case['in'],
+    expected: { hex: string } | string
+  ) => {
+    const test: Case = { name, params, in: inputs };
+    if (typeof expected === 'string') test.error = expected;
+    else test.out = { out: expected };
+    (cases[folder] ??= []).push(test);
+  };
+  const n = (value: bigint) => modelHex(exactInt(value));
+  const two = (a: bigint, b: bigint) => ({ a: n(a), b: n(b) });
+  const a = (value: bigint) => ({ a: n(value) });
+  for (const [operation, x, y, answer] of [
+    ['add', 200n, 100n, 300n],
+    ['sub', 10n, 11n, -1n],
+    ['mul', 20n, 20n, 400n],
+    ['div', -11n, 3n, -3n],
+    ['mod', -11n, 3n, -2n],
+    ['min', -5n, 300n, -5n],
+    ['max', 300n, -5n, 300n],
+  ] as const)
+    addCase('arithmetic', operation + ' of adapted values', { operation }, two(x, y), n(answer));
+  addCase(
+    'arithmetic',
+    'chosen u8 plus adapted ten',
+    { operation: 'add' },
+    { a: modelHex(chosenInt(int(250n, 8, false))), b: n(10n) },
+    modelHex(chosenInt(int(4n, 8, false)))
+  );
+  addCase(
+    'arithmetic',
+    'an adapted wider input participates in the chosen width',
+    { operation: 'add' },
+    { a: modelHex(chosenInt(int(250n, 8, false))), b: n(65535n) },
+    modelHex(chosenInt(int(249n, 16, false)))
+  );
+  const max = (1n << 1024n) - 1n;
+  const tooWide = 'engine.errors.integerResultTooWide';
+  const needWidth = 'engine.errors.chooseIntegerWidth';
+  addCase('arithmetic', 'addition past the maximum', { operation: 'add' }, two(max, 1n), tooWide);
+  addCase(
+    'arithmetic',
+    'multiplication past even the working width',
+    { operation: 'mul' },
+    two(1n << 1000n, 1n << 1000n),
+    tooWide
+  );
+  addCase(
+    'arithmetic',
+    'multiplication at the maximum',
+    { operation: 'mul' },
+    two(max, 1n),
+    n(max)
+  );
+  addCase(
+    'arithmetic',
+    'unknown integer flag',
+    {},
+    { a: { hex: '0004080001' }, b: n(1n) },
+    'engine.errors.numberInvalid'
+  );
+  addCase('arithmetic-one', 'negation widens', { operation: 'negate' }, a(255n), n(-255n));
+  addCase('arithmetic-one', 'negation needs a sign bit', { operation: 'negate' }, a(max), tooWide);
+  addCase(
+    'arithmetic-one',
+    'absolute value drops the sign',
+    { operation: 'absolute' },
+    a(-128n),
+    n(128n)
+  );
+  addCase('arithmetic-one', 'square root converts', { operation: 'sqrt' }, a(9n), modelHex(f64(3)));
+  addCase('fma', 'converted adapted inputs', {}, { ...two(3n, 4n), c: n(-1n) }, modelHex(f64(11)));
+  for (const [operation, answer] of [
+    ['and', 256n],
+    ['or', -1n],
+    ['xor', -257n],
+  ] as const)
+    addCase(
+      'bitwise',
+      operation + ' with infinite sign extension',
+      { operation },
+      two(-1n, 256n),
+      n(answer)
+    );
+  for (const [operation, value, answer] of [
+    ['not', 5n, -6n],
+    ['popcount', 257n, 2n],
+    ['trailingZeros', -256n, 8n],
+    ['highestBit', -256n, 8n],
+  ] as const)
+    addCase('bits-one', operation + ' of an adapted value', { operation }, a(value), n(answer));
+  addCase(
+    'bits-one',
+    'negative population needs a width',
+    { operation: 'popcount' },
+    a(-5n),
+    needWidth
+  );
+  for (const value of [-5n, 5n])
+    addCase(
+      'bits-one',
+      'leading zeros need a width for ' + value,
+      { operation: 'leadingZeros' },
+      a(value),
+      needWidth
+    );
+  for (const [operation, value] of [
+    ['rotateLeft', 3n],
+    ['rotateRight', -3n],
+    ['shiftRightUnsigned', -3n],
+  ] as const)
+    addCase('shift', operation + ' needs a width', { operation }, a(value), needWidth);
+  for (const [operation, value, amount, answer] of [
+    ['shiftLeft', 1n, 100, 1n << 100n],
+    ['shiftLeft', -1n, 1023, -(1n << 1023n)],
+    ['shiftLeft', 0n, 1024, 0n],
+    ['shiftRight', -3n, 1, -2n],
+    ['shiftRight', -3n, 1024, -1n],
+    ['shiftRightUnsigned', 257n, 8, 1n],
+  ] as const)
+    addCase(
+      'shift',
+      operation + ' of ' + value + ' by ' + amount,
+      { operation, amount },
+      a(value),
+      n(answer)
+    );
+  addCase(
+    'shift',
+    'left shift exceeds 1024 bits',
+    { operation: 'shiftLeft', amount: 1024 },
+    a(1n),
+    tooWide
+  );
+  addCase('bit-test', 'adapted parity', { operation: 'parity' }, a(7n), { hex: '01' });
+  addCase('bit-test', 'adapted bit test', { operation: 'bit', bit: 7 }, a(-3n), { hex: '01' });
+  addCase(
+    'compare',
+    'adapted and chosen integers compare by value',
+    { operation: 'eq' },
+    { a: n(-1n), b: modelHex(chosenInt(int(-1n, 16, true))) },
+    { hex: '01' }
+  );
+  addCase('within', 'adapted integers within tolerance', { tolerance: '4' }, two(-5n, -1n), {
+    hex: '01',
+  });
+  for (const [operation, value, target, answer, bits, signed] of [
+    ['signExtend', 255n, 16, -1n, 16, true],
+    ['zeroExtend', -1n, 16, 255n, 16, false],
+    ['truncate', 256n, 8, 0n, 8, false],
+    ['resize', -1n, 16, -1n, 16, true],
+    ['asSigned', 255n, 8, -1n, 8, true],
+    ['asUnsigned', -1n, 8, 255n, 8, false],
+  ] as const)
+    addCase(
+      'width',
+      operation + ' of an adapted value',
+      { operation, target: 'w' + target },
+      a(value),
+      modelHex(chosenInt(int(answer, bits, signed)))
+    );
+  addCase(
+    'float-convert',
+    'adapted integer to float',
+    { operation: 'toFloat' },
+    a(-5n),
+    modelHex(f64(-5))
+  );
+  addCase(
+    'float-convert',
+    'float to a chosen width',
+    { operation: 'toInteger', target: 'w16', isSigned: true },
+    { a: modelHex(f64(-2.9)) },
+    modelHex(chosenInt(int(-2n, 16, true)))
+  );
+  const list = (items: { hex: string }[]): Case['in'] => ({
+    in: { list: { type: 'number', items } },
+  });
+  for (const [by, input, result] of [
+    ['sum', [200n, 100n], n(300n)],
+    ['product', [200n, 100n], n(20000n)],
+    ['min', [200n, 100n], n(100n)],
+    ['max', [200n, 100n], n(200n)],
+    ['average', [200n, 100n], modelHex(f64(150))],
+    ['median', [1n, 2n, 4n, 7n], modelHex(f64(3))],
+    ['and', [-1n, 256n], n(256n)],
+    ['or', [-1n, 256n], n(-1n)],
+    ['xor', [-1n, 256n], n(-257n)],
+  ] as const)
+    addCase('reduce', by + ' of adapted values', { by }, list(input.map(n)), result);
+  const picked = modelHex(chosenInt(int(7n, 16, true)));
+  addCase(
+    'reduce',
+    'minimum preserves the chosen signed width',
+    { by: 'min' },
+    list([picked, n(8n)]),
+    picked
+  );
+  addCase(
+    'reduce',
+    'maximum preserves the chosen signed width',
+    { by: 'max' },
+    list([n(6n), picked]),
+    picked
+  );
+  addCase(
+    'reduce',
+    'unknown integer flag',
+    { by: 'sum' },
+    list([picked, { hex: '0080080001' }]),
+    'engine.errors.numberInvalid'
+  );
+  addCase('reduce', 'sum exceeds 1024 bits', { by: 'sum' }, list([n(max), n(1n)]), tooWide);
+  return cases;
+}
+
+describe('exact integer vectors', () => {
+  const cases = exactVectors();
+  it.each(Object.keys(cases))('%s/vectors/exact.json', folder => {
+    const doc = {
+      source: 'BigInt integer-width rules (math-oracle.test.ts)',
+      made: true,
+      cases: cases[folder],
+    };
+    const file = path.join(folder === 'reduce' ? LIST_OPS : OPS, folder, 'vectors', 'exact.json');
+    const text = JSON.stringify(doc, null, 2) + '\n';
+    if (WRITE) fs.writeFileSync(file, text);
+    expect(fs.readFileSync(file, 'utf8')).toBe(text);
   });
 });

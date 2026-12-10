@@ -6,9 +6,9 @@
 import { boolShown, floatValueText, numberShown, numberValueShown } from './value-text';
 
 /** An integer value: kind 0, its sign, its width, then its two's complement, little-endian */
-function int(value: bigint, width: number, signed: boolean): Uint8Array {
+function int(value: bigint, width: number, signed: boolean, chosen = true): Uint8Array {
   const b = new Uint8Array(4 + width / 8);
-  b[1] = signed ? 1 : 0;
+  b[1] = Number(signed) | (chosen ? 2 : 0);
   b[2] = width & 0xff;
   b[3] = width >> 8;
   let v = value < 0n ? (1n << BigInt(width)) + value : value;
@@ -52,6 +52,15 @@ describe('numbers as values', () => {
     expect(numberValueShown(float(5e-324))).toBe('5e-324');
     expect(numberValueShown(float(1.7976931348623157e308))).toBe('1.7976931348623157e+308');
     expect(floatValueText(1e21)).toBe('1e+21');
+  });
+
+  it('shows only digits for an adapted integer and refuses every unknown flag', () => {
+    expect(numberShown(int(-3n, 8, true, false))).toEqual({ text: '-3', kind: null });
+    for (let bit = 2; bit < 8; bit++) {
+      const bytes = int(-3n, 8, true);
+      bytes[1] |= 1 << bit;
+      expect(numberShown(bytes)).toBeNull();
+    }
   });
 
   it('writes NaN, the infinities and the zeros', () => {

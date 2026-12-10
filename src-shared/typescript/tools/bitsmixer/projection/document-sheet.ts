@@ -48,7 +48,7 @@ const KNOWN: Record<string, string[]> = {
   ],
   source: ['id', 'type', 'x', 'y', 'source'],
   input: ['id', 'type', 'x', 'y', 'source', 'width', 'height'],
-  numberInput: ['id', 'type', 'x', 'y', 'text', 'bits', 'signed'],
+  numberInput: ['id', 'type', 'x', 'y', 'text', 'bits', 'signed', 'widthChosen'],
   listInput: [
     'id',
     'type',
@@ -266,6 +266,7 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
         text: n.text,
         bits: n.bits,
         signed: n.signed,
+        ...(n.widthChosen && { widthChosen: true }),
         ...(extra ? { extra } : {}),
       };
     }

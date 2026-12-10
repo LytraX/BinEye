@@ -109,6 +109,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         text: n.text,
         bits: n.bits,
         signed: n.signed,
+        ...(n.widthChosen && { widthChosen: true }),
         ...n.extra,
       };
     case 'input.list':

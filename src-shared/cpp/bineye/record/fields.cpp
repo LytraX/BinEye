@@ -3,6 +3,7 @@
 
 #include "core/errors.h"
 #include "core/floats.h"
+#include "core/number.h"
 #include "record/format.h"
 
 #include <algorithm>
@@ -234,22 +235,19 @@ std::string fieldNumberText(const Item& it, std::string_view raw) {
 
 std::vector<uint8_t> fieldNumberValue(const Item& it, std::string_view raw) {
     uint8_t type = it.style & style::kFieldTypeMask;
-    std::vector<uint8_t> v;
     if (field::isInteger(type)) {
-        size_t w = field::width(type);
+        unsigned bytes = field::width(type);
         uint64_t bits = fieldInteger(it, raw);
-        v = {0, static_cast<uint8_t>(field::isSigned(type) ? 1 : 0),
-             static_cast<uint8_t>((w * 8) & 0xFF), static_cast<uint8_t>((w * 8) >> 8)};
-        for (size_t k = 0; k < w; ++k) v.push_back(static_cast<uint8_t>(bits >> (8 * k)));
-    } else if (field::isFloat(type)) {
-        double d = fieldFloat(type, raw);
-        if (!std::isfinite(d)) return {};
-        uint64_t bits;
-        std::memcpy(&bits, &d, 8);
-        v = {1, 1, 64, 0};
-        for (int k = 0; k < 8; ++k) v.push_back(static_cast<uint8_t>(bits >> (8 * k)));
+        uint8_t le[8];
+        for (unsigned k = 0; k < bytes; ++k) le[k] = static_cast<uint8_t>(bits >> (8 * k));
+        bool chosen = !(it.style & style::kFieldComputed);
+        return number::integerAt(le, bytes * 8, field::isSigned(type), chosen);
     }
-    return v;
+    if (field::isFloat(type)) {
+        double d = fieldFloat(type, raw);
+        if (std::isfinite(d)) return number::writeFloat(d);
+    }
+    return {};
 }
 
 std::string fieldText(const Item& it, std::string_view raw) {
