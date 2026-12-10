@@ -889,6 +889,29 @@ void additions(Tally& t, Store& st, std::ofstream* out) {
         report(out, "u64 peeks", p);
     }
     {
+        // An array whose last item failed inside its window: the item is in the tree, partial, but
+        // len(), find() and an index see only the complete ones, and the parse goes on after it
+        Bytes in = {4, 1, 0x22, 0x11, 9, 0x77};
+        Parsed p = parseWith(st,
+                             desc("struct item { u8 id; u16 v; }\n"
+                                  "struct r { u8 n; item xs[] eos size n;\n"
+                                  "  let count = len(xs);\n"
+                                  "  let found = exists(find(xs, _.id == 9));\n"
+                                  "  let second = exists(xs[1]);\n"
+                                  "  let first = xs[0].v;\n"
+                                  "  u8 after; }"),
+                             in);
+        const FieldNode* xs = p.at("xs");
+        t.check(xs && xs->children == 2, "additions: the failed item is in the tree");
+        t.check(p.at("count") && p.at("count")->value == 1 && p.at("found") &&
+                    p.at("found")->value == 0 && p.at("second") && p.at("second")->value == 0 &&
+                    p.at("first") && p.at("first")->value == 0x1122,
+                "additions: an array's failed item isn't one of its items in an expression");
+        t.check(p.at("after") && p.at("after")->offset == 5,
+                "additions: the parse goes on after the array's window");
+        report(out, "an array's failed item", p);
+    }
+    {
         // A float that no int64 holds, in an expression: a data error, never a saturated value
         Bytes in = {0, 0, 0, 0, 0, 0, 0xF0, 0x7F}; // +infinity
         // Format JSON refuses an infinity, so the parse is made here, not by parseWith

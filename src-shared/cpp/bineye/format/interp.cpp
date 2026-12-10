@@ -169,6 +169,14 @@ private:
         }
     }
 
+    // An array's complete items (none while it's being read), and its k-th of them
+    uint32_t itemCount(const FieldNode& a) const {
+        return a.value == kUnregistered ? 0 : items_[static_cast<size_t>(a.value)];
+    }
+    uint32_t itemOf(const FieldNode& a, uint32_t k) const {
+        return items_[static_cast<size_t>(a.value) + 1 + k];
+    }
+
     uint32_t add(const FieldNode& n, uint32_t parent) {
         if (t_.nodes.size() >= maxFields_)
             throw LimitFail{"Stopped at " + grouped(maxFields_) + " fields."};
@@ -543,7 +551,7 @@ private:
             if (v.t == Val::Bytes) return num(static_cast<int64_t>(v.len));
             if (v.t == Val::Str) return num(static_cast<int64_t>(v.s->size()));
             if (v.t == Val::Node && t_.nodes[v.node].kind == Kind::Array)
-                return num(t_.nodes[v.node].value == kUnregistered ? 0 : t_.nodes[v.node].children);
+                return num(itemCount(t_.nodes[v.node]));
             throw DataFail{"len() of a value with no length", f.pos, 0};
         }
         case kFnExists:
@@ -599,9 +607,9 @@ private:
                 }
             } restore{curItem_, curIndex_, curItem_, curIndex_};
             Val out;
-            for (uint32_t k = 0; k < an.children; ++k) {
+            for (uint32_t k = 0, n = itemCount(an); k < n; ++k) {
                 step();
-                curItem_ = items_[static_cast<size_t>(an.value) + k];
+                curItem_ = itemOf(an, k);
                 curIndex_ = k;
                 if (truthy(eval(*e.kids[1], f))) {
                     out = nodeVal(curItem_);
@@ -645,9 +653,8 @@ private:
             if (b.t == Val::Null) return b;
             if (b.t == Val::Node && t_.nodes[b.node].kind == Kind::Array) {
                 const FieldNode& a = t_.nodes[b.node];
-                if (a.value == kUnregistered || i < 0 || static_cast<uint64_t>(i) >= a.children)
-                    return Val{};
-                return nodeVal(items_[static_cast<size_t>(a.value + i)]);
+                if (i < 0 || static_cast<uint64_t>(i) >= itemCount(a)) return Val{};
+                return nodeVal(itemOf(a, static_cast<uint32_t>(i)));
             }
             if (b.t == Val::Bytes) {
                 if (i < 0 || static_cast<uint64_t>(i) >= b.len) return Val{};
@@ -987,6 +994,7 @@ private:
         auto close = [&] {
             FieldNode& a = t_.nodes[arr];
             a.value = static_cast<int64_t>(items_.size());
+            items_.push_back(static_cast<uint32_t>(items.size()));
             items_.insert(items_.end(), items.begin(), items.end());
             a.length = pos - start;
         };
@@ -1164,6 +1172,9 @@ private:
     // Where the statement being read starts
     uint64_t here_ = 0;
     std::vector<uint32_t> recName_;
+    // Each array's complete items, its count first: an array's `value` is where its count is. An
+    // item whose read failed is in the tree (its parent's children) but not here, so an expression
+    // never indexes past what was registered
     std::vector<uint32_t> items_;
     uint32_t curItem_ = kNoField;
     int64_t curIndex_ = 0;

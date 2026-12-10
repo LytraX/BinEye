@@ -7731,8 +7731,11 @@ on where the next position is known (after a sized window, a field read `at` an 
 stops there. A field read `at` an offset whose `at` or `size` expression fails, or whose size is
 more than the input holds, is that kind of error: the field is an error, and the sequence goes on
 after it, as it was. An expression's error that has no bytes of its own (a division by zero) is
-placed at the start of the statement it's in. `find()` leaves `_` and `_index` as they were, however its predicate ends. A limit stops the parse, keeps the tree so far, and says which in words: "Stopped at
-1,000,000 fields.", "Stopped at a depth of 64 structs.", "Stopped at 4,194,304 items in one array
+placed at the start of the statement it's in. `find()` leaves `_` and `_index` as they were,
+however its predicate ends. An array's item whose read failed stays in the tree, partial, but isn't
+one of its items in an expression: `len()`, `find()` and `a[i]` see the complete ones (a ZIP entry's
+extra field cut inside its window). A limit stops the parse, keeps the tree so far, and says which
+in words: "Stopped at 1,000,000 fields.", "Stopped at a depth of 64 structs.", "Stopped at 4,194,304 items in one array
 (chunks).", "Stopped: a search() looked at 1,048,576 bytes.". A data error says where:
 "b at 0x4 needs 8 bytes; 2 left", "s at 0x0: no zero in 65,536 bytes", "m at 0x0 doesn't match".
 
