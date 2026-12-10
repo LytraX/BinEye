@@ -5,6 +5,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <exception>
 #include <cstdio>
 #include <cstring>
 
@@ -131,6 +132,7 @@ public:
         } catch (const LimitFail& e) {
             out_.stop = Stop::Limit;
             out_.message = e.message;
+            out_.stopAt = reading_;
         }
         if (out_.stop != Stop::None && t_.root != kNoField)
             t_.nodes[t_.root].marks |= style::kFieldPartial;
@@ -169,15 +171,27 @@ private:
         }
     }
 
-    // An array's complete items (none while it's being read), and its k-th of them
-    uint32_t itemCount(const FieldNode& a) const {
-        return a.value == kUnregistered ? 0 : items_[static_cast<size_t>(a.value)];
+    // An array's complete items, and its k-th of them. An array still being read has those it
+    // has read so far (its open list), so an item's expressions see the items before it
+    const std::vector<uint32_t>* openItems(uint32_t id) const {
+        for (size_t k = open_.size(); k-- > 0;)
+            if (open_[k].first == id) return open_[k].second;
+        return nullptr;
     }
-    uint32_t itemOf(const FieldNode& a, uint32_t k) const {
-        return items_[static_cast<size_t>(a.value) + 1 + k];
+    uint32_t itemCount(uint32_t id) const {
+        const FieldNode& a = t_.nodes[id];
+        if (a.value != kUnregistered) return items_[static_cast<size_t>(a.value)];
+        const std::vector<uint32_t>* o = openItems(id);
+        return o ? static_cast<uint32_t>(o->size()) : 0;
+    }
+    uint32_t itemOf(uint32_t id, uint32_t k) const {
+        const FieldNode& a = t_.nodes[id];
+        if (a.value != kUnregistered) return items_[static_cast<size_t>(a.value) + 1 + k];
+        return (*openItems(id))[k];
     }
 
     uint32_t add(const FieldNode& n, uint32_t parent) {
+        reading_ = n.offset;
         if (t_.nodes.size() >= maxFields_)
             throw LimitFail{"Stopped at " + grouped(maxFields_) + " fields."};
         return t_.add(n, parent);
@@ -543,6 +557,37 @@ private:
         return static_cast<int64_t>(value);
     }
 
+    // uint_be(o, n) and int_be(o, n): the n bytes at o (1 to 16) as a big-endian integer, unsigned
+    // or two's complement. Leading bytes that only extend the value (zeros, or a negative's 0xFF)
+    // may be any number; a value outside an expression's int64 is a data error at those bytes
+    int64_t bigEndian(bool sign, int64_t at, int64_t n) {
+        const char* name = sign ? "int_be()" : "uint_be()";
+        if (n < 1 || n > 16)
+            throw DataFail{
+                std::string(name) + ": the length " + std::to_string(n) + " isn't 1 to 16", 0, 0};
+        int64_t o = absOffset(at);
+        if (o < 0) throw DataFail{std::string(name) + " before the input's start", 0, 0};
+        uint64_t off = static_cast<uint64_t>(o), len = static_cast<uint64_t>(n);
+        need(off, len, src_.size(), name);
+        uint8_t b[16];
+        src_.read(off, static_cast<size_t>(len), b);
+        bool negative = sign && (b[0] & 0x80);
+        uint8_t fill = negative ? 0xFF : 0x00;
+        // Past the extending bytes at most 8 remain, and their top bit must still be the sign's
+        size_t k = 0;
+        while (k + 8 < len && b[k] == fill) ++k;
+        bool fits = len - k <= 8 && (len - k < 8 || ((b[k] & 0x80) != 0) == negative);
+        if (!fits)
+            throw DataFail{std::string(name) + ": the " + std::to_string(len) + " bytes at " +
+                               hexOffset(off) + " are " +
+                               (negative ? "below -2^63" : "larger than an expression can hold") +
+                               (negative ? "" : " (2^63 - 1)"),
+                           off, len};
+        uint64_t u = negative ? UINT64_MAX : 0;
+        for (; k < len; ++k) u = (u << 8) | b[k];
+        return static_cast<int64_t>(u);
+    }
+
     Val call(const Expr& e, const Frame& f) {
         auto arg = [&](size_t k) -> Val { return eval(*e.kids[k], f); };
         switch (e.name) {
@@ -551,7 +596,7 @@ private:
             if (v.t == Val::Bytes) return num(static_cast<int64_t>(v.len));
             if (v.t == Val::Str) return num(static_cast<int64_t>(v.s->size()));
             if (v.t == Val::Node && t_.nodes[v.node].kind == Kind::Array)
-                return num(itemCount(t_.nodes[v.node]));
+                return num(itemCount(v.node));
             throw DataFail{"len() of a value with no length", f.pos, 0};
         }
         case kFnExists:
@@ -583,6 +628,10 @@ private:
         }
         case kFnParseInt:
             return num(parseInt(arg(0), asInt(arg(1), "parse_int()'s base"), f));
+        case kFnUintBe:
+        case kFnIntBe:
+            return num(bigEndian(e.name == kFnIntBe, asInt(arg(0), "an offset"),
+                                 asInt(arg(1), "a length")));
         case kFnSearch: {
             Val nd = arg(0);
             int64_t from = asInt(arg(1), "search()'s from"), to = asInt(arg(2), "search()'s to");
@@ -593,8 +642,6 @@ private:
             if (a.t == Val::Null) return Val{};
             if (a.t != Val::Node || t_.nodes[a.node].kind != Kind::Array)
                 throw DataFail{"find() needs an array", f.pos, 0};
-            const FieldNode an = t_.nodes[a.node];
-            if (an.value == kUnregistered) return Val{};
             // `_` and `_index` are the caller's again on every way out, a predicate that fails too
             struct Restore {
                 uint32_t& item;
@@ -607,9 +654,9 @@ private:
                 }
             } restore{curItem_, curIndex_, curItem_, curIndex_};
             Val out;
-            for (uint32_t k = 0, n = itemCount(an); k < n; ++k) {
+            for (uint32_t k = 0, n = itemCount(a.node); k < n; ++k) {
                 step();
-                curItem_ = itemOf(an, k);
+                curItem_ = itemOf(a.node, k);
                 curIndex_ = k;
                 if (truthy(eval(*e.kids[1], f))) {
                     out = nodeVal(curItem_);
@@ -652,9 +699,8 @@ private:
             int64_t i = asInt(eval(*e.kids[1], f), "an index");
             if (b.t == Val::Null) return b;
             if (b.t == Val::Node && t_.nodes[b.node].kind == Kind::Array) {
-                const FieldNode& a = t_.nodes[b.node];
-                if (i < 0 || static_cast<uint64_t>(i) >= itemCount(a)) return Val{};
-                return nodeVal(itemOf(a, static_cast<uint32_t>(i)));
+                if (i < 0 || static_cast<uint64_t>(i) >= itemCount(b.node)) return Val{};
+                return nodeVal(itemOf(b.node, static_cast<uint32_t>(i)));
             }
             if (b.t == Val::Bytes) {
                 if (i < 0 || static_cast<uint64_t>(i) >= b.len) return Val{};
@@ -870,12 +916,20 @@ private:
             node.name = name;
             uint32_t id = add(node, parent);
             uint64_t p = pos;
+            // Rethrown after the handler, not inside it: a nested read's exception goes up
+            // through every level, and a rethrow inside each handler keeps that handler's frame
+            // on the stack while the next level unwinds (MSVC), which a description's whole
+            // depth of structs and arrays would run out of
+            std::exception_ptr up;
             try {
                 readStruct(sd, id, pos, end, p, depth + 1, &f);
             } catch (...) {
+                up = std::current_exception();
+            }
+            if (up) {
                 t_.nodes[id].marks |= style::kFieldPartial;
                 t_.nodes[id].length = p - pos;
-                throw;
+                std::rethrow_exception(up);
             }
             t_.nodes[id].length = p - pos;
             pos = p;
@@ -953,6 +1007,7 @@ private:
         }
         size_t before = t_.nodes.size();
         uint64_t pos = start;
+        std::exception_ptr up;
         bool pushed = pointer && tr.base == Base::Struct;
         if (pushed) activePointers_.emplace_back(tr.structIndex, start);
         try {
@@ -965,10 +1020,16 @@ private:
         } catch (const DataFail& e) {
             if (pushed) activePointers_.pop_back();
             pushed = false;
-            if (!sized && !pointer) throw;
-            out_.errors.push_back(placed(e));
-            if (t_.nodes.size() > before) t_.nodes[before].marks |= style::kFieldPartial;
+            // In sequence, where the next field starts isn't known: up to the caller, after
+            // this handler (as readOne's)
+            if (!sized && !pointer) {
+                up = std::current_exception();
+            } else {
+                out_.errors.push_back(placed(e));
+                if (t_.nodes.size() > before) t_.nodes[before].marks |= style::kFieldPartial;
+            }
         }
+        if (up) std::rethrow_exception(up);
         if (pushed) activePointers_.pop_back();
         if (!pointer) f.pos = sized ? end : pos;
     }
@@ -987,8 +1048,16 @@ private:
         uint64_t cap = lim_.maxItems;
         if (s.max) cap = std::min<uint64_t>(cap, asCount(eval(*s.max, f), "max"));
         std::vector<uint32_t> items;
+        // Open while it's read: the next item's expressions see the complete items before it
+        open_.emplace_back(arr, &items);
+        struct Close {
+            std::vector<std::pair<uint32_t, const std::vector<uint32_t>*>>& open;
+            ~Close() { open.pop_back(); }
+        } closeOpen{open_};
         uint32_t savedItem = curItem_;
         int64_t savedIndex = curIndex_;
+        uint64_t reading = start;
+        std::exception_ptr up;
         bool failed = false;
         DataFail why;
         auto close = [&] {
@@ -1004,6 +1073,7 @@ private:
                                 " has " + grouped(count) + ")."};
             }
             for (uint64_t k = 0; k < count; ++k) {
+                reading = pos;
                 if (s.eos && pos >= end) break;
                 if (k >= cap)
                     throw LimitFail{"Stopped at " + grouped(cap) + " items in one array (" + label +
@@ -1038,11 +1108,18 @@ private:
                 }
             }
         } catch (...) {
+            up = std::current_exception();
+        }
+        if (up) {
+            // A limit reached anywhere inside is placed at the item the outermost array was
+            // reading: the entry, member or chunk the read stopped in, not a field it looked up
+            // at an offset elsewhere. Rethrown after the handler, as readOne's
+            if (open_.size() == 1) reading_ = reading;
             curItem_ = savedItem;
             curIndex_ = savedIndex;
             t_.nodes[arr].marks |= style::kFieldPartial;
             close();
-            throw;
+            std::rethrow_exception(up);
         }
         close();
         if (failed) {
@@ -1113,8 +1190,15 @@ private:
             here_ = f.pos;
             switch (s.kind) {
             case StmtKind::Let:
-                if (s.cond && !truthy(eval(*s.cond, f))) break;
-                readLet(s, f, node);
+                // A computed value doesn't move the position: one that can't be worked out is a
+                // data error of its own, left out, and the statements after it are read
+                try {
+                    if (s.cond && !truthy(eval(*s.cond, f))) break;
+                    readLet(s, f, node);
+                } catch (const DataFail& e) {
+                    out_.errors.push_back(
+                        placed(DataFail{word(s.name) + ": " + e.message, e.offset, e.length}));
+                }
                 break;
             case StmtKind::Require:
                 if (!truthy(eval(*s.expr, f))) {
@@ -1171,11 +1255,16 @@ private:
     uint64_t maxSteps_ = 0, maxFields_ = 0, steps_ = 0;
     // Where the statement being read starts
     uint64_t here_ = 0;
+    // A limit's place: the field last added (or refused by the fields limit), or the item the
+    // outermost array was reading when the limit went through it
+    uint64_t reading_ = 0;
     std::vector<uint32_t> recName_;
     // Each array's complete items, its count first: an array's `value` is where its count is. An
     // item whose read failed is in the tree (its parent's children) but not here, so an expression
     // never indexes past what was registered
     std::vector<uint32_t> items_;
+    // The arrays being read, innermost last, each with its complete items so far
+    std::vector<std::pair<uint32_t, const std::vector<uint32_t>*>> open_;
     uint32_t curItem_ = kNoField;
     int64_t curIndex_ = 0;
     std::vector<std::pair<uint32_t, uint64_t>> activePointers_;

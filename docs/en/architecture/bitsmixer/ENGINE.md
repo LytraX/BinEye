@@ -7694,18 +7694,18 @@ struct ek {
 | A struct | its name as the type: `chunk header;` | a field of fields, read in sequence |
 | A field | `TYPE name [modifiers];` | each starts where the last ended |
 | Padding | `bytes(n) _;` | read past, with no row: tar's 12 unused header bytes, a block's padding; only plain bytes can be padding |
-| Arrays | `TYPE name[count]`, `TYPE name[] until EXPR`, `TYPE name[] eos` | `_` is the item just read, `_index` its index; `eos` reads to the window's end; an item of no bytes ends an open array (an error) |
+| Arrays | `TYPE name[count]`, `TYPE name[] until EXPR`, `TYPE name[] eos` | `_` is the item just read, `_index` its index; `eos` reads to the window's end; an item of no bytes ends an open array (an error); while an array is read, its complete items so far are its items to the next item's expressions: `len(_parent.members)`, `_parent.members[len(_parent.members) - 1]` and `find()` over them (tar's pax `size` for the member after it) |
 | A condition | `… if EXPR;` on a field, a `let` or a `match` | a field not read is missing (null): `exists(x)` tests it, and `x.y` of a missing `x` is missing |
 | A choice | `match (EXPR) name [size EXPR] { VALUE => TYPE; "TEXT" => TYPE; _ => TYPE; }` | the first arm that equals; `_` the default; no arm that equals: nothing is read (missing) |
 | A window | `… size EXPR` | the field reads inside a window of that size, and the next field starts after the window, whatever it read; a read past the window is an error, never a read of what follows |
 | An offset | `… at EXPR` | read at that offset of the input, not in sequence (`kFieldAt`); the sequence goes on where it was |
-| A computed value | `let name = EXPR;` | shown as computed; an integer, a text (`let kind = k == 1 ? "one" : "other";`, its bytes in the record's block), or a string or bytes value naming a range |
+| A computed value | `let name = EXPR;` | shown as computed; an integer, a text (`let kind = k == 1 ? "one" : "other";`, its bytes in the record's block), or a string or bytes value naming a range; it doesn't move the position, so one that can't be worked out is a data error of its own (`uid_value: int_be(): …`), left out, and the statements after it are read |
 | Checks | `require EXPR "message";`, `magic name = "bytes";` | a failed one is a data error at that place, with its message |
 | Enums, flags | `enum NAME { 0 = none, 0x14c = i386 }`, `flags NAME { 0x1 = read, 0x2 = write }`; `u16 machine enum NAME;`, `u32 attrs flags NAME;` | the table goes into the record |
 | Expressions | 64-bit integers (decimal, `0x`); `"strings"` with `\x41`, `\n`, `\r`, `\t`, `\0`, `\\`, `\"`; `+ - * / % << >> & \| ^ ~ ! && \|\| ?:` and comparisons; a string compared with a text or bytes field | overflow, division by zero and a shift past 63 are data errors, never undefined; a `u64` field of 2^63 or more is exact as a value, but in an expression it's a data error in words ("x: 0xffffffffffffffff is larger than an expression can hold (2^63 - 1)") |
 | Names | a field or `let` of this struct or an enclosing one; `a.b`, `a[i]`; `_root`, `_parent` | a name not read yet is missing |
 | Places | `_pos` (the position now), `_start` and `_end` (the struct's window), `_size` (the input's size) | offsets in the input |
-| Functions | `len(x)` (an array's items, a string's or bytes' length); `exists(x)`; `min(a, b)`, `max(a, b)`; `find(array, predicate)` (the first item for which the predicate, over `_`, is true); `search(needle, from, to)` (the needle's offset, or -1; backwards when `from > to`); `u8(o)`, `u16le(o)` … `u64be(o)` (a peek); `parse_int(text, base)` | an offset below zero counts from the input's end (`search("PK\x05\x06", -22, -65557)`); a `u64` peek of 2^63 or more is a data error in words, as a field's is |
+| Functions | `len(x)` (an array's items, a string's or bytes' length); `exists(x)`; `min(a, b)`, `max(a, b)`; `find(array, predicate)` (the first item for which the predicate, over `_`, is true); `search(needle, from, to)` (the needle's offset, or -1; backwards when `from > to`); `u8(o)`, `u16le(o)` … `u64be(o)` (a peek); `uint_be(o, n)`, `int_be(o, n)` (n bytes, 1 to 16, big-endian, unsigned or two's complement); `parse_int(text, base)` | an offset below zero counts from the input's end (`search("PK\x05\x06", -22, -65557)`); a `u64` peek of 2^63 or more is a data error in words, as a field's is; `uint_be()` and `int_be()` take leading bytes that only extend the value (zeros, or a negative's 0xFF), and a value past 64 bits is a data error at those bytes: `uint_be(): the 12 bytes at 0x7c are larger than an expression can hold (2^63 - 1)`, `int_be(): … are below -2^63`, `uint_be(): the length 17 isn't 1 to 16` |
 | `parse_int(text, base)` | a text field or a string as an integer in base 2 to 36, either case: leading spaces, the digits, then only spaces and NULs (tar's `"0000644\0"`, `"   755 "`); only padding is 0 | anything else is a data error at the text's bytes: `parse_int(): "12x4" isn't a base-10 number`, `… is larger than an expression can hold (2^63 - 1)`, `parse_int(): the base 37 isn't 2 to 36` |
 | A float in an expression | its value, toward zero (`-2.75` is -2) | NaN, the infinities and a value past 64 bits are a data error: `x: inf doesn't fit an expression's integer` |
 
@@ -7736,7 +7736,9 @@ however its predicate ends. An array's item whose read failed stays in the tree,
 one of its items in an expression: `len()`, `find()` and `a[i]` see the complete ones (a ZIP entry's
 extra field cut inside its window). A limit stops the parse, keeps the tree so far, and says which
 in words: "Stopped at 1,000,000 fields.", "Stopped at a depth of 64 structs.", "Stopped at 4,194,304 items in one array
-(chunks).", "Stopped: a search() looked at 1,048,576 bytes.". A data error says where:
+(chunks).", "Stopped: a search() looked at 1,048,576 bytes.". The limit's place is the item the
+outermost array was reading when it was reached (a ZIP's central directory entry, a tar member),
+else the field last read (`ParseResult::stopAt`). A data error says where:
 "b at 0x4 needs 8 bytes; 2 left", "s at 0x0: no zero in 65,536 bytes", "m at 0x0 doesn't match".
 
 **Reads go through the rope,** in bounded reads, so a 2 GB value is never loaded
@@ -7764,8 +7766,8 @@ over its input and writes the tree: native and WebAssembly, pure, its input whol
   recognised; pick one in Format.". Both are refusals (the op fails on its input).
 - **Outputs:** `fields`, the Fields record; `errors`, a Fields record too, a list whose items are the
   data errors, each the range it's about in the input (so a row's click marks it) with its words as
-  a computed `message`; a limit that stopped the read is an item at the end of the last field read,
-  with the limit's words; `formatName`, the id of the description that ran, as text, labelled
+  a computed `message`; a limit that stopped the read is an item at the limit's place (above: the
+  entry or member being read, inside the input, never its end), with the limit's words; `formatName`, the id of the description that ran, as text, labelled
   _Format_ (not `format`: the parameter has that id, as Parse media's).
 - **A limit is not a refusal:** a ZIP of 400,000 entries gives the tree up to the 1,000,000th field,
   the containers cut short marked partial, and "Stopped at 1,000,000 fields." in `errors`.
@@ -7795,15 +7797,23 @@ The descriptions, each from the specification its header names:
   range, and the trailer (CRC32, ISIZE) as the file's last 8 bytes. A file of several members is
   read so: the first header, the data up to the last 8 bytes, and the trailer there.
 - **tar** (POSIX.1-2017 ustar and pax): the 512-byte headers until a zero block or the end, each
-  field as the standard's text, the numbers through `parse_int(…, 8)` as computed values, the
-  typeflag an enum; a pax header's records split into length, key and value; each member's data as a
-  range, its padding to 512 read past. GNU's L and K are their typeflag and data only (the long name
-  isn't applied to the next header); GNU's base-256 numbers are a data error.
+  field as the standard's text, the numbers as computed values: octal through `parse_int(…, 8)`, or
+  GNU's base-256 (the first byte's bit 7 set: the field big-endian two's complement, bit 6 its
+  sign, through `uint_be()` and `int_be()`); the typeflag an enum; a pax header's records split into
+  length, key and value; each member's data as a range, its padding to 512 read past. A number that
+  can't be read is a data error of its own and the member goes on; a size that can't be read stops
+  the members there ("this member's size can't be read, so where the next member starts isn't
+  known"), the rest an unread tail, never read as headers. A pax `x` header's `size` record is the
+  next member's data size (`data_size`); its `path` and `linkpath` stay text, not applied, and a `g`
+  header's `size` isn't applied. GNU's L and K are their typeflag and data only (the long name
+  isn't applied to the next header).
 
 **The tests.** `vectors/oracle.json` is written by `scripts/bitsmixer/format-read-oracle.py` (Python's
 standard library only, `python -I -B`), which makes the samples and the expected fields: ZIPs by
 `zipfile` (stored and deflated entries, a comment, `force_zip64`, a directory, a UTF-8 name) and one
-with a hand-made ZIP64 end, tars by `tarfile` (USTAR, and PAX with a long name and a large uid),
+with a hand-made ZIP64 end, tars by `tarfile` (USTAR, PAX with a long name and a large uid, GNU with a base-256 uid and gid of
+3,000,000,000 and 3,000,000,001 and a negative mtime, each with members after it) and a hand-made
+PAX whose `size=1000` is over a ustar size of 0,
 gzips (a plain member, hand-made FEXTRA, FNAME, FCOMMENT and FHCRC members, checked against
 `zlib.crc32`, and several members), and PNGs built by hand (every chunk above, an unknown one and
 APNG's). Each case checks fields by path in the `fields` form: `{ "$.a.b": [offset, length, value] }`

@@ -498,6 +498,290 @@
       }
     },
     {
+      "name": "tar-gnu-ids.tar: Detected reads it as tar",
+      "in": {
+        "in": {
+          "file": "tar-gnu-ids.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3584, 3],
+            "$.end_of_archive": [3584, 6656],
+            "$.members[0].header": [0, 512],
+            "$.members[0].header.name": [0, 9, "first.txt"],
+            "$.members[0].header.mode": [100, 7, "0000644"],
+            "$.members[0].header.mode_value": [null, null, "420"],
+            "$.members[0].header.uid_value": [null, null, "3000000000"],
+            "$.members[0].header.gid_value": [null, null, "3000000001"],
+            "$.members[0].header.size_value": [null, null, "6"],
+            "$.members[0].header.mtime_value": [null, null, "1706704496"],
+            "$.members[0].data_size": [null, null, "6"],
+            "$.members[0].header.typeflag": [156, 1, "48"],
+            "$.members[0].header.uname": [265, 6, "bineye"],
+            "$.members[0].data": [512, 6, "66697273740a"],
+            "$.members[1].header": [1024, 512],
+            "$.members[1].header.name": [1024, 10, "second.txt"],
+            "$.members[1].header.mode": [1124, 7, "0000644"],
+            "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.uid_value": [null, null, "0"],
+            "$.members[1].header.gid_value": [null, null, "0"],
+            "$.members[1].header.size_value": [null, null, "700"],
+            "$.members[1].header.mtime_value": [null, null, "1706704496"],
+            "$.members[1].data_size": [null, null, "700"],
+            "$.members[1].header.typeflag": [1180, 1, "48"],
+            "$.members[1].header.uname": [1289, 0, ""],
+            "$.members[1].data": [
+              1536,
+              700,
+              "7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a"
+            ],
+            "$.members[2].header": [2560, 512],
+            "$.members[2].header.name": [2560, 9, "third.txt"],
+            "$.members[2].header.mode": [2660, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "2"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "2"],
+            "$.members[2].header.typeflag": [2716, 1, "48"],
+            "$.members[2].header.uname": [2825, 0, ""],
+            "$.members[2].data": [3072, 2, "330a"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-gnu-ids.tar: Format tar",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "tar-gnu-ids.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3584, 3],
+            "$.end_of_archive": [3584, 6656],
+            "$.members[0].header": [0, 512],
+            "$.members[0].header.name": [0, 9, "first.txt"],
+            "$.members[0].header.mode": [100, 7, "0000644"],
+            "$.members[0].header.mode_value": [null, null, "420"],
+            "$.members[0].header.uid_value": [null, null, "3000000000"],
+            "$.members[0].header.gid_value": [null, null, "3000000001"],
+            "$.members[0].header.size_value": [null, null, "6"],
+            "$.members[0].header.mtime_value": [null, null, "1706704496"],
+            "$.members[0].data_size": [null, null, "6"],
+            "$.members[0].header.typeflag": [156, 1, "48"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-gnu-mtime.tar: Detected reads it as tar",
+      "in": {
+        "in": {
+          "file": "tar-gnu-mtime.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3584, 3],
+            "$.end_of_archive": [3584, 6656],
+            "$.members[0].header": [0, 512],
+            "$.members[0].header.name": [0, 9, "first.txt"],
+            "$.members[0].header.mode": [100, 7, "0000644"],
+            "$.members[0].header.mode_value": [null, null, "420"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.gid_value": [null, null, "1000"],
+            "$.members[0].header.size_value": [null, null, "6"],
+            "$.members[0].header.mtime_value": [null, null, "-1000"],
+            "$.members[0].data_size": [null, null, "6"],
+            "$.members[0].header.typeflag": [156, 1, "48"],
+            "$.members[0].header.uname": [265, 6, "bineye"],
+            "$.members[0].data": [512, 6, "66697273740a"],
+            "$.members[1].header": [1024, 512],
+            "$.members[1].header.name": [1024, 10, "second.txt"],
+            "$.members[1].header.mode": [1124, 7, "0000644"],
+            "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.uid_value": [null, null, "0"],
+            "$.members[1].header.gid_value": [null, null, "0"],
+            "$.members[1].header.size_value": [null, null, "700"],
+            "$.members[1].header.mtime_value": [null, null, "1706704496"],
+            "$.members[1].data_size": [null, null, "700"],
+            "$.members[1].header.typeflag": [1180, 1, "48"],
+            "$.members[1].header.uname": [1289, 0, ""],
+            "$.members[1].data": [
+              1536,
+              700,
+              "7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a7365636f6e64206d656d6265720a"
+            ],
+            "$.members[2].header": [2560, 512],
+            "$.members[2].header.name": [2560, 9, "third.txt"],
+            "$.members[2].header.mode": [2660, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "2"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "2"],
+            "$.members[2].header.typeflag": [2716, 1, "48"],
+            "$.members[2].header.uname": [2825, 0, ""],
+            "$.members[2].data": [3072, 2, "330a"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-gnu-mtime.tar: Format tar",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "tar-gnu-mtime.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3584, 3],
+            "$.end_of_archive": [3584, 6656],
+            "$.members[0].header": [0, 512],
+            "$.members[0].header.name": [0, 9, "first.txt"],
+            "$.members[0].header.mode": [100, 7, "0000644"],
+            "$.members[0].header.mode_value": [null, null, "420"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.gid_value": [null, null, "1000"],
+            "$.members[0].header.size_value": [null, null, "6"],
+            "$.members[0].header.mtime_value": [null, null, "-1000"],
+            "$.members[0].data_size": [null, null, "6"],
+            "$.members[0].header.typeflag": [156, 1, "48"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax-size.tar: Detected reads it as tar",
+      "in": {
+        "in": {
+          "file": "tar-pax-size.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3584, 3],
+            "$.end_of_archive": [3584, 1024],
+            "$.members[1].header": [1024, 512],
+            "$.members[1].header.name": [1024, 7, "big.bin"],
+            "$.members[1].header.mode": [1124, 7, "0000644"],
+            "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.uid_value": [null, null, "0"],
+            "$.members[1].header.gid_value": [null, null, "0"],
+            "$.members[1].header.size_value": [null, null, "0"],
+            "$.members[1].header.mtime_value": [null, null, "1706704496"],
+            "$.members[1].data_size": [null, null, "1000"],
+            "$.members[1].header.typeflag": [1180, 1, "48"],
+            "$.members[1].header.uname": [1289, 0, ""],
+            "$.members[1].data": [
+              1536,
+              1000,
+              "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9"
+            ],
+            "$.members[0].header.typeflag": [156, 1, "120"],
+            "$.members[0].data.records[0].length": [512, 2, "13"],
+            "$.members[0].data.records[0].key": [515, 4, "size"],
+            "$.members[0].data.records[0].value": [520, 4, "1000"],
+            "$.members[0].data.records": [512, 13, 1],
+            "$.members[2].header": [2560, 512],
+            "$.members[2].header.name": [2560, 9, "after.txt"],
+            "$.members[2].header.mode": [2660, 7, "0000644"],
+            "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "0"],
+            "$.members[2].header.gid_value": [null, null, "0"],
+            "$.members[2].header.size_value": [null, null, "6"],
+            "$.members[2].header.mtime_value": [null, null, "1706704496"],
+            "$.members[2].data_size": [null, null, "6"],
+            "$.members[2].header.typeflag": [2716, 1, "48"],
+            "$.members[2].header.uname": [2825, 0, ""],
+            "$.members[2].data": [3072, 6, "61667465720a"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
+      "name": "tar-pax-size.tar: Format tar",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "tar-pax-size.tar"
+        }
+      },
+      "out": {
+        "fields": {
+          "fields": {
+            "$.members": [0, 3584, 3],
+            "$.end_of_archive": [3584, 1024],
+            "$.members[1].header": [1024, 512],
+            "$.members[1].header.name": [1024, 7, "big.bin"],
+            "$.members[1].header.mode": [1124, 7, "0000644"],
+            "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.uid_value": [null, null, "0"],
+            "$.members[1].header.gid_value": [null, null, "0"],
+            "$.members[1].header.size_value": [null, null, "0"],
+            "$.members[1].header.mtime_value": [null, null, "1706704496"],
+            "$.members[1].data_size": [null, null, "1000"],
+            "$.members[1].header.typeflag": [1180, 1, "48"]
+          }
+        },
+        "errors": {
+          "tree": []
+        },
+        "formatName": {
+          "text": "tar"
+        }
+      }
+    },
+    {
       "name": "tar-pax.tar: Detected reads it as tar",
       "in": {
         "in": {
@@ -513,18 +797,21 @@
             "$.members[0].header.name": [0, 5, "docs/"],
             "$.members[0].header.mode": [100, 7, "0000755"],
             "$.members[0].header.mode_value": [null, null, "493"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.gid_value": [null, null, "1000"],
             "$.members[0].header.size_value": [null, null, "0"],
             "$.members[0].header.mtime_value": [null, null, "1706704496"],
-            "$.members[0].header.uid_value": [null, null, "1000"],
             "$.members[0].header.typeflag": [156, 1, "53"],
             "$.members[0].header.uname": [265, 6, "bineye"],
             "$.members[1].header": [512, 512],
             "$.members[1].header.name": [512, 15, "docs/readme.txt"],
             "$.members[1].header.mode": [612, 7, "0000644"],
             "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.uid_value": [null, null, "1000"],
+            "$.members[1].header.gid_value": [null, null, "1000"],
             "$.members[1].header.size_value": [null, null, "560"],
             "$.members[1].header.mtime_value": [null, null, "1706704496"],
-            "$.members[1].header.uid_value": [null, null, "1000"],
+            "$.members[1].data_size": [null, null, "560"],
             "$.members[1].header.typeflag": [668, 1, "48"],
             "$.members[1].header.uname": [777, 6, "bineye"],
             "$.members[1].data": [
@@ -536,9 +823,10 @@
             "$.members[2].header.name": [2048, 9, "docs/link"],
             "$.members[2].header.mode": [2148, 7, "0000644"],
             "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "1000"],
+            "$.members[2].header.gid_value": [null, null, "1000"],
             "$.members[2].header.size_value": [null, null, "0"],
             "$.members[2].header.mtime_value": [null, null, "1706704496"],
-            "$.members[2].header.uid_value": [null, null, "1000"],
             "$.members[2].header.typeflag": [2204, 1, "50"],
             "$.members[2].header.linkname": [2205, 10, "readme.txt"],
             "$.members[2].header.uname": [2313, 6, "bineye"],
@@ -550,8 +838,11 @@
             ],
             "$.members[4].header.mode": [3684, 7, "0000644"],
             "$.members[4].header.mode_value": [null, null, "420"],
+            "$.members[4].header.uid_value": [null, null, "0"],
+            "$.members[4].header.gid_value": [null, null, "1000"],
             "$.members[4].header.size_value": [null, null, "4"],
             "$.members[4].header.mtime_value": [null, null, "1706704496"],
+            "$.members[4].data_size": [null, null, "4"],
             "$.members[4].header.typeflag": [3740, 1, "48"],
             "$.members[4].header.uname": [3849, 6, "bineye"],
             "$.members[4].data": [4096, 4, "7061780a"],
@@ -571,9 +862,10 @@
             "$.members[5].header.name": [4608, 9, "empty.bin"],
             "$.members[5].header.mode": [4708, 7, "0000644"],
             "$.members[5].header.mode_value": [null, null, "420"],
+            "$.members[5].header.uid_value": [null, null, "1000"],
+            "$.members[5].header.gid_value": [null, null, "1000"],
             "$.members[5].header.size_value": [null, null, "0"],
             "$.members[5].header.mtime_value": [null, null, "1706704496"],
-            "$.members[5].header.uid_value": [null, null, "1000"],
             "$.members[5].header.typeflag": [4764, 1, "48"],
             "$.members[5].header.uname": [4873, 6, "bineye"]
           }
@@ -605,12 +897,12 @@
             "$.members[0].header.name": [0, 5, "docs/"],
             "$.members[0].header.mode": [100, 7, "0000755"],
             "$.members[0].header.mode_value": [null, null, "493"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.gid_value": [null, null, "1000"],
             "$.members[0].header.size_value": [null, null, "0"],
             "$.members[0].header.mtime_value": [null, null, "1706704496"],
-            "$.members[0].header.uid_value": [null, null, "1000"],
             "$.members[0].header.typeflag": [156, 1, "53"],
-            "$.members[0].header.uname": [265, 6, "bineye"],
-            "$.members[1].header": [512, 512]
+            "$.members[0].header.uname": [265, 6, "bineye"]
           }
         },
         "errors": {
@@ -637,18 +929,21 @@
             "$.members[0].header.name": [0, 5, "docs/"],
             "$.members[0].header.mode": [100, 7, "0000755"],
             "$.members[0].header.mode_value": [null, null, "493"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.gid_value": [null, null, "1000"],
             "$.members[0].header.size_value": [null, null, "0"],
             "$.members[0].header.mtime_value": [null, null, "1706704496"],
-            "$.members[0].header.uid_value": [null, null, "1000"],
             "$.members[0].header.typeflag": [156, 1, "53"],
             "$.members[0].header.uname": [265, 6, "bineye"],
             "$.members[1].header": [512, 512],
             "$.members[1].header.name": [512, 15, "docs/readme.txt"],
             "$.members[1].header.mode": [612, 7, "0000644"],
             "$.members[1].header.mode_value": [null, null, "420"],
+            "$.members[1].header.uid_value": [null, null, "1000"],
+            "$.members[1].header.gid_value": [null, null, "1000"],
             "$.members[1].header.size_value": [null, null, "560"],
             "$.members[1].header.mtime_value": [null, null, "1706704496"],
-            "$.members[1].header.uid_value": [null, null, "1000"],
+            "$.members[1].data_size": [null, null, "560"],
             "$.members[1].header.typeflag": [668, 1, "48"],
             "$.members[1].header.uname": [777, 6, "bineye"],
             "$.members[1].data": [
@@ -660,9 +955,10 @@
             "$.members[2].header.name": [2048, 9, "docs/link"],
             "$.members[2].header.mode": [2148, 7, "0000644"],
             "$.members[2].header.mode_value": [null, null, "420"],
+            "$.members[2].header.uid_value": [null, null, "1000"],
+            "$.members[2].header.gid_value": [null, null, "1000"],
             "$.members[2].header.size_value": [null, null, "0"],
             "$.members[2].header.mtime_value": [null, null, "1706704496"],
-            "$.members[2].header.uid_value": [null, null, "1000"],
             "$.members[2].header.typeflag": [2204, 1, "50"],
             "$.members[2].header.linkname": [2205, 10, "readme.txt"],
             "$.members[2].header.uname": [2313, 6, "bineye"],
@@ -670,9 +966,10 @@
             "$.members[3].header.name": [2560, 9, "empty.bin"],
             "$.members[3].header.mode": [2660, 7, "0000644"],
             "$.members[3].header.mode_value": [null, null, "420"],
+            "$.members[3].header.uid_value": [null, null, "1000"],
+            "$.members[3].header.gid_value": [null, null, "1000"],
             "$.members[3].header.size_value": [null, null, "0"],
             "$.members[3].header.mtime_value": [null, null, "1706704496"],
-            "$.members[3].header.uid_value": [null, null, "1000"],
             "$.members[3].header.typeflag": [2716, 1, "48"],
             "$.members[3].header.uname": [2825, 6, "bineye"]
           }
@@ -704,12 +1001,12 @@
             "$.members[0].header.name": [0, 5, "docs/"],
             "$.members[0].header.mode": [100, 7, "0000755"],
             "$.members[0].header.mode_value": [null, null, "493"],
+            "$.members[0].header.uid_value": [null, null, "1000"],
+            "$.members[0].header.gid_value": [null, null, "1000"],
             "$.members[0].header.size_value": [null, null, "0"],
             "$.members[0].header.mtime_value": [null, null, "1706704496"],
-            "$.members[0].header.uid_value": [null, null, "1000"],
             "$.members[0].header.typeflag": [156, 1, "53"],
-            "$.members[0].header.uname": [265, 6, "bineye"],
-            "$.members[1].header": [512, 512]
+            "$.members[0].header.uname": [265, 6, "bineye"]
           }
         },
         "errors": {

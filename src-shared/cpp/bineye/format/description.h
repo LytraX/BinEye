@@ -131,6 +131,8 @@ enum Special : uint32_t {
     kFnU64be,
     kFnExists,
     kFnParseInt,
+    kFnUintBe,
+    kFnIntBe,
     kSpecialCount
 };
 

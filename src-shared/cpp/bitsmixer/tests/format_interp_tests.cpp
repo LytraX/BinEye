@@ -100,6 +100,8 @@ struct Parsed {
         }
         return &t.nodes[cur];
     }
+    // The k-th data error's words ("" when there are fewer)
+    std::string error(size_t k = 0) const { return k < r.errors.size() ? r.errors[k].message : ""; }
     bool range(const std::string& path, uint64_t off, uint64_t len) const {
         const FieldNode* n = at(path);
         return n && n->offset == off && n->length == len;
@@ -627,20 +629,23 @@ void errors(Tally& t, Store& st, std::ofstream* out) {
                            "struct r { u8 xs[2]; p probe size 1; u under size 0; u8 after; }"),
                       Bytes{1, 2, 3, 4});
         t.check(p.r.stop == format::Stop::None && p.r.errors.size() == 2 &&
-                    p.r.errors[0].message == "a division by zero" &&
-                    p.r.errors[1].message == "'_' outside an array" && p.range("after", 3, 1),
+                    p.r.errors[0].message == "q: a division by zero" &&
+                    p.r.errors[1].message == "z: '_' outside an array" && p.range("after", 3, 1),
                 "errors: find()'s failed predicate leaves `_` as it was: " +
                     std::to_string(p.r.errors.size()) + " " + p.r.message);
     }
     {
-        // A u64 of 2^63 or more in an expression: a data error in words, its own value exact
+        // A u64 of 2^63 or more in an expression: a data error in words, its own value exact; the
+        // let is left out and the parse goes on
         Bytes in(8, 0xFF);
         in.push_back(5);
         Parsed p = parseWith(st, desc("struct r { u64 x; let y = x; u8 after; }"), in);
-        t.check(p.r.stop == format::Stop::Data &&
-                    p.r.message ==
-                        "x: 0xffffffffffffffff is larger than an expression can hold (2^63 - 1)",
-                "errors: a u64 past int64 in an expression: " + p.r.message);
+        t.check(
+            p.r.stop == format::Stop::None &&
+                p.error() ==
+                    "y: x: 0xffffffffffffffff is larger than an expression can hold (2^63 - 1)" &&
+                !p.at("y") && p.range("after", 8, 1),
+            "errors: a u64 past int64 in an expression: " + p.error());
         t.check(p.json.find("\"x\":18446744073709551615") != std::string::npos,
                 "errors: its value stays exact: " + p.json);
         Bytes top(7, 0x00); // 2^63, little-endian
@@ -872,16 +877,17 @@ void additions(Tally& t, Store& st, std::ofstream* out) {
         // A u64 peek of 2^63 or more: a data error in words, never a negative
         Bytes in(8, 0xFF);
         Parsed p = parseWith(st, desc("struct r { let x = u64le(0); }"), in);
-        t.check(p.r.stop == format::Stop::Data &&
-                    p.r.message ==
-                        "u64le(): 0xffffffffffffffff is larger than an expression can hold "
+        t.check(p.r.stop == format::Stop::None &&
+                    p.error() ==
+                        "x: u64le(): 0xffffffffffffffff is larger than an expression can hold "
                         "(2^63 - 1)",
-                "additions: u64le() past int64: " + p.r.message);
+                "additions: u64le() past int64: " + p.error());
         Bytes be = {0x80, 0, 0, 0, 0, 0, 0, 0};
         Parsed q = parseWith(st, desc("struct r { let x = u64be(0); }"), be);
-        t.check(q.r.message ==
-                    "u64be(): 0x8000000000000000 is larger than an expression can hold (2^63 - 1)",
-                "additions: u64be() past int64: " + q.r.message);
+        t.check(
+            q.error() ==
+                "x: u64be(): 0x8000000000000000 is larger than an expression can hold (2^63 - 1)",
+            "additions: u64be() past int64: " + q.error());
         Bytes top = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F};
         Parsed r = parseWith(st, desc("struct r { let x = u64le(0); }"), top);
         t.check(r.r.stop == format::Stop::None && r.at("x") && r.at("x")->value == INT64_MAX,
@@ -912,6 +918,91 @@ void additions(Tally& t, Store& st, std::ofstream* out) {
         report(out, "an array's failed item", p);
     }
     {
+        // An item sees the complete items before it in the array being read: len(), an index and
+        // find(); itself, still being read, isn't one of them
+        Parsed p = parseWith(st,
+                             desc("struct item { u8 id;\n"
+                                  "  let before = len(_parent.xs);\n"
+                                  "  let prev = _parent.xs[len(_parent.xs) - 1].id\n"
+                                  "      if len(_parent.xs) > 0;\n"
+                                  "  let has3 = exists(find(_parent.xs, _.id == 3)); }\n"
+                                  "struct r { item xs[3]; }"),
+                             Bytes{3, 5, 7});
+        auto v = [&](const std::string& path) {
+            const FieldNode* n = p.at(path);
+            return n ? n->value : -1;
+        };
+        t.check(p.r.stop == format::Stop::None && v("xs.0.before") == 0 && !p.at("xs.0.prev") &&
+                    v("xs.0.has3") == 0 && v("xs.1.before") == 1 && v("xs.1.prev") == 3 &&
+                    v("xs.1.has3") == 1 && v("xs.2.before") == 2 && v("xs.2.prev") == 5,
+                "additions: an item sees the items before it: " + p.error());
+        // An item that fails isn't one of them: the next array's items see only the first
+        Parsed q = parseWith(st,
+                             desc("struct item { u8 id; let before = len(_parent.xs); u16 v; }\n"
+                                  "struct r { u8 n; item xs[] eos size n; u8 after; }"),
+                             Bytes{4, 1, 0x22, 0x11, 9, 0x77});
+        t.check(
+            q.at("xs.0.before") && q.at("xs.0.before")->value == 0 && q.at("xs.1.before") &&
+                q.at("xs.1.before")->value == 1 && q.r.errors.size() == 1 && q.range("after", 5, 1),
+            "additions: an item that failed isn't one of the items before the next: " + q.error());
+        // The step limit still holds: every item looking through all the items before it
+        format::Limits l;
+        l.stepsBase = 5'000;
+        l.stepsPerByte = 0;
+        Parsed s = parseWith(st,
+                             desc("struct item { u8 id; let k = find(_parent.xs, _.id == 9); }\n"
+                                  "struct r { item xs[1000]; }"),
+                             Bytes(1000, 1), l);
+        t.check(s.r.stop == format::Stop::Limit && s.r.message == "Stopped at 5,000 steps.",
+                "additions: the steps limit holds over the items before: " + s.r.message);
+        // And the depth limit, with an array open at every depth
+        Parsed d = parseWith(st,
+                             desc("struct n { u8 k; let seen = len(_parent.kids);\n"
+                                  "  n kids[k]; }\n"
+                                  "struct r { n kids[1]; }"),
+                             Bytes(100, 1));
+        t.check(
+            d.r.stop == format::Stop::Limit && d.r.message == "Stopped at a depth of 64 structs.",
+            "additions: the depth limit holds with arrays open: " + d.r.message);
+        report(out, "the items before", p);
+    }
+    {
+        // uint_be() and int_be(): n bytes big-endian; leading bytes that only extend the value
+        // may be any number, and a value outside int64 is a data error at those bytes
+        Bytes in = {0x00, 0x00, 0x00, 0x00, 0xB2, 0xD0, 0x5E, 0x00, 0x00, 0x00, 0x00, 0x00,
+                    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFC, 0x18,
+                    0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0x00, 0x01};
+        Parsed p = parseWith(st,
+                             desc("struct r {\n"
+                                  "  let a = uint_be(0, 8);\n"
+                                  "  let b = int_be(12, 12);\n"
+                                  "  let c = uint_be(33, 2);\n"
+                                  "  let d = int_be(32, 1);\n"
+                                  "  let e = int_be(22, 2);\n"
+                                  "  let big = uint_be(24, 8);\n"
+                                  "  let low = int_be(4, 12);\n"
+                                  "  let wide = uint_be(0, 17);\n"
+                                  "}\n"),
+                             in);
+        auto v = [&](const char* name) {
+            const FieldNode* n = p.at(name);
+            return n ? n->value : -1;
+        };
+        t.check(p.r.stop == format::Stop::None && v("a") == 0xB2D05E00 && v("b") == -1000 &&
+                    v("c") == 1 && v("d") == 127 && v("e") == -1000,
+                "additions: uint_be() and int_be() read: " + p.error());
+        t.check(p.r.errors.size() == 3 &&
+                    p.error(0) ==
+                        "big: uint_be(): the 8 bytes at 0x18 are larger than an "
+                        "expression can hold (2^63 - 1)" &&
+                    p.r.errors[0].offset == 24 && p.r.errors[0].length == 8 &&
+                    p.error(1) == "low: int_be(): the 12 bytes at 0x4 are below -2^63" &&
+                    p.error(2) == "wide: uint_be(): the length 17 isn't 1 to 16",
+                "additions: uint_be() and int_be() past int64: " + p.error(0) + " | " + p.error(1) +
+                    " | " + p.error(2));
+        report(out, "big-endian reads", p);
+    }
+    {
         // A float that no int64 holds, in an expression: a data error, never a saturated value
         Bytes in = {0, 0, 0, 0, 0, 0, 0xF0, 0x7F}; // +infinity
         // Format JSON refuses an infinity, so the parse is made here, not by parseWith
@@ -919,17 +1010,17 @@ void additions(Tally& t, Store& st, std::ofstream* out) {
         format::LoadResult lr = format::loadDescription(desc("struct r { f64 x; let y = x + 1; }"));
         p.input = ropeOf(st, in);
         p.r = format::parse(*lr.desc, p.input, {});
-        t.check(p.r.stop == format::Stop::Data &&
-                    p.r.message == "x: inf doesn't fit an expression's integer",
-                "additions: an infinity in an expression: " + p.r.message);
+        t.check(p.r.stop == format::Stop::None &&
+                    p.error() == "y: x: inf doesn't fit an expression's integer",
+                "additions: an infinity in an expression: " + p.error());
         Bytes big;
         double d = 1e30;
         uint8_t raw[8];
         std::memcpy(raw, &d, 8);
         big.assign(raw, raw + 8);
         Parsed q = parseWith(st, desc("struct r { f64 x; let y = x; }"), big);
-        t.check(q.r.message == "x: 1e+30 doesn't fit an expression's integer",
-                "additions: 1e30 in an expression: " + q.r.message);
+        t.check(q.error() == "y: x: 1e+30 doesn't fit an expression's integer",
+                "additions: 1e30 in an expression: " + q.error());
         double h = -2.75;
         std::memcpy(raw, &h, 8);
         Parsed s = parseWith(st, desc("struct r { f64 x; let y = x; }"), Bytes(raw, raw + 8));
@@ -967,21 +1058,21 @@ void additions(Tally& t, Store& st, std::ofstream* out) {
                 "additions: parse_int's padding and bases: " + p.r.message);
         Parsed q = parseWith(st, desc("struct r { ascii(4) g; let v = parse_int(g, 10); }"),
                              Bytes{'1', '2', 'x', '4'});
-        t.check(q.r.stop == format::Stop::Data &&
-                    q.r.message == "parse_int(): \"12x4\" isn't a base-10 number" &&
+        t.check(q.r.stop == format::Stop::None &&
+                    q.error() == "v: parse_int(): \"12x4\" isn't a base-10 number" &&
                     q.r.errors.size() == 1 && q.r.errors[0].offset == 0 &&
-                    q.r.errors[0].length == 4,
-                "additions: parse_int of a text that isn't a number, at its bytes: " + q.r.message);
+                    q.r.errors[0].length == 4 && !q.at("v"),
+                "additions: parse_int of a text that isn't a number, at its bytes: " + q.error());
         std::string nines(22, '7');
         Parsed h = parseWith(st, desc("struct r { ascii(22) g; let v = parse_int(g, 8); }"),
                              Bytes(nines.begin(), nines.end()));
-        t.check(h.r.message ==
-                    "parse_int(): \"7777777777777777777777\" is larger than an "
+        t.check(h.error() ==
+                    "v: parse_int(): \"7777777777777777777777\" is larger than an "
                     "expression can hold (2^63 - 1)",
-                "additions: parse_int past int64: " + h.r.message);
+                "additions: parse_int past int64: " + h.error());
         Parsed b = parseWith(st, desc("struct r { let v = parse_int(\"1\", 37); }"), Bytes{});
-        t.check(b.r.message == "parse_int(): the base 37 isn't 2 to 36",
-                "additions: parse_int's base: " + b.r.message);
+        t.check(b.error() == "v: parse_int(): the base 37 isn't 2 to 36",
+                "additions: parse_int's base: " + b.error());
         Parsed l = parseWith(st, desc("struct r { let v = parse_int(\"1\"); }"), Bytes{});
         t.check(!l.loaded && l.loadError.find("parse_int takes 2 arguments") != std::string::npos,
                 "additions: parse_int's arguments: " + l.loadError);
@@ -1073,7 +1164,7 @@ void additions(Tally& t, Store& st, std::ofstream* out) {
                                   "struct r { u8 x; w y size 2; u8 after; }"),
                              Bytes{1, 2, 3, 4});
         t.check(p.r.errors.size() == 1 && p.r.errors[0].offset == 2 &&
-                    p.r.errors[0].message == "a division by zero",
+                    p.r.errors[0].message == "b: a division by zero",
                 "additions: an expression's error at its statement");
         report(out, "placed errors", p);
     }
@@ -1146,8 +1237,27 @@ void additions(Tally& t, Store& st, std::ofstream* out) {
                     p.at("zip64_end.entries_total") && p.at("zip64_end.entries_total")->value == n,
                 "additions: 400,000 entries stop at the fields' cap with the tree so far: " +
                     p.r.message);
+        // The limit is placed at the field being read when it was reached, inside the central
+        // directory, not at the end record read last from the file's end
+        t.check(p.r.stopAt >= cdAt && p.r.stopAt < cdAt + cd.size(),
+                "additions: the fields' cap is placed inside the central directory, at " +
+                    std::to_string(p.r.stopAt) + " (the directory is " + std::to_string(cdAt) +
+                    " to " + std::to_string(cdAt + cd.size()) + ")");
         record::Reader rd(p.rec);
         t.check(rd.valid(), "additions: the capped tree is a record");
+        // Read format's errors record: its limit row (the last) is there too
+        {
+            RunInputs ri;
+            ri["in"] = p.input;
+            RawParams params{{"format", RawParam::ofString("zip")}};
+            Rope errs = runOp(st, *findOp("parse.format.read"), params, ri).outputs.at(1);
+            record::Reader er(errs);
+            record::Item list = er.valid() ? er.root() : record::Item{};
+            record::Item last = list.count ? er.child(list, list.count - 1) : record::Item{};
+            t.check(list.count >= 1 && last.offset >= cdAt && last.offset < cdAt + cd.size(),
+                    "additions: Read format's limit row is inside the central directory, at " +
+                        std::to_string(last.offset));
+        }
         report(out, "zip of 400,000 entries", p);
     }
 }

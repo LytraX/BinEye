@@ -55,6 +55,9 @@ struct ParseResult {
     // Why the parse stopped early, in words (Stop::None: it read the whole description)
     Stop stop = Stop::None;
     std::string message;
+    // A limit's place: the item the outermost array was reading when it was reached (an entry,
+    // a member, a chunk), or the field being read when no array was
+    uint64_t stopAt = 0;
     // Every data error, those it went on after and the one it stopped at, in the order met
     std::vector<DataError> errors;
     uint64_t steps = 0;

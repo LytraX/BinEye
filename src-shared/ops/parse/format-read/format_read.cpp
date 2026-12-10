@@ -73,7 +73,7 @@ void writeErrors(const format::ParseResult& r, const Rope& input, OpContext& ctx
     root.kind = record::Kind::Array;
     uint32_t list = t.add(root, record::kNoField);
     t.names.push_back("message");
-    // A limit has no bytes of its own: where the parse stopped is the end of what it read
+    // A limit has no bytes of its own: it's placed at the field being read when it was reached
     auto add = [&](uint64_t offset, uint64_t length, const std::string& words) {
         record::FieldNode e;
         e.kind = record::Kind::Object;
@@ -92,14 +92,7 @@ void writeErrors(const format::ParseResult& r, const Rope& input, OpContext& ctx
         t.add(m, item);
     };
     for (const format::DataError& e : r.errors) add(e.offset, e.length, e.message);
-    if (r.stop == format::Stop::Limit) {
-        uint64_t end = 0;
-        for (const record::FieldNode& n : r.tree.nodes) {
-            if (!(n.marks & record::style::kFieldComputed) && !n.hidden)
-                end = std::max(end, n.offset + n.length);
-        }
-        add(end, 0, r.message);
-    }
+    if (r.stop == format::Stop::Limit) add(r.stopAt, 0, r.message);
     record::writeFieldsRecord(t, ctx.store(), input, ctx.limits.outputBudget,
                               ctx.out(spec::outputs::errors));
 }
