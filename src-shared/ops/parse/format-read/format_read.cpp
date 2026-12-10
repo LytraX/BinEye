@@ -50,6 +50,21 @@ std::string paramValueOf(std::string_view id) {
     return out;
 }
 
+// The description that reads the detection catalog's format `id`, if it's one of Format's: the
+// description of that id, or one whose `detects` names it (pe.bmf reads pe32 and pe32+)
+const char* descriptionForDetected(const OpSpec& op, std::string_view id) {
+    for (const std::string& v : op.params[0].values) {
+        for (size_t k = 0; k < formats::kShippedCount; ++k) {
+            if (paramValueOf(formats::kShipped[k].id) != v) continue;
+            if (id == formats::kShipped[k].id) return formats::kShipped[k].id;
+            auto d = formatDescription(formats::kShipped[k].id);
+            if (d && std::find(d->detects.begin(), d->detects.end(), id) != d->detects.end())
+                return formats::kShipped[k].id;
+        }
+    }
+    return nullptr;
+}
+
 // The description whose parameter value is `value`, if it's one of Format's
 const char* descriptionFor(const OpSpec& op, std::string_view value) {
     bool listed = false;
@@ -108,9 +123,9 @@ public:
             detect::Result found = detect::detect(input);
             for (const detect::Match& m : found.matches) {
                 // The match, then the formats it refines, nearest first
-                id = descriptionFor(ctx.spec, paramValueOf(m.id));
+                id = descriptionForDetected(ctx.spec, m.id);
                 for (size_t k = m.chain.size(); !id && k-- > 0;)
-                    id = descriptionFor(ctx.spec, paramValueOf(m.chain[k]));
+                    id = descriptionForDetected(ctx.spec, m.chain[k]);
                 if (id) break;
             }
             if (!id && !found.matches.empty())

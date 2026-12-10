@@ -983,6 +983,8 @@ export default {
       computedNote:
         'Worked out from other fields, not read from the input: selecting it marks nothing in a Hex view',
       fieldRange: 'Its bytes in the input: from byte {{offset}}, {{length}} bytes',
+      fieldBits:
+        'A bit field: {{count}} bits from bit {{shift}} of the integer in its bytes (from byte {{offset}}, {{length}} bytes)',
       path: 'The selected row’s path (RFC 9535’s normalized path; an XML or HTML tree’s, its XPath)',
       copyPath: 'Copy the path',
       copied: 'Copied',

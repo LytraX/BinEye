@@ -1300,6 +1300,20 @@ void inputChunks(Tally& t) {
 
 // The additions the executables need: find_last(), functions, the interval lookup, bit fields,
 // LEB128 and a byte order chosen from the data
+// A node's value, type and table by path; -1 (or 0) when there's no such node
+int64_t valueAt(const Parsed& p, const std::string& path) {
+    const FieldNode* n = p.at(path);
+    return n ? n->value : -1;
+}
+uint8_t typeAt(const Parsed& p, const std::string& path) {
+    const FieldNode* n = p.at(path);
+    return n ? n->type : 0;
+}
+uint32_t tableAt(const Parsed& p, const std::string& path) {
+    const FieldNode* n = p.at(path);
+    return n ? n->table : 0;
+}
+
 void executables(Tally& t, Store& st, std::ofstream* out) {
     {
         // find_last(): the last item for which the predicate is true; find() the first
@@ -1310,10 +1324,231 @@ void executables(Tally& t, Store& st, std::ofstream* out) {
                                   "  let last = find_last(items, _.k == 1).v;\n"
                                   "  let none = exists(find_last(items, _.k == 9)); }"),
                              Bytes{1, 10, 2, 20, 1, 30, 3, 40});
-        t.check(p.r.stop == format::Stop::None && p.at("first") && p.at("first")->value == 10 &&
-                    p.at("last") && p.at("last")->value == 30 && p.at("none")->value == 0,
+        t.check(p.r.stop == format::Stop::None && p.at("first") && valueAt(p, "first") == 10 &&
+                    p.at("last") && valueAt(p, "last") == 30 && valueAt(p, "none") == 0,
                 "executables: find_last() finds the last match: " + p.json);
         report(out, "find_last", p);
+    }
+    {
+        // Functions: arguments, a function calling another, _root, and the parse going on after
+        // a call's error
+        Parsed p = parseWith(st,
+                             desc("fn twice(x) = x * 2;\n"
+                                  "fn add(a, b) = a + b;\n"
+                                  "fn both(a, b) = add(twice(a), b);\n"
+                                  "fn from_base(x) = _root.base + x;\n"
+                                  "fn down(n) = n == 0 ? 0 : down(n - 1);\n"
+                                  "struct r { u8 base; u8 a;\n"
+                                  "  let b = twice(a);\n"
+                                  "  let c = both(a, 1);\n"
+                                  "  let d = from_base(a);\n"
+                                  "  let e = down(10);\n"
+                                  "  let f = add(a, 1) / (a - 3);\n"
+                                  "  u8 after; }"),
+                             Bytes{100, 3, 9});
+        t.check(p.r.stop == format::Stop::None && p.at("b") && valueAt(p, "b") == 6 && p.at("c") &&
+                    valueAt(p, "c") == 7 && p.at("d") && valueAt(p, "d") == 103 && p.at("e") &&
+                    valueAt(p, "e") == 0 && !p.at("f") && p.at("after") &&
+                    valueAt(p, "after") == 9 && p.error() == "f: a division by zero",
+                "executables: functions: " + p.json + " / " + p.error());
+        report(out, "functions", p);
+        // Recursion stops at the depth limit, in words
+        Parsed q = parseWith(st,
+                             desc("fn down(n) = n == 0 ? 0 : down(n - 1);\n"
+                                  "struct r { let e = down(100); }"),
+                             Bytes{1});
+        t.check(q.r.stop == format::Stop::Limit &&
+                    q.r.message == "Stopped at a depth of 64 function calls.",
+                "executables: a function's recursion stops at the depth limit: " + q.r.message);
+        report(out, "functions' depth", q);
+        auto err = [](const std::string& s) { return format::loadDescription(desc(s)).where(); };
+        std::string e1 = err("struct r { let a = nope(1); }");
+        std::string e2 = err("fn f(x) = x;\nstruct r { let a = f(1, 2); }");
+        std::string e3 = err("fn f(x) = x + y;\nstruct r { u8 y; let a = f(1); }");
+        std::string e4 = err("fn len(x) = x;\nstruct r { u8 a; }");
+        std::string e5 =
+            err("struct s { u8 a; }\nstruct r { s xs[1]; let a = 1 + map(xs, 0, 1, 0); }");
+        std::string e6 = err("fn f(x, x) = x;\nstruct r { u8 a; }");
+        t.check(e1.find("an unknown function nope") != std::string::npos &&
+                    e2.find("f takes 1 argument") != std::string::npos &&
+                    e3.find("f: y isn't one of its arguments") != std::string::npos &&
+                    e4.find("a function can't take a built-in's name") != std::string::npos &&
+                    e5.find("map() is a let's whole expression") != std::string::npos &&
+                    e6.find("a second argument named x") != std::string::npos,
+                "executables: functions' load errors: " + e1 + " | " + e2 + " | " + e3 + " | " +
+                    e4 + " | " + e5 + " | " + e6);
+    }
+    {
+        // map(): a section table's intervals; an address on an interval's edges, in a gap, past
+        // the last, and inside an interval that overlaps another (the one that starts last holds
+        // it); two that start together (the first in the array holds it)
+        Bytes in = {5};
+        auto sec = [&](uint32_t va, uint32_t len, uint32_t raw) {
+            put32le(in, va);
+            put32le(in, len);
+            put32le(in, raw);
+        };
+        sec(0x1000, 0x100, 0x400);
+        sec(0x2000, 0x200, 0x600);
+        sec(0x2080, 0x40, 0x900);
+        sec(0x3000, 0x10, 0xA00);
+        sec(0x3000, 0x20, 0xB00);
+        Parsed p = parseWith(st,
+                             desc("fn to_file(x) = x + _root.m[x];\n"
+                                  "struct sec { u32 va; u32 len; u32 raw; }\n"
+                                  "struct r { u8 n; sec secs[n];\n"
+                                  "  let m = map(secs, _.va, _.len, _.raw - _.va);\n"
+                                  "  let first = to_file(0x1000);\n"
+                                  "  let last = to_file(0x10ff);\n"
+                                  "  let past = to_file(0x1100);\n"
+                                  "  let gap = to_file(0x1800);\n"
+                                  "  let outer = to_file(0x2010);\n"
+                                  "  let inner = to_file(0x2090);\n"
+                                  "  let outer_again = to_file(0x20c0);\n"
+                                  "  let tie = to_file(0x3008);\n"
+                                  "  let tie_longer = to_file(0x3018);\n"
+                                  "  let below = to_file(5);\n"
+                                  "  u8 after if _pos < _size; }"),
+                             in);
+        auto v = [&](const char* name) {
+            const FieldNode* n = p.at(name);
+            return n ? n->value : -1;
+        };
+        t.check(p.r.stop == format::Stop::None && v("first") == 0x400 && v("last") == 0x4ff &&
+                    !p.at("past") && !p.at("gap") && v("outer") == 0x610 && v("inner") == 0x910 &&
+                    v("outer_again") == 0x6c0 && v("tie") == 0xA08 && v("tie_longer") == 0xB18 &&
+                    !p.at("below") && !p.at("m"),
+                "executables: map(): edges, gaps and overlaps: " + p.json);
+        t.check(p.r.errors.size() == 3 &&
+                    p.error(0) == "past: 0x1100 is in none of m's intervals" &&
+                    p.error(1) == "gap: 0x1800 is in none of m's intervals" &&
+                    p.error(2) == "below: 0x5 is in none of m's intervals" &&
+                    p.r.errors[0].offset == 61,
+                "executables: map(): an address in no interval is an error at the field that "
+                "asked: " +
+                    p.error(0) + " / " + p.error(1) + " / " + p.error(2));
+        report(out, "map", p);
+    }
+    {
+        // Bit fields: each a field whose range is the bytes that hold its bits, little- and
+        // big-endian, across bytes, with an enum; the integer stays one in expressions
+        Bytes in = {0x5D, 0xAB, 0x34, 0x12, 0x78, 0x56, 0xF1, 0x23, 0x45, 0x67};
+        Parsed p = parseWith(st,
+                             desc("enum kind { 0xab = big_one }\n"
+                                  "struct r {\n"
+                                  "  u16le flags { 1 a; 3 b; 4 _; 8 c enum kind; }\n"
+                                  "  u32le x { 4 lo; 12 mid; 16 hi; }\n"
+                                  "  u16be y { 4 low; 12 high; }\n"
+                                  "  u16le z { 4 _; 9 odd; }\n"
+                                  "  let whole = flags;\n"
+                                  "  let part = flags.b + x.hi; }"),
+                             in);
+        auto bits = [&](const char* path, uint64_t off, uint64_t len, int64_t value, int shift,
+                        int count, uint8_t type) {
+            const FieldNode* n = p.at(path);
+            return n && n->offset == off && n->length == len && n->value == value &&
+                   n->bitShift == shift && n->bitWidth == count && n->type == type &&
+                   (n->marks & record::style::kFieldBits);
+        };
+        using namespace record::field;
+        t.check(p.r.stop == format::Stop::None && p.range("flags", 0, 2) &&
+                    bits("flags.a", 0, 1, 1, 0, 1, kU8) && bits("flags.b", 0, 1, 6, 1, 3, kU8) &&
+                    bits("flags.c", 1, 1, 0xAB, 0, 8, kU8) && tableAt(p, "flags.c") == 1 &&
+                    bits("x.lo", 2, 1, 4, 0, 4, kU8) && bits("x.mid", 2, 2, 0x123, 4, 12, kU16le) &&
+                    bits("x.hi", 4, 2, 0x5678, 0, 16, kU16le) &&
+                    bits("y.low", 7, 1, 3, 0, 4, kU8) &&
+                    bits("y.high", 6, 2, 0xF12, 4, 12, kU16be) &&
+                    bits("z.odd", 8, 2, 0x74, 4, 9, kU16le) && valueAt(p, "whole") == 0xAB5D &&
+                    valueAt(p, "part") == 6 + 0x5678,
+                "executables: bit fields: " + p.json);
+        // The record's readers read each bit field's bits: Format JSON's numbers are theirs
+        t.check(p.json ==
+                    "{\"flags\":{\"a\":1,\"b\":6,\"c\":171},\"x\":{\"lo\":4,\"mid\":291,"
+                    "\"hi\":22136},\"y\":{\"low\":3,\"high\":3858},\"z\":{\"odd\":116},"
+                    "\"whole\":43869,\"part\":22142}",
+                "executables: bit fields as the record reads them: " + p.json);
+        record::Reader rd(p.rec);
+        record::Item fl = rd.child(rd.root(), 0);
+        record::Item c = rd.child(fl, 2);
+        t.check(rd.valid() && c.kind == record::Kind::Number && c.bitShift == 0 &&
+                    c.bitWidth == 8 && c.table == 1 && rd.numberText(c) == "171" &&
+                    (c.style & record::style::kFieldBits),
+                "executables: a bit field's item keeps its bits and table");
+        auto err = [](const std::string& s) { return format::loadDescription(desc(s)).where(); };
+        std::string e1 = err("struct r { i16 x { 1 a; } }");
+        std::string e2 = err("struct r { u8 x { 4 a; 5 b; } }");
+        std::string e3 = err("struct r { u8 x { 4 _; } }");
+        t.check(e1.find("only an unsigned integer") != std::string::npos &&
+                    e2.find("bit fields of 9 bits in a 8-bit integer") != std::string::npos &&
+                    e3.find("bit fields need one that isn't _") != std::string::npos,
+                "executables: bit fields' load errors: " + e1 + " | " + e2 + " | " + e3);
+        report(out, "bit fields", p);
+    }
+    {
+        // LEB128: unsigned and signed, ten bytes at most, the tenth inside 64 bits
+        Bytes in = {0xE5, 0x8E, 0x26,                                           // 624485
+                    0xC0, 0xBB, 0x78,                                           // -123456
+                    0x7F,                                                       // -1
+                    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01, // 2^64 - 1
+                    0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x7F, // -2^63
+                    0x80, 0x00};                                                // 0, padded
+        Parsed p = parseWith(st,
+                             desc("struct r { uleb128 a; sleb128 b; sleb128 c; uleb128 d;\n"
+                                  "  sleb128 e; uleb128 f; let g = a + b; }"),
+                             in);
+        t.check(p.r.stop == format::Stop::None && p.range("a", 0, 3) && p.range("b", 3, 3) &&
+                    p.range("d", 7, 10) && p.range("e", 17, 10) && p.range("f", 27, 2) &&
+                    valueAt(p, "g") == 624485 - 123456 &&
+                    p.json ==
+                        "{\"a\":624485,\"b\":-123456,\"c\":-1,\"d\":18446744073709551615,"
+                        "\"e\":-9223372036854775808,\"f\":0,\"g\":501029}",
+                "executables: LEB128: " + p.json);
+        auto one = [&](const Bytes& b, const char* type) {
+            return parseWith(st, desc(std::string("struct r { ") + type + " v; }"), b);
+        };
+        Parsed longer = one(Bytes(11, 0x80), "uleb128");
+        Parsed past =
+            one(Bytes{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x02}, "uleb128");
+        Parsed spast =
+            one(Bytes{0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01}, "sleb128");
+        Parsed cut = one(Bytes{0x80, 0x80}, "uleb128");
+        Parsed big = parseWith(st, desc("struct r { uleb128 v; let w = v + 1; }"),
+                               Bytes{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01});
+        t.check(longer.r.message == "v at 0x0: a ULEB128 of more than 10 bytes" &&
+                    past.r.message == "v at 0x0: a ULEB128 past 64 bits" &&
+                    spast.r.message == "v at 0x0: an SLEB128 past 64 bits" &&
+                    cut.r.message == "v at 0x0: a ULEB128 not ended in the 2 bytes left" &&
+                    big.error() ==
+                        "w: v: 0xffffffffffffffff is larger than an expression can hold (2^63 - 1)",
+                "executables: LEB128's errors: " + longer.r.message + " | " + past.r.message +
+                    " | " + spast.r.message + " | " + cut.r.message + " | " + big.error());
+        report(out, "leb128", p);
+    }
+    {
+        // The byte order chosen from the data: for the struct and the structs it holds, not one
+        // that says its own; a number field's own; anything but 0 or 1 an error in words
+        const std::string d = desc(
+            "struct inner { u32 y; }\n"
+            "struct own le { u16 z; }\n"
+            "struct body { u16 x; inner i; own o; }\n"
+            "struct r { u8 order; body b endian order;\n"
+            "  u16 w endian 1 - order; }");
+        Parsed big = parseWith(st, d, Bytes{1, 0x12, 0x34, 0, 0, 0, 5, 0x01, 0x02, 0xAA, 0xBB});
+        Parsed little = parseWith(st, d, Bytes{0, 0x34, 0x12, 5, 0, 0, 0, 0x01, 0x02, 0xBB, 0xAA});
+        Parsed bad = parseWith(st, d, Bytes{2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+        t.check(big.r.stop == format::Stop::None && valueAt(big, "b.x") == 0x1234 &&
+                    typeAt(big, "b.x") == record::field::kU16be && valueAt(big, "b.i.y") == 5 &&
+                    valueAt(big, "b.o.z") == 0x0201 && valueAt(big, "w") == 0xBBAA,
+                "executables: a byte order from the data, big: " + big.json);
+        t.check(little.r.stop == format::Stop::None && valueAt(little, "b.x") == 0x1234 &&
+                    valueAt(little, "b.i.y") == 5 && valueAt(little, "b.o.z") == 0x0201 &&
+                    valueAt(little, "w") == 0xBBAA,
+                "executables: a byte order from the data, little: " + little.json);
+        t.check(
+            bad.r.stop == format::Stop::Data &&
+                bad.r.message == "b: the byte order 2 isn't 0 (little-endian) or 1 (big-endian)",
+            "executables: a byte order that isn't one: " + bad.r.message);
+        report(out, "endian", big);
     }
 }
 

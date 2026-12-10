@@ -273,8 +273,11 @@ constexpr uint16_t kFieldPartial = 1 << 6;   // a data error stopped the parse i
 constexpr uint16_t kFieldAt = 1 << 7;        // read at an offset (`at`), not in sequence
 constexpr uint16_t kFieldZeroEnded = 1 << 8; // a string that ended at a zero (not in its range)
 constexpr uint16_t kFieldHoldsAt = 1 << 9;   // a field read at an offset is inside it
+// A bit field: its value is some bits of its bytes (an unsigned integer), their shift in byte 20
+// of the item and their count in byte 21
+constexpr uint16_t kFieldBits = 1 << 10;
 constexpr uint16_t kFieldMarks =
-    kFieldComputed | kFieldPartial | kFieldAt | kFieldZeroEnded | kFieldHoldsAt;
+    kFieldComputed | kFieldPartial | kFieldAt | kFieldZeroEnded | kFieldHoldsAt | kFieldBits;
 } // namespace style
 
 // A Fields record's leaf types: how a leaf's bytes are read. A struct, an array and a missing value
@@ -306,10 +309,16 @@ enum Type : uint8_t {
     kUtf16le,
     kUtf16be,
     kBytes,
+    // LEB128, 1 to 10 bytes: a 64-bit integer, unsigned or signed
+    kUleb128,
+    kSleb128,
 };
-constexpr uint8_t kLastType = kBytes;
+constexpr uint8_t kLastType = kSleb128;
 inline bool isInteger(uint8_t t) {
-    return t >= kU8 && t <= kI64be;
+    return (t >= kU8 && t <= kI64be) || t == kUleb128 || t == kSleb128;
+}
+inline bool isLeb(uint8_t t) {
+    return t == kUleb128 || t == kSleb128;
 }
 inline bool isFloat(uint8_t t) {
     return t >= kF32le && t <= kF64be;
@@ -317,7 +326,8 @@ inline bool isFloat(uint8_t t) {
 inline bool isText(uint8_t t) {
     return t >= kAscii && t <= kUtf16be;
 }
-// An integer's or a float's bytes (0 for the others)
+// An integer's or a float's bytes (0 for the others); a LEB128's value is 8 bytes wide, whatever
+// its length
 uint8_t width(uint8_t t);
 bool isSigned(uint8_t t);
 bool isBig(uint8_t t);
@@ -447,6 +457,8 @@ struct Item {
     bool keyAbs = false;
     uint64_t keyBase = 0;
     uint32_t table = 0;
+    // A Fields record's bit field (kFieldBits): its bits' shift and count in its bytes' integer
+    uint8_t bitShift = 0, bitWidth = 0;
 
     bool container() const {
         return kind == Kind::Array || kind == Kind::Object || kind == Kind::Element ||

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <unordered_set>
 
 namespace bineye::format {
 
@@ -11,7 +12,7 @@ namespace {
 const char* const kSpecialNames[] = {
     "",      "_",     "_index", "_pos",   "_start",    "_end",    "_size",  "_root",     "_parent",
     "find",  "len",   "min",    "max",    "search",    "u8",      "u16le",  "u32le",     "u64le",
-    "u16be", "u32be", "u64be",  "exists", "parse_int", "uint_be", "int_be", "find_last",
+    "u16be", "u32be", "u64be",  "exists", "parse_int", "uint_be", "int_be", "find_last", "map",
 };
 static_assert(sizeof kSpecialNames / sizeof kSpecialNames[0] == kSpecialCount);
 
@@ -209,10 +210,14 @@ public:
                 bool flags = isKw("flags");
                 ++p_;
                 table(flags);
+            } else if (isKw("fn")) {
+                ++p_;
+                function();
             } else {
-                fail("expected format, struct, enum or flags");
+                fail("expected format, struct, enum, flags or fn");
             }
         }
+        resolveCalls();
         if (!formatSeen) throw LoadError{1, 1, "no format block (format id { ... })"};
         if (!d_.version)
             throw LoadError{formatLine_, formatCol_, "the format block needs a version"};
@@ -292,9 +297,15 @@ private:
                 d_.big = endianWord() == 1;
             } else if (k == "root") {
                 d_.root = d_.intern(expectIdent());
+            } else if (k == "detects") {
+                // The catalog's ids this description reads, when they aren't its own one
+                do {
+                    if (peek().t != Tok::Str || peek().s.empty()) fail("expected a format id");
+                    d_.detects.push_back(next().s);
+                } while (accept(","));
             } else {
                 --p_;
-                fail("expected title, version, endian or root");
+                fail("expected title, version, endian, root or detects");
             }
             expect(";");
         }
@@ -321,6 +332,84 @@ private:
             if (!accept(",") && !is("}")) fail("expected ',' or '}'");
         }
         d_.tables.push_back(std::move(tb));
+    }
+
+    // `fn name(a, b) = EXPR;`
+    void function() {
+        Function fn;
+        fn.line = peek().line;
+        fn.column = peek().col;
+        fn.name = d_.intern(expectIdent());
+        if (fn.name < kSpecialCount) {
+            --p_;
+            fail("a function can't take a built-in's name");
+        }
+        for (const Function& o : d_.functions) {
+            if (o.name == fn.name) {
+                --p_;
+                fail("a second function named " + d_.names[fn.name]);
+            }
+        }
+        expect("(");
+        if (!accept(")")) {
+            do {
+                uint32_t a = d_.intern(expectIdent());
+                if (a < kSpecialCount) {
+                    --p_;
+                    fail("an argument can't take a built-in's name");
+                }
+                if (std::find(fn.params.begin(), fn.params.end(), a) != fn.params.end()) {
+                    --p_;
+                    fail("a second argument named " + d_.names[a]);
+                }
+                fn.params.push_back(a);
+            } while (accept(","));
+            expect(")");
+        }
+        expect("=");
+        fn.body = expr();
+        expect(";");
+        d_.functions.push_back(std::move(fn));
+    }
+
+    // Each call of a description's function names one, with its arguments; a function's body
+    // sees its arguments, `_root`, `_size`, and `_` and `_index` (a find()'s predicate), never the
+    // fields where it's called from; map() is only a `let`'s whole expression (built once there)
+    void resolveCalls() {
+        for (const auto& [e, where] : calls_) {
+            size_t k = 0;
+            while (k < d_.functions.size() && d_.functions[k].name != e->name) ++k;
+            if (k == d_.functions.size())
+                throw LoadError{where.first, where.second,
+                                "an unknown function " + d_.names[e->name]};
+            if (e->kids.size() != d_.functions[k].params.size()) {
+                size_t want = d_.functions[k].params.size();
+                throw LoadError{where.first, where.second,
+                                d_.names[e->name] + " takes " + std::to_string(want) + " argument" +
+                                    (want == 1 ? "" : "s")};
+            }
+            e->num = static_cast<int64_t>(k);
+        }
+        for (const Function& fn : d_.functions) {
+            checkBody(*fn.body, fn);
+        }
+        for (const auto& [e, where] : maps_) {
+            if (!letMaps_.count(e))
+                throw LoadError{where.first, where.second,
+                                "map() is a let's whole expression: let name = map(...);"};
+        }
+    }
+
+    void checkBody(const Expr& e, const Function& fn) {
+        if (e.op == Op::Ident && e.name != kRoot && e.name != kSize && e.name != kUnderscore &&
+            e.name != kIndex &&
+            std::find(fn.params.begin(), fn.params.end(), e.name) == fn.params.end()) {
+            throw LoadError{fn.line, fn.column,
+                            d_.names[fn.name] + ": " + d_.names[e.name] +
+                                " isn't one of its arguments (a function sees its arguments, "
+                                "_root and _size)"};
+        }
+        for (const ExprP& k : e.kids) checkBody(*k, fn);
     }
 
     int tableRef() {
@@ -392,6 +481,8 @@ private:
         } else if (n == "strz16" || n == "strz16le" || n == "strz16be") {
             tr.base = Base::Strz16;
             tr.endian = n == "strz16" ? -1 : n == "strz16be" ? 1 : 0;
+        } else if (n == "uleb128" || n == "sleb128") {
+            tr.base = n == "uleb128" ? Base::Uleb : Base::Sleb;
         } else {
             tr.base = Base::Struct;
         }
@@ -434,6 +525,9 @@ private:
             } else if (isKw("enum") || isKw("flags")) {
                 ++p_;
                 s.table = tableRef();
+            } else if (isKw("endian")) {
+                ++p_;
+                s.endian = expr();
             } else {
                 break;
             }
@@ -450,6 +544,7 @@ private:
             s.name = d_.intern(expectIdent());
             expect("=");
             s.expr = expr();
+            if (s.expr->op == Op::Call && s.expr->name == kFnMap) letMaps_.insert(s.expr.get());
             modifiers(s);
         } else if (isKw("require")) {
             ++p_;
@@ -496,6 +591,7 @@ private:
                     expect("]");
                 }
             }
+            if (is("{")) bitFields(s);
             modifiers(s);
             if (s.array && !s.count && !s.until && !s.eos)
                 fail("an array needs [count], until or eos");
@@ -503,9 +599,51 @@ private:
             if (s.name == kUnderscore &&
                 (s.type.base != Base::Bytes || s.array || s.at || s.size || s.table >= 0))
                 fail("a field named _ is padding, read past with no row: bytes(n) _");
+            if (!s.bits.empty() && s.table >= 0)
+                fail("an integer read as bit fields has its enums and flags on its fields");
+            // A block of bit fields ends the statement; a `;` after it is allowed
+            if (!s.bits.empty()) {
+                accept(";");
+                return s;
+            }
         }
         expect(";");
         return s;
+    }
+
+    // `u16 name { 1 a; 3 b enum t; 4 _; }`: an unsigned integer's bits, from the lowest, each a
+    // field (`_` read past); at most the integer's bits
+    void bitFields(Stmt& s) {
+        if (s.type.base != Base::UInt)
+            fail("only an unsigned integer (u8 ... u64) is read as bit fields");
+        expect("{");
+        unsigned total = 0;
+        bool named = false;
+        while (!accept("}")) {
+            if (peek().t != Tok::Num || peek().n == 0 || peek().n > 64)
+                fail("expected a bit field's bits (1 to 64)");
+            BitField b;
+            b.width = static_cast<uint8_t>(next().n);
+            b.name = d_.intern(expectIdent());
+            if (isKw("enum") || isKw("flags")) {
+                ++p_;
+                b.table = tableRef();
+            }
+            if (b.name == kUnderscore && b.table >= 0)
+                fail("bits named _ are read past, with no row");
+            for (const BitField& o : s.bits) {
+                if (o.name == b.name && b.name != kUnderscore)
+                    fail("a second bit field named " + d_.names[b.name]);
+            }
+            named = named || b.name != kUnderscore;
+            total += b.width;
+            if (total > 8u * s.type.width)
+                fail("bit fields of " + std::to_string(total) + " bits in a " +
+                     std::to_string(8 * s.type.width) + "-bit integer");
+            s.bits.push_back(b);
+            expect(";");
+        }
+        if (!named) fail("bit fields need one that isn't _");
     }
 
     ExprP mk(Op op, ExprP a = nullptr, ExprP b = nullptr) {
@@ -585,15 +723,24 @@ private:
                 e = mk(Op::Index, std::move(e), expr());
                 expect("]");
             } else if (e->op == Op::Ident && is("(")) {
-                if (e->name < kFnFind || e->name >= kSpecialCount) fail("an unknown function");
+                if (e->name < kFnFind) fail("an unknown function");
+                std::pair<int, int> where{peek().line, peek().col};
                 ++p_;
-                e->op = Op::Call;
+                e->op = e->name >= kSpecialCount ? Op::CallFn : Op::Call;
                 if (!accept(")")) {
                     do e->kids.push_back(expr());
                     while (accept(","));
                     expect(")");
                 }
-                size_t want = e->name == kFnSearch ? 3
+                // A description's own function: its name and arguments are checked once all are
+                // read (it may be written after its use)
+                if (e->op == Op::CallFn) {
+                    calls_.emplace_back(e.get(), where);
+                    continue;
+                }
+                if (e->name == kFnMap) maps_.emplace_back(e.get(), where);
+                size_t want = e->name == kFnMap      ? 4
+                              : e->name == kFnSearch ? 3
                               : (e->name == kFnFind || e->name == kFnFindLast ||
                                  e->name == kFnMin || e->name == kFnMax || e->name == kFnParseInt ||
                                  e->name == kFnUintBe || e->name == kFnIntBe)
@@ -640,6 +787,10 @@ private:
     int nesting_ = 0;
     int formatLine_ = 1, formatCol_ = 1;
     std::vector<std::pair<int, int>> structLines_;
+    // The calls of the description's own functions and of map(), with where each is
+    std::vector<std::pair<Expr*, std::pair<int, int>>> calls_, maps_;
+    // The map() calls that are a let's whole expression
+    std::unordered_set<const Expr*> letMaps_;
 };
 
 } // namespace

@@ -18,7 +18,18 @@ import {
 } from './scalar-text';
 import { htmlItemText, htmlKeyText } from './html-text';
 import { xmlItemText } from './xml-text';
-import { FIELD_STYLE, FIELD_STYLE_MASK, fieldNumberText, fieldText } from './fields-text';
+import {
+  FIELD_STYLE,
+  FIELD_STYLE_MASK,
+  fieldNumberText,
+  fieldText,
+  fieldType,
+  fieldWidth,
+  isIntegerField,
+  isLebField,
+  isSignedField,
+  withFieldBits,
+} from './fields-text';
 import { normalizedName } from '../../../format/common/jsonpath';
 
 export { STYLE } from './scalar-text';
@@ -497,6 +508,21 @@ function decodeFieldsItem(b: Uint8Array, at: number, kind: ItemKind, namesAt: nu
     attrs: 0,
   };
   if (!container) it.table = u32(b, at + 16);
+  // A bit field's shift and count (bytes 20 and 21), kept in its style above its 16 bits, when
+  // they're inside its bytes' unsigned integer (as the engine's reader)
+  if (it.style & FIELD_STYLE.bits) {
+    const type = fieldType(it.style);
+    const shift = b[at + 20];
+    const count = b[at + 21];
+    const ok =
+      kind === 'number' &&
+      isIntegerField(type) &&
+      !isLebField(type) &&
+      !isSignedField(type) &&
+      count >= 1 &&
+      shift + count <= 8 * fieldWidth(type);
+    it.style = ok ? withFieldBits(it.style, shift, count) : it.style & ~FIELD_STYLE.bits;
+  }
   return it;
 }
 

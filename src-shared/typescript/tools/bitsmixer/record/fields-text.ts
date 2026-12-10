@@ -37,6 +37,9 @@ export const FIELD_TYPE = {
   utf16le: 22,
   utf16be: 23,
   bytes: 24,
+  /** LEB128, 1 to 10 bytes: a 64-bit integer, unsigned or signed */
+  uleb128: 25,
+  sleb128: 26,
 } as const;
 
 /** A field's marks, in its style */
@@ -52,6 +55,12 @@ export const FIELD_STYLE = {
   zeroEnded: 1 << 8,
   /** A container with a field read at an offset inside it, wherever its own range is */
   holdsAt: 1 << 9,
+  /**
+   * A bit field: its value is some bits of its bytes' unsigned integer. The item's byte 20 holds
+   * their shift and byte 21 their count; the page's reader keeps them in the style, above its
+   * 16 bits (fieldBitShift, fieldBitCount)
+   */
+  bits: 1 << 10,
 } as const;
 
 export const FIELD_STYLE_MASK =
@@ -60,7 +69,20 @@ export const FIELD_STYLE_MASK =
   FIELD_STYLE.partial |
   FIELD_STYLE.at |
   FIELD_STYLE.zeroEnded |
-  FIELD_STYLE.holdsAt;
+  FIELD_STYLE.holdsAt |
+  FIELD_STYLE.bits;
+
+/** A bit field's shift and count, as the page's reader keeps them in its style */
+export function fieldBitShift(style: number): number {
+  return Math.floor(style / 0x10000) & 0xff;
+}
+export function fieldBitCount(style: number): number {
+  return Math.floor(style / 0x1000000) & 0xff;
+}
+/** A style with a bit field's shift and count kept above its 16 bits */
+export function withFieldBits(style: number, shift: number, count: number): number {
+  return (style & 0xffff) + shift * 0x10000 + count * 0x1000000;
+}
 
 const NAMES = [
   '',
@@ -88,6 +110,8 @@ const NAMES = [
   'utf16le',
   'utf16be',
   'bytes',
+  'uleb128',
+  'sleb128',
 ];
 
 export function fieldType(style: number): number {
@@ -100,7 +124,15 @@ export function fieldTypeName(type: number): string {
 }
 
 export function isIntegerField(type: number): boolean {
-  return type >= FIELD_TYPE.u8 && type <= FIELD_TYPE.i64be;
+  return (
+    (type >= FIELD_TYPE.u8 && type <= FIELD_TYPE.i64be) ||
+    type === FIELD_TYPE.uleb128 ||
+    type === FIELD_TYPE.sleb128
+  );
+}
+
+export function isLebField(type: number): boolean {
+  return type === FIELD_TYPE.uleb128 || type === FIELD_TYPE.sleb128;
 }
 
 export function isFloatField(type: number): boolean {
@@ -119,6 +151,8 @@ export function fieldWidth(type: number): number {
   if (type >= FIELD_TYPE.u64le && type <= FIELD_TYPE.i64be) return 8;
   if (type === FIELD_TYPE.f32le || type === FIELD_TYPE.f32be) return 4;
   if (type === FIELD_TYPE.f64le || type === FIELD_TYPE.f64be) return 8;
+  // A LEB128's value, whatever its length
+  if (isLebField(type)) return 8;
   return 0;
 }
 
@@ -130,7 +164,8 @@ export function isSignedField(type: number): boolean {
     type === FIELD_TYPE.i32le ||
     type === FIELD_TYPE.i32be ||
     type === FIELD_TYPE.i64le ||
-    type === FIELD_TYPE.i64be
+    type === FIELD_TYPE.i64be ||
+    type === FIELD_TYPE.sleb128
   );
 }
 
@@ -184,15 +219,31 @@ export function fieldText(style: number, raw: Uint8Array): string {
   }
 }
 
-/** An integer field's value: unsigned, or a signed one's two's complement, whole */
+/**
+ * An integer field's value: unsigned, or a signed one's two's complement, whole; a LEB128 decoded;
+ * a bit field's bits of its bytes
+ */
 export function fieldInteger(style: number, raw: Uint8Array): bigint {
   const type = fieldType(style);
+  if (isLebField(type)) {
+    // Its seven-bit groups, lowest first; a signed one's sign is the last group's top bit
+    let v = 0n;
+    const n = Math.min(raw.length, 10);
+    for (let k = 0; k < n; k++) v |= BigInt(raw[k] & 0x7f) << BigInt(7 * k);
+    if (type === FIELD_TYPE.sleb128 && n > 0 && n < 10 && raw[n - 1] & 0x40)
+      v |= -1n << BigInt(7 * n);
+    return type === FIELD_TYPE.sleb128 ? BigInt.asIntN(64, v) : BigInt.asUintN(64, v);
+  }
   const w = fieldWidth(type);
   const big = isBigField(type);
   let v = 0n;
   for (let k = 0; k < w && k < raw.length; k++) {
     const i = big ? k : w - 1 - k;
     v = (v << 8n) | BigInt(raw[i] ?? 0);
+  }
+  if (style & FIELD_STYLE.bits) {
+    const count = BigInt(fieldBitCount(style));
+    return (v >> BigInt(fieldBitShift(style))) & ((1n << count) - 1n);
   }
   return isSignedField(type) ? BigInt.asIntN(w * 8, v) : v;
 }

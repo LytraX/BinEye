@@ -788,12 +788,15 @@ shared, never copied, and its type says how its bytes are read:
   plain bytes a string (the type says which), a missing value (an `if` that was false) null.
 - **The style:** bits 0..4 the leaf's type (`field::Type`): 1 u8, 2 i8, then u16, i16, u32, i32,
   u64 and i64, each little then big endian (3..14), f32 and f64 likewise (15..18), 19 ASCII, 20
-  Latin-1, 21 UTF-8, 22 UTF-16LE, 23 UTF-16BE, 24 bytes. Then the marks: `kFieldComputed` (32, a
+  Latin-1, 21 UTF-8, 22 UTF-16LE, 23 UTF-16BE, 24 bytes, 25 ULEB128 and 26 SLEB128 (1 to 10 bytes,
+  a 64-bit value: the reader decodes its seven-bit groups). Then the marks: `kFieldComputed` (32, a
   `let`), `kFieldPartial` (64, a data error stopped the parse inside it), `kFieldAt` (128, read at
   an offset, not in sequence), `kFieldZeroEnded` (256, a string whose zero isn't in its range),
   `kFieldHoldsAt` (512, a container with a field read at an offset somewhere inside it: a ZIP's
   central directory and its entries, whose local headers are elsewhere; the writer marks every
-  container on the way up from each `kFieldAt` field).
+  container on the way up from each `kFieldAt` field), `kFieldBits` (1024, a bit field: its value is
+  some bits of its bytes' unsigned integer, their shift in the item's byte 20 and their count in byte
+  21; a reader that finds them outside that integer drops the mark and reads the integer whole).
 - **Ranges:** a struct's is the bytes it read in sequence, an array's its items', a struct read
   `at` an offset the range it read there; the root's is the whole input. So a container's children
   may lie outside its range, and the trailer has `kTrailerScattered`.
@@ -7708,10 +7711,15 @@ struct ek {
 | Functions | `len(x)` (an array's items, a string's or bytes' length); `exists(x)`; `min(a, b)`, `max(a, b)`; `find(array, predicate)` (the first item for which the predicate, over `_`, is true) and `find_last(array, predicate)` (the last); `search(needle, from, to)` (the needle's offset, or -1; backwards when `from > to`); `u8(o)`, `u16le(o)` … `u64be(o)` (a peek); `uint_be(o, n)`, `int_be(o, n)` (n bytes, 1 to 16, big-endian, unsigned or two's complement); `parse_int(text, base)` | an offset below zero counts from the input's end (`search("PK\x05\x06", -22, -65557)`); a `u64` peek of 2^63 or more is a data error in words, as a field's is; `uint_be()` and `int_be()` take leading bytes that only extend the value (zeros, or a negative's 0xFF), and a value past 64 bits is a data error at those bytes: `uint_be(): the 12 bytes at 0x7c are larger than an expression can hold (2^63 - 1)`, `int_be(): … are below -2^63`, `uint_be(): the length 17 isn't 1 to 16` |
 | `parse_int(text, base)` | a text field or a string as an integer in base 2 to 36, either case: leading spaces, the digits, then only spaces and NULs (tar's `"0000644\0"`, `"   755 "`); only padding is 0 | anything else is a data error at the text's bytes: `parse_int(): "12x4" isn't a base-10 number`, `… is larger than an expression can hold (2^63 - 1)`, `parse_int(): the base 37 isn't 2 to 36` |
 | A float in an expression | its value, toward zero (`-2.75` is -2) | NaN, the infinities and a value past 64 bits are a data error: `x: inf doesn't fit an expression's integer` |
+| Functions | `fn rva_to_offset(rva) = rva < _root.headers_size ? rva : rva + _root.sections_map[rva];`, called as `rva_to_offset(x)` | one expression over its arguments; its body sees its arguments, `_root`, `_size`, and `_` and `_index` in a `find()`'s predicate, never the fields where it's called (the load refuses another name: "f: y isn't one of its arguments"); a function may call another and be written after its use; calls nest at most 64 deep, recursion included ("Stopped at a depth of 64 function calls."); a call's error is the statement's that called it |
+| An interval lookup | `let m = map(array, start, length, value);`, then `m[x]` | built once, where the `let` is read (it's only a `let`'s whole expression), over the array's items (`_`, `_index`): each item's interval `[start, start + length)` with its value, an empty one left out; kept as disjoint sorted ranges, so `m[x]` is a binary search (O(log n)); where intervals overlap, the one that starts last holds the address (a section inside another), and of two that start together, the first in the array; an address in no interval is a data error at the statement that asked: `past: 0x1100 is in none of m's intervals`; a map is not a row |
+| Bit fields | `u16 characteristics { 1 relocs_stripped; 1 executable_image; 3 _; 4 align enum align; }` | an unsigned integer's bits from the lowest, each a field (`_`: read past), at most its bits; the integer is a container whose range is its bytes, and in an expression it is its integer (`characteristics & 0x2000`, `let c = characteristics;`); each field's range is the bytes that hold its bits (1, 2, 4 or 8 of them, inside the integer), its type their unsigned integer and its bits their shift and count there (`kFieldBits`), so a click marks those bytes; an enum or flags goes on a field, not the integer; the `;` after the block is optional |
+| LEB128 | `uleb128 delta;`, `sleb128 addend;` | DWARF's and Mach-O's variable-length integers: seven bits a byte, lowest first, at most 10 bytes; a ULEB128 is unsigned 64-bit, an SLEB128 signed (its last byte's bit 6 the sign); one of more than 10 bytes, a tenth byte past bit 63 (more than 1 unsigned, other than 0 or 0x7f signed), or one not ended in its window is a data error: `v at 0x0: a ULEB128 of more than 10 bytes`, `… past 64 bits`, `… not ended in the 2 bytes left`; padding bytes (`0x80 0x00`) are allowed |
+| A byte order from the data | `… endian EXPR` on a field: `elf_body body endian e_ident.data == 2;` | 0 little-endian, 1 big-endian: the field's own numbers, and a struct's and every struct inside it that doesn't say its own (`struct x be { … }`), arrays' items and fields read `at` an offset included; anything else is an error as a size's is: `b: the byte order 2 isn't 0 (little-endian) or 1 (big-endian)`; a number type that says `le` or `be` (`u32be`) and a peek keep theirs |
 
-**Not in the language yet** (spec, "The description language"): functions with arguments, `map`,
-bit fields and LEB128, and building a text from others (so ZIP's DOS date is its parts, not an
-ISO date). They come with the formats that need them.
+**Not in the language yet** (spec, "The description language"): building a text from others (so
+ZIP's DOS date is its parts, not an ISO date). It comes
+with the format that needs it.
 
 ### The limits
 

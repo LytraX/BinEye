@@ -118,6 +118,34 @@ describe('a Fields record (format 8)', () => {
     expect(fieldInteger(FIELD_TYPE.u32be, new Uint8Array([1, 2, 3, 4]))).toBe(0x01020304n);
   });
 
+  it('reads a bit field: its bits of its bytes, as the engine reads them', () => {
+    // `n`'s bytes (0x1234, u16be) as a bit field: 8 bits from bit 4, 0x23
+    const bits = rec.slice();
+    const at = t.itemsOffset;
+    new DataView(bits.buffer).setUint16(at + 14, FIELD_TYPE.u16be | FIELD_STYLE.bits, true);
+    bits[at + 20] = 4;
+    bits[at + 21] = 8;
+    const it = recordItemOf(bits, at, t);
+    expect(numberJsonOf(it, bits.subarray(0, 2))).toBe('35');
+    // Bits past its bytes' integer: not a bit field, its integer whole
+    bits[at + 21] = 13;
+    const whole = recordItemOf(bits, at, t);
+    expect(whole.style & FIELD_STYLE.bits).toBe(0);
+    expect(numberJsonOf(whole, bits.subarray(0, 2))).toBe('4660');
+  });
+
+  it('reads LEB128, unsigned and signed, ten bytes at most', () => {
+    const leb = (type: number, b: number[]) => fieldInteger(type, new Uint8Array(b));
+    expect(leb(FIELD_TYPE.uleb128, [0xe5, 0x8e, 0x26])).toBe(624485n);
+    expect(leb(FIELD_TYPE.sleb128, [0xc0, 0xbb, 0x78])).toBe(-123456n);
+    expect(leb(FIELD_TYPE.sleb128, [0x7f])).toBe(-1n);
+    expect(leb(FIELD_TYPE.uleb128, [0x80, 0x00])).toBe(0n);
+    const max = [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01];
+    expect(leb(FIELD_TYPE.uleb128, max)).toBe(18446744073709551615n);
+    const min = [0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x7f];
+    expect(leb(FIELD_TYPE.sleb128, min)).toBe(-9223372036854775808n);
+  });
+
   it('reads text in each encoding, a malformed unit as U+FFFD', () => {
     expect(textOf({ ...base(), style: FIELD_TYPE.ascii }, new Uint8Array([0x41, 0x80]))).toBe(
       'A\uFFFD'

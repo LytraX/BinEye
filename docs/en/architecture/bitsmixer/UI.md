@@ -2743,6 +2743,13 @@ input.
   length in a quiet, smaller type (`0x30 · 3,200 B`, `fieldRangeText`), its hover saying "Its bytes
   in the input: from byte 48, 3,200 bytes"; a row the parse stopped inside (partial) shows it
   amber. The value gives way first when the row is narrow, as before; the range is never cut.
+- **A bit field** (an integer read as its bits, ENGINE.md's "Bit fields": PE's section
+  characteristics, ELF's `st_info`) is a row of its own under its integer's row, whose range is the
+  integer's: its value is its bits alone (`0x5 (align_16bytes)`, its enum's or flags' words as any
+  integer's), and its range the bytes that hold them, with the bits after it, counted from the
+  lowest of those bytes' integer: `0x1a4 · 2 B · bits 4–15`, `0x40 · 1 B · bit 3`; its hover "A bit
+  field: 12 bits from bit 4 of the integer in its bytes (from byte 420, 2 bytes)". Its click marks
+  those bytes in a Hex view, as any row's.
 - **Computed rows** (a description's `let`: Read PQ key's `k`, `parameter_set`, and each kind's
   own) have no bytes: they show a quiet `computed` chip instead of the range, its hover "Worked out
   from other fields, not read from the input: selecting it marks nothing in a Hex view". Their

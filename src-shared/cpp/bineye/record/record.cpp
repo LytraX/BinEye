@@ -338,10 +338,25 @@ Item Reader::rawItem(uint64_t index) const {
         if (it.kind == Kind::Number && !ok) it.kind = Kind::Null;
         if (it.kind == Kind::String && !ok) it.style |= field::kBytes;
         it.style &= static_cast<uint16_t>(style::kFieldTypeMask | style::kFieldMarks);
-        // A number's bytes are its width (a computed one's are its eight in the block)
-        if (it.kind == Kind::Number && it.length != field::width(type)) {
+        // A number's bytes are its width (a computed one's are its eight in the block); a
+        // LEB128's 1 to 10
+        bool leb = field::isLeb(type);
+        if (it.kind == Kind::Number &&
+            (leb ? it.length < 1 || it.length > 10 : it.length != field::width(type))) {
             it.kind = Kind::Null;
             it.style &= static_cast<uint16_t>(~style::kFieldTypeMask);
+        }
+        // A bit field's bits are inside its bytes' unsigned integer
+        if (it.style & style::kFieldBits) {
+            uint8_t t = it.style & style::kFieldTypeMask;
+            unsigned shift = it.first & 0xFF, count = (it.first >> 8) & 0xFF;
+            if (it.kind == Kind::Number && field::isInteger(t) && !leb && !field::isSigned(t) &&
+                count >= 1 && shift + count <= 8u * field::width(t)) {
+                it.bitShift = static_cast<uint8_t>(shift);
+                it.bitWidth = static_cast<uint8_t>(count);
+            } else {
+                it.style &= static_cast<uint16_t>(~style::kFieldBits);
+            }
         }
         if (!it.container()) {
             it.table = it.count <= t_.tables ? it.count : 0;

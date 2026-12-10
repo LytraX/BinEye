@@ -41,6 +41,8 @@ struct FieldNode {
     bool hidden = false;
     // A computed String whose bytes are FieldsTree::texts[value], not a range of the input
     bool text = false;
+    // A bit field (style::kFieldBits): its bits' shift and count in the integer of its bytes
+    uint8_t bitShift = 0, bitWidth = 0;
 };
 
 struct FieldTable {
@@ -73,8 +75,11 @@ void writeFieldsRecord(const FieldsTree& tree, Store& store, const Rope& input, 
 //   - a number as JSON writes it ("" for NaN and the infinities)
 std::string fieldText(const Item& it, std::string_view raw);
 std::string fieldNumberText(const Item& it, std::string_view raw);
-// An integer's bits (the low `width` bytes; a signed one's sign-extended) and a float as binary64
+// An integer's bits (the low `width` bytes; a signed one's sign-extended; a LEB128 decoded) and a
+// float as binary64
 uint64_t fieldBits(uint8_t type, std::string_view raw);
+// An integer leaf's value: its bits, or a bit field's bits of them (style::kFieldBits)
+uint64_t fieldInteger(const Item& it, std::string_view raw);
 double fieldFloat(uint8_t type, std::string_view raw);
 // The number value (ENGINE.md, "The number value") of an integer, of its width and sign, or a
 // float's binary64; empty for NaN and the infinities

@@ -91,6 +91,18 @@ export function formatParamValue(id) {
     .replace(/[^a-zA-Z0-9]/g, '');
 }
 
+/**
+ * The detection catalog's ids a description reads: its format block's `detects "pe32", "pe32+";`,
+ * or its own id when it has none
+ */
+export function bmfDetects(text) {
+  const m = /(?:^| )format (?:"([^"]*)"|([A-Za-z_][A-Za-z0-9_]*)) \{(.*?)\}/.exec(bmfTokens(text));
+  if (!m) return [];
+  const d = /(?:^ ?|; ?)detects ((?:"[^"]*" ?, ?)*"[^"]*") ?;/.exec(m[3]);
+  if (!d) return [m[1] ?? m[2]];
+  return [...d[1].matchAll(/"([^"]*)"/g)].map(x => x[1]);
+}
+
 /** The `title` in a description's format block (the catalog's title for the format) */
 export function bmfTitle(text) {
   const m = /(?:^| )format (?:"[^"]*"|[A-Za-z_][A-Za-z0-9_]*) \{(.*?)\}/.exec(bmfTokens(text));
@@ -102,7 +114,8 @@ export function bmfTitle(text) {
  * What Read format's op.json and texts.en.json hold of the descriptions, generated from them and
  * never typed by hand (gen-format-read.mjs writes it; loadOps refuses a stale copy): its Format
  * parameter's values, *Detected* first, then each description by its title; their titles; the
- * descriptions in its cache key; and the formats the badge's *Read with…* offers it for. A
+ * descriptions in its cache key; and the formats the badge's *Read with…* offers it for (each
+ * catalog id a description reads, `detects`, with that description). A
  * description another op names in its `formats` (Read PQ key's, which need their Kind) is left out.
  * `ownedElsewhere`: those ids
  */
@@ -115,6 +128,8 @@ export function formatReadParts(ownedElsewhere, formats = loadFormats()) {
     values: ['detected', ...listed.map(f => formatParamValue(f.id))],
     titles: Object.fromEntries(listed.map(f => [formatParamValue(f.id), f.title])),
     formats: listed.map(f => f.id),
-    reads: listed.map(f => ({ id: f.id, params: { format: formatParamValue(f.id) } })),
+    reads: listed.flatMap(f =>
+      bmfDetects(f.text).map(id => ({ id, params: { format: formatParamValue(f.id) } }))
+    ),
   };
 }

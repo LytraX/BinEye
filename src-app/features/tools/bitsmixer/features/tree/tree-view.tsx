@@ -39,6 +39,8 @@ import { xmlItemText } from '@shared/tools/bitsmixer/record/xml-text';
 import { htmlKeyText, htmlNamespace } from '@shared/tools/bitsmixer/record/html-text';
 import {
   FIELD_STYLE,
+  fieldBitCount,
+  fieldBitShift,
   FIELD_TYPE,
   fieldInteger,
   fieldIntegerWords,
@@ -183,9 +185,18 @@ function fieldPreviewOf(
   return `"${oneLine(text)}${whole ? '"' : '…'}`;
 }
 
-/** A Fields record's row: where its bytes are in the input, `0x1a0 · 1,152 B` */
+/**
+ * A Fields record's row: where its bytes are in the input, `0x1a0 · 1,152 B`; a bit field's bits
+ * of them too, counted from the lowest of their integer, `0x1a4 · 2 B · bits 4–15`
+ */
 export function fieldRangeText(item: RecordItem): string {
-  return `0x${item.offset.toString(16)} · ${item.length.toLocaleString('en-US')} B`;
+  const range = `0x${item.offset.toString(16)} · ${item.length.toLocaleString('en-US')} B`;
+  if (!(item.style & FIELD_STYLE.bits)) return range;
+  const shift = fieldBitShift(item.style);
+  const count = fieldBitCount(item.style);
+  return count === 1
+    ? `${range} · bit ${shift}`
+    : `${range} · bits ${shift}–${shift + count - 1}`;
 }
 
 /** An XML row's words: what it shows of its node, read from its first bytes */
@@ -941,10 +952,19 @@ function RowContent({
               styles.range,
               (item.style & FIELD_STYLE.partial) !== 0 && styles.partialRange,
             ])}
-            title={t('tools.bitsmixer.nodes.tree.fieldRange', {
-              offset: item.offset.toLocaleString('en-US'),
-              length: item.length.toLocaleString('en-US'),
-            })}
+            title={
+              (item.style & FIELD_STYLE.bits) !== 0
+                ? t('tools.bitsmixer.nodes.tree.fieldBits', {
+                    offset: item.offset.toLocaleString('en-US'),
+                    length: item.length.toLocaleString('en-US'),
+                    count: fieldBitCount(item.style),
+                    shift: fieldBitShift(item.style),
+                  })
+                : t('tools.bitsmixer.nodes.tree.fieldRange', {
+                    offset: item.offset.toLocaleString('en-US'),
+                    length: item.length.toLocaleString('en-US'),
+                  })
+            }
             data-bm-tree-range
           >
             {fieldRangeText(item)}

@@ -37,6 +37,8 @@ uint8_t width(uint8_t t) {
     case kI64be:
     case kF64le:
     case kF64be:
+    case kUleb128:
+    case kSleb128:
         return 8;
     default:
         return 0;
@@ -45,7 +47,7 @@ uint8_t width(uint8_t t) {
 
 bool isSigned(uint8_t t) {
     return t == kI8 || t == kI16le || t == kI16be || t == kI32le || t == kI32be || t == kI64le ||
-           t == kI64be;
+           t == kI64be || t == kSleb128;
 }
 
 bool isBig(uint8_t t) {
@@ -55,9 +57,9 @@ bool isBig(uint8_t t) {
 
 const char* typeName(uint8_t t) {
     static const char* const names[] = {
-        "",      "u8",    "i8",     "u16le", "u16be",   "i16le",   "i16be", "u32le", "u32be",
-        "i32le", "i32be", "u64le",  "u64be", "i64le",   "i64be",   "f32le", "f32be", "f64le",
-        "f64be", "ascii", "latin1", "str",   "str16le", "str16be", "bytes",
+        "",      "u8",    "i8",     "u16le", "u16be",   "i16le",   "i16be", "u32le",   "u32be",
+        "i32le", "i32be", "u64le",  "u64be", "i64le",   "i64be",   "f32le", "f32be",   "f64le",
+        "f64be", "ascii", "latin1", "str",   "str16le", "str16be", "bytes", "uleb128", "sleb128",
     };
     return t <= kLastType ? names[t] : "";
 }
@@ -170,6 +172,15 @@ void utf16Text(std::string_view raw, bool big, std::string& out) {
 } // namespace
 
 uint64_t fieldBits(uint8_t type, std::string_view raw) {
+    const auto* q = reinterpret_cast<const uint8_t*>(raw.data());
+    if (field::isLeb(type)) {
+        // Its seven-bit groups, lowest first; a signed one's sign is the last group's top bit
+        uint64_t v = 0;
+        size_t n = std::min<size_t>(raw.size(), 10);
+        for (size_t k = 0; k < n; ++k) v |= uint64_t{q[k] & 0x7fu} << (7 * k);
+        if (type == field::kSleb128 && n && n < 10 && (q[n - 1] & 0x40)) v |= UINT64_MAX << (7 * n);
+        return v;
+    }
     size_t w = field::width(type);
     if (!w || raw.size() < w) return 0;
     const auto* p = reinterpret_cast<const uint8_t*>(raw.data());
@@ -199,10 +210,17 @@ double fieldFloat(uint8_t type, std::string_view raw) {
     return d;
 }
 
+uint64_t fieldInteger(const Item& it, std::string_view raw) {
+    uint64_t bits = fieldBits(it.style & style::kFieldTypeMask, raw);
+    if (!(it.style & style::kFieldBits)) return bits;
+    uint64_t mask = it.bitWidth >= 64 ? UINT64_MAX : (uint64_t{1} << it.bitWidth) - 1;
+    return (bits >> it.bitShift) & mask;
+}
+
 std::string fieldNumberText(const Item& it, std::string_view raw) {
     uint8_t type = it.style & style::kFieldTypeMask;
     if (field::isInteger(type)) {
-        uint64_t bits = fieldBits(type, raw);
+        uint64_t bits = fieldInteger(it, raw);
         return field::isSigned(type) ? std::to_string(static_cast<int64_t>(bits))
                                      : std::to_string(bits);
     }
@@ -219,7 +237,7 @@ std::vector<uint8_t> fieldNumberValue(const Item& it, std::string_view raw) {
     std::vector<uint8_t> v;
     if (field::isInteger(type)) {
         size_t w = field::width(type);
-        uint64_t bits = fieldBits(type, raw);
+        uint64_t bits = fieldInteger(it, raw);
         v = {0, static_cast<uint8_t>(field::isSigned(type) ? 1 : 0),
              static_cast<uint8_t>((w * 8) & 0xFF), static_cast<uint8_t>((w * 8) >> 8)};
         for (size_t k = 0; k < w; ++k) v.push_back(static_cast<uint8_t>(bits >> (8 * k)));
@@ -440,6 +458,7 @@ private:
             it.first = r.count ? r.first : 0;
         } else {
             it.count = n.table;
+            if (n.marks & style::kFieldBits) it.first = n.bitShift | (uint32_t{n.bitWidth} << 8);
         }
         if (n.name != kNoField && n.name < nameAt_.size()) {
             it.keyDelta = static_cast<uint32_t>(nameAt_[n.name].first);
