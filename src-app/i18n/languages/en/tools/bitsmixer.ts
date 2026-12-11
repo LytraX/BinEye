@@ -399,6 +399,9 @@ export default {
         failedHint: 'The node upstream failed, so there are no bytes to save.',
         cancelled: 'Cancelled',
         cancelledHint: 'The value upstream was cancelled: run it again to save it.',
+        // A view on a list saves the item it shows: none while the list has none
+        noItem: 'No item',
+        noItemHint: 'The list has no item to save.',
         notSaved: 'The data wasn’t saved: {{why}}',
         cancelledWhy: 'the save was cancelled',
         changedWhy: 'the value changed while it was being saved',

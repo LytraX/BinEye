@@ -286,14 +286,24 @@ export function saveMonitorText(text: MonitorText): Promise<string | null> {
   });
 }
 
+/** A list item's range in the list value: what a view on a list saves, in place of the list */
+export interface SaveItem {
+  offset: number;
+  length: number;
+}
+
 /** The menu's entry: the save, its failure shown rather than lost; its offer the value's */
-export function saveMonitorDataFromMenu(monitor: string, input?: BmEdge['to']): void {
+export function saveMonitorDataFromMenu(
+  monitor: string,
+  input?: BmEdge['to'],
+  item?: SaveItem
+): void {
   const text = input ? undefined : useMonitorTexts.getState().texts[monitor];
   if (text) {
     if (text.pieces) settleSave(saveMonitorText(text));
     return;
   }
-  settleSave(saveMonitorData(monitor, input), () => {
+  settleSave(saveMonitorData(monitor, input, item), () => {
     const v = valueOf(monitor, input);
     return [v ? windowValueKey(useEngineStore.getState().keys, v.node, v.port) : null];
   });
@@ -477,14 +487,22 @@ async function prepareMonitorSave(
   monitor: string,
   title?: string,
   signal?: AbortSignal,
-  input?: BmEdge['to']
+  input?: BmEdge['to'],
+  item?: SaveItem
 ) {
   const v = valueOf(monitor, input);
   if (!v || monitorSaveBlocked(monitor, input)) return null;
   const client = await runtime.ensureClient();
   const keyNow = () => windowValueKey(useEngineStore.getState().keys, v.node, v.port);
-  const readWindow = (offset: number, length: number) =>
-    retrying(() => client.request(v.node, v.port, offset, length, { priority: PRIORITY }).result);
+  // An item's bytes are read from its range, as if they were the whole value
+  const readWindow = async (offset: number, length: number) => {
+    const at = (item?.offset ?? 0) + offset;
+    const asked = item ? Math.max(0, Math.min(length, item.length - offset)) : length;
+    const w = await retrying(
+      () => client.request(v.node, v.port, at, asked, { priority: PRIORITY }).result
+    );
+    return item ? { ...w, size: item.length } : w;
+  };
   /** A window read with no edit in flight from its ask to its answer, or null */
   const settledWindow = async (offset: number, length: number) => {
     const asked = client.generation;
@@ -526,19 +544,21 @@ export async function monitorSaveName(monitor: string, title?: string): Promise<
 
 export async function saveMonitorData(
   monitor: string,
-  input?: BmEdge['to']
+  input?: BmEdge['to'],
+  item?: SaveItem
 ): Promise<string | null> {
-  return (await writeMonitorValue(monitor, undefined, undefined, input))?.path ?? null;
+  return (await writeMonitorValue(monitor, undefined, undefined, input, item))?.path ?? null;
 }
 
 export async function writeMonitorValue(
   monitor: string,
   title?: string,
   target: (name: string, fill: FillFile, watch?: SaveWatch) => Promise<string | null> = saveBytesAs,
-  input?: BmEdge['to']
+  input?: BmEdge['to'],
+  item?: SaveItem
 ): Promise<{ path: string | null; size: number } | null> {
   const stop = new AbortController();
-  const prepared = await prepareMonitorSave(monitor, title, stop.signal, input);
+  const prepared = await prepareMonitorSave(monitor, title, stop.signal, input, item);
   if (!prepared) return null;
   const { client, settledWindow, same, size, bytes, name } = prepared;
   let run: ReturnType<typeof startRun> | null = null;

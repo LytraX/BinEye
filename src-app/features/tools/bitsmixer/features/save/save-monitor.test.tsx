@@ -214,6 +214,22 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     expect(notice.textContent).not.toContain('raw engine text');
   });
 
+  it('saves a list’s item alone: its range read, as if it were the whole value', async () => {
+    saving();
+    // A list value over a file: text, then a PNG item at 5, then the index and trailer
+    const value = new Uint8Array(5 + PNG.length + 16 + 64);
+    value.set(PNG, 5);
+    mockRequest.mockImplementation((_node: string, _port: string, at: number, length: number) =>
+      reply(value.subarray(at, at + length), value.length)
+    );
+    saveMonitorDataFromMenu('v', undefined, { offset: 5, length: PNG.length });
+    await waitFor(() => expect(mockFileWrite).toHaveBeenCalledTimes(2));
+    expect(mockSave.mock.calls[0][0]).toMatch(/\.png$/);
+    expect(mockRequest.mock.calls.map(c => c.slice(2, 4))).toEqual([[5, PNG.length]]);
+    expect(mockFileWrite.mock.calls[0]).toEqual(['f1', 0, PNG, false]);
+    expect(mockFileWrite.mock.calls[1]).toEqual(['f1', PNG.length, new Uint8Array(0), true]);
+  });
+
   it('reads a window again after the engine restarted', async () => {
     saving();
     mockRequest

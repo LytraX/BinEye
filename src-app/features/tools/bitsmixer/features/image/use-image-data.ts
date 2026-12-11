@@ -5,7 +5,8 @@
  * DOM. The engine never decodes. The type comes from the first window's signature; bytes that
  * aren't an image, or past the view's limits (64 MiB, 100 megapixels), stop the reads there; an
  * SVG sized by its viewBox alone isn't held to the pixel limit, and is drawn no larger than it.
- * A new value (its key) starts again.
+ * A new value (its key) starts again. A list's item is read from its range in the list value, as
+ * if it were the whole value.
  */
 import { useEffect, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
@@ -26,6 +27,12 @@ import {
 
 /** The bytes one request reads */
 export const IMAGE_CHUNK = 1024 * 1024;
+
+/** A list item's range in the list value: what's read in place of the whole value */
+export interface ImageRange {
+  offset: number;
+  length: number;
+}
 const PRIORITY = 4;
 
 export type ImageData =
@@ -133,6 +140,7 @@ type Decoder = (type: ImageType, blob: Blob, size: Dimensions | null) => Promise
 function readImage(
   node: string,
   port: string | undefined,
+  range: ImageRange | null,
   decode: Decoder,
   set: (data: ImageData) => void
 ): () => void {
@@ -149,13 +157,19 @@ function readImage(
     let size: number | null = null;
     let type: ImageType | null = null;
     let header: Dimensions | null = null;
+    if (range?.length === 0) {
+      set({ state: 'empty' });
+      return;
+    }
     try {
       for (;;) {
-        pending = client.request(node, port, read, IMAGE_CHUNK, { priority: PRIORITY });
+        const asked = range ? Math.min(IMAGE_CHUNK, range.length - read) : IMAGE_CHUNK;
+        const at = (range?.offset ?? 0) + read;
+        pending = client.request(node, port, at, asked, { priority: PRIORITY });
         const w = await pending.result;
         pending = null;
         if (!alive) return;
-        size = w.size ?? size;
+        size = range ? range.length : (w.size ?? size);
         if (read === 0) {
           if (w.bytes.byteLength === 0) {
             set({ state: 'empty' });
@@ -179,7 +193,7 @@ function readImage(
           set({ state: 'over', limit: { kind: 'bytes', size: size ?? read }, type });
           return;
         }
-        if (w.bytes.byteLength < IMAGE_CHUNK || (size !== null && read >= size)) break;
+        if (w.bytes.byteLength < asked || (size !== null && read >= size)) break;
         set({ state: 'reading', read });
       }
     } catch (e) {
@@ -251,6 +265,7 @@ function readImage(
  * @param port its output port, when not its first
  * @param valueKey the value's key: a new one reads again
  * @param decode the page's decoder (a stub in tests)
+ * @param range a list item's range: only those bytes are read, as the value
  *
  * The views of one value (a node and its sidebar tab) share its read and its decoded picture:
  * the first starts them, the last to go stops them and lets the picture go.
@@ -259,18 +274,23 @@ export function useImageData(
   node: string | null,
   port: string | undefined,
   valueKey: string | undefined,
-  decode: Decoder = decodeImage
+  decode: Decoder = decodeImage,
+  range: ImageRange | null = null
 ): ImageData {
   const [data, setData] = useState<ImageData>({ state: 'idle' });
+  // The range by its numbers: a new object for the same item reads nothing again
+  const offset = range?.offset ?? null;
+  const length = range?.length ?? null;
 
   useEffect(() => {
+    const item = offset !== null && length !== null ? { offset, length } : null;
     if (!node || valueKey === undefined) {
       setData({ state: 'idle' });
       return;
     }
     let reads = shared.get(decode);
     if (!reads) shared.set(decode, (reads = new Map()));
-    const key = JSON.stringify([node, port ?? '', valueKey]);
+    const key = JSON.stringify([node, port ?? '', valueKey, offset, length]);
     let read = reads.get(key);
     if (!read) {
       const created: SharedRead = {
@@ -278,7 +298,7 @@ export function useImageData(
         views: new Set(),
         stop: () => undefined,
       };
-      created.stop = readImage(node, port, decode, d => {
+      created.stop = readImage(node, port, item, decode, d => {
         created.data = d;
         for (const view of created.views) view(d);
       });
@@ -295,7 +315,7 @@ export function useImageData(
         if (reads.get(key) === mine) reads.delete(key);
       }
     };
-  }, [node, port, valueKey, decode]);
+  }, [node, port, valueKey, decode, offset, length]);
 
   return data;
 }

@@ -1,10 +1,11 @@
 /**
- * The Hex and Text views on a list (bitsmixer-lists.md 4: one item at a time):
+ * The Hex, Text and Image views on a list (bitsmixer-lists.md 4: one item at a time):
  * the item shown, its range in the list value (the view reads that range as its whole value, the
  * item's bytes exactly, nothing joined), and the stepper in the view's bar, "‹ 7 / 12 ›", as
  * Repeat's passes are stepped through.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { create } from 'zustand';
 import { useTranslation } from 'react-i18next';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -24,20 +25,57 @@ export interface ListView {
   slice: WindowSlice | null;
 }
 
-/** A list wired into a view (`active`): its facts, the item shown, and that item's range */
+/**
+ * The item shown by the views that share one (a monitor's node and its sidebar tab), by key; kept
+ * while one of them is shown
+ */
+const sharedItems = create<Record<string, number>>(() => ({}));
+const sharedViews = new Map<string, number>();
+
+/**
+ * A list wired into a view (`active`): its facts, the item shown, and that item's range. The
+ * views given the same `shared` key show the same item; without one, the view's item is its own
+ */
 export function useListView(
   node: string | null,
   port: string | undefined,
-  active: boolean
+  active: boolean,
+  shared?: string
 ): ListView {
   const list = useListFacts(node ?? '', port, active && node !== null);
   const info = list.state === 'value' ? list.facts.info : null;
-  const [index, setIndex] = useState(0);
+  const [own, setOwn] = useState(0);
+  const sharedIndex = sharedItems(s => (shared === undefined ? undefined : s[shared]));
+  const index = shared === undefined ? own : (sharedIndex ?? 0);
+  const setIndex = useCallback(
+    (i: number) => {
+      if (shared === undefined) setOwn(i);
+      else sharedItems.setState({ [shared]: i });
+    },
+    [shared]
+  );
+  useEffect(() => {
+    if (shared === undefined) return;
+    sharedViews.set(shared, (sharedViews.get(shared) ?? 0) + 1);
+    return () => {
+      const left = (sharedViews.get(shared) ?? 1) - 1;
+      if (left > 0) {
+        sharedViews.set(shared, left);
+        return;
+      }
+      sharedViews.delete(shared);
+      sharedItems.setState(s => {
+        const rest = { ...s };
+        delete rest[shared];
+        return rest;
+      }, true);
+    };
+  }, [shared]);
   const count = info?.count ?? 0;
   // A shorter list keeps the view on its last item
   useEffect(() => {
     if (index >= count && count > 0) setIndex(count - 1);
-  }, [count, index]);
+  }, [count, index, setIndex]);
   const [slice, setSlice] = useState<WindowSlice | null>(null);
   useEffect(() => {
     if (!node || !info || index >= info.count) {

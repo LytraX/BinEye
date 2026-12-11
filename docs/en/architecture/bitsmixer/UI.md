@@ -3234,7 +3234,7 @@ byte (`useItemErrorHighlight`, `listSources`).
   The Hex view reads the item's range of the list (`useHexWindows`' slice); the Text view reads a
   hidden Item at on the list (`<monitor>~item`, its index the stepper's, `usePinDrafts.steps`, not
   saved), so its line index counts that item's lines. A list of numbers or bools shows its item as
-  one line (below).
+  one line (below). The Image view does the same (below, "The Image view").
 
 **Pins on a list's rows** (task 131 fix 1): a row's pin button (on hover and on the selected row,
 after its value, as on a record row) adds a pin named "item 8" whose path is the index, `[8]`; a
@@ -4277,6 +4277,16 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
 - **The bar:** what the picture is, "PNG · 296 × 296 · 1.2 KiB", then the zoom: its scale ("Fit",
   "3×"), Fit, 1:1, Zoom out and Zoom in. Zoom in steps from Fit to the next whole number above
   Fit's scale, then by one to 16×; Zoom out steps back by one, and from 1:1 to Fit.
+- **A list** (Parse media's Pictures: an Exif thumbnail, a JPEG's MPF images) shows one item at a
+  time, as the Hex view: the stepper in the bar after the picture's words, built from
+  `useListView`, and the item's range read as the value (`useImageData`'s `range`), never the
+  list's whole value. A list over its source (Pictures) has the whole file as its payload, so a
+  read from 0 would be the file's main picture. The bar's words are the item's; an empty list says
+  the list's "The list has no items"; an item that isn't a picture says "Not an image this view
+  shows" with its own first bytes. The node and its sidebar tab show the same item
+  (`useListView`'s `shared` key: the monitor, and a Report slot's input), kept while either is
+  shown. Copy image copies the item's picture; Save, from the bar or the node's menu, writes the
+  item's bytes alone (`saveMonitorDataFromMenu`'s `item`), greyed while the list has no item.
 - **Saved** with the document (DOCUMENT.md, "The Image view"): its size and zoom.
 - **The hosts:** the web app and the desktop app set no Content Security Policy, so `blob:`
   images load; the VS Code webview's policy allows `img-src blob:` for BitsMixer
@@ -4293,7 +4303,9 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   an Image view (the op in the engine's graph, the view out of it, the document's form, the windows
   read and decoded by a stub, not an image, a refusal before decoding, a decode failure, a read
   that fails in words, an SVG sized by its viewBox, one drawn smaller than its viewBox, a value
-  over 64 MiB).
+  over 64 MiB). `image-list.test.tsx`: the view on a list of pictures over a source (the item's
+  range read, not the list's, its size in the bar; a step reads the next; an item that isn't a
+  picture; an empty list, its Save greyed; Save given the item shown).
 
 ### Copying the Image view
 

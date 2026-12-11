@@ -7,12 +7,17 @@
  * The bar: what the picture is (`PNG · 296 × 296 · 1.2 KiB`), then the zoom: Fit (the default),
  * 1:1, and a step out and in by whole numbers of screen pixels per image pixel. The zoom is saved
  * with the node; resized by its corner like the other views.
+ *
+ * A list shows one item at a time, as the Hex view does: the stepper in the bar, the item's range
+ * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
  */
 import React, { memo, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { LuCopy, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { isList } from '@shared/tools/bitsmixer/list-types';
+import { ListStepper, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
@@ -77,6 +82,7 @@ function ImageMonitorViewImpl({
     noInput,
     endNode: engineSource,
     sourcePort,
+    type: wiredType,
   } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
   const sourceTitle = useSheetStore(s =>
@@ -88,7 +94,23 @@ function ImageMonitorViewImpl({
   );
   const valueKey = useValueKey(engineSource, sourcePort);
   const active = !!engineSource && !noInput && !sourceCancelled && !sourceResult?.error;
-  const data = useImageData(active ? engineSource : null, sourcePort, valueKey);
+  // A list: one item at a time, read from its range. The views of this monitor (its node, its
+  // sidebar tab) show the same one
+  const isListValue = wiredType !== undefined && isList(wiredType);
+  const listView = useListView(
+    engineSource,
+    sourcePort,
+    isListValue && active,
+    JSON.stringify([node.id, input?.node ?? '', input?.port ?? ''])
+  );
+  const item = isListValue ? listView.slice : null;
+  const data = useImageData(
+    active && (!isListValue || item) ? engineSource : null,
+    item?.port ?? sourcePort,
+    valueKey,
+    undefined,
+    item
+  );
   const clipboardRefused = useClipboardRefusal(s => s.image);
   const textRefused = useClipboardRefusal(s => s.text);
   const feedback = useCopyFeedback();
@@ -108,6 +130,8 @@ function ImageMonitorViewImpl({
     if (noInput) return t('tools.bitsmixer.strip.noInput');
     if (sourceCancelled) return t('tools.bitsmixer.strip.cancelled');
     if (sourceResult?.error) return t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+    if (isListValue && listView.list.state === 'error') return errorText(listView.list.error);
+    if (isListValue && listView.info?.count === 0) return t('tools.bitsmixer.list.noItems');
     return emptyText(data);
   })();
 
@@ -194,7 +218,10 @@ function ImageMonitorViewImpl({
   const setZoom = (zoom: ImageModelZoom) =>
     settings ? settings.set({ zoom }) : useSheetStore.getState().setImageZoom(node.id, zoom);
 
-  if (copyActions) copyActions.current = { reason: copyReason, copy, copyText };
+  // A list's item saved in place of the list; none while it has no item shown
+  const saveItem = isListValue ? item && { offset: item.offset, length: item.length } : undefined;
+
+  if (copyActions) copyActions.current = { reason: copyReason, copy, copyText, item: saveItem };
 
   return (
     <div
@@ -217,6 +244,7 @@ function ImageMonitorViewImpl({
             <HoverHint hint={() => header} />
           </span>
         )}
+        {isListValue && <ListStepper view={listView} />}
         <span className={styles.monitorTools} data-bm-monitor-tools>
           <span className={styles.imageZoom} data-bm-image-zoom>
             {zoomText}
@@ -285,7 +313,7 @@ function ImageMonitorViewImpl({
             </CopyIndicator>
             <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
           </button>
-          <MonitorSaveButton node={node.id} input={input} />
+          <MonitorSaveButton node={node.id} input={input} item={saveItem} />
         </span>
       </div>
       {empty !== null || data.state !== 'ready' ? (
@@ -299,7 +327,7 @@ function ImageMonitorViewImpl({
           picture={data.picture}
           dims={data.dims}
           scale={scale}
-          resetKey={`${valueKey ?? ''}|${String(zoom)}`}
+          resetKey={`${valueKey ?? ''}|${item?.key ?? ''}|${String(zoom)}`}
         />
       )}
       {cornerHandle}
@@ -329,6 +357,10 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
       // An SVG's own text: offered only while the view has one
       get copyText() {
         return copyActions.current?.copyText;
+      },
+      // A list's item, which the menu's Save writes
+      get item() {
+        return copyActions.current?.item;
       },
     }),
     []
