@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.plist.parse",
-  "version": 5,
+  "version": 6,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": [

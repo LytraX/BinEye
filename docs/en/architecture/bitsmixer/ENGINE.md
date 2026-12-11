@@ -6048,10 +6048,18 @@ What's never read:
 - **MakerNote:** kept as a range. Vendors' formats aren't public, and reading them would be
   guessing.
 
-A JPEG's EOI is searched for only when the file doesn't end with FF D9. The search reads the scans,
-skipping a segment between them by its length, to say how many bytes trail EOI. A file that ends
-with FF D9 is taken to end with its EOI, so an MPF image appended after the first EOI isn't seen
-there (MPF isn't read).
+A JPEG with a valid MPF index (CIPA DC-007, task 233) is read by it, never searched: the first
+image ends where the index says, and **the reads are bounded by the index, whatever the scans'
+size**: the MPF segment (at most 65,533 bytes, its entries read once, and a count of images above
+what the segment can hold refused before anything is allocated), 2 bytes at each image's two ends
+(SOI, EOI), and each other image's markers up to its SOS, as the walk before SOS reads the first
+image's. `tests/media_tests.cpp`'s MPF file of 32 MiB (a primary and a large thumbnail, each with a
+16 MiB scan, and bytes after them) reads 217 bytes.
+
+Without one, a JPEG's EOI is searched for only when the file doesn't end with FF D9. The search
+reads the scans, skipping a segment between them by its length, to say how many bytes trail EOI. A
+file that ends with FF D9 is taken to end with its EOI, so a picture appended after the first EOI
+without an MPF index isn't seen there.
 
 **The search reads each byte of the scans once** (task 161 fix 1): through a 64 KiB window,
 refilled only when the position leaves it, and a segment between scans longer than the window is
@@ -6066,6 +6074,7 @@ window once, so none reads a byte more than a few times:
 | Walk | Bytes read |
 | --- | --- |
 | JPEG's markers before SOS | 2 bytes for each FF fill byte (each byte read twice at most), then each segment's header and its read parts |
+| JPEG's MPF images | the MPF segment once; 2 bytes at each image's start and end; each other image's markers to its SOS, as above |
 | GIF's sub-blocks | 1 byte per sub-block, the length byte, never the data |
 | PNG's chunks | 8-byte headers; a non-image chunk's data once, for its CRC |
 | MP3's frame walk | 4 bytes per frame; no sync search (lost sync is a warning) |
@@ -6143,8 +6152,9 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
 | `xmp` | `text` (the packet, for Parse XML; `null` when it isn't UTF-8), `start`, `end`, `source`; `extended` (JPEG: `guid`, `size`, `parts`, `text`) |
 | `iptc` | IIM datasets: `record`, `dataset`, `name` (IIM 4.2's records 1 and 2), `value`, `range` |
 | `icc` | `start`, `end` (a split JPEG profile: from the first part's data to the last's end), `size` (as joined or inflated), `parts`, `description` (its `desc` or the first `mluc` record), `source` |
+| `mpf` | a JPEG's MPF index (below): `version`, `byteOrder`, `start` and `end` (the MP header to the segment's end), `count` (NumberOfImages), `images`, and its IFDs by name as `exif` has them (`MPIndex`, `MPAttribute`, another image's `MPAttribute (image 2)`) |
 | `comments` | JPEG COM, GIF comment extensions, PNG `tEXt`/`zTXt`/`iTXt` (keyword, language, translated keyword, `compressed`) |
-| `pictures` | `{kind, source, mime, offset, size}`: EXIF IFD1's JPEG thumbnail, JFXX's, HEIF's `thmb` items (their coded data, no mime) |
+| `pictures` | `{kind, source, mime, offset, size}`: EXIF IFD1's JPEG thumbnail, JFXX's, HEIF's `thmb` items (their coded data, no mime), a JPEG's MPF images after the first (`mpf`, `jpeg:MPF`) |
 | `structure` | `{name, offset, size, children}` in file order, nested where the format nests |
 | `warnings` | `{code, offset, text}`, at most 1,000 (`warningsMore` counts the rest) |
 
@@ -6197,10 +6207,39 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
 - **JPEG** (`media/jpeg.cpp`): the markers to SOS:
   - APP0 JFIF and JFXX; APP1 Exif, XMP, and XMP's extended parts (joined by the GUID the standard
     packet names in `xmpNote:HasExtendedXMP`, else the first part's; they must tile its full length
-    once each); APP2 ICC (joined by sequence, 1 to its count, each once); APP2 MPF (its node);
+    once each); APP2 ICC (joined by sequence, 1 to its count, each once); APP2 MPF (below);
   - APP13's Photoshop resources (IPTC in 0x0404); APP14 Adobe; COM (ASCII, else hex: its encoding
     isn't stated);
   - SOFn (the first: size, precision, components, sampling; a later one is a warning).
+  - **MPF** (CIPA DC-007, task 233): APP2 `MPF\0`, then the MP header (a TIFF header, `II*\0` or
+    `MM\0*`) and its IFDs, read by the TIFF reader's IFD walk (its own tag names, `MPF…`). Every
+    offset counts from the MP header; the first image's data offset is 0. The first image's
+    segment holds the MP Index IFD (MPFVersion `B000`, NumberOfImages `B001`, MPEntry `B002`: 16
+    bytes per image, ImageUIDList `B003`, TotalFrames `B004`) and its MP Attribute IFD as the
+    next IFD (`B000`, MPIndividualNum `B101`, `B201` to `B20D`); each other image's holds an MP
+    Attribute IFD alone, and its next IFD isn't followed. Nodes under `APP2 MPF`: `MP header`,
+    `MP Index IFD`, `MP entries` (each `MP entry n: <type>`, 16 bytes), `MP Attribute IFD`.
+  - An MP entry: the image attribute (bit 31 dependent parent, 30 dependent child, 29
+    representative; bits 24 to 26 the data format, 0 JPEG; bits 0 to 23 the MP type code), size,
+    data offset, dependent images 1 and 2 (entry numbers, 0 none). `mpf.images[]`:
+    `{index, type, typeName, dataFormat, dataFormatName, dependentParent, dependentChild,
+    representative, offset (in the file), dataOffset (as stated), size, dependent (the entry
+    numbers that aren't 0), read, width, height, xmp}`, the item's range the image's when it's
+    inside the file. The type names: `0x030000` baseline MP primary image, `0x010001` and
+    `0x010002` large thumbnails (VGA and full HD equivalent), `0x020001` to `0x020003` multi-frame
+    images (panorama, disparity, multi-angle); another code has no `typeName`.
+  - **The index is used** when NumberOfImages and MPEntry are there, the count is 1 or more and
+    no more than the segment holds (`mpfCount`), MPEntry is 16 bytes per image (`mpfEntries`),
+    the first entry's offset is 0 (`mpfIndex`), and FF D9 sits at the first image's stated end,
+    after its SOS (`mpfFirst`). Then `scan data` ends at the first image's EOI, and each other
+    image, in its offsets' order, is a node `image n: <type>` holding its markers read to its SOS
+    by the same walk (its Exif as `exif`'s `IFD0 (image n)`..., nothing of it in `tags` or
+    `gps`; its XMP in `mpf.images[]`'s `xmp`; its MPF's attribute IFD), its scan data to its EOI,
+    not read. An image past the file (`mpfOutside`), overlapping the one before it
+    (`mpfOverlap`) or not starting with FF D8 (`mpfNotSoi`) is a warning with its offset, and
+    isn't walked; one that doesn't end with FF D9 is walked with a warning (`mpfNoEoi`). Bytes
+    between images give `mpfGap`, after the last `trailing`. Otherwise (no MPF, or an index that
+    fails these checks, with its warning) the reader does what it does without one.
 - **PNG** (`media/png.cpp`):
   - every chunk's CRC is checked but IDAT's and fdAT's, and a chunk over 16 MiB says it isn't;
   - the order PNG gives is checked (PLTE and the colour chunks before IDAT, consecutive IDATs,

@@ -19,7 +19,10 @@
 // A baseline JPEG whose 16 MiB scan has a stuffed FF 00 every 200 bytes and a
 // restart marker every 4 KiB, its EOI, then a second JPEG of 1 MiB (as MPF stores one) and bytes
 // after it, so the file doesn't end with EOI and the scan is searched: each byte of it read once,
-// the whole file's bytes and one window at most.
+// the whole file's bytes and one window at most. An MPF file (made here: a primary and a large
+// thumbnail, each with a 16 MiB scan) is read by its index: its scan data ends at the first image's
+// EOI, its second image is a node with its markers, bytes after it give the trailing warning, and
+// neither scan is read.
 #include "check.h"
 #include "core/store.h"
 #include "engine/run.h"
@@ -739,6 +742,120 @@ void runAsfTests(Tally& t, Store& store) {
         "media: our WMA's picture's type and description");
 }
 
+// An MPF file (CIPA DC-007, little-endian): a primary image whose APP2 MPF holds an MP Index IFD
+// of two entries, its scan `rounds1` rounds of 64 KiB, its EOI; a large thumbnail of `rounds2`
+// rounds after it; then `tail` bytes. Both scans look like scans (stuffed FF 00s, restarts), so a
+// search would read them
+struct MpfFile {
+    Rope rope;
+    uint64_t sosEnd = 0, first = 0, second = 0;
+};
+MpfFile mpfFile(Store& store, uint64_t rounds1, uint64_t rounds2, size_t tail) {
+    const std::vector<uint8_t> frame = {
+        0xFF, 0xC0, 0,    17, 8, 0, 16, 0, 16,   3, 1,    0x22, 0,    2, 0x11, // SOF0, 16 x 16
+        1,    3,    0x11, 1,                                                   //
+        0xFF, 0xDA, 0,    12, 3, 1, 0,  2, 0x11, 3, 0x11, 0,    0x3F, 0};      // SOS
+    std::vector<uint8_t> w(65536);
+    for (size_t i = 0; i < w.size(); ++i) w[i] = static_cast<uint8_t>(0x11 + i % 0xD0);
+    for (size_t i = 100; i + 1 < w.size(); i += 200) {
+        w[i] = 0xFF;
+        w[i + 1] = 0x00;
+    }
+    for (size_t i = 4000, r = 0; i + 1 < w.size(); i += 4096, ++r) {
+        w[i] = 0xFF;
+        w[i + 1] = static_cast<uint8_t>(0xD0 + r % 8);
+    }
+    Rope round = ropeOf(store, w);
+    const std::vector<uint8_t> eoi = {0xFF, 0xD9};
+    // The MP block: its header, the index IFD (MPFVersion, NumberOfImages, MPEntry), no next IFD,
+    // then the 32 bytes of MPEntry
+    const uint32_t entriesAt = 8 + 2 + 3 * 12 + 4;
+    std::vector<uint8_t> mp = {'I', 'I', 42, 0};
+    le32(mp, 8);
+    le16(mp, 3);
+    auto e = [&](uint16_t tag, uint16_t type, uint32_t count, uint32_t value) {
+        le16(mp, tag);
+        le16(mp, type);
+        le32(mp, count);
+        le32(mp, value);
+    };
+    e(0xB000, 7, 4, 0x30303130); // "0100"
+    e(0xB001, 4, 1, 2);
+    e(0xB002, 7, 32, entriesAt);
+    le32(mp, 0);
+    std::vector<uint8_t> head1 = {0xFF, 0xD8, 0xFF, 0xE2, 0, 0, 'M', 'P', 'F', 0};
+    const uint64_t header = head1.size();
+    const size_t segAt = 2;
+    const size_t entryPos = head1.size() + mp.size();
+    head1.insert(head1.end(), mp.begin(), mp.end());
+    head1.resize(head1.size() + 32);
+    const size_t segLen = head1.size() - segAt - 2;
+    head1[segAt + 2] = static_cast<uint8_t>(segLen >> 8);
+    head1[segAt + 3] = static_cast<uint8_t>(segLen);
+    head1.insert(head1.end(), frame.begin(), frame.end());
+    std::vector<uint8_t> head2 = {0xFF, 0xD8};
+    head2.insert(head2.end(), frame.begin(), frame.end());
+    MpfFile f;
+    f.sosEnd = head1.size();
+    f.first = head1.size() + rounds1 * w.size() + 2;
+    f.second = head2.size() + rounds2 * w.size() + 2;
+    std::vector<uint8_t> entries;
+    le32(entries, 0x20030000); // representative, baseline MP primary image
+    le32(entries, static_cast<uint32_t>(f.first));
+    le32(entries, 0);
+    le32(entries, 0);
+    le32(entries, 0x00010001); // a large thumbnail
+    le32(entries, static_cast<uint32_t>(f.second));
+    le32(entries, static_cast<uint32_t>(f.first - header));
+    le32(entries, 0);
+    std::copy(entries.begin(), entries.end(), head1.begin() + static_cast<ptrdiff_t>(entryPos));
+    f.rope = Rope::concat(big(store, head1, round, rounds1, eoi),
+                          big(store, head2, round, rounds2, eoi));
+    if (tail) f.rope = Rope::concat(f.rope, ropeOf(store, std::vector<uint8_t>(tail, 0x55)));
+    return f;
+}
+
+void runMpfTests(Tally& t, Store& store) {
+    auto record = [&](const Rope& in, media::Result& r) {
+        ChunkSink out(store);
+        r = media::parse(media::Format::Jpeg, in, store, UINT64_MAX, out, media::Options{});
+        return readRope(out.finish());
+    };
+    auto node = [](const std::string& name, uint64_t offset, uint64_t size) {
+        return "\"name\":\"" + name + "\",\"offset\":" + std::to_string(offset) +
+               ",\"size\":" + std::to_string(size);
+    };
+    // 16 MiB scans in both images, nothing after the second
+    MpfFile f = mpfFile(store, 256, 256, 0);
+    media::Result r;
+    std::vector<uint8_t> rec = record(f.rope, r);
+    t.check(has(rec, node("scan data", f.sosEnd, f.first - 2 - f.sosEnd)) &&
+                has(rec, node("EOI", f.first - 2, 2)),
+            "media: an MPF file's scan data ends at its first image's EOI, as its index states");
+    t.check(has(rec, node("image 2: large thumbnail (VGA equivalent)", f.first, f.second)),
+            "media: an MPF file's second image is a node of its range, named by its type");
+    t.check(has(rec, node("SOS", f.first + 2 + 19, 14)) &&
+                has(rec, node("EOI", f.first + f.second - 2, 2)),
+            "media: an MPF file's second image's markers are read, to its SOS");
+    t.check(!has(rec, "\"code\":\"trailing\""),
+            "media: an MPF file whose images fill it has no trailing warning");
+    t.check(
+        r.pictures.size() == 1 && r.pictures[0].offset == f.first && r.pictures[0].size == f.second,
+        "media: an MPF file's second image is a picture");
+    t.check(r.touched < 64 * 1024, "media: an MPF file of 32 MiB reads " +
+                                       std::to_string(r.touched) + " bytes, more than 64 KiB");
+    // Bytes after the last image: the warning, and still no search through the scans
+    MpfFile g = mpfFile(store, 256, 256, 100);
+    rec = record(g.rope, r);
+    t.check(has(rec, "\"code\":\"trailing\",\"offset\":" + std::to_string(g.first + g.second)),
+            "media: an MPF file's bytes after its last image give the trailing warning");
+    t.check(r.touched < 64 * 1024, "media: an MPF file with bytes after it reads " +
+                                       std::to_string(r.touched) + " bytes, more than 64 KiB");
+    std::printf("media: an MPF file of %llu bytes, its scans 16 MiB each: %llu bytes read\n",
+                static_cast<unsigned long long>(g.rope.size()),
+                static_cast<unsigned long long>(r.touched));
+}
+
 StoreConfig config() {
     StoreConfig c;
     c.memoryBudget = 448ull << 20;
@@ -752,6 +869,7 @@ void runMediaTests(Tally& t, const std::string& opsDir) {
     Store store(config());
     runTextEncodingTests(t, store);
     runAsfTests(t, store);
+    runMpfTests(t, store);
     Files f = make(store, opsDir, 1024);
     auto check = [&](const char* what, const Rope& in, uint64_t size) {
         Parsed p = parse(store, in);

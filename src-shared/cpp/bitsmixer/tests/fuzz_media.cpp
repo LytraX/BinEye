@@ -13,7 +13,10 @@
 // utf-16le...), so the readers' ISO-8859-1 and ASCII text goes through its decoder. The rules: no
 // crash, no leak, no hang; the same outcome on a rope cut at places (its outputs' bytes, or its
 // error and values); the record is one Format JSON writes; the bytes read stay within a few times
-// the input (media::Result::touched); and the limits hold.
+// the input (media::Result::touched); and the limits hold. The seeds (scripts/bitsmixer/fuzz.mjs)
+// are the vectors' files, so JPEG's include the MPF ones: an index of two and three images in both
+// byte orders, and the bad ones (an offset past the file, an image that isn't one, overlapping
+// images, a count above the entries).
 #include "core/store.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"

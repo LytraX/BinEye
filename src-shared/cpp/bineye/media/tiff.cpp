@@ -13,9 +13,29 @@ namespace {
 
 #include "media/exif_tags.inc"
 
-enum class Kind : uint8_t { Main, Exif, Gps, Interop, Sub };
+enum class Kind : uint8_t { Main, Exif, Gps, Interop, Sub, Mpf };
+
+// MPF's tags (CIPA DC-007): the MP Index IFD's and the MP Attribute IFD's
+struct MpfTag {
+    uint16_t tag;
+    const char* name;
+};
+const MpfTag kMpfTags[] = {
+    {0xB000, "MPFVersion"},         {0xB001, "NumberOfImages"},   {0xB002, "MPEntry"},
+    {0xB003, "ImageUIDList"},       {0xB004, "TotalFrames"},      {0xB101, "MPIndividualNum"},
+    {0xB201, "PanOrientation"},     {0xB202, "PanOverlapH"},      {0xB203, "PanOverlapV"},
+    {0xB204, "BaseViewpointNum"},   {0xB205, "ConvergenceAngle"}, {0xB206, "BaselineLength"},
+    {0xB207, "VerticalDivergence"}, {0xB208, "AxisDistanceX"},    {0xB209, "AxisDistanceY"},
+    {0xB20A, "AxisDistanceZ"},      {0xB20B, "YawAngle"},         {0xB20C, "PitchAngle"},
+    {0xB20D, "RollAngle"},
+};
 
 const char* tagName(Kind k, uint16_t tag) {
+    if (k == Kind::Mpf) {
+        for (auto& t : kMpfTags)
+            if (t.tag == tag) return t.name;
+        return nullptr;
+    }
     if (k == Kind::Gps) {
         for (auto& t : kGpsTags)
             if (t.tag == tag) return t.name;
@@ -37,7 +57,7 @@ const char* meaningOf(Kind k, uint16_t tag, uint64_t v) {
             if (m.tag == tag && m.value == v) return m.words;
         return nullptr;
     }
-    if (k == Kind::Interop) return nullptr;
+    if (k == Kind::Interop || k == Kind::Mpf) return nullptr;
     for (auto& m : kTiffMeanings)
         if (m.tag == tag && m.value == v) return m.words;
     return nullptr;
@@ -165,8 +185,10 @@ struct Pending {
     Kind kind;
     std::string name;
     int depth;
-    bool ifd0 = false;  // a TIFF file's first IFD (its image's facts)
-    bool thumb = false; // an Exif block's IFD1 (its thumbnail)
+    bool ifd0 = false;      // a TIFF file's first IFD (its image's facts)
+    bool thumb = false;     // an Exif block's IFD1 (its thumbnail)
+    std::string label = ""; // its node's name, when it isn't `name`
+    bool chain = false;     // its next IFD is read (an MP Index IFD's: the MP Attribute IFD)
 };
 
 struct StructNode {
@@ -255,6 +277,15 @@ class Tiff {
 public:
     Tiff(Ctx& c, uint64_t base, uint64_t size, bool file)
         : c_(c), base_(base), size_(size), file_(file) {}
+    // Another picture's Exif block: its IFDs' names end with `suffix`, nothing beyond the record's
+    // exif and the nodes
+    void other(const std::string& suffix) { suffix_ = suffix; }
+    // An MPF block: the MP Index IFD and its next (`index`), or an MP Attribute IFD alone
+    void mpfBlock(MpfBlock& out, bool index, const std::string& attrName) {
+        mpf_ = &out;
+        mpfIndex_ = index;
+        attrName_ = attrName;
+    }
 
     // False when there's no TIFF header (a warning in an Exif block; a TIFF file throws)
     bool read();
@@ -263,6 +294,8 @@ private:
     uint16_t u16(const uint8_t* p) const { return le_ ? le16(p) : be16(p); }
     uint32_t u32(const uint8_t* p) const { return le_ ? le32(p) : be32(p); }
     uint64_t u64(const uint8_t* p) const { return le_ ? le64(p) : be64(p); }
+    record::TreeBuilder& out() { return mpf_ ? c_.mpf() : c_.exif(); }
+    bool otherPicture() const { return mpf_ || !suffix_.empty(); }
     std::string sourceOf(Kind k) const {
         return file_ && (k == Kind::Main || k == Kind::Sub) ? "tiff" : "exif";
     }
@@ -287,6 +320,10 @@ private:
     std::set<uint64_t> visited_;
     std::vector<StructNode> nodes_;
     int subCount_ = 0;
+    std::string suffix_;
+    MpfBlock* mpf_ = nullptr;
+    bool mpfIndex_ = false;
+    std::string attrName_;
 
     // The GPS IFD's values
     struct {
@@ -324,9 +361,11 @@ private:
 };
 
 std::string Tiff::uniqueName(const std::string& want) {
-    std::string n = want;
-    for (int k = 2; c_.exifNames.count(n); ++k) n = want + "-" + std::to_string(k);
-    c_.exifNames.insert(n);
+    auto& names = mpf_ ? c_.mpfNames : c_.exifNames;
+    const std::string w = want + suffix_;
+    std::string n = w;
+    for (int k = 2; names.count(n); ++k) n = w + "-" + std::to_string(k);
+    names.insert(n);
     return n;
 }
 
@@ -381,6 +420,30 @@ bool Tiff::read() {
         c_.details().string("byteOrder", le_ ? "little-endian" : "big-endian");
         c_.details().boolean("bigTiff", big_);
     }
+    if (mpf_) {
+        if (big_) {
+            c_.say("mpfHeader", base_, "The MP header at {} is BigTIFF's: MPF's is TIFF's",
+                   {base_});
+            return false;
+        }
+        mpf_->le = le_;
+        nodes_.push_back({"MP header", base_, headSize});
+        // The MP Index IFD and the first image's MP Attribute IFD after it, or another image's MP
+        // Attribute IFD alone: no chain past them
+        Pending p{first, Kind::Mpf, uniqueName(mpfIndex_ ? "MPIndex" : attrName_), 0};
+        p.label = mpfIndex_ ? "MP Index IFD" : "MP Attribute IFD";
+        p.chain = mpfIndex_;
+        uint64_t next = walk(p);
+        if (next) {
+            Pending a{next, Kind::Mpf, uniqueName(attrName_), 0};
+            a.label = "MP Attribute IFD";
+            walk(a);
+        }
+        insertionSort(nodes_,
+                      [](const StructNode& a, const StructNode& b) { return a.offset < b.offset; });
+        for (auto& n : nodes_) mpf_->nodes.push_back({n.name, n.offset, n.size, {}});
+        return true;
+    }
     nodes_.push_back({big_ ? "BigTIFF header" : "TIFF header", base_, headSize});
     // The main chain: IFD0, IFD1 (an Exif block's thumbnail; a TIFF file's next page), ...
     uint64_t at = first;
@@ -392,13 +455,16 @@ bool Tiff::read() {
             break;
         }
         Pending p{at, Kind::Main, uniqueName("IFD" + std::to_string(index)), 0};
+        if (!suffix_.empty()) p.label = "IFD" + std::to_string(index);
         p.ifd0 = index == 0;
         p.thumb = !file_ && index == 1;
         at = walk(p);
         ++index;
     }
-    if (gps_.seen) afterGps();
-    if (file_) {
+    if (gps_.seen && suffix_.empty()) afterGps();
+    if (!suffix_.empty()) {
+        // Another picture's: none of its facts are this file's
+    } else if (file_) {
         c_.details().number("ifds", index);
         imageFacts();
     } else if (facts_.hasX && facts_.hasY && !c_.exifRes.present) {
@@ -448,10 +514,10 @@ uint64_t Tiff::walk(const Pending& p) {
     c_.count(n);
     uint64_t ifdSize = countSize + n * esz;
     if (!cut && nextSize <= size_ - p.offset - ifdSize) ifdSize += nextSize;
-    nodes_.push_back({p.name, abs, ifdSize});
+    nodes_.push_back({p.label.empty() ? p.name : p.label, abs, ifdSize});
     data_ = Data{};
     std::vector<Pending> subs;
-    auto& e = c_.exif();
+    auto& e = out();
     e.beginArray(p.name);
     std::vector<uint8_t> buf;
     for (uint64_t i = 0; i < n;) {
@@ -471,7 +537,7 @@ uint64_t Tiff::walk(const Pending& p) {
         if (nextSize <= size_ - nextAt && c_.in.read(base_ + nextAt, nextSize, nb)) {
             next = big_ ? u64(nb) : u32(nb);
             // Only the main chain goes on; a sub-IFD's next is read as a warning
-            if (next && p.kind != Kind::Main) {
+            if (next && p.kind != Kind::Main && !p.chain) {
                 c_.say(
                     "ifdNext", base_ + nextAt,
                     "The {} IFD points to a next IFD at {}: only the main chain has one, not read",
@@ -538,7 +604,7 @@ void Tiff::entry(const Pending& ifd, const uint8_t* e, uint64_t entryAt,
     const uint64_t inlineSize = big_ ? 8 : 4;
     const char* name = tagName(ifd.kind, tag);
     uint32_t ts = typeSize(type);
-    auto& b = c_.exif();
+    auto& b = out();
     auto head = [&](uint64_t start, uint64_t len) {
         b.objectAt(start, len);
         b.number("tag", tag);
@@ -593,7 +659,28 @@ void Tiff::entry(const Pending& ifd, const uint8_t* e, uint64_t entryAt,
     tail(at, total);
 
     // What the entry says beyond itself
-    const bool tiffLike = ifd.kind != Kind::Gps && ifd.kind != Kind::Interop;
+    const bool tiffLike =
+        ifd.kind != Kind::Gps && ifd.kind != Kind::Interop && ifd.kind != Kind::Mpf;
+    if (ifd.kind == Kind::Mpf) {
+        // The index's version, count and entries (the MP Index IFD's; an MP Attribute IFD's
+        // MPFVersion isn't the index's)
+        if (!ifd.chain) return;
+        if (tag == 0xB000 && type == 7 && count == 4) {
+            std::string v = bytesAt(at, 4);
+            if (ascii7(v)) mpf_->version = v;
+        } else if (tag == 0xB001 && type == 4 && count == 1) {
+            auto v = unsignedValues(type, count, at, 1);
+            if (!v.empty()) {
+                mpf_->hasCount = true;
+                mpf_->count = v[0];
+            }
+        } else if (tag == 0xB002 && type == 7) {
+            mpf_->hasEntries = true;
+            mpf_->entriesAt = at;
+            mpf_->entriesSize = total;
+        }
+        return;
+    }
     if (ifd.kind == Kind::Gps) {
         gps_.seen = true;
         gps_.at = at;
@@ -649,6 +736,7 @@ void Tiff::entry(const Pending& ifd, const uint8_t* e, uint64_t entryAt,
             return;
         }
         subs.push_back({v[0], k, uniqueName(want), ifd.depth + 1});
+        if (!suffix_.empty()) subs.back().label = want;
     };
     switch (tag) {
     case 34665:
@@ -676,9 +764,10 @@ void Tiff::entry(const Pending& ifd, const uint8_t* e, uint64_t entryAt,
     default:
         break;
     }
-    // The common names (tags), from the IFDs that describe the image (not a thumbnail's)
+    // The common names (tags), from the IFDs that describe the image (not a thumbnail's, nor
+    // another picture's)
     const std::string src = sourceOf(ifd.kind);
-    if (!ifd.thumb && ifd.kind != Kind::Sub) {
+    if (!ifd.thumb && ifd.kind != Kind::Sub && !otherPicture()) {
         auto asciiTag = [&](const char* common) {
             if (type != 2 && type != 129) return;
             std::string s = firstString(trimNuls(bytesAt(at, std::min<uint64_t>(total, kMaxText))));
@@ -884,7 +973,8 @@ void Tiff::entry(const Pending& ifd, const uint8_t* e, uint64_t entryAt,
 
 void Tiff::writeValue(record::TreeBuilder& b, const Pending& ifd, uint16_t tag, uint16_t type,
                       uint64_t count, uint64_t at, uint64_t total) {
-    const bool tiffLike = ifd.kind != Kind::Gps && ifd.kind != Kind::Interop;
+    const bool tiffLike =
+        ifd.kind != Kind::Gps && ifd.kind != Kind::Interop && ifd.kind != Kind::Mpf;
     // MakerNote: a range, never parsed
     if (tiffLike && tag == 37500) return;
     auto cutNote = [&](uint64_t kept) {
@@ -927,6 +1017,8 @@ void Tiff::writeValue(record::TreeBuilder& b, const Pending& ifd, uint16_t tag, 
         if (tiffLike && (tag == 36864 || tag == 40960) && raw.size() == 4 && ascii7(raw))
             b.string("text", raw);
         if (ifd.kind == Kind::Interop && tag == 2 && raw.size() == 4 && ascii7(raw))
+            b.string("text", raw);
+        if (ifd.kind == Kind::Mpf && tag == 0xB000 && raw.size() == 4 && ascii7(raw))
             b.string("text", raw);
         if (tiffLike && (tag == 41728 || tag == 41729) && !raw.empty())
             if (const char* w = meaningOf(ifd.kind, tag, static_cast<uint8_t>(raw[0])))
@@ -1248,6 +1340,19 @@ bool parseExif(Ctx& c, uint64_t offset, uint64_t size) {
               "A second Exif block, at {}: its IFDs are read too, their names with -2", {offset});
     c.tiffSeen = true;
     Tiff t(c, offset, size, false);
+    return t.read();
+}
+
+bool parseOtherExif(Ctx& c, uint64_t offset, uint64_t size, const std::string& suffix) {
+    Tiff t(c, offset, size, false);
+    t.other(suffix);
+    return t.read();
+}
+
+bool readMpf(Ctx& c, uint64_t offset, uint64_t size, bool index, const std::string& attrName,
+             MpfBlock& out) {
+    Tiff t(c, offset, size, false);
+    t.mpfBlock(out, index, attrName);
     return t.read();
 }
 

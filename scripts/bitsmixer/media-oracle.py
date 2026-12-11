@@ -11,7 +11,11 @@ IPTC's datasets, the ICC profile's description, the comments, the thumbnails, th
   BigTIFF's LONG8 and IFD8), SubIFDs, the Exif, GPS and Interoperability IFDs, IFD1's thumbnail,
   strips and tiles, a multi-page file, BigTIFF, DNG's and CR2's marks.
 - JPEG: JFIF, Exif, XMP (its extended parts too, out of order), ICC split over three APP2 parts,
-  IPTC in Photoshop's APP13, Adobe's APP14, COM, SOF0 and SOF2.
+  IPTC in Photoshop's APP13, Adobe's APP14, COM, SOF0 and SOF2; MPF (CIPA DC-007): two and three
+  images in both byte orders (a primary, a large thumbnail with its own Exif, a disparity image
+  with its attributes, a gain-map-like image with XMP), and bad indexes (an offset past the file,
+  an image not starting with FF D8, overlapping images, bytes after the last image, a count above
+  the entries or above what the segment holds).
 - PNG: IHDR, PLTE, tRNS, gAMA, cHRM, sRGB, iCCP, pHYs, tIME, tEXt, zTXt and iTXt (compressed by
   zlib), XMP's iTXt, eXIf, an APNG's acTL, fcTL and fdAT, IDAT in several chunks.
 - GIF (an animation with comments and NETSCAPE2.0), WebP (VP8, VP8L, VP8X with ICCP, EXIF, XMP,
@@ -131,6 +135,13 @@ GPS_NAMES = {0: "GPSVersionID", 1: "GPSLatitudeRef", 2: "GPSLatitude", 3: "GPSLo
              4: "GPSLongitude", 5: "GPSAltitudeRef", 6: "GPSAltitude", 7: "GPSTimeStamp",
              12: "GPSSpeedRef", 13: "GPSSpeed", 18: "GPSMapDatum", 29: "GPSDateStamp"}
 INTEROP_NAMES = {1: "InteroperabilityIndex", 2: "InteroperabilityVersion"}
+# CIPA DC-007's MPF tags: the MP Index IFD's and the MP Attribute IFD's
+MPF_NAMES = {0xB000: "MPFVersion", 0xB001: "NumberOfImages", 0xB002: "MPEntry",
+             0xB003: "ImageUIDList", 0xB004: "TotalFrames", 0xB101: "MPIndividualNum",
+             0xB201: "PanOrientation", 0xB202: "PanOverlapH", 0xB203: "PanOverlapV",
+             0xB204: "BaseViewpointNum", 0xB205: "ConvergenceAngle", 0xB206: "BaselineLength",
+             0xB207: "VerticalDivergence", 0xB208: "AxisDistanceX", 0xB209: "AxisDistanceY",
+             0xB20A: "AxisDistanceZ", 0xB20B: "YawAngle", 0xB20C: "PitchAngle", 0xB20D: "RollAngle"}
 
 # The specifications' words for the enumerated values written here
 MEANINGS = {
@@ -174,9 +185,10 @@ class E:
 
 
 class Ifd:
-    def __init__(self, name, kind, entries, after=None):
+    def __init__(self, name, kind, entries, after=None, label=None):
         self.name, self.kind, self.entries = name, kind, entries
         self.offset = None
+        self.label = label  # its node's name, when it isn't its record name
 
 
 def a(text):
@@ -189,8 +201,9 @@ class TiffWriter:
     in the file, and works out its record: the exif IFDs, the structure's nodes, the GPS, the
     common names, the thumbnail"""
 
-    def __init__(self, le=True, big=False, base=0, file=False):
+    def __init__(self, le=True, big=False, base=0, file=False, header="TIFF header"):
         self.le, self.big, self.base, self.file = le, big, base, file
+        self.header = header
         self.e = "<" if le else ">"
         self.out = bytearray()
         self.exif = {}
@@ -241,7 +254,7 @@ class TiffWriter:
                                                  else self.p("H", 42))
         hsize = 16 if self.big else 8
         self.out = bytearray(head + b"\0" * (hsize - len(head))) + bytearray(self.pad)
-        self.nodes.append(("BigTIFF header" if self.big else "TIFF header", self.base, hsize))
+        self.nodes.append(("BigTIFF header" if self.big else self.header, self.base, hsize))
         order = []
 
         def walk(ifd):
@@ -315,7 +328,7 @@ class TiffWriter:
 
     def expect(self, chain):
         """The bytes, and the record's parts for the IFDs as laid out"""
-        if not self.file and len(chain) > 1:
+        if not self.file and len(chain) > 1 and chain[0].kind != "mpf":
             chain[1].thumb = True
         order = self.layout(chain)
         csize, esize, nsize = (8, 20, 8) if self.big else (2, 12, 4)
@@ -323,7 +336,7 @@ class TiffWriter:
             name = self.unique(ifd.name)
             ents = []
             ifd_abs = self.base + ifd.offset
-            self.nodes.append((name, ifd_abs, csize + len(ifd.entries) * esize + nsize))
+            self.nodes.append((ifd.label or name, ifd_abs, csize + len(ifd.entries) * esize + nsize))
             for k, en in enumerate(ifd.entries):
                 entry_at = ifd_abs + csize + k * esize
                 vb = self.value_bytes(en)
@@ -332,7 +345,8 @@ class TiffWriter:
                     start = self.base + ifd.data[id(en)]
                 else:
                     start = entry_at + (12 if self.big else 8)
-                names = GPS_NAMES if ifd.kind == "gps" else INTEROP_NAMES if ifd.kind == "interop" else TIFF_NAMES
+                names = (GPS_NAMES if ifd.kind == "gps" else INTEROP_NAMES if ifd.kind == "interop"
+                         else MPF_NAMES if ifd.kind == "mpf" else TIFF_NAMES)
                 d = {"tag": en.tag}
                 if en.tag in names:
                     d["name"] = names[en.tag]
@@ -363,7 +377,7 @@ class TiffWriter:
 
     def entry_value(self, d, ifd, en):
         t, tag = en.typ, en.tag
-        tiff_like = ifd.kind not in ("gps", "interop")
+        tiff_like = ifd.kind not in ("gps", "interop", "mpf")
         if tiff_like and tag == 37500:
             return
         if t in (2, 129):
@@ -378,6 +392,8 @@ class TiffWriter:
             if tiff_like and tag in (36864, 40960) and len(raw) == 4:
                 d["text"] = raw.decode("ascii")
             if ifd.kind == "interop" and tag == 2 and len(raw) == 4:
+                d["text"] = raw.decode("ascii")
+            if ifd.kind == "mpf" and tag == 0xB000 and len(raw) == 4:
                 d["text"] = raw.decode("ascii")
             if tiff_like and (tag, raw[0]) in UNDEF_MEANINGS:
                 d["meaning"] = UNDEF_MEANINGS[(tag, raw[0])]
@@ -414,6 +430,8 @@ class TiffWriter:
     def side(self, ifd, kind):
         """The common names, the GPS"""
         src = "tiff" if self.file and kind in ("main", "sub") else "exif"
+        if kind == "mpf" or getattr(self, "other", False):
+            return
         if kind == "gps":
             self.gps_from(ifd)
             return
@@ -1758,6 +1776,249 @@ def jpeg_trailing():
     j = tiny_jpeg(8, 8, 4)
     return j + b"NOT A JPEG " * 30, {"format": "jpeg",
                                     "warnings": [{"code": "trailing", "offset": len(j)}]}
+
+
+# ---- JPEG's MPF (CIPA DC-007) -------------------------------------------------------------------
+# A primary image whose APP2 "MPF\0" holds the MP header (a TIFF header), the MP Index IFD
+# (MPFVersion, NumberOfImages, MPEntry: 16 bytes per image) and its MP Attribute IFD; the other
+# images after its EOI, each with its own APP2 MPF holding an MP Attribute IFD alone. Every offset
+# counts from the MP header; an image's data offset is 0 for the first.
+
+MP_TYPES = {0x010001: "large thumbnail (VGA equivalent)", 0x010002: "large thumbnail (full HD equivalent)",
+            0x020001: "multi-frame image (panorama)", 0x020002: "multi-frame image (disparity)",
+            0x020003: "multi-frame image (multi-angle)", 0x030000: "baseline MP primary image"}
+MP_PARENT, MP_CHILD, MP_REPRESENTATIVE = 1 << 31, 1 << 30, 1 << 29
+
+
+def mp_words(lead, number, typ):
+    name = MP_TYPES.get(typ)
+    return f"{lead} {number}: " + (name if name else f"MP type 0x{typ:06X}")
+
+
+def shift_nodes(nodes, delta):
+    return [node(n["name"], n["offset"] + delta, n["size"],
+                 shift_nodes(n["children"], delta) if "children" in n else None) for n in nodes]
+
+
+class MpImage:
+    """An image of the file: its MP entry's facts, and what it holds"""
+
+    def __init__(self, typ, flags=0, dep=(0, 0), attrs=None, exif=False, xmp=None, w=64, h=48):
+        self.typ, self.flags, self.dep = typ, flags, dep
+        self.attrs = attrs or []  # its MP Attribute IFD's entries past MPFVersion and MPIndividualNum
+        self.exif, self.xmp, self.w, self.h = exif, xmp, w, h
+
+
+def mpf_segment(jw, le, ifds, entries_value=None):
+    """An APP2 MPF segment of `ifds` (Ifd objects) at the writer's end: its TiffWriter (for the
+    record), the MP header's offset, MPEntry's value's offset"""
+    header = jw.data_at() + 4
+    tw = TiffWriter(le=le, base=header, header="MP header")
+    data = tw.expect(ifds)
+    at = len(jw.b)
+    jw.b += b"\xFF\xE2" + struct.pack(">H", len(data) + 6) + b"MPF\0" + data
+    kids = tiff_nodes(tw)
+    start = None
+    if entries_value is not None:
+        en, n = entries_value
+        ifd = ifds[0]
+        start = header + ifd.data[id(en)]
+        kids.append(node("MP entries", start, 16 * len(n),
+                         [node(mp_words("MP entry", k + 1, t), start + 16 * k, 16) for k, t in enumerate(n)]))
+        kids.sort(key=lambda x: x["offset"])
+    jw.nodes.append(node("APP2 MPF", at, len(data) + 8, kids))
+    return tw, header, start
+
+
+def attr_ifd(name, number, extra, label="MP Attribute IFD"):
+    return Ifd(name, "mpf", [E(0xB000, 7, b"0100"), E(0xB101, 4, [number])] + extra, label=label)
+
+
+def mp_other(im, number, le):
+    """Image `number` (2 and on): its bytes, and its nodes and record parts at its own offsets"""
+    jw = JpegWriter()
+    out = {"mpf": {}, "exif": {}}
+    tw, _, _ = mpf_segment(jw, le, [attr_ifd(f"MPAttribute (image {number})", number, im.attrs)])
+    for k, v in tw.exif.items():
+        out["mpf"][k] = v
+    if im.exif:
+        base = jw.data_at() + 6
+        ew = TiffWriter(le=le, base=base)
+        ew.other = True
+        data = ew.expect([Ifd("IFD0", "main", [E(271, 2, a("BinEye Optics")), E(274, 3, [1])])])
+        jw.seg(0xE1, b"Exif\0\0" + data, "APP1 Exif", tiff_nodes(ew))
+        for k, v in ew.exif.items():
+            out["exif"][f"{k} (image {number})"] = v
+    if im.xmp is not None:
+        xat = jw.data_at() + 29
+        jw.seg(0xE1, b"http://ns.adobe.com/xap/1.0/\0" + im.xmp, "APP1 XMP")
+        out["xmp"] = {"text": im.xmp.decode("utf-8"), "start": xat, "end": xat + len(im.xmp)}
+    jpeg_frame(jw, im.w, im.h)
+    jpeg_scan(jw, scan_data(60 + 10 * number, number))
+    out["nodes"] = jw.nodes
+    return bytes(jw.b), out
+
+
+def mp_file(images, le=True, bad=None, tail=b""):
+    """A file of `images` (MpImage, the primary first). `bad`: "outside" (image 3's offset past the
+    file), "notSoi" (image 2's offset a byte late), "overlap" (image 3's offset inside image 2),
+    "count" (NumberOfImages above the entries), "countHuge" (above what the segment holds).
+    Returns the bytes and the record (full for a good file)"""
+    rec = Rec("jpeg", "image/jpeg")
+    n = len(images)
+
+    def first(entries):
+        jw = JpegWriter()
+        base = jw.data_at() + 6
+        ew = TiffWriter(le=le, base=base)
+        exif_data = ew.expect([Ifd("IFD0", "main", [E(271, 2, a("BinEye Optics")), E(272, 2, a("MPF 233"))])])
+        jw.seg(0xE1, b"Exif\0\0" + exif_data, "APP1 Exif", tiff_nodes(ew))
+        count = n + 2 if bad == "count" else 100000 if bad == "countHuge" else n
+        en = E(0xB002, 7, entries)
+        index = Ifd("MPIndex", "mpf", [E(0xB000, 7, b"0100"), E(0xB001, 4, [count]), en], label="MP Index IFD")
+        tw, header, eat = mpf_segment(jw, le, [index, attr_ifd("MPAttribute", 1, [])],
+                                      (en, [im.typ for im in images]))
+        sampling = jpeg_frame(jw, 640, 480)
+        jpeg_scan(jw, scan_data(200, 11))
+        return bytes(jw.b), jw, ew, tw, header, eat, sampling
+
+    e = "<" if le else ">"
+    placeholder = bytes(16 * n)
+    b0, *_ = first(placeholder)
+    others = []
+    at = len(b0)
+    for k, im in enumerate(images[1:], start=2):
+        ob, _ = mp_other(im, k, le)
+        others.append((at, len(ob)))
+        at += len(ob)
+    header = first(placeholder)[4]
+    stated = [(0, len(b0))] + [(o - header, size) for o, size in others]
+    if bad == "outside":
+        stated[2] = (len(b0) + sum(s for _, s in others) + 1000 - header, stated[2][1])
+    if bad == "notSoi":
+        stated[1] = (stated[1][0] + 1, stated[1][1] - 1)
+    if bad == "overlap":
+        stated[2] = (stated[1][0] + 2, stated[2][1])
+    entries = b""
+    for im, (rel, size) in zip(images, stated):
+        entries += struct.pack(e + "IIIHH", im.flags | im.typ, size, rel, *im.dep)
+    b0, jw, ew, tw, header, eat, sampling = first(entries)
+    assert len(b0) == stated[0][1]
+    data = bytearray(b0)
+    rec.add_tiff(ew)
+    rec.structure = list(jw.nodes)
+    mpf = {"version": "0100", "byteOrder": "little-endian" if le else "big-endian", "start": header,
+           "end": rec.structure[2]["offset"] + rec.structure[2]["size"]}
+    mpf["count"] = n + 2 if bad == "count" else 100000 if bad == "countHuge" else n
+    mpf.update(tw.exif)
+    pictures = []
+    mpf_images = []
+    for k, (im, (rel, size)) in enumerate(zip(images, stated), start=1):
+        d = {"index": k, "type": im.typ}
+        if im.typ in MP_TYPES:
+            d["typeName"] = MP_TYPES[im.typ]
+        d.update({"dataFormat": 0, "dataFormatName": "JPEG",
+                  "dependentParent": bool(im.flags & MP_PARENT), "dependentChild": bool(im.flags & MP_CHILD),
+                  "representative": bool(im.flags & MP_REPRESENTATIVE),
+                  "offset": header + rel if k > 1 else 0, "dataOffset": rel, "size": size})
+        if any(im.dep):
+            d["dependent"] = [x for x in im.dep if x]
+        mpf_images.append(d)
+    for k, (im, (o, size)) in enumerate(zip(images[1:], others), start=2):
+        ob, out = mp_other(im, k, le)
+        data += ob
+        if bad:
+            continue
+        mpf_images[k - 1].update({"read": True, "width": im.w, "height": im.h})
+        if "xmp" in out:
+            x = out["xmp"]
+            mpf_images[k - 1]["xmp"] = {"text": x["text"], "start": x["start"] + o, "end": x["end"] + o}
+        rec.structure.append(node(mp_words("image", k, im.typ), o, size,
+                                  shift_nodes(out["nodes"], o)))
+        # The nested writers' offsets are their image's own: moved by its place
+        for kk, v in out["mpf"].items():
+            mpf[kk] = shift_entries(v, o)
+        for kk, v in out["exif"].items():
+            rec.exif[kk] = shift_entries(v, o)
+        pictures.append({"kind": "mpf", "source": "jpeg:MPF", "mime": "image/jpeg", "offset": o, "size": size})
+    data += tail
+    mpf["images"] = mpf_images
+    rec.r["mpf"] = mpf
+    rec.pictures += pictures
+    rec.details.update({"process": "baseline sequential, Huffman", "components": 3, "sampling": sampling})
+    rec.r.update({"width": 640, "height": 480, "bitDepth": 8})
+    info = {"header": header, "first": len(b0), "others": others, "stated": stated, "entries": eat}
+    return bytes(data), rec, info
+
+
+def shift_entries(entries, delta):
+    out = []
+    for d in entries:
+        d = dict(d)
+        d["range"] = {"start": d["range"]["start"] + delta, "end": d["range"]["end"] + delta}
+        out.append(d)
+    return out
+
+
+
+def mp_three(le):
+    return [MpImage(0x030000, MP_PARENT | MP_REPRESENTATIVE, (2, 0), w=640, h=480),
+            MpImage(0x010001, MP_CHILD, exif=True, w=160, h=120),
+            MpImage(0x020002, 0, attrs=[E(0xB204, 4, [1]), E(0xB205, 10, [(-5, 10)]),
+                                        E(0xB206, 5, [(65, 1000)])], w=640, h=480)]
+
+
+def mp_gain_map():
+    props = [("hdrgm", "http://ns.adobe.com/hdr-gain-map/1.0/", "Version", "attr", "1.0"),
+             ("hdrgm", "http://ns.adobe.com/hdr-gain-map/1.0/", "GainMapMax", "attr", "2.5")]
+    xmp = xmp_packet(props).encode("utf-8")
+    return [MpImage(0x030000, MP_REPRESENTATIVE, w=640, h=480),
+            MpImage(0x000000, 0, xmp=xmp, w=320, h=240)]
+
+
+def mpf_cases():
+    cs = []
+    d, r, _ = mp_file([MpImage(0x030000, MP_PARENT | MP_REPRESENTATIVE, (2, 0)),
+                       MpImage(0x010002, MP_CHILD, w=320, h=180)], le=True)
+    cs.append(ok_case("JPEG MPF: 2 images, little-endian, a large thumbnail", d, r))
+    d, r, _ = mp_file(mp_three(False), le=False)
+    cs.append(ok_case("JPEG MPF: 3 images, big-endian, a large thumbnail with Exif, a disparity image", d, r))
+    d, r, _ = mp_file(mp_three(True), le=True)
+    cs.append(ok_case("JPEG MPF: 3 images, little-endian, a large thumbnail with Exif, a disparity image", d, r))
+    d, r, _ = mp_file(mp_gain_map(), le=True)
+    cs.append(ok_case("JPEG MPF: a gain-map-like second image with its XMP", d, r))
+    # Bad ones: their warnings
+    tail = b"APPENDED " * 12
+    d, r, info = mp_file(mp_three(True), le=True, tail=tail)
+    end = len(d) - len(tail)
+    cs.append(subset_case("JPEG MPF: bytes after the last image", d,
+                          {"format": "jpeg", "warnings": [{"code": "trailing", "offset": end}]}))
+    d, r, info = mp_file(mp_three(False), le=False, bad="outside")
+    img2_end = info["others"][0][0] + info["others"][0][1]
+    cs.append(subset_case("JPEG MPF: an image's offset past the file", d,
+                          {"format": "jpeg", "warnings": [
+                              {"code": "mpfOutside", "offset": info["header"] + info["stated"][2][0]},
+                              {"code": "trailing", "offset": img2_end}]}))
+    d, r, info = mp_file(mp_three(True), le=True, bad="notSoi")
+    cs.append(subset_case("JPEG MPF: an image not starting with FF D8", d,
+                          {"format": "jpeg", "warnings": [
+                              {"code": "mpfNotSoi", "offset": info["header"] + info["stated"][1][0]},
+                              {"code": "mpfGap", "offset": info["first"]}]}))
+    d, r, info = mp_file(mp_three(True), le=True, bad="overlap")
+    img2_end = info["others"][0][0] + info["others"][0][1]
+    cs.append(subset_case("JPEG MPF: overlapping images", d,
+                          {"format": "jpeg", "warnings": [
+                              {"code": "mpfOverlap", "offset": info["header"] + info["stated"][2][0]},
+                              {"code": "trailing", "offset": img2_end}]}))
+    d, r, info = mp_file(mp_three(True), le=True, bad="count")
+    cs.append(subset_case("JPEG MPF: a count larger than the entries", d,
+                          {"format": "jpeg", "mpf": {"count": 5},
+                           "warnings": [{"code": "mpfEntries", "offset": info["entries"]}]}))
+    d, r, info = mp_file(mp_three(False), le=False, bad="countHuge")
+    cs.append(subset_case("JPEG MPF: a count above what the segment holds", d,
+                          {"format": "jpeg", "mpf": {"count": 100000},
+                           "warnings": [{"code": "mpfCount", "offset": info["header"]}]}))
+    return cs
 
 
 # ---- audio ----------------------------------------------------------------------------------------
@@ -4979,6 +5240,7 @@ def cases():
                             ("PNG: a chunk's length past 2^31 - 1 before IDAT", png_length_stops()),
                             ("JPEG: trailing bytes after EOI", jpeg_trailing())]:
         cs.append(subset_case(name, d, want))
+    cs += mpf_cases()
     d, r = heic("past")
     boxes_at = r.structure[2]["offset"]
     cs.append(subset_case("HEIC: a box past the end", d, {"format": "heic", "warnings": [{"code": "box", "offset": boxes_at}]}))

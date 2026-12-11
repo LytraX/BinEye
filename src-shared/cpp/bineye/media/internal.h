@@ -341,6 +341,8 @@ public:
     // The record's sections, each its own cursor (record::TreeBuilder), begun when first used
     record::TreeBuilder& structure();
     record::TreeBuilder& exif();
+    // A JPEG's MPF index and attribute IFDs, its images (an object)
+    record::TreeBuilder& mpf();
     record::TreeBuilder& iptc();
     record::TreeBuilder& comments();
     // The format's own facts: an object named after it ("jpeg", "png"...)
@@ -408,14 +410,15 @@ public:
     std::string freshSource(const std::string& base);
     bool tiffSeen = false;           // an Exif block read (a second one is a warning)
     std::set<std::string> exifNames; // the exif object's IFD names, each once
+    std::set<std::string> mpfNames;  // the mpf object's IFD names, each once
 
     // Writes the whole record (the root and its sections, in their order)
     void write(ChunkSink& out);
 
 private:
     uint64_t entries_ = 0;
-    std::unique_ptr<record::TreeBuilder> structure_, exif_, iptc_, comments_, details_, streams_,
-        chapters_;
+    std::unique_ptr<record::TreeBuilder> structure_, exif_, mpf_, iptc_, comments_, details_,
+        streams_, chapters_;
     struct TagMember {
         std::string source, name;
         std::unique_ptr<record::TreeBuilder> b;
@@ -547,6 +550,35 @@ const char* flacBlockName(int type);
 // exif, its GPS to gps, its common names to tags (source "exif"), its thumbnail to pictures;
 // structure nodes under the one open. False, with a warning, when it isn't one
 bool parseExif(Ctx& c, uint64_t offset, uint64_t size);
+// A structure node built before it's written, with its children
+struct MediaNode {
+    std::string name;
+    uint64_t offset = 0, size = 0;
+    std::vector<MediaNode> children;
+};
+// Writes the nodes under the one open, each with its children
+void writeNodes(Ctx& c, const std::vector<MediaNode>& nodes);
+// An Exif block of another picture in the file (an MPF image's): its IFDs go to the record's exif,
+// each name followed by `suffix`, and its nodes under the one open; nothing goes to tags, gps or
+// the image's facts
+bool parseOtherExif(Ctx& c, uint64_t offset, uint64_t size, const std::string& suffix);
+// An MPF block (CIPA DC-007): the MP header at `offset` (after APP2's "MPF\0"), `size` bytes to the
+// segment's end. `index`: the MP Index IFD, then the MP Attribute IFD it chains to (the first
+// image's); else the MP Attribute IFD alone (another image's), named `attrName` in the record's
+// mpf. The IFDs' entries go to the record's mpf, what the index states to the result, and the nodes
+// (the header, the IFDs, their values' ranges) to `nodes`, not written. False, with a warning, when
+// there's no MP header
+struct MpfBlock {
+    bool le = true;
+    std::string version; // MPFVersion's 4 bytes, when they're ASCII
+    bool hasCount = false;
+    uint64_t count = 0; // NumberOfImages
+    bool hasEntries = false;
+    uint64_t entriesAt = 0, entriesSize = 0; // MPEntry's value, in the input
+    std::vector<MediaNode> nodes;
+};
+bool readMpf(Ctx& c, uint64_t offset, uint64_t size, bool index, const std::string& attrName,
+             MpfBlock& out);
 // XMP's packet at [offset, offset + size) (its standard part): its common names to tags
 void readXmpTags(Ctx& c, const std::string& packet, uint64_t offset);
 // IPTC IIM datasets at [offset, offset + size) (Photoshop's 8BIM 0x0404 resource)

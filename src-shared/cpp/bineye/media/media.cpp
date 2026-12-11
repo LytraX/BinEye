@@ -1033,6 +1033,14 @@ record::TreeBuilder& Ctx::exif() {
     return *exif_;
 }
 
+record::TreeBuilder& Ctx::mpf() {
+    if (!mpf_) {
+        mpf_ = std::make_unique<record::TreeBuilder>(rec);
+        mpf_->beginDetached("mpf", false);
+    }
+    return *mpf_;
+}
+
 record::TreeBuilder& Ctx::iptc() {
     if (!iptc_) {
         iptc_ = std::make_unique<record::TreeBuilder>(rec);
@@ -1079,6 +1087,18 @@ void Ctx::closeNode() {
     auto& s = structure();
     s.end();
     s.end();
+}
+
+void writeNodes(Ctx& c, const std::vector<MediaNode>& nodes) {
+    for (auto& n : nodes) {
+        if (n.children.empty()) {
+            c.node(n.name, n.offset, n.size);
+        } else {
+            c.openNode(n.name, n.offset, n.size);
+            writeNodes(c, n.children);
+            c.closeNode();
+        }
+    }
 }
 
 void Ctx::write(ChunkSink& out) {
@@ -1277,6 +1297,10 @@ void Ctx::write(ChunkSink& out) {
         if (icc.hasDescription) root.string("description", icc.description);
         root.string("source", icc.source);
         root.end();
+    }
+    if (mpf_) {
+        mpf_->end();
+        root.attach(mpf_->item());
     }
     if (comments_) {
         comments_->end();

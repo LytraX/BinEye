@@ -330,6 +330,11 @@ own; their changes are listed under the release they lead to. Versions follow
   artist, album, year, genre and track, every WM/ attribute with its type, markers as chapters,
   the codecs a file names, whether it's DRM-protected, and its cover art on the Pictures output.
   A 1 GiB WMV costs about a kilobyte and a half of reading.
+- Parse media reads a JPEG's Multi-Picture Format (MPF) index, as phones write it: the other
+  pictures stored after the first one (a large preview, a second view, a depth or gain map) show
+  as nodes in the tree, each with its own markers, Exif and XMP, and come out on the Pictures
+  output. The first picture's scan data now ends at its own EOI, and bytes after the last picture
+  give a warning. The scans are never read, so a 30 MB photo still costs a few hundred bytes.
 - Parse media reads old files' tags in a local code page: More options, Text encoding (Windows-1253
   for Greek, Windows-1251 for Cyrillic, Shift_JIS...). It applies to ID3v1, ID3v2's Latin-1 text,
   WAV's and AVI's INFO, AIFF's text chunks and QuickTime's older text. By default that text is read
