@@ -23,6 +23,7 @@
  */
 import debounce from 'lodash.debounce';
 import { sendDocumentChanged } from '@features/tools/words/vscode/channel';
+import { registerBeforeClose } from '@utils/before-close';
 import { flushHostStorage } from '@utils/store/host-storage';
 import { isCppBackend, isVSCode } from '@utils/system';
 import { DocumentData, useDocumentStore } from './document-store';
@@ -166,6 +167,6 @@ if (typeof window !== 'undefined') {
 
   // The desktop host asks before closing the window and waits for the storage file's write
   if (isCppBackend) {
-    window.bineye.beforeClose = flushSession;
+    registerBeforeClose(flushSession);
   }
 }

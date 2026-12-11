@@ -49,7 +49,8 @@ import {
 } from '@shared/format/bitsmixer';
 import { encodingOf, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import type { BmAsk, BmInit } from '@shared/tools/bitsmixer/vscode/protocol';
-import { hostStorage } from '@utils/store/host-storage';
+import { registerBeforeClose } from '@utils/before-close';
+import { flushHostStorage, hostStorage } from '@utils/store/host-storage';
 import { VsHistory } from './vs-history';
 import {
   forgetHistoryArchive,
@@ -62,7 +63,7 @@ import { runPageCommand } from '@/bitsmixer/stores/page-commands';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   allSheets,
   onBeforeSwitch,
@@ -167,6 +168,8 @@ export function pinnableMonitors(manifest: ManifestDoc): Record<string, string[]
 
 /** Changes are written to the working copy this long after the last one */
 const PERSIST_DELAY_MS = 300;
+/** Give successive viewport gestures time to settle before appending another manifest. */
+const VIEW_PERSIST_DELAY_MS = 1000;
 /** VS Code: a closed editor's folder is swept this long after it closed (its worker's locks go) */
 const SWEEP_DELAY_MS = 3000;
 /** Above this, the web's Save says it takes a while and shows its progress (5.4) */
@@ -326,6 +329,8 @@ export class Documents {
   private hostOff = false;
   private queue: Promise<unknown> = Promise.resolve();
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private viewTimer: ReturnType<typeof setTimeout> | null = null;
+  private unregisterClose?: () => void;
   private loading = 0;
   private gen = 1;
   /** The desktop: the user's file, open as a container */
@@ -512,9 +517,14 @@ export class Documents {
     this.sweepArchives();
     // One document per page: an older one in this page retires
     claimPage(this);
-    // Real changes mark the document and go to the working copy; looking around doesn't: a pan, a
-    // zoom and another tab shown are kept in the stores, so the next write (a real change's, or
-    // Save's) takes them, but they write nothing and mark nothing by themselves
+    if (this.host === 'desktop') {
+      this.unregisterClose = registerBeforeClose(async () => {
+        flushShownSheet();
+        await this.flush(true);
+        await flushHostStorage();
+      });
+    }
+    // Real changes mark the document. Looking around only updates its view and offers Save.
     useSheetStore.subscribe((state, previous) => {
       if (!isOpen() && state.viewport !== previous.viewport && state.loads === previous.loads)
         this.viewChanged();
@@ -614,6 +624,8 @@ export class Documents {
     void this.releaseHistoryArchive().catch(() => undefined);
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    this.cancelViewWrite();
+    this.unregisterClose?.();
   }
 
   /** Whether another document in this page replaced this one */
@@ -636,14 +648,30 @@ export class Documents {
     }, PERSIST_DELAY_MS);
   }
 
-  /**
-   * Looking around: nothing is written or marked, but Save is offered, and the
-   * next write (a real change's, or Save's) takes the view as it is then
-   */
+  /** Looking around offers Save and updates an existing working copy once the view settles. */
   viewChanged(): void {
     if (this.retired) return;
     if (this.loading || this.reopenSession || this.hostOff || this.host === 'vscode') return;
     useDocStore.getState().set({ viewChanged: true });
+    if (!this.work) return;
+    this.cancelViewWrite();
+    const timer = setTimeout(() => {
+      void this.run(async () => {
+        if (this.viewTimer === timer) await this.persistView();
+      }).catch(error => this.fail(error));
+    }, VIEW_PERSIST_DELAY_MS);
+    this.viewTimer = timer;
+  }
+
+  private cancelViewWrite(): void {
+    if (this.viewTimer !== null) clearTimeout(this.viewTimer);
+    this.viewTimer = null;
+  }
+
+  private async persistView(): Promise<void> {
+    if (this.viewTimer === null) return;
+    this.cancelViewWrite();
+    if (this.work) await this.persist();
   }
 
   /**
@@ -657,15 +685,16 @@ export class Documents {
     return useDocStore.getState().dirty;
   }
 
-  /** Writes what's waiting now (the tests, and before a Save) */
-  flush(): Promise<void> {
+  /** Writes what's waiting now. Closing also completes pending history before checking for edits. */
+  flush(closing = false): Promise<void> {
     flushInputs();
+    if (closing) flushHistory();
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
       return this.run(() => this.persist());
     }
-    return this.run(() => Promise.resolve());
+    return this.run(() => this.persistView());
   }
 
   private fail(error: unknown): void {
@@ -778,6 +807,7 @@ export class Documents {
 
   /** Shows the sheet and its sources. Only the displayed manifest needs to open links. */
   private show(m: ManifestDoc, resolve = true): void {
+    this.cancelViewWrite();
     this.loading++;
     try {
       this.manifest = m;
@@ -1131,6 +1161,8 @@ export class Documents {
       this.work = { doc, file, writable: true };
       await this.noteWork();
     }
+    // This write takes the latest view along with the edits.
+    this.cancelViewWrite();
     const { manifest, add } = this.current(fold);
     const archive = this.historyArchive?.container.doc;
     if (archive) {
@@ -1644,6 +1676,8 @@ export class Documents {
       clearTimeout(this.timer);
       this.timer = null;
       await this.persist();
+    } else if (this.viewTimer !== null) {
+      await this.persistView();
     }
   }
 

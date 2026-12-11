@@ -155,7 +155,7 @@ Set by the init scripts, in this order, on every document:
 | `storageUnreadable` | `HostStorage.cpp` | the name of the unreadable storage file the host kept aside for this load, or `null` |
 | `storageStamp` | `HostStorage.cpp` | the storage file's change stamp at load (`"<size>-<last write time>"`, `"0"` with no file) |
 | `readStorage` | `HostStorage.cpp` | a function `readStorage(since)`: `{ status: 'changed', storage, stamp }` (the file read again now, the same request as at load), `{ status: 'unchanged' }` when the file's stamp is still `since` (nothing read), or `{ status: 'none' }` when there is nothing to take in (no file, a file kept aside as unreadable, or a failed request); the desktop storage calls it when the window gets the focus and before each write ([Two windows](#the-storage-file)) |
-| `beforeClose` | the app (`persistence.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
+| `beforeClose` | the app (`before-close.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
 | `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
 
 `storage`, `storageUnreadable` and `readStorage` are only set in the app's own top-level document (not in frames or
@@ -391,8 +391,10 @@ a change closed 2 ms later was lost every time (task 38). So the host asks first
 
 1. The window's first close request doesn't close. The host calls `window.bineye.beforeClose()` in
    the page.
-2. The app's `beforeClose` is `flushSession`: it writes a pending session and settings and resolves
-   when `writeStorage` has written the file.
+2. The app runs every registered flusher and waits for each to finish. Words commits the calculator's
+   pending viewport before writing its session and settings. BitsMixer commits the pending viewport
+   and input edits, writes any pending working copy changes and flushes the session record to storage.
+   A failed flusher is logged while the others finish.
 3. When the promise settles, the page calls `readyToClose`, and the host closes the window.
 4. If the page doesn't answer within 2 s (it hangs, or it is still loading), the window closes
    anyway. A second close request while waiting doesn't close it sooner.

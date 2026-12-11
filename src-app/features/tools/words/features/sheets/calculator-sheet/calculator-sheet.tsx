@@ -46,6 +46,7 @@ import {
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 import { useToolbarDragDrop } from '@/words/features/calculator/hooks/use-toolbar-drag-drop';
 import { useWordsSettings } from '@/words/stores/words-settings';
+import { onBeforeSessionFlush } from '@/words/stores/persistence';
 import { SheetProps } from '../types';
 import { CalculatorSheetToolbar } from './calculator-sheet-toolbar';
 import { PaletteMenus } from './palette-menu';
@@ -248,10 +249,12 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       }
     });
     const unsubscribeDocument = useDocumentStore.subscribe(adopt);
+    const unregisterFlush = onBeforeSessionFlush(() => engine.flushViewportCommit());
 
     return () => {
       unsubscribeSheet();
       unsubscribeDocument();
+      unregisterFlush();
       engine.flushViewportCommit();
       engine.onViewportCommit = null;
     };

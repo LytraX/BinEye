@@ -120,10 +120,71 @@ describe('desktop persistence', () => {
     expect(desktop.file?.[SETTINGS_KEY]).toBeDefined();
   });
 
-  it('the close hook is flushSession', async () => {
-    installDesktop();
+  it('the close hook waits for the Words session write', async () => {
+    const desktop = installDesktop();
     const { stores } = await freshModules();
-    expect(window.bineye.beforeClose).toBe(stores.flushSession);
+    stores.addSheet('number');
+    expect(desktop.file?.[KEY]).toBeUndefined();
+    await window.bineye.beforeClose?.();
+    expect(desktop.file?.[KEY]).toBeDefined();
+  });
+
+  it('the close hook waits for both flushers when one throws', async () => {
+    installDesktop();
+    const { registerBeforeClose } = await import('@utils/before-close');
+    const error = new Error('test flusher failed');
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failed = jest.fn(() => {
+      throw error;
+    });
+    let finish!: () => void;
+    const second = new Promise<void>(resolve => {
+      finish = resolve;
+    });
+    const waiting = jest.fn(() => second);
+    const offFailed = registerBeforeClose(failed);
+    const offWaiting = registerBeforeClose(waiting);
+    try {
+      const closed = jest.fn();
+      const close = Promise.resolve(window.bineye.beforeClose?.()).then(closed);
+      await runWrites();
+      expect(failed).toHaveBeenCalledTimes(1);
+      expect(waiting).toHaveBeenCalledTimes(1);
+      expect(closed).not.toHaveBeenCalled();
+
+      finish();
+      await close;
+      expect(closed).toHaveBeenCalledTimes(1);
+    } finally {
+      offFailed();
+      offWaiting();
+    }
+  });
+
+  it('the close hook remains pending after the second flusher finishes first', async () => {
+    installDesktop();
+    const { registerBeforeClose } = await import('@utils/before-close');
+    let finish!: () => void;
+    const first = new Promise<void>(resolve => {
+      finish = resolve;
+    });
+    const second = jest.fn();
+    const offFirst = registerBeforeClose(() => first);
+    const offSecond = registerBeforeClose(second);
+    try {
+      const closed = jest.fn();
+      const close = Promise.resolve(window.bineye.beforeClose?.()).then(closed);
+      await runWrites();
+      expect(second).toHaveBeenCalledTimes(1);
+      expect(closed).not.toHaveBeenCalled();
+
+      finish();
+      await close;
+      expect(closed).toHaveBeenCalledTimes(1);
+    } finally {
+      offFirst();
+      offSecond();
+    }
   });
 
   it('starting empty after a crash writes the crashed copy and an empty session before resolving', async () => {

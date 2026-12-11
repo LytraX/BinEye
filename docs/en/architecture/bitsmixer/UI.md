@@ -5221,13 +5221,11 @@ The app's Open (Words' toolbar, the desktop's command line and Finder) reads a f
 and hands a BitsMixer file here (`open-request.ts`): the route changes to BitsMixer, which takes
 the request once mounted.
 
-**Looking around isn't an edit**: a pan, a
-zoom and another sheet shown are kept in the stores, so the next write (a real change's, or Save's)
-takes them, but they don't set `dirty` (no star, no question before a discard), don't write the
-working copy and don't send VS Code an edit. Save is offered for them (`viewChanged`, cleared with
-`dirty`). Real changes mark the document as before: a node added, moved, resized or removed, a
-wire, a parameter, a value, a pin, a sheet added, renamed, reordered or closed, the speed notes'
-setting.
+**Looking around isn't an edit**. Pan, zoom, switching sheets and changing a chain's viewport
+update an existing working copy after one second of inactivity on desktop and web. Save stays
+available for the view (`viewChanged`) until the file is saved. The unsaved indicator tracks
+edits such as adding, moving, resizing or removing a node, changing a wire, parameter, value or
+pin, adding, renaming, reordering or closing a sheet, and changing the speed notes setting.
 
 **In VS Code** (task 113, [VSCODE.md](VSCODE.md)) VS Code owns the file: its tab and dirty dot,
 Save, Save As and Revert. Progress and document messages appear as needed. Open and New use VS

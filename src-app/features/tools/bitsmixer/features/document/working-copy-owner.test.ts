@@ -57,6 +57,7 @@ let adopted = false;
  * has: Windows' sharing violation, or the POSIX host's flock
  */
 const busy = new Map<string, string>();
+const writes = jest.fn();
 
 /** WorkCopies.h's name, with the path itself for its hash (paths here are plain) */
 const nameOf = (doc: string, path: string) => (path ? `${doc}-${path.toLowerCase()}` : doc);
@@ -186,6 +187,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
           return Promise.resolve();
         },
         docSave: (doc: string, spec: { manifest: string }) => {
+          writes(doc);
           writeOf(containers.get(doc) ?? '', spec.manifest);
           return Promise.resolve({ written: 1, fileSize: 1, entries: [], dead: 0 });
         },
@@ -285,12 +287,60 @@ beforeEach(() => {
   disk.work.clear();
   disk.notes.clear();
   ops.length = 0;
+  writes.mockClear();
   handles.clear();
   containers.clear();
   adopted = false;
   busy.clear();
   hostStorage.removeItem(BM_SESSION_KEY);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
+});
+
+describe('settled viewport writes', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('writes a burst of view changes once and keeps the unsaved and view flags', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+
+    useSheetStore.getState().setViewport({ x: 100, y: 40, zoom: 1 });
+    d.viewChanged();
+    await jest.advanceTimersByTimeAsync(800);
+    useSheetStore.getState().setViewport({ x: 320, y: 140, zoom: 1.5 });
+    d.viewChanged();
+    await jest.advanceTimersByTimeAsync(999);
+    expect(writes).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(work(A) ?? '{}').sheets[0]).toMatchObject({
+      pan: { x: 320, y: 140 },
+      zoom: 1.5,
+    });
+    expect(useDocStore.getState()).toMatchObject({ dirty: true, viewChanged: true });
+
+    await d.save();
+    expect(JSON.parse(disk.files.get(A) ?? '{}').sheets[0]).toMatchObject({
+      pan: { x: 320, y: 140 },
+      zoom: 1.5,
+    });
+  });
+
+  it('offers Save without writing or creating a working copy on a clean document', async () => {
+    disk.files.set(A, withInput('A saved'));
+    session(A, false);
+    const d = await started();
+
+    useSheetStore.getState().setViewport({ x: 320, y: 140, zoom: 1.5 });
+    d.viewChanged();
+    await jest.advanceTimersByTimeAsync(1000);
+
+    expect(writes).not.toHaveBeenCalled();
+    expect(work(A)).toBeUndefined();
+    expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: true });
+  });
 });
 
 describe("a copy of a file never touches the original's working copy", () => {
