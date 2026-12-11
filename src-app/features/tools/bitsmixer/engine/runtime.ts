@@ -87,6 +87,7 @@ import { isVSCode } from '@utils/system';
 import { editNode, GraphSync } from './graph-sync';
 import {
   entropyId,
+  entropyItemId,
   treeDetectId,
   templateDetectId,
   textDetectId,
@@ -330,8 +331,9 @@ export function keptResults(
       kept.add(textItemId(n.id));
       kept.add(textDetectId(n.id));
     }
-    // The Entropy view's ops
+    // The Entropy view's ops, and its item of a list
     if (n.kind === 'monitor.entropy') {
+      kept.add(entropyItemId(n.id));
       kept.add(entropyId(n.id));
       kept.add(frequencyId(n.id));
     }

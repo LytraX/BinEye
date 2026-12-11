@@ -31,6 +31,24 @@ export interface ListView {
  */
 const sharedItems = create<Record<string, number>>(() => ({}));
 const sharedViews = new Map<string, number>();
+/** The range of the item they show, by key: null while a list has none shown */
+const shownItems = new Map<string, { offset: number; length: number } | null>();
+
+/**
+ * The item a monitor's views show of a list, for what acts on it from elsewhere (the node's menu's
+ * Save): its range in the list value; null while none is shown; undefined when they show no list
+ */
+export function sharedListItem(key: string): { offset: number; length: number } | null | undefined {
+  return shownItems.get(key);
+}
+
+/**
+ * The key the views of one monitor share their item under: its node and its sidebar tab, or a
+ * Report slot's view (its input) in the Report and in the Report's tab
+ */
+export function sharedListKey(monitor: string, input?: { node: string; port: string }): string {
+  return JSON.stringify([monitor, input?.node ?? '', input?.port ?? '']);
+}
 
 /**
  * A list wired into a view (`active`): its facts, the item shown, and that item's range. The
@@ -102,6 +120,15 @@ export function useListView(
       gone = true;
     };
   }, [node, port, info, index]);
+  const listShown = active && node !== null;
+  useEffect(() => {
+    if (shared === undefined || !listShown) return;
+    const item = slice && { offset: slice.offset, length: slice.length };
+    shownItems.set(shared, item);
+    return () => {
+      if (shownItems.get(shared) === item) shownItems.delete(shared);
+    };
+  }, [shared, listShown, slice]);
   return { list, info, index: Math.min(index, Math.max(0, count - 1)), setIndex, slice };
 }
 

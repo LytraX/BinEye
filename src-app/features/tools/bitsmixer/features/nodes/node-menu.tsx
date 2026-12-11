@@ -33,7 +33,8 @@ import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { chainActions } from '@/bitsmixer/features/library/chain-menu';
 import { asTr } from '@/bitsmixer/utils/tr';
-import { saveMonitorDataFromMenu, type SaveItem } from '@/bitsmixer/features/save/save-monitor';
+import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor';
+import { sharedListItem, sharedListKey } from '@/bitsmixer/features/lists/list-stepper';
 import { useMonitorSaveBlocked } from '@/bitsmixer/features/save/monitor-save-button';
 import { showInSidebar } from '@/bitsmixer/features/sidebar/sidebar';
 import { isMonitorNode } from './node-look';
@@ -80,8 +81,6 @@ export interface ImageCopyActions {
   reason: string | null;
   copy: (control?: HTMLElement) => void;
   copyText?: { reason: string | null; run: (control: HTMLElement | null) => void };
-  /** A view on a list: the item it shows, which Save writes; null while it has none */
-  item?: SaveItem | null;
 }
 
 export interface SaveDestinationActions {
@@ -201,7 +200,8 @@ export function NodeMenu({
   }
   // A monitor: its value saved as a file, greyed with the reason when there's none
   if (isMonitorNode(node) && node.kind !== 'monitor.save') {
-    const item = imageCopy?.item;
+    // A view on a list saves the item it shows (its node and its sidebar tab show the same one)
+    const item = sharedListItem(sharedListKey(nodeId));
     const saveBlocked = blocked ?? (item === null ? 'noItem' : null);
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>

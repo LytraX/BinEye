@@ -292,6 +292,7 @@ it.each(cases)('%s offers the shared Save action and its unavailable reasons', (
     expect(
       buttons.map(b => b.getAttributeNames().find(name => name.startsWith('data-bm-')))
     ).toEqual([
+      'data-bm-image-zoom',
       'data-bm-image-fit',
       'data-bm-image-actual',
       'data-bm-image-zoom-out',

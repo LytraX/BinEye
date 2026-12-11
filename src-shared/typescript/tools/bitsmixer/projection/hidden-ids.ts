@@ -55,6 +55,14 @@ export function textItemId(monitor: string): string {
   return `${monitor}~item`;
 }
 
+/**
+ * An Entropy view's item of a list: a hidden Item at on the list wired into it, which its ops
+ * measure (the Text view's form: a monitor has one or the other)
+ */
+export function entropyItemId(monitor: string): string {
+  return `${monitor}~item`;
+}
+
 /** The engine's id of a List input's text (a sheet's ids never have a `~`) */
 export function listTextId(node: string): string {
   return `${node}~text`;

@@ -10,6 +10,10 @@
  * the pointer is over ("0x1000–0x1FFF: 7.98 bits per byte"; "0x41 'A': 1,234 (5.2 %)"). A click on
  * a block marks its bytes in the sheet's highlight, as a Check failure or a Find match does: a Hex
  * view of the same value scrolls there and marks it.
+ *
+ * A list is measured one item at a time: the stepper in the bar, as the Hex view's, and a hidden
+ * Item at on the list (`<id>~item`) at the stepper's index, which the ops measure. The node and its
+ * sidebar tab show the same item; Save writes it.
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +24,15 @@ import { Segmented } from '@ui/controls/segmented/segmented';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
-import { entropyId, frequencyId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import {
+  entropyId,
+  entropyItemId,
+  frequencyId,
+} from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { isList } from '@shared/tools/bitsmixer/list-types';
+import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -71,7 +83,13 @@ function EntropyMonitorViewImpl({
   const bodyRef = useRef<HTMLDivElement>(null);
   const blockRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
-  const { edge, noInput, endNode: engineSource } = useMonitorInput(node.id, input, visible);
+  const {
+    edge,
+    noInput,
+    endNode: engineSource,
+    sourcePort,
+    type: wiredType,
+  } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
@@ -85,12 +103,30 @@ function EntropyMonitorViewImpl({
   const hidden = entropyMode ? entropyId(node.id) : frequencyId(node.id);
   // The hidden op's value key: a new value reads again
   const epoch = useEngineStore(s => s.keys[hidden]);
-  const active = !!source && !noInput && !sourceCancelled && epoch !== undefined;
+  // A list: one item, the stepper's; the engine measures it through the hidden Item at, whose
+  // index follows the stepper
+  const isListValue = wiredType !== undefined && isList(wiredType);
+  const listView = useListView(
+    engineSource,
+    sourcePort,
+    isListValue && !!source && !noInput && !sourceCancelled && !sourceResult?.error,
+    sharedListKey(node.id, input)
+  );
+  const stateKey = pageStateKey(node.id);
+  const listIndex = listView.index;
+  useEffect(() => {
+    if (isListValue) usePinDrafts.getState().setStep(stateKey, listIndex);
+  }, [isListValue, stateKey, listIndex]);
+  const itemSize = useEngineStore(s =>
+    isListValue ? (s.results[entropyItemId(node.id)]?.size ?? null) : null
+  );
+  const listEmpty = isListValue && listView.info?.count === 0;
+  const active = !!source && !noInput && !sourceCancelled && epoch !== undefined && !listEmpty;
   const blocks = useEntropyBlocks(node.id, active && entropyMode, epoch);
   const freq = useByteCounts(node.id, active && !entropyMode, epoch);
 
   // The value's size, once its node has it: the blocks across, the last one's end
-  const size = sourceResult?.size ?? null;
+  const size = isListValue ? itemSize : (sourceResult?.size ?? null);
   const total = entropyMode ? (size !== null ? blocksOfSize(size, blockSize) : blocks.count) : 256;
   const [hover, setHover] = useState<{ x: number; index: number } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -115,11 +151,25 @@ function EntropyMonitorViewImpl({
       if (!entropyMode || !engineSource || index >= blocks.count) return;
       setSelected(index);
       const r = blockRange(index, blockSize, size);
-      if (r.length > 0 && !input) {
-        useHighlight.getState().setRange({ values: [engineSource], ...r, tree: node.id });
+      // A list's item: in the list value's offsets, as a Hex view of the list reads them
+      const base = isListValue ? listView.slice?.offset : 0;
+      if (r.length > 0 && !input && base !== undefined) {
+        useHighlight
+          .getState()
+          .setRange({ values: [engineSource], ...r, offset: base + r.offset, tree: node.id });
       }
     },
-    [entropyMode, engineSource, blocks.count, blockSize, size, node.id, input]
+    [
+      entropyMode,
+      engineSource,
+      blocks.count,
+      blockSize,
+      size,
+      node.id,
+      input,
+      isListValue,
+      listView.slice?.offset,
+    ]
   );
   // Gone, or another mode: its mark goes with it
   useEffect(
@@ -202,6 +252,8 @@ function EntropyMonitorViewImpl({
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (isListValue && listView.list.state === 'error') empty = errorText(listView.list.error);
+  else if (listEmpty) empty = t('tools.bitsmixer.list.noItems');
   else if (error) empty = errorText(error);
   else if (entropyMode && blocks.complete && blocks.count === 0)
     empty = t('tools.bitsmixer.nodes.entropy.empty');
@@ -256,6 +308,7 @@ function EntropyMonitorViewImpl({
             <CutHint />
           </span>
         )}
+        {isListValue && <ListStepper view={listView} />}
         <span className={styles.monitorTools} data-bm-monitor-tools>
           <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
             <Segmented<EntropyMode>
@@ -288,7 +341,15 @@ function EntropyMonitorViewImpl({
               <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
             </button>
           )}
-          <MonitorSaveButton node={node.id} input={input} />
+          <MonitorSaveButton
+            node={node.id}
+            input={input}
+            item={
+              isListValue
+                ? listView.slice && { offset: listView.slice.offset, length: listView.slice.length }
+                : undefined
+            }
+          />
         </span>
       </div>
       {empty !== null ? (

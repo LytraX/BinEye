@@ -18,6 +18,7 @@ import {
   detectId,
   detectJsonId,
   entropyId,
+  entropyItemId,
   frequencyId,
   lineIndexId,
   recordJsonId,
@@ -697,18 +698,30 @@ export function graphProjection(specOf: OpLookup) {
       if (n.kind !== 'monitor.entropy') continue;
       const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === MONITOR_IN);
       const from = e ? endOf(e.from) : null;
-      if (!from) continue;
+      if (!e || !from) continue;
       entropyInputs.push({
         ...n,
         from,
         view: 'entropy',
-        type: 'bytes',
+        type: outputTypeOf(sheet, e.from),
         encoding: TEXT_AUTO,
         zoom: 'fit',
       });
     }
     for (const n of entropyInputs) {
-      const { from } = n;
+      let { from } = n;
+      // A list: the view measures one item, a hidden Item at on the list
+      if (itemOf(n.type)) {
+        const spec = specOf(ITEM_AT_OP);
+        nodes[entropyItemId(n.id)] = {
+          type: 'op',
+          op: ITEM_AT_OP,
+          ...(spec ? { opVersion: spec.version } : {}),
+          params: { index: steps[n.id] ?? 0 },
+        };
+        wires.push({ from, to: `${entropyItemId(n.id)}.in` });
+        from = `${entropyItemId(n.id)}.out`;
+      }
       const entropy = n.mode === 'entropy';
       const op = entropy ? ENTROPY_OP : FREQUENCY_OP;
       const spec = specOf(op);

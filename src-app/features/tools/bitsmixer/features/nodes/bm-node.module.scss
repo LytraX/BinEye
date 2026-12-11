@@ -760,6 +760,35 @@
   white-space: nowrap;
 }
 
+// The zoom's label opens the zoom's menu (Zoom out, Zoom in): a quiet control, its chevron small
+.imageZoomMenu {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 22px;
+  padding: 0 2px 0 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+
+  svg {
+    font-size: 10px;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
 // 1:1 is a word, not a glyph: as wide as it needs
 .imageOneToOne {
   width: auto;

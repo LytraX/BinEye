@@ -214,3 +214,89 @@ describe('the Image view on a list', () => {
     expect(saveMonitorDataFromMenu).toHaveBeenCalledWith(view, undefined, ITEMS[1]);
   });
 });
+
+describe('the Image view’s bar when it’s narrow', () => {
+  // The bar's layout as a browser measures it: the header's full words 170 px wide, the
+  // stepper 70, each tool 24; the bar as wide as `barWidth`
+  let barWidth = 500;
+  let resized: (() => void) | null = null;
+  const toolsOf = (e: Element) => e.children.length * 24;
+
+  beforeEach(() => {
+    barWidth = 500;
+    resized = null;
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      configurable: true,
+      value: class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe = () => undefined;
+        disconnect = () => undefined;
+      },
+    });
+    jest.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as never);
+    jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      if (this.hasAttribute('data-bm-monitor-tools')) return toolsOf(this);
+      if (this.hasAttribute('data-bm-list-stepper')) return 70;
+      return this.hasAttribute('data-bm-bar-info') ? 60 : 24;
+    });
+    jest.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return this.hasAttribute('data-bm-bar-info') ? 170 : this.offsetWidth;
+    });
+    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return this.hasAttribute('data-node-canvas-port-row') ? barWidth : 0;
+    });
+  });
+
+  afterEach(() => Reflect.deleteProperty(globalThis, 'ResizeObserver'));
+
+  const zoomIn = () => screen.queryByRole('button', { name: 'Zoom in' });
+  const zoomOut = () => screen.queryByRole('button', { name: /^Zoom out/ });
+  const resize = (width: number) => {
+    barWidth = width;
+    act(() => resized?.());
+  };
+
+  it('folds Zoom out and Zoom in into the zoom label’s menu, the picture’s words keeping their room', async () => {
+    serve(pictures(FILE, ITEMS));
+    renderView();
+    await waitFor(() => expect(header()).toMatch(/^PNG · 40 × 30/));
+    expect(zoomIn()).not.toBeNull();
+    expect(zoomOut()).not.toBeNull();
+
+    // Too narrow for the header's full words with every tool: the two zoom buttons go
+    resize(360);
+    await waitFor(() => expect(zoomIn()).toBeNull());
+    expect(zoomOut()).toBeNull();
+    const label = screen.getByRole('button', { name: /^Zoom: / });
+    expect(label).toHaveAttribute('data-bm-image-folded');
+    expect(label).toHaveAttribute('aria-haspopup', 'menu');
+
+    // Their actions in its menu, with their disabled states: from Fit, out is off, in is on
+    fireEvent.click(label);
+    const menuOut = await screen.findByRole('menuitem', { name: /^Zoom out/ });
+    const menuIn = screen.getByRole('menuitem', { name: /^Zoom in/ });
+    expect(menuOut).toHaveAttribute('aria-disabled', 'true');
+    expect(menuIn).not.toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(menuIn);
+    // The node passed in is a snapshot: the zoom set is the sheet's
+    const zoomOf = () =>
+      (useSheetStore.getState().nodes.find(n => n.id === view) as { zoom?: unknown }).zoom;
+    await waitFor(() => expect(typeof zoomOf()).toBe('number'));
+
+    // Wide again: the buttons come back
+    resize(500);
+    await waitFor(() => expect(zoomIn()).not.toBeNull());
+    expect(zoomOut()).not.toBeNull();
+    expect(screen.getByRole('button', { name: /^Zoom: / })).not.toHaveAttribute(
+      'data-bm-image-folded'
+    );
+  });
+});

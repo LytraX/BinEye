@@ -2265,6 +2265,9 @@ bar with the value's size and three icon buttons, _Go to offset_ (it opens the e
 hinted icon in the shared glyph wrapper. The Hex bar opens Go to in a popper, keyboard focus uses
 a quiet frame, and the bytes sit on the view’s own darker ground (`tools.bitsmixer.hex.view`).
 
+**On a list** it shows one item at a time (below, "Lists"): the node and its sidebar tab show
+the same item, and Save, from the bar or the node's menu, writes that item's bytes.
+
 **The view** (`features/hex/hex-view.tsx`) is one canvas, its rows drawn by
 `features/hex/hex-render.ts` (shared with the Input node's hex editor since task 114, which draws
 them the same pixel for pixel), as the bits sheet's bitmaps are (`prepareCanvas` at the displayed
@@ -3235,6 +3238,15 @@ byte (`useItemErrorHighlight`, `listSources`).
   hidden Item at on the list (`<monitor>~item`, its index the stepper's, `usePinDrafts.steps`, not
   saved), so its line index counts that item's lines. A list of numbers or bools shows its item as
   one line (below). The Image view does the same (below, "The Image view").
+- **A view's node and its sidebar tab show the same item:** a step in either moves both. The Hex
+  and Image views share it through `useListView`'s `shared` key (`sharedListKey`: the monitor,
+  and a Report slot's input), kept while either is shown; the Text view's item is its node's step
+  (`usePinDrafts.steps`), which its hidden Item at takes, so both of its places read it.
+- **Save on a list writes the item shown,** from the view's bar or its node's menu
+  (`saveMonitorDataFromMenu`'s `item`; the menu reads the shown item, `sharedListItem`): the Hex,
+  Entropy and Image views. Greyed with "No item" while the list has none.
+- **The Entropy view** steps through a list's items and measures the one shown (below, "The
+  Entropy view"). **Save to file** refuses a list in words, as Diff does (below, "Save to file").
 
 **Pins on a list's rows** (task 131 fix 1): a row's pin button (on hover and on the selected row,
 after its value, as on a record row) adds a pin named "item 8" whose path is the index, `[8]`; a
@@ -3991,6 +4003,11 @@ wired into it, or of its byte frequency.
   Check monitor's rows are: in _Entropy_ mode a hidden Entropy op (`<id>~entropy`, the view's Block
   size), in _Frequency_ mode a hidden Byte frequency op (`<id>~freq`), each wired from the value
   the view shows. Nothing is counted in the page.
+- **On a list** (Parse media's Pictures, Split's items) it measures one item at a time: the
+  stepper in its bar (`useListView`, the node and its sidebar tab on the same item), and a hidden
+  Item at (`<id>~item`, its index the stepper's, `usePinDrafts.steps`) between the list and the
+  hidden op, so the chart, the numbers, a picked block's highlight (the item's offset in the list
+  added) and Copy follow the item, and a step measures again. Save writes the item's bytes.
 - **Read as they stream** (`use-entropy-data.ts`): _Per block_ is a list of 12-byte float numbers
   side by side (a list of one length has no index), so the view asks for windows of it in order,
   8,192 blocks (96 KiB) a request, and draws what it has; the list's trailer comes at its end, and
@@ -4287,6 +4304,14 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   (`useListView`'s `shared` key: the monitor, and a Report slot's input), kept while either is
   shown. Copy image copies the item's picture; Save, from the bar or the node's menu, writes the
   item's bytes alone (`saveMonitorDataFromMenu`'s `item`), greyed while the list has no item.
+- **A narrow bar folds its zoom buttons** (`use-bar-fold.ts`): when the bar can't hold every tool
+  with the picture's words at their full width, Zoom out and Zoom in leave the bar first, and their
+  actions stay in the menu the zoom label opens (the label is a button, "Fit ⌄", the app's
+  `ContextMenu` with both items and their disabled states). Measured, never guessed: a
+  `ResizeObserver` on the bar, its items' widths and gaps, the words' full width (`scrollWidth`)
+  and the folded buttons' width as last shown; the content changing (a step, the words) fits
+  again. Widened, the buttons come back. Below that, the words truncate as before. The same in the
+  sidebar tab, where a bar too narrow to show the words at all (`bar-fit.ts`) folds too.
 - **Saved** with the document (DOCUMENT.md, "The Image view"): its size and zoom.
 - **The hosts:** the web app and the desktop app set no Content Security Policy, so `blob:`
   images load; the VS Code webview's policy allows `img-src blob:` for BitsMixer
@@ -4432,6 +4457,11 @@ node. A copied sheet can say “Another copy of this sheet writes to <name>. Use
 It offers **Use it here** and **Choose a file…**. Neither choosing nor adopting writes the input.
 Where writable handles are unavailable, each press of **Write** downloads the value under the
 suggested name.
+
+A list wired in is refused in words, as Diff refuses one: "Save to file writes one value, not a
+list. Pick an item with Item at, or put the items together with Join." The words are the node's
+status under the bar and **Write**'s unavailable reason; the size chip isn't shown, and nothing is
+written.
 
 ## Encodings 2c (task 135)
 

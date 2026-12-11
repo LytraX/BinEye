@@ -20,6 +20,8 @@ import { CHECK_MONITOR_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useMonitorInput } from '@/bitsmixer/features/nodes/monitor-view';
+import { isList } from '@shared/tools/bitsmixer/list-types';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { documents } from '@/bitsmixer/features/document/document';
 import { onEvent } from '@/bitsmixer/features/document/vscode-host';
@@ -65,15 +67,19 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
   const state = useSyncExternalStore(model.subscribe, model.snapshot);
   const blocked = useMonitorSaveBlocked(node.id);
   const { value } = useWiredSource(node.id, MONITOR_IN);
+  // A list is refused in words, as Diff refuses one: nothing is written
+  const { type: wiredType } = useMonitorInput(node.id);
+  const listRefused = wiredType !== undefined && isList(wiredType) ? t(`${K}.list`) : null;
   const sizeText =
-    !blocked && value
+    !blocked && !listRefused && value
       ? value.size !== null
         ? formatSize(value.size)
         : value.known > 0
           ? t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(value.known) })
           : null
       : null;
-  const noValue = blocked ? t(`tools.bitsmixer.nodes.menu.save.${blocked}Hint`) : null;
+  const noValue =
+    listRefused ?? (blocked ? t(`tools.bitsmixer.nodes.menu.save.${blocked}Hint`) : null);
   const busyReason = state.busy ? t(`${K}.${state.busy}`) : undefined;
   const restricted = state.kind === 'restricted' ? t(`${K}.restricted`) : undefined;
   const choose = () => void model.choose();
@@ -120,6 +126,7 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
 
   const barLabel = ready ? null : (busyReason ?? t(`${K}.state.${state.kind}`));
   const status =
+    listRefused ??
     (ready ? busyReason : undefined) ??
     state.failure ??
     restricted ??

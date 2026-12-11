@@ -6,18 +6,21 @@
  *
  * The bar: what the picture is (`PNG · 296 × 296 · 1.2 KiB`), then the zoom: Fit (the default),
  * 1:1, and a step out and in by whole numbers of screen pixels per image pixel. The zoom is saved
- * with the node; resized by its corner like the other views.
+ * with the node; resized by its corner like the other views. The zoom's label opens a menu of
+ * Zoom out and Zoom in; when the bar can't hold everything, those two buttons fold away into it
+ * first, so the picture's words keep their room (use-bar-fold.ts).
  *
  * A list shows one item at a time, as the Hex view does: the stepper in the bar, the item's range
  * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
  */
-import React, { memo, useCallback, useMemo, useRef } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
-import { LuCopy, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
+import { LuChevronDown, LuCopy, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
+import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isList } from '@shared/tools/bitsmixer/list-types';
-import { ListStepper, useListView } from '@/bitsmixer/features/lists/list-stepper';
+import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
@@ -56,9 +59,12 @@ import {
   zoomOut,
 } from './image-model';
 import { useImageData, type ImageData } from './use-image-data';
+import { useBarFold } from './use-bar-fold';
 
 /** The bar over the picture, in CSS px */
 const BAR_HEIGHT = 30;
+/** Zoom out and Zoom in with their gaps, before the bar has measured them */
+const FOLD_WIDTH = 52;
 
 /** The Image view's bar and picture: its node's, and the sidebar's (monitor-view.tsx) */
 function ImageMonitorViewImpl({
@@ -77,6 +83,8 @@ function ImageMonitorViewImpl({
   const { t, i18n } = useTranslation();
   const ownBar = useRef<HTMLDivElement>(null);
   const barRef = nodeBar ?? ownBar;
+  const folded = useBarFold(barRef, FOLD_WIDTH);
+  const [zoomMenu, setZoomMenu] = useState<HTMLButtonElement | null>(null);
   const {
     edge,
     noInput,
@@ -101,7 +109,7 @@ function ImageMonitorViewImpl({
     engineSource,
     sourcePort,
     isListValue && active,
-    JSON.stringify([node.id, input?.node ?? '', input?.port ?? ''])
+    sharedListKey(node.id, input)
   );
   const item = isListValue ? listView.slice : null;
   const data = useImageData(
@@ -215,13 +223,15 @@ function ImageMonitorViewImpl({
     );
   };
   const zoomText = zoom === 'fit' ? t('tools.bitsmixer.nodes.image.fit') : `${zoom}×`;
+  const zoomOutOff = !ready || !!settings?.readOnly || zoom === 'fit';
+  const zoomInOff = !ready || !!settings?.readOnly || zoom === IMAGE_ZOOM_MAX;
   const setZoom = (zoom: ImageModelZoom) =>
     settings ? settings.set({ zoom }) : useSheetStore.getState().setImageZoom(node.id, zoom);
 
   // A list's item saved in place of the list; none while it has no item shown
   const saveItem = isListValue ? item && { offset: item.offset, length: item.length } : undefined;
 
-  if (copyActions) copyActions.current = { reason: copyReason, copy, copyText, item: saveItem };
+  if (copyActions) copyActions.current = { reason: copyReason, copy, copyText };
 
   return (
     <div
@@ -239,6 +249,7 @@ function ImageMonitorViewImpl({
           <span
             className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
             data-bm-image-header
+            data-bm-bar-info
           >
             {header}
             <HoverHint hint={() => header} />
@@ -246,9 +257,21 @@ function ImageMonitorViewImpl({
         )}
         {isListValue && <ListStepper view={listView} />}
         <span className={styles.monitorTools} data-bm-monitor-tools>
-          <span className={styles.imageZoom} data-bm-image-zoom>
+          <button
+            type="button"
+            className={`${styles.imageZoom} ${styles.imageZoomMenu}`}
+            disabled={!ready || settings?.readOnly}
+            aria-haspopup="menu"
+            aria-expanded={!!zoomMenu}
+            aria-label={t('tools.bitsmixer.nodes.image.zoomMenu', { zoom: zoomText })}
+            data-bm-image-zoom
+            data-bm-image-folded={folded ? '' : undefined}
+            onMouseDown={e => e.stopPropagation()}
+            onClick={e => setZoomMenu(zoomMenu ? null : e.currentTarget)}
+          >
             {zoomText}
-          </span>
+            <LuChevronDown aria-hidden />
+          </button>
           <button
             type="button"
             className={styles.monitorIcon}
@@ -273,30 +296,36 @@ function ImageMonitorViewImpl({
             1:1
             <HoverHint hint={() => t('tools.bitsmixer.nodes.image.actualHint')} />
           </button>
-          <button
-            type="button"
-            className={styles.monitorIcon}
-            disabled={!ready || settings?.readOnly || zoom === 'fit'}
-            aria-label={t('tools.bitsmixer.nodes.image.zoomOut')}
-            data-bm-image-zoom-out
-            onMouseDown={e => e.stopPropagation()}
-            onClick={() => setZoom(zoomOut(zoom))}
-          >
-            <LuZoomOut />
-            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomOut')} />
-          </button>
-          <button
-            type="button"
-            className={styles.monitorIcon}
-            disabled={!ready || settings?.readOnly || zoom === IMAGE_ZOOM_MAX}
-            aria-label={t('tools.bitsmixer.nodes.image.zoomIn')}
-            data-bm-image-zoom-in
-            onMouseDown={e => e.stopPropagation()}
-            onClick={() => setZoom(zoomIn(zoom, fit))}
-          >
-            <LuZoomIn />
-            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
-          </button>
+          {!folded && (
+            <>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={zoomOutOff}
+                aria-label={t('tools.bitsmixer.nodes.image.zoomOut')}
+                data-bm-image-zoom-out
+                data-bm-bar-fold
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => setZoom(zoomOut(zoom))}
+              >
+                <LuZoomOut />
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomOut')} />
+              </button>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={zoomInOff}
+                aria-label={t('tools.bitsmixer.nodes.image.zoomIn')}
+                data-bm-image-zoom-in
+                data-bm-bar-fold
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => setZoom(zoomIn(zoom, fit))}
+              >
+                <LuZoomIn />
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
+              </button>
+            </>
+          )}
           <button
             type="button"
             className={styles.monitorIcon}
@@ -316,6 +345,32 @@ function ImageMonitorViewImpl({
           <MonitorSaveButton node={node.id} input={input} item={saveItem} />
         </span>
       </div>
+      {zoomMenu && (
+        <ContextMenu
+          anchorEl={zoomMenu}
+          triggerEl={zoomMenu}
+          open
+          placement="bottom-end"
+          onClose={() => setZoomMenu(null)}
+        >
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.nodes.image.zoomOut')}
+            disabled={zoomOutOff}
+            onAction={() => {
+              setZoomMenu(null);
+              setZoom(zoomOut(zoom));
+            }}
+          />
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.nodes.image.zoomIn')}
+            disabled={zoomInOff}
+            onAction={() => {
+              setZoomMenu(null);
+              setZoom(zoomIn(zoom, fit));
+            }}
+          />
+        </ContextMenu>
+      )}
       {empty !== null || data.state !== 'ready' ? (
         <div className={styles.monitorEmpty} style={{ height: viewHeight }} data-bm-image-empty>
           {empty}
@@ -357,10 +412,6 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
       // An SVG's own text: offered only while the view has one
       get copyText() {
         return copyActions.current?.copyText;
-      },
-      // A list's item, which the menu's Save writes
-      get item() {
-        return copyActions.current?.item;
       },
     }),
     []

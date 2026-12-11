@@ -9,7 +9,7 @@
  */
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { isScalar } from '@/bitsmixer/utils/value-text';
-import { ListStepper, useListView } from '@/bitsmixer/features/lists/list-stepper';
+import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -174,7 +174,9 @@ function HexMonitorViewImpl({
   const listView = useListView(
     engineSource,
     listPort && listPort !== firstPort ? listPort : undefined,
-    isListValue && !noInput
+    isListValue && !noInput,
+    // The node and its sidebar tab show the same item
+    sharedListKey(node.id, input)
   );
   // Another output than its node's first: its own port's windows
   const shownPort = isListValue ? undefined : sourcePort;
@@ -369,7 +371,15 @@ function HexMonitorViewImpl({
               disabled={bytes === 0 || (isListValue && !listView.slice)}
             />
           )}
-          <MonitorSaveButton node={node.id} input={input} />
+          <MonitorSaveButton
+            node={node.id}
+            input={input}
+            item={
+              isListValue
+                ? listView.slice && { offset: listView.slice.offset, length: listView.slice.length }
+                : undefined
+            }
+          />
         </span>
       </div>
       {empty !== null ? (

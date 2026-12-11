@@ -143,6 +143,30 @@ describe('the Entropy view in the engine’s graph', () => {
     expect(projectGraph(s).nodes['v~entropy']).toBeUndefined();
   });
 
+  it('measures one item of a list: a hidden Item at with the item shown, wired before its op', () => {
+    const s = sheet('entropy');
+    s.nodes[0] = { id: 'p', x: 0, y: 0, kind: 'op', op: 'parse.media.parse', params: {} };
+    s.nodes.unshift({ id: 'f', x: 0, y: 0, kind: 'file', source: 's1' });
+    s.edges = [
+      { from: { node: 'f', port: 'out' }, to: { node: 'p', port: 'in' } },
+      { from: { node: 'p', port: 'pictures' }, to: { node: 'v', port: 'in' } },
+    ];
+    const g = project(s, id => (id ? (VALUES[id] ?? null) : null), {}, {}, {}, {}, { v: 1 });
+    expect(g.nodes['v~item']).toMatchObject({
+      type: 'op',
+      op: 'list.shape.item-at',
+      params: { index: 1 },
+    });
+    expect(g.wires).toContainEqual({ from: 'p.pictures', to: 'v~item.in' });
+    expect(g.wires).toContainEqual({ from: 'v~item.out', to: 'v~entropy.in' });
+    expect(g.wires).not.toContainEqual({ from: 'p.pictures', to: 'v~entropy.in' });
+    // A step measures again: the item's index is the view's
+    const first = project(s, id => (id ? (VALUES[id] ?? null) : null), {}, {}, {}, {}, {});
+    expect(first.nodes['v~item']).toMatchObject({ params: { index: 0 } });
+    // A value that isn't a list has no Item at
+    expect(projectGraph(sheet('entropy')).nodes['v~item']).toBeUndefined();
+  });
+
   it('takes bytes on its one port', () => {
     expect(portsOf(sheet('entropy').nodes[1])).toEqual([
       { id: 'in', direction: 'in', type: 'bytes' },

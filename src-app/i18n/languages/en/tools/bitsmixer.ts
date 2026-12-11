@@ -695,6 +695,8 @@ export default {
       fitHint: 'Fit: the whole picture in the view',
       actualHint: '1:1: one screen pixel per image pixel',
       zoomIn: 'Zoom in',
+      // The zoom's label: it opens Zoom out and Zoom in, which fold into it on a narrow bar
+      zoomMenu: 'Zoom: {{zoom}}',
       zoomOut: 'Zoom out (from 1:1, back to Fit)',
       copy: 'Copy image',
       copyText: 'Copy SVG text',
@@ -723,6 +725,8 @@ export default {
         loading: 'Looking up file…',
       },
       written: 'Written {{size}} at {{time}}',
+      // A list wired in: refused, never written
+      list: 'Save to file writes one value, not a list. Pick an item with Item at, or put the items together with Join.',
       writing: 'Writing…',
       choosing: 'Choosing…',
       loading: 'Looking up the file…',

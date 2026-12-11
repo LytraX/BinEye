@@ -361,6 +361,9 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer: an Image view on a list, such as Parse media's Pictures, shows one picture at a time
   with a ‹ 1 / 2 › stepper, as the Hex view does. It showed the file's main picture instead (with
   its size and its turn), whatever the list held. Copy and Save act on the picture shown.
+- BitsMixer: on a list, the Hex view's Save writes the item shown, the Entropy view steps through
+  the items and measures the one shown, and Save to file says it writes one value, not a list.
+  They wrote or measured the whole list value: the items with the list's index and trailer.
 - BitsMixer: a click in a Hex view selects the smallest row that holds the byte in a Tree view of
   what Parse media read from the same file (an EXIF entry rather than the IFD around it, a JPEG's
   marker, an MPF picture's segment, a box past a fragmented MP4's first 4,096), where it selected
