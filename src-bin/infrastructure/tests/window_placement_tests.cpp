@@ -1,0 +1,208 @@
+// Where the window opens (WindowPlacement.h): placeWindow's rules against the monitors there are,
+// and window.json's records. Built on request (`cmake --build <dir> --target
+// window-placement-tests`), run with no arguments: prints each check, exits 0 when all pass.
+#include "../WindowPlacement.h"
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+using namespace WindowPlacement;
+
+static int failures = 0;
+static int checks = 0;
+
+static void check(bool ok, const char* what) {
+    ++checks;
+    if (!ok) ++failures;
+    std::printf("%s  %s\n", ok ? "PASS" : "FAIL", what);
+}
+
+static bool near(double a, double b) {
+    return std::fabs(a - b) < 0.01;
+}
+
+static bool same(const Rect& a, const Rect& b) {
+    return near(a.x, b.x) && near(a.y, b.y) && near(a.width, b.width) && near(a.height, b.height);
+}
+
+static Saved at(double x, double y, double width, double height, bool maximized = false) {
+    Saved saved;
+    saved.bounds = {x, y, width, height};
+    saved.maximized = maximized;
+    return saved;
+}
+
+// A monitor as Windows gives it in logical units: its top-left in pixels, its size in DIPs
+static Monitor windowsMonitor(double x, double y, double pixelWidth, double pixelHeight,
+                              double scale) {
+    return {{x, y, pixelWidth / scale, pixelHeight / scale}, scale};
+}
+
+int main() {
+    // This PC's layout: a 175% monitor left of the primary, two to its right
+    const Monitor primary{{0, 0, 2560, 1032}, 1};
+    const Monitor left = windowsMonitor(-3840, 0, 3840, 2076, 1.75);
+    const Monitor right{{2560, 0, 1920, 1032}, 1};
+    const std::vector<Monitor> desk{primary, left, right};
+
+    {
+        const auto p = placeWindow(at(300, 200, 1000, 700), desk, 0);
+        check(p.restored && p.monitor == 0 && same(p.bounds, {300, 200, 1000, 700}),
+              "the same monitor: the same place and size");
+    }
+    {
+        const auto p = placeWindow(at(2700, 100, 900, 700), {primary}, 0);
+        check(!p.restored && p.monitor == 0 &&
+                  same(p.bounds, {(2560 - 900) / 2.0, (1032 - 700) / 2.0, 900, 700}),
+              "its monitor removed: centred on the primary, its size kept");
+    }
+    {
+        const Monitor lowered{{0, 0, 1280, 680}, 1};
+        const auto p = placeWindow(at(100, 100, 1200, 900), {lowered}, 0);
+        check(p.restored && p.monitor == 0, "resolution lowered: still reachable, kept there");
+        check(near(p.bounds.width, 1200) && near(p.bounds.height, 680),
+              "resolution lowered: shrunk to the work area's height, its width kept");
+        check(near(p.bounds.x, 80) && near(p.bounds.y, 0),
+              "resolution lowered: moved in so it fits (x 100 -> 80, y 100 -> 0)");
+    }
+    {
+        // 100% -> 150% on the same 1920x1040-pixel monitor: its DIPs shrink to 1280x693.33
+        const Monitor at100 = windowsMonitor(0, 0, 1920, 1040, 1);
+        const Monitor at150 = windowsMonitor(0, 0, 1920, 1040, 1.5);
+        const auto small = placeWindow(at(200, 100, 900, 600), {at150}, 0);
+        check(small.restored && same(small.bounds, {200, 100, 900, 600}),
+              "scale 100 -> 150: a size that still fits keeps its logical size and place");
+        const auto large = placeWindow(at(200, 100, 1000, 700), {at150}, 0);
+        check(large.restored && near(large.bounds.width, 1000) &&
+                  near(large.bounds.height, 1040 / 1.5) && near(large.bounds.y, 0),
+              "scale 100 -> 150: a size that no longer fits shrinks to the work area");
+        const auto back = placeWindow(at(400, 200, 800, 500), {at100}, 0);
+        check(back.restored && same(back.bounds, {400, 200, 800, 500}),
+              "scale 150 -> 100: the same logical size and place");
+    }
+    {
+        const auto p = placeWindow(at(-3000, 150, 1100, 800), desk, 0);
+        check(p.restored && p.monitor == 1 && same(p.bounds, {-3000, 150, 1100, 800}),
+              "a monitor to the left (negative x): restored there");
+        const Monitor above{{0, -1080, 1920, 1040}, 1};
+        const auto q = placeWindow(at(100, -900, 900, 700), {primary, above}, 0);
+        check(q.restored && q.monitor == 1 && same(q.bounds, {100, -900, 900, 700}),
+              "a monitor above (negative y): restored there");
+    }
+    {
+        const auto p = placeWindow(at(2700, 100, 900, 700, true), desk, 0);
+        check(p.restored && p.maximized && p.monitor == 2 && same(p.bounds, {2700, 100, 900, 700}),
+              "saved maximized on the secondary: maximized there, its normal bounds kept");
+        const auto q = placeWindow(at(2700, 100, 900, 700, true), {primary}, 0);
+        check(q.maximized && q.monitor == 0,
+              "saved maximized on a secondary that's gone: maximized on the primary");
+    }
+    {
+        const auto off = placeWindow(at(300, -10, 900, 700), {primary}, 0);
+        check(!off.restored && same(off.bounds, {830, 166, 900, 700}),
+              "title bar 10 px above the top: 22 px reachable, centred");
+        const auto edge = placeWindow(at(300, -8, 900, 700), {primary}, 0);
+        check(edge.restored && same(edge.bounds, {300, -8, 900, 700}),
+              "title bar 8 px above the top: 24 px reachable, kept");
+        const auto low = placeWindow(at(300, 1020, 900, 700), {primary}, 0);
+        check(!low.restored, "title bar 12 px above the bottom of the work area: centred");
+        // The grip is the middle half of the title bar: x -725 .. -175 for this one
+        const auto side = placeWindow(at(-1000, 100, 1100, 700), {primary}, 0);
+        check(!side.restored, "most of the window left of the only monitor: centred");
+        const auto sideOk = placeWindow(at(-600, 100, 1100, 700), {primary}, 0);
+        check(sideOk.restored, "the grip's last 225 px on the monitor: kept");
+    }
+    {
+        const auto p = placeWindow(at(-5000, 0, 7000, 8000), desk, 0);
+        check(p.restored && p.monitor == 1 && same(p.bounds, left.work),
+              "larger than every monitor: the work area of the one it overlaps most");
+        const auto q = placeWindow(at(100, 50, 10000, 8000), {primary}, 0);
+        check(q.restored && same(q.bounds, primary.work),
+              "10000x8000 on one monitor: shrunk to the work area");
+    }
+    {
+        const auto p = placeWindow(at(20000, 100, 900, 700), desk, 0);
+        check(!p.restored && p.monitor == 0 &&
+                  same(p.bounds, {(2560 - 900) / 2.0, (1032 - 700) / 2.0, 900, 700}),
+              "x = 20000: centred on the primary");
+    }
+    {
+        const auto p = placeWindow(std::nullopt, desk, 0, {0, 0, 816, 639});
+        check(!p.restored && !p.maximized && p.monitor == 0 &&
+                  same(p.bounds, {(2560 - 816) / 2.0, (1032 - 639) / 2.0, 816, 639}),
+              "no stored window: the default size, centred on the primary");
+        const auto q = placeWindow(std::nullopt, {right, primary}, 1);
+        check(q.monitor == 1 && same(q.bounds, {880, 216, 800, 600}),
+              "no stored window: centred on the primary when it isn't the first monitor");
+    }
+    {
+        const auto p = placeWindow(at(100, 100, 300, 200), {primary}, 0);
+        check(p.restored && same(p.bounds, {100, 100, 640, 480}),
+              "smaller than the minimum: 640x480");
+        const Monitor tiny{{0, 0, 600, 400}, 1};
+        const auto q = placeWindow(at(0, 0, 800, 600), {tiny}, 0);
+        check(same(q.bounds, {0, 0, 600, 400}), "a work area below the minimum wins");
+    }
+    {
+        Saved wayland = at(0, 0, 1000, 700);
+        wayland.hasPosition = false;
+        wayland.monitor = right;
+        const auto p = placeWindow(wayland, desk, 0);
+        check(p.restored && p.monitor == 2 && same(p.bounds, {2560 + 460, 166, 1000, 700}),
+              "no place (Wayland): its size, on the monitor it was on");
+        wayland.monitor.reset();
+        const auto q = placeWindow(wayland, desk, 0);
+        check(q.monitor == 0 && near(q.bounds.width, 1000), "no place, no monitor: the primary");
+    }
+    {
+        const auto p = placeWindow(at(10, 10, 900, 700), {}, -1);
+        check(p.monitor == -1 && same(p.bounds, {10, 10, 900, 700}),
+              "no monitors: the stored size, placed by the system");
+    }
+
+    // ---- the file
+    {
+        check(!parseRecord("", "main"), "no file: nothing");
+        check(!parseRecord("{not json", "main"), "an unreadable file: nothing");
+        check(!parseRecord("[1,2]", "main"), "not an object: nothing");
+        check(!parseRecord(R"({"main":{"x":1,"y":2,"width":800,"height":600}} x)", "main"),
+              "trailing bytes: nothing");
+        check(!parseRecord(R"({"other":{"x":1,"y":2,"width":800,"height":600}})", "main"),
+              "another role only: nothing");
+        check(!parseRecord(R"({"main":{"x":1,"y":2,"width":-800,"height":600}})", "main"),
+              "a negative width: nothing");
+        check(!parseRecord(R"({"main":{"x":1,"y":2,"width":"800","height":600}})", "main"),
+              "a width as a string: nothing");
+        check(!parseRecord(R"({"main":{"x":1,"y":2,"width":1e9,"height":600}})", "main"),
+              "a width beyond any desktop: nothing");
+        const auto noPlace = parseRecord(R"({"main":{"width":800,"height":600}})", "main");
+        check(noPlace && !noPlace->hasPosition, "no x and y: a size without a place");
+        const auto badMonitor = parseRecord(
+            R"({"main":{"x":1,"y":2,"width":800,"height":600,"monitor":{"x":0}}})", "main");
+        check(badMonitor && !badMonitor->monitor, "an incomplete monitor is left out");
+    }
+    {
+        Saved saved = at(-3000.57, 150.25, 1100, 800.5, true);
+        saved.monitor = left;
+        const std::string text =
+            withRecord(R"({"sidebar":{"width":300,"height":700}})", "main", saved);
+        const auto back = parseRecord(text, "main");
+        check(back && same(back->bounds, {-3000.57, 150.25, 1100, 800.5}) && back->maximized &&
+                  back->hasPosition && back->monitor && same(back->monitor->work, left.work) &&
+                  near(back->monitor->scale, 1.75),
+              "a record written and read back");
+        check(parseRecord(text, "sidebar").has_value(), "the other roles are kept");
+        check(text.find("150.25") != std::string::npos && text.find("1100,") != std::string::npos,
+              "numbers are written with two decimals at most");
+        const std::string replaced = withRecord("{broken", "main", saved);
+        check(parseRecord(replaced, "main").has_value(), "an unreadable file is written anew");
+        Saved wayland = at(0, 0, 900, 700);
+        wayland.hasPosition = false;
+        const auto w = parseRecord(withRecord("", "main", wayland), "main");
+        check(w && !w->hasPosition, "a record without a place is written without x and y");
+    }
+
+    std::printf("%d checks, %d failed\n", checks, failures);
+    return failures == 0 ? 0 : 1;
+}
