@@ -472,10 +472,25 @@ static GtkWidget* window = nullptr;
 static guint pending = 0;
 static guint reading = 0;
 
-// The window as it is now, into the record
+// Tiled to an edge or a corner: GTK 3.22.23 added a flag per edge, and some compositors send only
+// those
+static bool isTiled(GdkWindowState state) {
+    GdkWindowState tiled = GDK_WINDOW_STATE_TILED;
+#if GTK_CHECK_VERSION(3, 22, 23)
+    tiled = static_cast<GdkWindowState>(tiled | GDK_WINDOW_STATE_TOP_TILED |
+                                        GDK_WINDOW_STATE_RIGHT_TILED |
+                                        GDK_WINDOW_STATE_BOTTOM_TILED |
+                                        GDK_WINDOW_STATE_LEFT_TILED);
+#endif
+    return (state & tiled) != 0;
+}
+
+// The window as it is now, into the record. Only while it's mapped: GTK gives an unmapped
+// window's requested place and size, not the window's (a window being destroyed is unmapped
+// first)
 static void observe() {
     GdkWindow* gdkWindow = window ? gtk_widget_get_window(window) : nullptr;
-    if (!gdkWindow) {
+    if (!gdkWindow || !gtk_widget_get_mapped(window)) {
         return;
     }
     using WindowPlacement::WindowState;
@@ -483,7 +498,7 @@ static void observe() {
     const WindowState state = (gdkState & GDK_WINDOW_STATE_ICONIFIED)    ? WindowState::Minimized
                               : (gdkState & GDK_WINDOW_STATE_FULLSCREEN) ? WindowState::FullScreen
                               : (gdkState & GDK_WINDOW_STATE_MAXIMIZED) ? WindowState::Maximized
-                              : (gdkState & GDK_WINDOW_STATE_TILED)     ? WindowState::Tiled
+                              : isTiled(gdkState)                       ? WindowState::Tiled
                                                                          : WindowState::Normal;
     int x = 0, y = 0, width = 0, height = 0;
     gtk_window_get_size(GTK_WINDOW(window), &width, &height);
@@ -572,7 +587,8 @@ void install(webview::webview& w) {
                          return FALSE;
                      }),
                      nullptr);
-    // A window destroyed without a close (the app quitting): a save that's due is written
+    // A window destroyed without a close: a save that's due is written. The window can't be read
+    // any more (it's unmapped first), so the record is the one the last read gave
     g_signal_connect(window, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer) {
                          if (reading || pending) {
                              flush();
