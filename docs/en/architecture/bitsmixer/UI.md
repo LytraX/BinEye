@@ -4306,8 +4306,8 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   item's bytes alone (`saveMonitorDataFromMenu`'s `item`), greyed while the list has no item.
 - **A narrow bar folds its zoom buttons** (`use-bar-fold.ts`): when the bar can't hold every tool
   with the picture's words at their full width, Zoom out and Zoom in leave the bar first, and their
-  actions stay in the menu the zoom label opens (the label is a button, "Fit ⌄", the app's
-  `ContextMenu` with both items and their disabled states). Measured, never guessed: a
+  actions move to a menu the zoom label opens (folded, the label is a button, "Fit ⌄", the app's
+  `ContextMenu` with both items and their disabled states; while they fit, it's a plain label). Measured, never guessed: a
   `ResizeObserver` on the bar, its items' widths and gaps, the words' full width (`scrollWidth`)
   and the folded buttons' width as last shown; the content changing (a step, the words) fits
   again. Widened, the buttons come back. Below that, the words truncate as before. The same in the

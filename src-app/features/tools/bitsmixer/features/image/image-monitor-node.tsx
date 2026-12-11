@@ -6,9 +6,9 @@
  *
  * The bar: what the picture is (`PNG · 296 × 296 · 1.2 KiB`), then the zoom: Fit (the default),
  * 1:1, and a step out and in by whole numbers of screen pixels per image pixel. The zoom is saved
- * with the node; resized by its corner like the other views. The zoom's label opens a menu of
- * Zoom out and Zoom in; when the bar can't hold everything, those two buttons fold away into it
- * first, so the picture's words keep their room (use-bar-fold.ts).
+ * with the node; resized by its corner like the other views. When the bar can't hold everything,
+ * Zoom out and Zoom in fold away first, so the picture's words keep their room (use-bar-fold.ts):
+ * the zoom's label then opens a menu of them. While they fit, it's a plain label.
  *
  * A list shows one item at a time, as the Hex view does: the stepper in the bar, the item's range
  * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
@@ -257,21 +257,27 @@ function ImageMonitorViewImpl({
         )}
         {isListValue && <ListStepper view={listView} />}
         <span className={styles.monitorTools} data-bm-monitor-tools>
-          <button
-            type="button"
-            className={`${styles.imageZoom} ${styles.imageZoomMenu}`}
-            disabled={!ready || settings?.readOnly}
-            aria-haspopup="menu"
-            aria-expanded={!!zoomMenu}
-            aria-label={t('tools.bitsmixer.nodes.image.zoomMenu', { zoom: zoomText })}
-            data-bm-image-zoom
-            data-bm-image-folded={folded ? '' : undefined}
-            onMouseDown={e => e.stopPropagation()}
-            onClick={e => setZoomMenu(zoomMenu ? null : e.currentTarget)}
-          >
-            {zoomText}
-            <LuChevronDown aria-hidden />
-          </button>
+          {folded ? (
+            <button
+              type="button"
+              className={`${styles.imageZoom} ${styles.imageZoomMenu}`}
+              disabled={!ready || settings?.readOnly}
+              aria-haspopup="menu"
+              aria-expanded={!!zoomMenu}
+              aria-label={t('tools.bitsmixer.nodes.image.zoomMenu', { zoom: zoomText })}
+              data-bm-image-zoom
+              data-bm-image-folded=""
+              onMouseDown={e => e.stopPropagation()}
+              onClick={e => setZoomMenu(zoomMenu ? null : e.currentTarget)}
+            >
+              {zoomText}
+              <LuChevronDown aria-hidden />
+            </button>
+          ) : (
+            <span className={styles.imageZoom} data-bm-image-zoom>
+              {zoomText}
+            </span>
+          )}
           <button
             type="button"
             className={styles.monitorIcon}
@@ -345,7 +351,7 @@ function ImageMonitorViewImpl({
           <MonitorSaveButton node={node.id} input={input} item={saveItem} />
         </span>
       </div>
-      {zoomMenu && (
+      {zoomMenu && folded && (
         <ContextMenu
           anchorEl={zoomMenu}
           triggerEl={zoomMenu}

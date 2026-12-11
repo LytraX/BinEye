@@ -264,7 +264,7 @@ describe('the Image view’s bar when it’s narrow', () => {
     act(() => resized?.());
   };
 
-  it('folds Zoom out and Zoom in into the zoom label’s menu, the picture’s words keeping their room', async () => {
+  it('folds Zoom out and Zoom in into a menu on the zoom label, a plain label while they fit', async () => {
     serve(pictures(FILE, ITEMS));
     renderView();
     await waitFor(() => expect(header()).toMatch(/^PNG · 40 × 30/));
@@ -273,6 +273,7 @@ describe('the Image view’s bar when it’s narrow', () => {
 
     // Too narrow for the header's full words with every tool: the two zoom buttons go
     resize(360);
+    expect(screen.queryByRole('button', { name: /^Zoom: / })).toBeNull();
     await waitFor(() => expect(zoomIn()).toBeNull());
     expect(zoomOut()).toBeNull();
     const label = screen.getByRole('button', { name: /^Zoom: / });
@@ -295,8 +296,7 @@ describe('the Image view’s bar when it’s narrow', () => {
     resize(500);
     await waitFor(() => expect(zoomIn()).not.toBeNull());
     expect(zoomOut()).not.toBeNull();
-    expect(screen.getByRole('button', { name: /^Zoom: / })).not.toHaveAttribute(
-      'data-bm-image-folded'
-    );
+    // A plain label again while the buttons fit
+    expect(screen.queryByRole('button', { name: /^Zoom: / })).toBeNull();
   });
 });
