@@ -438,7 +438,8 @@ records by window role; `"main"` is the app's window, and a later window adds it
 - `x`, `y`, `width`, `height`: the window's **normal** (restored) bounds in logical units, also
   when it's maximized or minimized. Without `x` and `y` the record has a size only (Wayland).
 - `maximized`: shown maximized (zoomed on macOS). Minimized and full screen are never stored.
-- `monitor`: the work area and the scale of the monitor the bounds were on, as it was then.
+- `monitor`: the work area and the scale of the monitor the window was on, as it was then; for a
+  maximized window, the monitor it's maximized on.
 - **Logical units** are the platform's own. **macOS:** points, with the origin moved to the
   primary screen's top-left and y downwards. **Linux:** GTK's logical pixels (the position the
   frame's, the size the content's, as GTK gives and takes them). **Windows:** DIPs measured from
@@ -448,23 +449,46 @@ records by window role; `"main"` is the app's window, and a later window adds it
   beyond 10⁶, a string) means the defaults, quietly: 800 × 600, centred on the primary monitor.
 
 **When it's written.** 1 s after the last move or resize (so a crash keeps the last place, and a
-drag writes once), and when the window closes: Windows' `WM_CLOSE` that goes through (after the
-page's [close handshake](#closing)), macOS's `windowWillClose` and `applicationWillTerminate` (⌘Q),
-Linux's `delete-event`. Never while minimized; an unchanged record isn't written again. Two
-BinEye windows share the file: the last one to write wins.
+drag writes once), and when the window closes or the app ends:
+- **Windows:** the `WM_CLOSE` that goes through (after the page's [close handshake](#closing)), and
+  `WM_ENDSESSION` with `wParam` TRUE, before it returns: a logoff or a shutdown sends
+  `WM_QUERYENDSESSION` and `WM_ENDSESSION`, not `WM_CLOSE`, and the process ends after it.
+- **macOS:** `windowWillClose` and `applicationWillTerminate`. ⌘Q (the Quit item's `terminate:`)
+  and a logout (the quit Apple event, which AppKit turns into `terminate:`) both end there.
+- **Linux:** `delete-event`, and the window's `destroy` when a write is still due (a quit through
+  the webview's `terminate` destroys the window without a `delete-event`).
+
+Never while minimized; an unchanged record isn't written again. Two BinEye windows share the file:
+the last one to write wins.
 
 - **Windows** reads the normal bounds from `GetWindowPlacement` (`rcNormalPosition`, converted from
   workspace to screen coordinates), so a maximized or minimized window gives the size it returns
   to, and `WPF_RESTORETOMAXIMIZED` says a minimized window was maximized.
-- **macOS and Linux** have no restored bounds: the host keeps the last bounds the window had while
-  it wasn't zoomed or maximized, read when moves settle (a maximize's own resize isn't taken for
-  the normal size).
+- **macOS and Linux** have no restored bounds: the host keeps the record itself
+  (`WindowPlacement::Tracker`), and the timer only writes it. Each move or resize notification
+  reads the window once it has settled: a normal window's frame becomes its normal bounds, a
+  maximized (zoomed) window keeps the normal bounds it had and records the monitor it's maximized
+  on, a tiled one (GTK's `GDK_WINDOW_STATE_TILED`) keeps them too, a minimized or full-screen one
+  changes nothing. So a maximize right after a move (GNOME's
+  drop on the top edge, a double-click on the title bar) keeps the moved bounds, and a maximized
+  window moved to another monitor (Super+Shift+arrow) reopens maximized there.
+  - **macOS:** the read is queued on the main queue. A zoom animates through about 20 resizes
+    that are neither the normal frame nor zoomed, posted inside the zoom call in a run loop mode
+    of AppKit's own; the main queue runs only in the common modes, so the read sees the zoom's
+    end (measured on macOS 26: every queued read after a zoom saw the zoomed frame, every one
+    after an unzoom the normal frame).
+  - **Linux:** the read waits until the events at hand are handled (an idle callback), so a
+    maximize's configure and its state change are read together.
 
 **Checked against the monitors there are now** (`placeWindow`, the same on every platform, with
 unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
 1. **The monitor:** the one whose work area overlaps the stored bounds most; the primary when none
    does. A record without a place uses the monitor it was on (matched the same way by its work
-   area), or the primary.
+   area), or the primary. A maximized window uses the monitor it was maximized on, when that
+   monitor is still there; normal bounds that lie on another monitor are brought onto it, at the
+   same offset from its work area's top-left (centred when they lie on none), then fitted as in
+   step 2. On Windows `rcNormalPosition` already follows a maximized window that Win+Shift+arrow
+   moves to another monitor.
 2. **The size:** at least 640 × 480 (the app sets no minimum of its own), at most that monitor's
    work area (the work area wins). A size that changed keeps its top-left inside the work area,
    and the window is moved in so it fits.
@@ -496,6 +520,12 @@ unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
     shows the same, on an X11 session and under XWayland), so the maximize is asked again at the
     window's first `map-event`. The window is mapped at its normal bounds and maximized a few ms
     later (5–30 ms measured). Wayland takes it before the first frame.
+
+**Limits.**
+- A window snapped to half the screen (Windows Snap, GNOME's tiling) reopens at its size before
+  the snap, not snapped, as Windows' own placement (`GetWindowPlacement`) does: a snapped window's
+  normal bounds are the ones it had before. macOS doesn't say a window is tiled, so there a tiled
+  window reopens at its tiled frame, as an ordinary window.
 
 ## VS Code
 

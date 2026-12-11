@@ -243,6 +243,14 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         KillTimer(hwnd, SAVE_TIMER_ID);
         save();
         break;
+    case WM_ENDSESSION:
+        // A logoff or shutdown ends the process without a close: the place as it's left, before
+        // returning
+        if (wp) {
+            KillTimer(hwnd, SAVE_TIMER_ID);
+            save();
+        }
+        break;
     default:
         break;
     }
@@ -284,8 +292,8 @@ static Monitor describe(NSScreen* screen, CGFloat height) {
     return monitor;
 }
 
-// The normal frame the window was given, kept while it's zoomed (AppKit has no restored frame)
-static NSRect normalFrame = NSZeroRect;
+// The window's record, its normal frame kept while it's zoomed (AppKit has no restored frame)
+static WindowPlacement::Tracker tracker;
 
 void prepare(int defaultWidth, int defaultHeight) {
     [NSApplication sharedApplication];
@@ -306,63 +314,52 @@ void prepare(int defaultWidth, int defaultHeight) {
     if (placement.monitor < 0) {
         return;
     }
-    normalFrame = toFrame(placement.bounds, height);
+    tracker.start(placement.bounds, true);
+    const NSRect frame = toFrame(placement.bounds, height);
     auto& early = webview::early_window();
     early.has_frame = true;
-    early.frame_x = static_cast<int>(std::lround(normalFrame.origin.x));
-    early.frame_y = static_cast<int>(std::lround(normalFrame.origin.y));
-    early.frame_width = static_cast<int>(std::lround(normalFrame.size.width));
-    early.frame_height = static_cast<int>(std::lround(normalFrame.size.height));
+    early.frame_x = static_cast<int>(std::lround(frame.origin.x));
+    early.frame_y = static_cast<int>(std::lround(frame.origin.y));
+    early.frame_width = static_cast<int>(std::lround(frame.size.width));
+    early.frame_height = static_cast<int>(std::lround(frame.size.height));
     early.maximized = placement.maximized;
 }
 
 static NSWindow* window = nil;
 static unsigned long long pending = 0;
-// The record last taken from the window, written again at a close while it can't be read
-static std::optional<Saved> last;
 
-static void take() {
-    if (!window || window.miniaturized || (window.styleMask & NSWindowStyleMaskFullScreen) != 0) {
+// The window as it is now, into the record
+static void observe() {
+    if (!window) {
         return;
     }
-    const bool zoomed = window.zoomed;
-    if (!zoomed) {
-        normalFrame = window.frame;
-    }
+    using WindowPlacement::WindowState;
+    const WindowState state = window.miniaturized ? WindowState::Minimized
+                              : (window.styleMask & NSWindowStyleMaskFullScreen) != 0
+                                  ? WindowState::FullScreen
+                              : window.zoomed ? WindowState::Maximized
+                                              : WindowState::Normal;
     const CGFloat height = primaryHeight();
     NSScreen* screen = window.screen ?: [NSScreen mainScreen];
-    // The screen the normal frame is on most
-    CGFloat best = 0;
-    for (NSScreen* candidate in [NSScreen screens]) {
-        const NSRect overlap = NSIntersectionRect(candidate.visibleFrame, normalFrame);
-        const CGFloat area = overlap.size.width * overlap.size.height;
-        if (area > best) {
-            best = area;
-            screen = candidate;
-        }
-    }
-    Saved saved;
-    saved.bounds = toLogical(normalFrame, height);
-    saved.maximized = zoomed;
+    std::optional<Monitor> monitor;
     if (screen) {
-        saved.monitor = describe(screen, height);
+        monitor = describe(screen, height);
     }
-    last = saved;
+    tracker.observe(state, toLogical(window.frame, height), monitor);
 }
 
 static void saveNow() {
-    take();
-    if (last) {
-        write(*last);
+    if (tracker.record()) {
+        write(*tracker.record());
     }
 }
 
-// Saved once moves and resizes settle; never while minimized
+// Written once moves and resizes settle
 static void scheduleSave() {
     const unsigned long long ticket = ++pending;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)SAVE_DELAY_MS * NSEC_PER_MSEC),
                    dispatch_get_main_queue(), ^{
-                     if (ticket == pending && window && !window.miniaturized) {
+                     if (ticket == pending) {
                          saveNow();
                      }
                    });
@@ -374,7 +371,7 @@ void install(webview::webview& w) {
         return;
     }
     window = static_cast<NSWindow*>(handle.value());
-    take();
+    observe();
     NSNotificationCenter* center = [NSNotificationCenter defaultCenter];
     for (NSNotificationName name in
          @[ NSWindowDidMoveNotification, NSWindowDidResizeNotification ]) {
@@ -382,15 +379,22 @@ void install(webview::webview& w) {
                             object:window
                              queue:nil
                         usingBlock:^(NSNotification*) {
-                          scheduleSave();
+                          // Read on the main queue, which runs only in the common run loop modes:
+                          // a zoom's animation posts its frames in a mode of its own, each one
+                          // neither the normal frame nor zoomed, and the read then sees the end
+                          dispatch_async(dispatch_get_main_queue(), ^{
+                            observe();
+                            scheduleSave();
+                          });
                         }];
     }
-    // The window's close, and ⌘Q (the app quits without closing it)
+    // The window's close, ⌘Q and a logout (the app quits without closing the window)
     [center addObserverForName:NSWindowWillCloseNotification
                         object:window
                          queue:nil
                     usingBlock:^(NSNotification*) {
                       ++pending;
+                      observe();
                       saveNow();
                       window = nil;
                     }];
@@ -399,6 +403,7 @@ void install(webview::webview& w) {
                          queue:nil
                     usingBlock:^(NSNotification*) {
                       ++pending;
+                      observe();
                       saveNow();
                     }];
 }
@@ -419,8 +424,8 @@ static Monitor describe(GdkMonitor* monitor) {
     return result;
 }
 
-// The normal bounds the window was given, kept while it's maximized (GTK has no restored size)
-static Rect normalBounds;
+// The window's record, its normal bounds kept while it's maximized (GTK has no restored size)
+static WindowPlacement::Tracker tracker;
 static bool wayland = false;
 
 void prepare(int defaultWidth, int defaultHeight) {
@@ -452,7 +457,7 @@ void prepare(int defaultWidth, int defaultHeight) {
         saved, logical, primary,
         Rect{0, 0, static_cast<double>(defaultWidth), static_cast<double>(defaultHeight)});
     logPlacement(saved, placement);
-    normalBounds = placement.bounds;
+    tracker.start(placement.bounds, !wayland);
     auto& early = webview::early_window();
     early.has_frame = true;
     early.has_position = !wayland && placement.monitor >= 0;
@@ -465,67 +470,81 @@ void prepare(int defaultWidth, int defaultHeight) {
 
 static GtkWidget* window = nullptr;
 static guint pending = 0;
-static std::optional<Saved> last;
+static guint reading = 0;
 
-static GdkWindowState windowState() {
+// The window as it is now, into the record
+static void observe() {
     GdkWindow* gdkWindow = window ? gtk_widget_get_window(window) : nullptr;
-    return gdkWindow ? gdk_window_get_state(gdkWindow) : static_cast<GdkWindowState>(0);
-}
-
-// Read when it has settled, so a maximize's configure isn't taken for the normal size
-static void take() {
-    if (!window) {
+    if (!gdkWindow) {
         return;
     }
-    const GdkWindowState state = windowState();
-    if (state & (GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_FULLSCREEN)) {
-        return;
+    using WindowPlacement::WindowState;
+    const GdkWindowState gdkState = gdk_window_get_state(gdkWindow);
+    const WindowState state = (gdkState & GDK_WINDOW_STATE_ICONIFIED)    ? WindowState::Minimized
+                              : (gdkState & GDK_WINDOW_STATE_FULLSCREEN) ? WindowState::FullScreen
+                              : (gdkState & GDK_WINDOW_STATE_MAXIMIZED) ? WindowState::Maximized
+                              : (gdkState & GDK_WINDOW_STATE_TILED)     ? WindowState::Tiled
+                                                                         : WindowState::Normal;
+    int x = 0, y = 0, width = 0, height = 0;
+    gtk_window_get_size(GTK_WINDOW(window), &width, &height);
+    if (!wayland) {
+        gtk_window_get_position(GTK_WINDOW(window), &x, &y);
     }
-    const bool maximized = (state & GDK_WINDOW_STATE_MAXIMIZED) != 0;
-    if (!maximized) {
-        int x = 0, y = 0, width = 0, height = 0;
-        gtk_window_get_size(GTK_WINDOW(window), &width, &height);
-        if (!wayland) {
-            gtk_window_get_position(GTK_WINDOW(window), &x, &y);
-        }
-        normalBounds = {static_cast<double>(x), static_cast<double>(y), static_cast<double>(width),
-                        static_cast<double>(height)};
-    }
-    Saved saved;
-    saved.bounds = normalBounds;
-    saved.hasPosition = !wayland;
-    saved.maximized = maximized;
-    GdkWindow* gdkWindow = gtk_widget_get_window(window);
-    GdkDisplay* display = gtk_widget_get_display(window);
-    if (gdkWindow && display) {
-        if (GdkMonitor* monitor = gdk_display_get_monitor_at_window(display, gdkWindow)) {
-            saved.monitor = describe(monitor);
+    std::optional<Monitor> monitor;
+    if (GdkDisplay* display = gtk_widget_get_display(window)) {
+        if (GdkMonitor* on = gdk_display_get_monitor_at_window(display, gdkWindow)) {
+            monitor = describe(on);
         }
     }
-    last = saved;
+    tracker.observe(state,
+                    {static_cast<double>(x), static_cast<double>(y), static_cast<double>(width),
+                     static_cast<double>(height)},
+                    monitor);
 }
 
 static void saveNow() {
-    take();
-    if (last) {
-        write(*last);
+    if (tracker.record()) {
+        write(*tracker.record());
     }
 }
 
 static gboolean onSaveTimer(gpointer) {
     pending = 0;
-    if (!(windowState() & GDK_WINDOW_STATE_ICONIFIED)) {
-        saveNow();
-    }
+    saveNow();
     return G_SOURCE_REMOVE;
 }
 
-// Saved once moves and resizes settle; never while minimized
-static void scheduleSave() {
+// Read once the events at hand are handled: a maximize's configure and its state change come
+// apart, and the read between them would take the maximized size for the normal one
+static gboolean onRead(gpointer) {
+    reading = 0;
+    observe();
     if (pending) {
         g_source_remove(pending);
     }
     pending = g_timeout_add(SAVE_DELAY_MS, onSaveTimer, nullptr);
+    return G_SOURCE_REMOVE;
+}
+
+// Read at once, then written once moves and resizes settle
+static void scheduleRead() {
+    if (!reading) {
+        reading = g_idle_add(onRead, nullptr);
+    }
+}
+
+// A save that's due, written now
+static void flush() {
+    if (reading) {
+        g_source_remove(reading);
+        reading = 0;
+    }
+    if (pending) {
+        g_source_remove(pending);
+        pending = 0;
+    }
+    observe();
+    saveNow();
 }
 
 void install(webview::webview& w) {
@@ -536,31 +555,27 @@ void install(webview::webview& w) {
     window = static_cast<GtkWidget*>(handle.value());
     g_signal_connect(window, "configure-event",
                      G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer) -> gboolean {
-                         scheduleSave();
+                         scheduleRead();
                          return FALSE;
                      }),
                      nullptr);
     g_signal_connect(window, "window-state-event",
                      G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer) -> gboolean {
-                         scheduleSave();
+                         scheduleRead();
                          return FALSE;
                      }),
                      nullptr);
     // Every close asks here first (connected before WindowClose's, which may stop the emission)
     g_signal_connect(window, "delete-event",
                      G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer) -> gboolean {
-                         if (pending) {
-                             g_source_remove(pending);
-                             pending = 0;
-                         }
-                         saveNow();
+                         flush();
                          return FALSE;
                      }),
                      nullptr);
+    // A window destroyed without a close (the app quitting): a save that's due is written
     g_signal_connect(window, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer) {
-                         if (pending) {
-                             g_source_remove(pending);
-                             pending = 0;
+                         if (reading || pending) {
+                             flush();
                          }
                          window = nullptr;
                      }),
