@@ -26,6 +26,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { EdgeField, type EdgeFieldHandle } from '../edge-field/edge-field';
 import styles from './number-field.module.scss';
+import { ownerWindowOf } from '@ui/owner-window';
 
 /** A step: up or down, and a big one (Shift, PageUp/PageDown) */
 export type StepTo = (from: number, dir: 1 | -1, big: boolean) => number;
@@ -193,7 +194,7 @@ export function NumberField({
     const el = root.current;
     if (!el || disabled) return;
     const onWheel = (e: WheelEvent) => {
-      if (!el.contains(document.activeElement) || e.deltaY === 0) return;
+      if (!el.contains(el.ownerDocument.activeElement) || e.deltaY === 0) return;
       e.preventDefault();
       e.stopPropagation();
       stepRef.current(e.deltaY < 0 ? 1 : -1, e.shiftKey);
@@ -214,6 +215,8 @@ export function NumberField({
     e.stopPropagation();
     release();
     if (!stepRef.current(dir)) return;
+    // The release comes in the button's own window
+    const win = ownerWindowOf(e.currentTarget as Node);
     let wait = HOLD_FIRST;
     const again = () => {
       if (!stepRef.current(dir)) return stop();
@@ -222,16 +225,16 @@ export function NumberField({
     };
     const stop = () => {
       window.clearTimeout(state.timer);
-      window.removeEventListener('pointerup', stop, true);
-      window.removeEventListener('pointercancel', stop, true);
-      window.removeEventListener('blur', stop);
+      win.removeEventListener('pointerup', stop, true);
+      win.removeEventListener('pointercancel', stop, true);
+      win.removeEventListener('blur', stop);
       if (hold.current === state) hold.current = null;
     };
     const state = { timer: window.setTimeout(again, HOLD_DELAY), stop };
     hold.current = state;
-    window.addEventListener('pointerup', stop, true);
-    window.addEventListener('pointercancel', stop, true);
-    window.addEventListener('blur', stop);
+    win.addEventListener('pointerup', stop, true);
+    win.addEventListener('pointercancel', stop, true);
+    win.addEventListener('blur', stop);
   };
 
   const shownValue = clamp(start, min, max);

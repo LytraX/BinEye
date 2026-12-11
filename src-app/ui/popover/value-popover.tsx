@@ -3,6 +3,7 @@ import { LuX } from 'react-icons/lu';
 import type { Instance } from '@popperjs/core';
 import { layers } from '@ui/layers';
 import { useMenuTrigger } from '@ui/menu/use-menu-trigger';
+import { isElement, ownerWindowOf } from '@ui/owner-window';
 import { Popover } from './popover';
 import { observeRowAnchor } from './row-anchor';
 import styles from './value-popover.module.scss';
@@ -45,10 +46,13 @@ export function ValuePopover({
     box.current = element;
     element?.focus({ preventScroll: true });
   }, []);
+  // The window the anchor is in, where the reader works with the popover
+  const win = ownerWindowOf(anchor);
   const close = () => {
     onClose();
-    requestAnimationFrame(() => {
-      if (document.activeElement && document.activeElement !== document.body) return;
+    win.requestAnimationFrame(() => {
+      const doc = win.document;
+      if (doc.activeElement && doc.activeElement !== doc.body) return;
       if (restoreFocus) restoreFocus();
       else if (anchor.isConnected) anchor.focus({ preventScroll: true });
     });
@@ -73,17 +77,14 @@ export function ValuePopover({
     const modal = '.MuiModal-root, [aria-modal="true"]';
     const listbox = '[data-value-popover-listbox]';
     const ignoresPress = (target: EventTarget | null) =>
-      target instanceof Element &&
+      isElement(target) &&
       (box.current?.contains(target) ||
         triggerEl?.contains(target) ||
         target.closest(listbox) ||
         target.closest('[data-keep-value-popover]') ||
         target.closest(modal));
     const key = (e: KeyboardEvent) => {
-      if (
-        e.key !== 'Escape' ||
-        (e.target instanceof Element && e.target.closest(`${modal}, ${listbox}`))
-      )
+      if (e.key !== 'Escape' || (isElement(e.target) && e.target.closest(`${modal}, ${listbox}`)))
         return;
       e.preventDefault();
       e.stopPropagation();
@@ -99,24 +100,24 @@ export function ValuePopover({
         Math.hypot(e.clientX - pressedOutside.clientX, e.clientY - pressedOutside.clientY) < 5 &&
         !ignoresPress(e.target)
       ) {
-        cancelAnimationFrame(dismissFrame);
+        win.cancelAnimationFrame(dismissFrame);
         // The click can open a modal. Let it take the focus while the reader stays beneath it.
-        dismissFrame = requestAnimationFrame(() => {
-          if (!document.activeElement?.closest(modal)) handlers.current();
+        dismissFrame = win.requestAnimationFrame(() => {
+          if (!win.document.activeElement?.closest(modal)) handlers.current();
         });
       }
       pressedOutside = null;
     };
-    window.addEventListener('keydown', key, true);
-    window.addEventListener('pointerdown', down, true);
-    window.addEventListener('pointerup', up, true);
+    win.addEventListener('keydown', key, true);
+    win.addEventListener('pointerdown', down, true);
+    win.addEventListener('pointerup', up, true);
     return () => {
-      cancelAnimationFrame(dismissFrame);
-      window.removeEventListener('keydown', key, true);
-      window.removeEventListener('pointerdown', down, true);
-      window.removeEventListener('pointerup', up, true);
+      win.cancelAnimationFrame(dismissFrame);
+      win.removeEventListener('keydown', key, true);
+      win.removeEventListener('pointerdown', down, true);
+      win.removeEventListener('pointerup', up, true);
     };
-  }, [triggerEl]);
+  }, [triggerEl, win]);
   return (
     <Popover
       open

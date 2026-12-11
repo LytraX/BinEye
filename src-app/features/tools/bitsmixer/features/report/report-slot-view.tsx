@@ -19,6 +19,7 @@ import { setReportOption } from './report-editor';
 import type { ReportElement } from './report-render';
 import type { ImageZoom } from '@shared/tools/bitsmixer/projection/sheet';
 import styles from './report.module.scss';
+import { ownerWindowOf } from '@ui/owner-window';
 
 const noPins: [] = [];
 
@@ -65,17 +66,20 @@ export const ReportSlotView = memo(function ReportSlotView({
       setVisible(visible);
       if (visible) setMounted(true);
     };
+    // The frame's own window: drawn in another window, it lays out and scrolls there
+    const win = ownerWindowOf(element);
     const intersection =
-      typeof IntersectionObserver === 'undefined'
+      typeof win.IntersectionObserver === 'undefined'
         ? null
-        : new IntersectionObserver(
+        : new win.IntersectionObserver(
             ([entry]) => shown(entry.isIntersecting && entry.intersectionRatio > 0),
             { root: preview.current }
           );
     if (intersection) intersection.observe(element);
     else shown(true);
     const measure = () => setWidth(element.clientWidth);
-    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    const resize =
+      typeof win.ResizeObserver === 'undefined' ? null : new win.ResizeObserver(measure);
     resize?.observe(element);
     measure();
     return () => {

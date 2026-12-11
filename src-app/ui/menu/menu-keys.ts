@@ -5,6 +5,7 @@
  * - Enter and Space activate the focused item (a click on it);
  * - ArrowRight and ArrowLeft open and close a submenu (handled by its item, `MenuItem`).
  */
+import { isElement, isHTMLElement } from '@ui/owner-window';
 
 const ITEM = '[role="menuitem"], [role="menuitemcheckbox"]';
 
@@ -41,20 +42,19 @@ export function listOf(item: HTMLElement): HTMLElement[] {
   if (!parent) return [item];
   return [...parent.children].filter(
     (e): e is HTMLElement =>
-      e instanceof HTMLElement && e.matches(ITEM) && e.getAttribute('aria-disabled') !== 'true'
+      isHTMLElement(e) && e.matches(ITEM) && e.getAttribute('aria-disabled') !== 'true'
   );
 }
 
 /** A list's first enabled item */
 export function firstItemIn(list: HTMLElement): HTMLElement | null {
   for (const e of list.children)
-    if (e instanceof HTMLElement && e.matches(ITEM) && e.getAttribute('aria-disabled') !== 'true')
-      return e;
+    if (isHTMLElement(e) && e.matches(ITEM) && e.getAttribute('aria-disabled') !== 'true') return e;
   return null;
 }
 
 export function itemOf(target: EventTarget | null): HTMLElement | null {
-  return target instanceof Element ? target.closest(ITEM) : null;
+  return isElement(target) ? target.closest<HTMLElement>(ITEM) : null;
 }
 
 /** The item a navigation key moves to from `item`; null for a key that doesn't move */

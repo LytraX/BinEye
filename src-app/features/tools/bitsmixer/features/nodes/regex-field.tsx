@@ -29,6 +29,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import styles from './regex-field.module.scss';
+import { ownerDocumentOf } from '@ui/owner-window';
 
 /** How long after the last key the text becomes the parameter */
 const COMMIT_MS = 160;
@@ -283,8 +284,10 @@ function RegexTemplates({
       }
       setOpen(false);
     };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    // The document the button is in: drawn in another window, the presses are there
+    const doc = ownerDocumentOf(buttonRef.current);
+    doc.addEventListener('pointerdown', onDown, true);
+    return () => doc.removeEventListener('pointerdown', onDown, true);
   }, [open]);
 
   const pick = (i: number) => {

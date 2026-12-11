@@ -37,6 +37,7 @@ import { QueryCompletion, useCompletion } from './query-completion';
 import { useQueryCount, type QueryCount } from './use-query-count';
 import { useQueryMatches } from './use-query-matches';
 import styles from './query-field.module.scss';
+import { ownerWindowOf } from '@ui/owner-window';
 
 /** How long after the last key a valid text becomes the parameter */
 export const COMMIT_MS = 120;
@@ -207,7 +208,7 @@ export function QueryField({
     const el = inputRef.current;
     // A field focused with its text selected (*Query…*) keeps it selected
     if (el && focused && el.selectionStart === 0 && el.selectionEnd === el.value.length) {
-      requestAnimationFrame(() => el.select());
+      ownerWindowOf(el).requestAnimationFrame(() => el.select());
     }
   }, [value, focused, edited]);
   const edit = (next: string) => {
@@ -270,8 +271,9 @@ export function QueryField({
   const request = useQueryFieldFocus(s => (s.request?.node === nodeId ? s.request.seq : null));
   useEffect(() => {
     if (request === null) return;
-    // After the text the request set is drawn
-    const frame = requestAnimationFrame(() => {
+    // After the text the request set is drawn, in the field's own window
+    const win = ownerWindowOf(inputRef.current);
+    const frame = win.requestAnimationFrame(() => {
       const el = inputRef.current;
       if (!el) return;
       // The text it was given, the field's again: it follows the value until changed
@@ -281,7 +283,7 @@ export function QueryField({
       // Taken: a field drawn again later (another sheet shown) doesn't take the focus
       useQueryFieldFocus.setState({ request: null });
     });
-    return () => cancelAnimationFrame(frame);
+    return () => win.cancelAnimationFrame(frame);
   }, [request]);
 
   const invalid =
@@ -325,7 +327,7 @@ export function QueryField({
     const el = inputRef.current;
     if (!el) return;
     el.focus({ preventScroll: true });
-    requestAnimationFrame(() => {
+    ownerWindowOf(el).requestAnimationFrame(() => {
       const c = caret ?? next.length;
       el.setSelectionRange(c, c);
       syncScroll();

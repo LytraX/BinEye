@@ -1,5 +1,10 @@
 import type { ImageData } from './use-image-data';
-import { canWriteClipboard, useClipboardRefusal, writeClipboard } from '@ui/clipboard';
+import {
+  canWriteClipboard,
+  clipboardApi,
+  useClipboardRefusal,
+  writeClipboard,
+} from '@ui/clipboard';
 
 type Picture = Extract<ImageData, { state: 'ready' }>;
 
@@ -72,7 +77,11 @@ export async function writeImage(image: Picture): Promise<void> {
   void pending.catch(() => undefined);
   await writeClipboard(
     'image',
-    () => navigator.clipboard.write([new ClipboardItem(types)]),
+    () => {
+      const api = clipboardApi();
+      if (!api) throw new Error('Image clipboard is unavailable');
+      return api.write([new ClipboardItem(types)]);
+    },
     pending
   );
 }

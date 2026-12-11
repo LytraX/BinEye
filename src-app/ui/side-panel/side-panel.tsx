@@ -15,6 +15,7 @@
 import React, { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { Splitter } from '@ui/controls/splitter';
+import { ownerWindowOf } from '@ui/owner-window';
 import styles from './side-panel.module.scss';
 
 /** The narrowest the panel is shown: its header's buttons in reach */
@@ -73,8 +74,10 @@ export function SidePanel({
     if (!open || !parent) return;
     const measure = () => setRow(parent.clientWidth);
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
+    // The panel's own window: drawn in another window, it lays out there
+    const win = ownerWindowOf(parent);
+    if (typeof win.ResizeObserver === 'undefined') return;
+    const observer = new win.ResizeObserver(measure);
     observer.observe(parent);
     return () => observer.disconnect();
   }, [open]);

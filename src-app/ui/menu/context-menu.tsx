@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { Popover } from '@ui/popover/popover';
+import { isElement, isHTMLElement, isNode, useOwnerWindow } from '@ui/owner-window';
 import { MenuSurface } from './menu-surface';
 import { hasShortcutsInChildren, hasTickedInChildren, flattenMenuChildren } from './utils';
 import {
@@ -33,7 +34,7 @@ import styles from './menu.module.scss';
 function focusFirst(menu: HTMLElement) {
   // Opened by the keys: the keys' item looks chosen, not one the pointer happens to rest on
   noteInput(menu, 'keys');
-  if (menu.contains(document.activeElement)) return;
+  if (menu.contains(menu.ownerDocument.activeElement)) return;
   (firstItemIn(menu) ?? menu).focus({ preventScroll: true });
 }
 
@@ -57,19 +58,20 @@ export function ContextMenu({
   /** What had the focus when the menu opened: it gets it back when the menu closes with it */
   const trigger = useRef<HTMLElement | null>(null);
   const fromKeys = useRef(false);
+  const win = useOwnerWindow();
 
   useLayoutEffect(() => {
     if (!open) return;
     setHoveredItem(null);
-    const held = document.activeElement;
-    trigger.current = held instanceof HTMLElement && held !== document.body ? held : null;
+    const held = win.document.activeElement;
+    trigger.current = isHTMLElement(held) && held !== win.document.body ? held : null;
     // Opened from the keyboard: the first item takes the focus, now or once the menu is in the page
     fromKeys.current = lastInputWasKey();
     if (fromKeys.current && menuRef.current) {
       fromKeys.current = false;
       focusFirst(menuRef.current);
     }
-  }, [open]);
+  }, [open, win]);
 
   const attach = useCallback((el: HTMLDivElement | null) => {
     menuRef.current = el;
@@ -85,20 +87,18 @@ export function ContextMenu({
   const close = useCallback(() => {
     const menu = menuRef.current;
     const back = trigger.current;
-    if (menu && back && menu.contains(document.activeElement)) {
-      requestAnimationFrame(() => {
-        const now = document.activeElement;
-        if ((!now || now === document.body) && back.isConnected)
-          back.focus({ preventScroll: true });
+    const doc = menu?.ownerDocument;
+    if (menu && back && doc && menu.contains(doc.activeElement)) {
+      (doc.defaultView ?? win).requestAnimationFrame(() => {
+        const now = doc.activeElement;
+        if ((!now || now === doc.body) && back.isConnected) back.focus({ preventScroll: true });
       });
     }
     onClose();
-  }, [onClose]);
+  }, [onClose, win]);
   const menuButton =
     triggerEl ??
-    (anchorEl instanceof HTMLElement && anchorEl.matches('button, [role="button"]')
-      ? anchorEl
-      : null);
+    (isHTMLElement(anchorEl) && anchorEl.matches('button, [role="button"]') ? anchorEl : null);
   useMenuTrigger(open ? menuButton : null, close);
 
   // Escape closes the menu wherever the focus is (a menu opened by the pointer leaves it on the
@@ -110,7 +110,7 @@ export function ContextMenu({
     const onKey = (e: KeyboardEvent) => {
       const menu = menuRef.current;
       if (e.defaultPrevented || !menu) return;
-      if (e.target instanceof Node && menu.contains(e.target)) return;
+      if (isNode(e.target) && menu.contains(e.target)) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         const items = menu.querySelectorAll<HTMLElement>(
           ':scope > [role="menuitem"]:not([aria-disabled="true"]), ' +
@@ -129,9 +129,9 @@ export function ContextMenu({
       e.stopPropagation();
       close();
     };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [open, close]);
+    win.addEventListener('keydown', onKey, true);
+    return () => win.removeEventListener('keydown', onKey, true);
+  }, [open, close, win]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     // The menu owns the keys pressed in it: none reaches what opened it (through the portal) or
@@ -240,7 +240,7 @@ export function ContextMenu({
           onMouseDown={e => {
             e.stopPropagation();
             // A press outside the open submenu's item closes that submenu, the keys' too
-            if (!(e.target instanceof Element && e.target.closest('[aria-expanded="true"]')))
+            if (!(isElement(e.target) && e.target.closest('[aria-expanded="true"]')))
               setHoveredItem(null);
           }}
         >

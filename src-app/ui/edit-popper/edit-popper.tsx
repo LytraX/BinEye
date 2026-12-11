@@ -2,6 +2,7 @@ import { FormControl, FormHelperText, Input } from '@mui/joy';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { Popover } from '@ui/popover/popover';
 import { ControlSurface } from '@ui/control-surface';
+import { ownerDocumentOf } from '@ui/owner-window';
 import { useEditPopperStore } from './edit-popper-store';
 
 export function EditPopper() {
@@ -64,11 +65,20 @@ export function EditPopper() {
     event.target.select();
   };
 
+  // The popper is the app's one, but it opens in the window its anchor is in
+  const anchorNode =
+    anchorEl && typeof anchorEl !== 'function'
+      ? 'nodeType' in anchorEl
+        ? anchorEl
+        : anchorEl.contextElement
+      : undefined;
+
   return (
     <Popover
       onDismiss={closePopper}
       open={open}
       anchorEl={anchorEl}
+      container={ownerDocumentOf(anchorNode).body}
       style={{ zIndex: 1000 }}
       {...popperProps}
     >

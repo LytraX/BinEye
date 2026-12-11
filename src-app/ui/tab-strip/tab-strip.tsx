@@ -28,6 +28,7 @@ import {
 } from '@ui/controls/hint-tooltip';
 import { useEditPopper } from '@ui/edit-popper';
 import { FlexyScrollbar, type FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
+import { isElement } from '@ui/owner-window';
 import styles from './tab-strip.module.scss';
 
 type DataAttributes = Record<`data-${string}`, string>;
@@ -155,7 +156,9 @@ export function TabStrip({
     const closing = closingFocusedTab.current;
     if (closing === null || tabs.some(tab => tab.id === closing)) return;
     closingFocusedTab.current = null;
-    if (shown && document.activeElement === document.body && tabbable !== null) {
+    // The strip's own document: drawn in another window, the focus is there
+    const doc = listRef.current?.ownerDocument;
+    if (shown && doc && doc.activeElement === doc.body && tabbable !== null) {
       tabEl(tabbable)?.focus();
     }
   }, [tabs, shown, tabbable]);
@@ -163,7 +166,7 @@ export function TabStrip({
   const requestClose = (id: string) => {
     if (!close) return;
     const target = tabEl(id);
-    const hadFocus = target?.contains(document.activeElement);
+    const hadFocus = target?.contains(target.ownerDocument.activeElement);
     const proceed = () => {
       if (target !== tabEl(id)) return;
       closingFocusedTab.current = hadFocus ? id : null;
@@ -420,7 +423,7 @@ function TabHint({ text }: { text: string }) {
     const tab = marker.current?.parentElement;
     if (!tab) return;
     const over = (e: MouseEvent) =>
-      setOnOwn(e.target instanceof Element && e.target.closest(OWN_HINT) !== null);
+      setOnOwn(isElement(e.target) && e.target.closest(OWN_HINT) !== null);
     const left = () => setOnOwn(false);
     tab.addEventListener('mouseover', over);
     tab.addEventListener('mouseleave', left);

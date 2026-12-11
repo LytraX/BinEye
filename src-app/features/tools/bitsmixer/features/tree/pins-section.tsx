@@ -56,6 +56,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { addQuery } from '@/bitsmixer/features/query/add-query';
 import { PIN_DRAG } from './pin-drag';
 import styles from './pins.module.scss';
+import { ownerDocumentOf } from '@ui/owner-window';
 
 export const PIN_ROW_HEIGHT = 28;
 
@@ -324,8 +325,10 @@ function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: stri
       }
       close(false);
     };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    // The document the chip is in: drawn in another window, the presses are there
+    const doc = ownerDocumentOf(chipRef.current);
+    doc.addEventListener('pointerdown', onDown, true);
+    return () => doc.removeEventListener('pointerdown', onDown, true);
   }, [open]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {

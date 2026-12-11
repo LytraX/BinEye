@@ -8,6 +8,7 @@
  * (`data-bar-hidden`, bar-fit.ts): that's a bar too narrow, so it folds.
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { isHTMLElement, ownerWindowOf } from '@ui/owner-window';
 
 /** The information that keeps its room: the items whose full width counts */
 const INFO = '[data-bm-bar-info]';
@@ -16,15 +17,16 @@ const FOLD = '[data-bm-bar-fold]';
 /** A length in px, 0 when the style has none (`normal`, unset) */
 const px = (v: string) => parseFloat(v) || 0;
 
-const gapOf = (e: Element) => px(getComputedStyle(e).columnGap);
+const styleOf = (e: Element) => ownerWindowOf(e).getComputedStyle(e);
+const gapOf = (e: Element) => px(styleOf(e).columnGap);
 
 /** Whether `bar` needs its optional tools folded; `folded` is the bar as it is now */
 export function needsFold(bar: HTMLElement, folded: boolean, foldedWidth: number): boolean {
   const items = [...bar.children].filter(
-    (e): e is HTMLElement => e instanceof HTMLElement && e.getClientRects().length > 0
+    (e): e is HTMLElement => isHTMLElement(e) && e.getClientRects().length > 0
   );
   if (bar.querySelector(`${INFO}[data-bar-hidden]`)) return true;
-  const style = getComputedStyle(bar);
+  const style = styleOf(bar);
   let need = px(style.paddingLeft) + px(style.paddingRight);
   need += gapOf(bar) * Math.max(0, items.length - 1);
   for (const e of items) need += e.matches(INFO) ? e.scrollWidth : e.offsetWidth;
@@ -51,7 +53,9 @@ export function useBarFold(bar: RefObject<HTMLElement | null>, fallback: number)
   const width = useRef<number | null>(null);
   useLayoutEffect(() => {
     const el = bar.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    // The bar's own window: drawn in another window, it lays out and paints there
+    const win = el ? ownerWindowOf(el) : window;
+    if (!el || typeof win.ResizeObserver === 'undefined') return;
     let frame = 0;
     const fit = () => {
       frame = 0;
@@ -63,13 +67,13 @@ export function useBarFold(bar: RefObject<HTMLElement | null>, fallback: number)
       }
     };
     const later = () => {
-      if (!frame) frame = requestAnimationFrame(fit);
+      if (!frame) frame = win.requestAnimationFrame(fit);
     };
     fit();
-    const size = new ResizeObserver(later);
+    const size = new win.ResizeObserver(later);
     size.observe(el);
     // The words changing, an item coming or going (the stepper), the sidebar hiding information
-    const content = new MutationObserver(later);
+    const content = new win.MutationObserver(later);
     content.observe(el, {
       childList: true,
       subtree: true,
@@ -80,7 +84,7 @@ export function useBarFold(bar: RefObject<HTMLElement | null>, fallback: number)
     return () => {
       size.disconnect();
       content.disconnect();
-      if (frame) cancelAnimationFrame(frame);
+      if (frame) win.cancelAnimationFrame(frame);
     };
   }, [bar, fallback]);
   return folded;

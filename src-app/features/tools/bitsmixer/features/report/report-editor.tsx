@@ -47,6 +47,7 @@ import { reportOptions, writeOption } from './report-options';
 import { reportValueType, type ReportValue, type ReportValues } from './report-render';
 import { ValuePopover } from '@ui/popover/value-popover';
 import styles from './report.module.scss';
+import { ownerWindowOf, useOwnerDocument } from '@ui/owner-window';
 
 const K = 'tools.bitsmixer.nodes.report';
 const buttons = {
@@ -268,6 +269,7 @@ export function ReportEditor({
   values: ReportValues;
 }) {
   const { t } = useTranslation();
+  const ownerBody = useOwnerDocument().body;
   const [focus, setFocus] = useState(false);
   const [menu, setMenu] = useState<{ anchor: HTMLButtonElement; outputs: Output[] }>();
   const [picked, setPicked] = useState<{ start: number; anchor: HTMLElement }>();
@@ -309,7 +311,7 @@ export function ReportEditor({
     if (changed) {
       flushHistory();
       if (focusArea)
-        requestAnimationFrame(() => {
+        ownerWindowOf(area.current).requestAnimationFrame(() => {
           area.current?.focus({ preventScroll: true });
           area.current?.setSelectionRange(start, end);
         });
@@ -478,6 +480,7 @@ export function ReportEditor({
                       aria-label={field.label}
                       disabled={disabled}
                       value={value}
+                      slotProps={{ listbox: { container: ownerBody } }}
                       onChange={(_event, next) => next !== null && onChange(next)}
                     >
                       {[automatic, ...options].map(option => (

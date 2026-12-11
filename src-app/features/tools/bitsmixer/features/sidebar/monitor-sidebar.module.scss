@@ -52,3 +52,22 @@
     box-shadow: inset 0 0 0 2px var(--joy-palette-focusVisible);
   }
 }
+
+// The sidebar as a window draws it: the strip above the active view, filling the window
+.column {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  background-color: var(--joy-palette-background-surface);
+}
+
+.columnHeader {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: 34px;
+  min-width: 0;
+  user-select: none;
+}

@@ -26,6 +26,7 @@ import { EdgeFrame, EdgePill, EdgeStrip, edgeClasses } from '../edge-frame/edge-
 import { HoverHint } from '../hint-tooltip';
 import { isFieldReplacement } from '../field-replacement';
 import styles from './edge-field.module.scss';
+import { ownerWindowOf } from '@ui/owner-window';
 
 /** What the chips are drawn from */
 export interface EdgeFieldState {
@@ -117,7 +118,8 @@ const LINES_MAX = 10;
 
 /** The text offset under a point in an element, or null */
 function viewOffsetAt(root: HTMLElement, x: number, y: number): number | null {
-  const doc = document as Document & {
+  // The root's own document: drawn in another window, the point is there
+  const doc = root.ownerDocument as Document & {
     caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
     caretRangeFromPoint?: (x: number, y: number) => Range | null;
   };
@@ -134,7 +136,7 @@ function viewOffsetAt(root: HTMLElement, x: number, y: number): number | null {
   }
   if (!node || node.nodeType !== Node.TEXT_NODE || !root.contains(node)) return null;
   let before = 0;
-  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walk = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     if (n === node) return before + offset;
     before += n.textContent?.length ?? 0;
@@ -269,7 +271,7 @@ export function EdgeField({
     // Whole lines of the view's own line height, so the box is the view's to the fraction of a
     // pixel (scrollHeight is rounded)
     el.style.height = 'auto';
-    const css = getComputedStyle(el);
+    const css = ownerWindowOf(el).getComputedStyle(el);
     // A line box's height as the layout keeps it: floored to its 1/64 px unit
     const lineHeight = Math.floor((parseFloat(css.lineHeight) || 16) * 64) / 64;
     const pad = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);

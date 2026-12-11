@@ -9,6 +9,7 @@ import React, { memo, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { themeColor } from '@shared/theme/theme';
 import { placement, smoothed, type Dimensions } from './image-model';
+import { ownerWindowOf } from '@ui/owner-window';
 
 /** A checkerboard square, in CSS px */
 export const CHECKER = 8;
@@ -82,6 +83,7 @@ function ImageCanvasComponent({ width, height, picture, dims, scale, resetKey }:
   // A drag pans the picture (and never moves the node)
   const drag = useRef<{ x: number; y: number; pan: { x: number; y: number } } | null>(null);
   const onMouseDown = (e: React.MouseEvent) => {
+    const win = ownerWindowOf(e.currentTarget as Node);
     e.stopPropagation();
     if (!pannable || e.button !== 0) return;
     drag.current = { x: e.clientX, y: e.clientY, pan: place.pan };
@@ -92,11 +94,11 @@ function ImageCanvasComponent({ width, height, picture, dims, scale, resetKey }:
     };
     const up = () => {
       drag.current = null;
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', up);
+      win.removeEventListener('mousemove', move);
+      win.removeEventListener('mouseup', up);
     };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', up);
+    win.addEventListener('mousemove', move);
+    win.addEventListener('mouseup', up);
   };
 
   // The wheel pans a picture larger than the view (a native listener, not passive)

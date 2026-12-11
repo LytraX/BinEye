@@ -16,6 +16,7 @@ import { fillBlockElement } from './block-elements';
 import { offsetAtColumn } from './text-layout';
 import { rowsFrom, type Anchor, type LayoutOf, type ShownRow } from './text-rows';
 import type { LineIndex } from './use-line-index';
+import { ownerWindowOf } from '@ui/owner-window';
 
 export const SCROLLBAR_WIDTH = 10;
 const PAD_TOP = 3;
@@ -292,6 +293,7 @@ function TextViewComponent({
   );
 
   const onMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const win = ownerWindowOf(e.currentTarget);
     if (e.button !== 0) return;
     rootRef.current?.focus();
     const at = offsetAt(e.clientX, e.clientY);
@@ -304,13 +306,13 @@ function TextViewComponent({
       if (to !== null) onSelection({ from, to });
     };
     const end = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      window.removeEventListener('blur', end);
+      win.removeEventListener('mousemove', move);
+      win.removeEventListener('mouseup', end);
+      win.removeEventListener('blur', end);
     };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
-    window.addEventListener('blur', end);
+    win.addEventListener('mousemove', move);
+    win.addEventListener('mouseup', end);
+    win.addEventListener('blur', end);
   };
 
   // The scrollbar: the first row's offset in the value, and how much of it the rows span
@@ -326,6 +328,7 @@ function TextViewComponent({
     return Math.round((Math.max(0, Math.min(free, top)) / free) * Math.max(0, extent - span));
   };
   const onThumbDown = (e: React.MouseEvent) => {
+    const win = ownerWindowOf(e.currentTarget as Node);
     e.preventDefault();
     e.stopPropagation();
     const startY = e.clientY;
@@ -336,13 +339,13 @@ function TextViewComponent({
       onOffset(offsetForTop(startTop + (ev.clientY - startY) / zoom));
     };
     const end = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      window.removeEventListener('blur', end);
+      win.removeEventListener('mousemove', move);
+      win.removeEventListener('mouseup', end);
+      win.removeEventListener('blur', end);
     };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
-    window.addEventListener('blur', end);
+    win.addEventListener('mousemove', move);
+    win.addEventListener('mouseup', end);
+    win.addEventListener('blur', end);
   };
   const onTrackDown = (e: React.MouseEvent) => {
     e.preventDefault();

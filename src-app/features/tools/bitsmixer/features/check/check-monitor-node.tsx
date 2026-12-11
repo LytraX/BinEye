@@ -112,6 +112,7 @@ import { typeWords } from '@/bitsmixer/features/nodes/type-words';
 import { useRowFacts } from './use-row-facts';
 import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import styles from './check.module.scss';
+import { ownerWindowOf, useOwnerDocument } from '@ui/owner-window';
 
 const K = 'tools.bitsmixer.nodes.check';
 /** The rows' icons in the theme's colours */
@@ -388,7 +389,7 @@ export function CheckMonitorView({
     if (id) {
       setSelected(id);
       setOpenRow({ row: id, chip: 'is', seq: Date.now() });
-      requestAnimationFrame(() => {
+      ownerWindowOf(listRef.current).requestAnimationFrame(() => {
         const el = listRef.current;
         if (el) el.scrollTop = el.scrollHeight;
       });
@@ -1777,6 +1778,7 @@ function CaseToggle({
 function ReaderChoices({ row, update }: { row: CheckRow; update: (p: Partial<CheckRow>) => void }) {
   const { t: tr } = useTranslation();
   const t = asTr(tr);
+  const ownerBody = useOwnerDocument().body;
   const reader = row.reader ?? {};
   const P = 'tools.bitsmixer.ops.bridge.text.to-number.params';
   const set = (patch: Partial<CheckReader>) => {
@@ -1808,6 +1810,7 @@ function ReaderChoices({ row, update }: { row: CheckRow; update: (p: Partial<Che
           value={group}
           aria-label={t(`${K}.typed.group`)}
           data-bm-check-group={row.id}
+          slotProps={{ listbox: { container: ownerBody } }}
           onChange={(_e, v) => v !== null && set({ group: v })}
         >
           {GROUPS.map(v => (

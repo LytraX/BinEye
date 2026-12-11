@@ -1580,6 +1580,47 @@ Jest: `sidebar/sidebar-store.model.test.ts` (the tabs against a model, invariant
 event), `sidebar/show-in-sidebar.test.ts`, `tree/tree-folds.test.ts`, `engine/shared-reads.test.ts`,
 `ui/side-panel/side-panel.test.tsx` (both components, and that neither imports a tool).
 
+### Drawn in another window
+
+The sidebar's body can be drawn into a second, same-origin window. The app stays one: its stores,
+contexts and engine are the page's, and only the elements are in the other window. The window is
+opened by its owner; for now that is a development harness only.
+
+- **The owner window.** `ui/owner-window/`: `useOwnerWindow()` gives the window a piece of UI is
+  drawn in (set at the portal's root, the global `window` outside any), `ownerWindowOf(el)` the
+  same from an element. Everything the sidebar reaches (the panel, the tab strip, menus, popovers,
+  hover hints, `FlexyScrollbar`, the edit popper, the views with their bars, steppers, editors and
+  previews, the node status popover) listens, measures, observes, focuses and mounts its Poppers
+  in that window. Elements of another window are its own classes' instances, so `instanceof
+  HTMLElement` is false for them: `isNode`, `isElement` and `isHTMLElement` answer for any window.
+  Code that serves every window at once (which input came last, for the menus' keys mode) runs for
+  each open window (`everyWindow`); a copy writes through the clipboard of the window that has the
+  focus (`focusedWindow()`), since a document without the focus is refused.
+- **The rule.** An ESLint rule (`eslint.config.mjs`, over the files the sidebar reaches, tests
+  aside) refuses the global window there: `window.`/`document.addEventListener`,
+  `document.activeElement`, `document.body`, the global `getComputedStyle` and `matchMedia`, the
+  global observers, and `instanceof` against the DOM's classes. A use that is meant (a canvas's
+  frame, which is the main page's) goes behind `eslint-disable-next-line` with its reason. Timers
+  stay global; so do canvases made only to measure or encode.
+- **`WindowPortal`** (`ui/window-portal/`): draws its children into the window through a portal,
+  below the owner-window context. It copies the page's style sheets into the window's head and
+  keeps them in step (a MutationObserver on the page's head; rules a style library adds through
+  the CSS object model are copied from the sheet, looked for every second), copies the root
+  element's attributes (the colour scheme) and the body's classes, and sets the window's title.
+  The styles a style library makes for the children go to the window's head (an emotion cache of
+  its own). React's events from the window stop at the portal's root, so the page's tree (the
+  sheet's keys, the canvas) never sees them; only React's walk stops, and the event goes on in the
+  window's own document. The window closing (its `pagehide` or `beforeunload`, or `closed` found
+  by a poll) is reported once, and the owner unmounts the portal; unmounting leaves the window
+  open.
+- **The harness** (development builds only): `window.__bmTestSidebarWindow()` opens a popup and
+  draws the sidebar's strip and active view there, with the panel's own tab state. Production
+  builds leave it out.
+
+Jest: `ui/owner-window/owner-window.test.tsx`, `ui/window-portal/window-portal.test.tsx` (copies,
+a style added later, close), `ui/owner-window/owner-window-lint.test.ts` (the rule fails on the
+old code).
+
 ## The node kinds
 
 Every node is drawn in the frame `features/nodes/bm-node-frame.tsx`: the library's `NodeShell`,

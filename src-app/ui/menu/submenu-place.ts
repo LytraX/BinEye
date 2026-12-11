@@ -48,9 +48,12 @@ export function placeSubmenu(menu: HTMLElement, item: HTMLElement): void {
   menu.style.top = '';
   menu.style.maxHeight = '';
   menu.style.overflowY = '';
+  // The window the menu is in
+  const doc = menu.ownerDocument;
+  const win = doc.defaultView;
   const view = {
-    width: document.documentElement.clientWidth || window.innerWidth,
-    height: document.documentElement.clientHeight || window.innerHeight,
+    width: doc.documentElement.clientWidth || (win?.innerWidth ?? 0),
+    height: doc.documentElement.clientHeight || (win?.innerHeight ?? 0),
   };
   const place = submenuPlace(menu.getBoundingClientRect(), item.getBoundingClientRect(), view);
   if (place.flipped) {

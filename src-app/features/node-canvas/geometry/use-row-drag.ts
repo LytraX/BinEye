@@ -5,6 +5,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type RefObject,
 } from 'react';
+import { ownerWindowOf } from '@ui/owner-window';
 
 export interface RowDragBox {
   id: string;
@@ -39,6 +40,8 @@ export function useRowDrag<T>(
   const start = (row: string, event: ReactMouseEvent) => {
     const list = listRef.current;
     if (!list || event.button !== 0) return;
+    // The drag goes on in the list's own window (another window the app draws in)
+    const win = ownerWindowOf(list);
     cancel.current?.();
     let target: RowDrop<T> | null = null;
     let point = { x: event.clientX, y: event.clientY };
@@ -65,7 +68,7 @@ export function useRowDrag<T>(
       const before = list.scrollTop;
       if (step) list.scrollTop += step;
       if (list.scrollTop !== before) place();
-      frame = requestAnimationFrame(scroll);
+      frame = win.requestAnimationFrame(scroll);
     };
     const move = (e: MouseEvent) => {
       if (!(e.buttons & 1)) return finish(false);
@@ -77,8 +80,8 @@ export function useRowDrag<T>(
       if (
         e.clientX < 0 ||
         e.clientY < 0 ||
-        e.clientX >= window.innerWidth ||
-        e.clientY >= window.innerHeight
+        e.clientX >= win.innerWidth ||
+        e.clientY >= win.innerHeight
       )
         return finish(false);
       point = { x: e.clientX, y: e.clientY };
@@ -93,21 +96,21 @@ export function useRowDrag<T>(
     };
     const blur = () => finish(false);
     const finish = (apply: boolean) => {
-      window.removeEventListener('mousemove', move, true);
-      window.removeEventListener('mouseup', up, true);
-      window.removeEventListener('keydown', key, true);
-      window.removeEventListener('blur', blur);
-      cancelAnimationFrame(frame);
+      win.removeEventListener('mousemove', move, true);
+      win.removeEventListener('mouseup', up, true);
+      win.removeEventListener('keydown', key, true);
+      win.removeEventListener('blur', blur);
+      win.cancelAnimationFrame(frame);
       cancel.current = null;
       setState(null);
       if (apply && target) current.current.drop(row, target.target);
     };
     cancel.current = blur;
-    window.addEventListener('mousemove', move, true);
-    window.addEventListener('mouseup', up, true);
-    window.addEventListener('keydown', key, true);
-    window.addEventListener('blur', blur);
-    frame = requestAnimationFrame(scroll);
+    win.addEventListener('mousemove', move, true);
+    win.addEventListener('mouseup', up, true);
+    win.addEventListener('keydown', key, true);
+    win.addEventListener('blur', blur);
+    frame = win.requestAnimationFrame(scroll);
   };
   return { state, start };
 }

@@ -39,6 +39,7 @@ import { useMonitorSaveBlocked } from '@/bitsmixer/features/save/monitor-save-bu
 import { showInSidebar } from '@/bitsmixer/features/sidebar/sidebar';
 import { isMonitorNode } from './node-look';
 import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { isHTMLElement } from '@ui/owner-window';
 
 /** Collapse's keys: the selection's shortcut */
 export const COLLAPSE_KEYS = ['Ctrl', 'G'];
@@ -139,8 +140,9 @@ export function NodeMenu({
   const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
   const readOnly = useOpenChain(shownReadOnly);
   if (!at || !node) return null;
-  const anchorEl =
-    at.anchor instanceof HTMLElement ? at.anchor : (virtualAt(at.anchor) as unknown as HTMLElement);
+  const anchorEl = isHTMLElement(at.anchor)
+    ? at.anchor
+    : (virtualAt(at.anchor) as unknown as HTMLElement);
 
   // A Chain input or output: its port's name, renamed in place (F2 too)
   if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
@@ -236,7 +238,7 @@ export function NodeMenu({
             hint={imageCopy.reason ?? undefined}
             onAction={() => {
               onClose();
-              imageCopy.copy(at.anchor instanceof HTMLElement ? at.anchor : undefined);
+              imageCopy.copy(isHTMLElement(at.anchor) ? at.anchor : undefined);
             }}
           />
         )}
@@ -247,7 +249,7 @@ export function NodeMenu({
             detail={imageCopy.copyText.reason ?? undefined}
             onAction={() => {
               onClose();
-              imageCopy.copyText?.run(at.anchor instanceof HTMLElement ? at.anchor : null);
+              imageCopy.copyText?.run(isHTMLElement(at.anchor) ? at.anchor : null);
             }}
           />
         )}

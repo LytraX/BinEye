@@ -118,6 +118,8 @@ const config: Config = {
     '(^|/)engine/builtin-chains$': '<rootDir>/scripts/jest/bitsmixer-builtin-chains.ts',
     // The tools' settings sections (a Vite glob): imported by name
     '(^|/)tools/settings-sections$': '<rootDir>/scripts/jest/settings-sections.ts',
+    // The sidebar's dev-only test window, loaded through Vite's `import.meta.env`: none in tests
+    '(^|/)dev-sidebar-window-slot$': '<rootDir>/scripts/jest/dev-sidebar-window-slot.ts',
     ...pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/' }),
   },
 

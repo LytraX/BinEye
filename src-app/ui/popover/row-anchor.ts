@@ -1,3 +1,5 @@
+import { ownerWindowOf } from '@ui/owner-window';
+
 /** Keep a live row as the anchor only while some of it is visible in its scroller. */
 export function rowAnchor(scroller: HTMLElement, row: HTMLElement) {
   return () => {
@@ -11,8 +13,10 @@ export function rowAnchor(scroller: HTMLElement, row: HTMLElement) {
 
 /** Virtual rows move on DOM updates, native rows on scroll, and canvas nodes on transforms. */
 export function observeRowAnchor(scroller: HTMLElement, update: () => void) {
-  const mutations = new MutationObserver(update);
-  const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+  // The scroller's own window: a row drawn in another window scrolls and resizes there
+  const win = ownerWindowOf(scroller);
+  const mutations = new win.MutationObserver(update);
+  const sizes = typeof win.ResizeObserver === 'undefined' ? null : new win.ResizeObserver(update);
   for (let element: HTMLElement | null = scroller; element; element = element.parentElement) {
     mutations.observe(element, {
       childList: element === scroller,
@@ -22,12 +26,12 @@ export function observeRowAnchor(scroller: HTMLElement, update: () => void) {
     });
     sizes?.observe(element);
   }
-  window.addEventListener('scroll', update, true);
-  window.addEventListener('resize', update);
+  win.addEventListener('scroll', update, true);
+  win.addEventListener('resize', update);
   return () => {
     mutations.disconnect();
     sizes?.disconnect();
-    window.removeEventListener('scroll', update, true);
-    window.removeEventListener('resize', update);
+    win.removeEventListener('scroll', update, true);
+    win.removeEventListener('resize', update);
   };
 }

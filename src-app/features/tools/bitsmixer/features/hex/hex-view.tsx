@@ -30,6 +30,7 @@ import {
 } from './hex-render';
 import type { HexWindows } from './use-hex-windows';
 import styles from './hex-view.module.scss';
+import { ownerWindowOf } from '@ui/owner-window';
 
 export const SCROLLBAR_WIDTH = 10;
 
@@ -224,6 +225,7 @@ function HexViewComponent({
   const thumb = thumbOf({ firstRow, rows }, totalRows, track);
   const scrollable = totalRows > rows;
   const onThumbDown = (e: React.MouseEvent) => {
+    const win = ownerWindowOf(e.currentTarget as Node);
     e.preventDefault();
     e.stopPropagation();
     const startY = e.clientY;
@@ -235,13 +237,13 @@ function HexViewComponent({
       onFirstRow(rowForThumb(top, { firstRow, rows }, totalRows, track));
     };
     const end = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      window.removeEventListener('blur', end);
+      win.removeEventListener('mousemove', move);
+      win.removeEventListener('mouseup', end);
+      win.removeEventListener('blur', end);
     };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
-    window.addEventListener('blur', end);
+    win.addEventListener('mousemove', move);
+    win.addEventListener('mouseup', end);
+    win.addEventListener('blur', end);
   };
   const onTrackDown = (e: React.MouseEvent) => {
     e.preventDefault();

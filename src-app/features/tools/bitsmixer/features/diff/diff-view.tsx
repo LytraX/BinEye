@@ -26,6 +26,7 @@ import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
 import { asciiOf, hexOffset, hexPairs } from '@/bitsmixer/utils/format';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import type { ByteRow, LineCell, LineRow, Marks } from './diff-model';
+import { ownerWindowOf } from '@ui/owner-window';
 
 export const SCROLLBAR_WIDTH = 10;
 const PAD_TOP = 3;
@@ -432,6 +433,7 @@ function DiffViewComponent({
     return Math.round((Math.max(0, Math.min(free, y)) / free) * maxTop);
   };
   const onThumbDown = (e: React.MouseEvent) => {
+    const win = ownerWindowOf(e.currentTarget as Node);
     e.preventDefault();
     e.stopPropagation();
     const startY = e.clientY;
@@ -442,13 +444,13 @@ function DiffViewComponent({
       onTop(topFor(startTop + (ev.clientY - startY) / zoom));
     };
     const end = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      window.removeEventListener('blur', end);
+      win.removeEventListener('mousemove', move);
+      win.removeEventListener('mouseup', end);
+      win.removeEventListener('blur', end);
     };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
-    window.addEventListener('blur', end);
+    win.addEventListener('mousemove', move);
+    win.addEventListener('mouseup', end);
+    win.addEventListener('blur', end);
   };
   const onTrackDown = (e: React.MouseEvent) => {
     e.preventDefault();

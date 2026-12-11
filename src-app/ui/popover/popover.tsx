@@ -1,6 +1,7 @@
 import { Popper, type PopperProps } from '@mui/base/Popper';
 import { createContext, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { HintLayer, layers } from '@ui/layers';
+import { useOwnerDocument } from '@ui/owner-window';
 
 /** An open popover: its dismissal and the popover it is rendered inside, if any */
 interface Entry {
@@ -20,10 +21,12 @@ interface PopoverProps extends PopperProps {
 /**
  * The app's anchored popper, one at a time: opening one dismisses every other open popover
  * except those it is rendered inside, so a picker inside a menu keeps the menu open. A trigger
- * that toggles its own popover closes it on a second click.
+ * that toggles its own popover closes it on a second click. It mounts in the body of the window
+ * it's drawn in.
  */
-export function Popover({ open, onDismiss, children, ...props }: PopoverProps) {
+export function Popover({ open, onDismiss, children, container, ...props }: PopoverProps) {
   const parent = useContext(ParentContext);
+  const ownerBody = useOwnerDocument().body;
   const dismissRef = useRef(onDismiss);
   useLayoutEffect(() => {
     dismissRef.current = onDismiss;
@@ -58,7 +61,7 @@ export function Popover({ open, onDismiss, children, ...props }: PopoverProps) {
       </ParentContext.Provider>
     );
   return (
-    <Popper {...props} open={open}>
+    <Popper {...props} container={container ?? ownerBody} open={open}>
       {content}
     </Popper>
   );

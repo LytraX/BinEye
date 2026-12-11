@@ -2,6 +2,7 @@ import { Children, cloneElement, ReactElement, useEffect, useLayoutEffect, useRe
 import { LuCheck, LuChevronRight } from 'react-icons/lu';
 import { shortcutManager } from '@services/shortcut-manager';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { ownerWindowOf } from '@ui/owner-window';
 import { formatShortcut, hasShortcutsInChildren, hasTickedInChildren } from './utils';
 import { MenuItemProps, MenuSurfaceProps, MenuDividerProps } from './types';
 import { MenuDivider } from './menu-divider';
@@ -59,11 +60,13 @@ export function MenuItem({
     if (!localHovered || !menu || !item) return;
     const place = () => placeSubmenu(menu, item);
     place();
-    window.addEventListener('resize', place);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    const win = ownerWindowOf(menu);
+    win.addEventListener('resize', place);
+    const observer =
+      typeof win.ResizeObserver === 'undefined' ? null : new win.ResizeObserver(place);
     observer?.observe(menu);
     return () => {
-      window.removeEventListener('resize', place);
+      win.removeEventListener('resize', place);
       observer?.disconnect();
     };
   }, [localHovered]);
@@ -158,7 +161,7 @@ export function MenuItem({
     // arrows go on from the item under the pointer
     const item = itemRef.current;
     const menu = item?.closest('[data-menu-root]');
-    if (item && !disabled && menu?.contains(document.activeElement)) {
+    if (item && !disabled && menu?.contains(item.ownerDocument.activeElement)) {
       item.focus({ preventScroll: true });
     }
     // Opening this submenu closes a sibling's, whoever opened it

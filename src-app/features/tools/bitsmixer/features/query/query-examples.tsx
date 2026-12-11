@@ -12,6 +12,7 @@ import { Popover } from '@ui/popover/popover';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import styles from './query-field.module.scss';
+import { ownerDocumentOf } from '@ui/owner-window';
 
 export const QUERY_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: '$.a.b', key: 'member' },
@@ -109,8 +110,10 @@ export function QueryExamples({
       }
       setOpen(false);
     };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    // The document the button is in: drawn in another window, the presses are there
+    const doc = ownerDocumentOf(buttonRef.current);
+    doc.addEventListener('pointerdown', onDown, true);
+    return () => doc.removeEventListener('pointerdown', onDown, true);
   }, [open]);
 
   const pick = (i: number) => {

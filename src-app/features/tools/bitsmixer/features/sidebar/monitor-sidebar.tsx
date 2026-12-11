@@ -15,6 +15,8 @@
  *   the monitor is selected and its node focused. Switching tabs never moves the canvas.
  */
 import React, {
+  Suspense,
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
@@ -54,6 +56,8 @@ import { tabOrder } from './tab-model';
 import { tabDescriptions } from './tab-descriptions';
 import { watchBar } from './bar-fit';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
+import { ownerWindowOf } from '@ui/owner-window';
+import { DevSidebarWindow } from './dev-sidebar-window-slot';
 import styles from './monitor-sidebar.module.scss';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
@@ -96,6 +100,7 @@ export function revealOnCanvas(engine: NodeCanvasEngine, id: string): void {
     if (to.x !== view.x || to.y !== view.y) engine.setViewport({ ...view, ...to });
   }
   useSheetStore.getState().select(id, false);
+  // The canvas's frame: the canvas is the main page's, wherever the sidebar is drawn
   requestAnimationFrame(() => {
     const el = engine
       .getContainer()
@@ -112,9 +117,58 @@ export function MonitorSidebar() {
   const picker = useBmSettings(s => (s.picker.open ? s.picker.width : 0));
   const setSidebar = useBmSettings(s => s.setSidebarSetting);
   const focusAsk = usePanelAsks(s => s.sidebarFocus);
+  useEffect(() => startSidebarSync(), []);
+  const { header, body, menu } = useSidebarParts();
+
+  return (
+    <>
+      <SidePanel
+        open={open}
+        focusAsk={focusAsk}
+        width={width}
+        onWidthChange={w => setSidebar('width', w)}
+        min={SIDEBAR_WIDTH.min}
+        max={SIDEBAR_WIDTH.max}
+        defaultWidth={SIDEBAR_WIDTH.default}
+        reserve={picker + CANVAS_KEEPS}
+        label={t('tools.bitsmixer.sidebar.title')}
+        resizeLabel={t('tools.bitsmixer.sidebar.resize')}
+        resizeHint={t('tools.bitsmixer.sidebar.resizeHint')}
+        header={header}
+        dataName="bm-monitors"
+      >
+        {body}
+        {menu}
+      </SidePanel>
+      {DevSidebarWindow && (
+        <Suspense fallback={null}>
+          <DevSidebarWindow />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
+/**
+ * The sidebar's strip and its active tab's view in a column that fills its box: the sidebar as a
+ * window draws it
+ */
+export function MonitorSidebarColumn() {
+  const { header, body, menu } = useSidebarParts();
+  return (
+    <div className={styles.column} data-bm-sidebar-column="">
+      <div className={styles.columnHeader}>{header}</div>
+      {body}
+      {menu}
+    </div>
+  );
+}
+
+/** The sidebar's strip, its active tab's view and the tab menu */
+function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNode } {
+  const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const bodyId = useId();
-  useEffect(() => startSidebarSync(), []);
   const tabs = useSidebar(s => s.tabs);
   const shown = useSidebar(s => s.shown);
   const order = tabOrder(tabs);
@@ -179,91 +233,76 @@ export function MonitorSidebar() {
   );
 
   const menuPinned = menu ? tabs.pinned.includes(menu.id) : false;
-  return (
-    <SidePanel
-      open={open}
-      focusAsk={focusAsk}
-      width={width}
-      onWidthChange={w => setSidebar('width', w)}
-      min={SIDEBAR_WIDTH.min}
-      max={SIDEBAR_WIDTH.max}
-      defaultWidth={SIDEBAR_WIDTH.default}
-      reserve={picker + CANVAS_KEEPS}
-      label={t('tools.bitsmixer.sidebar.title')}
-      resizeLabel={t('tools.bitsmixer.sidebar.resize')}
-      resizeHint={t('tools.bitsmixer.sidebar.resizeHint')}
-      header={header}
-      dataName="bm-monitors"
+  const body = (
+    <div
+      id={bodyId}
+      role="tabpanel"
+      className={styles.body}
+      style={
+        {
+          '--node-background-color': NODE_BACKGROUND,
+          '--node-text-color': NODE_TEXT,
+        } as React.CSSProperties
+      }
+      data-bm-sidebar-body={active?.id ?? ''}
     >
-      <div
-        id={bodyId}
-        role="tabpanel"
-        className={styles.body}
-        style={
-          {
-            '--node-background-color': NODE_BACKGROUND,
-            '--node-text-color': NODE_TEXT,
-          } as React.CSSProperties
-        }
-        data-bm-sidebar-body={active?.id ?? ''}
-      >
-        {active ? (
-          <SidebarMonitor
-            key={`${shownKey}\n${active.id}`}
-            node={active}
-            viewKey={viewKey(active.id)}
-          />
-        ) : (
-          <div className={styles.empty} tabIndex={-1} data-side-panel-focus data-bm-sidebar-empty>
-            {t('tools.bitsmixer.sidebar.empty')}
-          </div>
-        )}
-      </div>
-      {menu && (
-        <ContextMenu
-          open
-          anchorEl={'x' in menu.at ? virtualAt(menu.at) : menu.at}
-          onClose={() => setMenu(null)}
-        >
-          {menuPinned ? (
-            <ContextMenu.Item
-              label={t('tools.bitsmixer.sidebar.unpin')}
-              hint={t('tools.bitsmixer.sidebar.unpinHint')}
-              onAction={() => {
-                sidebarTabs.unpin(menu.id);
-                setMenu(null);
-              }}
-            />
-          ) : (
-            <ContextMenu.Item
-              label={t('tools.bitsmixer.sidebar.pin')}
-              hint={t('tools.bitsmixer.sidebar.pinHint')}
-              onAction={() => {
-                sidebarTabs.pin(menu.id);
-                setMenu(null);
-              }}
-            />
-          )}
-          <ContextMenu.Item
-            label={t('tools.bitsmixer.sidebar.closeTab')}
-            onAction={() => {
-              sidebarTabs.close(menu.id);
-              setMenu(null);
-            }}
-          />
-          <ContextMenu.Divider />
-          <ContextMenu.Item
-            label={t('tools.bitsmixer.sidebar.reveal')}
-            onAction={() => {
-              const id = menu.id;
-              setMenu(null);
-              revealOnCanvas(engine, id);
-            }}
-          />
-        </ContextMenu>
+      {active ? (
+        <SidebarMonitor
+          key={`${shownKey}\n${active.id}`}
+          node={active}
+          viewKey={viewKey(active.id)}
+        />
+      ) : (
+        <div className={styles.empty} tabIndex={-1} data-side-panel-focus data-bm-sidebar-empty>
+          {t('tools.bitsmixer.sidebar.empty')}
+        </div>
       )}
-    </SidePanel>
+    </div>
   );
+  const menuElement = menu && (
+    <ContextMenu
+      open
+      anchorEl={'x' in menu.at ? virtualAt(menu.at) : menu.at}
+      onClose={() => setMenu(null)}
+    >
+      {menuPinned ? (
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.sidebar.unpin')}
+          hint={t('tools.bitsmixer.sidebar.unpinHint')}
+          onAction={() => {
+            sidebarTabs.unpin(menu.id);
+            setMenu(null);
+          }}
+        />
+      ) : (
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.sidebar.pin')}
+          hint={t('tools.bitsmixer.sidebar.pinHint')}
+          onAction={() => {
+            sidebarTabs.pin(menu.id);
+            setMenu(null);
+          }}
+        />
+      )}
+      <ContextMenu.Item
+        label={t('tools.bitsmixer.sidebar.closeTab')}
+        onAction={() => {
+          sidebarTabs.close(menu.id);
+          setMenu(null);
+        }}
+      />
+      <ContextMenu.Divider />
+      <ContextMenu.Item
+        label={t('tools.bitsmixer.sidebar.reveal')}
+        onAction={() => {
+          const id = menu.id;
+          setMenu(null);
+          revealOnCanvas(engine, id);
+        }}
+      />
+    </ContextMenu>
+  );
+  return { header, body, menu: menuElement };
 }
 
 /** A point the menu opens at (Popper takes a virtual element) */
@@ -303,9 +342,11 @@ function useBox(ref: React.RefObject<HTMLElement | null>): MonitorViewSize | nul
   useLayoutEffect(() => {
     measure(true);
     const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    // The box's own window: drawn in another window, it lays out there
+    const win = el ? ownerWindowOf(el) : window;
+    if (!el || typeof win.ResizeObserver === 'undefined') return;
     let first = true;
-    const observer = new ResizeObserver(() => {
+    const observer = new win.ResizeObserver(() => {
       // The observer's first call is the size just measured
       if (first) {
         first = false;

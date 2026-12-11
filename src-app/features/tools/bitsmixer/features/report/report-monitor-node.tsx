@@ -47,6 +47,7 @@ import { useRuntimeReport, useStaleViews, viewSignature } from '@/bitsmixer/engi
 import { removeReportImage, ReportPreview, storeReportImage } from './report-preview';
 import { renderReport, reportAwaitsHighlight, type ReportRenderCache } from './report-render';
 import styles from './report.module.scss';
+import { ownerWindowOf } from '@ui/owner-window';
 
 const K = 'tools.bitsmixer.nodes.report';
 const MODES = ['edit', 'split', 'preview'] as const;
@@ -221,7 +222,7 @@ export function ReportMonitorView({
     settings ? settings.set({ mode }) : useSheetStore.getState().editReport(node.id, { mode });
   const jump = (name: string) => {
     if (mode === 'preview') setMode('split');
-    requestAnimationFrame(() => {
+    ownerWindowOf(area.current ?? preview.current).requestAnimationFrame(() => {
       if (area.current) jumpToReportSlot(node, area.current, name);
     });
   };

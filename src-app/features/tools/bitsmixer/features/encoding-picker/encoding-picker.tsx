@@ -24,6 +24,7 @@ import {
 import type { TranslationKey } from '@i18n';
 import { COMMON_ENCODINGS, grouped, matchingRows, step } from './encoding-search';
 import styles from './encoding-picker.module.scss';
+import { ownerDocumentOf } from '@ui/owner-window';
 
 export interface EncodingPickerProps {
   value: EncodingId;
@@ -120,8 +121,10 @@ function EncodingPickerComponent({
       if (triggerRef.current?.contains(target)) return;
       close(false);
     };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    // The document the trigger is in: drawn in another window, the presses are there
+    const doc = ownerDocumentOf(triggerRef.current);
+    doc.addEventListener('pointerdown', onDown, true);
+    return () => doc.removeEventListener('pointerdown', onDown, true);
   }, [open, close]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {

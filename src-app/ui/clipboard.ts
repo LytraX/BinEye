@@ -1,8 +1,11 @@
 /**
  * WebView2, WebKitGTK, WKWebView, the VS Code webview and the browser all use `navigator.clipboard`:
- * the hosts supply no clipboard bridge. Text can also use the page's legacy Copy command.
+ * the hosts supply no clipboard bridge. Text can also use the page's legacy Copy command. A copy
+ * goes through the window the reader acts in (the focused one, when the app draws in several):
+ * a browser refuses a write from a document without the focus.
  */
 import { create } from 'zustand';
+import { focusedWindow, isHTMLElement } from '@ui/owner-window';
 
 type Capability = 'text' | 'image';
 export type ClipboardStatus = 'copied' | 'retry' | 'refused' | 'failed';
@@ -21,8 +24,13 @@ export class ClipboardError extends Error {
   }
 }
 
+/** The clipboard of the window the reader acts in */
+export function clipboardApi(): Clipboard | undefined {
+  return (focusedWindow().navigator as Navigator | undefined)?.clipboard;
+}
+
 function policyDenied(): boolean {
-  const doc = document as Document & {
+  const doc = focusedWindow().document as Document & {
     permissionsPolicy?: { allowsFeature(name: string): boolean };
     featurePolicy?: { allowsFeature(name: string): boolean };
   };
@@ -32,9 +40,8 @@ function policyDenied(): boolean {
 export function canWriteClipboard(capability: Capability): boolean {
   if (policyDenied()) return false;
   return capability === 'text'
-    ? typeof navigator.clipboard?.writeText === 'function' ||
-        typeof document.execCommand === 'function'
-    : typeof navigator.clipboard?.write === 'function' &&
+    ? typeof clipboardApi()?.writeText === 'function' || typeof document.execCommand === 'function'
+    : typeof clipboardApi()?.write === 'function' &&
         typeof ClipboardItem === 'function' &&
         ClipboardItem.supports?.('image/png') !== false;
 }
@@ -51,12 +58,13 @@ export async function writeClipboard(
   };
   if (useClipboardRefusal.getState()[capability] || policyDenied()) throw refuse();
 
-  const active = navigator.userActivation?.isActive;
-  const focused = document.hasFocus();
+  const win = focusedWindow();
+  const active = win.navigator.userActivation?.isActive;
+  const focused = win.document.hasFocus();
   try {
     await write();
   } catch (error) {
-    const lostGesture = !focused || active === false || !document.hasFocus();
+    const lostGesture = !focused || active === false || !win.document.hasFocus();
     // Report the original reader or encoder failure, which the browser may wrap as permission loss.
     if (payload) await payload;
     if (error instanceof DOMException && error.name === 'NotAllowedError') {
@@ -73,28 +81,29 @@ export function clipboardStatus(error: unknown): Exclude<ClipboardStatus, 'copie
 }
 
 function legacyCopy(text: string): boolean {
-  if (typeof document.execCommand !== 'function') return false;
-  const active = document.activeElement;
-  const selection = document.getSelection();
+  const doc = focusedWindow().document;
+  if (typeof doc.execCommand !== 'function') return false;
+  const active = doc.activeElement;
+  const selection = doc.getSelection();
   const ranges = selection
     ? Array.from({ length: selection.rangeCount }, (_, index) =>
         selection.getRangeAt(index).cloneRange()
       )
     : [];
-  const field = document.createElement('textarea');
+  const field = doc.createElement('textarea');
   field.value = text;
   field.readOnly = true;
   field.style.cssText = 'position:fixed;left:-9999px;top:0';
-  document.body.append(field);
+  doc.body.append(field);
   try {
     field.focus({ preventScroll: true });
     field.select();
-    return document.execCommand('copy');
+    return doc.execCommand('copy');
   } catch {
     return false;
   } finally {
     field.remove();
-    if (active instanceof HTMLElement) active.focus({ preventScroll: true });
+    if (isHTMLElement(active)) active.focus({ preventScroll: true });
     if (ranges.length && selection) {
       selection.removeAllRanges();
       for (const range of ranges) selection.addRange(range);
@@ -109,8 +118,11 @@ export async function writeTextClipboard(text: string | Promise<string>): Promis
     await writeClipboard(
       'text',
       async () => {
-        const api = navigator.clipboard;
-        if (immediate ? !api?.writeText : !api?.write || typeof ClipboardItem !== 'function') {
+        const api = clipboardApi();
+        if (
+          !api ||
+          (immediate ? !api.writeText : !api.write || typeof ClipboardItem !== 'function')
+        ) {
           usedLegacy = true;
           if (legacyCopy(immediate ? text : await text)) return;
           throw new Error('Text clipboard is unavailable');

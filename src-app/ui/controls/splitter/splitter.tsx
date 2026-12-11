@@ -15,6 +15,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
+import { ownerWindowOf } from '@ui/owner-window';
 import styles from './splitter.module.scss';
 
 export interface SplitterLimits {
@@ -123,6 +124,7 @@ export function Splitter({
     e.stopPropagation();
     const start = orientation === 'vertical' ? e.clientX : e.clientY;
     const startValue = startSize(e.currentTarget as HTMLElement);
+    const win = ownerWindowOf(e.currentTarget as HTMLElement);
     let moved = false;
     const move = (ev: MouseEvent) => {
       if ((ev.buttons & 1) === 0) return end();
@@ -136,16 +138,17 @@ export function Splitter({
       set(startValue + sign * (at - start));
     };
     const end = () => {
-      window.removeEventListener('mousemove', move, true);
-      window.removeEventListener('mouseup', end, true);
-      window.removeEventListener('blur', end);
+      win.removeEventListener('mousemove', move, true);
+      win.removeEventListener('mouseup', end, true);
+      win.removeEventListener('blur', end);
       cleanup.current = null;
       setDragging(false);
     };
-    // Captured, so the moves go to the splitter before anything else on the page
-    window.addEventListener('mousemove', move, true);
-    window.addEventListener('mouseup', end, true);
-    window.addEventListener('blur', end);
+    // Captured, so the moves go to the splitter before anything else on the page (of the window
+    // the splitter is in)
+    win.addEventListener('mousemove', move, true);
+    win.addEventListener('mouseup', end, true);
+    win.addEventListener('blur', end);
     cleanup.current = end;
   };
 

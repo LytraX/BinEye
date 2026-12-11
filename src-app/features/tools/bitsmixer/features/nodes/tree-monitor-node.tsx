@@ -133,6 +133,7 @@ import {
 } from './monitor-view';
 import { useTreeShown } from '@/bitsmixer/features/tree/tree-folds';
 import styles from './bm-node.module.scss';
+import { ownerWindowOf, useOwnerDocument } from '@ui/owner-window';
 
 const BAR_HEIGHT = 30;
 const copyEncoder = new TextEncoder();
@@ -279,8 +280,10 @@ function TreeMonitorViewImpl({
       );
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
+    // The body's own window: drawn in another window, it lays out there
+    const win = ownerWindowOf(body);
+    if (typeof win.ResizeObserver === 'undefined') return;
+    const observer = new win.ResizeObserver(measure);
     observer.observe(body);
     return () => observer.disconnect();
   }, [place]);
@@ -495,13 +498,23 @@ function TreeMonitorViewImpl({
     },
     [end]
   );
+  const ownerDoc = useOwnerDocument();
   useEffect(() => {
     if (menu && (menu.end !== end || !isCurrentRowValue(menu.valueKey))) {
-      if (document.activeElement?.closest('[data-menu-root]')) menu.target.restoreFocus();
+      if (ownerDoc.activeElement?.closest('[data-menu-root]')) menu.target.restoreFocus();
       setMenu(null);
       noteChanged();
     }
-  }, [end, isCurrentRowValue, menu, noteChanged, record.stale, record.valueKey, valueKey]);
+  }, [
+    end,
+    isCurrentRowValue,
+    menu,
+    noteChanged,
+    record.stale,
+    record.valueKey,
+    valueKey,
+    ownerDoc,
+  ]);
   const [combinedLimit, setCombinedLimit] = useState<{ path: string; key?: string } | null>(null);
   const [reader, setReader] = useState<{
     target: ReaderTarget;

@@ -12,6 +12,7 @@ import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort } from '@/bitsmixer/stores/ports';
 import { outputViews, showOutput, type SidebarView } from './show-in-sidebar';
+import { isElement } from '@ui/owner-window';
 
 export interface OutputMenuAt {
   from: PortRef;
@@ -62,7 +63,7 @@ export function OutputMenu({ menu, engine, onClose }: OutputMenuProps) {
  * result strip. Null elsewhere, and for an input's dot
  */
 export function outputAt(target: EventTarget | null): { from: PortRef; twin: boolean } | null {
-  if (!(target instanceof Element)) return null;
+  if (!isElement(target)) return null;
   const dot = target.closest<HTMLElement>('[data-point-id]');
   if (dot?.dataset.nodeId && dot.dataset.pointId) {
     const from = { node: dot.dataset.nodeId, port: dot.dataset.pointId };

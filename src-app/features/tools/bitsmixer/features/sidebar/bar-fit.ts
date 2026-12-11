@@ -9,6 +9,7 @@
  * Hidden items carry `data-bar-hidden`; the bar is fitted again when its width or its content
  * changes.
  */
+import { isHTMLElement, ownerWindowOf } from '@ui/owner-window';
 
 /** The narrowest an item of information is shown cut, in CSS px */
 export const READABLE_PX = 56;
@@ -19,7 +20,7 @@ const CONTROL = 'button, input, select, textarea, [role="button"], [role="spinbu
 export function barInfo(bar: HTMLElement): HTMLElement[] {
   return [...bar.children].filter(
     (e): e is HTMLElement =>
-      e instanceof HTMLElement &&
+      isHTMLElement(e) &&
       !e.hasAttribute('data-bm-monitor-tools') &&
       !e.matches(CONTROL) &&
       !e.querySelector(CONTROL)
@@ -40,24 +41,26 @@ export function fitBar(bar: HTMLElement): void {
 
 /** Fits a bar now and whenever its width or its content changes; returns the stop */
 export function watchBar(bar: HTMLElement): () => void {
+  // The bar's own window: drawn in another window, it lays out and paints there
+  const win = ownerWindowOf(bar);
   let frame = 0;
   const later = () => {
     if (frame) return;
-    frame = requestAnimationFrame(() => {
+    frame = win.requestAnimationFrame(() => {
       frame = 0;
       fitBar(bar);
     });
   };
   fitBar(bar);
-  const size = new ResizeObserver(later);
+  const size = new win.ResizeObserver(later);
   size.observe(bar);
   // Its items' text and children (a count arriving, the offset under the pointer); not their
   // attributes, which the fitting itself sets
-  const content = new MutationObserver(later);
+  const content = new win.MutationObserver(later);
   content.observe(bar, { childList: true, subtree: true, characterData: true });
   return () => {
     size.disconnect();
     content.disconnect();
-    if (frame) cancelAnimationFrame(frame);
+    if (frame) win.cancelAnimationFrame(frame);
   };
 }

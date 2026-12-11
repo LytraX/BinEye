@@ -58,6 +58,7 @@ import type { CopyMenuAt } from './copy-menu';
 import { isTyping } from '../sheets/bitsmixer-sheet/sheet-keys';
 import type { ReaderTarget } from './row-reader';
 import styles from './tree-view.module.scss';
+import { ownerWindowOf } from '@ui/owner-window';
 
 export const TREE_ROW_HEIGHT = 20;
 const PAD_TOP = 3;
@@ -523,6 +524,7 @@ function TreeViewComponent({
   const thumbH = total > shown ? Math.max(18, (shown / total) * trackH) : trackH;
   const thumbTop = maxTop > 0 ? (first / maxTop) * (trackH - thumbH) : 0;
   const onTrackDown = (e: React.MouseEvent) => {
+    const win = ownerWindowOf(e.currentTarget as Node);
     e.preventDefault();
     e.stopPropagation();
     const track = trackRef.current;
@@ -539,11 +541,11 @@ function TreeViewComponent({
     move(e.clientY);
     const mm = (ev: MouseEvent) => move(ev.clientY);
     const up = () => {
-      window.removeEventListener('mousemove', mm);
-      window.removeEventListener('mouseup', up);
+      win.removeEventListener('mousemove', mm);
+      win.removeEventListener('mouseup', up);
     };
-    window.addEventListener('mousemove', mm);
-    window.addEventListener('mouseup', up);
+    win.addEventListener('mousemove', mm);
+    win.addEventListener('mouseup', up);
   };
 
   return (

@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from 'react';
 import { create } from 'zustand';
+import { ownerWindowOf } from '@ui/owner-window';
 
 interface RowSelection {
   request: { node: string; row: string } | null;
@@ -25,12 +26,14 @@ export function useRequestedRow(
   useEffect(() => {
     if (!request) return;
     select(request.row);
-    const frame = requestAnimationFrame(() => {
+    // The list's own window: drawn in another window, it paints there
+    const win = ownerWindowOf(list.current);
+    const frame = win.requestAnimationFrame(() => {
       const row = outlineRow(list.current, attribute, request.row);
       row?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       list.current?.focus({ preventScroll: true });
       useRowSelection.setState(s => (s.request === request ? { request: null } : s));
     });
-    return () => cancelAnimationFrame(frame);
+    return () => win.cancelAnimationFrame(frame);
   }, [request, list, attribute, select]);
 }

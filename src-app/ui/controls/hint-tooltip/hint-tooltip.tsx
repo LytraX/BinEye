@@ -1,6 +1,7 @@
 import React, { CSSProperties, useContext, useEffect, useRef, useState } from 'react';
 import { Tooltip, TooltipProps } from '@mui/joy';
 import { HintLayer } from '@ui/layers';
+import { ownerDocumentOf, useOwnerDocument } from '@ui/owner-window';
 
 /**
  * The bits sheet's hover texts: small, several lines, and long numbers wrap. They never take the
@@ -33,10 +34,12 @@ interface HintOverlayProps {
 /**
  * A hover text, open: a Joy tooltip on an anchor laid over its (positioned) parent. It is mounted
  * only while the text shows, so the element it describes has no tooltip of its own to render
- * with every change of its value.
+ * with every change of its value. It shows in the window its anchor is in.
  */
 export function HintOverlay({ text, placement = 'top', style, anchor }: HintOverlayProps) {
   const layer = useContext(HintLayer);
+  const ownerDoc = useOwnerDocument();
+  const container = (anchor ? ownerDocumentOf(anchor) : ownerDoc).body;
   return (
     <Tooltip
       open
@@ -48,7 +51,9 @@ export function HintOverlay({ text, placement = 'top', style, anchor }: HintOver
       disableHoverListener
       disableFocusListener
       disableTouchListener
-      slotProps={anchor ? { root: { anchorEl: anchor, open: true } } : undefined}
+      slotProps={{
+        root: anchor ? { anchorEl: anchor, open: true, container } : { open: true, container },
+      }}
     >
       <span
         style={

@@ -16,6 +16,7 @@ import { boundedHint, HoverHint, isCut } from '@ui/controls/hint-tooltip';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
 import styles from './check.module.scss';
+import { ownerDocumentOf } from '@ui/owner-window';
 
 export interface Choice<V extends string> {
   value: V;
@@ -138,8 +139,10 @@ export function ChoiceChip<V extends string>({
       }
       close(false);
     };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    // The document the chip is in: drawn in another window, the presses are there
+    const doc = ownerDocumentOf(chipRef.current);
+    doc.addEventListener('pointerdown', onDown, true);
+    return () => doc.removeEventListener('pointerdown', onDown, true);
   }, [open]);
 
   // The next choice from `from` by `by` that can be picked, wrapping; `from` when none can
@@ -253,7 +256,7 @@ export function ChoiceChip<V extends string>({
         <div
           ref={el => {
             // The portal mounts after the effects run: the menu takes the focus as it appears
-            if (el && menuRef.current !== el && !el.contains(document.activeElement)) {
+            if (el && menuRef.current !== el && !el.contains(el.ownerDocument.activeElement)) {
               el.focus({ preventScroll: true });
             }
             menuRef.current = el;

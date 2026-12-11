@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from 'react';
+import { ownerWindowOf } from '@ui/owner-window';
 import styles from './flexy-scrollbar.module.scss';
 
 /** How long the bar stays after the content's last scroll, when it shows while scrolling */
@@ -255,9 +256,11 @@ export function FlexyScrollbar({
       }
     };
 
+    // The content's own window: drawn in another window, it resizes there
+    const win = ownerWindowOf(content);
     content.addEventListener('scroll', handleScroll);
     content.addEventListener('wheel', handleContentWheel, { passive: false });
-    window.addEventListener('resize', handleResize);
+    win.addEventListener('resize', handleResize);
 
     if (track) {
       track.addEventListener('wheel', handleTrackWheel, { passive: false });
@@ -266,9 +269,9 @@ export function FlexyScrollbar({
     // The overflow changes with the box's size, and with its children's sizes and count (an item
     // added, a longer title) while the box keeps its own: each child is observed, and the list
     const resizeObserver =
-      typeof ResizeObserver === 'undefined'
+      typeof win.ResizeObserver === 'undefined'
         ? null
-        : new ResizeObserver(() => {
+        : new win.ResizeObserver(() => {
             updateScrollbar();
           });
     const observeAll = () => {
@@ -278,7 +281,7 @@ export function FlexyScrollbar({
       for (const child of Array.from(content.children)) resizeObserver.observe(child);
     };
     observeAll();
-    const mutationObserver = new MutationObserver(() => {
+    const mutationObserver = new win.MutationObserver(() => {
       observeAll();
       updateScrollbar();
     });
@@ -287,7 +290,7 @@ export function FlexyScrollbar({
     return () => {
       content.removeEventListener('scroll', handleScroll);
       content.removeEventListener('wheel', handleContentWheel);
-      window.removeEventListener('resize', handleResize);
+      win.removeEventListener('resize', handleResize);
       if (track) {
         track.removeEventListener('wheel', handleTrackWheel);
       }
@@ -326,6 +329,8 @@ export function FlexyScrollbar({
 
     const thumbRect = thumbRef.current.getBoundingClientRect();
     const trackRect = trackRef.current.getBoundingClientRect();
+    // The drag goes on in the bar's own document
+    const doc = trackRef.current.ownerDocument;
 
     if (isHorizontal) {
       const offsetX = e.clientX - thumbRect.left;
@@ -348,12 +353,12 @@ export function FlexyScrollbar({
       const handleMouseUp = () => {
         setIsDragging(false);
         setIsThumbHovered(false);
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
+        doc.removeEventListener('mousemove', handleMouseMove);
+        doc.removeEventListener('mouseup', handleMouseUp);
       };
 
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
+      doc.addEventListener('mousemove', handleMouseMove);
+      doc.addEventListener('mouseup', handleMouseUp);
     } else {
       const offsetY = e.clientY - thumbRect.top;
 
@@ -375,12 +380,12 @@ export function FlexyScrollbar({
       const handleMouseUp = () => {
         setIsDragging(false);
         setIsThumbHovered(false);
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
+        doc.removeEventListener('mousemove', handleMouseMove);
+        doc.removeEventListener('mouseup', handleMouseUp);
       };
 
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
+      doc.addEventListener('mousemove', handleMouseMove);
+      doc.addEventListener('mouseup', handleMouseUp);
     }
   };
 
