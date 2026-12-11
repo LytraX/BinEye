@@ -108,11 +108,14 @@ The host (`src-bin/bineye.cpp`) starts an embedded HTTP server, opens a webview 
        first, a few levels off.)
      - Before this, the window waited for WebView2 hidden and appeared 0.7–0.8 s after the process
        started (LOADING.md).
-   - **macOS and Linux:** the web view is created at once, and the window appears at the
-     `set_size` in step 5.
+   - **macOS and Linux:** the web view is created at once, and the window appears as it's
+     created.
+   - **Every platform:** the window is created where and as large as it was left (see
+     [The window](#the-window)), so its first frame has its place and size.
 4. **The bindings, the init scripts and the storage route.** They need the webview but not its
    window, so their order didn't change.
-5. **`navigate`, then `set_size`.** On Windows the window already has that size, and nothing moves.
+5. **`navigate`.** The window already has its place and size; a `set_size` (800 × 600) follows
+   only when no monitor was found to place it on.
 6. **`run()`.**
 
 **A failed start:**
@@ -412,6 +415,87 @@ it.
 **Reloads.** The error page's "Start with an empty session" waits for the file write before it
 reloads. A reload the user starts (F5) relies on the `pagehide` flush reaching the host before the
 new page's read, which it does in practice but isn't guaranteed.
+
+### The window
+
+The window opens where and as large as it was left (`WindowGeometry.cpp`, the rules in
+`WindowPlacement.cpp`).
+
+**The file.** `window.json`, beside [the storage file](#the-storage-file). Only the host writes it,
+whole (`AtomicFile`), so it never races the page's writes to `storage.json`. It's an object of
+records by window role; `"main"` is the app's window, and a later window adds its own role:
+
+```json
+{
+  "main": {
+    "x": -3000.57, "y": 150.25, "width": 1100, "height": 800.5,
+    "maximized": false,
+    "monitor": { "x": -3840, "y": 0, "width": 2194.29, "height": 1186.29, "scale": 1.75 }
+  }
+}
+```
+
+- `x`, `y`, `width`, `height`: the window's **normal** (restored) bounds in logical units, also
+  when it's maximized or minimized. Without `x` and `y` the record has a size only (Wayland).
+- `maximized`: shown maximized (zoomed on macOS). Minimized and full screen are never stored.
+- `monitor`: the work area and the scale of the monitor the bounds were on, as it was then.
+- **Logical units** are the platform's own. **macOS:** points, with the origin moved to the
+  primary screen's top-left and y downwards. **Linux:** GTK's logical pixels (the position the
+  frame's, the size the content's, as GTK gives and takes them). **Windows:** DIPs measured from
+  the monitor's own top-left: a monitor's top-left is its place on the desktop in pixels, its size
+  is in DIPs. So a window keeps its logical size and its offset on its monitor whatever the scale.
+- A missing file, one that isn't such an object, or a record out of range (a size ≤ 0, a number
+  beyond 10⁶, a string) means the defaults, quietly: 800 × 600, centred on the primary monitor.
+
+**When it's written.** 1 s after the last move or resize (so a crash keeps the last place, and a
+drag writes once), and when the window closes: Windows' `WM_CLOSE` that goes through (after the
+page's [close handshake](#closing)), macOS's `windowWillClose` and `applicationWillTerminate` (⌘Q),
+Linux's `delete-event`. Never while minimized; an unchanged record isn't written again. Two
+BinEye windows share the file: the last one to write wins.
+
+- **Windows** reads the normal bounds from `GetWindowPlacement` (`rcNormalPosition`, converted from
+  workspace to screen coordinates), so a maximized or minimized window gives the size it returns
+  to, and `WPF_RESTORETOMAXIMIZED` says a minimized window was maximized.
+- **macOS and Linux** have no restored bounds: the host keeps the last bounds the window had while
+  it wasn't zoomed or maximized, read when moves settle (a maximize's own resize isn't taken for
+  the normal size).
+
+**Checked against the monitors there are now** (`placeWindow`, the same on every platform, with
+unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
+1. **The monitor:** the one whose work area overlaps the stored bounds most; the primary when none
+   does. A record without a place uses the monitor it was on (matched the same way by its work
+   area), or the primary.
+2. **The size:** at least 640 × 480 (the app sets no minimum of its own), at most that monitor's
+   work area (the work area wins). A size that changed keeps its top-left inside the work area,
+   and the window is moved in so it fits.
+3. **Reachable:** the title bar's grip, the top 32 logical px of the middle half of its width, must
+   have at least 120 × 24 logical px inside one work area, at the size from step 2. If not (a
+   monitor unplugged, a resolution lowered, a layout changed), the window is centred on the
+   monitor from step 1.
+4. **Scale:** sizes are logical, so a scale change alone doesn't change the window's logical size;
+   if it no longer fits, step 2 shrinks it.
+5. **Maximized** is kept, on the monitor the bounds land on. Negative coordinates (a monitor left
+   of or above the primary) are ordinary.
+
+**Applied at creation** (the webview fork's `early_window` frame), never moved after:
+- **Windows:** the bounds are converted to pixels for the target monitor's DPI and the window is
+  created there (`CreateWindowEx` with the rectangle), then shown with `SW_SHOWMAXIMIZED` or
+  `SW_SHOWNORMAL`. Created on that monitor, a per-monitor-aware window has that monitor's DPI from
+  the start. The default is 800 × 600 of content: its frame size at 96 DPI
+  (`AdjustWindowRectExForDpi`).
+- **macOS:** the frame (converted back to AppKit's bottom-left origin) is set before the window is
+  ordered front; a maximized window is zoomed before it's ordered front. The default is an
+  800 × 600 frame, as `set_size` gave before.
+- **Linux (GTK 3):** `gtk_window_set_default_size`, and on X11 `gtk_window_move`, then
+  `gtk_window_maximize`, all before the window is shown. **Wayland doesn't let an app place its
+  windows:** there only the size and the maximized state are restored, the compositor chooses the
+  place, and the record is written without `x` and `y`. GTK 3 gives a Wayland monitor's whole
+  area as its work area (it can't see the panels), so there the size is checked against the
+  monitor.
+  - **X11:** Mutter drops a maximize asked before it manages the window (a plain GTK 3 window
+    shows the same, on an X11 session and under XWayland), so the maximize is asked again at the
+    window's first `map-event`. The window is mapped at its normal bounds and maximized a few ms
+    later (5–30 ms measured). Wayland takes it before the first frame.
 
 ## VS Code
 

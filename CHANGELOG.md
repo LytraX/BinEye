@@ -260,6 +260,11 @@ own; their changes are listed under the release they lead to. Versions follow
   dialog in the folder of the last file you saved, each remembered across runs (Windows, macOS and
   Linux). In Chrome and Edge the file pickers remember their own folders, one for opening and one
   for saving.
+- The desktop app opens where and as large as you left it, maximized if it was, on Windows, macOS
+  and Linux. It used to open at 800 × 600 wherever the system put it. If the monitor it was on is
+  gone, or the screen got smaller, the window comes back where you can reach it: centred, and no
+  larger than the screen. On Linux with Wayland the size and the maximized state come back, and
+  the system chooses the place.
 - BitsMixer's Text view finds the encoding by itself: a new view is on Auto, and its bar says
   what it found ("Auto: windows-1253", "Auto: shift_jis"), from the value's first 64 KiB, with the
   same detector as Detect encoding. Binary data says "Auto: UTF-8, nothing detected". Choosing an

@@ -16,6 +16,7 @@
 #include "infrastructure/ExternalUrlBindings.h"
 #include "infrastructure/HostStorage.h"
 #include "infrastructure/WindowClose.h"
+#include "infrastructure/WindowGeometry.h"
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
 #include "system/MacMenu.h"
@@ -210,7 +211,7 @@ int main(int argc, char* argv[]) {
     // Windows: the window appears as the process starts, as it will look (its title, its size, the
     // page's background), and WebView2 starts inside it, rather than the window waiting hidden
     // for WebView2, 0.6 to 0.8 s on a cold start (the webview fork's early_window). macOS and Linux
-    // don't use it: their web views are created at once.
+    // take only its frame (WindowGeometry below): their web views are created at once.
     constexpr int windowWidth = 800;
     constexpr int windowHeight = 600;
     auto& early = webview::early_window();
@@ -220,6 +221,9 @@ int main(int argc, char* argv[]) {
     early.height = windowHeight;
     early.has_background = true;
     early.background = BINEYE_APP_BGCOLOR;
+    // Every platform: the window is created where and as large as it was left (window.json),
+    // checked against the monitors there are now; a first start is 800x600, centred
+    WindowGeometry::prepare(windowWidth, windowHeight);
 
     // The debug flag reaches the web engine: on Windows it is put_AreDevToolsEnabled (fork
     // win32_edge.hh). A release window that opens a console on F12 is an entry point for anyone
@@ -287,15 +291,20 @@ int main(int argc, char* argv[]) {
 
     // The storage file (after window.bineye exists), and closing without losing its last write
     HostStorage::registerBindings(w, Server::serverPort);
+    // The window's place is saved as it settles and as it closes (before WindowClose, which
+    // holds the first close back)
+    WindowGeometry::install(w);
     WindowClose::install(w);
 
     // From here an 'odoc' event opens the document in this running app (macOS only)
     MacOpenDocuments::enableDelivery(w);
 
     w.navigate(url);
-    // Size must be set last to take effect (where the window isn't shown early: macOS, Linux; on
-    // Windows it's the size it has already)
-    w.set_size(windowWidth, windowHeight, WEBVIEW_HINT_NONE);
+    // The window already has its place and size (early_window's frame). Without one (no monitor
+    // found), the default size, set last to take effect
+    if (!early.has_frame) {
+        w.set_size(windowWidth, windowHeight, WEBVIEW_HINT_NONE);
+    }
     w.run();
 
 #ifdef BINEYE_HAS_ENGINE

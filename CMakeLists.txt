@@ -226,6 +226,8 @@ add_executable(BinEye
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/Server.cpp
     src-bin/infrastructure/WindowClose.cpp
+    src-bin/infrastructure/WindowGeometry.cpp
+    src-bin/infrastructure/WindowPlacement.cpp
 )
 
 # The app's background (app.yaml's styles.app.bgcolor, the page's too): the window's colour from its
@@ -312,6 +314,7 @@ if(APPLE)
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/WindowClose.cpp
+    src-bin/infrastructure/WindowGeometry.cpp
     PROPERTIES
     COMPILE_FLAGS "-x objective-c++"
   )
@@ -343,6 +346,14 @@ target_include_directories(BinEye PRIVATE
   ${CMAKE_BINARY_DIR}  # This is where cmrc.hpp is generated
   ${CMAKE_SOURCE_DIR}/src-bin
 )
+
+# Where the window opens: placeWindow's rules and window.json's records (WindowPlacement.h). Built
+# only when asked for (`--target window-placement-tests`), never shipped
+add_executable(window-placement-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/window_placement_tests.cpp
+  src-bin/infrastructure/WindowPlacement.cpp
+)
+target_link_libraries(window-placement-tests PRIVATE json-c::json-c)
 
 # BitsMixer's link approvals and their key rule: built only when asked for
 # (`--target bm-links-tests`), never shipped
