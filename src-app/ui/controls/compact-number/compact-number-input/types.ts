@@ -35,7 +35,7 @@ export interface CompactNumberInputProps {
   showBits?: boolean;
   /** A width control in place of the ordinary width label. */
   widthChip?: React.ReactNode;
-  /** Keep the pill controls mounted during bit hover while a control's menu is open. */
+  /** Keep a focused or open pill control available and wait for fresh bit hover afterward. */
   keepPillOnBitHover?: boolean;
   /** The base chip (`BASE 16`, `FLOAT 32`; default: hidden) */
   showBase?: boolean;

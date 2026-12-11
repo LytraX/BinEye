@@ -26,6 +26,7 @@ function readPattern(value: bigint, bits: number, signed: boolean): bigint {
 export function IntegerInput({ value, reading, base, onBaseChange, onCommit, ...props }: Props) {
   const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const [widthFocused, setWidthFocused] = useState(false);
   const chosen = reading?.widthChosen === true;
   const { bits, signed } = chosen ? reading : adaptedInteger(value);
   const auto = t('tools.bitsmixer.nodes.numberInput.autoWidth');
@@ -46,7 +47,7 @@ export function IntegerInput({ value, reading, base, onBaseChange, onCommit, ...
         showBase
         showBits={chosen}
         showSign={chosen}
-        keepPillOnBitHover={!!anchor}
+        keepPillOnBitHover={widthFocused || !!anchor}
         noWrap
         onBaseChange={onBaseChange}
         onSignChange={next =>
@@ -64,6 +65,8 @@ export function IntegerInput({ value, reading, base, onBaseChange, onCommit, ...
             aria-label={t('tools.bitsmixer.nodes.numberInput.width')}
             aria-haspopup="menu"
             aria-expanded={!!anchor}
+            onFocus={() => setWidthFocused(true)}
+            onBlur={() => setWidthFocused(false)}
             onClick={e => setAnchor(e.currentTarget)}
           >
             {chosen ? label(bits) : auto}

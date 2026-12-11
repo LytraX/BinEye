@@ -3322,8 +3322,9 @@ says what each does. Their hovers say a character is a code point and that no lo
 - **The Number input** (`features/nodes/number-input-node.tsx`, kind `input.number`, in the
   picker's _Inputs_): one number typed the calculator's way, in the calculator's own field (Words'
   `CompactNumberInput`): _Kind_ Integer or Float (a segmented control). The width chip opens an
-  anchored context menu. The pill stays visible while the menu is open and the pointer crosses its
-  bit strip. Select 8 to 1024 bits to choose a width and show the sign and bit
+  anchored context menu. The pill stays visible while the width chip is focused or its menu is
+  open, even when the pointer crosses the bit strip. Escape returns focus to the width chip.
+  Select 8 to 1024 bits to choose a width and show the sign and bit
   controls. Select _Auto width_ to adapt to the value and hide those controls. A number default or
   test value in a Chain input uses the same integer field and saves its width choice. The base chip switches
   between 10 and 16. The field also reads typed `0x`, `0b`, and `0o` prefixes and stores floats

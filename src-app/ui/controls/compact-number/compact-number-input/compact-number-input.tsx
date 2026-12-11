@@ -83,6 +83,10 @@ function CompactNumberInputComponent({
     sizeChip,
   } = useCompactNumberInputHandler({ ...props, onBaseChange });
 
+  useLayoutEffect(() => {
+    if (keepPillOnBitHover) setHoveredBit(null);
+  }, [keepPillOnBitHover, setHoveredBit]);
+
   const [cut, setCut] = useState(false);
   useLayoutEffect(() => {
     const view = viewRef.current;
@@ -220,7 +224,7 @@ function CompactNumberInputComponent({
               bits={displayBits}
               intValue={maskedIntValue}
               onBitToggle={locked ? undefined : handleBitToggle}
-              onBitHover={setHoveredBit}
+              onBitHover={keepPillOnBitHover ? undefined : setHoveredBit}
             />
           )}
         </EdgeStrip>
