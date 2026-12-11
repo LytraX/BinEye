@@ -141,14 +141,14 @@ private:
 // memory away from an active read or write.
 class SourceChunkWalk {
 public:
-    enum class Use { Items, WholeStep };
+    enum class Use { Items, Stage, WholeStep };
     explicit SourceChunkWalk(Use use = Use::Items) : use_(use) {}
     ~SourceChunkWalk() { clear(); }
     SourceChunkWalk(const SourceChunkWalk&) = delete;
     SourceChunkWalk& operator=(const SourceChunkWalk&) = delete;
 
     // Sets the walk and slice counter for synchronous reads, including reads inside ops.
-    // A whole step inside an item walk also retains its reads in that walk.
+    // A whole step inside an item or stage walk also retains its reads in that walk.
     class Scope {
     public:
         explicit Scope(SourceChunkWalk& walk, uint64_t* spent = nullptr);

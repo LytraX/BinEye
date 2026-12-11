@@ -133,6 +133,7 @@ public:
                    ? &outputFailures_[index]
                    : nullptr;
     }
+    bool hasOutputFailure() const { return !outputFailures_.empty(); }
     // An output's type in this run: a list's item type follows the graph
     VType outputType(size_t index) const;
     // An input's type in this run: text or bytes into a port that takes both
@@ -176,6 +177,7 @@ void withSourceCache(OpContext& ctx, Work work) {
     }
     if (ctx.cancel.cancelled()) throw Cancelled();
     if (!scope.checksAtStageEnd()) walk.checkReads();
+    if (ctx.hasOutputFailure()) ctx.checkInputSources();
 }
 
 class WholeOp : public Op {

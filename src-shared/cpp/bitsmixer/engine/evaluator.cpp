@@ -193,7 +193,7 @@ struct LiftJob {
     // The item under way
     bool inItem = false;
     bool budgetDropped = false;
-    SourceChunkWalk inputChunks;
+    SourceChunkWalk inputChunks{SourceChunkWalk::Use::Stage};
     struct KeyWalk {
         explicit KeyWalk(const ValueKey& base) { hash.add(std::string("bm.item")).add(base); }
 
@@ -223,7 +223,7 @@ struct GroupJob {
     bool begun = false;
     std::map<std::string, Rope> singles; // the ports that aren't run per item
     std::unique_ptr<GroupRunner> runner; // the item (or the run) under way
-    SourceChunkWalk inputChunks;
+    SourceChunkWalk inputChunks{SourceChunkWalk::Use::Stage};
     NodeId at; // its inner node running, for the status (under mu)
     // A request on an inner node: one item's (or pass's) run, its values kept
     bool probe = false;
@@ -1839,6 +1839,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         lj.budgetDropped = false;
         Stage& st = *j.stages[0];
         const auto& prog = *j.group->program;
+        if (j.cancel.cancelled()) throw Cancelled();
+        checkStageSources(st);
         std::lock_guard<std::mutex> l(mu);
         if (j.cancel.cancelled()) {
             abandon(j, 0, true);
@@ -1875,6 +1877,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 it =
                     it->name == "item" || it->name == "items" ? fl.values.erase(it) : std::next(it);
             }
+            if (j.cancel.cancelled()) throw Cancelled();
+            checkStageSources(st);
             gj.runner.reset();
             throw LiftFailure{withItem(lj, std::move(fl))};
         }
@@ -1966,7 +1970,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         GroupJob& gj = *j.group;
         const GroupProgram& prog = *gj.program;
         if (j.cancel.cancelled()) throw Cancelled();
-        if (!gj.runner->failure()) checkStageSources(st);
+        checkStageSources(st);
         beforeGroupFinish(st.node, false, false);
         std::lock_guard<std::mutex> l(mu);
         if (j.cancel.cancelled()) {
@@ -2214,6 +2218,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const GroupProgram& prog = *gj.program;
         GroupRunner& r = *gj.runner;
         beforeGroupFinish(st.node, true, j.lift != nullptr);
+        if (j.cancel.cancelled()) throw Cancelled();
+        checkStageSources(st);
+        if (gj.passInput) gj.passInput->produced.checkSources();
         std::lock_guard<std::mutex> l(mu);
         if (j.cancel.cancelled()) {
             abandon(j, 0, true);
@@ -3440,6 +3447,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         // An output's own error stops the node as an item's error does
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
             if (auto* f = lj.ctx->outputFailure(p)) {
+                if (j.cancel.cancelled()) throw Cancelled();
+                checkStageSources(st);
                 Failure fl{f->key, f->values, st.node};
                 endItem(lj);
                 throw LiftFailure{withItem(lj, std::move(fl))};

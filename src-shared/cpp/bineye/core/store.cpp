@@ -110,13 +110,14 @@ SourceChunkWalk::Scope::~Scope() {
 }
 
 bool SourceChunkWalk::Scope::checksAtStageEnd() const {
-    return walk_.use_ == Use::WholeStep && previous_ && previous_->walk_.use_ == Use::Items;
+    return walk_.use_ == Use::WholeStep && previous_ && previous_->walk_.use_ == Use::Stage;
 }
 
 void SourceChunkWalk::Scope::touch(const ChunkPtr& chunk) {
     const bool stageEnd = checksAtStageEnd();
     walk_.touch(chunk, walk_.use_ == Use::WholeStep && !stageEnd);
-    if (stageEnd) previous_->walk_.touch(chunk);
+    if (walk_.use_ == Use::WholeStep && previous_ && previous_->walk_.use_ != Use::WholeStep)
+        previous_->walk_.touch(chunk);
 }
 
 void SourceChunkWalk::touch(const ChunkPtr& chunk, bool checkEviction) {

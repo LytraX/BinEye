@@ -867,6 +867,15 @@ OpSpec readLinkedSideSpec() {
     return spec;
 }
 
+class FailLinkedOutput : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        uint8_t byte = 0;
+        ctx.input(1).read(0, 1, &byte);
+        ctx.failOutput(0, InputError(kBadHeader));
+    }
+};
+
 } // namespace
 
 void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestItem& item) {
@@ -1199,6 +1208,90 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                         std::string(stepBytes ? "direct stepped" : "direct whole") +
                             (cancel ? " cancelled run: " : " changed run: ") + key);
             }
+        }
+    });
+
+    item("evaluator/linked-source-output-failure", [&] {
+        for (bool changed : {false, true}) {
+            Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+            SlicedExecutor exec(1);
+            Evaluator ev(store, exec);
+            auto source = std::make_shared<TestLinkedSide>();
+            source->changeOnRead = changed ? 1 : 0;
+            auto spec = readLinkedSideSpec();
+            spec.make = []() -> std::unique_ptr<Op> {
+                return std::make_unique<FailLinkedOutput>();
+            };
+            const uint8_t value = 0;
+            ChunkSink sink(store);
+            list::Builder list(store, sink, ValueType::Bytes);
+            sink.write(&value, 1);
+            list.add(0, 1);
+            list.finish();
+            Graph graph;
+            addInput(graph, "items",
+                     InputValue::ofRope(sink.finish(), VType::listOf(ValueType::Bytes)));
+            addInput(graph, "file", InputValue::source(store, source, "linked-side"));
+            addOp(graph, "read", spec.id.c_str());
+            const_cast<Node*>(graph.node("read"))->spec = &spec;
+            graph.connect({{"items", "out"}, {"read", "a"}});
+            graph.connect({{"file", "out"}, {"read", "b"}});
+            ev.load(graph);
+            Request rq;
+            rq.node = "read";
+            const auto ticket = ev.request(rq);
+            while (!ticket->done() && exec.pump(1)) {
+            }
+            const auto& status = ticket->status();
+            t.check(ticket->outcome() == Ticket::Outcome::Error &&
+                        status.errorKey ==
+                            (changed ? "engine.errors.ioError" : spec.id + ".errors.testHeader") &&
+                        status.errorNode == (changed ? "file" : "read"),
+                    "lift output failure: " + status.errorKey + " from " + status.errorNode);
+        }
+    });
+
+    item("evaluator/linked-source-group-probe", [&] {
+        for (bool changed : {false, true}) {
+            SessionConfig cfg;
+            cfg.store = unitStore(16u << 20, kSideChunk, spillRoot);
+            cfg.sliced = true;
+            Session session(cfg);
+            auto source = std::make_shared<TestLinkedSide>();
+            session.addFile("snapshot", source, "linked-probe");
+            session.command(json::parse(R"({"cmd":"load","graph":{
+                "chains":{"def":{
+                    "nodes":{"i":{"type":"chainInput","port":"file","valueType":"bytes"},
+                             "split":{"type":"op","op":"list.split.chunk","params":{"size":4096}},
+                             "reverse":{"type":"op","op":"bytes.order.reverse"}},
+                    "wires":[{"from":"i.out","to":"split.in"},
+                             {"from":"split.out","to":"reverse.in"}],
+                    "outputs":[{"port":"out","from":"i.out","valueType":"bytes"}],
+                    "pair":{"from":"file","to":"out"}
+                }},
+                "nodes":{"file":{"type":"input","value":{"file":"snapshot"}},
+                         "g":{"type":"chain","chain":"def","repeat":{"until":"count","max":1}}},
+                "wires":[{"from":"file.out","to":"g.file"}]
+            }})"));
+            EvaluatorHooks hooks;
+            hooks.groupFinish = [&](const NodeId&, bool probe, bool) {
+                if (probe) source->changed = changed;
+            };
+            session.evaluator().setHooks(std::move(hooks));
+            Request rq;
+            rq.node = "g/reverse";
+            rq.pass = 1;
+            rq.length = 64;
+            session.request(1, rq, 0);
+            while (session.pendingCount() && session.pump(1)) {
+            }
+            const auto done = session.takeCompletions();
+            const auto key = done.empty() ? "" : done.front().status.errorKey;
+            t.check(done.size() == 1 && (changed ? done.front().outcome == Ticket::Outcome::Error &&
+                                                       key == "engine.errors.ioError" &&
+                                                       done.front().status.errorNode == "file"
+                                                 : done.front().outcome == Ticket::Outcome::Value),
+                    "probe of a nested list step: " + key);
         }
     });
 

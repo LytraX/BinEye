@@ -869,6 +869,8 @@ struct OpRun : Work {
                 }
                 ctx->checkCancel();
                 sop->end(*ctx);
+                ctx->checkCancel();
+                if (ctx->hasOutputFailure()) ctx->checkInputSources();
             } else {
                 auto* wop = dynamic_cast<WholeOp*>(op.get());
                 if (!wop) throw std::logic_error(st.spec->id + ": a whole op must be a WholeOp");
