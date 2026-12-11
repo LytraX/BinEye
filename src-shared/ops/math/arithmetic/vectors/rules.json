@@ -79,6 +79,158 @@
           "hex": "000210009cff"
         }
       }
+    },
+    {
+      "name": "min keeps the selected operand of 00020800c8 and 00010800ff",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "max keeps the selected operand of 00020800c8 and 00010800ff",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800c8"
+        }
+      }
+    },
+    {
+      "name": "min keeps the selected operand of 00030800fb and 00000800c8",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800fb"
+        },
+        "b": {
+          "hex": "00000800c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00030800fb"
+        }
+      }
+    },
+    {
+      "name": "max keeps the selected operand of 00030800fb and 00000800c8",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800fb"
+        },
+        "b": {
+          "hex": "00000800c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800c8"
+        }
+      }
+    },
+    {
+      "name": "min keeps the selected operand of 0003080005 and 000210000500",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080005"
+        },
+        "b": {
+          "hex": "000210000500"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0003080005"
+        }
+      }
+    },
+    {
+      "name": "max keeps the selected operand of 0003080005 and 000210000500",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080005"
+        },
+        "b": {
+          "hex": "000210000500"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0003080005"
+        }
+      }
+    },
+    {
+      "name": "min keeps the selected operand of 0000080005 and 000210000500",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        },
+        "b": {
+          "hex": "000210000500"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "max keeps the selected operand of 0000080005 and 000210000500",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        },
+        "b": {
+          "hex": "000210000500"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
     }
   ]
 }

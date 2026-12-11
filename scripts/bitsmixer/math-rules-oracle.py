@@ -11,6 +11,7 @@ Everything else is Words' own code's (src-app/features/tools/bitsmixer/oracle/ma
   and sign refuse it, naming the port.
 - **Mixed integer arithmetic:** calculate by value, then encode at the widest operand's width
   with the chosen operand's reading.
+- **Integer MIN and MAX:** compare values and keep the selected operand's original encoding.
 - **Float conversions:** a float given to To float comes out as it is; an integer given to To
   integer is its value clamped to the width's range (as FTOI clamps a float).
 - **Logic and Not** on bools: Python's and, or, !=, not.
@@ -109,6 +110,21 @@ def arithmetic_cases():
             "in": {"a": {"hex": ival(x, chosen=False)}, "b": {"hex": ival(y, 8, False)}},
             "out": {"out": {"hex": ival(calculate(x, y), 16, False)}},
         })
+    for x, y, a, b in (
+        (200, -1, ival(200, 8, False), ival(-1, chosen=False)),
+        (-5, 200, ival(-5, 8, True), ival(200, chosen=False)),
+        (5, 5, ival(5, 8, True), ival(5, 16, False)),
+        (5, 5, ival(5, chosen=False), ival(5, 16, False)),
+    ):
+        for select in (min, max):
+            operation = select.__name__
+            _, selected = select(((x, a), (y, b)), key=lambda operand: operand[0])
+            out.append({
+                "name": "%s keeps the selected operand of %s and %s" % (operation, a, b),
+                "params": {"operation": operation},
+                "in": {"a": {"hex": a}, "b": {"hex": b}},
+                "out": {"out": {"hex": selected}},
+            })
     return out
 
 

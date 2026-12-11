@@ -9,6 +9,8 @@
 //   value of adapted operands and gives an unsigned result at that width.
 // - With no chosen width, the exact result gets the narrowest width that holds it, signed when
 //   negative. Logic uses sign-extended two's complement and width-dependent operations refuse it.
+// - Integer MIN and MAX compare by exact value and keep the selected operand's reading. Ties
+//   select the first operand.
 // - Floats: binary64, rounded to nearest, ties to even (FLOAT_OPERATION.md with format binary64
 //   and that rounding). NaNs follow its rule, by hand so every platform agrees: a NaN input
 //   propagates (the first signaling one in port order, else the first quiet one), made quiet; an

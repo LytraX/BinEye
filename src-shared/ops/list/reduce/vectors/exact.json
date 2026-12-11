@@ -243,6 +243,84 @@
       }
     },
     {
+      "name": "minimum picks adapted -1 over u8 200",
+      "params": {
+        "by": "min"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00020800c8"
+              },
+              {
+                "hex": "00010800ff"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "minimum keeps the first adapted item on a tie",
+      "params": {
+        "by": "min"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080005"
+              },
+              {
+                "hex": "000210000500"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "maximum keeps the first chosen item on a tie",
+      "params": {
+        "by": "max"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0003080005"
+              },
+              {
+                "hex": "000210000500"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0003080005"
+        }
+      }
+    },
+    {
       "name": "sum keeps a chosen unsigned reading after an adapted negative",
       "params": {
         "by": "sum"

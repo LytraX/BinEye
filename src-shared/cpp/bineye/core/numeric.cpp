@@ -196,8 +196,8 @@ bool integerOp(IntOp op, const Num& a, const Num& b, Num& out) {
     case IntOp::Max: {
         int c = wide::compare(a.i, b.i);
         bool first = op == IntOp::Min ? c <= 0 : c >= 0;
-        result = first ? a.i : b.i;
-        break;
+        out = first ? a : b;
+        return true;
     }
     case IntOp::And:
     case IntOp::Or:

@@ -2,10 +2,9 @@
  * @jest-environment node
  */
 /**
- * The Math ops' oracle (bitsmixer-lists.md 5.2: "the calculator is the oracle"): every
- * expected value in `src-shared/ops/math/<op>/vectors/words.json` is computed here by Words' own
- * calculation code (operations.ts, float-operations.ts and the float core under them), run as it
- * is: imported, never changed. The engine (C++, core/numeric.h) must equal it.
+ * The Math ops' oracle (bitsmixer-lists.md 5.2: "the calculator is the oracle"). The vectors use
+ * Words' calculation code for shared operations. BitsMixer's integer MIN and MAX select the
+ * operand by exact value and keep its reading.
  *
  *   npx jest src-app/features/tools/bitsmixer/oracle              # checks the vectors files
  *   BM_WRITE_VECTORS=1 npx jest src-app/features/tools/bitsmixer/oracle   # writes them
@@ -37,8 +36,6 @@ import {
   highestBit,
   leadingZeros,
   logicGate,
-  max,
-  min,
   mod,
   mul,
   negate,
@@ -100,6 +97,14 @@ function valueHex(v: Value, chosen = true): string {
 
 function int(exact: bigint, bits: number, signed: boolean): Value {
   return { value: BigInt.asUintN(bits, exact), bits: bits as BitIntResolution, signed };
+}
+
+const exact = (a: Value) => (a.signed ? BigInt.asIntN(a.bits, a.value) : a.value);
+
+function selectInteger<T extends Value>(op: 'min' | 'max', a: T, b: T): T {
+  const x = exact(a),
+    y = exact(b);
+  return (op === 'min' ? x <= y : x >= y) ? a : b;
 }
 
 function flt(bits: bigint): Value {
@@ -225,6 +230,7 @@ function floatBinary(op: (typeof BitOperations)[keyof typeof BitOperations], a: 
 
 function arithmetic(op: string, a: Value, b: Value): Value | null {
   if (!a.float && !b.float) {
+    if (op === 'min' || op === 'max') return selectInteger(op, a, b);
     const r =
       op === 'add'
         ? add(a, b, true)
@@ -234,11 +240,7 @@ function arithmetic(op: string, a: Value, b: Value): Value | null {
             ? mul(a, b, true)
             : op === 'div'
               ? divide(a, b, true)
-              : op === 'mod'
-                ? mod(a, b)
-                : op === 'min'
-                  ? min(a, b)
-                  : max(a, b);
+              : mod(a, b);
     return r.value;
   }
   const fop = {
@@ -750,7 +752,11 @@ describe("the Math ops' vectors from Words' calculation code", () => {
   reduceCases();
 
   it.each(Object.keys(files))('%s/vectors/words.json', folder => {
-    const doc = { source: SOURCE, made: true, cases: files[folder] };
+    const source =
+      folder === 'arithmetic'
+        ? 'Words arithmetic at Wrap and binary64, nearest, with exact integer MIN and MAX selecting the original operand (math-oracle.test.ts)'
+        : SOURCE;
+    const doc = { source, made: true, cases: files[folder] };
     const names = new Set<string>();
     for (const c of doc.cases) {
       expect(names.has(c.name)).toBe(false);
@@ -780,7 +786,6 @@ function exactInt(value: bigint): ModelInt {
   return { ...int(value, bits, signed), chosen: false };
 }
 
-const exact = (a: Value) => (a.signed ? BigInt.asIntN(a.bits, a.value) : a.value);
 const chosenInt = (a: Value) => ({ ...a, chosen: true });
 const modelHex = (a: Value | ModelInt) => ({
   hex: valueHex(a, 'chosen' in a && a.chosen),
@@ -813,6 +818,7 @@ const unaryBits: Record<string, (a: Value) => ComputedValue> = {
 };
 
 function modelBinary(op: string, a: ModelInt, b: ModelInt): ModelInt {
+  if (op === 'min' || op === 'max') return selectInteger(op, a, b);
   const logic = gate[op as keyof typeof gate];
   const width = Math.max(a.bits, b.bits);
   if (logic) {
@@ -845,10 +851,8 @@ function exactArithmetic(op: string, x: bigint, y: bigint): bigint {
       return x / y;
     case 'mod':
       return x % y;
-    case 'min':
-      return x < y ? x : y;
     default:
-      return x > y ? x : y;
+      throw new Error('Unknown integer arithmetic operation: ' + op);
   }
 }
 
@@ -939,10 +943,7 @@ function mean(values: bigint[]): Value {
 }
 
 function modelReduce(by: string, list: ModelInt[]): Value {
-  if (by === 'min' || by === 'max')
-    return list.reduce((a, b) =>
-      (by === 'min' ? exact(b) < exact(a) : exact(b) > exact(a)) ? b : a
-    );
+  if (by === 'min' || by === 'max') return list.reduce((a, b) => selectInteger(by, a, b));
   if (by === 'average') return mean(list.map(exact));
   if (by === 'median') {
     const sorted = list.map(exact).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -1235,7 +1236,6 @@ function exactVectors(): Record<string, Case[]> {
   );
   for (const [operation, x, y, answer] of [
     ['add', 200n, -1n, 199n],
-    ['max', 200n, -1n, 200n],
     ['sub', 5n, 10n, 251n],
     ['div', 200n, -2n, 156n],
   ] as const)
@@ -1245,6 +1245,25 @@ function exactVectors(): Record<string, Case[]> {
       { operation },
       { a: u8(x), b: n(y) },
       u8(answer)
+    );
+  const i8 = (value: bigint) => modelHex(chosenInt(int(value, 8, true)));
+  const u16 = (value: bigint) => modelHex(chosenInt(int(value, 16, false)));
+  for (const [operation, name, first, second, result] of [
+    ['min', 'adapted -1 over u8 200', u8(200n), n(-1n), n(-1n)],
+    ['min', 'adapted -3 over u8 5', u8(5n), n(-3n), n(-3n)],
+    ['min', 'adapted -1 over u8 zero', u8(0n), n(-1n), n(-1n)],
+    ['max', 'u8 200 over adapted -1', u8(200n), n(-1n), u8(200n)],
+    ['max', 'adapted 200 over i8 -5', i8(-5n), n(200n), n(200n)],
+    ['min', 'i8 -1 over u16 300', i8(-1n), u16(300n), i8(-1n)],
+    ['min', 'adapted A on a tie with chosen B', n(5n), u16(5n), n(5n)],
+    ['max', 'chosen A on a tie with wider chosen B', i8(5n), u16(5n), i8(5n)],
+  ] as const)
+    addCase(
+      'arithmetic',
+      operation + ' keeps ' + name,
+      { operation },
+      { a: first, b: second },
+      result
     );
   const max = (1n << 1024n) - 1n;
   const tooWide = 'engine.errors.integerResultTooWide';
@@ -1479,6 +1498,27 @@ function exactVectors(): Record<string, Case[]> {
   ] as const)
     addCase('reduce', by + ' of adapted values', { by }, list(input.map(n)), result);
   const picked = modelHex(chosenInt(int(7n, 16, true)));
+  addCase(
+    'reduce',
+    'minimum picks adapted -1 over u8 200',
+    { by: 'min' },
+    list([u8(200n), n(-1n)]),
+    n(-1n)
+  );
+  addCase(
+    'reduce',
+    'minimum keeps the first adapted item on a tie',
+    { by: 'min' },
+    list([n(5n), u16(5n)]),
+    n(5n)
+  );
+  addCase(
+    'reduce',
+    'maximum keeps the first chosen item on a tie',
+    { by: 'max' },
+    list([i8(5n), u16(5n)]),
+    i8(5n)
+  );
   addCase(
     'reduce',
     'sum keeps a chosen unsigned reading after an adapted negative',

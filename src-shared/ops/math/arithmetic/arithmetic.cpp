@@ -1,8 +1,6 @@
 // Arithmetic (ENGINE.md, "The Math ops"): Adds, subtracts, multiplies, divides two
-// numbers, gives the remainder, the smaller or the larger. The semantics are core/numeric.h's (the
-// calculator's, OPERATION.md and FLOAT_OPERATION.md); the vectors are made by running Words'
-// calculation code under Jest (scripts/bitsmixer/math-oracle.test.ts) and Python's fractions for
-// what Words hasn't.
+// numbers, gives the remainder, the smaller or the larger. Integer MIN and MAX keep the selected
+// operand's reading. The shared arithmetic rules are in core/numeric.h.
 #include "bm_ops_gen.h"
 #include "core/numeric_op.h"
 #include "engine/op.h"

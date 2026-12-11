@@ -212,25 +212,6 @@
       }
     },
     {
-      "name": "max of chosen u8 and adapted integer",
-      "params": {
-        "operation": "max"
-      },
-      "in": {
-        "a": {
-          "hex": "00020800c8"
-        },
-        "b": {
-          "hex": "00010800ff"
-        }
-      },
-      "out": {
-        "out": {
-          "hex": "00020800c8"
-        }
-      }
-    },
-    {
       "name": "sub of chosen u8 and adapted integer",
       "params": {
         "operation": "sub"
@@ -265,6 +246,158 @@
       "out": {
         "out": {
           "hex": "000208009c"
+        }
+      }
+    },
+    {
+      "name": "min keeps adapted -1 over u8 200",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "min keeps adapted -3 over u8 5",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080005"
+        },
+        "b": {
+          "hex": "00010800fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800fd"
+        }
+      }
+    },
+    {
+      "name": "min keeps adapted -1 over u8 zero",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "0002080000"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "max keeps u8 200 over adapted -1",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "00020800c8"
+        },
+        "b": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800c8"
+        }
+      }
+    },
+    {
+      "name": "max keeps adapted 200 over i8 -5",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800fb"
+        },
+        "b": {
+          "hex": "00000800c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800c8"
+        }
+      }
+    },
+    {
+      "name": "min keeps i8 -1 over u16 300",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "00030800ff"
+        },
+        "b": {
+          "hex": "000210002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00030800ff"
+        }
+      }
+    },
+    {
+      "name": "min keeps adapted A on a tie with chosen B",
+      "params": {
+        "operation": "min"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        },
+        "b": {
+          "hex": "000210000500"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "max keeps chosen A on a tie with wider chosen B",
+      "params": {
+        "operation": "max"
+      },
+      "in": {
+        "a": {
+          "hex": "0003080005"
+        },
+        "b": {
+          "hex": "000210000500"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0003080005"
         }
       }
     },

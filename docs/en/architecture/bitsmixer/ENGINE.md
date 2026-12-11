@@ -3154,11 +3154,14 @@ branches of its own (`bitsmixer-lists.md` 5.1b):
 | decimal | not yet | not yet | not yet |
 
 - **Integers with a chosen width on any data operand** use the calculator's *Wrap at input width*.
-  The result has a chosen width equal to the widest data operand, including adapted operands.
+  For operations that calculate a new integer, the result has a chosen width equal to the
+  widest data operand, including adapted operands.
   Arithmetic is signed when a data operand with a chosen width is signed. Adapted operands
   enter arithmetic by their exact values. Bitwise logic zero-extends chosen
   patterns, reduces each adapted operand's exact value modulo the result width and returns
   unsigned. Chosen-width shifts and rotates use the calculator's amount rules.
+- **Integer MIN and MAX** compare exact values and return the selected operand's value, width,
+  signedness and chosen flag. On a tie, Arithmetic returns A and Reduce keeps the first item.
 - **Integers with no chosen width** give the exact result at the narrowest width that fits, signed
   when negative. Division truncates toward zero and the remainder takes the dividend's sign.
   AND, OR, XOR and NOT act on indefinitely sign-extended two's complement. Left shifts are exact
@@ -3190,7 +3193,7 @@ to it):
 
 | Op | Ports | Operations |
 | --- | --- | --- |
-| **Arithmetic** (`math.arithmetic.two`) | A, B → number | ADD, SUB, MUL, DIV (truncated), MOD (A's sign; integers only), MIN, MAX |
+| **Arithmetic** (`math.arithmetic.two`) | A, B → number | ADD, SUB, MUL, DIV (truncated), MOD (A's sign; integers only), MIN and MAX (keep the selected integer; A on a tie) |
 | **Negate, absolute, root** (`math.arithmetic.one`) | A → number | NEG, ABS, √ (a float's: an integer is converted first) |
 | **Fused multiply-add** (`math.arithmetic.fma`) | A, B, Addend → number | A × B + C, one rounding (binary64) |
 | **Bitwise** (`math.bits.bitwise`) | A, B → number | AND, OR, XOR (integers) |
