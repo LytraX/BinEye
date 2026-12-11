@@ -358,6 +358,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: a click in a Hex view selects the row that holds the byte in a Tree view of what
+  Parse media read from the same file (a JPEG's marker, an EXIF entry, an MPF picture's segment),
+  where it selected the whole tree.
 - BitsMixer: a node that refuses its input shows its refused status, never a spinner that keeps
   turning after the refusal.
 - BitsMixer: typing into an Input's Text mode, a Template or a Report no longer turns every CR LF

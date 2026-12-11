@@ -483,3 +483,70 @@ describe('a walk through many fields read at offsets', () => {
     expect(reads()).toBeLessThanOrEqual(8);
   });
 });
+
+/**
+ * A record shaped as Parse media's: a 12-byte input; the root's members are named sections whose
+ * own ranges are in the block after it (`format`, `pictures`, `structure`); `pictures` names bytes
+ * 4..11 once, and `structure` holds nodes 0..3 and 4..11, the second with its named `children`
+ * (in the block too) of 4..5 and 6..11
+ */
+function mediaLikeRecord(): Uint8Array {
+  const input = new Uint8Array(12);
+  const block = new TextEncoder().encode('"jpeg"[][]{}[]"x"');
+  const itemsOffset = input.length + block.length;
+  const n = 10;
+  const items = new Uint8Array(n * ITEM_SIZE);
+  const iv = new DataView(items.buffer);
+  // kind: 4 string, 5 array, 6 object
+  const item = (i: number, kind: number, offset: number, length: number, count = 0, first = 0) => {
+    const at = i * ITEM_SIZE;
+    items[at] = kind;
+    iv.setUint32(at + 2, offset, true);
+    iv.setUint32(at + 8, length, true);
+    iv.setUint32(at + 16, count, true);
+    iv.setUint32(at + 20, first, true);
+  };
+  item(0, 6, 0, 12, 3, 1);
+  item(1, 4, 12, 6);
+  item(2, 5, 18, 2, 1, 4);
+  item(3, 5, 20, 2, 2, 5);
+  item(4, 6, 4, 8);
+  item(5, 6, 0, 4);
+  item(6, 6, 4, 8, 1, 7);
+  item(7, 5, 24, 2, 2, 8);
+  item(8, 6, 4, 2);
+  item(9, 6, 6, 6);
+  const t = new Uint8Array(TRAILER_SIZE);
+  const tv = new DataView(t.buffer);
+  t.set(new TextEncoder().encode('BMR1'));
+  tv.setUint16(4, 1, true);
+  tv.setUint16(6, FORMAT.json, true);
+  tv.setUint32(8, n, true);
+  tv.setUint32(16, 0, true);
+  tv.setUint32(24, itemsOffset, true);
+  tv.setUint32(36, TRAILER_SCATTERED, true);
+  const all = new Uint8Array(itemsOffset + items.length + TRAILER_SIZE);
+  all.set(block, input.length);
+  all.set(items, itemsOffset);
+  all.set(t, itemsOffset + items.length);
+  return all;
+}
+
+describe("a record whose sections' ranges are in its block (Parse media's)", () => {
+  const view = viewOf(mediaLikeRecord());
+
+  it('finds the deepest node through the named sections, not the root', async () => {
+    expect(await deepestPath(view, 1)).toEqual([2, 0]);
+    expect(await deepestPath(view, 4)).toEqual([2, 1, 0, 0]);
+    expect(await deepestPath(view, 7)).toEqual([2, 1, 0, 1]);
+  });
+
+  it('takes the longest path: the structure node, not the section that names its bytes once', async () => {
+    // pictures/0 holds byte 11 too, a level less deep
+    expect(await deepestPath(view, 11)).toEqual([2, 1, 0, 1]);
+  });
+
+  it('gives nothing outside the root', async () => {
+    expect(await deepestPath(view, 12)).toBeNull();
+  });
+});

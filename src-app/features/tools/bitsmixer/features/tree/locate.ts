@@ -16,6 +16,14 @@
  * directory of 20,000 entries costs a few reads. Nothing in an item says where the fields read at
  * an offset below it lie, so a holds-at child can't be skipped without looking inside it.
  *
+ * A record built by its reader (Parse media's) names its sections: a named container's own range is
+ * two bytes of the record's block, after the input, so the search finds no child of the root that
+ * holds a byte, though items deep in them do (a structure node, an EXIF entry). When the search
+ * finds none, the container's children are looked through (a page of them): those that hold the
+ * byte are walked down as above, and those that are containers in the block are looked inside, as
+ * here. The longest path is taken, the first of those as long: a structure node's children run
+ * deeper than the section that names the same bytes once (a picture, an MPF image).
+ *
  * An integer's bit fields overlap too: each one's range is the whole bytes that hold its bits. The
  * one taken is the bit field with bits in the clicked byte, the one of fewest bits when several
  * have some; when none has, the integer itself.
@@ -290,7 +298,30 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
     if (below === null) return path.length ? path : null;
     return [...path, ...below.path];
   }
-  for (let depth = 0; depth < 4096 && item && isContainer(item) && item.count > 0; depth++) {
+  const below = await walkDown(record, items, item, offset, item.offset + item.length, {
+    left: BLOCK_LOOK,
+  });
+  return [...path, ...below];
+}
+
+/** Items looked at, at most, in the block's containers during one walk */
+const BLOCK_LOOK = 65536;
+
+/**
+ * The path below `item` (which holds `offset`) to the deepest item holding it: the search of each
+ * container's children, then, when it finds none, a look through them (`inBlock`). `inputEnd`: the
+ * root's end, past which an item's range is the record's block
+ */
+async function walkDown(
+  record: RecordView,
+  items: { get: Get },
+  item: RecordItem,
+  offset: number,
+  inputEnd: number,
+  budget: { left: number }
+): Promise<number[]> {
+  const path: number[] = [];
+  for (let depth = 0; depth < 4096 && isContainer(item) && item.count > 0; depth++) {
     // The last child that starts at or before the offset
     let lo = 0;
     let hi: number = item.count - 1;
@@ -304,9 +335,41 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
         lo = mid + 1;
       } else hi = mid - 1;
     }
-    if (!found || offset >= found.it.offset + found.it.length) return path;
+    if (!found || offset >= found.it.offset + found.it.length) {
+      const below = await inBlock(record, items, item, offset, inputEnd, budget);
+      return below ? [...path, ...below] : path;
+    }
     path.push(found.k);
     item = found.it;
   }
   return path;
+}
+
+/**
+ * The deepest path through `item`'s children to an item holding `offset`, looking through them in
+ * turn: a child that holds it is walked down, a container whose range is in the block is looked
+ * inside. Null when none leads to one
+ */
+async function inBlock(
+  record: RecordView,
+  items: { get: Get },
+  item: RecordItem,
+  offset: number,
+  inputEnd: number,
+  budget: { left: number }
+): Promise<number[] | null> {
+  let best: number[] | null = null;
+  const n = Math.min(item.count, PAGE);
+  for (let k = 0; k < n && budget.left > 0; k++) {
+    budget.left--;
+    const c = await items.get(item.first + k);
+    if (!c) break;
+    let below: number[] | null = null;
+    if (offset >= c.offset && offset < c.offset + c.length)
+      below = await walkDown(record, items, c, offset, inputEnd, budget);
+    else if (isContainer(c) && c.offset >= inputEnd)
+      below = await inBlock(record, items, c, offset, inputEnd, budget);
+    if (below && (!best || below.length + 1 > best.length)) best = [k, ...below];
+  }
+  return best;
 }
