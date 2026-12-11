@@ -32,8 +32,8 @@ export function keepStoreInStepWithEngine(engine: NodeCanvasEngine, id: string) 
     if (!n) return;
     const p = engine.getNodePosition(id);
     if (!p) return;
-    if (Math.round(p.x) !== n.x || Math.round(p.y) !== n.y) {
-      finishHistoryPlacement(id, () => st.moveNode(id, Math.round(p.x), Math.round(p.y)));
+    if (p.x !== n.x || p.y !== n.y) {
+      finishHistoryPlacement(id, () => st.moveNode(id, p.x, p.y));
     }
   };
   if (!engine.alignPending(id)) {

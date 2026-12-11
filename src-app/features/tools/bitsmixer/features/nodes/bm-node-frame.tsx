@@ -22,7 +22,7 @@ import type { NodeProps } from '@features/node-canvas/nodes/types';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
+import { hasTwinSockets, wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
 import { nodePortHover } from './port-hover';
 import { NodeStatus, ProgressBar } from './status/node-status';
 import { SourceStatus } from './status/source-status';
@@ -261,7 +261,7 @@ export function BmNodeFrame({
         wiredPorts={wiredPorts}
         portGround={NODE_BACKGROUND}
         portHover={portHover}
-        twinSockets={node.kind === 'tree' ? undefined : twinSockets}
+        twinSockets={hasTwinSockets(node.kind) ? twinSockets : undefined}
         dotRadius={dotRadius}
         onDragStart={onDragStart}
         onConnectionMouseDown={onConnectionMouseDown}

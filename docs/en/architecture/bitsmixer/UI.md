@@ -1333,9 +1333,17 @@ direction last, for whole lists. The **Reroute leads the list**, pinned. The sea
 or alias; Enter takes the first row; Escape or a click outside leaves nothing.
 
 **The chosen node lands on the point**: it is added near the drop and, the moment it is measured,
-moved so its landing port — the one the wire connects to — sits exactly on the drop point
-(`engine.placeNodeWithPortAt`, kept pending until the node's first measurement). If the wire can't
-be wired after all, the node is removed again; the sheet is never left half-wired.
+moved so its chosen socket sits exactly on the drop point (`engine.placeNodeWithPortAt`).
+The dragged end keeps its socket. The new end follows the release direction from that socket,
+in world coordinates:
+
+- From an output, use the new input's top twin when the release is below the dragged socket and
+  goes at most as far right as it goes down. Otherwise use the left socket.
+- From an empty input, use the new output's bottom twin when the release is above the dragged
+  socket and goes at most as far left as it goes up. Otherwise use the right socket.
+- If the landing port has only a side socket, as on a Tree record node or a Reroute, use it.
+
+Undo removes the node and wire in one step. If the connection fails, the candidate node is removed.
 
 **From a right-click on the empty canvas** (its ground, between the wires; not a node, a wire, its
 chip, a port, the view bar or a notice), Quick add opens at the pointer with no wire: every entry the
@@ -1352,6 +1360,8 @@ Jest: `features/sheets/bitsmixer-sheet/drop-add.test.tsx` (the candidate rules i
 the chip-only offers lowest, the pinned Reroute, the bare-list rule, Chain input and output inside a
 definition, every picker entry reaching Quick add for a wire that fits it, and every entry, in the
 picker's grouped order, offered from a right-click on a sheet and inside a definition).
+`apply-drop-add.test.ts` covers the socket choice in both directions, the side fallback, and the
+placement and wire for each choice.
 
 ## Twin sockets (task 165)
 
@@ -1388,8 +1398,8 @@ document to one direction.
   - Drop a picked-up wire on the other socket of the same input to move it there: the same wire,
     its converter and its parameters kept. A click on either socket of a wired input changes
     nothing.
-  - Drop-to-add from a twin works as from the side socket: the dragged port's end keeps its twin,
-    and the new node's end is its landing port's side socket.
+  - Drop-to-add keeps the dragged socket and picks the new node's socket from the drop direction,
+    as described above.
   - A wire made through a reroute (`splitEdge`), a reroute dissolved, and a node put in a wire
     (Parse JSON, Text to number, _Turn into a node_) keep each end's socket.
 - **The curve.** One cubic, as for every wire. **For a twin's end only**, the handle's length is

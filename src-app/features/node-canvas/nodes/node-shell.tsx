@@ -18,18 +18,24 @@ export interface NodeShellProps {
 export function NodeShell({ node, zIndex, style, onClick, children }: NodeShellProps) {
   const engine = useNodeCanvasEngine();
   const rootRef = useRef<HTMLDivElement>(null);
+  const attachedRef = useRef(false);
   const { id, x, y } = node;
+
+  // On mount a queued port placement takes precedence over the rough position.
+  useLayoutEffect(() => {
+    if (attachedRef.current || !engine.alignPending(id)) engine.setNodePosition(id, x, y);
+  }, [engine, id, x, y]);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    return engine.attachNode(id, root);
+    const detach = engine.attachNode(id, root);
+    attachedRef.current = true;
+    return () => {
+      attachedRef.current = false;
+      detach?.();
+    };
   }, [engine, id]);
-
-  // Runs after attach on mount (effects run in order), and on every committed position change
-  useLayoutEffect(() => {
-    engine.setNodePosition(id, x, y);
-  }, [engine, id, x, y]);
 
   return (
     <div

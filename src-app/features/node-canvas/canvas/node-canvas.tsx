@@ -78,6 +78,8 @@ export interface DropOnEmpty {
    * twin socket
    */
   port: PortRef & { type: PortType; twin?: boolean };
+  /** The dragged socket's world position when the wire was released. */
+  origin: { x: number; y: number } | null;
   /** The release point, in world and in client (screen) coordinates */
   world: { x: number; y: number };
   client: { x: number; y: number };
@@ -504,10 +506,15 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
             });
             const at = hovered;
             if (wantsDropToAdd && onDropOnEmpty) {
+              const client =
+                event instanceof MouseEvent && event.type === 'mouseup'
+                  ? { x: event.clientX, y: event.clientY }
+                  : lastClient;
               onDropOnEmpty({
                 port: { ...pressedRef, type, ...(pressed.twin ? { twin: true } : {}) },
-                world: pointer,
-                client: lastClient,
+                origin: engine.getPortWorld(from.nodeId, from.portId),
+                world: engine.screenToWorld(client.x, client.y),
+                client,
               });
             } else if (state.type === 'transmitter') {
               propsRef.current.onConnectionDrop({

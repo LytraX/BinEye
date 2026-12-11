@@ -71,9 +71,9 @@ import { hoverType, kindSignature } from '@/bitsmixer/features/nodes/port-hover'
 import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
 import { useEntries, Glyph } from '@/bitsmixer/features/picker/picker';
 import { dropCandidates, everyCandidate, type DropCandidate, type DropDrag } from './drop-add';
+import { applyDropAdd } from './apply-drop-add';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
 import { onHistoryRestore } from '@/bitsmixer/stores/history';
-import { keepStoreInStepWithEngine, roughAt } from './place-new';
 import { OutputMenu, outputAt, type OutputMenuAt } from '@/bitsmixer/features/sidebar/output-menu';
 import { inField, isTyping, onControl } from './sheet-keys';
 import { dropOnTree } from '@/bitsmixer/features/tree-builder/tree-wire-drop';
@@ -167,35 +167,6 @@ function dropConnection(
     } else tryDrop();
   } else if (pickedUp) {
     store.disconnect(pickedUp);
-  }
-}
-
-/**
- * The drop-to-add popover's choice: the node goes where the wire was let go, its
- * landing port on the exact release point, and the wire rewires through it. Two cases, because
- * the popover is for new wires only: a new wire from the dragged output lands on
- * the node's accepting input; a drag pulled from an empty input is fed by the new node's output.
- * The dragged port's end keeps the socket it was drawn from (its twin or its side); the new node's
- * end is its landing port's side socket. If the connection fails, remove the candidate node.
- */
-function applyDropAdd(
-  engine: NodeCanvasEngine,
-  drop: DropOnEmpty,
-  drag: DropDrag,
-  cand: DropCandidate
-) {
-  const id = useSheetStore.getState().addNode(cand.node, roughAt(cand.node, drop.world));
-  engine.placeNodeWithPortAt(id, cand.landing, drop.world);
-  keepStoreInStepWithEngine(engine, id);
-  const s = useSheetStore.getState();
-  const landing = { node: id, port: cand.landing };
-  const twin = drop.port.twin === true;
-  if (drag.direction === 'output') {
-    const from = { node: drop.port.node, port: drop.port.port };
-    if (!s.connect(from, landing, twin ? { fromTwin: true } : {})) s.removeNode(id);
-  } else {
-    const to = { node: drop.port.node, port: drop.port.port };
-    if (!s.connect(landing, to, twin ? { toTwin: true } : {})) s.removeNode(id);
   }
 }
 

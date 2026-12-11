@@ -40,6 +40,11 @@ import { portRules, type BmPort, type FlowSheet } from '@shared/tools/bitsmixer/
 const rules = portRules(specOf);
 export const { flowOf, outputTypeOf, neededConverter, converterOf } = rules;
 
+/** Tree records and reroutes draw only their side sockets. */
+export function hasTwinSockets(kind: BmUiNode['kind']): boolean {
+  return kind !== 'tree' && kind !== 'reroute';
+}
+
 export function portsOf(node: BmUiNode): BmPort[] {
   const ports = rules.portsOf(node);
   if (node.kind !== 'chain') return ports;
