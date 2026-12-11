@@ -2943,7 +2943,12 @@ path's end, on hover only, says it's editable (task 127).
 - **Bytes to their row:** a click on a byte in a hex monitor showing one of them picks it; the Tree
   monitor finds the deepest row that holds it (`locate.ts`: a binary search of each container's
   children, which are in document order, about 20 item reads for a million-item array), opens the
-  containers on the way and selects it.
+  containers on the way and selects it. In a record its reader builds (Parse media's), sections
+  named in the record's block hold the same bytes several times (a structure node, the EXIF entry
+  inside it, a picture): those sections are looked inside (their children searched when their
+  ranges are in the input's order, as a structure list's, else looked through a page at a time),
+  and the row taken is the smallest that holds the byte; of rows as small, the deeper; of those,
+  the first. A click on Orientation's value selects its EXIF entry, not the IFD0 node around it.
 - **Proved in Chrome Beta** at 100 % and 200 %: "Brian" marked at Node's offset in the hex view and
   selected in the text view; a click inside "Paris" in the hex view selects
   `$['users'][2]['profile']['city']`; on the 101 MiB file a byte in the middle selects

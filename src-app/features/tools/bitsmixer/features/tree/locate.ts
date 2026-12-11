@@ -19,10 +19,12 @@
  * A record built by its reader (Parse media's) names its sections: a named container's own range is
  * two bytes of the record's block, after the input, so the search finds no child of the root that
  * holds a byte, though items deep in them do (a structure node, an EXIF entry). When the search
- * finds none, the container's children are looked through (a page of them): those that hold the
- * byte are walked down as above, and those that are containers in the block are looked inside, as
- * here. The longest path is taken, the first of those as long: a structure node's children run
- * deeper than the section that names the same bytes once (a picture, an MPF image).
+ * finds none, the container's children are looked at: those that hold the byte are walked down as
+ * above, and those that are containers in the block are looked inside, as here. Children whose
+ * ranges are in the input, in its order (a structure list, an IFD's entries), are searched as
+ * above; others are looked through, a page of them. Several sections hold the same bytes (a
+ * structure node, the EXIF entry inside it, a picture), so the path whose last item is the
+ * smallest is taken; of those as small, the deeper; of those, the first.
  *
  * An integer's bit fields overlap too: each one's range is the whole bytes that hold its bits. The
  * one taken is the bit field with bits in the clicked byte, the one of fewest bits when several
@@ -301,15 +303,25 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
   const below = await walkDown(record, items, item, offset, item.offset + item.length, {
     left: BLOCK_LOOK,
   });
-  return [...path, ...below];
+  return [...path, ...below.path];
 }
 
 /** Items looked at, at most, in the block's containers during one walk */
 const BLOCK_LOOK = 65536;
 
+/** A path to an item holding the offset, and that item's length */
+interface Hit {
+  path: number[];
+  size: number;
+}
+
+/** `a` is the better hit: its item smaller, or as small and deeper */
+const better = (a: Hit, b: Hit | null) =>
+  !b || a.size < b.size || (a.size === b.size && a.path.length > b.path.length);
+
 /**
- * The path below `item` (which holds `offset`) to the deepest item holding it: the search of each
- * container's children, then, when it finds none, a look through them (`inBlock`). `inputEnd`: the
+ * The path below `item` (which holds `offset`) to the smallest item holding it: the search of each
+ * container's children, then, when it finds none, a look at them (`inBlock`). `inputEnd`: the
  * root's end, past which an item's range is the record's block
  */
 async function walkDown(
@@ -319,7 +331,7 @@ async function walkDown(
   offset: number,
   inputEnd: number,
   budget: { left: number }
-): Promise<number[]> {
+): Promise<Hit> {
   const path: number[] = [];
   for (let depth = 0; depth < 4096 && isContainer(item) && item.count > 0; depth++) {
     // The last child that starts at or before the offset
@@ -329,7 +341,7 @@ async function walkDown(
     while (lo <= hi) {
       const mid: number = (lo + hi) >> 1;
       const c = await itemAt(record, item.first + mid);
-      if (!c) return path;
+      if (!c) return { path, size: item.length };
       if (startOf(c) <= offset) {
         found = { k: mid, it: c };
         lo = mid + 1;
@@ -337,18 +349,57 @@ async function walkDown(
     }
     if (!found || offset >= found.it.offset + found.it.length) {
       const below = await inBlock(record, items, item, offset, inputEnd, budget);
-      return below ? [...path, ...below] : path;
+      if (below && below.size <= item.length)
+        return { path: [...path, ...below.path], size: below.size };
+      return { path, size: item.length };
     }
     path.push(found.k);
     item = found.it;
   }
-  return path;
+  return { path, size: item.length };
+}
+
+const holds = (it: RecordItem, offset: number) =>
+  offset >= it.offset && offset < it.offset + it.length;
+
+/**
+ * The child of `item` that holds `offset`, by a binary search, when its children's ranges are in
+ * the input in its order (its first and last are in the input, the first not after the last).
+ * Null when they aren't, or when none found holds it
+ */
+async function inOrder(
+  items: { get: Get },
+  item: RecordItem,
+  offset: number,
+  inputEnd: number,
+  budget: { left: number }
+): Promise<{ k: number; it: RecordItem } | null> {
+  if (item.count < 2) return null;
+  const inInput = (c: RecordItem | null): c is RecordItem =>
+    !!c && c.length > 0 && c.offset + c.length <= inputEnd;
+  const first = await items.get(item.first);
+  const last = await items.get(item.first + item.count - 1);
+  if (!inInput(first) || !inInput(last) || first.offset > last.offset) return null;
+  let lo = 0;
+  let hi = item.count - 1;
+  let found: { k: number; it: RecordItem } | null = null;
+  while (lo <= hi && budget.left > 0) {
+    budget.left--;
+    const mid = (lo + hi) >> 1;
+    const c = await items.get(item.first + mid);
+    if (!c) return null;
+    if (c.offset <= offset) {
+      found = { k: mid, it: c };
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found && holds(found.it, offset) ? found : null;
 }
 
 /**
- * The deepest path through `item`'s children to an item holding `offset`, looking through them in
- * turn: a child that holds it is walked down, a container whose range is in the block is looked
- * inside. Null when none leads to one
+ * The best path through `item`'s children to an item holding `offset`: a child that holds it is
+ * walked down, a container whose range is in the block is looked inside. Children in the input's
+ * order are searched; others are looked through in turn. Null when none leads to one
  */
 async function inBlock(
   record: RecordView,
@@ -357,19 +408,26 @@ async function inBlock(
   offset: number,
   inputEnd: number,
   budget: { left: number }
-): Promise<number[] | null> {
-  let best: number[] | null = null;
+): Promise<Hit | null> {
+  const sorted = await inOrder(items, item, offset, inputEnd, budget);
+  if (sorted) {
+    const below = await walkDown(record, items, sorted.it, offset, inputEnd, budget);
+    return { path: [sorted.k, ...below.path], size: below.size };
+  }
+  let best: Hit | null = null;
   const n = Math.min(item.count, PAGE);
   for (let k = 0; k < n && budget.left > 0; k++) {
     budget.left--;
     const c = await items.get(item.first + k);
     if (!c) break;
-    let below: number[] | null = null;
-    if (offset >= c.offset && offset < c.offset + c.length)
-      below = await walkDown(record, items, c, offset, inputEnd, budget);
+    let below: Hit | null = null;
+    if (holds(c, offset)) below = await walkDown(record, items, c, offset, inputEnd, budget);
     else if (isContainer(c) && c.offset >= inputEnd)
       below = await inBlock(record, items, c, offset, inputEnd, budget);
-    if (below && (!best || below.length + 1 > best.length)) best = [k, ...below];
+    if (below) {
+      const hit = { path: [k, ...below.path], size: below.size };
+      if (better(hit, best)) best = hit;
+    }
   }
   return best;
 }
