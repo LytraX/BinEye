@@ -15,6 +15,7 @@ import React, { memo, useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { themeColor } from '@shared/theme/theme';
+import { useDialogSystem } from '@shared/ui/dialog-system';
 import { ContextMenu } from '@ui/menu';
 import type { TranslationKey } from '@i18n';
 import { engineHost } from '@/bitsmixer/engine/engine-client';
@@ -185,7 +186,7 @@ function Answer({
  * an action on the source: its failure (or a picker wanting a new click) goes to the save notice,
  * as a monitor's save does, and the source stays as it is
  */
-function act(id: string, a: SourceAction): void {
+function act(id: string, a: SourceAction, confirmEmbed: (size: number) => Promise<boolean>): void {
   if (a === 'saveDataAs') {
     // Its offer is the source's as it is: an edit or a new file drops it
     settleSave(links.saveDataAs(id), () => {
@@ -201,7 +202,7 @@ function act(id: string, a: SourceAction): void {
     allow: () => links.allow(id),
     allowAll: () => links.allowAll(),
     dontRead: () => links.dontRead(id),
-    embed: () => links.embed(id),
+    embed: () => links.embed(id, confirmEmbed),
     linkInstead: () => links.linkInstead(id),
     saveDataAs: () => undefined,
     removeLink: () => links.removeLink(id),
@@ -362,6 +363,22 @@ interface SourceStatusProps {
 
 function SourceStatusComponent({ sourceId, variant, children, flush }: SourceStatusProps) {
   const { t } = useTranslation();
+  const { openDialog, closeDialog } = useDialogSystem();
+  const confirmEmbed = (size: number) =>
+    new Promise<boolean>(resolve => {
+      openDialog({
+        title: t('tools.bitsmixer.sources.embedTitle'),
+        content: t('tools.bitsmixer.sources.embedAsk', { size: formatSize(size) }),
+        icon: 'warning',
+        confirmText: t('tools.bitsmixer.sources.embedConfirm'),
+        cancelText: t('tools.bitsmixer.sources.keepLink'),
+        confirmButtonProps: { variant: 'outlined', color: 'neutral' },
+        cancelButtonProps: { autoFocus: true, variant: 'solid', color: 'primary' },
+        onConfirm: () => (closeDialog(), resolve(true)),
+        onCancel: () => resolve(false),
+        onClose: () => resolve(false),
+      });
+    });
   const s = useSourceStore(st => (sourceId ? st.sources[sourceId] : undefined));
   const awaiting = useSourceStore(
     st => Object.values(st.sources).filter(x => x.state === 'awaiting-approval').length
@@ -491,7 +508,7 @@ function SourceStatusComponent({ sourceId, variant, children, flush }: SourceSta
                         return;
                       }
                       setOpen(false);
-                      act(sourceId, a);
+                      act(sourceId, a, confirmEmbed);
                     }}
                   >
                     {tt(`tools.bitsmixer.sources.actions.${a}` as TranslationKey, {

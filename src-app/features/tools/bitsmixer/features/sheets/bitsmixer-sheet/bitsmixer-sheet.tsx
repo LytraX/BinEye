@@ -26,6 +26,7 @@ import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction'
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
+import { useEmbedAddedSetting } from './embed-added-setting';
 import { PortLegend } from './port-legend';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
 import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -92,7 +93,6 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
-import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
 import { dragFileCount, droppedFiles, planDrop } from './file-drop';
 import { PickerToggles, SidebarToggle } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
@@ -417,6 +417,7 @@ function draggingFiles(e: React.DragEvent): boolean {
 const DROP_FILES = !hasDesktopHost(globalThis) && !isVSCode;
 
 export function BitsMixerSheet() {
+  const embedAddedSetting = useEmbedAddedSetting();
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const [dropping, setDropping] = useState(false);
@@ -791,9 +792,10 @@ export function BitsMixerSheet() {
     e.preventDefault();
     // A folder is left out, here and on an Input alike; the snackbar says so
     const handles = new Map<File, Promise<FileSystemHandle | null>>();
+    const max = useBmSettings.getState().embedAddedMaxBytes;
     const { files, folders } = droppedFiles(e.dataTransfer, (file, item) => {
       // The drop grants a handle only during this event. Keep it so Reload can reopen the link.
-      if (file.size > EMBED_DEFAULT_MAX_BYTES && item.getAsFileSystemHandle) {
+      if ((max === 0 || file.size > max) && item.getAsFileSystemHandle) {
         handles.set(
           file,
           item.getAsFileSystemHandle().catch(() => null)
@@ -863,6 +865,7 @@ export function BitsMixerSheet() {
               onChange: on => useBmSettings.getState().setSheetSetting('insertConverters', on),
             },
           ]}
+          actions={[embedAddedSetting]}
           trail={
             <>
               <ZoomChip zoom={settledZoom} />

@@ -1,5 +1,6 @@
 import type { SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { sheetLine, sourceView, type SourceFacts } from './source-model';
+import { EMBED_HARD_MAX_BYTES } from '@/bitsmixer/features/document/embed-limits';
 
 const facts: SourceFacts = { host: 'desktop', awaiting: 1, size: n => `${n} B` };
 
@@ -28,6 +29,16 @@ describe('a source in the File node', () => {
     expect(v?.lines[0]).toEqual({
       key: 'readyLinked',
       values: { path: 'D:\\x\\data\\cap.pcap', size: '10 B' },
+    });
+  });
+
+  it('disables embedding over the hard limit and explains the limit', () => {
+    const view = sourceView(linked({ size: EMBED_HARD_MAX_BYTES + 1 }), facts);
+    expect(view?.actions).toContain('embed');
+    expect(view?.disabled).toEqual(['embed']);
+    expect(view?.lines).toContainEqual({
+      key: 'embedLimit',
+      values: { max: facts.size(EMBED_HARD_MAX_BYTES) },
     });
   });
 

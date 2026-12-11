@@ -11,6 +11,7 @@
  *   says why, and Allow shows disabled.
  */
 import type { SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { EMBED_HARD_MAX_BYTES } from '@/bitsmixer/features/document/embed-limits';
 
 export type SourceGlyph = 'dot' | 'brokenLink' | 'lock' | 'shield' | 'dimLink' | 'warning';
 
@@ -174,6 +175,7 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
   const ref = s.ref as {
     kind?: string;
     mode?: string;
+    fingerprint?: { size?: number };
     path?: { relative?: string | null; absolute?: string | null };
   };
   const name = nameOf(s);
@@ -186,11 +188,20 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
     case 'ready':
     case 'resolving':
       if (linked) {
+        const tooLarge = (s.size ?? ref.fingerprint?.size ?? 0) > EMBED_HARD_MAX_BYTES;
+        const canEmbed = s.value && 'file' in s.value;
         return {
           glyph: null,
           alert: false,
-          lines: [{ key: 'readyLinked', values: { path: where, size } }, ...different],
-          actions: s.value && 'file' in s.value ? ['embed', 'removeLink'] : ['removeLink'],
+          lines: [
+            { key: 'readyLinked', values: { path: where, size } },
+            ...different,
+            ...(tooLarge && canEmbed
+              ? [{ key: 'embedLimit', values: { max: f.size(EMBED_HARD_MAX_BYTES) } }]
+              : []),
+          ],
+          actions: canEmbed ? ['embed', 'removeLink'] : ['removeLink'],
+          disabled: tooLarge && canEmbed ? ['embed'] : undefined,
         };
       }
       if (ref.mode === 'embedded') {
@@ -245,6 +256,7 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
           tried
             ? { key: 'missing', values: { name, tried } }
             : { key: 'missingNowhere', values: { name } },
+          ...(s.detail === 'resolveTimeout' ? [{ key: 'resolveTimeout', values: {} }] : []),
         ],
         actions: [f.host === 'web' ? 'pickAgain' : 'locate', 'removeLink'],
       };

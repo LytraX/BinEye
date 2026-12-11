@@ -1350,6 +1350,7 @@ export class Documents {
               name: session.name,
               path: session.path ?? null,
               hasFile: this.host === 'desktop' ? !!this.base?.writable : !!this.fileHandle,
+              savedFileBytes: this.host === 'web' ? r.fileSize : null,
               // The desktop keeps a working copy only while there are changes; the web always
               // has one, and the session says whether the file has them all
               dirty: session.dirty !== false,
@@ -1434,6 +1435,7 @@ export class Documents {
           name: baseName(path),
           path,
           hasFile: this.base.writable,
+          savedFileBytes: opened.fileSize,
           dirty: false,
         });
         await this.showOpened(parsed.manifest);
@@ -1617,6 +1619,7 @@ export class Documents {
       path: null,
       hasFile: false,
       dirty: false,
+      savedFileBytes: null,
       message: null,
     });
     this.show(m);
@@ -1746,6 +1749,7 @@ export class Documents {
           name: baseName(path),
           path,
           hasFile: this.base.writable,
+          savedFileBytes: opened.fileSize,
           dirty: own !== null,
           message:
             found === 'inUse'
@@ -1859,6 +1863,7 @@ export class Documents {
           name: file.name,
           path: null,
           hasFile: !!handle,
+          savedFileBytes: opened.fileSize,
           dirty: kept !== null,
           // Another file of this document keeps its unsaved changes (its own slot): said, never
           // asked; its file's next Open shows them
@@ -2018,6 +2023,7 @@ export class Documents {
       this.revalue();
       useDocStore.getState().set({
         dirty: this.recordSave(checkpoint),
+        savedFileBytes: r.fileSize,
         lastWrite: {
           to: 'file',
           bytes: r.written,
@@ -2135,6 +2141,7 @@ export class Documents {
       path,
       hasFile: true,
       dirty: this.recordSave(checkpoint),
+      savedFileBytes: res.fileSize,
       lastWrite: {
         to: 'file',
         bytes: res.written,
@@ -2228,6 +2235,7 @@ export class Documents {
           dirty: this.recordSave(checkpoint),
           hasFile: true,
           name: (await handle.getFile()).name,
+          savedFileBytes: total,
           lastWrite: { to: 'file', bytes: total, ms: Math.round(performance.now() - t0) },
         });
         this.writeSession();
@@ -2275,6 +2283,7 @@ export class Documents {
       }, 60_000);
       useDocStore.getState().set({
         dirty: this.recordSave(checkpoint),
+        savedFileBytes: file.size,
         lastWrite: { to: 'file', bytes: file.size, ms: Math.round(performance.now() - t0) },
       });
       this.writeSession();

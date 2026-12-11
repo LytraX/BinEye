@@ -4,6 +4,7 @@
  */
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { EMBED_ADDED_BYTES, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { openFileInto } from './files';
 
@@ -26,13 +27,21 @@ jest.mock('./runtime', () => ({
 jest.mock('@/bitsmixer/features/document/origin', () => ({
   recordOrigin: () => Promise.resolve(null),
 }));
-jest.mock('@/bitsmixer/features/document/links', () => ({ linkPicked: jest.fn() }));
+jest.mock('@/bitsmixer/features/document/links', () => ({
+  linkPicked: (id: string, f: { file: string; size: number }, picked: { name: string }) =>
+    Promise.resolve({
+      ref: { id, kind: 'file', kindVersion: 1, mode: 'linked', name: picked.name },
+      state: 'ready',
+      value: { file: f.file },
+      size: f.size,
+    }),
+}));
 jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: {
-    embedFile: (id: string, file: string, name: string, size: number) => ({
+    embedFile: (id: string, file: string, name: string, size: number, kind: 'data' | 'file') => ({
       ref: {
         id,
-        kind: 'data',
+        kind,
         kindVersion: 1,
         mode: 'embedded',
         name,
@@ -97,4 +106,35 @@ describe('Load file… opens an Input in Text when the file reads as text', () =
     expect((await load(big)).mode).toBe('text');
     expect(reads).toEqual([{ at: 0, length: 64 * 1024 }]);
   });
+});
+
+test('changing the automatic limit only affects newly picked files', async () => {
+  const settings = useBmSettings.getState();
+  const sheet = useSheetStore.getState();
+  sheet.reset();
+  useSourceStore.getState().reset();
+  const picked = { source: 'C:/x/file', name: 'file' };
+  served = new Uint8Array(4);
+  const addFile = async () => {
+    const nodeId = sheet.addNode({ kind: 'file' }, { x: 0, y: 0 });
+    expect(await openFileInto(nodeId, picked)).toBeNull();
+    const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
+    if (node?.kind !== 'file' || !node.source) throw new Error('File node has no source');
+    return node.source;
+  };
+  const input = sheet.addNode({ kind: 'input' }, { x: 0, y: 0 });
+  try {
+    settings.setEmbedAddedMaxBytes(4);
+    const embedded = await addFile();
+    expect(await openFileInto(input, picked)).toBeNull();
+    settings.setEmbedAddedMaxBytes(0);
+    expect(await openFileInto(input, picked)).not.toBeNull();
+    served = new Uint8Array(0);
+    const linked = await addFile();
+    expect(useSourceStore.getState().sources[embedded].ref).toMatchObject({ mode: 'embedded' });
+    settings.setEmbedAddedMaxBytes(EMBED_ADDED_BYTES.default);
+    expect(useSourceStore.getState().sources[linked].ref).toMatchObject({ mode: 'linked' });
+  } finally {
+    settings.setEmbedAddedMaxBytes(EMBED_ADDED_BYTES.default);
+  }
 });

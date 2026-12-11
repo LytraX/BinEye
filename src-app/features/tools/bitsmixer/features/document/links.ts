@@ -35,6 +35,7 @@ import type { Documents } from './document';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
 import { copyOpened, pickVscodeFile } from './vscode-pick';
+import { EMBED_CONFIRM_BYTES, EMBED_HARD_MAX_BYTES } from './embed-limits';
 
 /** Sources whose links the user chose not to read this session (Don't read) */
 const notRead = new Set<string>();
@@ -135,7 +136,7 @@ function needsCopy(): boolean {
   return !web.hasFilePickers() && /firefox/i.test(navigator.userAgent);
 }
 
-/** A link the user makes by picking a file (a File node, above 16 MiB): its reference, ready */
+/** A link the user makes by picking a file above the automatic embedding setting */
 export async function linkPicked(
   id: string,
   file: BmFileRef,
@@ -279,7 +280,17 @@ export async function resolveOne(id: string): Promise<void> {
     store.patch(id, { state: 'awaiting-approval', value: null });
     return;
   }
-  if (d.host === 'vscode') return resolveVscode(id, ref, d);
+  if (d.host === 'vscode') {
+    try {
+      await resolveVscode(id, ref, d);
+    } catch (error) {
+      if (!(error instanceof vs.VscodeHostError) || error.code !== 'timeout') throw error;
+      if (useSourceStore.getState().sources[id] === s) {
+        store.patch(id, { state: 'missing', value: null, detail: 'resolveTimeout' });
+      }
+    }
+    return;
+  }
   if (d.host === 'desktop') {
     const r = await docFile(globalThis, {
       op: 'resolve',
@@ -474,7 +485,6 @@ export function focusCheck(): Promise<void> {
 
 /** VS Code serves a private copy. Strips finishing together share a stat of each ready link. */
 export function checkLinksAfterRun(): Promise<void> {
-  if (focusing) return checking ?? focusing;
   return (checking ??= checkLinks().finally(() => {
     checking = null;
   }));
@@ -755,11 +765,18 @@ export async function applyPicked(
 }
 
 /** Embed in the sheet: the linked file's bytes copied in by the engine; the link kept as `origin` */
-export async function embed(id: string): Promise<void> {
+export async function embed(
+  id: string,
+  confirm?: (size: number) => Promise<boolean>
+): Promise<void> {
   const s = useSourceStore.getState().sources[id];
   if (!s || !isLinked(s.ref) || !s.value || !('file' in s.value)) return;
+  const size = s.size ?? s.ref.fingerprint.size;
+  if (size > EMBED_HARD_MAX_BYTES) return;
+  if (size > EMBED_CONFIRM_BYTES && !(await confirm?.(size))) return;
   const d = await docs();
-  const next = d.embedFile(id, s.value.file, s.ref.name, s.size ?? 0, 'file');
+  if (useSourceStore.getState().sources[id] !== s) return;
+  const next = d.embedFile(id, s.value.file, s.ref.name, size, 'file');
   const { name, path, fingerprint, follow } = s.ref;
   useSourceStore.getState().put(id, {
     ...next,

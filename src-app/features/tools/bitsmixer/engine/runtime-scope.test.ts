@@ -326,7 +326,7 @@ test.each([false, true])('marks both links to a failed snapshot (first deleted: 
   goTo(0);
   const sheet = useSheetStore.getState();
   const sources = useSourceStore.getState();
-  const addFile = (fileStamp: string, file: string, path?: string) => {
+  const addFile = (fileStamp: string | undefined, file: string, path?: string) => {
     const source = sources.newId();
     const node = sheet.addNode({ kind: 'file' }, xy());
     sources.put(source, {
@@ -350,8 +350,9 @@ test.each([false, true])('marks both links to a failed snapshot (first deleted: 
   };
   const first = addFile('old-snapshot', 'f1');
   const second = addFile('old-snapshot', 'f2', '/same/snapshot.zip');
-  const samePath = addFile('another-stamp', 'f3', '/same/snapshot.zip');
+  const samePath = addFile(undefined, 'f3', '/same/snapshot.zip');
   const other = addFile('other-snapshot', 'f4', '/other/snapshot.zip');
+  const repicked = addFile('new-snapshot', 'f5', '/same/snapshot.zip');
   const remove = ({ source, node }: ReturnType<typeof addFile>) => {
     sheet.removeNode(node);
     sources.remove(source);
@@ -372,9 +373,13 @@ test.each([false, true])('marks both links to a failed snapshot (first deleted: 
       });
     }
     expect(useSourceStore.getState().sources[other.source].state).toBe('ready');
+    expect(useSourceStore.getState().sources[repicked.source]).toMatchObject({
+      state: 'ready',
+      value: { file: 'f5' },
+    });
   } finally {
     if (!deleted) remove(first);
-    [second, samePath, other].forEach(remove);
+    [second, samePath, other, repicked].forEach(remove);
   }
 });
 

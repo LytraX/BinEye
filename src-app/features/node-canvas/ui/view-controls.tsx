@@ -36,6 +36,7 @@ export interface ViewControlsProps {
   onDragLockChange: (on: boolean) => void;
   /** The tool's own toggles, after Drag Lock; the caller keeps them, in its tool's settings */
   toggles?: readonly ViewToggle[];
+  actions?: readonly { value: `action:${string}`; label: string; onAction: () => void }[];
   /**
    * One line whatever the room: what doesn't fit goes into the "⋯" menu. The room is the parent's
    * width less its other children's
@@ -66,6 +67,7 @@ export function ViewControls({
   dragLock,
   onDragLockChange,
   toggles = [],
+  actions = [],
   collapsible = false,
   start,
   trail,
@@ -78,6 +80,7 @@ export function ViewControls({
     { value: 'action:center-fit', label: t('ui.viewControls.centerFit') },
     { value: 'drag-lock', label: t('ui.viewControls.dragLock'), on: dragLock },
     ...toggles.map(tg => ({ value: tg.value, label: tg.label, hint: tg.hint, on: tg.on })),
+    ...actions.map(({ value, label }) => ({ value, label })),
   ];
   const fit = useFit(collapsible, controls.length);
   const shown = collapsible ? controls.slice(0, fit.count) : controls;
@@ -94,6 +97,8 @@ export function ViewControls({
     if (value === 'action:center-fit') engine.fitToContent();
     else if (value === 'action:reset-zoom') engine.resetViewport();
     else if (value === 'drag-lock') onDragLockChange(on);
+    else if (value.startsWith('action:'))
+      actions.find(action => action.value === value)?.onAction();
     else toggles.find(tg => tg.value === value)?.onChange(on);
   };
 

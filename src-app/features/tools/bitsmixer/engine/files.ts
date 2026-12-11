@@ -1,18 +1,18 @@
 /**
  * A file the user gives (the open dialog's path on the desktop, a `File` on the web: picked or
  * dropped) as a node's source (bitsmixer-sources.md 2.1; nodes 2.3):
- * - a File node: embedded up to 16 MiB (the engine copies it into the document), linked above;
- * - an Input node (*Load file…*, or a file dropped on it): always copied in, up to 16 MiB; no
+ * - a File node: embedded up to the configured size (the engine copies it in), linked above;
+ * - an Input node (*Load file…*, or a file dropped on it): always copied in, up to that size; no
  *   link is kept. It opens in Text (UTF-8) when the file reads as text: the whole of it up to the
  *   size Text edits in memory, past that (windowed, edited in Hex) its first 64 KiB. Else in Hex.
  */
 import i18n from 'i18next';
-import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
 import { runtime } from './runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import { linkPicked } from '@/bitsmixer/features/document/links';
 import { recordOrigin } from '@/bitsmixer/features/document/origin';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
@@ -74,11 +74,12 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
     const ref = await client.openFile(picked.source);
     const sources = useSourceStore.getState();
     const id = sources.newId();
+    const max = useBmSettings.getState().embedAddedMaxBytes;
     if (node.kind === 'input') {
-      if (ref.size > EMBED_DEFAULT_MAX_BYTES) {
+      if (ref.size > max) {
         await client.closeFile(ref.file).catch(() => undefined);
         return i18n.t('tools.bitsmixer.nodes.input.tooLarge', {
-          max: formatSize(EMBED_DEFAULT_MAX_BYTES),
+          max: formatSize(max),
           name: picked.name,
           size: formatSize(ref.size),
         });
@@ -99,7 +100,7 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
           fp
         )
       );
-    } else if (ref.size <= EMBED_DEFAULT_MAX_BYTES) {
+    } else if (max > 0 && ref.size <= max) {
       const fp = await recordOrigin(id, ref.file, picked);
       sources.put(
         id,

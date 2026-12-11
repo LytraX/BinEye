@@ -14,6 +14,8 @@ export interface DocState {
   path: string | null;
   /** The user's file can be written (the desktop: opened writable; the web: a handle) */
   hasFile: boolean;
+  /** The size of the document when last opened or saved as a file */
+  savedFileBytes: number | null;
   /** Changes the user's file doesn't have (they're in the working copy, never lost) */
   dirty: boolean;
   /**
@@ -64,6 +66,7 @@ export const useDocStore = create<DocState>()(set => ({
   name: UNTITLED,
   path: null,
   hasFile: false,
+  savedFileBytes: null,
   dirty: false,
   viewChanged: false,
   busy: null,

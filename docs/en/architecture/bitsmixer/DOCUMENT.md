@@ -469,7 +469,8 @@ the op's (below).
 - **`origin`** (optional on an embedded `file`, and on `data` since task 114 fix 1): where the
   bytes were loaded from. An embedded file keeps the link it was embedded from (`name`, `path`,
   `fingerprint`, `follow`: *Link again*). A file copied in (an Input's *Load file…*, a File node's
-  file up to 16 MiB) keeps `{ "name", "path"?, "size", "loadedAt" }`: `path` is `{ "absolute",
+  file within the automatic embedding setting) keeps `{ "name", "path"?, "size", "loadedAt" }`.
+  The `path` is `{ "absolute",
   "platform" }` when the host gave one (the desktop's dialog, VS Code's), and absent on the web,
   which never gives the page a path. Edits keep it (the value still came from that file), *Clear*
   drops it. A sheet without it is as valid as before; a reader that doesn't know it keeps it
@@ -824,10 +825,18 @@ BitsMixer, which reads it in place; nothing reads it whole as text. Jest:
 
 ### Linked or embedded (2.1)
 
-A file added to a File node is **embedded up to 16 MiB, linked above**. The node's popover switches
-it: *Embed in the sheet* (the line names the path, the action the size it adds: 7.1 layer 3; the
-link is kept as `origin`), *Link to a file instead* (the desktop: *Save the data as a file…*, then
-a link to it). An Input node's *Load file…* always copies the file in, up to 16 MiB, with no link.
+**Embed added files up to** sets when a newly picked File node embeds its file. The default is
+16 MiB, the maximum is 256 MiB, and 0 always makes a link. Files above the setting are linked.
+Existing sources keep their mode. An Input node's *Load file…* copies the file into the document
+and refuses files above the same setting. Firefox and Safari can use a picked link in the current
+session. After reopening, *Pick again…* supplies the file because the browser has no saved handle.
+
+The File node's popover offers *Embed in the sheet* and shows the size it adds. Above 256 MiB the
+dialog explains that every save and copy carries those bytes. *Keep the link* has focus by default.
+Above 4 GiB embedding from a link is disabled to keep save and compaction times manageable. The
+popover points to keeping the link and to *Save the data as a file…* on a connected view. Embedding
+keeps the previous link as `origin`. *Link to a file instead* saves embedded data outside the sheet
+and links to that file on the desktop and in VS Code.
 
 ### Embedded data read again (task 126; 2.1)
 
@@ -1023,6 +1032,8 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
 
 - The toolbar is Words' row: *New*, *Open*, *Save*, *Save As*, the name with a star while the file
   lacks changes. The web adds **"Saved in the browser, not in the file"** until Save.
+  When live embedded entries exceed 256 MiB, the status also shows a size. For an edited sheet it
+  uses the size of those entries. For a saved file it uses the document file's size when known.
 - **The session** keeps only the document's id, name and file (the desktop's storage file, the
   browser's `localStorage`), and whether there was a working copy when it was written (`work`,
   task 129 fix 1: `features/document/session-record.ts`). Reopening the app opens the working
@@ -1155,7 +1166,8 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
     path itself.
   - A link the user makes (a pick, *Locate…*, *Link to a file instead*) is approved as it's made,
     its real path too; so the user's own sheets never ask. Since task 126 so is a file the user
-    picks to embed (a File node's up to 16 MiB, an Input's *Load file…*): its `origin` is read
+    picks to embed (a File node's file within the automatic embedding setting or an Input's
+    *Load file…*). Its `origin` is read
     again by *Update from the file* and shown by *Show in folder* without asking.
   - **An embedded source's `origin`** is read and shown under the same rule (task 126): a path
     not approved for the document asks with *Allow* first, and that one approval covers reading

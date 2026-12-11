@@ -5,6 +5,7 @@
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { i18n } from '@i18n';
+import { DialogSystem } from '@shared/ui/dialog-system';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
 import { useSaveNotice } from '@/bitsmixer/features/save/save-monitor';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -14,6 +15,7 @@ import { SourceStatus } from './source-status';
 void i18n;
 
 const mockSaveDataAs = jest.fn();
+const mockEmbed = jest.fn();
 jest.mock('@/bitsmixer/features/document/links', () => {
   class SaveFailed extends Error {
     constructor(
@@ -36,8 +38,48 @@ jest.mock('@/bitsmixer/features/document/links', () => {
     SaveNeedsClick,
     parentDir: (p: string) => p,
     saveDataAs: (id: string) => mockSaveDataAs(id),
+    embed: (id: string, confirm: (size: number) => Promise<boolean>) => mockEmbed(id, confirm),
     saveBytesAs: () => Promise.resolve(null),
   };
+});
+
+test('the large embed confirmation focuses Keep the link by default', async () => {
+  const size = 300 * 1024 * 1024;
+  const decided = jest.fn();
+  mockEmbed.mockImplementation((_id, confirm) => confirm(size).then(decided));
+  useSourceStore.getState().put('src-1', {
+    ref: {
+      id: 'src-1',
+      kind: 'file',
+      kindVersion: 1,
+      mode: 'linked',
+      name: 'capture.bin',
+      follow: 'snapshot',
+      fingerprint: { size, quick: null, mtime: null, content: null },
+    },
+    state: 'ready',
+    size,
+    value: { file: 'f1' },
+  });
+  render(
+    <>
+      <SourceStatus sourceId="src-1" variant="mode">
+        linked
+      </SourceStatus>
+      <DialogSystem />
+    </>
+  );
+  fireEvent.click(screen.getByText('linked'));
+  fireEvent.click(screen.getByRole('button', { name: /Embed in the sheet/ }));
+  expect(
+    screen.getByText(
+      'This adds 300 MiB to the document. Every save and copy of it carries the file.'
+    )
+  ).toBeTruthy();
+  const keep = screen.getByRole('button', { name: 'Keep the link' });
+  expect(document.activeElement).toBe(keep);
+  fireEvent.click(keep);
+  await waitFor(() => expect(decided).toHaveBeenCalledWith(false));
 });
 jest.mock('@/bitsmixer/features/document/web-storage', () => ({
   getHandle: () => Promise.resolve(null),

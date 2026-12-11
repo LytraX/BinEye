@@ -60,7 +60,7 @@ export const BITSMIXER_MIMETYPE = 'application/x-bineye-bitsmixer';
 export const BITSMIXER_EXTENSION = '.bitsmixer.bineye';
 /** Typed or pasted bytes up to this size live in the manifest; larger ones in an entry (nodes 2.3) */
 export const INLINE_MAX_BYTES = 4096;
-/** A file added up to this size is embedded, above it linked (sources 2.1); a setting later */
+/** The default size up to which an added file is embedded */
 export const EMBED_DEFAULT_MAX_BYTES = 16 * 1024 * 1024;
 export const MASKING_ALGORITHM = 'splitmix64-xor-v1';
 

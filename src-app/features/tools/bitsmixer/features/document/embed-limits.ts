@@ -1,0 +1,2 @@
+export const EMBED_CONFIRM_BYTES = 256 * 1024 * 1024;
+export const EMBED_HARD_MAX_BYTES = 4 * 1024 * 1024 * 1024;

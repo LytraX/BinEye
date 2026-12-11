@@ -60,6 +60,7 @@ function linkReadFailed(nodeId?: string, stamp?: string): void {
   );
   for (const [id, s] of links) {
     if (s.state !== 'ready') continue;
+    if (stamp && s.fileStamp && s.fileStamp !== stamp) continue;
     const path = linkedPath(s);
     if (matches(id, s) || (path && paths.has(path))) {
       store.patch(id, { state: 'changed', value: null, now: undefined });

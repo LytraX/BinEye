@@ -61,11 +61,16 @@ first change, read once when the module loads).
 
 ```json
 {
+  "embedAddedMaxBytes": 16777216,
   "sheet": { "dragLock": true, "insertConverters": true },
   "picker": { "width": 232, "open": true, "folded": [] }
 }
 ```
 
+- `embedAddedMaxBytes` stores the **Embed added files up to** threshold in bytes. Its default is
+  16 MiB (also used for older settings without the field). Numeric values are rounded and clamped
+  to 0 through 256 MiB. At 0, newly picked File nodes always link. The same threshold limits an
+  Input's *Load file…*. Existing source modes stay as saved.
 - `sheet.dragLock`: the sheet's Drag Lock (dragging the empty ground pans it), `true` by default.
 - `sheet.insertConverters` (task 136): *Converters*, beside Drag Lock: a wire from bytes into a
   port that takes text gets a Decode text chip; off, it's refused with its hint. `true` by default;
@@ -81,7 +86,7 @@ first change, read once when the module loads).
     key no longer a group does nothing.
 - Read per setting, not by a spread: a stored `sheet` or `picker` without a setting, or with one of
   the wrong type, reads that setting's default; a value stored before task 128 (no `picker`) reads
-  the picker's defaults. Both objects are written together.
+  the picker's defaults. The settings are written together.
 - **Unreadable values:** not JSON, not an object, or a `sheet` or a `picker` that isn't an object:
   the raw value is copied to `tool-bitsmixer-settings.unreadable.<ISO timestamp>`
   (`keepUnreadable`, as Words'), and the defaults are used.

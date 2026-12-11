@@ -31,8 +31,12 @@ export class VscodeHostError extends Error {
 
 type Reply = Record<string, unknown>;
 
+const LINK_REPLY_TIMEOUT_MS = 30_000;
 let nextId = 1;
-const waiting = new Map<number, { resolve: (r: Reply) => void; reject: (e: Error) => void }>();
+const waiting = new Map<
+  number,
+  { resolve: (r: Reply) => void; reject: (e: Error) => void; timer?: number }
+>();
 let askHandler: ((a: BmAsk) => Promise<Reply>) | null = null;
 const eventHandlers = new Set<(e: BmEventMessage) => void>();
 /** Files the extension may pull, by name: each read gets the file afresh (an OPFS `File` taken
@@ -57,8 +61,15 @@ function listen(): void {
     const m: unknown = ev.data;
     if (isBmReply(m)) {
       const w = waiting.get(m.id);
-      if (!w) return;
+      if (!w) {
+        // A resolve can outlive its caller; return the handle the late reply opened.
+        if (m.ok && m.state === 'ready' && typeof m.token === 'string') {
+          post({ type: 'bm', id: nextId++, op: 'close', token: m.token });
+        }
+        return;
+      }
       waiting.delete(m.id);
+      if (w.timer !== undefined) window.clearTimeout(w.timer);
       if (m.ok) w.resolve(m as Reply);
       else w.reject(new VscodeHostError(m.error.code, m.error.message));
       return;
@@ -123,7 +134,14 @@ export function request<T extends Reply = Reply>(r: BmRequest): Promise<T> {
   listen();
   const id = nextId++;
   return new Promise<T>((resolve, reject) => {
-    waiting.set(id, { resolve: resolve as (r: Reply) => void, reject });
+    const timer =
+      r.op === 'resolve' || r.op === 'stat' || r.op === 'read'
+        ? window.setTimeout(() => {
+            waiting.delete(id);
+            reject(new VscodeHostError('timeout', 'VS Code did not reply in time'));
+          }, LINK_REPLY_TIMEOUT_MS)
+        : undefined;
+    waiting.set(id, { resolve: resolve as (r: Reply) => void, reject, timer });
     post({ ...r, type: 'bm', id });
   });
 }

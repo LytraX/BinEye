@@ -2,15 +2,16 @@
  * BitsMixer's settings (formats/OTHER_PERSISTED_DATA.md): a small zustand store
  * kept under `tool-bitsmixer-settings` in the settings storage (the storage file on the desktop,
  * localStorage elsewhere, VS Code included), as Words' settings are (words-settings.ts):
- * - read once, when this module loads; the stored `sheet`, `picker` and `sidebar` are read
- *   setting by setting over the defaults, so a setting added later has its default for users who
- *   already have a stored value;
+ * - read once, when this module loads, setting by setting over the defaults, so a setting added
+ *   later has its default for users who already have a stored value;
  * - a value that can't be read is kept under `tool-bitsmixer-settings.unreadable.<ISO timestamp>`
  *   and the defaults are used;
  * - written 100 ms after a change, or when the storage is flushed; nothing before the first change.
  */
 import { create } from 'zustand';
 import debounce from 'lodash.debounce';
+import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
+import { EMBED_CONFIRM_BYTES } from '@/bitsmixer/features/document/embed-limits';
 import {
   keepUnreadable,
   type KeyValueStorage,
@@ -29,8 +30,15 @@ export const PICKER_WIDTH = { min: 200, max: 420, default: 232 } as const;
  * narrower, down to the minimum, while the canvas needs the room (side-panel.tsx)
  */
 export const SIDEBAR_WIDTH = { min: 280, max: 1200, default: 480 } as const;
+export const EMBED_ADDED_BYTES = {
+  min: 0,
+  max: EMBED_CONFIRM_BYTES,
+  default: EMBED_DEFAULT_MAX_BYTES,
+} as const;
 
 export interface BmSettings {
+  /** Automatic embedding for new File nodes and the limit for Input's Load file */
+  embedAddedMaxBytes: number;
   sheet: {
     /** Dragging the sheet's empty ground pans it (off: only with Space held): on by default */
     dragLock: boolean;
@@ -65,14 +73,15 @@ export interface BmSettings {
 
 export function defaultBmSettings(): BmSettings {
   return {
+    embedAddedMaxBytes: EMBED_ADDED_BYTES.default,
     sheet: { dragLock: true, insertConverters: true },
     picker: { width: PICKER_WIDTH.default, open: true, folded: [], pinned: [] },
     sidebar: { width: SIDEBAR_WIDTH.default, open: false },
   };
 }
 
-/** A stored width read: a number clamped to the limits, the default for anything else */
-function readWidth(
+/** A number clamped to the limits, the default for anything else */
+function readBounded(
   value: unknown,
   limits: { min: number; max: number; default: number } = PICKER_WIDTH
 ): number {
@@ -114,6 +123,7 @@ export function readBmSettings(storage: KeyValueStorage = settingsStorage): BmSe
   const picker = value.picker ?? {};
   const sidebar = value.sidebar ?? {};
   return {
+    embedAddedMaxBytes: readBounded(value.embedAddedMaxBytes, EMBED_ADDED_BYTES),
     sheet: {
       dragLock: typeof sheet.dragLock === 'boolean' ? sheet.dragLock : defaults.sheet.dragLock,
       insertConverters:
@@ -122,19 +132,20 @@ export function readBmSettings(storage: KeyValueStorage = settingsStorage): BmSe
           : defaults.sheet.insertConverters,
     },
     picker: {
-      width: readWidth(picker.width),
+      width: readBounded(picker.width),
       open: typeof picker.open === 'boolean' ? picker.open : defaults.picker.open,
       folded: readFolded(picker.folded),
       pinned: readFolded(picker.pinned),
     },
     sidebar: {
-      width: readWidth(sidebar.width, SIDEBAR_WIDTH),
+      width: readBounded(sidebar.width, SIDEBAR_WIDTH),
       open: typeof sidebar.open === 'boolean' ? sidebar.open : defaults.sidebar.open,
     },
   };
 }
 
 interface BmSettingsStore extends BmSettings {
+  setEmbedAddedMaxBytes: (bytes: number) => void;
   setSheetSetting: <K extends keyof BmSettings['sheet']>(
     key: K,
     value: BmSettings['sheet'][K]
@@ -151,6 +162,9 @@ interface BmSettingsStore extends BmSettings {
 
 export const useBmSettings = create<BmSettingsStore>()(set => ({
   ...readBmSettings(),
+  setEmbedAddedMaxBytes(bytes) {
+    set({ embedAddedMaxBytes: readBounded(bytes, EMBED_ADDED_BYTES) });
+  },
   setSheetSetting(key, value) {
     set(state => ({ sheet: { ...state.sheet, [key]: value } }));
   },
@@ -163,8 +177,11 @@ export const useBmSettings = create<BmSettingsStore>()(set => ({
 }));
 
 const writeSettings = debounce(() => {
-  const { sheet, picker, sidebar } = useBmSettings.getState();
-  settingsStorage.setItem(BM_SETTINGS_KEY, JSON.stringify({ sheet, picker, sidebar }));
+  const { embedAddedMaxBytes, sheet, picker, sidebar } = useBmSettings.getState();
+  settingsStorage.setItem(
+    BM_SETTINGS_KEY,
+    JSON.stringify({ embedAddedMaxBytes, sheet, picker, sidebar })
+  );
 }, WRITE_DELAY);
 
 useBmSettings.subscribe(() => writeSettings());

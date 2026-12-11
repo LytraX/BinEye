@@ -82,6 +82,7 @@ const docInfo: Record<DataKeys<DocState>, Placed> = {
   name: 'view',
   path: 'view',
   hasFile: 'view',
+  savedFileBytes: 'view',
   dirty: 'view',
   viewChanged: 'view',
   busy: 'view',

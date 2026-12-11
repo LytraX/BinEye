@@ -20,6 +20,10 @@ import {
 import { docErrorText, documents } from './document';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { isScopedSource } from '@/bitsmixer/stores/open-chain';
+import { isEmbedded } from '@shared/format/bitsmixer/schema';
+import { EMBED_CONFIRM_BYTES } from './embed-limits';
 import { openDocumentDialog } from './open';
 import { formatSize } from '@/bitsmixer/utils/format';
 import styles from './doc-bar.module.scss';
@@ -50,6 +54,18 @@ export function DocBar() {
   const name = useDocStore(s => s.name);
   const path = useDocStore(s => s.path);
   const dirty = useDocStore(s => s.dirty);
+  const savedFileBytes = useDocStore(s => s.savedFileBytes);
+  const embeddedBytes = useSourceStore(({ sources }) => {
+    const sizes = new Map<string, number>();
+    for (const [id, { ref, size }] of Object.entries(sources)) {
+      if (!isScopedSource(id) && isEmbedded(ref)) sizes.set(ref.entry, size ?? ref.size);
+    }
+    return [...sizes.values()].reduce((sum, size) => sum + size, 0);
+  });
+  const docSize =
+    embeddedBytes > EMBED_CONFIRM_BYTES
+      ? formatSize(Math.max(embeddedBytes, dirty ? 0 : (savedFileBytes ?? 0)))
+      : null;
   const viewChanged = useDocStore(s => s.viewChanged);
   const busy = useDocStore(s => s.busy);
   const progress = useDocStore(s => s.progress);
@@ -159,8 +175,18 @@ export function DocBar() {
               <path d="M1 4.5h10" stroke="currentColor" />
             </svg>
             {t('tools.bitsmixer.document.savedInBrowser')}
+            {docSize && <span data-bm-doc-size>· {docSize}</span>}
           </span>
         </Tooltip>
+      )}
+      {docSize && !busy && !(web && dirty) && (
+        <Typography
+          level="body-xs"
+          sx={{ color: 'text.tertiary', whiteSpace: 'nowrap' }}
+          data-bm-doc-size
+        >
+          {docSize}
+        </Typography>
       )}
     </>
   );

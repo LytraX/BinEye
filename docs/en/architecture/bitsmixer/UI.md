@@ -1769,13 +1769,20 @@ same `SourceStatus`, its hover a dotted underline (`flush`: no padding of its ow
 stays where it was). **Only the name is cut** with an ellipsis (`.fileLine`, a flex row capped at
 320 px); the size and the mode word always show whole, down to the node's least width (300 px), so
 the whole row is a way in. Before, the row's end was cut, the mode word went to "…" with a long
-name, and only that word opened the popover. Choosing again replaces the source. Up to 16 MiB the
-file is embedded, above it is linked (`engine/files.ts`; DOCUMENT.md, "Sources").
+name, and only that word opened the popover. Choosing again replaces the source. In the sheet
+toolbar beside _Converters_, **Embed added files up to** controls automatic embedding for new
+files. It starts at 16 MiB and accepts 0 to 256 MiB. A file above the setting stays linked, and
+0 always links a newly added file. In Firefox and Safari, _Pick again…_ reopens a link after a reload.
 
 **The source's status** (`features/nodes/status/source-status.tsx`, `source-model.ts`, pure and
 tested): a glyph in the header for every state but `ready` (a dot, a broken link, a lock, a shield,
 a dimmed link, a warning), and the popover: the state's line, the path where it helps, and its
 actions (DOCUMENT.md's table). The nodes after it say "no input".
+
+On a ready link, **Embed in the sheet** shows how much the file adds. Above 256 MiB, choosing it
+opens a confirmation with _Embed_ and _Keep the link_. _Keep the link_ has focus by default.
+Above 4 GiB the action is disabled. The popover explains the size limit and points to keeping the
+link or using _Save the data as a file…_ on a connected view.
 
 **Where the file lives** (task 114 fix 1; `sourceLocation`): the popover's block under its lines,
 for a linked file, an embedded one, and an Input node's loaded file:
@@ -1818,7 +1825,7 @@ and Save As wait, because nothing done there could be kept. The reason comes fro
 
 Bytes the user types, pastes or loads (task 112), edited in place (task 114): a small hex editor
 or a text area under a bar, the monitors' own (task 221). _Load file…_ in the bar copies a file in
-(up to 16 MiB; the file isn't linked; a quiet "from <name>" mark shows in the bar). The mark opens
+(up to the _Embed added files up to_ setting; a quiet "from <name>" mark shows in the bar). The mark opens
 the source's popover (task 114 fix 1): where the file was, Copy path, Show in folder (above).
 The source keeps
 the file's `origin` (DOCUMENT.md), through edits too. Up to 4 KiB the bytes are the manifest's (`inline`),
@@ -5190,7 +5197,9 @@ Every BinEye dialog, Words' and BitsMixer's (`utils/dialog-folders.ts`, installe
 (`ui/file-toolbar/`), the one Words' main toolbar is too. _New_, _Open_, _Save_,
 _Save As_, the document's name with a star while the file has changes and its path on hover;
 BitsMixer puts its marks before the name (a save's progress in words, "Saved in the browser") and
-its lines under the row (the progress bar, the message). The separators between the buttons are the
+its lines under the row (the progress bar, the message). When embedded entries total more than
+256 MiB, the browser's save mark or the file name is accompanied by a quiet document size.
+The separators between the buttons are the
 theme's dark outline (`neutral-outlinedDisabledBorder`) in every state: Joy drew that one only
 between two disabled buttons (a save running, a host that doesn't match) and the lighter outline
 elsewhere, so the two tools' rows looked different. The message is always in words (`docErrorText`):
