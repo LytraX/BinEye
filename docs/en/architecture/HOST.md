@@ -455,8 +455,11 @@ drag writes once), and when the window closes or the app ends:
   `WM_QUERYENDSESSION` and `WM_ENDSESSION`, not `WM_CLOSE`, and the process ends after it.
 - **macOS:** `windowWillClose` and `applicationWillTerminate`. ⌘Q (the Quit item's `terminate:`)
   and a logout (the quit Apple event, which AppKit turns into `terminate:`) both end there.
-- **Linux:** `delete-event`, and the window's `destroy` when a write is still due (a quit through
-  the webview's `terminate` destroys the window without a `delete-event`).
+- **Linux:** `delete-event`. The window's close goes through it, and so does a quit: after
+  `terminate` ends the run loop, the webview's destructor closes the window (`gtk_window_close`),
+  which sends a `delete-event` while the window can still be read (measured on X11 and Wayland). A
+  window destroyed without a close writes a due record at `destroy`, as the last read left it: it
+  is unmapped by then, and GTK gives an unmapped window's requested place, not its own.
 
 Never while minimized; an unchanged record isn't written again. Two BinEye windows share the file:
 the last one to write wins.
@@ -468,8 +471,8 @@ the last one to write wins.
   (`WindowPlacement::Tracker`), and the timer only writes it. Each move or resize notification
   reads the window once it has settled: a normal window's frame becomes its normal bounds, a
   maximized (zoomed) window keeps the normal bounds it had and records the monitor it's maximized
-  on, a tiled one (GTK's `GDK_WINDOW_STATE_TILED`, on Wayland) keeps them too, a minimized or
-  full-screen one changes nothing. So a maximize right after a move (GNOME's
+  on, a tiled one (GTK's `GDK_WINDOW_STATE_TILED` or a per-edge `…_TILED` flag, on Wayland) keeps
+  them too, a minimized or full-screen one changes nothing. So a maximize right after a move (GNOME's
   drop on the top edge, a double-click on the title bar) keeps the moved bounds, and a maximized
   window moved to another monitor (Super+Shift+arrow) reopens maximized there.
   - **macOS:** the read is queued on the main queue. A zoom animates through about 20 resizes
@@ -478,7 +481,8 @@ the last one to write wins.
     end (measured on macOS 26: every queued read after a zoom saw the zoomed frame, every one
     after an unzoom the normal frame).
   - **Linux:** the read waits until the events at hand are handled (an idle callback), so a
-    maximize's configure and its state change are read together.
+    maximize's configure and its state change are read together, and it reads the window only
+    while it's mapped.
 
 **Checked against the monitors there are now** (`placeWindow`, the same on every platform, with
 unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
