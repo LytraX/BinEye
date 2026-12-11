@@ -55,7 +55,7 @@ The stored object carries `version` (1 for both keys) before its settings:
 | Host | Where a key is kept | A change made elsewhere |
 |---|---|---|
 | Web, PWA | `localStorage` | the `storage` event (other tabs) |
-| Desktop | the [storage file](HOST.md#the-storage-file) | read again when the window gets the focus or shows, and before each write; every key another window changed is taken in |
+| Desktop | the [storage file](HOST.md#the-storage-file) | read again when the window gets the focus or shows, at the start of each settings write, and before each write of the file, each time only if another window wrote the file since (its change stamp); every key another window changed is taken in; a file gone or kept aside takes nothing away |
 | VS Code | VS Code's configuration (the settings) and the extension's `globalState` (the rest) | `bineye.settings.changed` from the extension |
 
 The installed app (the PWA, `display-mode: standalone`) asks for persistent storage
@@ -151,8 +151,9 @@ own `SettingsSync`), and checks each page against a plain model.
   Switching sections replaces the history entry, so Close is always one step.
 - **Rows:** `SettingRow`, a Joy `FormControl` with the label and hint on the left and the control
   on the right, rows divided by `OptionDivider`. Every on/off setting is a `SettingSwitch` (Joy's
-  large switch, green with a check when on); the others are `Segmented` or `MenuSelect` (the app's
-  own menu). A change applies at once and shows in the open tool.
+  large switch, green with a check when on); a choice of a few values is Joy's
+  `ToggleButtonGroup` (`md`, the chosen one filled), a longer one `MenuSelect` (the app's own
+  menu). A change applies at once and shows in the open tool.
 - **Opening it:** the gear at the bottom of the sidebar (web, PWA, desktop) opens General, and is
   selected while the settings show; code opens a section with `useOpenSettings()(sectionId)`.
 

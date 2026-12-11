@@ -29,6 +29,11 @@ export function SideBar() {
         justifyContent: 'space-between',
         '& a': {
           color: 'text.secondary',
+          // Hover and selection in one shape: the top-right and bottom-left corners rounded
+          borderTopLeftRadius: 2,
+          borderTopRightRadius: 16,
+          borderBottomRightRadius: 2,
+          borderBottomLeftRadius: 16,
           // The gear: as discreet as the home icon, the tool icons' size
           '&.settings:not(.active)': {
             opacity: 0.8,
@@ -57,6 +62,13 @@ export function SideBar() {
         '& .active:hover': {
           backgroundColor: 'midnightblue',
           opacity: 0.8,
+        },
+        // The gear is a thin line icon, not a coloured tile: the full fill would show around it as
+        // a solid block, so its selection is the same frame with a light fill of the same navy
+        '& .settings.active, & .settings.active:hover': {
+          backgroundColor: 'rgba(25, 25, 112, 0.2)',
+          color: '#f2dc8c',
+          opacity: 1,
         },
       }}
     >

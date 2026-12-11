@@ -3,7 +3,8 @@
  * scale, the same values as the calculator's toolbar and Export menu, applied at once
  */
 import { useTranslation } from 'react-i18next';
-import { Segmented } from '@ui/controls/segmented/segmented';
+import Button from '@mui/joy/Button';
+import ToggleButtonGroup from '@mui/joy/ToggleButtonGroup';
 import {
   OptionDivider,
   SectionTitle,
@@ -44,15 +45,31 @@ export function WordsSettingsSection() {
           label={t('tools.words.settings.pngScale')}
           hint={t('tools.words.settings.pngScaleHint')}
           control={
-            <Segmented
-              label={t('tools.words.settings.pngScale')}
+            // Joy's toggle buttons at the rows' size: the chosen one filled on any surface
+            <ToggleButtonGroup
+              size="md"
+              variant="outlined"
+              color="neutral"
+              aria-label={t('tools.words.settings.pngScale')}
               value={String(scale)}
-              options={PNG_SCALES.map(s => ({
-                value: String(s),
-                label: t('tools.words.calculator.pngScaleOption', { scale: s }),
-              }))}
-              onChange={v => setCalculatorSetting('exportPngScale', Number(v))}
-            />
+              onChange={(_, v) => v !== null && setCalculatorSetting('exportPngScale', Number(v))}
+              sx={{
+                flexShrink: 0,
+                '& button': { fontWeight: 'md', minWidth: 48 },
+                '& button[aria-pressed="true"], & button[aria-pressed="true"]:hover': {
+                  bgcolor: 'neutral.500',
+                  color: 'common.white',
+                  fontWeight: 'lg',
+                },
+              }}
+              data-png-scale=""
+            >
+              {PNG_SCALES.map(s => (
+                <Button key={s} value={String(s)}>
+                  {t('tools.words.calculator.pngScaleOption', { scale: s })}
+                </Button>
+              ))}
+            </ToggleButtonGroup>
           }
         />
       </SettingGroup>
