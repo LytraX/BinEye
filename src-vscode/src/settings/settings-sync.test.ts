@@ -226,6 +226,51 @@ describe('the sync', () => {
     expect(values.get(name)).toBe(first);
   });
 
+  it('tells the pages the value VS Code uses once a write is done: a workspace overrides it', async () => {
+    const name = 'bitsmixer.sheet.converters';
+    const user = new Map<VsCodeSettingName, unknown>();
+    const sync = new SettingsSync(
+      {
+        // The workspace's value wins over the user's
+        get: n => (n === name ? false : VSCODE_SETTINGS[n].default),
+        userValue: n => user.get(n),
+        update: (n, value) => {
+          user.set(n, value);
+          return Promise.resolve();
+        },
+      },
+      { get: () => undefined, update: () => Promise.resolve() }
+    );
+    const got: SettingsChangedMessage[] = [];
+    sync
+      .attach(m => got.push(m))
+      .receive({ type: 'bineye.settings.update', config: { [name]: true } });
+    await sync.settled();
+    expect(user.get(name)).toBe(true);
+    expect(got.at(-1)?.config?.[name]).toBe(false);
+  });
+
+  it('tells the pages the value VS Code uses once a write is done: the write failed', async () => {
+    const name = 'bitsmixer.sheet.converters';
+    const lines: string[] = [];
+    const sync = new SettingsSync(
+      {
+        get: n => VSCODE_SETTINGS[n].default,
+        userValue: () => undefined,
+        update: () => Promise.reject(new Error('read-only settings')),
+      },
+      { get: () => undefined, update: () => Promise.resolve() },
+      l => lines.push(l)
+    );
+    const got: SettingsChangedMessage[] = [];
+    sync
+      .attach(m => got.push(m))
+      .receive({ type: 'bineye.settings.update', config: { [name]: false } });
+    await sync.settled();
+    expect(lines.join('\n')).toMatch(/writing bitsmixer\.sheet\.converters failed/);
+    expect(got.at(-1)?.config?.[name]).toBe(true);
+  });
+
   it('keeps app state in globalState, leaf by leaf, and tells every page', () => {
     const { sync, memento } = fakes();
     const got: SettingsChangedMessage[] = [];

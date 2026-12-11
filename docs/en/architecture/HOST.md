@@ -150,7 +150,8 @@ Set by the init scripts, in this order, on every document:
 | `args` | `InitializeFrontend.h` | `{ error: string \| null, filePath: string \| null }`: the command line. `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text |
 | `storage` | `HostStorage.cpp` | the storage file's content, `Record<string, string>`, read when the document is created; `null` when the host couldn't read it |
 | `storageUnreadable` | `HostStorage.cpp` | the name of the unreadable storage file the host kept aside for this load, or `null` |
-| `readStorage` | `HostStorage.cpp` | a function: the storage file's content read again now (the same request as at load), or `null` when the host couldn't read it; the desktop storage calls it when the window gets the focus and before each write ([Two windows](#the-storage-file)) |
+| `storageStamp` | `HostStorage.cpp` | the storage file's change stamp at load (`"<size>-<last write time>"`, `"0"` with no file) |
+| `readStorage` | `HostStorage.cpp` | a function `readStorage(since)`: `{ status: 'changed', storage, stamp }` (the file read again now, the same request as at load), `{ status: 'unchanged' }` when the file's stamp is still `since` (nothing read), or `{ status: 'none' }` when there is nothing to take in (no file, a file kept aside as unreadable, or a failed request); the desktop storage calls it when the window gets the focus and before each write ([Two windows](#the-storage-file)) |
 | `beforeClose` | the app (`persistence.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
 | `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
 
@@ -283,7 +284,13 @@ which reads the file at that moment and answers
 - The script is about 1 KB whatever the file's size. The response is the file plus ~30 bytes.
   Measured on a debug build (task 38): a session with 8 calculator sheets and 9 number sheets
   (one 1024-bit) is 33 KB and reads in ~70 ms; a 5 MB value reads in ~360 ms.
-- A missing file reads as `{}`.
+- A missing file reads as `{}` at load. A later read (`readStorage`) of a missing file, or of one
+  kept aside as unreadable, answers "nothing to take in", so a window never drops what it holds
+  because the file went away; its next write puts everything back.
+- **Change stamp.** Each answer and each successful write carry the file's stamp (size and last
+  write time, `"0"` with no file). A read sent with `since` equal to the current stamp answers
+  `{"unchanged":true}` without reading the file. Measured on a debug build: a 5 MB file reads in
+  ~90 ms and a 20 MB one in ~310 ms; the unchanged answer takes ~2 ms for either.
 - **Unreadable file** (not JSON, not an object, or a value that isn't a string): the host renames it
   to `storage.unreadable.<UTC time>.json` in the same folder (for example
   `storage.unreadable.20261028T225000.581Z.json`), never deletes it, and answers `{}` with the kept
@@ -315,10 +322,13 @@ last write wins, for the whole file (not per key, unlike browser tabs sharing lo
 file is never corrupted: writes are atomic, and the temp files are per process. Two windows writing
 as fast as they can, while the file was read in a loop, gave no unreadable read (task 38).
 
-**Two windows, kept in step.** A window reads the file again (`window.bineye.readStorage()`, a
-synchronous request of a few milliseconds) when it gets the focus or shows again, and right before
-each of its own writes (`DesktopStorage.refresh`). Each time it takes in every key whose value in
-the file differs from its own, whether or not this window uses that key, except the keys it changed
+**Two windows, kept in step.** A window reads the file again (`window.bineye.readStorage(since)`,
+a synchronous request) when it gets the focus or shows again (once for both events of one focus),
+at the start of each settings write (after its 100 ms delay, before the changed leaves are
+applied to the key) and right before each write of the file (`DesktopStorage.refresh`). It sends
+the stamp it last read or wrote, so the file is read only when another window wrote it since;
+otherwise the check costs ~2 ms whatever the file's size. Each time the file is read it takes in
+every key whose value in the file differs from its own, whether or not this window uses that key, except the keys it changed
 itself and hasn't written yet: those keep its value. The stores of the keys taken in update, and
 nothing is written for them. So a window writes the file whole but never puts back an old copy of a
 key another window changed, a tool's settings included when this window never opened the tool. A

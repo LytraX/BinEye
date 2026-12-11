@@ -67,6 +67,19 @@ export type PlatformArchitecture =
 export type HostStorageValues = Record<string, string>;
 
 /**
+ * The storage file read again (`readStorage`): `changed` with its content and change stamp;
+ * `unchanged` while it keeps the stamp asked about (nothing read); `none` when there is nothing to
+ * take in (no file, an unreadable one kept aside, a failed read): the page keeps what it holds.
+ */
+export type HostStorageRead =
+  | { status: 'changed'; storage: HostStorageValues; stamp: string }
+  | { status: 'unchanged' }
+  | { status: 'none' };
+
+/** A write of the storage file: when it succeeded, `data` is the file's new change stamp */
+export type StorageWriteResult = WriteResult & { data?: string };
+
+/**
  * `window.bineye`, set by the desktop host's init scripts before the page's scripts run. In the
  * browser, the PWA and VS Code it is absent.
  */
@@ -92,12 +105,14 @@ export interface BinEyeHostGlobals {
   storage?: HostStorageValues | null;
   /** The name of the unreadable storage file the host kept aside at this load, or null */
   storageUnreadable?: string | null;
+  /** The file's change stamp (size and modification time) at load; null when it couldn't be read */
+  storageStamp?: string | null;
   /**
-   * Reads the storage file again, now (synchronously, as at load): its content, or null when it
-   * can't be read. Another window's writes are taken in this way: when the window gets the focus,
-   * and before each write of the file, so a write never puts back an old copy of them.
+   * Reads the storage file again, now (synchronously, as at load), unless it still has the stamp
+   * `since`. Another window's writes are taken in this way: when the window gets the focus, and
+   * before each write of the file, so a write never puts back an old copy of them.
    */
-  readStorage?: () => HostStorageValues | null;
+  readStorage?: (since?: string | null) => HostStorageRead;
   /**
    * Set by the app: called by the host when the window is asked to close; the window closes when
    * the returned promise settles (or after a timeout).
@@ -150,7 +165,7 @@ export interface DesktopBindings {
    * Replaces the storage file with `json` (a JSON object of string values; anything else is
    * `invalid-arguments`), atomically.
    */
-  writeStorage(json: string): Promise<WriteResult>;
+  writeStorage(json: string): Promise<StorageWriteResult>;
   /** Internal: the page's answer to the host's close request (`beforeClose`) */
   readyToClose(): Promise<null>;
 }

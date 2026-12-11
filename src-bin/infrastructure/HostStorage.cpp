@@ -179,9 +179,33 @@ static std::optional<std::string> keepAside(const fs::path& path) {
     return name;
 }
 
-// The file's object (`{}` when there is none), or nullopt when it can't be read. An unreadable
-// file is kept aside and reads as `{}`.
-static std::optional<std::string> readStorage() {
+// The file's change stamp: its size and modification time, `"0"` when there is no file. Another
+// window's write (an atomic replace) changes it; reading it costs no read of the file.
+static std::string fileStamp(const fs::path& path) {
+    std::error_code ec;
+    auto size = fs::file_size(path, ec);
+    if (ec) {
+        return "0";
+    }
+    auto time = fs::last_write_time(path, ec);
+    if (ec) {
+        return "0";
+    }
+    return fmt::format("{}-{}", size, time.time_since_epoch().count());
+}
+
+// What a read found
+struct StorageRead {
+    // The file's object; `{}` when there is none or it was kept aside as unreadable
+    std::string content;
+    // No file, or an unreadable one kept aside: what the page holds must not be replaced by `{}`
+    bool empty = false;
+    std::string stamp;
+};
+
+// The file read, or nullopt when it can't be read. An unreadable file is kept aside and reads as
+// `{}`.
+static std::optional<StorageRead> readStorage() {
     std::lock_guard<std::mutex> lock(fileMutex);
     fs::path path = filePath();
     std::string content;
@@ -192,9 +216,10 @@ static std::optional<std::string> readStorage() {
         AtomicFile::sweep(path.parent_path(), path.filename().u8string() + ".");
     }
 
+    std::string stamp = fileStamp(path);
     switch (readBytes(path, content)) {
     case ReadStatus::Missing:
-        return std::string("{}");
+        return StorageRead{"{}", true, "0"};
     case ReadStatus::Failed:
         fmtprint("[Storage] Could not read {}\n", path.u8string());
         return std::nullopt;
@@ -203,7 +228,7 @@ static std::optional<std::string> readStorage() {
     }
 
     if (isStorageObject(content)) {
-        return content;
+        return StorageRead{std::move(content), false, stamp};
     }
 
     auto kept = keepAside(path);
@@ -212,7 +237,7 @@ static std::optional<std::string> readStorage() {
         return std::nullopt;
     }
     pendingUnreadable = kept;
-    return std::string("{}");
+    return StorageRead{"{}", true, "0"};
 }
 
 std::string writeStorage(const std::string& json) {
@@ -231,7 +256,8 @@ std::string writeStorage(const std::string& json) {
         fmtprint("[Storage] Could not write {}\n", filePath().u8string());
         return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_WRITE_FAILED);
     }
-    return writeResponse(true);
+    // The stamp of the file as written: the page's next read can skip it while it stays
+    return FileSystemBindings::createJsonResponse(true, fileStamp(filePath()), "");
 }
 
 void registerRoutes(httplib::Server& svr) {
@@ -249,6 +275,20 @@ void registerRoutes(httplib::Server& svr) {
             res.status = 403;
             res.set_content("Forbidden", "text/plain");
             return;
+        }
+
+        // `since`: the stamp the page last saw; while the file still has it, nothing is read
+        std::string since = req.get_param_value("since");
+        if (!since.empty()) {
+            std::string stamp;
+            {
+                std::lock_guard<std::mutex> lock(fileMutex);
+                stamp = fileStamp(filePath());
+            }
+            if (stamp == since && stamp != "0") {
+                res.set_content("{\"unchanged\":true}", "application/json");
+                return;
+            }
         }
 
         auto storage = readStorage();
@@ -269,7 +309,12 @@ void registerRoutes(httplib::Server& svr) {
             }
         }
 
-        res.set_content("{\"storage\":" + *storage + ",\"unreadable\":" + unreadable + "}",
+        json_object* stamp = json_object_new_string(storage->stamp.c_str());
+        std::string stampJson = json_object_to_json_string(stamp);
+        json_object_put(stamp);
+        res.set_content("{\"storage\":" + storage->content + ",\"unreadable\":" + unreadable +
+                            ",\"empty\":" + (storage->empty ? "true" : "false") +
+                            ",\"stamp\":" + stampJson + "}",
                         "application/json");
     });
 }
@@ -309,10 +354,10 @@ void registerBindings(webview::webview& w, int serverPort) {
     std::string jsCode = fmt::format(R"(
         (function () {{
             if (window !== window.top || location.origin !== '{}') return;
-            function read() {{
+            function read(since) {{
                 try {{
                     var xhr = new XMLHttpRequest();
-                    xhr.open('GET', '{}', false);
+                    xhr.open('GET', '{}' + (since ? '&since=' + encodeURIComponent(since) : ''), false);
                     xhr.send();
                     if (xhr.status === 200) return JSON.parse(xhr.responseText);
                     console.error('BinEye: the storage file could not be read (' + xhr.status + ')');
@@ -325,11 +370,16 @@ void registerBindings(webview::webview& w, int serverPort) {
             window.bineye = window.bineye || {{}};
             window.bineye.storage = result ? result.storage : null;
             window.bineye.storageUnreadable = result ? result.unreadable : null;
-            // Read again later (another window's writes): the content, or null (also when the
-            // file had to be kept aside as unreadable: this window's values stay)
-            window.bineye.readStorage = function () {{
-                var again = read();
-                return again && !again.unreadable ? again.storage : null;
+            window.bineye.storageStamp = result ? result.stamp : null;
+            // Read again later (another window's writes), skipped while the file keeps the stamp
+            // `since`: 'unchanged'; 'none' when there is nothing to take in (no file, an unreadable
+            // one kept aside, a failed read: this window's values stay); else the content
+            window.bineye.readStorage = function (since) {{
+                var again = read(since);
+                if (!again) return {{ status: 'none' }};
+                if (again.unchanged) return {{ status: 'unchanged' }};
+                if (again.empty || again.unreadable) return {{ status: 'none' }};
+                return {{ status: 'changed', storage: again.storage, stamp: again.stamp }};
             }};
         }})();
     )",

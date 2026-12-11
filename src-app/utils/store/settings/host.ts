@@ -58,10 +58,13 @@ function parse(raw: string): unknown {
 /**
  * A host over a key-value storage. `subscribe` reports the keys another window changed (all of
  * them when null): the `storage` event on the web, a read of the storage file on the desktop.
+ * `beforeWrite` runs first in each write: the desktop takes in other windows' writes there, so the
+ * changed leaves go over the key as it is stored now, not over an older copy.
  */
 export function storageSettingsHost(
   storage: KeyValueStorage,
-  subscribe: (changed: (keys: readonly string[] | null) => void) => void = () => undefined
+  subscribe: (changed: (keys: readonly string[] | null) => void) => void = () => undefined,
+  beforeWrite: () => void = () => undefined
 ): SettingsHost & { watchers: Watchers } {
   const watchers = new Watchers();
   subscribe(keys => watchers.notify(keys));
@@ -81,6 +84,7 @@ export function storageSettingsHost(
     read: def => read(def, true),
     write(def, changes) {
       if (changes.length === 0) return;
+      beforeWrite();
       const raw = storage.getItem(def.key);
       const next = readSettingsValue(def, applyChanges(read(def, false), changes));
       if (!next.ok) return;

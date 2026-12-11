@@ -479,6 +479,7 @@ function checkSettled(
 
 interface DesktopWindow {
   name: string;
+  storage: ReturnType<typeof createDesktopStorage>;
   host: SettingsHost;
   /** The stores of the tools opened in it */
   words?: ReturnType<typeof createWordsSettingsStore>;
@@ -489,8 +490,12 @@ interface DesktopWindow {
 }
 
 class DesktopWorld {
-  /** The storage file */
-  file: Record<string, string> = {};
+  /** The storage file; null: there is none (deleted, or unreadable and kept aside) */
+  file: Record<string, string> | null = {};
+  /** Its change stamp: moves at each write */
+  private stamp = 1;
+  /** The file's reads that read it (not answered "unchanged") */
+  reads = 0;
   readonly windows: DesktopWindow[] = [];
   focused: DesktopWindow | undefined;
   private next = 0;
@@ -498,17 +503,31 @@ class DesktopWorld {
   open(tools: readonly KeySpec[]): DesktopWindow {
     let shown: () => void = () => undefined;
     const storage = createDesktopStorage(
-      { ...this.file },
+      { ...(this.file ?? {}) },
       json => {
         // The host writes the whole file, as the window holds it
         this.file = JSON.parse(json) as Record<string, string>;
-        return Promise.resolve({ success: true });
+        return Promise.resolve({ success: true, data: String(++this.stamp) });
       },
-      undefined,
-      () => ({ ...this.file })
+      {
+        stamp: String(this.stamp),
+        read: since => {
+          if (this.file === null) return { status: 'none' };
+          if (since === String(this.stamp)) return { status: 'unchanged' };
+          this.reads++;
+          return { status: 'changed', storage: { ...this.file }, stamp: String(this.stamp) };
+        },
+      }
     );
-    const host = desktopSettingsHost(storage, reread => (shown = reread));
+    // Each focus is its own: the focus and visibility events of one are tested apart
+    let clock = 0;
+    const host = desktopSettingsHost(
+      storage,
+      reread => (shown = reread),
+      () => (clock += 1000)
+    );
     const w: DesktopWindow = {
+      storage,
       name: `window${this.next++}`,
       host,
       shown: () => shown(),
@@ -541,8 +560,13 @@ class DesktopWorld {
     return fresh;
   }
 
+  remove(): void {
+    this.file = null;
+    this.stamp++;
+  }
+
   stored(spec: KeySpec): unknown {
-    const raw = this.file[spec.key];
+    const raw = this.file?.[spec.key];
     return raw === undefined ? {} : (JSON.parse(raw) as unknown);
   }
 }
@@ -559,9 +583,18 @@ async function desktopRun(seed: number, steps = 60): Promise<string[]> {
   }
   world.focus(world.windows[0]);
   const expected: Expected = new Map(KEYS.map(k => [k.key, modelRead(k, {})]));
-  // A user takes some time between two actions: the timers of the last one run
-  const pass = () => jest.advanceTimersByTimeAsync(1000);
+  // Between two actions a user takes some time: mostly long enough for the timers of the last
+  // one to run, sometimes not (a change, then at once another window and a change there)
+  const pass = async () => {
+    const ms = r() < 0.3 ? Math.floor(r() * 150) : 1000;
+    await jest.advanceTimersByTimeAsync(ms);
+    return ms === 1000;
+  };
 
+  // The writes before the last pass have all landed; the focused window got the focus after them
+  // (a write landing while another window has the focus shows there at its next focus)
+  let settled = true;
+  let seen = true;
   for (let step = 0; step < steps; step++) {
     const w = world.focused as DesktopWindow;
     const roll = r();
@@ -572,13 +605,21 @@ async function desktopRun(seed: number, steps = 60): Promise<string[]> {
       const value = appValue(r, leaf);
       log.push(`${w.name} sets ${spec.key} ${leaf.path.join('.')} ${JSON.stringify(value)}`);
       const side = { name: w.name, alive: true, words: w.words, bm: w.bm } as Side;
+      // The value the window shows already: no change, nothing written (a window that hasn't seen
+      // another's later write since its focus shows the older value)
+      const shown = at(valueOf(side, spec), leaf.path);
       change(side, spec, leaf, value);
-      const list = expected.get(spec.key) as unknown[];
-      list[spec.leaves.indexOf(leaf)] = modelLeaf(leaf, value);
+      if (JSON.stringify(shown) === JSON.stringify(modelLeaf(leaf, value))) {
+        log.push('(no change there)');
+      } else {
+        const list = expected.get(spec.key) as unknown[];
+        list[spec.leaves.indexOf(leaf)] = modelLeaf(leaf, value);
+      }
     } else if (roll < 0.85) {
       const other = pick(r, world.windows);
       log.push(`${other.name} gets the focus`);
       world.focus(other);
+      seen = settled;
     } else if (roll < 0.93) {
       const spec = pick(r, KEYS);
       log.push(`${w.name} opens ${spec.key}`);
@@ -586,14 +627,19 @@ async function desktopRun(seed: number, steps = 60): Promise<string[]> {
     } else {
       log.push(`${w.name} reloads`);
       world.focus(await world.reload(w));
+      seen = settled;
     }
-    await pass();
+    settled = await pass();
+    if (!settled) {
+      log.push('(a moment)');
+      continue;
+    }
     // The file holds the last change of each leaf, whichever window made it
     const stored: Expected = new Map(KEYS.map(k => [k.key, modelRead(k, world.stored(k))]));
     checkSame(stored, expected, log, 'the file:');
     // The focused window shows it in every store it has loaded
     const f = world.focused as DesktopWindow;
-    for (const spec of KEYS) {
+    for (const spec of seen ? KEYS : []) {
       const store = spec === WORDS ? f.words : f.bm;
       if (!store) continue;
       const reads = leavesOf(spec, store.getState());
@@ -968,5 +1014,51 @@ describe('the settings kept in step: the desktop', () => {
     expect(
       modelRead(BM, world.stored(BM))[BM.leaves.findIndex(l => l.path[1] === 'insertConverters')]
     ).toBe(false);
+  });
+
+  it('keeps both changes of one key made in two windows within a write delay', async () => {
+    const world = new DesktopWorld();
+    const a = world.open([BM]);
+    const b = world.open([BM]);
+    world.focus(a);
+    a.bm?.getState().setSheetSetting('insertConverters', false);
+    // B before A's change was written: B's copy of the key predates it
+    await jest.advanceTimersByTimeAsync(50);
+    world.focus(b);
+    b.bm?.getState().setSheetSetting('dragLock', false);
+    await jest.advanceTimersByTimeAsync(1000);
+    expect((world.stored(BM) as { sheet: object }).sheet).toEqual({
+      dragLock: false,
+      insertConverters: false,
+    });
+  });
+
+  it('keeps a window’s data when the file is gone: its next write puts it back', async () => {
+    const world = new DesktopWorld();
+    world.file = { session: 'the session' };
+    const a = world.open([WORDS]);
+    const b = world.open([BM]);
+    world.focus(b);
+    world.remove();
+    world.focus(a);
+    a.words?.getState().setCalculatorSetting('dragLock', false);
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(world.file?.session).toBe('the session');
+    expect(modelRead(WORDS, world.stored(WORDS))[0]).toBe(false);
+  });
+
+  it('reads the file on a focus only when another window wrote it', async () => {
+    const world = new DesktopWorld();
+    const a = world.open([WORDS]);
+    const b = world.open([BM]);
+    world.focus(a);
+    world.focus(b);
+    world.focus(a);
+    expect(world.reads).toBe(0);
+    b.bm?.getState().setSheetSetting('dragLock', false);
+    await jest.advanceTimersByTimeAsync(1000);
+    world.focus(a);
+    world.focus(a);
+    expect(world.reads).toBe(1);
   });
 });

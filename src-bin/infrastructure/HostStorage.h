@@ -12,6 +12,10 @@
 // - A file that can't be read as such an object is kept aside under
 //   `storage.unreadable.<UTC time>.json` (never deleted) and the page starts empty; the next read
 //   tells the page the kept file's name, once.
+// - Each read and write gives the file's change stamp (size and modification time); a later read
+//   with the stamp the page last saw answers "unchanged" without reading the file while it holds.
+//   A later read that finds no file, or an unreadable one, is "nothing to take in": the page keeps
+//   what it holds (only the first read at load starts empty).
 
 #include <filesystem>
 #include <string>

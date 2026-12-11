@@ -144,7 +144,15 @@ export class SettingsSync {
         (error: unknown) => this.log(`settings: writing ${name} failed: ${String(error)}`)
       )
       .then(() => {
-        if (this.pending.get(name) === entry) this.pending.delete(name);
+        if (this.pending.get(name) !== entry) return;
+        this.pending.delete(name);
+        // What VS Code uses now: the value written, or another one when the write failed or a
+        // workspace overrides it. The pages were told the pending value; they get the real one.
+        this.broadcast({
+          type: 'bineye.settings.changed',
+          config: this.pendingValues(),
+          userSet: this.userSet(),
+        });
       });
   }
 
