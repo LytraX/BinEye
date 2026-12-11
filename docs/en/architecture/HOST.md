@@ -468,8 +468,8 @@ the last one to write wins.
   (`WindowPlacement::Tracker`), and the timer only writes it. Each move or resize notification
   reads the window once it has settled: a normal window's frame becomes its normal bounds, a
   maximized (zoomed) window keeps the normal bounds it had and records the monitor it's maximized
-  on, a tiled one (GTK's `GDK_WINDOW_STATE_TILED`) keeps them too, a minimized or full-screen one
-  changes nothing. So a maximize right after a move (GNOME's
+  on, a tiled one (GTK's `GDK_WINDOW_STATE_TILED`, on Wayland) keeps them too, a minimized or
+  full-screen one changes nothing. So a maximize right after a move (GNOME's
   drop on the top edge, a double-click on the title bar) keeps the moved bounds, and a maximized
   window moved to another monitor (Super+Shift+arrow) reopens maximized there.
   - **macOS:** the read is queued on the main queue. A zoom animates through about 20 resizes
@@ -524,8 +524,10 @@ unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
 **Limits.**
 - A window snapped to half the screen (Windows Snap, GNOME's tiling) reopens at its size before
   the snap, not snapped, as Windows' own placement (`GetWindowPlacement`) does: a snapped window's
-  normal bounds are the ones it had before. macOS doesn't say a window is tiled, so there a tiled
-  window reopens at its tiled frame, as an ordinary window.
+  normal bounds are the ones it had before. That holds on Windows and on GNOME's Wayland session,
+  where GTK reports the window tiled. GNOME on X11 doesn't tell the app (the window has Mutter's
+  frame there, and GTK sees no tiled state), and macOS doesn't either: there a tiled window
+  reopens at its tiled frame, as an ordinary window.
 
 ## VS Code
 
