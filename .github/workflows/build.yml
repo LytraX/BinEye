@@ -50,7 +50,7 @@ env:
   # plus our Windows fix for moving the window between monitors with different scaling, and
   # BitsMixer's hooks (branch bitsmixer/hooks: the configure hook for the macOS scheme handler, and
   # no script evaluated after WebView2's browser is released)
-  WEBVIEW_REF: 6dacfc33ba7bcd9d93ab618191d31da089513d79
+  WEBVIEW_REF: c976193954a9ccb8f95debadc0a11b730c7d9438
   # AppImage tooling, pinned with checksums: appimagetool and the runtime it embeds (without
   # --runtime-file, appimagetool downloads the latest runtime at build time)
   APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
