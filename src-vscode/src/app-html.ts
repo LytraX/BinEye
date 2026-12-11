@@ -4,6 +4,7 @@
  * `view.ts` gives it the webview's URIs. See docs/en/architecture/HOST.md#loading-the-app.
  */
 import { startLoaderHtml } from '@shared/ui/start-loader-html';
+import { SETTINGS_META, type SettingsSnapshot } from '@shared/settings/vscode-settings';
 
 /** The app's entry in the Vite manifest (`dist/.vite/manifest.json`), paths relative to `dist/` */
 export interface AppEntry {
@@ -124,15 +125,25 @@ const pageStyle = `
         overflow: hidden;
       }`;
 
-function page(csp: string, head: string, body = '', tool: WebviewTool = 'words'): string {
+function page(
+  csp: string,
+  head: string,
+  body = '',
+  tool: WebviewTool = 'words',
+  settings?: SettingsSnapshot
+): string {
   // The app reads the tool from this tag at its start (`vscodeTool` in src-app/utils/system.ts)
   const toolTag =
     tool === 'words' ? '' : `\n    <meta name="bineye-tool" content="${escapeHtml(tool)}">`;
+  // And the settings, synchronously as its stores load (src-app/utils/store/settings)
+  const settingsTag = settings
+    ? `\n    <meta name="${SETTINGS_META}" content="${escapeHtml(JSON.stringify(settings))}">`
+    : '';
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">${toolTag}
+    <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">${toolTag}${settingsTag}
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>${pageStyle}
     </style>
@@ -152,21 +163,23 @@ export function bundledAppHtml(
   nonce: string,
   scriptUri: string,
   styleUris: readonly string[],
-  tool: WebviewTool = 'words'
+  tool: WebviewTool = 'words',
+  settings?: SettingsSnapshot
 ): string {
   const csp = contentSecurityPolicy(nonce, { cspSource }, tool);
   const styles = styleUris
     .map(uri => `    <link rel="stylesheet" href="${escapeHtml(uri)}">`)
     .join('\n');
   const script = `    <script type="module" nonce="${nonce}" src="${escapeHtml(scriptUri)}"></script>`;
-  return page(csp, styles, script, tool);
+  return page(csp, styles, script, tool, settings);
 }
 
 /** The app from the Vite dev server, with React Fast Refresh's preamble and the HMR client */
 export function devServerAppHtml(
   devServer: DevServer,
   nonce: string,
-  tool: WebviewTool = 'words'
+  tool: WebviewTool = 'words',
+  settings?: SettingsSnapshot
 ): string {
   const csp = contentSecurityPolicy(nonce, { devServer }, tool);
   const { origin } = devServer;
@@ -179,7 +192,7 @@ export function devServerAppHtml(
     </script>
     <script type="module" nonce="${nonce}" src="${origin}/@vite/client"></script>
     <script type="module" nonce="${nonce}" src="${origin}/main.tsx"></script>`;
-  return page(csp, scripts, '', tool);
+  return page(csp, scripts, '', tool, settings);
 }
 
 /** A page that shows why the app can't load (no scripts) */

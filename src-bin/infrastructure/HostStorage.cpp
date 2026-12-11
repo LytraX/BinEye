@@ -309,25 +309,28 @@ void registerBindings(webview::webview& w, int serverPort) {
     std::string jsCode = fmt::format(R"(
         (function () {{
             if (window !== window.top || location.origin !== '{}') return;
-            var storage = null;
-            var unreadable = null;
-            try {{
-                var xhr = new XMLHttpRequest();
-                xhr.open('GET', '{}', false);
-                xhr.send();
-                if (xhr.status === 200) {{
-                    var result = JSON.parse(xhr.responseText);
-                    storage = result.storage;
-                    unreadable = result.unreadable;
-                }} else {{
+            function read() {{
+                try {{
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('GET', '{}', false);
+                    xhr.send();
+                    if (xhr.status === 200) return JSON.parse(xhr.responseText);
                     console.error('BinEye: the storage file could not be read (' + xhr.status + ')');
+                }} catch (error) {{
+                    console.error('BinEye: the storage file could not be read', error);
                 }}
-            }} catch (error) {{
-                console.error('BinEye: the storage file could not be read', error);
+                return null;
             }}
+            var result = read();
             window.bineye = window.bineye || {{}};
-            window.bineye.storage = storage;
-            window.bineye.storageUnreadable = unreadable;
+            window.bineye.storage = result ? result.storage : null;
+            window.bineye.storageUnreadable = result ? result.unreadable : null;
+            // Read again later (another window's writes): the content, or null (also when the
+            // file had to be kept aside as unreadable: this window's values stay)
+            window.bineye.readStorage = function () {{
+                var again = read();
+                return again && !again.unreadable ? again.storage : null;
+            }};
         }})();
     )",
         Server::getUrl(),

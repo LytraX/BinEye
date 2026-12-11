@@ -64,6 +64,7 @@ describe('BitsMixer settings', () => {
     expect(localStorage.getItem(KEY)).toBeNull();
     jest.advanceTimersByTime(100);
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
+      version: 1,
       embedAddedMaxBytes: 16 * 1024 * 1024,
       sheet: { dragLock: false, insertConverters: true },
       picker: { width: 232, open: true, folded: [], pinned: [] },
@@ -147,6 +148,7 @@ describe('the picker in the BitsMixer settings', () => {
     useBmSettings.getState().setPickerSetting('folded', ['bits']);
     jest.advanceTimersByTime(100);
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
+      version: 1,
       embedAddedMaxBytes: 16 * 1024 * 1024,
       sheet: { dragLock: true, insertConverters: true },
       picker: { width: 360, open: true, folded: ['bits'], pinned: [] },
@@ -157,13 +159,13 @@ describe('the picker in the BitsMixer settings', () => {
 
 test('the automatic embed setting defaults for older settings and uses the same range on read and write', async () => {
   localStorage.setItem(KEY, JSON.stringify({ sheet: { dragLock: false } }));
-  const { useBmSettings, readBmSettings } = await load();
+  const { useBmSettings } = await load();
   const max = 256 * 1024 * 1024;
   expect(useBmSettings.getState().embedAddedMaxBytes).toBe(16 * 1024 * 1024);
   localStorage.setItem(KEY, JSON.stringify({ embedAddedMaxBytes: max + 1 }));
-  expect(readBmSettings().embedAddedMaxBytes).toBe(max);
+  expect((await load()).useBmSettings.getState().embedAddedMaxBytes).toBe(max);
   localStorage.setItem(KEY, JSON.stringify({ embedAddedMaxBytes: -1 }));
-  expect(readBmSettings().embedAddedMaxBytes).toBe(0);
+  expect((await load()).useBmSettings.getState().embedAddedMaxBytes).toBe(0);
   useBmSettings.getState().setEmbedAddedMaxBytes(max + 1);
   expect(useBmSettings.getState().embedAddedMaxBytes).toBe(max);
   useBmSettings.getState().setEmbedAddedMaxBytes(-1);

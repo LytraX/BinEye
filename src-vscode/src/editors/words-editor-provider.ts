@@ -6,6 +6,7 @@ import {
   VSCODE_PROTOCOL_VERSION,
 } from '@shared/tools/words/vscode/protocol';
 import { appRoot, getBinEyeContent } from '../view';
+import type { SettingsSync } from '../settings/settings-sync';
 import { logger } from '../utils/logger';
 import { DocumentSync, fileNameOfPath } from './document-sync';
 import { LegacyBackups } from './legacy-backups';
@@ -29,10 +30,14 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
 
   private nextEditorId = 1;
 
-  /** `legacyBackups`: what 1.x left in `workspaceState`, read at activation */
+  /**
+   * `legacyBackups`: what 1.x left in `workspaceState`, read at activation; `settings`: the app's
+   * settings, kept in step with every webview
+   */
   constructor(
     private readonly context: vscode.ExtensionContext,
-    private readonly legacyBackups: LegacyBackups
+    private readonly legacyBackups: LegacyBackups,
+    private readonly settings: SettingsSync
   ) {
     // One listener for all documents: every change goes to the editors that don't show it yet
     context.subscriptions.push(
@@ -69,8 +74,10 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     documentSync.addEditor(editorId, message => void webviewPanel.webview.postMessage(message));
     const saveHost = saveFileHost(document);
 
+    const settingsPage = this.settings.attach(m => void webviewPanel.webview.postMessage(m));
     const messageSubscription = webviewPanel.webview.onDidReceiveMessage(
       async (message: unknown) => {
+        if (settingsPage.receive(message)) return;
         if (isReadyMessage(message)) {
           if (!documentSync.ready(editorId, message, document.getText())) {
             void vscode.window.showErrorMessage(
@@ -101,6 +108,7 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
     webviewPanel.onDidDispose(() => {
       disposed = true;
       messageSubscription.dispose();
+      settingsPage.dispose();
       documentSync.removeEditor(editorId);
       this.saveFiles.dropEditor(editorId);
       if (documentSync.editorCount === 0) {
@@ -116,7 +124,12 @@ export class BinEyeWordsEditorProvider implements vscode.CustomTextEditorProvide
       await vscode.workspace.applyEdit(replaceAll(document, backup));
     }
 
-    const html = await getBinEyeContent(webviewPanel.webview, this.context);
+    const html = await getBinEyeContent(
+      webviewPanel.webview,
+      this.context,
+      'words',
+      this.settings.snapshot()
+    );
     // Closed while the manifest was read
     if (!disposed) webviewPanel.webview.html = html;
   }

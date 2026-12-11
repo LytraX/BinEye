@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Settings in VS Code's Settings editor:** BinEye's settings are VS Code settings now
+  (`bineye.words.*` and `bineye.bitsmixer.*`), and **BinEye: Settings** opens them. A change there
+  shows at once in every open BinEye editor, and a toolbar toggle changed in an editor shows there
+  and in the other editors. Values set in an earlier version are moved over the first time an
+  editor opens.
+
 ## 4.2.0
 
 - **Float operations in the calculator:** a new Float menu with seventeen operations. The arithmetic

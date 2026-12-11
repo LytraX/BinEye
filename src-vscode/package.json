@@ -121,6 +121,11 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "bineye.settings",
+        "title": "Settings",
+        "category": "BinEye"
+      },
+      {
         "command": "bineye.bitsmixer.collapse",
         "title": "Collapse Selection into a Chain",
         "category": "BinEye",
@@ -190,6 +195,73 @@
         }
       ]
     },
+    "configuration": [
+      {
+        "id": "bineye.words",
+        "title": "Words",
+        "order": 1,
+        "properties": {
+          "bineye.words.calculator.dragLock": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "**Drag Lock** on calculator sheets: dragging the sheet's empty ground pans it. Off, the sheet pans only with Space held. The sheet's toolbar has the same toggle."
+          },
+          "bineye.words.calculator.exportPngScale": {
+            "type": "integer",
+            "default": 2,
+            "minimum": 1,
+            "maximum": 4,
+            "enum": [1, 2, 3, 4],
+            "enumItemLabels": ["1×", "2×", "3×", "4×"],
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "**PNG export scale** of a calculator sheet: the PNG is this many times the sheet's size. The Export menu has the same choice."
+          }
+        }
+      },
+      {
+        "id": "bineye.bitsmixer",
+        "title": "BitsMixer",
+        "order": 2,
+        "properties": {
+          "bineye.bitsmixer.sheet.dragLock": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "**Drag Lock** on BitsMixer sheets: dragging the sheet's empty ground pans it. Off, the sheet pans only with Space held. The sheet's toolbar has the same toggle."
+          },
+          "bineye.bitsmixer.sheet.converters": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "**Converters**: a wire from bytes into a port that takes text gets a Decode text chip (UTF-8). Off, the wire is refused, and Decode text goes between them by hand. The sheet's toolbar has the same toggle."
+          },
+          "bineye.bitsmixer.embedAddedFilesUpTo": {
+            "type": "number",
+            "default": 16,
+            "minimum": 0,
+            "maximum": 256,
+            "enum": [0, 1, 4, 16, 64, 256],
+            "enumItemLabels": ["Always link", "1 MiB", "4 MiB", "16 MiB", "64 MiB", "256 MiB"],
+            "enumDescriptions": [
+              "A file added to a sheet is always linked: the sheet keeps its path, not its bytes.",
+              "Files up to 1 MiB are embedded in the sheet; larger ones are linked.",
+              "Files up to 4 MiB are embedded in the sheet; larger ones are linked.",
+              "Files up to 16 MiB are embedded in the sheet; larger ones are linked.",
+              "Files up to 64 MiB are embedded in the sheet; larger ones are linked.",
+              "Files up to 256 MiB are embedded in the sheet; larger ones are linked."
+            ],
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "**Embed added files up to** (MiB): a file added to a sheet as a File node is embedded in the sheet up to this size, and linked above it. An Input loads up to the larger of this and 16 MiB."
+          }
+        }
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {

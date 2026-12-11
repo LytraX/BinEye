@@ -31,6 +31,7 @@ import {
   type BmRequestMessage,
 } from '@shared/tools/bitsmixer/vscode/protocol';
 import { getBinEyeContent, appRoot } from '../view';
+import type { SettingsSync } from '../settings/settings-sync';
 import { bmLog } from './bm-log';
 import { BmChannel, BmHostError } from './channel';
 import {
@@ -148,7 +149,11 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   /** The document whose editor is the active one, for a command of the page's */
   private active: BmDocument | null = null;
 
-  constructor(private readonly context: vscode.ExtensionContext) {
+  /** `settings`: the app's settings, kept in step with every webview */
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly settings: SettingsSync
+  ) {
     this.links = new LinksHost(context.globalStorageUri.fsPath);
     this.destinations = new SaveDestinations(context.globalStorageUri.fsPath);
     this.library = new LibraryHost(context.globalStorageUri.fsPath);
@@ -237,7 +242,10 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       (line, error) => (error ? bmLog().error(line) : bmLog().info(line))
     );
     document.editor = { channel, files };
-    const sub = panel.webview.onDidReceiveMessage(m => channel.receive(m));
+    const settingsPage = this.settings.attach(m => void panel.webview.postMessage(m));
+    const sub = panel.webview.onDidReceiveMessage(m => {
+      if (!settingsPage.receive(m)) channel.receive(m);
+    });
     if (panel.active) this.active = document;
     const view = panel.onDidChangeViewState(e => {
       if (e.webviewPanel.active) this.active = document;
@@ -247,6 +255,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     panel.onDidDispose(() => {
       disposed = true;
       sub.dispose();
+      settingsPage.dispose();
       view.dispose();
       if (this.active === document) this.active = null;
       channel.dispose();
@@ -256,7 +265,12 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       // the closed one's locks are gone (VSCODE.md, "OPFS")
       this.broadcast({ event: 'sweep' });
     });
-    const html = await getBinEyeContent(panel.webview, this.context, 'bitsmixer');
+    const html = await getBinEyeContent(
+      panel.webview,
+      this.context,
+      'bitsmixer',
+      this.settings.snapshot()
+    );
     if (!disposed) panel.webview.html = html;
   }
 

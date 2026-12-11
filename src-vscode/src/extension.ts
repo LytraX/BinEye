@@ -8,6 +8,7 @@ import { EDITOR_VIEW_TYPE } from './view/documents';
 import { registerBinEyeView } from './view/documents-view';
 import { BM_VIEW_TYPE, BmEditorProvider } from './bitsmixer/bm-editor-provider';
 import { newBitsMixerSheet } from './bitsmixer/new-sheet';
+import { createSettingsSync, registerSettingsCommand } from './settings/settings-vscode';
 
 /** The language of `*.words.bineye` (package.json); its extension names the file Save suggests */
 const WORDS_LANGUAGE_ID = 'bineye-words-session';
@@ -26,7 +27,12 @@ export function activate(context: vscode.ExtensionContext) {
       void context.workspaceState.update(LEGACY_BACKUPS_KEY, undefined);
     }
 
-    const editorProvider = new BinEyeWordsEditorProvider(context, legacyBackups);
+    // The app's settings: VS Code's configuration and globalState, kept in step with every
+    // webview; BinEye: Settings opens them in VS Code's Settings editor (docs/en/architecture/SETTINGS.md)
+    const settings = createSettingsSync(context);
+    registerSettingsCommand(context);
+
+    const editorProvider = new BinEyeWordsEditorProvider(context, legacyBackups, settings);
     context.subscriptions.push(
       vscode.window.registerCustomEditorProvider(EDITOR_VIEW_TYPE, editorProvider, {
         webviewOptions: {
@@ -38,7 +44,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     // BitsMixer's editor for *.bitsmixer.bineye (docs/en/architecture/bitsmixer/VSCODE.md): a
     // binary custom editor; the only part of the extension that uses Node's fs
-    const bitsMixer = new BmEditorProvider(context);
+    const bitsMixer = new BmEditorProvider(context, settings);
     context.subscriptions.push(
       vscode.window.registerCustomEditorProvider(BM_VIEW_TYPE, bitsMixer, {
         webviewOptions: { retainContextWhenHidden: true },

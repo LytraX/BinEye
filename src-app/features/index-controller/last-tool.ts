@@ -1,13 +1,14 @@
 /**
- * The last tool shown (STATE_MANAGEMENT.md, "The last tool"): Words or BitsMixer, an
- * app preference kept where the settings are (the desktop's storage file, `localStorage` on the
- * web). A launch without a file reopens it (`start-route.ts`). Settings, Help and the index aren't
- * tools: showing them leaves the last tool as it was.
+ * The last tool shown (STATE_MANAGEMENT.md, "The last tool"): Words or BitsMixer, app state kept
+ * by the settings layer as a plain string (`@utils/store/settings`: the desktop's storage file,
+ * `localStorage` on the web; VS Code never keeps it). A launch without a file reopens it
+ * (`start-route.ts`). Settings, Help and the index aren't tools: showing them leaves the last tool
+ * as it was.
  */
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 import { isVSCode } from '@utils/system';
-import { settingsStorage, type KeyValueStorage } from '@utils/store/host-storage';
+import { settingsHost, type SettingsHost } from '@utils/store/settings';
 
 export type Tool = 'words' | 'bitsmixer';
 
@@ -26,18 +27,21 @@ export function toolOfPath(pathname: string): Tool | null {
   return null;
 }
 
-export function readLastTool(storage: KeyValueStorage = settingsStorage): Tool | null {
+export function readLastTool(host: Pick<SettingsHost, 'readText'> = settingsHost): Tool | null {
   try {
-    const v = storage.getItem(LAST_TOOL_KEY);
+    const v = host.readText(LAST_TOOL_KEY);
     return v === 'words' || v === 'bitsmixer' ? v : null;
   } catch {
     return null;
   }
 }
 
-export function writeLastTool(tool: Tool, storage: KeyValueStorage = settingsStorage): void {
+export function writeLastTool(
+  tool: Tool,
+  host: Pick<SettingsHost, 'writeText'> = settingsHost
+): void {
   try {
-    if (storage.getItem(LAST_TOOL_KEY) !== tool) storage.setItem(LAST_TOOL_KEY, tool);
+    host.writeText(LAST_TOOL_KEY, tool);
   } catch {
     // A preference: a launch without it reopens Words first
   }

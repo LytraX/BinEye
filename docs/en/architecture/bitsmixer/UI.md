@@ -5124,7 +5124,7 @@ still the main way to an op:
   the titles are buttons in the tab order.
 - **Remembered as preferences, not in the document:** the width, open or closed, and the folded
   groups by key (`inputs`, `monitors`, a category) are in `bm-settings`
-  ([Other Persisted Data](../formats/OTHER_PERSISTED_DATA.md#bitsmixer-settings-tool-bitsmixer-settings-task-114-fix-1)),
+  ([Other Persisted Data](../formats/OTHER_PERSISTED_DATA.md#bitsmixer-settings-tool-bitsmixer-settings)),
   kept as Drag Lock is: `localStorage` on the web, the PWA and in VS Code's webview (one value for
   all of a profile's BitsMixer editors, kept across closing an editor and reloading the window), and
   a key of the storage file on the desktop. Changing them never makes a document dirty.

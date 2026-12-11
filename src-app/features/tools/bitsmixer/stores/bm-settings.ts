@@ -1,26 +1,22 @@
 /**
- * BitsMixer's settings (formats/OTHER_PERSISTED_DATA.md): a small zustand store
- * kept under `tool-bitsmixer-settings` in the settings storage (the storage file on the desktop,
- * localStorage elsewhere, VS Code included), as Words' settings are (words-settings.ts):
- * - read once, when this module loads, setting by setting over the defaults, so a setting added
- *   later has its default for users who already have a stored value;
- * - a value that can't be read is kept under `tool-bitsmixer-settings.unreadable.<ISO timestamp>`
- *   and the defaults are used;
- * - written 100 ms after a change, or when the storage is flushed; nothing before the first change.
+ * BitsMixer's settings (formats/OTHER_PERSISTED_DATA.md): the key `tool-bitsmixer-settings` of
+ * the settings layer (`@utils/store/settings`, SETTINGS.md): the storage file on the desktop,
+ * `localStorage` on the web; in VS Code, Drag Lock, Converters and *Embed added files up to* are
+ * VS Code settings (`bineye.bitsmixer.*`) and the panels' state is kept in the extension's
+ * `globalState`. Read once when this module loads, over the defaults deeply, each number clamped
+ * to its limits; written 100 ms after a change; a change made in another window shows at once.
  */
-import { create } from 'zustand';
-import debounce from 'lodash.debounce';
 import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
+import { bytesOfMib, mibOfBytes } from '@shared/settings/vscode-settings';
 import { EMBED_CONFIRM_BYTES } from '@/bitsmixer/features/document/embed-limits';
 import {
-  keepUnreadable,
-  type KeyValueStorage,
-  onBeforeStorageFlush,
-  settingsStorage,
-} from '@utils/store/host-storage';
+  createSettingsStore,
+  settingsHost,
+  type SettingsDefinition,
+  type SettingsHost,
+} from '@utils/store/settings';
 
 export const BM_SETTINGS_KEY = 'tool-bitsmixer-settings';
-const WRITE_DELAY = 100;
 
 /** The picker's width: its limits and its default, in CSS pixels */
 export const PICKER_WIDTH = { min: 200, max: 420, default: 232 } as const;
@@ -95,56 +91,33 @@ function readFolded(value: unknown): string[] {
   return [...new Set(value.filter((key): key is string => typeof key === 'string'))];
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** The stored settings over the defaults; the defaults when nothing (readable) is stored */
-export function readBmSettings(storage: KeyValueStorage = settingsStorage): BmSettings {
-  const raw = storage.getItem(BM_SETTINGS_KEY);
-  const defaults = defaultBmSettings();
-  if (raw === null) return defaults;
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    value = undefined;
-  }
-  if (
-    !isObject(value) ||
-    (value.sheet !== undefined && !isObject(value.sheet)) ||
-    (value.picker !== undefined && !isObject(value.picker)) ||
-    (value.sidebar !== undefined && !isObject(value.sidebar))
-  ) {
-    keepUnreadable(storage, BM_SETTINGS_KEY, raw);
-    return defaults;
-  }
-  const sheet = value.sheet ?? {};
-  const picker = value.picker ?? {};
-  const sidebar = value.sidebar ?? {};
-  return {
+export const BM_SETTINGS: SettingsDefinition<BmSettings> = {
+  key: BM_SETTINGS_KEY,
+  version: 1,
+  defaults: defaultBmSettings,
+  fix: value => ({
     embedAddedMaxBytes: readBounded(value.embedAddedMaxBytes, EMBED_ADDED_BYTES),
-    sheet: {
-      dragLock: typeof sheet.dragLock === 'boolean' ? sheet.dragLock : defaults.sheet.dragLock,
-      insertConverters:
-        typeof sheet.insertConverters === 'boolean'
-          ? sheet.insertConverters
-          : defaults.sheet.insertConverters,
-    },
+    sheet: value.sheet,
     picker: {
-      width: readBounded(picker.width),
-      open: typeof picker.open === 'boolean' ? picker.open : defaults.picker.open,
-      folded: readFolded(picker.folded),
-      pinned: readFolded(picker.pinned),
+      ...value.picker,
+      width: readBounded(value.picker.width),
+      folded: readFolded(value.picker.folded),
+      pinned: readFolded(value.picker.pinned),
     },
-    sidebar: {
-      width: readBounded(sidebar.width, SIDEBAR_WIDTH),
-      open: typeof sidebar.open === 'boolean' ? sidebar.open : defaults.sidebar.open,
+    sidebar: { ...value.sidebar, width: readBounded(value.sidebar.width, SIDEBAR_WIDTH) },
+  }),
+  vscode: {
+    'bitsmixer.sheet.dragLock': { path: ['sheet', 'dragLock'] },
+    'bitsmixer.sheet.converters': { path: ['sheet', 'insertConverters'] },
+    'bitsmixer.embedAddedFilesUpTo': {
+      path: ['embedAddedMaxBytes'],
+      toConfig: bytes => mibOfBytes(bytes as number),
+      fromConfig: mib => bytesOfMib(mib as number),
     },
-  };
-}
+  },
+};
 
-interface BmSettingsStore extends BmSettings {
+interface BmSettingsActions {
   setEmbedAddedMaxBytes: (bytes: number) => void;
   setSheetSetting: <K extends keyof BmSettings['sheet']>(
     key: K,
@@ -160,34 +133,27 @@ interface BmSettingsStore extends BmSettings {
   ) => void;
 }
 
-export const useBmSettings = create<BmSettingsStore>()(set => ({
-  ...readBmSettings(),
-  setEmbedAddedMaxBytes(bytes) {
-    set({ embedAddedMaxBytes: readBounded(bytes, EMBED_ADDED_BYTES) });
-  },
-  setSheetSetting(key, value) {
-    set(state => ({ sheet: { ...state.sheet, [key]: value } }));
-  },
-  setPickerSetting(key, value) {
-    set(state => ({ picker: { ...state.picker, [key]: value } }));
-  },
-  setSidebarSetting(key, value) {
-    set(state => ({ sidebar: { ...state.sidebar, [key]: value } }));
-  },
-}));
+/** The store of BitsMixer's settings on `host` (the app's; a test gives its own) */
+export function createBmSettingsStore(host: SettingsHost = settingsHost) {
+  return createSettingsStore<BmSettings, BmSettingsActions>(BM_SETTINGS, host, update => ({
+    setEmbedAddedMaxBytes(bytes) {
+      update(s => ({ ...s, embedAddedMaxBytes: bytes }));
+    },
+    setSheetSetting(key, value) {
+      update(s => ({ ...s, sheet: { ...s.sheet, [key]: value } }));
+    },
+    setPickerSetting(key, value) {
+      update(s => ({ ...s, picker: { ...s.picker, [key]: value } }));
+    },
+    setSidebarSetting(key, value) {
+      update(s => ({ ...s, sidebar: { ...s.sidebar, [key]: value } }));
+    },
+  }));
+}
+
+export const useBmSettings = createBmSettingsStore();
 
 /** Inputs always copy files in, so lowering the automatic embed setting keeps their default limit. */
 export function inputFileLimit(): number {
   return Math.max(EMBED_DEFAULT_MAX_BYTES, useBmSettings.getState().embedAddedMaxBytes);
 }
-
-const writeSettings = debounce(() => {
-  const { embedAddedMaxBytes, sheet, picker, sidebar } = useBmSettings.getState();
-  settingsStorage.setItem(
-    BM_SETTINGS_KEY,
-    JSON.stringify({ embedAddedMaxBytes, sheet, picker, sidebar })
-  );
-}, WRITE_DELAY);
-
-useBmSettings.subscribe(() => writeSettings());
-onBeforeStorageFlush(() => writeSettings.flush());

@@ -140,8 +140,9 @@ subscribers start, so restoring writes nothing (except the one-time legacy migra
 desktop or the installed web app, without a file, reopens the tool the user last had open
 (`reopenRouteOnLaunch` in `start-route.ts`, once per launch; later visits to `/` show the index):
 
-- **What's kept:** `bineye.lastTool`, `words` or `bitsmixer`, an app preference where the settings
-  are (`settingsStorage`: the desktop's storage file, `localStorage` on the web). `AppRoutes`
+- **What's kept:** `bineye.lastTool`, `words` or `bitsmixer`, app state kept by the settings layer
+  as a plain string ([SETTINGS.md](SETTINGS.md): the desktop's storage file, `localStorage` on the
+  web). `AppRoutes`
   writes it as a tool's route shows (`useRememberLastTool` in `last-tool.ts`). Settings, Help
   and the index aren't tools, so closing the app on one of them reopens the tool before it. VS
   Code never writes it.

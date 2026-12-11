@@ -5,6 +5,11 @@ import type { KeyValueStorage } from './host-storage';
 export interface DesktopStorage extends KeyValueStorage {
   /** Write a pending change now; resolves when every write asked so far is done (or failed) */
   flush(): Promise<void>;
+  /**
+   * Take a key's value as another window wrote it to the file (null: removed there), without
+   * writing it back: the next write includes it
+   */
+  adopt(key: string, value: string | null): void;
 }
 
 /**
@@ -75,5 +80,9 @@ export function createDesktopStorage(
     },
     keys: () => [...values.keys()],
     flush,
+    adopt: (key, value) => {
+      if (value === null) values.delete(key);
+      else values.set(key, value);
+    },
   };
 }

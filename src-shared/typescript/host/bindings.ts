@@ -93,6 +93,11 @@ export interface BinEyeHostGlobals {
   /** The name of the unreadable storage file the host kept aside at this load, or null */
   storageUnreadable?: string | null;
   /**
+   * Reads the storage file again, now (synchronously, as at load): its content, or null when it
+   * can't be read. Another window's writes show this way (the settings, on focus).
+   */
+  readStorage?: () => HostStorageValues | null;
+  /**
    * Set by the app: called by the host when the window is asked to close; the window closes when
    * the returned promise settles (or after a timeout).
    */

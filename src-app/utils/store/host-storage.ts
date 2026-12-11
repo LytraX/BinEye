@@ -57,7 +57,8 @@ function desktopStorage(): DesktopStorage | null {
   return createDesktopStorage(initial, json => write(json));
 }
 
-const desktop = desktopStorage();
+/** The desktop's storage file, or null outside the desktop app */
+export const desktop = desktopStorage();
 
 /**
  * Where the session lives: the VS Code webview state in VS Code, the storage file on the
@@ -68,8 +69,10 @@ export const hostStorage: KeyValueStorage = vscodeApi
   : (desktop ?? localStorageStorage);
 
 /**
- * Where the app's settings live: the storage file on the desktop, localStorage everywhere else
- * (VS Code included: the settings aren't part of the webview state).
+ * The key-value storage of the settings on the web and the desktop: the storage file on the
+ * desktop, localStorage elsewhere. The settings themselves go through `@utils/store/settings`,
+ * which keeps them in VS Code's configuration in VS Code; the dialogs' folders (desktop only) use
+ * this directly.
  */
 export const settingsStorage: KeyValueStorage = desktop ?? localStorageStorage;
 

@@ -5,6 +5,8 @@
 - [HOST.md](HOST.md): the hosts (desktop, web, VS Code).
 - [LOADING.md](LOADING.md): the app's start.
 - [STATE_MANAGEMENT.md](STATE_MANAGEMENT.md): the stores.
+- [SETTINGS.md](SETTINGS.md): the settings layer, each host's store, the settings screen, and VS
+  Code's settings.
 - [formats/](formats/README.md): the persisted formats (Words' documents, sessions, the VS Code
   view state).
 - [node-canvas/](node-canvas/README.md): the node canvas both tools draw on.

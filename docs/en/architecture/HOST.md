@@ -150,10 +150,11 @@ Set by the init scripts, in this order, on every document:
 | `args` | `InitializeFrontend.h` | `{ error: string \| null, filePath: string \| null }`: the command line. `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text |
 | `storage` | `HostStorage.cpp` | the storage file's content, `Record<string, string>`, read when the document is created; `null` when the host couldn't read it |
 | `storageUnreadable` | `HostStorage.cpp` | the name of the unreadable storage file the host kept aside for this load, or `null` |
+| `readStorage` | `HostStorage.cpp` | a function: the storage file's content read again now (the same request as at load), or `null` when the host couldn't read it; the settings call it when the window gets the focus ([Two windows](#the-storage-file)) |
 | `beforeClose` | the app (`persistence.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
 | `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
 
-`storage` and `storageUnreadable` are only set in the app's own top-level document (not in frames or
+`storage`, `storageUnreadable` and `readStorage` are only set in the app's own top-level document (not in frames or
 the initial blank page).
 
 The app reads them in `src-app/utils/system.ts` (`isCppBackend`, `isWindows`, `isMsStorePackage`),
@@ -259,7 +260,9 @@ The folder is created by the first write. (The WebView2 profile is a separate fo
 
 **Format.** One JSON object of string values by key, as localStorage holds them. The keys are the
 app's localStorage keys: `bineye.session`, its kept copies (`bineye.session.unreadable.<ISO time>`,
-`bineye.session.crashed.<ISO time>`), `tool-words-settings` and its `.unreadable.<ISO time>` copies.
+`bineye.session.crashed.<ISO time>`), the settings (`tool-words-settings`, `tool-bitsmixer-settings`
+and their `.unreadable.<ISO time>` copies; [Settings](SETTINGS.md)), `bineye.lastTool`, and the
+dialogs' last folders.
 The values are the same strings ([Session v2](formats/SESSION_V2.md),
 [Other persisted data](formats/OTHER_PERSISTED_DATA.md)). The MUI Joy theme keys stay in
 localStorage: they aren't app data.
@@ -311,6 +314,16 @@ object through `writeStorage` after a change (`src-app/utils/store/desktop-stora
 last write wins, for the whole file (not per key, unlike browser tabs sharing localStorage). The
 file is never corrupted: writes are atomic, and the temp files are per process. Two windows writing
 as fast as they can, while the file was read in a loop, gave no unreadable read (task 38).
+
+**Settings in two windows.** When a window gets the focus (or shows again), the settings layer reads
+the file again (`window.bineye.readStorage()`, a synchronous request of a few milliseconds) and takes
+the settings keys another window changed: their stores update, the memory copy holds the new value
+(`DesktopStorage.adopt`), and nothing is written. A setting changed in one window so shows in the
+other when the user comes back to it; a change is always made in a window that has the focus, so it
+is written over the latest values. A window writes its whole object only after a change of its own
+(it has nothing to write otherwise), so a window left in the background doesn't write the old
+settings back; one that writes a change of its own without having had the focus since (a write
+already in its 250 ms delay when the other window changed a setting) does.
 
 ### Opening a document
 
@@ -609,6 +622,32 @@ first, so a cancel builds nothing.
   1.145 with a 4 MB PNG (task 41).
 - Error codes are the desktop's (`HostErrorCodes`): `invalid-arguments` and `file-write-failed`.
 
+### Settings
+
+The app's settings ([SETTINGS.md](SETTINGS.md#vs-code)) have messages of their own, in every
+BinEye webview (Words' and BitsMixer's editors), apart from the document protocol (they don't
+depend on its version): `src-shared/typescript/settings/vscode-settings.ts` (types and
+guards), `src-app/utils/store/settings/vscode-host.ts` (the page),
+`src-vscode/src/settings/settings-sync.ts` (the extension; one for all editors of a window). An
+editor routes a message to the settings first.
+
+| Direction | Message | When | Content |
+| --- | --- | --- | --- |
+| extension → webview (HTML) | `<meta name="bineye-settings">` | in the page's HTML | the snapshot: `config` (each setting's current value), `state` (app state by storage key), `migrated` (keys moved from `localStorage`), `userSet` (the settings the user set) |
+| webview → extension | `bineye.settings.ready` | once, when the settings host starts | — |
+| webview → extension | `bineye.settings.update` | a change in the app (after the stores' 100 ms) | `config`: settings by name, only the changed ones; `state`: `{ key, path, value }` patches of app state |
+| webview → extension | `bineye.settings.migrate` | once per key, when a key is first read and the extension hasn't moved it | `key`; `config`: the old `localStorage` value's settings; `state`: its app state |
+| extension → webview | `bineye.settings.changed` | the reply to `ready`; a change of the configuration; a state change (to every page); after a migration | any of `config`, `state` (a key's `null`: none kept), `migrated`, `userSet` |
+
+- The extension writes a setting with `update(..., ConfigurationTarget.Global)` only when it
+  differs from the current value (writes in flight counted, checked again just before), and never a
+  value the setting's schema refuses. `onDidChangeConfiguration` (`affectsConfiguration('bineye')`)
+  sends `config` to every page; a page applies it without posting back.
+- In a migration the extension writes the settings the user hasn't set (`inspect().globalValue` is
+  undefined), keeps the state if none is kept, records the key, and logs it in the **BinEye
+  Settings** output channel. A second webview's migration of the same key writes nothing; every
+  page gets what is kept.
+
 ### Loading a document (app)
 
 `src-app/services/vscode/host.ts` starts with the app (`main.tsx`), after the stores have restored
@@ -705,7 +744,10 @@ registered, and a tab restored as text stays text. Reopen it with BinEye, or ope
 - **Webview state** (`getState`/`setState`, per editor, kept across window reloads while the tab is
   open): the view state only, `bineye.vscode.view` ([VS Code view state](formats/VSCODE_VIEW.md)).
   The document always comes from the text document.
-- **Settings**: the webview's localStorage (its origin is the same for all BinEye editors).
+- **Settings**: VS Code settings (`bineye.*`) and, for the app state beside them, the extension's
+  `globalState` ([Settings](#settings) below, [SETTINGS.md](SETTINGS.md#vs-code)). Before, they
+  were in the webview's localStorage (one origin per editor type); the extension moves those values
+  once.
 - **Untitled documents** are kept by VS Code's hot exit, like any untitled text. The 1.x extension
   also copied them into `workspaceState` (`bineye.untitledBackups`,
   [Other persisted data](formats/OTHER_PERSISTED_DATA.md)); 2.0 writes none. At activation it reads
