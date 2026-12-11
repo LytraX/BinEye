@@ -34,13 +34,6 @@ export function SideBar() {
           borderTopRightRadius: 16,
           borderBottomRightRadius: 2,
           borderBottomLeftRadius: 16,
-          // The gear: as discreet as the home icon, the tool icons' size
-          '&.settings:not(.active)': {
-            opacity: 0.8,
-            '&:hover': {
-              opacity: 1,
-            },
-          },
           '&.home': {
             opacity: 0.8,
             '&:hover': {
@@ -62,13 +55,6 @@ export function SideBar() {
         '& .active:hover': {
           backgroundColor: 'midnightblue',
           opacity: 0.8,
-        },
-        // The gear is a thin line icon, not a coloured tile: the full fill would show around it as
-        // a solid block, so its selection is the same frame with a light fill of the same navy
-        '& .settings.active, & .settings.active:hover': {
-          backgroundColor: 'rgba(25, 25, 112, 0.2)',
-          color: '#f2dc8c',
-          opacity: 1,
         },
       }}
     >
@@ -93,7 +79,7 @@ export function SideBar() {
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <IconButton
-          className={cc({ settings: true, active: inSettings })}
+          className={cc({ active: inSettings })}
           component={Link}
           to={SETTINGS_ROUTE}
           // From a page of the app; while the settings show, the gear opens nothing new
