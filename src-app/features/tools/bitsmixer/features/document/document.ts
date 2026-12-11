@@ -41,6 +41,7 @@ import {
   isEmbedded,
   isKnownSourceDoc,
   parseManifest as readManifest,
+  resolveManifestChains,
   serializeManifest,
   type EmbeddedSourceDoc,
   type ManifestDoc,
@@ -57,7 +58,13 @@ import {
   recordHistoryArchive,
   sweepHistoryArchives,
 } from './history-archives';
-import { BM_SESSION_KEY, readBmSession, type BmSessionRecord } from './session-record';
+import {
+  BM_SESSION_KEY,
+  BM_SESSION_VIEW_KEY,
+  readBmSession,
+  type BmSessionRecord,
+} from './session-record';
+import { applySessionView, captureSessionView, type SessionViewFile } from './session-view';
 import { isVSCode } from '@utils/system';
 import { runPageCommand } from '@/bitsmixer/stores/page-commands';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -239,6 +246,10 @@ function baseName(path: string): string {
   return path.split(/[\\/]/).pop() || path;
 }
 
+function webFileStamp(file: File): string {
+  return `${file.size}:${file.lastModified}`;
+}
+
 /** Why a manifest can't be read, in the document's words */
 export function readError(e: ManifestReadError): string {
   switch (e.code) {
@@ -377,6 +388,7 @@ export class Documents {
   private pending = new Map<string, PendingEmbed>();
   /** The web: the user's file's handle (Chromium) */
   private fileHandle: FileSystemFileHandle | null = null;
+  private webSourceStamp?: string;
   /** The session whose file didn't reopen at start: kept until the user decides (doc-store) */
   private reopenSession: Session | null = null;
   /** The user's file's dead space after the last Save, and whether the rule (5.2) is due */
@@ -523,6 +535,19 @@ export class Documents {
         await this.flush(true);
         await flushHostStorage();
       });
+    } else if (this.host === 'web') {
+      // Local storage can keep a clean file's view synchronously when the page goes away.
+      const onPageHide = () => {
+        if (this.loading || this.reopenSession || this.hostOff) return;
+        const key = this.sessionViewFile();
+        if (!key) return;
+        flushShownSheet();
+        if (this.viewTimer === null) return;
+        this.cancelViewWrite();
+        this.keepSessionView(key);
+      };
+      window.addEventListener('pagehide', onPageHide);
+      this.unregisterClose = () => window.removeEventListener('pagehide', onPageHide);
     }
     // Real changes mark the document. Looking around only updates its view and offers Save.
     useSheetStore.subscribe((state, previous) => {
@@ -648,12 +673,12 @@ export class Documents {
     }, PERSIST_DELAY_MS);
   }
 
-  /** Looking around offers Save and updates an existing working copy once the view settles. */
+  /** Looking around offers Save and keeps the view once it settles. */
   viewChanged(): void {
     if (this.retired) return;
     if (this.loading || this.reopenSession || this.hostOff || this.host === 'vscode') return;
     useDocStore.getState().set({ viewChanged: true });
-    if (!this.work) return;
+    if (!this.work && !this.base) return;
     this.cancelViewWrite();
     const timer = setTimeout(() => {
       void this.run(async () => {
@@ -671,7 +696,68 @@ export class Documents {
   private async persistView(): Promise<void> {
     if (this.viewTimer === null) return;
     this.cancelViewWrite();
-    if (this.work) await this.persist();
+    if (this.retired || this.reopenSession) return;
+    const key = this.sessionViewFile();
+    if (!key) {
+      if (this.work) await this.persist();
+      return;
+    }
+    this.keepSessionView(key);
+  }
+
+  private keepSessionView(key: SessionViewFile): void {
+    try {
+      const current = captureSessionView(
+        key,
+        this.manifest,
+        useSheetsStore.getState().activeId,
+        allSheets(),
+        useChainsStore.getState().versions
+      );
+      if (current === hostStorage.getItem(BM_SESSION_VIEW_KEY)) return;
+      if (current === null) this.dropSessionView();
+      else hostStorage.setItem(BM_SESSION_VIEW_KEY, current);
+      this.writeSession();
+    } catch (error) {
+      console.warn('bitsmixer: the session view was not kept', error);
+    }
+  }
+
+  private sessionViewFile(): SessionViewFile | null {
+    const doc = useDocStore.getState();
+    if (doc.dirty) return null;
+    if (this.host === 'desktop' && this.base && !this.work && doc.path) return { owner: doc.path };
+    // The browser's clean copy is the cached file. Leave it intact so its manifest can identify
+    // the revision the view belongs to. An unsaved copy already carries the view in its manifest.
+    if (this.host === 'web' && this.work)
+      return { owner: this.webSlot(), sourceStamp: this.webSourceStamp };
+    return null;
+  }
+
+  private dropSessionView(): void {
+    if (this.host === 'vscode') return;
+    try {
+      hostStorage.removeItem(BM_SESSION_VIEW_KEY);
+    } catch (error) {
+      console.warn('bitsmixer: the session view was not removed', error);
+    }
+  }
+
+  private restoreSessionView(file: ManifestDoc, key: SessionViewFile): ManifestDoc {
+    try {
+      const raw = hostStorage.getItem(BM_SESSION_VIEW_KEY);
+      if (raw === null) return file;
+      const shown = applySessionView(key, file, raw);
+      if (shown !== file) {
+        return shown.chains === file.chains
+          ? shown
+          : resolveManifestChains(shown, { isEffectOp: op => specOf(op)?.purity === 'effect' });
+      }
+    } catch {
+      // Bad session data can't prevent the file from opening.
+    }
+    this.dropSessionView();
+    return file;
   }
 
   /**
@@ -760,7 +846,7 @@ export class Documents {
     return linkedRuntime(ref);
   }
 
-  private async showOpened(manifest: ManifestDoc) {
+  private async showOpened(manifest: ManifestDoc, viewFile?: SessionViewFile) {
     await this.pruneSaveDestinations(manifest);
     // A Report can be moved into a chain as soon as the document opens. Its embedded entry
     // has to be available as a portable chain source even if the Report view was never shown.
@@ -778,7 +864,7 @@ export class Documents {
           await captureSource(client, this.runtimeOf(ref), ref.size).catch(() => null);
       }
     }
-    this.show(manifest);
+    this.show(manifest, true, viewFile);
   }
 
   private async pruneSaveDestinations(manifest: ManifestDoc) {
@@ -806,14 +892,15 @@ export class Documents {
   }
 
   /** Shows the sheet and its sources. Only the displayed manifest needs to open links. */
-  private show(m: ManifestDoc, resolve = true): void {
+  private show(m: ManifestDoc, resolve = true, viewFile?: SessionViewFile): void {
     this.cancelViewWrite();
     this.loading++;
     try {
       this.manifest = m;
-      this.openedChains = m.chains;
+      const shown = viewFile ? this.restoreSessionView(m, viewFile) : m;
+      this.openedChains = shown.chains;
       if (!this.keepHistory) void this.releaseHistoryArchive().catch(error => console.warn(error));
-      const read = fromManifest(m);
+      const read = fromManifest(shown);
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
       // Nodes that name a source the manifest doesn't hold: they say so, and
@@ -827,6 +914,7 @@ export class Documents {
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
+      if (shown !== m) useDocStore.getState().set({ viewChanged: true });
       if (useDocStore.getState().dirty) markHistorySaved(undefined);
       this.pending.clear();
     } finally {
@@ -1181,6 +1269,7 @@ export class Documents {
       this.host === 'vscode' ? ({ ...manifest, vscodeBase: this.vsBase } as ManifestDoc) : manifest;
     const r = await client.docSave(this.work.doc, { manifest: serializeManifest(written), add });
     this.manifest = manifest;
+    this.dropSessionView();
     for (const a of add) this.homes.set(a.name, this.work.doc);
     if (this.host === 'vscode') {
       this.vsWorkSize = r.fileSize;
@@ -1375,8 +1464,17 @@ export class Documents {
                 return;
               }
             }
-            if (this.host === 'web')
+            if (this.host === 'web') {
               this.fileHandle = await web.getHandle(this.webSlot(), web.DOC_HANDLE);
+              this.webSourceStamp = undefined;
+              if (session.dirty === false && this.fileHandle) {
+                try {
+                  this.webSourceStamp = webFileStamp(await this.fileHandle.getFile());
+                } catch {
+                  // A cached copy can reopen even when the browser no longer grants file access.
+                }
+              }
+            }
             useDocStore.getState().set({
               docId: session.docId,
               name: session.name,
@@ -1390,7 +1488,9 @@ export class Documents {
                 ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
                 : null,
             });
-            await this.showOpened(parsed.manifest);
+            const viewFile = this.sessionViewFile();
+            await this.showOpened(parsed.manifest, viewFile ?? undefined);
+            if (!viewFile) this.dropSessionView();
             shown = true;
           }
         } catch (error) {
@@ -1458,7 +1558,10 @@ export class Documents {
       const parsed = parseManifest(opened.manifest);
       if (!parsed.success) throw new Error(readError(parsed.error));
       const path = typeof r.path === 'string' ? r.path : '';
-      if (parsed.manifest.id !== this.docId) throw new OtherDocument(path);
+      if (parsed.manifest.id !== this.docId) {
+        this.dropSessionView();
+        throw new OtherDocument(path);
+      }
       this.base = { doc, file: String(r.file), writable: r.writable === true };
       for (const e of opened.entries) if (!this.homes.has(e.name)) this.homes.set(e.name, doc);
       if (!withWork) {
@@ -1470,7 +1573,7 @@ export class Documents {
           savedFileBytes: opened.fileSize,
           dirty: false,
         });
-        await this.showOpened(parsed.manifest);
+        await this.showOpened(parsed.manifest, { owner: sessionPath });
       }
       return { ok: true };
     } catch (error) {
@@ -1642,6 +1745,7 @@ export class Documents {
     this.work = null;
     this.base = null;
     this.fileHandle = null;
+    this.webSourceStamp = undefined;
     this.slot = '';
     this.slotDirty = null;
     this.homes.clear();
@@ -1655,7 +1759,10 @@ export class Documents {
       message: null,
     });
     this.show(m);
-    if (session) this.writeSession();
+    if (session) {
+      this.dropSessionView();
+      this.writeSession();
+    }
   }
 
   /** New: an empty, untitled document (the toolbar asked first when there were changes) */
@@ -1676,7 +1783,7 @@ export class Documents {
       clearTimeout(this.timer);
       this.timer = null;
       await this.persist();
-    } else if (this.viewTimer !== null) {
+    } else if (this.work && this.viewTimer !== null && !this.sessionViewFile()) {
       await this.persistView();
     }
   }
@@ -1740,8 +1847,10 @@ export class Documents {
    * toolbar asked first about the open document's changes (Discard); a file handed over (the command
    * line, a double-click, Words' Open) wasn't, and the open document's working copy is kept
    */
-  openPath(path: string, asked = false): Promise<void> {
+  openPath(path: string, asked = false, atStartup = false): Promise<void> {
     return this.run(async () => {
+      // The command line can name the file the startup restore just opened.
+      if (atStartup && this.base && useDocStore.getState().path === path) return;
       const client = await this.client();
       useDocStore.getState().set({ busy: 'opening', message: null });
       try {
@@ -1793,6 +1902,7 @@ export class Documents {
                 : null,
         });
         await this.showOpened(own ?? parsed.manifest);
+        this.dropSessionView();
         await this.noteWork().catch(() => undefined);
         this.writeSession();
       } finally {
@@ -1891,6 +2001,7 @@ export class Documents {
         await client.docClose(imp);
         await client.closeFile(ref.file);
         this.fileHandle = handle;
+        this.webSourceStamp = handle ? webFileStamp(file) : undefined;
         if (handle) await web.putHandle(slot.slot, web.DOC_HANDLE, handle);
         useDocStore.getState().set({
           docId: id,
@@ -1907,6 +2018,7 @@ export class Documents {
           lastWrite: { to: 'work', bytes: opened.fileSize, ms: Math.round(performance.now() - t0) },
         });
         await this.showOpened(kept ?? parsed.manifest);
+        this.dropSessionView();
         this.writeSession();
       } finally {
         useDocStore.getState().set({ busy: null });
@@ -2073,6 +2185,7 @@ export class Documents {
       };
       await this.removeWork(true);
       await this.noteWork();
+      this.dropSessionView();
       this.writeSession();
     } finally {
       useDocStore.getState().set({ busy: null });
@@ -2114,6 +2227,7 @@ export class Documents {
       // note stays, as it is that file's; a document with no file had only this session's
       await this.removeWork(fromPath !== '');
       await this.noteWork();
+      this.dropSessionView();
       this.writeSession();
     } finally {
       useDocStore.getState().set({ busy: null });
@@ -2218,6 +2332,11 @@ export class Documents {
     return { file: await h.getFile(), scratch, checkpoint, manifest };
   }
 
+  private async cacheSavedWebView(): Promise<void> {
+    // The browser reopens from its cached copy. Once Save succeeds, that copy needs the view too.
+    if (this.sessionViewFile() && useDocStore.getState().viewChanged) await this.persist();
+  }
+
   /** Chromium: written into the user's file through its handle, with progress */
   private async saveWeb(handle: FileSystemFileHandle, saveAs = false): Promise<void> {
     useDocStore.getState().set({ busy: 'saving', message: null });
@@ -2248,6 +2367,7 @@ export class Documents {
         });
         const writable = await handle.createWritable();
         await file.stream().pipeThrough(count).pipeTo(writable);
+        await this.cacheSavedWebView();
         try {
           if (saveAs && (await web.hasWebSaveDestinations(this.docId))) {
             const from = await web.saveDestinationOwner(
@@ -2265,13 +2385,16 @@ export class Documents {
           this.fileHandle = handle;
           await web.putHandle(this.webSlot(), web.DOC_HANDLE, handle);
         }
+        const saved = await handle.getFile();
+        this.webSourceStamp = webFileStamp(saved);
         useDocStore.getState().set({
           dirty: this.recordSave(checkpoint),
           hasFile: true,
-          name: (await handle.getFile()).name,
+          name: saved.name,
           savedFileBytes: total,
           lastWrite: { to: 'file', bytes: total, ms: Math.round(performance.now() - t0) },
         });
+        this.dropSessionView();
         this.writeSession();
       } finally {
         await web.removeEntry(scratch);
@@ -2311,6 +2434,7 @@ export class Documents {
       a.href = url;
       a.download = name;
       a.click();
+      await this.cacheSavedWebView();
       setTimeout(() => {
         URL.revokeObjectURL(url);
         void web.removeEntry(scratch);
@@ -2320,6 +2444,7 @@ export class Documents {
         savedFileBytes: file.size,
         lastWrite: { to: 'file', bytes: file.size, ms: Math.round(performance.now() - t0) },
       });
+      this.dropSessionView();
       this.writeSession();
     } finally {
       useDocStore.getState().set({ busy: null });

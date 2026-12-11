@@ -7,6 +7,7 @@
 import { hostStorage, type KeyValueStorage } from '@utils/store/host-storage';
 
 export const BM_SESSION_KEY = 'bineye.bitsmixer.session';
+export const BM_SESSION_VIEW_KEY = 'bineye.bitsmixer.sessionView';
 
 export interface BmSessionRecord {
   docId: string;

@@ -11,11 +11,19 @@
  * file it names to each op, so a copy's open, the restore and a remove reach only their own.
  */
 import { i18n } from '@i18n';
-import { parseManifest, serializeManifest, type ManifestDoc } from '@shared/format/bitsmixer';
+import {
+  hashChain,
+  parseManifest,
+  serializeManifest,
+  type ChainDoc,
+  type ManifestDoc,
+} from '@shared/format/bitsmixer';
 import { hostStorage } from '@utils/store/host-storage';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 
 void i18n;
 
@@ -213,6 +221,7 @@ const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';
 const A = 'C:\\Cases\\A.bitsmixer.bineye';
 const B = 'C:\\Cases\\B.bitsmixer.bineye'; // a byte copy of A: the same id
 const C = 'C:\\Cases\\C.bitsmixer.bineye';
+const VIEW_KEY = 'bineye.bitsmixer.sessionView';
 
 /** A manifest of one sheet with one typed Input */
 function withInput(text: string): string {
@@ -293,6 +302,7 @@ beforeEach(() => {
   adopted = false;
   busy.clear();
   hostStorage.removeItem(BM_SESSION_KEY);
+  hostStorage.removeItem(VIEW_KEY);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
 });
 
@@ -328,7 +338,7 @@ describe('settled viewport writes', () => {
     });
   });
 
-  it('offers Save without writing or creating a working copy on a clean document', async () => {
+  it('keeps a clean document’s view without writing the file or creating a working copy', async () => {
     disk.files.set(A, withInput('A saved'));
     session(A, false);
     const d = await started();
@@ -340,8 +350,176 @@ describe('settled viewport writes', () => {
     expect(writes).not.toHaveBeenCalled();
     expect(work(A)).toBeUndefined();
     expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: true });
+    expect(hostStorage.getItem(VIEW_KEY)).not.toBeNull();
+
+    await started();
+    expect(useSheetStore.getState().viewport).toEqual({ x: 320, y: 140, zoom: 1.5 });
+    expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: true });
+  });
+
+  it('writes one clean view record for a burst and skips an identical view', async () => {
+    disk.files.set(A, withInput('A saved'));
+    session(A, false);
+    const d = await started();
+    const set = jest.spyOn(hostStorage, 'setItem');
+    const records = () => set.mock.calls.filter(([key]) => key === VIEW_KEY);
+    try {
+      useSheetStore.getState().setViewport({ x: 100, y: 40, zoom: 1 });
+      d.viewChanged();
+      await jest.advanceTimersByTimeAsync(800);
+      useSheetStore.getState().setViewport({ x: 320, y: 140, zoom: 1.5 });
+      d.viewChanged();
+      await jest.advanceTimersByTimeAsync(999);
+      expect(records()).toHaveLength(0);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(records()).toHaveLength(1);
+
+      d.viewChanged();
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(records()).toHaveLength(1);
+    } finally {
+      set.mockRestore();
+    }
+  });
+
+  it('drops the kept view if the same file was edited elsewhere', async () => {
+    await cleanWithKeptView();
+    disk.files.set(A, withInput('A externally edited'));
+
+    await started();
+    expect(hostStorage.getItem(VIEW_KEY)).toBeNull();
+    expect(shown()).toBe('A externally edited');
+    expect(useSheetStore.getState().viewport).toEqual({ x: 0, y: 0, zoom: 1 });
+    expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: false });
+  });
+
+  it('keeps the session view when the command line names the file just restored', async () => {
+    await cleanWithKeptView();
+    const d = await started();
+    await d.openPath(A, false, true);
+
+    expect(useSheetStore.getState().viewport).toEqual({ x: 320, y: 140, zoom: 1.5 });
+    expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: true });
+  });
+
+  it('keeps the active tab and the separate sheet and chain viewports', async () => {
+    const manifest = JSON.parse(withInput('A saved')) as ManifestDoc;
+    manifest.sheets.push({ ...manifest.sheets[0], id: 'sheet-2', nodes: [] });
+    const wire = {
+      id: `ch-${'a'.repeat(32)}`,
+      defVersion: 1,
+      hash: '',
+      history: [],
+      card: { name: 'Pass' },
+      inputs: [{ port: 'i1', node: 'c1' }],
+      outputs: [{ port: 'o1', node: 'c2' }],
+      params: [],
+      pair: null,
+      sheet: {
+        nodes: [
+          {
+            id: 'c1',
+            type: 'chainInput',
+            port: 'i1',
+            name: 'In',
+            order: 0,
+            valueType: 'bytes',
+            x: 0,
+            y: 0,
+          },
+          {
+            id: 'c2',
+            type: 'chainOutput',
+            port: 'o1',
+            name: 'Out',
+            order: 0,
+            valueType: 'bytes',
+            x: 400,
+            y: 0,
+          },
+        ],
+        edges: [{ from: { node: 'c1', port: 'out' }, to: { node: 'c2', port: 'in' } }],
+      },
+      sources: [],
+      view: { zoom: 1, pan: { x: 0, y: 0 } },
+    } as ChainDoc;
+    manifest.chains = [{ ...wire, hash: hashChain(wire) }];
+    disk.files.set(A, serializeManifest(manifest));
+    session(A, false);
+    const d = await started();
+    const [chain] = useChainsStore.getState().versions;
+    const chainView = { zoom: 2, pan: { x: 50, y: -70 } };
+    useChainsStore.getState().setVersions({ versions: [{ ...chain, view: chainView }], bases: {} });
+    useSheetStore.getState().setViewport({ x: 100, y: 40, zoom: 1 });
+    useSheetsStore.getState().select('sheet-2');
+    useSheetStore.getState().setViewport({ x: 320, y: 140, zoom: 1.5 });
+    d.viewChanged();
+    await jest.advanceTimersByTimeAsync(1000);
+
+    // Unknown ids in a record have no influence on the opened document.
+    const kept = JSON.parse(hostStorage.getItem(VIEW_KEY) ?? '{}');
+    kept.sheets['missing'] = { x: 20, y: 20, zoom: 3 };
+    hostStorage.setItem(VIEW_KEY, JSON.stringify(kept));
+    const restored = await started();
+    expect(useSheetsStore.getState().activeId).toBe('sheet-2');
+    expect(useSheetsStore.getState().held['sheet-1'].viewport).toEqual({ x: 100, y: 40, zoom: 1 });
+    expect(useSheetStore.getState().viewport).toEqual({ x: 320, y: 140, zoom: 1.5 });
+    expect(useChainsStore.getState().versions[0].view).toEqual(chainView);
+    await restored.save();
+    expect(JSON.parse(disk.files.get(A) ?? '{}').chains[0].view).toEqual(chainView);
+  });
+
+  it('drops the kept view when the session names another copy of the file', async () => {
+    await cleanWithKeptView();
+    disk.files.set(B, withInput('A saved'));
+    session(B, false);
+
+    await started();
+    expect(hostStorage.getItem(VIEW_KEY)).toBeNull();
+    expect(useSheetStore.getState().viewport).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
+  it('ignores a malformed view record', async () => {
+    await cleanWithKeptView();
+    hostStorage.setItem(VIEW_KEY, '{"activeSheet":42}');
+
+    await started();
+    expect(hostStorage.getItem(VIEW_KEY)).toBeNull();
+    expect(useSheetStore.getState().viewport).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
+  it('drops the view after Save and writes the kept view into the file', async () => {
+    await cleanWithKeptView();
+    const d = await started();
+    await d.save();
+
+    expect(hostStorage.getItem(VIEW_KEY)).toBeNull();
+    expect(JSON.parse(disk.files.get(A) ?? '{}').sheets[0]).toMatchObject({
+      pan: { x: 320, y: 140 },
+      zoom: 1.5,
+    });
+  });
+
+  it.each(['New', 'Open'] as const)('drops the view on %s', async action => {
+    const d = await cleanWithKeptView();
+    if (action === 'New') await d.newDocument();
+    else await d.openPath(A, true);
+
+    expect(hostStorage.getItem(VIEW_KEY)).toBeNull();
+    expect(useSheetStore.getState().viewport).toEqual({ x: 0, y: 0, zoom: 1 });
   });
 });
+
+async function cleanWithKeptView(): Promise<Documents> {
+  disk.files.set(A, withInput('A saved'));
+  session(A, false);
+  const d = await started();
+  useSheetStore.getState().setViewport({ x: 320, y: 140, zoom: 1.5 });
+  d.viewChanged();
+  await jest.advanceTimersByTimeAsync(1000);
+  expect(hostStorage.getItem(VIEW_KEY)).not.toBeNull();
+  return d;
+}
 
 describe("a copy of a file never touches the original's working copy", () => {
   it('copy B opened beside A, unsaved: A keeps its working copy, and shows it again', async () => {

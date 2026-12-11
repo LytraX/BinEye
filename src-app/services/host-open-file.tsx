@@ -32,12 +32,13 @@ export type OpenFileFailure =
  */
 export async function openFileFromPath(
   path: string,
-  navigate: NavigateFunction
+  navigate: NavigateFunction,
+  atStartup = false
 ): Promise<OpenFileFailure | null> {
   // A BitsMixer document goes to BitsMixer, which reads it in place: its first bytes
   // say so, and nothing reads it whole as text
   if ((await kindOfPath(path)) === 'bitsmixer') {
-    requestBitsMixerOpen({ path });
+    requestBitsMixerOpen({ path, atStartup });
     void navigate('/tools/bitsmixer');
     return null;
   }

@@ -30,7 +30,7 @@ function refuseWords(): void {
 export async function openRequest(r: OpenRequest, asked = false): Promise<void> {
   if ('path' in r) {
     if ((await kindOfPath(r.path)) === 'words') return refuseWords();
-    return documents.openPath(r.path, asked);
+    return documents.openPath(r.path, asked, r.atStartup);
   }
   if ((await kindOfFile(r.file)) === 'words') return refuseWords();
   return documents.openFile(r.file, r.handle, asked);

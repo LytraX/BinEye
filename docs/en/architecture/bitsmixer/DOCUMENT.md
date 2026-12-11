@@ -188,8 +188,9 @@ the op's (below).
 
   - **Written** when the sheet shown isn't the first, or the file had the field: a document
     showing its first sheet is written as before 119. Showing another tab, like a pan or a zoom,
-    is a view change. It updates an existing working copy once settled and offers Save with the
-    current unsaved indicator (UI.md, "Looking around isn't an edit").
+    is a view change. It is kept in the working copy for unsaved documents or in the session for
+    saved ones. Save stays available with the current unsaved indicator (UI.md, "Looking around
+    isn't an edit").
   - **Read:** a string naming one of the sheets; anything else (absent, another type, an id no
     sheet has) shows the first sheet. It isn't checked by the schema, so a wrong value never fails
     a document.
@@ -1023,8 +1024,18 @@ refusals, word for word).
 
 Edits are written 300 ms after the last edit to the document's **working copy**, a container of the
 app's own. Each write appends a few KB plus any new entries. On desktop and web, view changes
-update an existing working copy one second after the last committed gesture. The desktop flushes
-the pending viewport and writes when the window is asked to close.
+settle one second after the last committed gesture. For unsaved documents the view goes into the
+working copy. The desktop flushes the pending viewport and writes when the window is asked to close.
+
+A saved document's view differences are kept in one `bineye.bitsmixer.sessionView` record beside
+the session, in the desktop's storage file or the browser's local storage. The record carries sheet
+and chain-version viewports and the selected sheet. It applies to the session's file path (the
+browser's slot) and manifest revision. The browser validates against its cached file and also
+checks the source file's size and modification time when the handle is readable. Reloading a
+matching file applies the view and offers Save while the document stays clean. A different file or
+revision, New, Open, or a successful Save drops the record. Save writes the view into the file and
+the web keeps it in its cached copy as well. A browser page that is being closed or reloaded can
+flush this record synchronously through `pagehide`.
 
 | | The working copy | The user's file |
 | --- | --- | --- |

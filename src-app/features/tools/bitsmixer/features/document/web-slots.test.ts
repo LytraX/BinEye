@@ -293,7 +293,7 @@ function closeTab(n: number): void {
 
 import { Documents, docErrorText } from './document';
 import { DocBar } from './doc-bar';
-import { BM_SESSION_KEY } from './session-record';
+import { BM_SESSION_KEY, BM_SESSION_VIEW_KEY } from './session-record';
 
 const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';
 
@@ -398,7 +398,32 @@ beforeEach(() => {
   files.clear();
   containers.clear();
   hostStorage.removeItem(BM_SESSION_KEY);
+  hostStorage.removeItem(BM_SESSION_VIEW_KEY);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
+});
+
+it('keeps a clean view beside the cached file and offers Save after reload', async () => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+  try {
+    const file = userFile('A.bitsmixer.bineye', 'A saved');
+    const d = await started(1);
+    await d.openFile(file.pick(), file.handle, true);
+    const cached = (await docsDir()).entries.get(`${DOC_ID}.bitsmixer.bineye`) as FileEntry;
+    const original = cached.content;
+    useSheetStore.getState().setViewport({ x: 320, y: 140, zoom: 1.5 });
+    d.viewChanged();
+    await jest.advanceTimersByTimeAsync(1000);
+
+    expect(hostStorage.getItem(BM_SESSION_VIEW_KEY)).not.toBeNull();
+    expect(cached.content).toBe(original);
+    closeTab(1);
+    await started(2);
+
+    expect(useSheetStore.getState().viewport).toEqual({ x: 320, y: 140, zoom: 1.5 });
+    expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: true });
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('restores a compacted document’s live size after replacing an embedded file', async () => {

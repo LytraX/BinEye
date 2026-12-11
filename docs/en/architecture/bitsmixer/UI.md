@@ -5222,8 +5222,10 @@ and hands a BitsMixer file here (`open-request.ts`): the route changes to BitsMi
 the request once mounted.
 
 **Looking around isn't an edit**. Pan, zoom, switching sheets and changing a chain's viewport
-update an existing working copy after one second of inactivity on desktop and web. Save stays
-available for the view (`viewChanged`) until the file is saved. The unsaved indicator tracks
+are kept after one second of inactivity on desktop and web, in the working copy for unsaved
+documents and in the session for saved ones. Reopening the same saved file brings back that view
+and offers Save. New, Open, a changed file revision, and Save clear the session view. Save writes
+the chosen view into the file. The unsaved indicator tracks
 edits such as adding, moving, resizing or removing a node, changing a wire, parameter, value or
 pin, adding, renaming, reordering or closing a sheet, and changing the speed notes setting.
 
