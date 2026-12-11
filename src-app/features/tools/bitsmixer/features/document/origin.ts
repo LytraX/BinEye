@@ -17,12 +17,9 @@
  *   192 KiB the quick hash reads whole, the same modification time too.
  */
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
-import {
-  EMBED_DEFAULT_MAX_BYTES,
-  type LinkedFileDoc,
-  type SourceDoc,
-} from '@shared/format/bitsmixer/schema';
+import type { LinkedFileDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import type { Documents } from './document';
@@ -332,7 +329,7 @@ export function updateFromFile(id: string): Promise<OriginOutcome> {
     }
     const ref = s.ref as Record<string, unknown> & { kind: string };
     const kind = ref.kind === 'file' ? 'file' : 'data';
-    if (kind === 'data' && r.size > EMBED_DEFAULT_MAX_BYTES) {
+    if (kind === 'data' && r.size > inputFileLimit()) {
       await dropRead(r);
       return { kind: 'failed', key: 'origin.tooLarge', values: { name: o.name } };
     }

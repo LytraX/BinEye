@@ -10,7 +10,9 @@
  * Files with handles whose `isSameEntry` is true only for the same file.
  */
 import { i18n } from '@i18n';
-import { parseManifest, serializeManifest } from '@shared/format/bitsmixer';
+import { createElement } from 'react';
+import { render } from '@testing-library/react';
+import { parseManifest, serializeManifest, type SourceDoc } from '@shared/format/bitsmixer';
 import { hostStorage } from '@utils/store/host-storage';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -44,6 +46,7 @@ jest.mock('./vscode-host', () => ({ request: jest.fn(), onAsk: jest.fn() }));
 class FileEntry {
   readonly kind = 'file';
   content = '';
+  size?: number;
   /** The tab whose engine has it open for writing */
   lockedBy: number | null = null;
   constructor(readonly name: string) {}
@@ -51,7 +54,9 @@ class FileEntry {
     return Promise.resolve(other === this);
   }
   getFile(): Promise<File> {
-    return Promise.resolve(new File([this.content], this.name));
+    const file = new File([this.content], this.name);
+    if (this.size !== undefined) Object.defineProperty(file, 'size', { value: this.size });
+    return Promise.resolve(file);
   }
 }
 const notFound = () => Object.assign(new Error('not found'), { name: 'NotFoundError' });
@@ -249,7 +254,12 @@ const client = {
     const m = contentOf(file);
     if (!m) return Promise.reject(new Error('an empty container'));
     containers.set(doc, file);
-    return Promise.resolve({ manifest: m, entries: [], truncated: false, fileSize: 1 });
+    return Promise.resolve({
+      manifest: m,
+      entries: [],
+      truncated: false,
+      fileSize: files.get(file)?.entry?.size ?? 1,
+    });
   },
   docCreate: (doc: string, file: string) => {
     containers.set(doc, file);
@@ -282,11 +292,23 @@ function closeTab(n: number): void {
 }
 
 import { Documents, docErrorText } from './document';
+import { DocBar } from './doc-bar';
 import { BM_SESSION_KEY } from './session-record';
 
 const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';
 
 function withInput(text: string): string {
+  return withSource({
+    id: 'src-1',
+    kind: 'data',
+    kindVersion: 1,
+    mode: 'inline',
+    form: 'text',
+    value: text,
+  });
+}
+
+function withSource(source: SourceDoc): string {
   const m = parseManifest(
     JSON.stringify({
       tool: 'bitsmixer',
@@ -299,13 +321,19 @@ function withInput(text: string): string {
           displayName: 'Sheet 1',
           zoom: 1,
           pan: { x: 0, y: 0 },
-          nodes: [{ id: 'n1', type: 'input', x: 0, y: 0, source: 'src-1' }],
+          nodes: [
+            {
+              id: 'n1',
+              type: source.kind === 'file' ? 'file' : 'input',
+              x: 0,
+              y: 0,
+              source: source.id,
+            },
+          ],
           edges: [],
         },
       ],
-      sources: [
-        { id: 'src-1', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: text },
-      ],
+      sources: [source],
     })
   );
   if (!m.success) throw new Error(`fixture: ${JSON.stringify(m.error)}`);
@@ -371,6 +399,39 @@ beforeEach(() => {
   containers.clear();
   hostStorage.removeItem(BM_SESSION_KEY);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
+});
+
+it('restores a compacted document’s live size after replacing an embedded file', async () => {
+  const size = 300 * 1024 * 1024;
+  const name = 'capture.bitsmixer.bineye';
+  const working = await (
+    await docsDir()
+  ).getFileHandle(`${DOC_ID}.bitsmixer.bineye`, { create: true });
+  working.size = 2 * size;
+  working.content = withSource({
+    id: 'src-1',
+    kind: 'file',
+    kindVersion: 1,
+    mode: 'embedded',
+    name: 'replacement.bin',
+    size,
+    entry: 'sources/src-1/2.bin',
+    masking: null,
+  });
+  const saved = new FileEntry(name);
+  saved.content = working.content;
+  saved.size = size;
+  idb.set(`${DOC_ID}\n$doc`, saved);
+  hostStorage.setItem(BM_SESSION_KEY, JSON.stringify({ docId: DOC_ID, name, dirty: false }));
+
+  await started(1);
+  expect(useDocStore.getState().dirty).toBe(false);
+  expect(useSourceStore.getState().sources['src-1'].ref).toMatchObject({
+    entry: 'sources/src-1/2.bin',
+    size,
+  });
+  const { container } = render(createElement(DocBar));
+  expect(container.querySelector('[data-bm-doc-size]')).toHaveTextContent('300 MiB');
 });
 
 describe('the web: a copy of a file never touches the original’s working copy', () => {

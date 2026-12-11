@@ -1350,7 +1350,7 @@ export class Documents {
               name: session.name,
               path: session.path ?? null,
               hasFile: this.host === 'desktop' ? !!this.base?.writable : !!this.fileHandle,
-              savedFileBytes: this.host === 'web' ? r.fileSize : null,
+              savedFileBytes: null,
               // The desktop keeps a working copy only while there are changes; the web always
               // has one, and the session says whether the file has them all
               dirty: session.dirty !== false,

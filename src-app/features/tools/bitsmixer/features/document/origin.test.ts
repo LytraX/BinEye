@@ -126,6 +126,7 @@ jest.mock('./web-storage', () => ({ getHandle: jest.fn(), putHandle: jest.fn() }
 
 // After the mocks
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { EMBED_ADDED_BYTES, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import {
   linkToOrigin,
   recordOrigin,
@@ -141,11 +142,15 @@ function put(file: { size: number; quick: string; mtime: string }, at = FILE): v
 }
 
 /** An embedded File node's source whose origin is `at`, with the fingerprint it was taken with */
-function embedded(fp: { size: number; quick: string; mtime: string } | null, at = FILE): void {
+function embedded(
+  fp: { size: number; quick: string; mtime: string } | null,
+  at = FILE,
+  kind: 'file' | 'data' = 'file'
+): void {
   useSourceStore.getState().put('src-1', {
     ref: {
       id: 'src-1',
-      kind: 'file',
+      kind,
       kindVersion: 1,
       mode: 'embedded',
       name: 'pom.xml',
@@ -197,6 +202,44 @@ describe('sameAsOrigin: the fingerprint of 2.2', () => {
 });
 
 describe('Update from the file', () => {
+  it.each([
+    [128, 100, 0],
+    [0, 16, 0],
+    [0, 16, 1],
+    [64, 64, 0],
+    [64, 64, 1],
+  ])(
+    'updates an Input at %i MiB setting from %i MiB plus %i bytes',
+    async (setting, mib, extra) => {
+      const size = mib * 1024 * 1024;
+      const settings = useBmSettings.getState();
+      settings.setEmbedAddedMaxBytes(setting * 1024 * 1024);
+      try {
+        approvals.add(owner, [normcase(FILE, 'windows')]);
+        embedded({ ...V1, size }, FILE, 'data');
+        put({ ...V2, size: size + extra });
+        const before = useSourceStore.getState().sources['src-1'];
+        const result = await updateFromFile('src-1');
+        if (extra) {
+          expect(result).toMatchObject({ kind: 'failed', key: 'origin.tooLarge' });
+          expect(useSourceStore.getState().sources['src-1']).toBe(before);
+          expect(client.closeFile).toHaveBeenCalled();
+        } else {
+          expect(result).toEqual({ kind: 'done', note: 'updated' });
+          expect(embedFile).toHaveBeenCalledWith(
+            'src-1',
+            expect.any(String),
+            'pom.xml',
+            size,
+            'data'
+          );
+        }
+      } finally {
+        settings.setEmbedAddedMaxBytes(EMBED_ADDED_BYTES.default);
+      }
+    }
+  );
+
   it('own pick: approved when embedded, so it reads without asking', async () => {
     put(V1);
     picked.add(FILE);

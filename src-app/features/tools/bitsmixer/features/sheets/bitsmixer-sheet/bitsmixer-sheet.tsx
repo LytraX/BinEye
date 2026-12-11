@@ -26,7 +26,6 @@ import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction'
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
-import { useEmbedAddedSetting } from './embed-added-setting';
 import { PortLegend } from './port-legend';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
 import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -417,7 +416,6 @@ function draggingFiles(e: React.DragEvent): boolean {
 const DROP_FILES = !hasDesktopHost(globalThis) && !isVSCode;
 
 export function BitsMixerSheet() {
-  const embedAddedSetting = useEmbedAddedSetting();
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const [dropping, setDropping] = useState(false);
@@ -865,7 +863,6 @@ export function BitsMixerSheet() {
               onChange: on => useBmSettings.getState().setSheetSetting('insertConverters', on),
             },
           ]}
-          actions={[embedAddedSetting]}
           trail={
             <>
               <ZoomChip zoom={settledZoom} />

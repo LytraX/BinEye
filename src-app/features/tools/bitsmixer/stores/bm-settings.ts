@@ -37,7 +37,7 @@ export const EMBED_ADDED_BYTES = {
 } as const;
 
 export interface BmSettings {
-  /** Automatic embedding for new File nodes and the limit for Input's Load file */
+  /** Automatic embedding for new File nodes and an optional increase to the Input file limit */
   embedAddedMaxBytes: number;
   sheet: {
     /** Dragging the sheet's empty ground pans it (off: only with Space held): on by default */
@@ -175,6 +175,11 @@ export const useBmSettings = create<BmSettingsStore>()(set => ({
     set(state => ({ sidebar: { ...state.sidebar, [key]: value } }));
   },
 }));
+
+/** Inputs always copy files in, so lowering the automatic embed setting keeps their default limit. */
+export function inputFileLimit(): number {
+  return Math.max(EMBED_DEFAULT_MAX_BYTES, useBmSettings.getState().embedAddedMaxBytes);
+}
 
 const writeSettings = debounce(() => {
   const { embedAddedMaxBytes, sheet, picker, sidebar } = useBmSettings.getState();

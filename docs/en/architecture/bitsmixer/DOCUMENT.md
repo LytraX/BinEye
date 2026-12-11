@@ -827,8 +827,9 @@ BitsMixer, which reads it in place; nothing reads it whole as text. Jest:
 
 **Embed added files up to** sets when a newly picked File node embeds its file. The default is
 16 MiB, the maximum is 256 MiB, and 0 always makes a link. Files above the setting are linked.
-Existing sources keep their mode. An Input node's *Load file…* copies the file into the document
-and refuses files above the same setting. Firefox and Safari can use a picked link in the current
+Existing sources keep their mode. An Input node's *Load file…* and *Update from the file* copy data
+into the document and accept up to the greater of 16 MiB and the setting. A setting of 0, 1 or 4 MiB
+still lets an Input load up to 16 MiB. Firefox and Safari can use a picked link in the current
 session. After reopening, *Pick again…* supplies the file because the browser has no saved handle.
 
 The File node's popover offers *Embed in the sheet* and shows the size it adds. Above 256 MiB the
@@ -848,7 +849,7 @@ An embedded source keeps its file as `origin`, so the popover offers it back
   reads the source runs again. **The same fingerprint** (size and quick hash, and above 192 KiB,
   where the quick hash's three 64 KiB samples miss bytes, the same time too) says "The file
   hasn't changed" and changes nothing. An Input keeps its editor's look; its edits went with the
-  old bytes. A file now past 16 MiB isn't copied into an Input.
+  old bytes. An Input accepts the replacement up to the greater of 16 MiB and the setting above.
 - ***Link to this file*** (a File node's data, the desktop and VS Code): the origin becomes the
   source's link (*Reload*, `changed`, *Always reload*). When the file's bytes differ from the
   embedded ones, the popover says so first ("The file changed since it was embedded: link to it
@@ -1032,8 +1033,9 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
 
 - The toolbar is Words' row: *New*, *Open*, *Save*, *Save As*, the name with a star while the file
   lacks changes. The web adds **"Saved in the browser, not in the file"** until Save.
-  When live embedded entries exceed 256 MiB, the status also shows a size. For an edited sheet it
-  uses the size of those entries. For a saved file it uses the document file's size when known.
+  When live embedded entries exceed 256 MiB, the status shows their total size. For a clean
+  document with a known saved file size, it shows that file's size. A browser session restored
+  from its working copy uses the live total because the copy can also contain replaced entries.
 - **The session** keeps only the document's id, name and file (the desktop's storage file, the
   browser's `localStorage`), and whether there was a working copy when it was written (`work`,
   task 129 fix 1: `features/document/session-record.ts`). Reopening the app opens the working

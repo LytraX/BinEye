@@ -1769,10 +1769,11 @@ same `SourceStatus`, its hover a dotted underline (`flush`: no padding of its ow
 stays where it was). **Only the name is cut** with an ellipsis (`.fileLine`, a flex row capped at
 320 px); the size and the mode word always show whole, down to the node's least width (300 px), so
 the whole row is a way in. Before, the row's end was cut, the mode word went to "…" with a long
-name, and only that word opened the popover. Choosing again replaces the source. In the sheet
-toolbar beside _Converters_, **Embed added files up to** controls automatic embedding for new
-files. It starts at 16 MiB and accepts 0 to 256 MiB. A file above the setting stays linked, and
-0 always links a newly added file. In Firefox and Safari, _Pick again…_ reopens a link after a reload.
+name, and only that word opened the popover. Choosing again replaces the source. **Embed added
+files up to** lives in the BitsMixer settings store with a default of 16 MiB and a range of 0 to
+256 MiB. Its control will appear under **BitsMixer → Files** in the settings screen. A file above
+the setting stays linked, and 0 always links a newly added file. In Firefox and Safari,
+_Pick again…_ reopens a link after a reload.
 
 **The source's status** (`features/nodes/status/source-status.tsx`, `source-model.ts`, pure and
 tested): a glyph in the header for every state but `ready` (a dot, a broken link, a lock, a shield,
@@ -1825,7 +1826,8 @@ and Save As wait, because nothing done there could be kept. The reason comes fro
 
 Bytes the user types, pastes or loads (task 112), edited in place (task 114): a small hex editor
 or a text area under a bar, the monitors' own (task 221). _Load file…_ in the bar copies a file in
-(up to the _Embed added files up to_ setting; a quiet "from <name>" mark shows in the bar). The mark opens
+and shows a quiet "from <name>" mark in the bar. _Load file…_ and _Update from the file_ both
+accept files up to the greater of 16 MiB and _Embed added files up to_. The mark opens
 the source's popover (task 114 fix 1): where the file was, Copy path, Show in folder (above).
 The source keeps
 the file's `origin` (DOCUMENT.md), through edits too. Up to 4 KiB the bytes are the manifest's (`inline`),

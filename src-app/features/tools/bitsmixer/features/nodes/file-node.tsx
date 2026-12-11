@@ -1,7 +1,7 @@
 /**
- * The file node: a `file` source, its bytes on the output (bitsmixer-sources.md 2.1). A file up to
- * 16 MiB is kept in the sheet (embedded), a larger one linked where it is. The desktop app's open
- * dialog gives a path its host approves for the engine (HOST.md, "Files"); the web gives a `File`
+ * The file node: a `file` source, its bytes on the output (bitsmixer-sources.md 2.1). The file
+ * size and automatic embed setting determine whether it is embedded or linked. The desktop's open
+ * dialog gives a path its host approves for the engine (HOST.md, "Files"). The web gives a `File`
  * (and, in Chromium, its handle, kept for the link). It shows the name, the size and whether it's
  * in the sheet or linked; its source's state is the status icon's (UI.md, "Sources").
  */

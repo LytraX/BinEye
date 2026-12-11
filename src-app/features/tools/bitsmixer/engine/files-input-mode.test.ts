@@ -2,6 +2,7 @@
  * Load file… on an Input: the file opens in Text (UTF-8) when its first 64 KiB read as text, in
  * Hex otherwise. The engine client is a stub that serves the file's bytes.
  */
+import '@i18n';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { EMBED_ADDED_BYTES, useBmSettings } from '@/bitsmixer/stores/bm-settings';
@@ -9,13 +10,14 @@ import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { openFileInto } from './files';
 
 let served: Uint8Array = new Uint8Array(0);
+let reportedSize: number | undefined;
 const reads: { at: number; length: number }[] = [];
 
 jest.mock('./runtime', () => ({
   runtime: {
     ensureClient: () =>
       Promise.resolve({
-        openFile: () => Promise.resolve({ file: 'f-1', size: served.length }),
+        openFile: () => Promise.resolve({ file: 'f-1', size: reportedSize ?? served.length }),
         closeFile: () => Promise.resolve(),
         readInputBytes: (_v: unknown, at: number, length: number) => {
           reads.push({ at, length });
@@ -122,19 +124,45 @@ test('changing the automatic limit only affects newly picked files', async () =>
     if (node?.kind !== 'file' || !node.source) throw new Error('File node has no source');
     return node.source;
   };
-  const input = sheet.addNode({ kind: 'input' }, { x: 0, y: 0 });
   try {
     settings.setEmbedAddedMaxBytes(4);
     const embedded = await addFile();
-    expect(await openFileInto(input, picked)).toBeNull();
     settings.setEmbedAddedMaxBytes(0);
-    expect(await openFileInto(input, picked)).not.toBeNull();
     served = new Uint8Array(0);
     const linked = await addFile();
     expect(useSourceStore.getState().sources[embedded].ref).toMatchObject({ mode: 'embedded' });
     settings.setEmbedAddedMaxBytes(EMBED_ADDED_BYTES.default);
     expect(useSourceStore.getState().sources[linked].ref).toMatchObject({ mode: 'linked' });
   } finally {
+    settings.setEmbedAddedMaxBytes(EMBED_ADDED_BYTES.default);
+  }
+});
+
+test.each([
+  [0, 16],
+  [64, 64],
+])('Load file with a %i MiB setting accepts up to %i MiB', async (setting, limit) => {
+  const settings = useBmSettings.getState();
+  const sheet = useSheetStore.getState();
+  sheet.reset();
+  useSourceStore.getState().reset();
+  const id = sheet.addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const picked = { source: 'C:/x/file', name: 'file' };
+  settings.setEmbedAddedMaxBytes(setting * 1024 * 1024);
+  try {
+    reportedSize = limit * 1024 * 1024;
+    expect(await openFileInto(id, picked)).toBeNull();
+    const node = useSheetStore.getState().nodes.find(n => n.id === id);
+    if (node?.kind !== 'input' || !node.source) throw new Error('Input node has no source');
+    const original = useSourceStore.getState().sources[node.source];
+    expect(original.ref).toMatchObject({ mode: 'embedded', size: reportedSize });
+    reportedSize++;
+    expect(await openFileInto(id, picked)).toContain(`${limit} MiB`);
+    expect(useSheetStore.getState().nodes.find(n => n.id === id)).toMatchObject({
+      source: node.source,
+    });
+  } finally {
+    reportedSize = undefined;
     settings.setEmbedAddedMaxBytes(EMBED_ADDED_BYTES.default);
   }
 });

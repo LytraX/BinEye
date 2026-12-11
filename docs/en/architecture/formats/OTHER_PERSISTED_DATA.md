@@ -69,8 +69,9 @@ first change, read once when the module loads).
 
 - `embedAddedMaxBytes` stores the **Embed added files up to** threshold in bytes. Its default is
   16 MiB (also used for older settings without the field). Numeric values are rounded and clamped
-  to 0 through 256 MiB. At 0, newly picked File nodes always link. The same threshold limits an
-  Input's *Load file…*. Existing source modes stay as saved.
+  to 0 through 256 MiB. At 0, newly picked File nodes always link. An Input's *Load file…* and
+  *Update from the file* use the greater of this setting and 16 MiB. Existing source modes stay
+  as saved.
 - `sheet.dragLock`: the sheet's Drag Lock (dragging the empty ground pans it), `true` by default.
 - `sheet.insertConverters` (task 136): *Converters*, beside Drag Lock: a wire from bytes into a
   port that takes text gets a Decode text chip; off, it's refused with its hint. `true` by default;

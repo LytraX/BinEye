@@ -64,7 +64,7 @@ export function DocBar() {
   });
   const docSize =
     embeddedBytes > EMBED_CONFIRM_BYTES
-      ? formatSize(Math.max(embeddedBytes, dirty ? 0 : (savedFileBytes ?? 0)))
+      ? formatSize(dirty ? embeddedBytes : (savedFileBytes ?? embeddedBytes))
       : null;
   const viewChanged = useDocStore(s => s.viewChanged);
   const busy = useDocStore(s => s.busy);
