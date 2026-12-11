@@ -8,6 +8,8 @@ import { Settings } from '@features/settings';
 import { Words } from '@features/tools';
 // BitsMixer is a chunk of its own: Words never loads it, nor its engine
 import { BitsMixerRoute } from '@features/tools/bitsmixer-route';
+// Each tool's section of the settings screen, registered from the tool's own folder
+import '@features/tools/settings-sections';
 
 export function AppRoutes() {
   // The tool shown is the one a launch without a file reopens
@@ -39,8 +41,9 @@ export function AppRoutes() {
             </AnimationLayout>
           }
         />
+        {/* `/settings` is General; `/settings/<section>` a section (features/settings/registry.ts) */}
         <Route
-          path="/settings"
+          path="/settings/:section?"
           element={
             <AnimationLayout>
               <Settings />

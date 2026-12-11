@@ -106,6 +106,7 @@ const config: Config = {
     // first, because the alias patterns would otherwise eat the `?raw` suffix. CSS modules get a
     // stub: a test doesn't need classes
     '^@root/(.*)\\.md\\?raw$': '<rootDir>/$1.md',
+    '^@root/(.*)\\.txt\\?raw$': '<rootDir>/$1.txt',
     '\\.module\\.scss$': '<rootDir>/scripts/jest/style-stub.cjs',
     // A plain stylesheet (the start's loader, task 148): nothing for a test
     '\\.css$': '<rootDir>/scripts/jest/style-stub.cjs',
@@ -115,6 +116,8 @@ const config: Config = {
     '^virtual:bitsmixer-engine$': '<rootDir>/scripts/jest/bitsmixer-engine.ts',
     // The built-in chains' bundle (Vite globs): a stub tests fill (scripts/jest/)
     '(^|/)engine/builtin-chains$': '<rootDir>/scripts/jest/bitsmixer-builtin-chains.ts',
+    // The tools' settings sections (a Vite glob): imported by name
+    '(^|/)tools/settings-sections$': '<rootDir>/scripts/jest/settings-sections.ts',
     ...pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/' }),
   },
 
@@ -210,6 +213,8 @@ const config: Config = {
     '^.+\\.(js|jsx)$': 'babel-jest',
     // the Markdown the app imports `?raw` loads as its text
     '^.+\\.md$': '<rootDir>/scripts/jest/md-raw-transform.cjs',
+    // and the plain text it imports `?raw` (the license) the same way
+    '^.+\\.txt$': '<rootDir>/scripts/jest/md-raw-transform.cjs',
   },
 
   // An array of regexp pattern strings that are matched against all source file paths, matched files will skip transformation

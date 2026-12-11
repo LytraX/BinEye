@@ -73,4 +73,23 @@ export default {
     },
     retry: 'Retry',
   },
+  // The settings screen (features/settings)
+  settings: {
+    title: 'Settings',
+    open: 'Settings',
+    close: 'Close the settings',
+    groupApp: 'App',
+    groupTools: 'Tools',
+    general: 'General',
+    nothingYet: 'Nothing to set here yet.',
+    loading: 'Loading…',
+    loadFailed: 'This section couldn’t load.',
+    about: 'About',
+    version: 'Version {{version}}',
+    storedHere: 'Settings and documents are stored on this device.',
+    mayBeCleared: 'The browser may clear what is stored on this device when space runs low.',
+    privacy: 'Privacy policy',
+    license: 'License',
+    installNotes: 'Install notes',
+  },
 };

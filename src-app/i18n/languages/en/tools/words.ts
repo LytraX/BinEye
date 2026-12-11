@@ -399,4 +399,13 @@ export default {
       noFormat: 'No float format has {{bits}} bits',
     },
   },
+  // Words' section of the settings screen
+  settings: {
+    title: 'Words',
+    calculator: 'Calculator',
+    dragLock: 'Drag Lock',
+    dragLockHint: 'Dragging the sheet’s empty ground pans it. Off, it pans only with Space held.',
+    pngScale: 'PNG export scale',
+    pngScaleHint: 'The exported PNG is this many times the sheet’s size.',
+  },
 };

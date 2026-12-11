@@ -2672,4 +2672,21 @@ export default {
       notChecked: '{{check}}: {{line}} can’t be checked',
     },
   },
+  // BitsMixer's section of the settings screen
+  settings: {
+    title: 'BitsMixer',
+    sheet: 'Sheet',
+    dragLock: 'Drag Lock',
+    dragLockHint: 'Dragging the sheet’s empty ground pans it. Off, it pans only with Space held.',
+    converters: 'Converters',
+    convertersHint:
+      'A wire from bytes into a port that takes text gets a Decode text chip. Off, the wire is refused.',
+    files: 'Files',
+    embedUpTo: 'Embed added files up to',
+    embedUpToHint: 'A file added to the sheet is embedded up to this size, and linked above it.',
+    embedAlwaysLink: 'Always link',
+    embedMib: '{{mib}} MiB',
+    embedOther: '{{size}} (set elsewhere)',
+    inputLoads: 'An Input loads up to the larger of this and 16 MiB.',
+  },
 };

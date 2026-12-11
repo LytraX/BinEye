@@ -217,6 +217,11 @@ own; their changes are listed under the release they lead to. Versions follow
   the certificate table, and whether an ARM64 image is ARM64EC or ARM64X), a Linux ELF (program
   and section headers by name, symbols, dynamic tags, relocations, notes) and a macOS Mach-O (thin
   or fat, load commands, symbols, function starts, the code signature's directory).
+- Settings: a gear at the bottom of the sidebar opens the app's settings, one section per tool
+  beside General. Words has Drag Lock and the PNG export scale; BitsMixer has Drag Lock, Converters
+  and *Embed added files up to* (Always link, 1, 4, 16, 64 or 256 MiB). A change shows at once in
+  the open tool, and in the app's other tabs or windows. General tells the app's version, its
+  license and privacy policy, and on the web whether the browser keeps the settings for good.
 
 ### Changed
 
