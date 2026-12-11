@@ -55,12 +55,14 @@ The stored object carries `version` (1 for both keys) before its settings:
 | Host | Where a key is kept | A change made elsewhere |
 |---|---|---|
 | Web, PWA | `localStorage` | the `storage` event (other tabs) |
-| Desktop | the [storage file](HOST.md#the-storage-file) | read again when the window gets the focus or shows |
+| Desktop | the [storage file](HOST.md#the-storage-file) | read again when the window gets the focus or shows, and before each write; every key another window changed is taken in |
 | VS Code | VS Code's configuration (the settings) and the extension's `globalState` (the rest) | `bineye.settings.changed` from the extension |
 
-The web and the PWA ask for persistent storage once at start (`navigator.storage.persist()`,
-`utils/store/persistent-storage.ts`), so the browser doesn't clear the settings under storage
-pressure; General's About says whether it was granted.
+The installed app (the PWA, `display-mode: standalone`) asks for persistent storage
+(`navigator.storage.persist()`, `utils/store/persistent-storage.ts`) at start when its storage isn't
+persistent yet, once ever: `bineye.persistentStorageAsked` in `localStorage` records that it asked,
+whatever the answer. A browser tab never asks at start, so no browser shows a prompt to a page
+opened for a moment. General's About says whether the storage is kept.
 
 A plain string (the last tool) goes through the host's `readText`/`writeText`, without the schema.
 

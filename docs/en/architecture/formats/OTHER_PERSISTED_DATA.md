@@ -35,6 +35,7 @@ the key is left as it is until the next change.
 | `tool-words-settings` | `localStorage` | storage file | settings `bineye.words.*` |
 | `tool-bitsmixer-settings` | `localStorage` | storage file | settings `bineye.bitsmixer.*`; the panels' state in `globalState` |
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
+| `bineye.persistentStorageAsked` | `localStorage`, the installed app only: when it asked for persistent storage (an ISO time), so it asks once ever | not kept | not kept |
 
 **In VS Code** ([SETTINGS.md, VS Code](../SETTINGS.md#vs-code)) the leaves that are settings live
 in VS Code's configuration (scope `application`, the user's `settings.json`), the rest of a key in

@@ -12,7 +12,13 @@
  *   `settings.json` (valid, of the wrong type, out of range, removed), reloads, and the migration
  *   of a seeded webview `localStorage`.
  *
- * Two modes each: **sequential** (everything delivered after each step: every side reads the last
+ * - **The desktop:** windows sharing one storage file, each with the real desktop storage and
+ *   host, and only the stores of the tools it has opened; a window's write is the whole file.
+ *   Changes are made in the window with the focus; focusing a window, opening a tool in it,
+ *   reloading it. After each step, the file and the focused window's stores read the last change
+ *   of each leaf, whichever window made it and whatever the others hold.
+ *
+ * Two modes each (the web and VS Code): **sequential** (everything delivered after each step: every side reads the last
  * change of each leaf) and **interleaved** (deliveries at random between the steps: once all is
  * delivered, every side reads what is stored, and nothing more is written).
  *
@@ -32,6 +38,8 @@ import {
   SettingsSync,
 } from '../../../../src-vscode/src/settings/settings-sync';
 import type { KeyValueStorage } from '../host-storage';
+import { createDesktopStorage } from '../desktop-storage';
+import { desktopSettingsHost } from './desktop-host';
 import { storageSettingsHost, type SettingsHost } from './host';
 import { vscodeSettingsHost } from './vscode-host';
 
@@ -467,6 +475,139 @@ function checkSettled(
   void stored;
 }
 
+// ---- the desktop -------------------------------------------------------------------------------
+
+interface DesktopWindow {
+  name: string;
+  host: SettingsHost;
+  /** The stores of the tools opened in it */
+  words?: ReturnType<typeof createWordsSettingsStore>;
+  bm?: ReturnType<typeof createBmSettingsStore>;
+  /** The window got the focus: what its host does then */
+  shown: () => void;
+  flush: () => Promise<void>;
+}
+
+class DesktopWorld {
+  /** The storage file */
+  file: Record<string, string> = {};
+  readonly windows: DesktopWindow[] = [];
+  focused: DesktopWindow | undefined;
+  private next = 0;
+
+  open(tools: readonly KeySpec[]): DesktopWindow {
+    let shown: () => void = () => undefined;
+    const storage = createDesktopStorage(
+      { ...this.file },
+      json => {
+        // The host writes the whole file, as the window holds it
+        this.file = JSON.parse(json) as Record<string, string>;
+        return Promise.resolve({ success: true });
+      },
+      undefined,
+      () => ({ ...this.file })
+    );
+    const host = desktopSettingsHost(storage, reread => (shown = reread));
+    const w: DesktopWindow = {
+      name: `window${this.next++}`,
+      host,
+      shown: () => shown(),
+      flush: () => storage.flush(),
+    };
+    for (const spec of tools) this.load(w, spec);
+    this.windows.push(w);
+    return w;
+  }
+
+  load(w: DesktopWindow, spec: KeySpec): void {
+    if (spec === WORDS) w.words ??= createWordsSettingsStore(w.host);
+    else w.bm ??= createBmSettingsStore(w.host);
+  }
+
+  focus(w: DesktopWindow): void {
+    this.focused = w;
+    w.shown();
+  }
+
+  async reload(w: DesktopWindow): Promise<DesktopWindow> {
+    w.words?.flush();
+    w.bm?.flush();
+    await w.flush();
+    const tools = KEYS.filter(k => (k === WORDS ? w.words : w.bm));
+    const fresh = this.open(tools);
+    this.windows.splice(this.windows.indexOf(fresh), 1);
+    this.windows[this.windows.indexOf(w)] = fresh;
+    if (this.focused === w) this.focused = fresh;
+    return fresh;
+  }
+
+  stored(spec: KeySpec): unknown {
+    const raw = this.file[spec.key];
+    return raw === undefined ? {} : (JSON.parse(raw) as unknown);
+  }
+}
+
+async function desktopRun(seed: number, steps = 60): Promise<string[]> {
+  const r = mulberry32(seed);
+  const world = new DesktopWorld();
+  const log: string[] = [];
+  // Each window has opened some of the tools: a store not loaded doesn't watch its key
+  for (let i = 0; i < 3; i++) {
+    const tools = KEYS.filter(() => r() < 0.5);
+    const w = world.open(tools);
+    log.push(`${w.name} opens with ${tools.map(k => k.key).join(', ') || 'no tool'}`);
+  }
+  world.focus(world.windows[0]);
+  const expected: Expected = new Map(KEYS.map(k => [k.key, modelRead(k, {})]));
+  // A user takes some time between two actions: the timers of the last one run
+  const pass = () => jest.advanceTimersByTimeAsync(1000);
+
+  for (let step = 0; step < steps; step++) {
+    const w = world.focused as DesktopWindow;
+    const roll = r();
+    if (roll < 0.55) {
+      const spec = pick(r, KEYS);
+      world.load(w, spec);
+      const leaf = pick(r, spec.leaves);
+      const value = appValue(r, leaf);
+      log.push(`${w.name} sets ${spec.key} ${leaf.path.join('.')} ${JSON.stringify(value)}`);
+      const side = { name: w.name, alive: true, words: w.words, bm: w.bm } as Side;
+      change(side, spec, leaf, value);
+      const list = expected.get(spec.key) as unknown[];
+      list[spec.leaves.indexOf(leaf)] = modelLeaf(leaf, value);
+    } else if (roll < 0.85) {
+      const other = pick(r, world.windows);
+      log.push(`${other.name} gets the focus`);
+      world.focus(other);
+    } else if (roll < 0.93) {
+      const spec = pick(r, KEYS);
+      log.push(`${w.name} opens ${spec.key}`);
+      world.load(w, spec);
+    } else {
+      log.push(`${w.name} reloads`);
+      world.focus(await world.reload(w));
+    }
+    await pass();
+    // The file holds the last change of each leaf, whichever window made it
+    const stored: Expected = new Map(KEYS.map(k => [k.key, modelRead(k, world.stored(k))]));
+    checkSame(stored, expected, log, 'the file:');
+    // The focused window shows it in every store it has loaded
+    const f = world.focused as DesktopWindow;
+    for (const spec of KEYS) {
+      const store = spec === WORDS ? f.words : f.bm;
+      if (!store) continue;
+      const reads = leavesOf(spec, store.getState());
+      checkSame(
+        new Map([[spec.key, reads]]),
+        new Map([[spec.key, expected.get(spec.key) as unknown[]]]),
+        log,
+        `${f.name} reads`
+      );
+    }
+  }
+  return log;
+}
+
 // ---- VS Code ---------------------------------------------------------------------------------
 
 type Step = () => void;
@@ -804,5 +945,28 @@ describe('the settings kept in step: VS Code', () => {
   });
   it.each(SEEDS)('interleaved, seed %i', async seed => {
     await vscodeRun(seed, false);
+  });
+});
+
+describe('the settings kept in step: the desktop', () => {
+  it.each(SEEDS)('two windows and more, seed %i', async seed => {
+    await desktopRun(seed);
+  });
+
+  it('keeps a change made in one window when another, which never opened its tool, writes', async () => {
+    const world = new DesktopWorld();
+    const a = world.open([WORDS]);
+    const b = world.open([BM]);
+    world.focus(b);
+    b.bm?.getState().setSheetSetting('insertConverters', false);
+    await jest.advanceTimersByTimeAsync(1000);
+    world.focus(a);
+    a.words?.getState().setCalculatorSetting('dragLock', false);
+    await jest.advanceTimersByTimeAsync(1000);
+    world.focus(b);
+    expect(b.bm?.getState().sheet.insertConverters).toBe(false);
+    expect(
+      modelRead(BM, world.stored(BM))[BM.leaves.findIndex(l => l.path[1] === 'insertConverters')]
+    ).toBe(false);
   });
 });

@@ -79,10 +79,6 @@ export class SettingsSync {
     return Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string') : [];
   }
 
-  private configValues(): SettingsSnapshot['config'] {
-    return Object.fromEntries(VSCODE_SETTING_NAMES.map(name => [name, this.config.get(name)]));
-  }
-
   private userSet(): VsCodeSettingName[] {
     return VSCODE_SETTING_NAMES.filter(name => this.config.userValue(name) !== undefined);
   }
@@ -90,18 +86,22 @@ export class SettingsSync {
   /** What a webview starts with, in its HTML */
   snapshot(): SettingsSnapshot {
     return {
-      config: this.configValues(),
+      config: this.pendingValues(),
       state: this.appState(),
       migrated: this.migrated(),
       userSet: this.userSet(),
     };
   }
 
-  /** The configuration changed (`onDidChangeConfiguration` for `bineye`): every page is told */
+  /**
+   * The configuration changed (`onDidChangeConfiguration` for `bineye`): every page is told. The
+   * values sent are the ones the writes in flight will leave: one of them done while a later one
+   * waits would otherwise show its value for a moment, a switch flicking back and on again.
+   */
   configurationChanged(): void {
     this.broadcast({
       type: 'bineye.settings.changed',
-      config: this.configValues(),
+      config: this.pendingValues(),
       userSet: this.userSet(),
     });
   }

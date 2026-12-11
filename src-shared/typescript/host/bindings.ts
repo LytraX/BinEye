@@ -94,7 +94,8 @@ export interface BinEyeHostGlobals {
   storageUnreadable?: string | null;
   /**
    * Reads the storage file again, now (synchronously, as at load): its content, or null when it
-   * can't be read. Another window's writes show this way (the settings, on focus).
+   * can't be read. Another window's writes are taken in this way: when the window gets the focus,
+   * and before each write of the file, so a write never puts back an old copy of them.
    */
   readStorage?: () => HostStorageValues | null;
   /**

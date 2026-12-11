@@ -150,7 +150,7 @@ Set by the init scripts, in this order, on every document:
 | `args` | `InitializeFrontend.h` | `{ error: string \| null, filePath: string \| null }`: the command line. `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text |
 | `storage` | `HostStorage.cpp` | the storage file's content, `Record<string, string>`, read when the document is created; `null` when the host couldn't read it |
 | `storageUnreadable` | `HostStorage.cpp` | the name of the unreadable storage file the host kept aside for this load, or `null` |
-| `readStorage` | `HostStorage.cpp` | a function: the storage file's content read again now (the same request as at load), or `null` when the host couldn't read it; the settings call it when the window gets the focus ([Two windows](#the-storage-file)) |
+| `readStorage` | `HostStorage.cpp` | a function: the storage file's content read again now (the same request as at load), or `null` when the host couldn't read it; the desktop storage calls it when the window gets the focus and before each write ([Two windows](#the-storage-file)) |
 | `beforeClose` | the app (`persistence.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
 | `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
 
@@ -315,15 +315,16 @@ last write wins, for the whole file (not per key, unlike browser tabs sharing lo
 file is never corrupted: writes are atomic, and the temp files are per process. Two windows writing
 as fast as they can, while the file was read in a loop, gave no unreadable read (task 38).
 
-**Settings in two windows.** When a window gets the focus (or shows again), the settings layer reads
-the file again (`window.bineye.readStorage()`, a synchronous request of a few milliseconds) and takes
-the settings keys another window changed: their stores update, the memory copy holds the new value
-(`DesktopStorage.adopt`), and nothing is written. A setting changed in one window so shows in the
-other when the user comes back to it; a change is always made in a window that has the focus, so it
-is written over the latest values. A window writes its whole object only after a change of its own
-(it has nothing to write otherwise), so a window left in the background doesn't write the old
-settings back; one that writes a change of its own without having had the focus since (a write
-already in its 250 ms delay when the other window changed a setting) does.
+**Two windows, kept in step.** A window reads the file again (`window.bineye.readStorage()`, a
+synchronous request of a few milliseconds) when it gets the focus or shows again, and right before
+each of its own writes (`DesktopStorage.refresh`). Each time it takes in every key whose value in
+the file differs from its own, whether or not this window uses that key, except the keys it changed
+itself and hasn't written yet: those keep its value. The stores of the keys taken in update, and
+nothing is written for them. So a window writes the file whole but never puts back an old copy of a
+key another window changed, a tool's settings included when this window never opened the tool. A
+setting changed in one window shows in the other when the user comes back to it. What is left: two
+windows changing the same key within one write's time (a few milliseconds), where the last write
+wins.
 
 ### Opening a document
 

@@ -1,6 +1,6 @@
 import '@fontsource/inter';
 import ReactDOM from 'react-dom/client';
-import { isCppBackend, isVSCode } from '@utils/system';
+import { isCppBackend, isPWA, isVSCode } from '@utils/system';
 import { AppErrorBoundary } from '@ui/app-error-boundary';
 import { startEmptyAfterCrash } from '@/words/stores/persistence';
 import { startVscodeHost } from '@services/vscode/host';
@@ -8,6 +8,7 @@ import { registerServiceWorker } from '@services/service-worker';
 import { keepWasmAfterStart } from '@/bitsmixer/engine/wasm-background';
 import { installDialogFolders } from '@utils/dialog-folders';
 import { askPersistentStorage } from '@utils/store/persistent-storage';
+import { localStorageStorage } from '@utils/store/host-storage';
 import { markLoad } from '@utils/load-marks';
 import { trackStartBytes } from '@ui/start-loader/start-bytes';
 import { startToolNow } from '@features/index-controller/start-route';
@@ -28,9 +29,11 @@ if (startToolNow() === 'bitsmixer') {
 // The open and save dialogs start where the last file was opened and saved
 installDialogFolders();
 
-// The web and the PWA: the browser asked once to keep the settings and documents under storage
-// pressure (it answers without asking the user in Chromium); the answer shows only in Settings
-if (!isCppBackend && !isVSCode) void askPersistentStorage();
+// The installed app: the browser asked, once ever, to keep the settings and documents under
+// storage pressure; a browser tab never asks. What it keeps shows only in Settings.
+if (!isCppBackend && !isVSCode) {
+  void askPersistentStorage({ installed: isPWA === true, record: localStorageStorage });
+}
 
 // In VS Code: listen for the extension's messages and say ready (after the stores have loaded)
 startVscodeHost();

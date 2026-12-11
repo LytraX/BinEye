@@ -1,6 +1,7 @@
 /**
  * The desktop storage (desktop-storage.ts) with a fake `writeStorage` binding: reads from memory,
- * coalesced writes, writes one at a time, flush, and failed writes.
+ * coalesced writes, writes one at a time, flush, failed writes, and other windows' writes taken
+ * in.
  */
 import type { WriteResult } from '@shared/host/bindings';
 import { createDesktopStorage } from './desktop-storage';
@@ -166,5 +167,50 @@ describe('desktop storage', () => {
     binding.writes[0].fail();
     await expect(flushed).resolves.toBeUndefined();
     expect(onError).toHaveBeenCalledWith(new Error('binding failed'));
+  });
+
+  it("a refresh takes in other windows' keys, and keeps the ones changed here and not written", async () => {
+    const binding = fakeBinding();
+    let file: Record<string, string> = { a: '1', b: '2', c: '3' };
+    const storage = createDesktopStorage({ ...file }, binding.write, undefined, () => ({
+      ...file,
+    }));
+    const taken: string[][] = [];
+    storage.onTakenIn(keys => taken.push(keys));
+
+    storage.setItem('a', 'mine');
+    file = { a: 'theirs', b: 'theirs', d: 'new' };
+    expect(storage.refresh().sort()).toEqual(['b', 'c', 'd']);
+    expect(taken).toEqual([['b', 'c', 'd']]);
+    expect([storage.getItem('a'), storage.getItem('b'), storage.getItem('c')]).toEqual([
+      'mine',
+      'theirs',
+      null,
+    ]);
+
+    // Written: the key is this window's no more, and the next refresh takes it in
+    jest.advanceTimersByTime(0);
+    await settle();
+    binding.writes[0].finish();
+    await settle();
+    file = { ...file, a: 'later' };
+    expect(storage.refresh()).toEqual(['a']);
+  });
+
+  it('a write first takes in what other windows wrote, so it never puts back an old copy', async () => {
+    const binding = fakeBinding();
+    let file: Record<string, string> = { words: 'w1', bm: 'b1' };
+    const storage = createDesktopStorage({ ...file }, binding.write, undefined, () => ({
+      ...file,
+    }));
+    const taken: string[][] = [];
+    storage.onTakenIn(keys => taken.push(keys));
+
+    file = { words: 'w1', bm: 'b2' };
+    storage.setItem('words', 'w2');
+    jest.advanceTimersByTime(0);
+    await settle();
+    expect(binding.values(0)).toEqual({ words: 'w2', bm: 'b2' });
+    expect(taken).toEqual([['bm']]);
   });
 });

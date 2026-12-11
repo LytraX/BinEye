@@ -190,6 +190,42 @@ describe('the sync', () => {
     expect(updates).toEqual([]);
   });
 
+  it('tells the pages the value a quick off and on leaves, not the one between', async () => {
+    const values = new Map<VsCodeSettingName, unknown>();
+    const done: (() => void)[] = [];
+    // VS Code reports each write's change once it is done, while the next one may still wait
+    const sync: SettingsSync = new SettingsSync(
+      {
+        get: name => (values.has(name) ? values.get(name) : VSCODE_SETTINGS[name].default),
+        userValue: name => values.get(name),
+        update: (name, value) =>
+          new Promise<void>(resolve =>
+            done.push(() => {
+              values.set(name, value);
+              sync.configurationChanged();
+              resolve();
+            })
+          ),
+      },
+      { get: () => undefined, update: () => Promise.resolve() }
+    );
+    const got: SettingsChangedMessage[] = [];
+    const page = sync.attach(m => got.push(m));
+    const name = 'bitsmixer.sheet.dragLock';
+    const first = !VSCODE_SETTINGS[name].default;
+    page.receive({ type: 'bineye.settings.update', config: { [name]: first } });
+    page.receive({ type: 'bineye.settings.update', config: { [name]: !first } });
+    page.receive({ type: 'bineye.settings.update', config: { [name]: first } });
+    for (let i = 0; i < 3; i++) {
+      await new Promise(r => setTimeout(r, 0));
+      done.shift()?.();
+    }
+    await sync.settled();
+    expect(got.map(m => m.config?.[name])).toEqual(got.map(() => first));
+    expect(got.length).toBeGreaterThan(0);
+    expect(values.get(name)).toBe(first);
+  });
+
   it('keeps app state in globalState, leaf by leaf, and tells every page', () => {
     const { sync, memento } = fakes();
     const got: SettingsChangedMessage[] = [];
