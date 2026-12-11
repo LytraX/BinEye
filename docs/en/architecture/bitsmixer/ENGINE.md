@@ -6225,21 +6225,27 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
     `{index, type, typeName, dataFormat, dataFormatName, dependentParent, dependentChild,
     representative, offset (in the file), dataOffset (as stated), size, dependent (the entry
     numbers that aren't 0), read, width, height, xmp}`, the item's range the image's when it's
-    inside the file. The type names: `0x030000` baseline MP primary image, `0x010001` and
-    `0x010002` large thumbnails (VGA and full HD equivalent), `0x020001` to `0x020003` multi-frame
-    images (panorama, disparity, multi-angle); another code has no `typeName`.
+    inside the file. The type names: `0x000000` undefined, `0x030000` baseline MP primary image,
+    `0x010001` to `0x010005` large thumbnails (VGA, full HD, 4K, 8K and 16K equivalent),
+    `0x020001` to `0x020003` multi-frame images (panorama, disparity, multi-angle), `0x040000`
+    original preservation image, `0x050000` gain map image (task 233 fix 1); another code has no
+    `typeName`.
   - **The index is used** when NumberOfImages and MPEntry are there, the count is 1 or more and
     no more than the segment holds (`mpfCount`), MPEntry is 16 bytes per image (`mpfEntries`),
     the first entry's offset is 0 (`mpfIndex`), and FF D9 sits at the first image's stated end,
     after its SOS (`mpfFirst`). Then `scan data` ends at the first image's EOI, and each other
     image, in its offsets' order, is a node `image n: <type>` holding its markers read to its SOS
     by the same walk (its Exif as `exif`'s `IFD0 (image n)`..., nothing of it in `tags` or
-    `gps`; its XMP in `mpf.images[]`'s `xmp`; its MPF's attribute IFD), its scan data to its EOI,
-    not read. An image past the file (`mpfOutside`), overlapping the one before it
-    (`mpfOverlap`) or not starting with FF D8 (`mpfNotSoi`) is a warning with its offset, and
-    isn't walked; one that doesn't end with FF D9 is walked with a warning (`mpfNoEoi`). Bytes
-    between images give `mpfGap`, after the last `trailing`. Otherwise (no MPF, or an index that
-    fails these checks, with its warning) the reader does what it does without one.
+    `gps`, and its IFD1 thumbnail a node of that image, not a picture; its XMP in
+    `mpf.images[]`'s `xmp`; its MPF's attribute IFD), its scan data to its EOI, not read (an SOS
+    segment that runs into the image's last two bytes ends where its EOI starts). An image past
+    the file (`mpfOutside`), overlapping the one before it (`mpfOverlap`), of size 0 or not
+    starting with FF D8 (`mpfNotSoi`) is a warning with its offset, and isn't walked; one that
+    doesn't end with FF D9 is walked with a warning (`mpfNoEoi`). Every stated image's bytes,
+    clipped to the file, are its own whether it's walked or not (task 233 fix 1): bytes no image
+    claims give `mpfGap` between images, `trailing` after the last. A file cut inside an image
+    gives `mpfOutside` and no `trailing`. Otherwise (no MPF, or an index that fails these checks,
+    with its warning) the reader does what it does without one.
 - **PNG** (`media/png.cpp`):
   - every chunk's CRC is checked but IDAT's and fdAT's, and a chunk over 16 MiB says it isn't;
   - the order PNG gives is checked (PLTE and the colour chunks before IDAT, consecutive IDATs,

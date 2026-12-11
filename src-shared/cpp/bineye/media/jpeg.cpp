@@ -110,10 +110,18 @@ std::string extendedGuid(const std::string& xmp) {
 // MPF's MP type codes (CIPA DC-007), in words
 const char* mpTypeName(uint32_t t) {
     switch (t) {
+    case 0x000000:
+        return "undefined";
     case 0x010001:
         return "large thumbnail (VGA equivalent)";
     case 0x010002:
         return "large thumbnail (full HD equivalent)";
+    case 0x010003:
+        return "large thumbnail (4K equivalent)";
+    case 0x010004:
+        return "large thumbnail (8K equivalent)";
+    case 0x010005:
+        return "large thumbnail (16K equivalent)";
     case 0x020001:
         return "multi-frame image (panorama)";
     case 0x020002:
@@ -122,6 +130,10 @@ const char* mpTypeName(uint32_t t) {
         return "multi-frame image (multi-angle)";
     case 0x030000:
         return "baseline MP primary image";
+    case 0x040000:
+        return "original preservation image";
+    case 0x050000:
+        return "gain map image";
     default:
         return nullptr;
     }
@@ -464,14 +476,16 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                 c.say("sof", at, "A second frame header ({}) at {}", {name, at});
             }
         } else if (m == 0xDA) {
-            c.node("SOS", at, len + 2);
             if (sub) {
-                // Its scan isn't read: it lasts to the image's stated end, and its EOI was checked
+                // Its scan isn't read: it lasts to the image's stated end, and its EOI was checked.
+                // A header that runs into the EOI's two bytes ends where the EOI starts
                 uint64_t scanEnd = sub->endsEoi ? size - 2 : size;
+                c.node("SOS", at, std::min(end, std::max(scanEnd, at)) - at);
                 if (scanEnd > end) c.node("scan data", end, scanEnd - end);
                 if (sub->endsEoi) c.node("EOI", size - 2, 2);
                 break;
             }
+            c.node("SOS", at, len + 2);
             sos = true;
             // The MPF index states where the first image ends
             if (indexOk && firstFits(end)) {
@@ -674,33 +688,44 @@ void Jpeg::otherImages(uint64_t firstEnd) {
     std::vector<size_t> order;
     for (size_t k = 1; k < images.size(); ++k) {
         MpImage& im = images[k];
-        if (!im.inFile) {
+        if (!im.inFile)
             c.say("mpfOutside", im.abs,
                   "The MPF image {} ({,} bytes at {}) runs past the end of the file ({}): not read",
                   {k + 1, im.size, im.abs, size});
-            continue;
-        }
         order.push_back(k);
     }
     insertionSort(order, [&](size_t a, size_t b) { return images[a].abs < images[b].abs; });
+    // Every stated image's bytes, clipped to the file, are its own, read or not: the gap and
+    // trailing warnings name only bytes no image claims
     uint64_t covered = firstEnd;
     for (size_t k : order) {
         MpImage& im = images[k];
+        const uint64_t lo = std::min(im.abs, size);
+        const uint64_t hi = im.size > size - lo ? size : lo + im.size;
+        if (lo >= hi) {
+            if (im.inFile)
+                c.say("mpfNotSoi", im.abs, "The MPF image {} at {} has no bytes: not read",
+                      {k + 1, im.abs});
+            continue;
+        }
         if (im.abs < covered) {
             c.say("mpfOverlap", im.abs,
                   "The MPF image {} at {} overlaps the image before it, which ends at {}: not read",
                   {k + 1, im.abs, covered});
+            covered = std::max(covered, hi);
             continue;
         }
+        if (lo > covered)
+            c.say("mpfGap", covered, "{,} bytes between the images, at {}, aren't an MPF image's",
+                  {lo - covered, covered});
+        covered = hi;
+        if (!im.inFile) continue;
         uint8_t b[2];
         if (im.size < 4 || !in.read(im.abs, 2, b) || b[0] != 0xFF || b[1] != 0xD8) {
             c.say("mpfNotSoi", im.abs, "The MPF image {} at {} doesn't start with SOI: not read",
                   {k + 1, im.abs});
             continue;
         }
-        if (im.abs > covered)
-            c.say("mpfGap", covered, "{,} bytes between the images, at {}, aren't an MPF image's",
-                  {im.abs - covered, covered});
         im.endsEoi = in.read(im.abs + im.size - 2, 2, b) && b[0] == 0xFF && b[1] == 0xD9;
         if (!im.endsEoi)
             c.say("mpfNoEoi", im.abs + im.size - 2,
@@ -711,7 +736,6 @@ void Jpeg::otherImages(uint64_t firstEnd) {
         walk(im.abs, im.abs + im.size, &im, k + 1);
         c.closeNode();
         c.picture(im.abs, im.size, "mpf", "jpeg:MPF", "image/jpeg");
-        covered = im.abs + im.size;
     }
     if (covered < size)
         c.say("trailing", covered,

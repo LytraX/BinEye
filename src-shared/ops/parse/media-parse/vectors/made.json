@@ -10611,7 +10611,7 @@
       "params": {},
       "in": {
         "in": {
-          "file": "jpeg-mpf-a-gain-map-like-second-image-with-its-x-b0c6fe83.jpg"
+          "file": "jpeg-mpf-a-gain-map-like-second-image-with-its-x-af516220.jpg"
         }
       },
       "out": {
@@ -10654,7 +10654,7 @@
                   "name": "MPEntry",
                   "type": "UNDEFINED",
                   "count": 32,
-                  "value": "000003200602000000000000000000000000000071020000B601000000000000",
+                  "value": "000003200602000000000000000000000000050071020000B601000000000000",
                   "range": {
                     "start": 130,
                     "end": 162
@@ -10727,7 +10727,8 @@
                 },
                 {
                   "index": 2,
-                  "type": 0,
+                  "type": 327680,
+                  "typeName": "gain map image",
                   "dataFormat": 0,
                   "dataFormatName": "JPEG",
                   "dependentParent": false,
@@ -10845,7 +10846,7 @@
                         "size": 16
                       },
                       {
-                        "name": "MP entry 2: MP type 0x000000",
+                        "name": "MP entry 2: gain map image",
                         "offset": 146,
                         "size": 16
                       }
@@ -10889,7 +10890,7 @@
                 "size": 2
               },
               {
-                "name": "image 2: MP type 0x000000",
+                "name": "image 2: gain map image",
                 "offset": 518,
                 "size": 625,
                 "children": [
@@ -10971,6 +10972,1748 @@
       }
     },
     {
+      "name": "JPEG MPF: entries out of order in the file, an undefined type",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-entries-out-of-order-in-the-file-an-und-ea8eb716.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "json": {
+            "format": "jpeg",
+            "mime": "image/jpeg",
+            "mpf": {
+              "version": "0100",
+              "byteOrder": "little-endian",
+              "start": 80,
+              "end": 208,
+              "count": 3,
+              "MPIndex": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 98,
+                    "end": 102
+                  }
+                },
+                {
+                  "tag": 45057,
+                  "name": "NumberOfImages",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 3,
+                  "range": {
+                    "start": 110,
+                    "end": 114
+                  }
+                },
+                {
+                  "tag": 45058,
+                  "name": "MPEntry",
+                  "type": "UNDEFINED",
+                  "count": 48,
+                  "value": "000003A0160200000000000002000000010001403C010000CE020000000000000000000008010000C601000000000000",
+                  "range": {
+                    "start": 130,
+                    "end": 178
+                  }
+                }
+              ],
+              "MPAttribute": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 188,
+                    "end": 192
+                  }
+                },
+                {
+                  "tag": 45313,
+                  "name": "MPIndividualNum",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 1,
+                  "range": {
+                    "start": 200,
+                    "end": 204
+                  }
+                }
+              ],
+              "MPAttribute (image 3)": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 562,
+                    "end": 566
+                  }
+                },
+                {
+                  "tag": 45313,
+                  "name": "MPIndividualNum",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 3,
+                  "range": {
+                    "start": 574,
+                    "end": 578
+                  }
+                }
+              ],
+              "MPAttribute (image 2)": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 826,
+                    "end": 830
+                  }
+                },
+                {
+                  "tag": 45313,
+                  "name": "MPIndividualNum",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 2,
+                  "range": {
+                    "start": 838,
+                    "end": 842
+                  }
+                }
+              ],
+              "images": [
+                {
+                  "index": 1,
+                  "type": 196608,
+                  "typeName": "baseline MP primary image",
+                  "dataFormat": 0,
+                  "dataFormatName": "JPEG",
+                  "dependentParent": true,
+                  "dependentChild": false,
+                  "representative": true,
+                  "offset": 0,
+                  "dataOffset": 0,
+                  "size": 534,
+                  "dependent": [2]
+                },
+                {
+                  "index": 2,
+                  "type": 65537,
+                  "typeName": "large thumbnail (VGA equivalent)",
+                  "dataFormat": 0,
+                  "dataFormatName": "JPEG",
+                  "dependentParent": false,
+                  "dependentChild": true,
+                  "representative": false,
+                  "offset": 798,
+                  "dataOffset": 718,
+                  "size": 316,
+                  "read": true,
+                  "width": 160,
+                  "height": 120
+                },
+                {
+                  "index": 3,
+                  "type": 0,
+                  "typeName": "undefined",
+                  "dataFormat": 0,
+                  "dataFormatName": "JPEG",
+                  "dependentParent": false,
+                  "dependentChild": false,
+                  "representative": false,
+                  "offset": 534,
+                  "dataOffset": 454,
+                  "size": 264,
+                  "read": true,
+                  "width": 32,
+                  "height": 32
+                }
+              ]
+            },
+            "width": 640,
+            "height": 480,
+            "bitDepth": 8,
+            "jpeg": {
+              "process": "baseline sequential, Huffman",
+              "components": 3,
+              "sampling": ["2x2", "1x1", "1x1"]
+            },
+            "tags": {
+              "exif": {
+                "make": "BinEye Optics",
+                "model": "MPF 233"
+              }
+            },
+            "exif": {
+              "IFD0": [
+                {
+                  "tag": 271,
+                  "name": "Make",
+                  "type": "ASCII",
+                  "count": 14,
+                  "value": "BinEye Optics",
+                  "range": {
+                    "start": 50,
+                    "end": 64
+                  }
+                },
+                {
+                  "tag": 272,
+                  "name": "Model",
+                  "type": "ASCII",
+                  "count": 8,
+                  "value": "MPF 233",
+                  "range": {
+                    "start": 64,
+                    "end": 72
+                  }
+                }
+              ],
+              "IFD0 (image 2)": [
+                {
+                  "tag": 271,
+                  "name": "Make",
+                  "type": "ASCII",
+                  "count": 14,
+                  "value": "BinEye Optics",
+                  "range": {
+                    "start": 894,
+                    "end": 908
+                  }
+                },
+                {
+                  "tag": 274,
+                  "name": "Orientation",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1,
+                  "meaning": "top-left",
+                  "range": {
+                    "start": 886,
+                    "end": 888
+                  }
+                }
+              ]
+            },
+            "pictures": [
+              {
+                "kind": "mpf",
+                "source": "jpeg:MPF",
+                "mime": "image/jpeg",
+                "offset": 534,
+                "size": 264
+              },
+              {
+                "kind": "mpf",
+                "source": "jpeg:MPF",
+                "mime": "image/jpeg",
+                "offset": 798,
+                "size": 316
+              }
+            ],
+            "structure": [
+              {
+                "name": "SOI",
+                "offset": 0,
+                "size": 2
+              },
+              {
+                "name": "APP1 Exif",
+                "offset": 2,
+                "size": 70,
+                "children": [
+                  {
+                    "name": "TIFF header",
+                    "offset": 12,
+                    "size": 8
+                  },
+                  {
+                    "name": "IFD0",
+                    "offset": 20,
+                    "size": 30
+                  }
+                ]
+              },
+              {
+                "name": "APP2 MPF",
+                "offset": 72,
+                "size": 136,
+                "children": [
+                  {
+                    "name": "MP header",
+                    "offset": 80,
+                    "size": 8
+                  },
+                  {
+                    "name": "MP Index IFD",
+                    "offset": 88,
+                    "size": 42
+                  },
+                  {
+                    "name": "MP entries",
+                    "offset": 130,
+                    "size": 48,
+                    "children": [
+                      {
+                        "name": "MP entry 1: baseline MP primary image",
+                        "offset": 130,
+                        "size": 16
+                      },
+                      {
+                        "name": "MP entry 2: large thumbnail (VGA equivalent)",
+                        "offset": 146,
+                        "size": 16
+                      },
+                      {
+                        "name": "MP entry 3: undefined",
+                        "offset": 162,
+                        "size": 16
+                      }
+                    ]
+                  },
+                  {
+                    "name": "MP Attribute IFD",
+                    "offset": 178,
+                    "size": 30
+                  }
+                ]
+              },
+              {
+                "name": "DQT",
+                "offset": 208,
+                "size": 69
+              },
+              {
+                "name": "SOF0",
+                "offset": 277,
+                "size": 19
+              },
+              {
+                "name": "DHT",
+                "offset": 296,
+                "size": 22
+              },
+              {
+                "name": "SOS",
+                "offset": 318,
+                "size": 14
+              },
+              {
+                "name": "scan data",
+                "offset": 332,
+                "size": 200
+              },
+              {
+                "name": "EOI",
+                "offset": 532,
+                "size": 2
+              },
+              {
+                "name": "image 3: undefined",
+                "offset": 534,
+                "size": 264,
+                "children": [
+                  {
+                    "name": "SOI",
+                    "offset": 534,
+                    "size": 2
+                  },
+                  {
+                    "name": "APP2 MPF",
+                    "offset": 536,
+                    "size": 46,
+                    "children": [
+                      {
+                        "name": "MP header",
+                        "offset": 544,
+                        "size": 8
+                      },
+                      {
+                        "name": "MP Attribute IFD",
+                        "offset": 552,
+                        "size": 30
+                      }
+                    ]
+                  },
+                  {
+                    "name": "DQT",
+                    "offset": 582,
+                    "size": 69
+                  },
+                  {
+                    "name": "SOF0",
+                    "offset": 651,
+                    "size": 19
+                  },
+                  {
+                    "name": "DHT",
+                    "offset": 670,
+                    "size": 22
+                  },
+                  {
+                    "name": "SOS",
+                    "offset": 692,
+                    "size": 14
+                  },
+                  {
+                    "name": "scan data",
+                    "offset": 706,
+                    "size": 90
+                  },
+                  {
+                    "name": "EOI",
+                    "offset": 796,
+                    "size": 2
+                  }
+                ]
+              },
+              {
+                "name": "image 2: large thumbnail (VGA equivalent)",
+                "offset": 798,
+                "size": 316,
+                "children": [
+                  {
+                    "name": "SOI",
+                    "offset": 798,
+                    "size": 2
+                  },
+                  {
+                    "name": "APP2 MPF",
+                    "offset": 800,
+                    "size": 46,
+                    "children": [
+                      {
+                        "name": "MP header",
+                        "offset": 808,
+                        "size": 8
+                      },
+                      {
+                        "name": "MP Attribute IFD",
+                        "offset": 816,
+                        "size": 30
+                      }
+                    ]
+                  },
+                  {
+                    "name": "APP1 Exif",
+                    "offset": 846,
+                    "size": 62,
+                    "children": [
+                      {
+                        "name": "TIFF header",
+                        "offset": 856,
+                        "size": 8
+                      },
+                      {
+                        "name": "IFD0",
+                        "offset": 864,
+                        "size": 30
+                      }
+                    ]
+                  },
+                  {
+                    "name": "DQT",
+                    "offset": 908,
+                    "size": 69
+                  },
+                  {
+                    "name": "SOF0",
+                    "offset": 977,
+                    "size": 19
+                  },
+                  {
+                    "name": "DHT",
+                    "offset": 996,
+                    "size": 22
+                  },
+                  {
+                    "name": "SOS",
+                    "offset": 1018,
+                    "size": 14
+                  },
+                  {
+                    "name": "scan data",
+                    "offset": 1032,
+                    "size": 80
+                  },
+                  {
+                    "name": "EOI",
+                    "offset": 1112,
+                    "size": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        },
+        "pictures": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "ffd8ffe2002c4d50460049492a0008000000020000b00700040000003031303001b10400010000000300000000000000ffdb0043000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40ffc00011080020002003012200021100031100ffc40014000001000000000000000000000000000000ffda000c03010002000300003f0053c37d788eb44db7482f6d463d19e570244cbba0e358fc7874fa8cb1955cafb5321253fe93d1232c45ed4ce9c9990d7dff00dc013051552c63a0b0c76deee4cc36d032409691dd436b26aad87cd6167511a65a4a4e861f51533cffd9"
+              },
+              {
+                "hex": "ffd8ffe2002c4d50460049492a0008000000020000b00700040000003031303001b10400010000000200000000000000ffe1003c45786966000049492a000800000002000f0102000e000000260000001201030001000000010000000000000042696e457965204f707469637300ffdb0043000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40ffc0001108007800a003012200021100031100ffc40014000001000000000000000000000000000000ffda000c03010002000300003f008c21ff0072edd718d94e139513dc1b63fc9306f6bf9ce506e06db00a059ff275878e34b3bcb32be202c0a1518c8023b9ec6d6f3d640e9c23ec170750033f018536df3a5c714fec000900c7af8559a0f1ffd9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: image 2's Exif thumbnail is a node of it, not a picture",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-image-2-s-exif-thumbnail-is-a-node-of-i-1a01c126.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "json": {
+            "format": "jpeg",
+            "mime": "image/jpeg",
+            "mpf": {
+              "version": "0100",
+              "byteOrder": "little-endian",
+              "start": 290,
+              "end": 402,
+              "count": 2,
+              "MPIndex": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 308,
+                    "end": 312
+                  }
+                },
+                {
+                  "tag": 45057,
+                  "name": "NumberOfImages",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 2,
+                  "range": {
+                    "start": 320,
+                    "end": 324
+                  }
+                },
+                {
+                  "tag": 45058,
+                  "name": "MPEntry",
+                  "type": "UNDEFINED",
+                  "count": 32,
+                  "value": "000003A0D80200000000000002000000010001400E020000B601000000000000",
+                  "range": {
+                    "start": 340,
+                    "end": 372
+                  }
+                }
+              ],
+              "MPAttribute": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 382,
+                    "end": 386
+                  }
+                },
+                {
+                  "tag": 45313,
+                  "name": "MPIndividualNum",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 1,
+                  "range": {
+                    "start": 394,
+                    "end": 398
+                  }
+                }
+              ],
+              "MPAttribute (image 2)": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 756,
+                    "end": 760
+                  }
+                },
+                {
+                  "tag": 45313,
+                  "name": "MPIndividualNum",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 2,
+                  "range": {
+                    "start": 768,
+                    "end": 772
+                  }
+                }
+              ],
+              "images": [
+                {
+                  "index": 1,
+                  "type": 196608,
+                  "typeName": "baseline MP primary image",
+                  "dataFormat": 0,
+                  "dataFormatName": "JPEG",
+                  "dependentParent": true,
+                  "dependentChild": false,
+                  "representative": true,
+                  "offset": 0,
+                  "dataOffset": 0,
+                  "size": 728,
+                  "dependent": [2]
+                },
+                {
+                  "index": 2,
+                  "type": 65537,
+                  "typeName": "large thumbnail (VGA equivalent)",
+                  "dataFormat": 0,
+                  "dataFormatName": "JPEG",
+                  "dependentParent": false,
+                  "dependentChild": true,
+                  "representative": false,
+                  "offset": 728,
+                  "dataOffset": 438,
+                  "size": 526,
+                  "read": true,
+                  "width": 160,
+                  "height": 120
+                }
+              ]
+            },
+            "width": 640,
+            "height": 480,
+            "bitDepth": 8,
+            "jpeg": {
+              "process": "baseline sequential, Huffman",
+              "components": 3,
+              "sampling": ["2x2", "1x1", "1x1"]
+            },
+            "tags": {
+              "exif": {
+                "make": "BinEye Optics",
+                "model": "MPF 233"
+              }
+            },
+            "exif": {
+              "IFD0": [
+                {
+                  "tag": 271,
+                  "name": "Make",
+                  "type": "ASCII",
+                  "count": 14,
+                  "value": "BinEye Optics",
+                  "range": {
+                    "start": 50,
+                    "end": 64
+                  }
+                },
+                {
+                  "tag": 272,
+                  "name": "Model",
+                  "type": "ASCII",
+                  "count": 8,
+                  "value": "MPF 233",
+                  "range": {
+                    "start": 64,
+                    "end": 72
+                  }
+                }
+              ],
+              "IFD1": [
+                {
+                  "tag": 259,
+                  "name": "Compression",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 6,
+                  "meaning": "JPEG (old style)",
+                  "range": {
+                    "start": 82,
+                    "end": 84
+                  }
+                },
+                {
+                  "tag": 513,
+                  "name": "JPEGInterchangeFormat",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 102,
+                  "range": {
+                    "start": 94,
+                    "end": 98
+                  }
+                },
+                {
+                  "tag": 514,
+                  "name": "JPEGInterchangeFormatLength",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 168,
+                  "range": {
+                    "start": 106,
+                    "end": 110
+                  }
+                }
+              ],
+              "IFD0 (image 2)": [
+                {
+                  "tag": 271,
+                  "name": "Make",
+                  "type": "ASCII",
+                  "count": 14,
+                  "value": "BinEye Optics",
+                  "range": {
+                    "start": 824,
+                    "end": 838
+                  }
+                },
+                {
+                  "tag": 274,
+                  "name": "Orientation",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1,
+                  "meaning": "top-left",
+                  "range": {
+                    "start": 816,
+                    "end": 818
+                  }
+                }
+              ],
+              "IFD1 (image 2)": [
+                {
+                  "tag": 259,
+                  "name": "Compression",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 6,
+                  "meaning": "JPEG (old style)",
+                  "range": {
+                    "start": 848,
+                    "end": 850
+                  }
+                },
+                {
+                  "tag": 513,
+                  "name": "JPEGInterchangeFormat",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 94,
+                  "range": {
+                    "start": 860,
+                    "end": 864
+                  }
+                },
+                {
+                  "tag": 514,
+                  "name": "JPEGInterchangeFormatLength",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 168,
+                  "range": {
+                    "start": 872,
+                    "end": 876
+                  }
+                }
+              ]
+            },
+            "pictures": [
+              {
+                "kind": "thumbnail",
+                "source": "exif",
+                "mime": "image/jpeg",
+                "offset": 114,
+                "size": 168
+              },
+              {
+                "kind": "mpf",
+                "source": "jpeg:MPF",
+                "mime": "image/jpeg",
+                "offset": 728,
+                "size": 526
+              }
+            ],
+            "structure": [
+              {
+                "name": "SOI",
+                "offset": 0,
+                "size": 2
+              },
+              {
+                "name": "APP1 Exif",
+                "offset": 2,
+                "size": 280,
+                "children": [
+                  {
+                    "name": "TIFF header",
+                    "offset": 12,
+                    "size": 8
+                  },
+                  {
+                    "name": "IFD0",
+                    "offset": 20,
+                    "size": 30
+                  },
+                  {
+                    "name": "IFD1",
+                    "offset": 72,
+                    "size": 42
+                  },
+                  {
+                    "name": "thumbnail",
+                    "offset": 114,
+                    "size": 168
+                  }
+                ]
+              },
+              {
+                "name": "APP2 MPF",
+                "offset": 282,
+                "size": 120,
+                "children": [
+                  {
+                    "name": "MP header",
+                    "offset": 290,
+                    "size": 8
+                  },
+                  {
+                    "name": "MP Index IFD",
+                    "offset": 298,
+                    "size": 42
+                  },
+                  {
+                    "name": "MP entries",
+                    "offset": 340,
+                    "size": 32,
+                    "children": [
+                      {
+                        "name": "MP entry 1: baseline MP primary image",
+                        "offset": 340,
+                        "size": 16
+                      },
+                      {
+                        "name": "MP entry 2: large thumbnail (VGA equivalent)",
+                        "offset": 356,
+                        "size": 16
+                      }
+                    ]
+                  },
+                  {
+                    "name": "MP Attribute IFD",
+                    "offset": 372,
+                    "size": 30
+                  }
+                ]
+              },
+              {
+                "name": "DQT",
+                "offset": 402,
+                "size": 69
+              },
+              {
+                "name": "SOF0",
+                "offset": 471,
+                "size": 19
+              },
+              {
+                "name": "DHT",
+                "offset": 490,
+                "size": 22
+              },
+              {
+                "name": "SOS",
+                "offset": 512,
+                "size": 14
+              },
+              {
+                "name": "scan data",
+                "offset": 526,
+                "size": 200
+              },
+              {
+                "name": "EOI",
+                "offset": 726,
+                "size": 2
+              },
+              {
+                "name": "image 2: large thumbnail (VGA equivalent)",
+                "offset": 728,
+                "size": 526,
+                "children": [
+                  {
+                    "name": "SOI",
+                    "offset": 728,
+                    "size": 2
+                  },
+                  {
+                    "name": "APP2 MPF",
+                    "offset": 730,
+                    "size": 46,
+                    "children": [
+                      {
+                        "name": "MP header",
+                        "offset": 738,
+                        "size": 8
+                      },
+                      {
+                        "name": "MP Attribute IFD",
+                        "offset": 746,
+                        "size": 30
+                      }
+                    ]
+                  },
+                  {
+                    "name": "APP1 Exif",
+                    "offset": 776,
+                    "size": 272,
+                    "children": [
+                      {
+                        "name": "TIFF header",
+                        "offset": 786,
+                        "size": 8
+                      },
+                      {
+                        "name": "IFD0",
+                        "offset": 794,
+                        "size": 30
+                      },
+                      {
+                        "name": "IFD1",
+                        "offset": 838,
+                        "size": 42
+                      },
+                      {
+                        "name": "thumbnail",
+                        "offset": 880,
+                        "size": 168
+                      }
+                    ]
+                  },
+                  {
+                    "name": "DQT",
+                    "offset": 1048,
+                    "size": 69
+                  },
+                  {
+                    "name": "SOF0",
+                    "offset": 1117,
+                    "size": 19
+                  },
+                  {
+                    "name": "DHT",
+                    "offset": 1136,
+                    "size": 22
+                  },
+                  {
+                    "name": "SOS",
+                    "offset": 1158,
+                    "size": 14
+                  },
+                  {
+                    "name": "scan data",
+                    "offset": 1172,
+                    "size": 80
+                  },
+                  {
+                    "name": "EOI",
+                    "offset": 1252,
+                    "size": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        },
+        "pictures": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "ffd8ffdb0043000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40ffc0001108000c001003012200021100031100ffc40014000001000000000000000000000000000000ffda000c03010002000300003f00df097885d16cb8733c681dacfd15e95946d944626f3deaa9808d92097f3122117ace9480531ca680ffd9"
+              },
+              {
+                "hex": "ffd8ffe2002c4d50460049492a0008000000020000b00700040000003031303001b10400010000000200000000000000ffe1010e45786966000049492a000800000002000f0102000e000000260000001201030001000000010000003400000042696e457965204f707469637300030003010300010000000600000001020400010000005e0000000202040001000000a800000000000000ffd8ffdb0043000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40ffc0001108000c001003012200021100031100ffc40014000001000000000000000000000000000000ffda000c03010002000300003f000ad5d2f4860e422ed74a751265f88c16ec8856511bdc4ac8ee6f4177cb43f3215f8c38d7361efa4bffd9ffdb0043000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40ffc0001108007800a003012200021100031100ffc40014000001000000000000000000000000000000ffda000c03010002000300003f008c21ff0072edd718d94e139513dc1b63fc9306f6bf9ce506e06db00a059ff275878e34b3bcb32be202c0a1518c8023b9ec6d6f3d640e9c23ec170750033f018536df3a5c714fec000900c7af8559a0f1ffd9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: image 2's own MPF segment with an index's tags, read as attributes",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-image-2-s-own-mpf-segment-with-an-index-7eb94d42.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "json": {
+            "format": "jpeg",
+            "mime": "image/jpeg",
+            "mpf": {
+              "version": "0100",
+              "byteOrder": "big-endian",
+              "start": 80,
+              "end": 192,
+              "count": 2,
+              "MPIndex": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 98,
+                    "end": 102
+                  }
+                },
+                {
+                  "tag": 45057,
+                  "name": "NumberOfImages",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 2,
+                  "range": {
+                    "start": 110,
+                    "end": 114
+                  }
+                },
+                {
+                  "tag": 45058,
+                  "name": "MPEntry",
+                  "type": "UNDEFINED",
+                  "count": 32,
+                  "value": "A00300000000020600000000000200004001000100000136000001B600000000",
+                  "range": {
+                    "start": 130,
+                    "end": 162
+                  }
+                }
+              ],
+              "MPAttribute": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 172,
+                    "end": 176
+                  }
+                },
+                {
+                  "tag": 45313,
+                  "name": "MPIndividualNum",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 1,
+                  "range": {
+                    "start": 184,
+                    "end": 188
+                  }
+                }
+              ],
+              "MPAttribute (image 2)": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 546,
+                    "end": 550
+                  }
+                },
+                {
+                  "tag": 45057,
+                  "name": "NumberOfImages",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 2,
+                  "range": {
+                    "start": 558,
+                    "end": 562
+                  }
+                },
+                {
+                  "tag": 45058,
+                  "name": "MPEntry",
+                  "type": "UNDEFINED",
+                  "count": 32,
+                  "value": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "range": {
+                    "start": 590,
+                    "end": 622
+                  }
+                },
+                {
+                  "tag": 45313,
+                  "name": "MPIndividualNum",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 2,
+                  "range": {
+                    "start": 582,
+                    "end": 586
+                  }
+                }
+              ],
+              "images": [
+                {
+                  "index": 1,
+                  "type": 196608,
+                  "typeName": "baseline MP primary image",
+                  "dataFormat": 0,
+                  "dataFormatName": "JPEG",
+                  "dependentParent": true,
+                  "dependentChild": false,
+                  "representative": true,
+                  "offset": 0,
+                  "dataOffset": 0,
+                  "size": 518,
+                  "dependent": [2]
+                },
+                {
+                  "index": 2,
+                  "type": 65537,
+                  "typeName": "large thumbnail (VGA equivalent)",
+                  "dataFormat": 0,
+                  "dataFormatName": "JPEG",
+                  "dependentParent": false,
+                  "dependentChild": true,
+                  "representative": false,
+                  "offset": 518,
+                  "dataOffset": 438,
+                  "size": 310,
+                  "read": true,
+                  "width": 160,
+                  "height": 120
+                }
+              ]
+            },
+            "width": 640,
+            "height": 480,
+            "bitDepth": 8,
+            "jpeg": {
+              "process": "baseline sequential, Huffman",
+              "components": 3,
+              "sampling": ["2x2", "1x1", "1x1"]
+            },
+            "tags": {
+              "exif": {
+                "make": "BinEye Optics",
+                "model": "MPF 233"
+              }
+            },
+            "exif": {
+              "IFD0": [
+                {
+                  "tag": 271,
+                  "name": "Make",
+                  "type": "ASCII",
+                  "count": 14,
+                  "value": "BinEye Optics",
+                  "range": {
+                    "start": 50,
+                    "end": 64
+                  }
+                },
+                {
+                  "tag": 272,
+                  "name": "Model",
+                  "type": "ASCII",
+                  "count": 8,
+                  "value": "MPF 233",
+                  "range": {
+                    "start": 64,
+                    "end": 72
+                  }
+                }
+              ]
+            },
+            "pictures": [
+              {
+                "kind": "mpf",
+                "source": "jpeg:MPF",
+                "mime": "image/jpeg",
+                "offset": 518,
+                "size": 310
+              }
+            ],
+            "structure": [
+              {
+                "name": "SOI",
+                "offset": 0,
+                "size": 2
+              },
+              {
+                "name": "APP1 Exif",
+                "offset": 2,
+                "size": 70,
+                "children": [
+                  {
+                    "name": "TIFF header",
+                    "offset": 12,
+                    "size": 8
+                  },
+                  {
+                    "name": "IFD0",
+                    "offset": 20,
+                    "size": 30
+                  }
+                ]
+              },
+              {
+                "name": "APP2 MPF",
+                "offset": 72,
+                "size": 120,
+                "children": [
+                  {
+                    "name": "MP header",
+                    "offset": 80,
+                    "size": 8
+                  },
+                  {
+                    "name": "MP Index IFD",
+                    "offset": 88,
+                    "size": 42
+                  },
+                  {
+                    "name": "MP entries",
+                    "offset": 130,
+                    "size": 32,
+                    "children": [
+                      {
+                        "name": "MP entry 1: baseline MP primary image",
+                        "offset": 130,
+                        "size": 16
+                      },
+                      {
+                        "name": "MP entry 2: large thumbnail (VGA equivalent)",
+                        "offset": 146,
+                        "size": 16
+                      }
+                    ]
+                  },
+                  {
+                    "name": "MP Attribute IFD",
+                    "offset": 162,
+                    "size": 30
+                  }
+                ]
+              },
+              {
+                "name": "DQT",
+                "offset": 192,
+                "size": 69
+              },
+              {
+                "name": "SOF0",
+                "offset": 261,
+                "size": 19
+              },
+              {
+                "name": "DHT",
+                "offset": 280,
+                "size": 22
+              },
+              {
+                "name": "SOS",
+                "offset": 302,
+                "size": 14
+              },
+              {
+                "name": "scan data",
+                "offset": 316,
+                "size": 200
+              },
+              {
+                "name": "EOI",
+                "offset": 516,
+                "size": 2
+              },
+              {
+                "name": "image 2: large thumbnail (VGA equivalent)",
+                "offset": 518,
+                "size": 310,
+                "children": [
+                  {
+                    "name": "SOI",
+                    "offset": 518,
+                    "size": 2
+                  },
+                  {
+                    "name": "APP2 MPF",
+                    "offset": 520,
+                    "size": 102,
+                    "children": [
+                      {
+                        "name": "MP header",
+                        "offset": 528,
+                        "size": 8
+                      },
+                      {
+                        "name": "MP Attribute IFD",
+                        "offset": 536,
+                        "size": 54
+                      }
+                    ]
+                  },
+                  {
+                    "name": "DQT",
+                    "offset": 622,
+                    "size": 69
+                  },
+                  {
+                    "name": "SOF0",
+                    "offset": 691,
+                    "size": 19
+                  },
+                  {
+                    "name": "DHT",
+                    "offset": 710,
+                    "size": 22
+                  },
+                  {
+                    "name": "SOS",
+                    "offset": 732,
+                    "size": 14
+                  },
+                  {
+                    "name": "scan data",
+                    "offset": 746,
+                    "size": 80
+                  },
+                  {
+                    "name": "EOI",
+                    "offset": 826,
+                    "size": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        },
+        "pictures": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "ffd8ffe200644d5046004d4d002a000000080004b00000070000000430313030b00100040000000100000002b0020007000000200000003eb10100040000000100000002000000000000000000000000000000000000000000000000000000000000000000000000ffdb0043000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40ffc0001108007800a003012200021100031100ffc40014000001000000000000000000000000000000ffda000c03010002000300003f008c21ff0072edd718d94e139513dc1b63fc9306f6bf9ce506e06db00a059ff275878e34b3bcb32be202c0a1518c8023b9ec6d6f3d640e9c23ec170750033f018536df3a5c714fec000900c7af8559a0f1ffd9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: image 2's SOS ends at its stated end, on FF D9",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-image-2-s-sos-ends-at-its-stated-end-on-f883f4af.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "json": {
+            "format": "jpeg",
+            "mime": "image/jpeg",
+            "mpf": {
+              "version": "0100",
+              "byteOrder": "little-endian",
+              "start": 80,
+              "end": 192,
+              "count": 2,
+              "MPIndex": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 98,
+                    "end": 102
+                  }
+                },
+                {
+                  "tag": 45057,
+                  "name": "NumberOfImages",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 2,
+                  "range": {
+                    "start": 110,
+                    "end": 114
+                  }
+                },
+                {
+                  "tag": 45058,
+                  "name": "MPEntry",
+                  "type": "UNDEFINED",
+                  "count": 32,
+                  "value": "000003A006020000000000000200000001000140AE000000B601000000000000",
+                  "range": {
+                    "start": 130,
+                    "end": 162
+                  }
+                }
+              ],
+              "MPAttribute": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 172,
+                    "end": 176
+                  }
+                },
+                {
+                  "tag": 45313,
+                  "name": "MPIndividualNum",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 1,
+                  "range": {
+                    "start": 184,
+                    "end": 188
+                  }
+                }
+              ],
+              "MPAttribute (image 2)": [
+                {
+                  "tag": 45056,
+                  "name": "MPFVersion",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "30313030",
+                  "text": "0100",
+                  "range": {
+                    "start": 546,
+                    "end": 550
+                  }
+                },
+                {
+                  "tag": 45313,
+                  "name": "MPIndividualNum",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 2,
+                  "range": {
+                    "start": 558,
+                    "end": 562
+                  }
+                }
+              ],
+              "images": [
+                {
+                  "index": 1,
+                  "type": 196608,
+                  "typeName": "baseline MP primary image",
+                  "dataFormat": 0,
+                  "dataFormatName": "JPEG",
+                  "dependentParent": true,
+                  "dependentChild": false,
+                  "representative": true,
+                  "offset": 0,
+                  "dataOffset": 0,
+                  "size": 518,
+                  "dependent": [2]
+                },
+                {
+                  "index": 2,
+                  "type": 65537,
+                  "typeName": "large thumbnail (VGA equivalent)",
+                  "dataFormat": 0,
+                  "dataFormatName": "JPEG",
+                  "dependentParent": false,
+                  "dependentChild": true,
+                  "representative": false,
+                  "offset": 518,
+                  "dataOffset": 438,
+                  "size": 174,
+                  "read": true,
+                  "width": 160,
+                  "height": 120
+                }
+              ]
+            },
+            "width": 640,
+            "height": 480,
+            "bitDepth": 8,
+            "jpeg": {
+              "process": "baseline sequential, Huffman",
+              "components": 3,
+              "sampling": ["2x2", "1x1", "1x1"]
+            },
+            "tags": {
+              "exif": {
+                "make": "BinEye Optics",
+                "model": "MPF 233"
+              }
+            },
+            "exif": {
+              "IFD0": [
+                {
+                  "tag": 271,
+                  "name": "Make",
+                  "type": "ASCII",
+                  "count": 14,
+                  "value": "BinEye Optics",
+                  "range": {
+                    "start": 50,
+                    "end": 64
+                  }
+                },
+                {
+                  "tag": 272,
+                  "name": "Model",
+                  "type": "ASCII",
+                  "count": 8,
+                  "value": "MPF 233",
+                  "range": {
+                    "start": 64,
+                    "end": 72
+                  }
+                }
+              ]
+            },
+            "pictures": [
+              {
+                "kind": "mpf",
+                "source": "jpeg:MPF",
+                "mime": "image/jpeg",
+                "offset": 518,
+                "size": 174
+              }
+            ],
+            "structure": [
+              {
+                "name": "SOI",
+                "offset": 0,
+                "size": 2
+              },
+              {
+                "name": "APP1 Exif",
+                "offset": 2,
+                "size": 70,
+                "children": [
+                  {
+                    "name": "TIFF header",
+                    "offset": 12,
+                    "size": 8
+                  },
+                  {
+                    "name": "IFD0",
+                    "offset": 20,
+                    "size": 30
+                  }
+                ]
+              },
+              {
+                "name": "APP2 MPF",
+                "offset": 72,
+                "size": 120,
+                "children": [
+                  {
+                    "name": "MP header",
+                    "offset": 80,
+                    "size": 8
+                  },
+                  {
+                    "name": "MP Index IFD",
+                    "offset": 88,
+                    "size": 42
+                  },
+                  {
+                    "name": "MP entries",
+                    "offset": 130,
+                    "size": 32,
+                    "children": [
+                      {
+                        "name": "MP entry 1: baseline MP primary image",
+                        "offset": 130,
+                        "size": 16
+                      },
+                      {
+                        "name": "MP entry 2: large thumbnail (VGA equivalent)",
+                        "offset": 146,
+                        "size": 16
+                      }
+                    ]
+                  },
+                  {
+                    "name": "MP Attribute IFD",
+                    "offset": 162,
+                    "size": 30
+                  }
+                ]
+              },
+              {
+                "name": "DQT",
+                "offset": 192,
+                "size": 69
+              },
+              {
+                "name": "SOF0",
+                "offset": 261,
+                "size": 19
+              },
+              {
+                "name": "DHT",
+                "offset": 280,
+                "size": 22
+              },
+              {
+                "name": "SOS",
+                "offset": 302,
+                "size": 14
+              },
+              {
+                "name": "scan data",
+                "offset": 316,
+                "size": 200
+              },
+              {
+                "name": "EOI",
+                "offset": 516,
+                "size": 2
+              },
+              {
+                "name": "image 2: large thumbnail (VGA equivalent)",
+                "offset": 518,
+                "size": 174,
+                "children": [
+                  {
+                    "name": "SOI",
+                    "offset": 518,
+                    "size": 2
+                  },
+                  {
+                    "name": "APP2 MPF",
+                    "offset": 520,
+                    "size": 46,
+                    "children": [
+                      {
+                        "name": "MP header",
+                        "offset": 528,
+                        "size": 8
+                      },
+                      {
+                        "name": "MP Attribute IFD",
+                        "offset": 536,
+                        "size": 30
+                      }
+                    ]
+                  },
+                  {
+                    "name": "DQT",
+                    "offset": 566,
+                    "size": 69
+                  },
+                  {
+                    "name": "SOF0",
+                    "offset": 635,
+                    "size": 19
+                  },
+                  {
+                    "name": "DHT",
+                    "offset": 654,
+                    "size": 22
+                  },
+                  {
+                    "name": "SOS",
+                    "offset": 676,
+                    "size": 14
+                  },
+                  {
+                    "name": "EOI",
+                    "offset": 690,
+                    "size": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        },
+        "pictures": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "ffd8ffe2002c4d50460049492a0008000000020000b00700040000003031303001b10400010000000200000000000000ffdb0043000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40ffc0001108007800a003012200021100031100ffc40014000001000000000000000000000000000000ffda000e03010002000300003f00ffd9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "JPEG MPF: bytes after the last image",
       "params": {},
       "in": {
@@ -11025,6 +12768,31 @@
       }
     },
     {
+      "name": "JPEG MPF: the file cut inside image 2",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-the-file-cut-inside-image-2-23b54e30.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "jpeg",
+            "warnings": [
+              {
+                "code": "mpfOutside",
+                "offset": 518
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        }
+      }
+    },
+    {
       "name": "JPEG MPF: an image not starting with FF D8",
       "params": {},
       "in": {
@@ -11038,12 +12806,45 @@
             "format": "jpeg",
             "warnings": [
               {
-                "code": "mpfNotSoi",
-                "offset": 535
-              },
-              {
                 "code": "mpfGap",
                 "offset": 534
+              },
+              {
+                "code": "mpfNotSoi",
+                "offset": 535
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: an image not starting with FF D8, then bytes after it",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-an-image-not-starting-with-ff-d8-then-b-686bf108.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "jpeg",
+            "warnings": [
+              {
+                "code": "mpfGap",
+                "offset": 518
+              },
+              {
+                "code": "mpfNotSoi",
+                "offset": 519
+              },
+              {
+                "code": "trailing",
+                "offset": 772
               }
             ]
           }
@@ -11072,7 +12873,7 @@
               },
               {
                 "code": "trailing",
-                "offset": 850
+                "offset": 852
               }
             ]
           }
@@ -11129,6 +12930,164 @@
               {
                 "code": "mpfCount",
                 "offset": 80
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: no EOI at the first image's stated end",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-no-eoi-at-the-first-image-s-stated-end-b2e247e9.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "jpeg",
+            "warnings": [
+              {
+                "code": "mpfFirst",
+                "offset": 80
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: the first entry's offset isn't 0",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-the-first-entry-s-offset-isn-t-0-12a54754.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "jpeg",
+            "warnings": [
+              {
+                "code": "mpfIndex",
+                "offset": 130
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: an entry of size 0",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-an-entry-of-size-0-0005bb98.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "jpeg",
+            "warnings": [
+              {
+                "code": "mpfNotSoi",
+                "offset": 850
+              },
+              {
+                "code": "trailing",
+                "offset": 850
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: bytes between two images",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-bytes-between-two-images-095ccae9.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "jpeg",
+            "warnings": [
+              {
+                "code": "mpfGap",
+                "offset": 850
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: an image not ending with EOI",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-an-image-not-ending-with-eoi-112c8344.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "jpeg",
+            "warnings": [
+              {
+                "code": "mpfNoEoi",
+                "offset": 848
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        }
+      }
+    },
+    {
+      "name": "JPEG MPF: an entry pointing into the MPF segment",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-mpf-an-entry-pointing-into-the-mpf-segment-9e45652d.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "jpeg",
+            "warnings": [
+              {
+                "code": "mpfOverlap",
+                "offset": 88
+              },
+              {
+                "code": "mpfGap",
+                "offset": 534
               }
             ]
           }

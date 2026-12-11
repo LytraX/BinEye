@@ -1140,7 +1140,9 @@ void Tiff::dataRanges(const Pending& ifd) {
     if (ifd.thumb && data_.hasThumb && data_.hasThumbLen) {
         uint64_t o = data_.thumb, n = data_.thumbLen;
         if (o <= size_ && n <= size_ - o && n > 0) {
-            c_.picture(base_ + o, n, "thumbnail", "exif", "image/jpeg");
+            // Another MPF image's Exif: its thumbnail is a node of that image, not a picture of
+            // the file
+            if (suffix_.empty()) c_.picture(base_ + o, n, "thumbnail", "exif", "image/jpeg");
             nodes_.push_back({"thumbnail", base_ + o, n});
         } else {
             c_.say("thumbnailOutside", base_ + o,

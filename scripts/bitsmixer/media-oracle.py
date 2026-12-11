@@ -361,8 +361,10 @@ class TiffWriter:
             # An Exif block's thumbnail
             if getattr(ifd, "thumb", False) and 513 in v and 514 in v:
                 off, n = v[513].values[0], v[514].values[0]
-                self.pictures.append({"kind": "thumbnail", "source": "exif", "mime": "image/jpeg",
-                                      "offset": self.base + off, "size": n})
+                # Another MPF image's: a node of that image, not a picture of the file
+                if not getattr(self, "other", False):
+                    self.pictures.append({"kind": "thumbnail", "source": "exif", "mime": "image/jpeg",
+                                          "offset": self.base + off, "size": n})
                 self.nodes.append(("thumbnail", self.base + off, n))
             # The strips' or tiles' hull
             for o, c, what in ((273, 279, "strips"), (324, 325, "tiles")):
@@ -1784,9 +1786,13 @@ def jpeg_trailing():
 # images after its EOI, each with its own APP2 MPF holding an MP Attribute IFD alone. Every offset
 # counts from the MP header; an image's data offset is 0 for the first.
 
-MP_TYPES = {0x010001: "large thumbnail (VGA equivalent)", 0x010002: "large thumbnail (full HD equivalent)",
+MP_TYPES = {0x000000: "undefined",
+            0x010001: "large thumbnail (VGA equivalent)", 0x010002: "large thumbnail (full HD equivalent)",
+            0x010003: "large thumbnail (4K equivalent)", 0x010004: "large thumbnail (8K equivalent)",
+            0x010005: "large thumbnail (16K equivalent)",
             0x020001: "multi-frame image (panorama)", 0x020002: "multi-frame image (disparity)",
-            0x020003: "multi-frame image (multi-angle)", 0x030000: "baseline MP primary image"}
+            0x020003: "multi-frame image (multi-angle)", 0x030000: "baseline MP primary image",
+            0x040000: "original preservation image", 0x050000: "gain map image"}
 MP_PARENT, MP_CHILD, MP_REPRESENTATIVE = 1 << 31, 1 << 30, 1 << 29
 
 
@@ -1803,10 +1809,13 @@ def shift_nodes(nodes, delta):
 class MpImage:
     """An image of the file: its MP entry's facts, and what it holds"""
 
-    def __init__(self, typ, flags=0, dep=(0, 0), attrs=None, exif=False, xmp=None, w=64, h=48):
+    def __init__(self, typ, flags=0, dep=(0, 0), attrs=None, exif=False, xmp=None, w=64, h=48,
+                 thumb=False, sos_eoi=False):
         self.typ, self.flags, self.dep = typ, flags, dep
         self.attrs = attrs or []  # its MP Attribute IFD's entries past MPFVersion and MPIndividualNum
         self.exif, self.xmp, self.w, self.h = exif, xmp, w, h
+        self.thumb = thumb  # its Exif has IFD1 with a thumbnail
+        self.sos_eoi = sos_eoi  # its SOS segment runs to its end, its last two bytes FF D9
 
 
 def mpf_segment(jw, le, ifds, entries_value=None):
@@ -1831,7 +1840,12 @@ def mpf_segment(jw, le, ifds, entries_value=None):
 
 
 def attr_ifd(name, number, extra, label="MP Attribute IFD"):
-    return Ifd(name, "mpf", [E(0xB000, 7, b"0100"), E(0xB101, 4, [number])] + extra, label=label)
+    entries = sorted([E(0xB000, 7, b"0100"), E(0xB101, 4, [number])] + extra, key=lambda en: en.tag)
+    return Ifd(name, "mpf", entries, label=label)
+
+
+def thumb_ifd1(thumb):
+    return Ifd("IFD1", "main", [E(259, 3, [6]), E(513, 4, [0], refs=["thumb"]), E(514, 4, [len(thumb)])])
 
 
 def mp_other(im, number, le):
@@ -1845,7 +1859,12 @@ def mp_other(im, number, le):
         base = jw.data_at() + 6
         ew = TiffWriter(le=le, base=base)
         ew.other = True
-        data = ew.expect([Ifd("IFD0", "main", [E(271, 2, a("BinEye Optics")), E(274, 3, [1])])])
+        chain = [Ifd("IFD0", "main", [E(271, 2, a("BinEye Optics")), E(274, 3, [1])])]
+        if im.thumb:
+            thumb = tiny_jpeg(16, 12, 20 + number)
+            ew.extras["thumb"] = thumb
+            chain.append(thumb_ifd1(thumb))
+        data = ew.expect(chain)
         jw.seg(0xE1, b"Exif\0\0" + data, "APP1 Exif", tiff_nodes(ew))
         for k, v in ew.exif.items():
             out["exif"][f"{k} (image {number})"] = v
@@ -1854,24 +1873,45 @@ def mp_other(im, number, le):
         jw.seg(0xE1, b"http://ns.adobe.com/xap/1.0/\0" + im.xmp, "APP1 XMP")
         out["xmp"] = {"text": im.xmp.decode("utf-8"), "start": xat, "end": xat + len(im.xmp)}
     jpeg_frame(jw, im.w, im.h)
-    jpeg_scan(jw, scan_data(60 + 10 * number, number))
+    if im.sos_eoi:
+        # The SOS segment's last two bytes are the image's last, FF D9: the SOS node ends where the
+        # EOI's starts
+        body = bytes([3]) + b"".join(bytes([k + 1, 0]) for k in range(3)) + b"\x00\x3F\x00" + b"\xFF\xD9"
+        at = len(jw.b)
+        jw.b += b"\xFF\xDA" + struct.pack(">H", len(body) + 2) + body
+        jw.nodes.append(node("SOS", at, len(jw.b) - 2 - at))
+        jw.nodes.append(node("EOI", len(jw.b) - 2, 2))
+    else:
+        jpeg_scan(jw, scan_data(60 + 10 * number, number))
     out["nodes"] = jw.nodes
     return bytes(jw.b), out
 
 
-def mp_file(images, le=True, bad=None, tail=b""):
-    """A file of `images` (MpImage, the primary first). `bad`: "outside" (image 3's offset past the
-    file), "notSoi" (image 2's offset a byte late), "overlap" (image 3's offset inside image 2),
-    "count" (NumberOfImages above the entries), "countHuge" (above what the segment holds).
-    Returns the bytes and the record (full for a good file)"""
+def mp_file(images, le=True, bad=None, tail=b"", phys=None, pad=None, first_thumb=False):
+    """A file of `images` (MpImage, the primary first). `phys`: the other images' numbers in the
+    file's order (2, 3... by default); `pad`: {number: bytes written before that image}.
+    `bad`: "outside" (image 3's offset past the file), "notSoi" (image 2's offset a byte late),
+    "overlap" (image 3's offset inside image 2), "count" (NumberOfImages above the entries),
+    "countHuge" (above what the segment holds), "first" (the first image's size a byte long),
+    "firstRel" (the first entry's offset 4), "zero" (image 3's size 0), "noEoi" (image 2's last
+    two bytes not EOI), "inMpf" (image 2's offset inside the MPF segment), "cut" (the file cut in
+    the middle of its last image).
+    Returns the bytes, the record (full for a good file) and the layout"""
     rec = Rec("jpeg", "image/jpeg")
     n = len(images)
+    phys = phys or list(range(2, n + 1))
+    pad = pad or {}
 
     def first(entries):
         jw = JpegWriter()
         base = jw.data_at() + 6
         ew = TiffWriter(le=le, base=base)
-        exif_data = ew.expect([Ifd("IFD0", "main", [E(271, 2, a("BinEye Optics")), E(272, 2, a("MPF 233"))])])
+        chain = [Ifd("IFD0", "main", [E(271, 2, a("BinEye Optics")), E(272, 2, a("MPF 233"))])]
+        if first_thumb:
+            thumb = tiny_jpeg(16, 12, 5)
+            ew.extras["thumb"] = thumb
+            chain.append(thumb_ifd1(thumb))
+        exif_data = ew.expect(chain)
         jw.seg(0xE1, b"Exif\0\0" + exif_data, "APP1 Exif", tiff_nodes(ew))
         count = n + 2 if bad == "count" else 100000 if bad == "countHuge" else n
         en = E(0xB002, 7, entries)
@@ -1885,30 +1925,42 @@ def mp_file(images, le=True, bad=None, tail=b""):
     e = "<" if le else ">"
     placeholder = bytes(16 * n)
     b0, *_ = first(placeholder)
-    others = []
-    at = len(b0)
-    for k, im in enumerate(images[1:], start=2):
-        ob, _ = mp_other(im, k, le)
-        others.append((at, len(ob)))
-        at += len(ob)
     header = first(placeholder)[4]
-    stated = [(0, len(b0))] + [(o - header, size) for o, size in others]
+    made, others = {}, {}
+    at = len(b0)
+    for k in phys:
+        ob, out = mp_other(images[k - 1], k, le)
+        if bad == "noEoi" and k == 2:
+            ob = ob[:-2] + b"\0\0"
+        made[k] = (ob, out)
+        at += len(pad.get(k, b""))
+        others[k] = (at, len(ob))
+        at += len(ob)
+    stated = [(0, len(b0))] + [(others[k][0] - header, others[k][1]) for k in range(2, n + 1)]
     if bad == "outside":
-        stated[2] = (len(b0) + sum(s for _, s in others) + 1000 - header, stated[2][1])
+        stated[2] = (at + 1000 - header, stated[2][1])
     if bad == "notSoi":
         stated[1] = (stated[1][0] + 1, stated[1][1] - 1)
     if bad == "overlap":
         stated[2] = (stated[1][0] + 2, stated[2][1])
+    if bad == "first":
+        stated[0] = (0, len(b0) + 1)
+    if bad == "firstRel":
+        stated[0] = (4, len(b0))
+    if bad == "zero":
+        stated[2] = (stated[2][0], 0)
+    if bad == "inMpf":
+        stated[1] = (8, stated[1][1])
     entries = b""
     for im, (rel, size) in zip(images, stated):
         entries += struct.pack(e + "IIIHH", im.flags | im.typ, size, rel, *im.dep)
     b0, jw, ew, tw, header, eat, sampling = first(entries)
-    assert len(b0) == stated[0][1]
     data = bytearray(b0)
     rec.add_tiff(ew)
     rec.structure = list(jw.nodes)
+    mpf_at = next(x for x in rec.structure if x["name"] == "APP2 MPF")
     mpf = {"version": "0100", "byteOrder": "little-endian" if le else "big-endian", "start": header,
-           "end": rec.structure[2]["offset"] + rec.structure[2]["size"]}
+           "end": mpf_at["offset"] + mpf_at["size"]}
     mpf["count"] = n + 2 if bad == "count" else 100000 if bad == "countHuge" else n
     mpf.update(tw.exif)
     pictures = []
@@ -1924,9 +1976,11 @@ def mp_file(images, le=True, bad=None, tail=b""):
         if any(im.dep):
             d["dependent"] = [x for x in im.dep if x]
         mpf_images.append(d)
-    for k, (im, (o, size)) in enumerate(zip(images[1:], others), start=2):
-        ob, out = mp_other(im, k, le)
-        data += ob
+    for k in phys:
+        im = images[k - 1]
+        ob, out = made[k]
+        o, size = others[k]
+        data += pad.get(k, b"") + ob
         if bad:
             continue
         mpf_images[k - 1].update({"read": True, "width": im.w, "height": im.h})
@@ -1942,6 +1996,9 @@ def mp_file(images, le=True, bad=None, tail=b""):
             rec.exif[kk] = shift_entries(v, o)
         pictures.append({"kind": "mpf", "source": "jpeg:MPF", "mime": "image/jpeg", "offset": o, "size": size})
     data += tail
+    if bad == "cut":
+        o, size = others[phys[-1]]
+        del data[o + size // 2:]
     mpf["images"] = mpf_images
     rec.r["mpf"] = mpf
     rec.pictures += pictures
@@ -1968,18 +2025,26 @@ def mp_three(le):
                                         E(0xB206, 5, [(65, 1000)])], w=640, h=480)]
 
 
+def mp_two():
+    return [MpImage(0x030000, MP_PARENT | MP_REPRESENTATIVE, (2, 0)),
+            MpImage(0x010002, MP_CHILD, w=320, h=180)]
+
+
 def mp_gain_map():
     props = [("hdrgm", "http://ns.adobe.com/hdr-gain-map/1.0/", "Version", "attr", "1.0"),
              ("hdrgm", "http://ns.adobe.com/hdr-gain-map/1.0/", "GainMapMax", "attr", "2.5")]
     xmp = xmp_packet(props).encode("utf-8")
     return [MpImage(0x030000, MP_REPRESENTATIVE, w=640, h=480),
-            MpImage(0x000000, 0, xmp=xmp, w=320, h=240)]
+            MpImage(0x050000, 0, xmp=xmp, w=320, h=240)]
+
+
+def warned(*ws):
+    return {"format": "jpeg", "warnings": [{"code": c, "offset": o} for c, o in ws]}
 
 
 def mpf_cases():
     cs = []
-    d, r, _ = mp_file([MpImage(0x030000, MP_PARENT | MP_REPRESENTATIVE, (2, 0)),
-                       MpImage(0x010002, MP_CHILD, w=320, h=180)], le=True)
+    d, r, _ = mp_file(mp_two(), le=True)
     cs.append(ok_case("JPEG MPF: 2 images, little-endian, a large thumbnail", d, r))
     d, r, _ = mp_file(mp_three(False), le=False)
     cs.append(ok_case("JPEG MPF: 3 images, big-endian, a large thumbnail with Exif, a disparity image", d, r))
@@ -1987,29 +2052,49 @@ def mpf_cases():
     cs.append(ok_case("JPEG MPF: 3 images, little-endian, a large thumbnail with Exif, a disparity image", d, r))
     d, r, _ = mp_file(mp_gain_map(), le=True)
     cs.append(ok_case("JPEG MPF: a gain-map-like second image with its XMP", d, r))
+    # The other images in the file in another order than the index's, one of type 0 (undefined)
+    imgs = mp_three(True)
+    imgs[2] = MpImage(0x000000, 0, w=32, h=32)
+    d, r, _ = mp_file(imgs, le=True, phys=[3, 2])
+    cs.append(ok_case("JPEG MPF: entries out of order in the file, an undefined type", d, r))
+    # An Exif thumbnail in the primary and in image 2: only the primary's is a picture of the file
+    imgs = mp_two()
+    imgs[1] = MpImage(0x010001, MP_CHILD, exif=True, thumb=True, w=160, h=120)
+    d, r, _ = mp_file(imgs, le=True, first_thumb=True)
+    cs.append(ok_case("JPEG MPF: image 2's Exif thumbnail is a node of it, not a picture", d, r))
+    # Image 2's own MPF segment holds NumberOfImages and MPEntry: attributes, never an index
+    imgs = mp_two()
+    imgs[1] = MpImage(0x010001, MP_CHILD, attrs=[E(0xB001, 4, [2]), E(0xB002, 7, bytes(32))], w=160, h=120)
+    d, r, _ = mp_file(imgs, le=False)
+    cs.append(ok_case("JPEG MPF: image 2's own MPF segment with an index's tags, read as attributes", d, r))
+    # Image 2's SOS segment runs to its stated end, its last two bytes FF D9
+    imgs = mp_two()
+    imgs[1] = MpImage(0x010001, MP_CHILD, sos_eoi=True, w=160, h=120)
+    d, r, _ = mp_file(imgs, le=True)
+    cs.append(ok_case("JPEG MPF: image 2's SOS ends at its stated end, on FF D9", d, r))
     # Bad ones: their warnings
     tail = b"APPENDED " * 12
     d, r, info = mp_file(mp_three(True), le=True, tail=tail)
-    end = len(d) - len(tail)
-    cs.append(subset_case("JPEG MPF: bytes after the last image", d,
-                          {"format": "jpeg", "warnings": [{"code": "trailing", "offset": end}]}))
+    cs.append(subset_case("JPEG MPF: bytes after the last image", d, warned(("trailing", len(d) - len(tail)))))
     d, r, info = mp_file(mp_three(False), le=False, bad="outside")
-    img2_end = info["others"][0][0] + info["others"][0][1]
-    cs.append(subset_case("JPEG MPF: an image's offset past the file", d,
-                          {"format": "jpeg", "warnings": [
-                              {"code": "mpfOutside", "offset": info["header"] + info["stated"][2][0]},
-                              {"code": "trailing", "offset": img2_end}]}))
+    img2_end = sum(info["others"][2])
+    cs.append(subset_case("JPEG MPF: an image's offset past the file", d, warned(
+        ("mpfOutside", info["header"] + info["stated"][2][0]), ("trailing", img2_end))))
+    d, r, info = mp_file(mp_two(), le=True, bad="cut")
+    cs.append(subset_case("JPEG MPF: the file cut inside image 2", d, warned(
+        ("mpfOutside", info["others"][2][0]))))
     d, r, info = mp_file(mp_three(True), le=True, bad="notSoi")
-    cs.append(subset_case("JPEG MPF: an image not starting with FF D8", d,
-                          {"format": "jpeg", "warnings": [
-                              {"code": "mpfNotSoi", "offset": info["header"] + info["stated"][1][0]},
-                              {"code": "mpfGap", "offset": info["first"]}]}))
+    cs.append(subset_case("JPEG MPF: an image not starting with FF D8", d, warned(
+        ("mpfGap", info["first"]), ("mpfNotSoi", info["header"] + info["stated"][1][0]))))
+    d, r, info = mp_file(mp_two(), le=True, bad="notSoi", tail=tail)
+    cs.append(subset_case("JPEG MPF: an image not starting with FF D8, then bytes after it", d, warned(
+        ("mpfGap", info["first"]), ("mpfNotSoi", info["header"] + info["stated"][1][0]),
+        ("trailing", len(d) - len(tail)))))
     d, r, info = mp_file(mp_three(True), le=True, bad="overlap")
-    img2_end = info["others"][0][0] + info["others"][0][1]
-    cs.append(subset_case("JPEG MPF: overlapping images", d,
-                          {"format": "jpeg", "warnings": [
-                              {"code": "mpfOverlap", "offset": info["header"] + info["stated"][2][0]},
-                              {"code": "trailing", "offset": img2_end}]}))
+    o3 = info["header"] + info["stated"][2][0]
+    claimed = max(sum(info["others"][2]), o3 + info["stated"][2][1])
+    assert claimed < len(d)
+    cs.append(subset_case("JPEG MPF: overlapping images", d, warned(("mpfOverlap", o3), ("trailing", claimed))))
     d, r, info = mp_file(mp_three(True), le=True, bad="count")
     cs.append(subset_case("JPEG MPF: a count larger than the entries", d,
                           {"format": "jpeg", "mpf": {"count": 5},
@@ -2018,6 +2103,26 @@ def mpf_cases():
     cs.append(subset_case("JPEG MPF: a count above what the segment holds", d,
                           {"format": "jpeg", "mpf": {"count": 100000},
                            "warnings": [{"code": "mpfCount", "offset": info["header"]}]}))
+    d, r, info = mp_file(mp_two(), le=True, bad="first")
+    cs.append(subset_case("JPEG MPF: no EOI at the first image's stated end", d,
+                          warned(("mpfFirst", info["header"]))))
+    d, r, info = mp_file(mp_two(), le=False, bad="firstRel")
+    cs.append(subset_case("JPEG MPF: the first entry's offset isn't 0", d, warned(("mpfIndex", info["entries"]))))
+    d, r, info = mp_file(mp_three(True), le=True, bad="zero")
+    o3 = info["others"][3][0]
+    cs.append(subset_case("JPEG MPF: an entry of size 0", d, warned(("mpfNotSoi", o3), ("trailing", o3))))
+    d, r, info = mp_file(mp_three(False), le=False, pad={3: b"GAP " * 10})
+    cs.append(subset_case("JPEG MPF: bytes between two images", d, warned(("mpfGap", sum(info["others"][2])))))
+    d, r, info = mp_file(mp_three(True), le=True, bad="noEoi")
+    cs.append(subset_case("JPEG MPF: an image not ending with EOI", d,
+                          warned(("mpfNoEoi", sum(info["others"][2]) - 2))))
+    d, r, info = mp_file(mp_three(True), le=True, bad="inMpf")
+    o2 = info["header"] + 8
+    claimed = max(info["first"], o2 + info["stated"][1][1])
+    ws = [("mpfOverlap", o2)]
+    if info["others"][3][0] > claimed:
+        ws.append(("mpfGap", claimed))
+    cs.append(subset_case("JPEG MPF: an entry pointing into the MPF segment", d, warned(*ws)))
     return cs
 
 
