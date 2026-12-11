@@ -161,6 +161,105 @@ int main() {
               "no monitors: the stored size, placed by the system");
     }
 
+    // ---- maximized on another monitor than its normal bounds
+    {
+        Saved saved = at(300, 200, 1000, 700, true);
+        saved.monitor = right;
+        const auto p = placeWindow(saved, desk, 0);
+        check(p.restored && p.maximized && p.monitor == 2 &&
+                  same(p.bounds, {2560 + 300, 200, 1000, 700}),
+              "maximized on another monitor: opens there, the normal bounds brought over");
+    }
+    {
+        Saved saved = at(1500, 300, 1000, 700, true);
+        saved.monitor = right;
+        const auto p = placeWindow(saved, desk, 0);
+        check(p.restored && p.monitor == 2 && same(p.bounds, {2560 + 920, 300, 1000, 700}),
+              "brought over, then fitted inside that monitor's work area");
+    }
+    {
+        Saved saved = at(300, 200, 1000, 700, true);
+        saved.monitor = right;
+        const auto p = placeWindow(saved, {primary, left}, 0);
+        check(p.restored && p.monitor == 0 && same(p.bounds, {300, 200, 1000, 700}),
+              "the monitor it was maximized on removed: its normal bounds, maximized there");
+    }
+    {
+        Saved saved = at(300, 200, 1000, 700, false);
+        saved.monitor = right;
+        const auto p = placeWindow(saved, desk, 0);
+        check(p.monitor == 0 && same(p.bounds, {300, 200, 1000, 700}),
+              "not maximized: the normal bounds' own monitor, whatever the record's");
+    }
+    {
+        Saved saved = at(5000, 5000, 1000, 700, true);
+        saved.monitor = right;
+        const auto p = placeWindow(saved, desk, 0);
+        check(p.monitor == 2 && same(p.bounds, {2560 + 460, 166, 1000, 700}),
+              "normal bounds on no monitor: centred on the one it was maximized on");
+    }
+
+    // ---- the record kept from the window's notifications
+    {
+        Tracker tracker;
+        tracker.start({300, 200, 1000, 700}, true);
+        check(!tracker.record(), "nothing recorded before the first notification");
+        tracker.observe(WindowState::Normal, {2700, 150, 1000, 700}, right);
+        // Maximized at once, before any save timer could read the moved window
+        check(tracker.observe(WindowState::Maximized, {2560, 0, 1920, 1032}, right),
+              "the maximize changes the record");
+        const auto& r = tracker.record();
+        check(r && same(r->bounds, {2700, 150, 1000, 700}) && r->maximized && r->monitor &&
+                  same(r->monitor->work, right.work),
+              "moved, then maximized at once: the moved bounds and the monitor moved to");
+    }
+    {
+        Tracker tracker;
+        tracker.start({300, 200, 1000, 700}, true);
+        tracker.observe(WindowState::Maximized, {0, 0, 2560, 1032}, primary);
+        tracker.observe(WindowState::Maximized, {2560, 0, 1920, 1032}, right);
+        const auto& r = tracker.record();
+        check(r && same(r->bounds, {300, 200, 1000, 700}) && r->maximized && r->monitor &&
+                  same(r->monitor->work, right.work),
+              "maximized, then moved to another monitor: the record names that monitor");
+        const auto p = placeWindow(r, desk, 0);
+        check(p.maximized && p.monitor == 2 && same(p.bounds, {2560 + 300, 200, 1000, 700}),
+              "and reopens maximized there");
+    }
+    {
+        Tracker tracker;
+        tracker.start({300, 200, 1000, 700}, true);
+        tracker.observe(WindowState::Normal, {350, 250, 1000, 700}, primary);
+        check(!tracker.observe(WindowState::Minimized, {0, 0, 160, 28}, primary) &&
+                  !tracker.observe(WindowState::FullScreen, {0, 0, 2560, 1080}, primary),
+              "minimized or full screen: no change");
+        check(same(tracker.record()->bounds, {350, 250, 1000, 700}) &&
+                  !tracker.record()->maximized,
+              "the record stays the normal window's");
+        check(!tracker.observe(WindowState::Normal, {350, 250, 1000, 700}, primary),
+              "the same frame again: no change");
+        tracker.observe(WindowState::Maximized, {0, 0, 2560, 1032}, primary);
+        tracker.observe(WindowState::Normal, {350, 250, 1000, 700}, primary);
+        check(!tracker.record()->maximized && same(tracker.record()->bounds, {350, 250, 1000, 700}),
+              "restored: the normal bounds again");
+    }
+    {
+        Tracker tracker;
+        tracker.start({300, 200, 1000, 700}, true);
+        tracker.observe(WindowState::Normal, {350, 250, 1000, 700}, primary);
+        tracker.observe(WindowState::Tiled, {0, 0, 1280, 1032}, primary);
+        check(same(tracker.record()->bounds, {350, 250, 1000, 700}) &&
+                  !tracker.record()->maximized,
+              "tiled: the bounds it had before, not maximized");
+    }
+    {
+        Tracker tracker;
+        tracker.start({0, 0, 900, 700}, false);
+        tracker.observe(WindowState::Normal, {0, 0, 950, 720}, right);
+        check(!tracker.record()->hasPosition && same(tracker.record()->bounds, {0, 0, 950, 720}),
+              "without a place (Wayland): the size, no place");
+    }
+
     // ---- the file
     {
         check(!parseRecord("", "main"), "no file: nothing");

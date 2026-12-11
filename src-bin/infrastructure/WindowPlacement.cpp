@@ -77,8 +77,19 @@ Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monit
 
     // Without a place, the monitor it was on (matched by its work area's place), or the primary
     int target = -1;
+    // The monitor the normal bounds lie on, when a maximized window is brought onto another one
+    int from = -1;
+    bool moved = false;
     if (saved->hasPosition) {
         target = mostOverlapping(saved->bounds, monitors);
+        if (saved->maximized && saved->monitor) {
+            const int maximizedOn = mostOverlapping(saved->monitor->work, monitors);
+            if (maximizedOn >= 0 && maximizedOn != target) {
+                from = target;
+                target = maximizedOn;
+                moved = true;
+            }
+        }
     } else if (saved->monitor) {
         target = mostOverlapping(saved->monitor->work, monitors);
     }
@@ -99,7 +110,15 @@ Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monit
     }
 
     Rect bounds{saved->bounds.x, saved->bounds.y, width, height};
-    if (width != saved->bounds.width || height != saved->bounds.height) {
+    if (moved) {
+        if (from < 0) {
+            bounds = centred(width, height, work);
+        } else {
+            bounds.x += work.x - monitors[from].work.x;
+            bounds.y += work.y - monitors[from].work.y;
+        }
+    }
+    if (moved || width != saved->bounds.width || height != saved->bounds.height) {
         // The top-left inside the work area, then moved in so the whole window fits
         bounds.x = std::clamp(bounds.x, work.x, work.right());
         bounds.y = std::clamp(bounds.y, work.y, work.bottom());
@@ -114,6 +133,39 @@ Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monit
     result.bounds = bounds;
     result.restored = true;
     return result;
+}
+
+// ---- the record kept from the window's notifications
+
+void Tracker::start(const Rect& normal, bool hasPosition) {
+    normal_ = normal;
+    hasPosition_ = hasPosition;
+    record_.reset();
+}
+
+bool Tracker::observe(WindowState state, const Rect& frame, const std::optional<Monitor>& monitor) {
+    if (state == WindowState::Minimized || state == WindowState::FullScreen) {
+        return false;
+    }
+    const bool maximized = state == WindowState::Maximized;
+    if (state == WindowState::Normal) {
+        normal_ = frame;
+    }
+    Saved saved;
+    saved.bounds = normal_;
+    saved.hasPosition = hasPosition_;
+    saved.maximized = maximized;
+    saved.monitor = monitor;
+    const auto sameRect = [](const Rect& a, const Rect& b) {
+        return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+    };
+    const bool changed =
+        !record_ || !sameRect(record_->bounds, saved.bounds) ||
+        record_->maximized != saved.maximized || record_->monitor.has_value() != monitor.has_value() ||
+        (monitor && (!sameRect(record_->monitor->work, monitor->work) ||
+                     record_->monitor->scale != monitor->scale));
+    record_ = saved;
+    return changed;
 }
 
 // ---- the file

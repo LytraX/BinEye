@@ -69,9 +69,36 @@ constexpr double kReachHeight = 24;
 //   window is centred on that monitor;
 // - a stored window without a place (Wayland) is centred on that monitor (the compositor places
 //   it there);
+// - a maximized window opens maximized on the monitor it was maximized on (its stored `monitor`,
+//   matched by its work area) when that monitor is still there: normal bounds that lie on another
+//   monitor are brought onto it, at the same offset from its work area's top-left, then fitted;
 // - maximized is kept.
 Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monitor>& monitors,
                       int primary, Rect defaultSize = {0, 0, kDefaultWidth, kDefaultHeight});
+
+// The window's state as a platform reads it once a move or resize has settled
+enum class WindowState { Normal, Maximized, Tiled, Minimized, FullScreen };
+
+// The record kept from every move and resize notification, so the save timer only writes it and
+// a maximize that follows a move at once keeps the moved bounds:
+// - a normal window: its frame is its normal bounds, on the monitor it's on;
+// - a maximized window: the normal bounds it had, on the monitor it's maximized on;
+// - a tiled window (snapped to an edge): the normal bounds it had, not maximized;
+// - minimized or full screen: nothing changes.
+class Tracker {
+public:
+    // The bounds the window was created with, its normal bounds until it's seen normal
+    void start(const Rect& normal, bool hasPosition);
+    // `frame`: the window's bounds now; `monitor`: the monitor it's on now. True when the record
+    // changed.
+    bool observe(WindowState state, const Rect& frame, const std::optional<Monitor>& monitor);
+    const std::optional<Saved>& record() const { return record_; }
+
+private:
+    Rect normal_;
+    bool hasPosition_ = true;
+    std::optional<Saved> record_;
+};
 
 // The file (window.json): an object of window records by role ("main"); each record has `x`, `y`
 // (absent without a place), `width`, `height`, `maximized` and `monitor` ({x, y, width, height,
