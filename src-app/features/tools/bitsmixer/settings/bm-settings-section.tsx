@@ -5,8 +5,13 @@
 import { useTranslation } from 'react-i18next';
 import { EMBED_PRESETS_MIB } from '@shared/settings/vscode-settings';
 import { MenuSelect } from '@ui/controls/menu-select/menu-select';
-import { Toggle } from '@ui/controls/toggle/toggle';
-import { OptionDivider, SectionTitle, SettingGroup, SettingRow } from '@ui/settings-page';
+import {
+  OptionDivider,
+  SectionTitle,
+  SettingGroup,
+  SettingRow,
+  SettingSwitch,
+} from '@ui/settings-page';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { formatSize } from '@/bitsmixer/utils/format';
 
@@ -34,8 +39,8 @@ export function BmSettingsSection() {
           label={t('tools.bitsmixer.settings.dragLock')}
           hint={t('tools.bitsmixer.settings.dragLockHint')}
           control={
-            <Toggle
-              on={dragLock}
+            <SettingSwitch
+              checked={dragLock}
               label={t('tools.bitsmixer.settings.dragLock')}
               onChange={on => set().setSheetSetting('dragLock', on)}
             />
@@ -47,8 +52,8 @@ export function BmSettingsSection() {
           label={t('tools.bitsmixer.settings.converters')}
           hint={t('tools.bitsmixer.settings.convertersHint')}
           control={
-            <Toggle
-              on={converters}
+            <SettingSwitch
+              checked={converters}
               label={t('tools.bitsmixer.settings.converters')}
               onChange={on => set().setSheetSetting('insertConverters', on)}
             />

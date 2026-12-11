@@ -1,20 +1,21 @@
-// The dropdown's button: the segmented control's outline and text (`segmented/`), 24 px high, the
-// chosen option's label and a small chevron; the hover fill of the app's quiet controls
+// The dropdown's button: the segmented control's outline (`segmented/`), 32 px high, the chosen
+// option's label at the settings rows' text size (Joy's `sm`, 14 px) and a small chevron; the hover
+// fill of the app's quiet controls
 .root {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex: none;
   appearance: none;
-  height: 24px;
+  height: 32px;
   margin: 0;
-  padding: 0 6px 0 10px;
+  padding: 0 8px 0 12px;
   border: 1px solid var(--joy-palette-divider);
   border-radius: var(--joy-radius-sm);
   background-color: transparent;
   color: var(--joy-palette-text-secondary);
   font-family: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--joy-fontSize-sm);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -49,7 +50,7 @@
 
 .chevron {
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   color: var(--joy-palette-text-tertiary);
 }

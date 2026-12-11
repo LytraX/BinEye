@@ -5,7 +5,9 @@
  * kept alive"): a switch shows the tool as it was instead of building it again. A hidden tool's
  * effects are cleaned up (its listeners, monitors, open requests); its state, DOM and canvas
  * viewport stay. A tool never visited isn't mounted, so Words alone never loads BitsMixer's
- * chunk. Settings, Help and the index stay plain routes, mounted anew at each visit.
+ * chunk. Settings, Help and the index stay plain routes, mounted anew at each visit: keyed by
+ * their first path segment, so a move inside one (a settings section to another) keeps the page
+ * mounted, without the page's fade-in, its list's scroll and focus as they were.
  */
 import { Activity, useState, type ReactNode } from 'react';
 import { useLocation, useOutlet, Outlet } from 'react-router';
@@ -15,6 +17,11 @@ import { SideBar } from '@features/side-bar';
 import { Root } from './root';
 
 const TOOL_PATH = /^\/tools\/[^/]+/;
+
+/** A page's first path segment (`/settings/words`: `settings`; the index: empty) */
+export function pageOfPath(pathname: string): string {
+  return pathname.split('/')[1] ?? '';
+}
 
 /** The tool a path is in (`/tools/words`), or null for the app's other pages */
 export function toolOfPath(pathname: string): string | null {
@@ -47,7 +54,7 @@ export function AppLayout() {
     <AnimatePresence initial={false}>
       <Root>
         {!isVSCode && <SideBar />}
-        {!tool && <Outlet key={location.key} />}
+        {!tool && <Outlet key={pageOfPath(location.pathname)} />}
         {kept.map(k => (
           <Activity key={k.tool} mode={k.tool === tool ? 'visible' : 'hidden'}>
             {k.element}

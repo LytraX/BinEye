@@ -303,7 +303,9 @@ restored sheet to its frame 145); the web's from [The web](#the-web).
 **A tool stays mounted once it has been visited** (`src-app/ui/app-layout.tsx`). Every route under
 `/tools/<tool>` (Words, BitsMixer, and any later tool, with no list to edit) is mounted at its
 first visit and stays mounted. React's `<Activity mode="hidden">` hides it while another page
-shows. Settings, Help and the index stay plain routes, mounted anew at each visit.
+shows. Settings, Help and the index stay plain routes, mounted anew at each visit and keyed by
+their first path segment: a move inside one (a settings section to another) keeps the page mounted,
+without its fade-in.
 - **The cost of a switch, before:** each switch unmounted the tool left and mounted the other from
   nothing, every node, control, monitor and wire in one render, before anything painted. The
   traces show that time as the page's own scripting, style and layout. The engine took none of it

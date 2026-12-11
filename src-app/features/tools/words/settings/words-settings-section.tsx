@@ -4,8 +4,13 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Segmented } from '@ui/controls/segmented/segmented';
-import { Toggle } from '@ui/controls/toggle/toggle';
-import { OptionDivider, SectionTitle, SettingGroup, SettingRow } from '@ui/settings-page';
+import {
+  OptionDivider,
+  SectionTitle,
+  SettingGroup,
+  SettingRow,
+  SettingSwitch,
+} from '@ui/settings-page';
 import {
   PNG_SCALES,
   setCalculatorSetting,
@@ -26,8 +31,8 @@ export function WordsSettingsSection() {
           label={t('tools.words.settings.dragLock')}
           hint={t('tools.words.settings.dragLockHint')}
           control={
-            <Toggle
-              on={dragLock}
+            <SettingSwitch
+              checked={dragLock}
               label={t('tools.words.settings.dragLock')}
               onChange={on => setCalculatorSetting('dragLock', on)}
             />

@@ -8,7 +8,6 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { LuSettings } from 'react-icons/lu';
 import { QuietLine, SettingsLayout, type NavGroup } from '@ui/settings-page';
 import { isVSCode } from '@utils/system';
 import {
@@ -97,7 +96,6 @@ export function Settings() {
   return (
     <SettingsLayout
       title={t('ui.settings.title')}
-      icon={<LuSettings />}
       groups={groups}
       selected={id}
       onSelect={next =>

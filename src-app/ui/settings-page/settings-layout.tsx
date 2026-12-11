@@ -1,18 +1,40 @@
 /**
- * A settings-style page (docs/en/architecture/SETTINGS.md, "The screen"): the section list on the
- * left (the page's title, then its groups of sections), the chosen section's page on the right,
- * which scrolls on its own while the list stays put, and the close button (×, "ESC" under it) at
- * the top right. Any page with sections can use it; the app's settings screen is the first.
+ * A settings-style page (docs/en/architecture/SETTINGS.md, "The screen"): the title and the section
+ * list on the left, on the darker body colour, the list held at the column's right edge; the chosen
+ * section's page on the right, on the lighter level-1 colour, scrolling on its own while the list
+ * stays put. The chosen section's tab has the page's colour and rounded corners on its left only,
+ * so it opens into the page. The close button (×, "ESC" under it) is fixed near the top right,
+ * further in as the window widens. Any page with sections can use it; the app's settings screen is
+ * the first.
  */
 import { useRef, type ReactNode } from 'react';
+import Box from '@mui/joy/Box';
+import Divider from '@mui/joy/Divider';
+import IconButton from '@mui/joy/IconButton';
+import ListItemDecorator from '@mui/joy/ListItemDecorator';
+import Tab, { tabClasses } from '@mui/joy/Tab';
+import TabList from '@mui/joy/TabList';
+import TabPanel from '@mui/joy/TabPanel';
+import Tabs from '@mui/joy/Tabs';
+import Typography from '@mui/joy/Typography';
+import { MdClose, MdSettings } from 'react-icons/md';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
-import { NavList, type NavGroup } from './nav-list';
-import styles from './settings-page.module.scss';
+
+export interface NavItem {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+}
+
+export interface NavGroup {
+  /** The group's header (App, Tools); none for a single group */
+  label?: string;
+  items: readonly NavItem[];
+}
 
 export interface SettingsLayoutProps {
   /** The page's title, at the top of the list */
   title: string;
-  icon?: ReactNode;
   groups: readonly NavGroup[];
   /** The id of the section shown */
   selected: string;
@@ -26,7 +48,6 @@ export interface SettingsLayoutProps {
 
 export function SettingsLayout({
   title,
-  icon,
   groups,
   selected,
   onSelect,
@@ -36,44 +57,162 @@ export function SettingsLayout({
 }: SettingsLayoutProps) {
   const pane = useRef<HTMLDivElement | null>(null);
   return (
-    <div className={styles.page}>
-      <nav className={styles.nav} aria-label={title}>
-        <div className={styles.navInner}>
-          <h1 className={styles.navTitle}>
-            {icon && <span className={styles.navTitleIcon}>{icon}</span>}
-            {title}
-          </h1>
-          <NavList groups={groups} selected={selected} onSelect={onSelect} />
-        </div>
-      </nav>
-      <div className={styles.paneFrame}>
-        <div ref={pane} className={styles.pane} data-settings-pane>
-          <div className={styles.paneBody}>{children}</div>
-        </div>
-        <FlexyScrollbar
-          contentRef={pane}
-          orientation="vertical"
-          overlay
-          visibleWhileScrolling
-          wheelToHorizontal={false}
-        />
-        <div className={styles.close}>
-          <button
-            type="button"
-            className={styles.closeButton}
-            aria-label={closeLabel}
-            onClick={onClose}
-            data-settings-close
+    <Box sx={{ display: 'flex', flex: 1, height: '100%', minWidth: 0, overflow: 'hidden' }}>
+      <Tabs
+        orientation="vertical"
+        value={selected}
+        onChange={(_, value) => {
+          if (typeof value === 'string' && value !== selected) onSelect(value);
+        }}
+        sx={{ flex: 1, minWidth: 0, bgcolor: 'background.body' }}
+      >
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+              pl: 2,
+              opacity: 0.6,
+              fontSize: 'xl2',
+            }}
           >
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
-              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" />
-            </svg>
-          </button>
-          <span className={styles.closeKey} aria-hidden>
-            ESC
-          </span>
-        </div>
-      </div>
-    </div>
+            <MdSettings aria-hidden />
+            <Typography
+              level="title-lg"
+              component="h1"
+              sx={{ color: 'text.secondary', textAlign: 'left', lineHeight: 1, my: 2, ml: 1 }}
+            >
+              {title}
+            </Typography>
+          </Box>
+          <Divider sx={{ mx: 2, mb: 1 }} />
+          <Box
+            sx={{
+              display: 'flex',
+              flex: 1,
+              justifyContent: 'flex-end',
+              mt: 2,
+              minHeight: 0,
+              overflowY: 'auto',
+              scrollbarWidth: 'none',
+            }}
+          >
+            <TabList
+              disableUnderline
+              aria-label={title}
+              sx={{
+                flexGrow: 0,
+                flexShrink: 0,
+                flexBasis: 180,
+                alignSelf: 'flex-start',
+                display: 'flex',
+                gap: 0.5,
+                [`& .${tabClasses.root}`]: {
+                  fontSize: 'sm',
+                  [`&[aria-selected="true"]`]: {
+                    bgcolor: 'background.level1',
+                    fontWeight: 'lg',
+                  },
+                  [`&.${tabClasses.focusVisible}`]: {
+                    outlineOffset: '-4px',
+                  },
+                  borderTopLeftRadius: 6,
+                  borderBottomLeftRadius: 6,
+                  '& svg': { width: 18, height: 18 },
+                },
+              }}
+            >
+              {/* One flat list: the tab list marks its children (first, last), a fragment
+                  can't take that */}
+              {groups.flatMap((group, g) => [
+                ...(group.label
+                  ? [
+                      <Typography
+                        key={`group-${group.label}`}
+                        level="body-sm"
+                        textColor="text.tertiary"
+                        role="presentation"
+                        sx={{ px: 1.5, pt: g > 0 ? 2 : 0, pb: 0.5 }}
+                      >
+                        {group.label}
+                      </Typography>,
+                    ]
+                  : []),
+                ...group.items.map(item => (
+                  <Tab
+                    key={item.id}
+                    value={item.id}
+                    disableIndicator
+                    data-settings-section={item.id}
+                  >
+                    {item.icon && <ListItemDecorator>{item.icon}</ListItemDecorator>}
+                    {item.label}
+                  </Tab>
+                )),
+              ])}
+            </TabList>
+          </Box>
+        </Box>
+        <Box
+          sx={{
+            position: 'relative',
+            flex: { xs: 1, sm: 2 },
+            minWidth: 0,
+            bgcolor: 'background.level1',
+          }}
+        >
+          <Box
+            ref={pane}
+            data-settings-pane
+            sx={{
+              height: '100%',
+              pt: 7,
+              pb: 4,
+              px: 2,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              scrollbarWidth: 'none',
+              '&::-webkit-scrollbar': { display: 'none' },
+            }}
+          >
+            <Box sx={{ pr: { xs: 2, sm: 4, md: 8, lg: 30, xl: 50 } }}>
+              <TabPanel value={selected}>{children}</TabPanel>
+            </Box>
+          </Box>
+          <FlexyScrollbar
+            contentRef={pane}
+            orientation="vertical"
+            overlay
+            visibleWhileScrolling
+            wheelToHorizontal={false}
+          />
+        </Box>
+      </Tabs>
+
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          position: 'fixed',
+          top: 10,
+          right: { xs: 10, sm: 20, md: 30, lg: 120, xl: 250 },
+        }}
+      >
+        <IconButton
+          size="lg"
+          aria-label={closeLabel}
+          onClick={onClose}
+          data-settings-close
+          sx={{ '& svg': { fontSize: 'var(--Icon-fontSize)' } }}
+        >
+          <MdClose />
+        </IconButton>
+        <Typography level="body-xs" textColor="text.tertiary" aria-hidden>
+          ESC
+        </Typography>
+      </Box>
+    </Box>
   );
 }

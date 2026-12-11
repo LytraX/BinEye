@@ -2,7 +2,8 @@
  * The tools kept alive (app-layout.tsx): the app's own routes and layout, with stand-ins
  * for the tools. A tool visited stays mounted, hidden while another page shows; a tool never
  * visited isn't mounted and BitsMixer's chunk isn't asked for; a hidden tool's effects are off
- * (its listeners gone) and come back when it shows; the canvas's viewport survives a switch.
+ * (its listeners gone) and come back when it shows; the canvas's viewport survives a switch; a
+ * move between settings sections keeps the page mounted, a move from a tool mounts it anew.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createElement, useEffect, useState } from 'react';
@@ -13,7 +14,7 @@ import {
 } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { AppRoutes } from '../app-routes';
-import { toolOfPath } from './app-layout';
+import { pageOfPath, toolOfPath } from './app-layout';
 
 /** What the stand-ins did: mounts, effects on and off, keys they heard */
 const mockLog: string[] = [];
@@ -175,4 +176,22 @@ it('the canvas’s viewport survives a switch', async () => {
   // The same canvas engine, with the pan and zoom it had
   expect(mockEngines.bitsmixer).toBe(engine);
   expect(engine.getViewport()).toEqual({ x: -420, y: 130, zoom: 1.5 });
+});
+
+it('keeps the settings mounted from section to section, and mounts them anew from a tool', async () => {
+  expect([pageOfPath('/settings/words'), pageOfPath('/settings'), pageOfPath('/')]).toEqual([
+    'settings',
+    'settings',
+    '',
+  ]);
+  renderApp('/tools/words');
+  await show('/settings/words');
+  const first = screen.getByText('the settings');
+  await show('/settings/bitsmixer');
+  // The same element: no remount, so no fade-in
+  expect(screen.getByText('the settings')).toBe(first);
+  await show('/tools/words');
+  await show('/settings');
+  // From a tool: a new page, which fades in
+  expect(screen.getByText('the settings')).not.toBe(first);
 });

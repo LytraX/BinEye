@@ -137,14 +137,22 @@ own `SettingsSync`), and checks each page against a plain model.
 `/settings/<section>` (`/settings` is General), `features/settings/`, on the components in
 `src-app/ui/settings-page/`:
 
-- **Layout:** the section list on the left (the screen's title, then the groups *App* and *Tools*),
-  the section's page on the right, which scrolls on its own; a round × with **ESC** under it at the
-  top right.
+- **Layout:** on Joy's components. On the left, on the darker body colour: the gear and *Settings* (`title-lg`, dimmed), a divider, then the
+  section list (Joy's vertical `Tabs`) held against the page, with the groups *App* and *Tools*.
+  The chosen section's tab has the page's lighter colour (`background.level1`), rounded corners on
+  its left only and a bold label, so it opens into the page. The page scrolls on its own, its top
+  and right padding growing with the window. A plain × with **ESC** under it, fixed near the top
+  right, further in on a wide window. Choosing a section swaps the page in place: the screen stays
+  mounted (no fade), the list keeps its scroll and focus.
+- **Type:** Joy's own scale: section titles `h4` (20 px), group titles `title-md` (16 px), a row's
+  label `FormLabel` and hint `FormHelperText` (14 px), the tabs 14 px.
 - **Close** (the ×, or Escape when no menu is open) goes back to the page the screen was opened
   from, a tool as it was (the tools stay mounted), or to `/` when the screen was opened directly.
   Switching sections replaces the history entry, so Close is always one step.
-- **Rows:** a label, a one-line hint, the control on the right (`Toggle`, `Segmented`,
-  `MenuSelect`); a change applies at once and shows in the open tool.
+- **Rows:** `SettingRow`, a Joy `FormControl` with the label and hint on the left and the control
+  on the right, rows divided by `OptionDivider`. Every on/off setting is a `SettingSwitch` (Joy's
+  large switch, green with a check when on); the others are `Segmented` or `MenuSelect` (the app's
+  own menu). A change applies at once and shows in the open tool.
 - **Opening it:** the gear at the bottom of the sidebar (web, PWA, desktop) opens General, and is
   selected while the settings show; code opens a section with `useOpenSettings()(sectionId)`.
 

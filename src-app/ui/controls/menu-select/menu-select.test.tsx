@@ -1,11 +1,9 @@
 /**
- * The dropdown on the app's menu (menu-select.tsx) and the switch (toggle/): the chosen option
- * checked, a value off the options shown as an extra checked item, a pick of the chosen option
- * changing nothing; the switch flipping its state.
+ * The dropdown on the app's menu (menu-select.tsx): the chosen option checked, a value off the
+ * options shown as an extra checked item, a pick of the chosen option changing nothing.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MenuSelect } from './menu-select';
-import { Toggle } from '../toggle/toggle';
 
 const OPTIONS = [
   { value: 0, label: 'None' },
@@ -53,18 +51,5 @@ describe('MenuSelect', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Size: Four' }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /None/ }));
     expect(onChange).toHaveBeenCalledWith(0);
-  });
-});
-
-describe('Toggle', () => {
-  it('is a switch with its state, flipped by a click', () => {
-    const onChange = jest.fn();
-    const { rerender } = render(<Toggle on label="Drag Lock" onChange={onChange} />);
-    const sw = screen.getByRole('switch', { name: 'Drag Lock' });
-    expect(sw).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(sw);
-    expect(onChange).toHaveBeenCalledWith(false);
-    rerender(<Toggle on={false} label="Drag Lock" onChange={onChange} />);
-    expect(sw).toHaveAttribute('aria-checked', 'false');
   });
 });

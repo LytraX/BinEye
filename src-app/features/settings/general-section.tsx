@@ -6,13 +6,14 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuSlidersHorizontal } from 'react-icons/lu';
+import Box from '@mui/joy/Box';
+import Typography from '@mui/joy/Typography';
 import { markdownLinkRenderer } from '@ui/markdown-links';
-import { QuietLine, SectionTitle, SettingGroup } from '@ui/settings-page';
+import { OptionDivider, QuietLine, SectionTitle, SettingGroup } from '@ui/settings-page';
 import { isCppBackend, isLinux, isMacOS, isWindows } from '@utils/system';
 import { isStoragePersisted } from '@utils/store/persistent-storage';
 import pkg from '@root/package.json';
 import { GENERAL_SECTION, registerSettingsSection } from './registry';
-import styles from './general-section.module.scss';
 
 export const PRIVACY_POLICY_URL = 'https://bineye.lytrax.io/docs/en/app/privacy-policy.html';
 
@@ -49,20 +50,21 @@ export function GeneralSection() {
     <>
       <SectionTitle>{t('ui.settings.general')}</SectionTitle>
       <QuietLine>{t('ui.settings.nothingYet')}</QuietLine>
-      <div className={styles.about} data-settings-about>
+      <OptionDivider />
+      <div data-settings-about>
         <SettingGroup title={t('ui.settings.about')}>
-          <div className={styles.name}>
-            {pkg.displayName}
-            <span className={styles.version}>
+          <Typography level="title-sm" sx={{ mb: 0.5 }}>
+            {pkg.displayName}{' '}
+            <Typography level="body-sm" textColor="text.tertiary" fontWeight="md">
               {t('ui.settings.version', { version: pkg.version })}
-            </span>
-          </div>
+            </Typography>
+          </Typography>
           <StorageLine />
-          <div className={styles.links}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', mt: 1.5, fontSize: 'sm' }}>
             {link(PRIVACY_POLICY_URL, t('ui.settings.privacy'))}
             {link('/help/license', t('ui.settings.license'))}
             {link(installNotes(), t('ui.settings.installNotes'))}
-          </div>
+          </Box>
         </SettingGroup>
       </div>
     </>

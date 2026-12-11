@@ -141,4 +141,20 @@ describe('settings screen', () => {
     });
     expect(where()).toBe('/settings/bitsmixer {"from":"/tools/bitsmixer"}');
   });
+
+  it('shows the chosen section bold in the list', async () => {
+    renderAt(['/settings/words']);
+    await screen.findByText('PNG export scale');
+    const weight = (name: string) => getComputedStyle(screen.getByRole('tab', { name })).fontWeight;
+    expect(weight('Words')).toMatch(/^var\(--joy-fontWeight-lg\b/);
+    expect(weight('BitsMixer')).not.toBe(weight('Words'));
+  });
+
+  it.each(['words', 'bitsmixer'])('draws every switch of %s with the one switch', async id => {
+    renderAt([`/settings/${id}`]);
+    await screen.findByRole('heading', { level: 2 });
+    const switches = screen.getAllByRole('switch');
+    expect(switches.length).toBeGreaterThan(0);
+    for (const sw of switches) expect(sw.closest('[data-setting-switch]')).not.toBeNull();
+  });
 });
