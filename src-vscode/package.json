@@ -213,8 +213,18 @@
             "default": 2,
             "minimum": 1,
             "maximum": 4,
-            "enum": [1, 2, 3, 4],
-            "enumItemLabels": ["1×", "2×", "3×", "4×"],
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "enumItemLabels": [
+              "1×",
+              "2×",
+              "3×",
+              "4×"
+            ],
             "scope": "application",
             "order": 2,
             "markdownDescription": "**PNG export scale** of a calculator sheet: the PNG is this many times the sheet's size. The Export menu has the same choice."
@@ -245,8 +255,22 @@
             "default": 16,
             "minimum": 0,
             "maximum": 256,
-            "enum": [0, 1, 4, 16, 64, 256],
-            "enumItemLabels": ["Always link", "1 MiB", "4 MiB", "16 MiB", "64 MiB", "256 MiB"],
+            "enum": [
+              0,
+              1,
+              4,
+              16,
+              64,
+              256
+            ],
+            "enumItemLabels": [
+              "Always link",
+              "1 MiB",
+              "4 MiB",
+              "16 MiB",
+              "64 MiB",
+              "256 MiB"
+            ],
             "enumDescriptions": [
               "A file added to a sheet is always linked: the sheet keeps its path, not its bytes.",
               "Files up to 1 MiB are embedded in the sheet; larger ones are linked.",
