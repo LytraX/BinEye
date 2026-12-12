@@ -15,26 +15,45 @@ import {
   type ReportNode,
 } from './sheet';
 
+/** The options a slot takes, as typed in the Markdown; the page names each in words */
+export type ReportOptionKey =
+  | 'as'
+  | 'lang'
+  | 'width'
+  | 'height'
+  | 'align'
+  | 'base'
+  | 'group'
+  | 'view'
+  | 'encoding'
+  | 'block'
+  | 'mode'
+  | 'zoom';
+
 export interface ReportOption {
-  key: string;
-  label: string;
+  key: ReportOptionKey;
   choices?: readonly string[];
   accepts: (value: string) => boolean;
 }
 
-export function reportChoices(key: string, label: string, values: readonly string[]): ReportOption {
-  return { key, label, choices: values, accepts: value => values.includes(value) };
+/** What's wrong with an option as typed: a code and its values, which the page puts in words */
+export interface ReportOptionWarning {
+  code: 'empty' | 'incomplete' | 'unknown' | 'invalid' | 'ignored';
+  values: { option?: string; typed?: string };
 }
 
-function integer(key: string, label: string, min: number, max: number): ReportOption {
+export function reportChoices(key: ReportOptionKey, values: readonly string[]): ReportOption {
+  return { key, choices: values, accepts: value => values.includes(value) };
+}
+
+function integer(key: ReportOptionKey, min: number, max: number): ReportOption {
   return {
     key,
-    label,
     accepts: value => /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max,
   };
 }
 
-export const reportHeight = integer('height', 'Height', 80, 1200);
+export const reportHeight = integer('height', 80, 1200);
 export const REPORT_VIEW_HEIGHT = 240;
 
 const frame = { id: '', x: 0, y: 0, width: 0, height: 0 };
@@ -75,20 +94,18 @@ const viewFields: Record<ReportView, readonly ReportOption[]> = {
   text: [
     {
       key: 'encoding',
-      label: 'Encoding',
       choices: [TEXT_AUTO, ...ENCODINGS.map(encoding => encoding.id)],
       accepts: value => value === TEXT_AUTO || encodingOf(value)?.id === value,
     },
   ],
   tree: [],
   entropy: [
-    integer('block', 'Block size', ENTROPY_BLOCK_MIN, ENTROPY_BLOCK_MAX),
-    reportChoices('mode', 'Mode', ['entropy', 'frequency']),
+    integer('block', ENTROPY_BLOCK_MIN, ENTROPY_BLOCK_MAX),
+    reportChoices('mode', ['entropy', 'frequency']),
   ],
   image: [
     {
       key: 'zoom',
-      label: 'Zoom',
       choices: ['fit', ...Array.from({ length: IMAGE_ZOOM_MAX }, (_, index) => String(index + 1))],
       accepts: value =>
         value === 'fit' || (/^[1-9]\d*$/.test(value) && Number(value) <= IMAGE_ZOOM_MAX),
@@ -97,7 +114,7 @@ const viewFields: Record<ReportView, readonly ReportOption[]> = {
 };
 
 export function reportViewField(type?: string): ReportOption {
-  return reportChoices('view', 'View', reportViews(type));
+  return reportChoices('view', reportViews(type));
 }
 
 export function reportViewFields(view: ReportView): readonly ReportOption[] {
@@ -106,20 +123,22 @@ export function reportViewFields(view: ReportView): readonly ReportOption[] {
 
 export function parseReportOptions(raw: string | undefined, fields: readonly ReportOption[]) {
   const entries = new Map<string, string>();
-  const warnings: string[] = [];
+  const warnings: ReportOptionWarning[] = [];
   if (raw !== undefined) {
     for (const part of raw.split(',')) {
-      const piece = /^([a-z][a-z0-9_-]*)\s*=\s*([^\s,|{}]+)$/.exec(part.trim());
+      const typed = part.trim();
+      const piece = /^([a-z][a-z0-9_-]*)\s*=\s*([^\s,|{}]+)$/.exec(typed);
       if (!piece) {
         warnings.push(
-          part.trim() ? `Incomplete option: ${part.trim()}` : 'Enter an option after the separator.'
+          typed ? { code: 'incomplete', values: { typed } } : { code: 'empty', values: {} }
         );
         continue;
       }
       const [, key, value] = piece;
       const field = fields.find(option => option.key === key);
-      if (!field) warnings.push(`Unknown option: ${key}`);
-      else if (!field.accepts(value)) warnings.push(`Invalid value for ${key}: ${value}`);
+      if (!field) warnings.push({ code: 'unknown', values: { option: key } });
+      else if (!field.accepts(value))
+        warnings.push({ code: 'invalid', values: { option: key, typed: value } });
       else entries.set(key, value);
     }
   }

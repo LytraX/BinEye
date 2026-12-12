@@ -43,7 +43,7 @@ import { useLineEndsEdit } from '../input-editor/use-line-ends-edit';
 import { nodeTitle } from '../nodes/node-look';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { reportCommand, type ReportCommand } from './report-commands';
-import { reportOptions, writeOption } from './report-options';
+import { reportOptions, reportWarningText, writeOption } from './report-options';
 import { reportValueType, type ReportValue, type ReportValues } from './report-render';
 import { ValuePopover } from '@ui/popover/value-popover';
 import styles from './report.module.scss';
@@ -212,7 +212,9 @@ function highlights(node: ReportNode, marks: Mark[], values: ReportValues) {
       const value = mark?.slot && values.get(mark.slot.name);
       const type = reportValueType(value);
       const warning =
-        type && mark?.slot ? reportOptions(type, mark.slot.options).warnings.join('\n') : undefined;
+        type && mark?.slot
+          ? reportOptions(type, mark.slot.options).warnings.map(reportWarningText).join('\n')
+          : undefined;
       return (
         <span
           key={key}
@@ -430,14 +432,14 @@ export function ReportEditor({
       {picked && occurrence && (
         <ValuePopover
           anchor={picked.anchor}
-          title={`Options for ${occurrence.name}`}
-          closeLabel="Close slot options"
+          title={t(`${K}.slotOptions.title`, { slot: occurrence.name })}
+          closeLabel={t(`${K}.slotOptions.close`)}
           onClose={() => setPicked(undefined)}
           className={styles.slotOptionsSurface}
         >
           <div className={styles.slotOptions}>
-            {occurrence.bare && <p>Use braces around this slot to set options.</p>}
-            {!fields.length && !occurrence.bare && <p>No display options for this value.</p>}
+            {occurrence.bare && <p>{t(`${K}.slotOptions.bare`)}</p>}
+            {!fields.length && !occurrence.bare && <p>{t(`${K}.slotOptions.none`)}</p>}
             {fields.map(field => {
               const storedDisplay = settings.entries.get('as');
               if (
@@ -459,25 +461,28 @@ export function ReportEditor({
                 .map(choice => ({ value: choice, label: choice }));
               const automatic = {
                 value: '',
-                label: field.key === 'view' ? 'none' : isDisplay ? 'auto' : 'Default',
+                label: isDisplay
+                  ? 'auto'
+                  : t(`${K}.slotOptions.${field.key === 'view' ? 'noView' : 'automatic'}`),
               };
+              const label = t(`${K}.options.${field.key}`);
               const onChange = (next: string) => setOption(field.key, next);
               return (
                 <div className={styles.slotOptionRow} key={field.key}>
-                  <span>{field.label}</span>
+                  <span>{label}</span>
                   {options && options.length <= 3 ? (
                     <Segmented
                       options={[automatic, ...options]}
                       value={value}
                       disabled={disabled}
-                      label={field.label}
+                      label={label}
                       onChange={onChange}
                     />
                   ) : options ? (
                     <Select<string>
                       size="sm"
                       className={selectStyles.select}
-                      aria-label={field.label}
+                      aria-label={label}
                       disabled={disabled}
                       value={value}
                       slotProps={{ listbox: { container: ownerBody } }}
@@ -492,28 +497,35 @@ export function ReportEditor({
                   ) : (
                     <TextField
                       value={value}
-                      label={field.label}
-                      placeholder={
-                        field.key === 'lang'
-                          ? 'Language'
-                          : field.key === 'block'
-                            ? 'bytes'
-                            : field === reportHeight
-                              ? 'px'
-                              : 'px or %'
-                      }
+                      label={label}
+                      placeholder={t(
+                        `${K}.slotOptions.${
+                          field.key === 'lang'
+                            ? 'language'
+                            : field.key === 'block'
+                              ? 'bytes'
+                              : field === reportHeight
+                                ? 'pixels'
+                                : 'dimension'
+                        }`
+                      )}
                       disabled={disabled}
                       lines={false}
                       trim
                       compact
-                      check={next => (next && !field.accepts(next) ? 'Invalid value' : null)}
+                      check={next =>
+                        next && !field.accepts(next) ? t(`${K}.slotOptions.invalid`) : null
+                      }
                       onChange={onChange}
                     />
                   )}
                 </div>
               );
             })}
-            {type && settings.warnings.map((warning, index) => <p key={index}>{warning}</p>)}
+            {type &&
+              settings.warnings.map((warning, index) => (
+                <p key={index}>{reportWarningText(warning)}</p>
+              ))}
           </div>
         </ValuePopover>
       )}

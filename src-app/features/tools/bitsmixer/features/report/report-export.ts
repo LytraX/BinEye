@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { loadReportHighlighter } from './report-highlight';
 import {
   plainText,
@@ -136,7 +137,7 @@ export function reportHtml(parts: ReportPart[]): string {
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
-    '<title>Report</title><style>' +
+    `<title>${escape(i18n.t('tools.bitsmixer.nodes.report.title'))}</title><style>` +
     reportReadingStyles +
     'body{max-width:70rem;margin:2rem auto;padding:0 1.25rem}</style></head>' +
     '<body class="report-reading">' +

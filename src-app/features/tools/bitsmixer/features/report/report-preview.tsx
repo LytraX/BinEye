@@ -9,6 +9,7 @@ import { adoptScratch, dropScratch, isOpen, scratchSource } from '@/bitsmixer/st
 import { bytesToHex } from '@shared/tools/bitsmixer/projection/inline-data';
 import { documents } from '../document/document';
 import { droppedFiles } from '../sheets/bitsmixer-sheet/file-drop';
+import { reportErrorText } from './report-errors';
 import { embedReportImage } from './report-images';
 import { reportCodeTheme } from './report-palette';
 import type { ReportPart } from './report-render';
@@ -64,7 +65,7 @@ export async function storeReportImage(node: string, url: string, file?: Blob): 
     } else if (!changed) sources.remove(source);
   } catch (error) {
     if (useSheetStore.getState().loads === loads && pending.get(key) === request) {
-      showSnack(error instanceof Error ? error.message : String(error), { variant: 'error' });
+      showSnack(reportErrorText(error), { variant: 'error' });
     }
   } finally {
     if (pending.get(key) === request) pending.delete(key);

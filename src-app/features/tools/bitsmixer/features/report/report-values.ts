@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import { errorText, specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import {
@@ -23,6 +23,7 @@ import {
 import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readListInfo, readListItem } from '../lists/use-list';
 import { detectImageType } from '../image/image-model';
+import { reportError, reportErrorText } from './report-errors';
 import { REPORT_IMAGE_MAX, reportImageData } from './report-images';
 import { REPORT_TEXT_MAX, reportHex, type ReportValue } from './report-render';
 import { hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
@@ -30,7 +31,8 @@ import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 
 export { REPORT_TEXT_MAX };
 const dec = new TextDecoder();
-const unavailable: ReportValue = { kind: 'error', text: 'Stored image is unavailable.' };
+const K = 'tools.bitsmixer.nodes.report';
+const unavailable = () => reportReadError(reportError('imageMissing'));
 const unitSize = (n: number) => {
   const [factor, unit] = n >= 1024 ** 2 ? [1024 ** 2, 'MB'] : n >= 1024 ? [1024, 'KB'] : [1, 'B'];
   return `${Number((n / Number(factor)).toFixed(1))} ${unit}`;
@@ -38,7 +40,7 @@ const unitSize = (n: number) => {
 
 export function clipped(bytes: Uint8Array, size: number | null): string | undefined {
   if ((size ?? bytes.length) > REPORT_TEXT_MAX)
-    return `first 64 KB of ${unitSize(size ?? bytes.length)}`;
+    return i18n.t(`${K}.notes.text`, { size: unitSize(size ?? bytes.length) });
   return undefined;
 }
 
@@ -54,7 +56,7 @@ export function reportWindow(
   if (type === 'number' || type === 'bool') {
     const text = type === 'number' ? numberValueShown(bytes) : boolShown(bytes);
     return text === null
-      ? { kind: 'error', text: 'Invalid scalar value.' }
+      ? reportReadError(reportError('scalar'))
       : { kind: type === 'number' ? 'number' : 'inline', text };
   }
   if (format)
@@ -191,8 +193,7 @@ export async function readReportSlot(
   const type = source.type;
   if (type === 'record') {
     const head = await read(0, 1);
-    if (head.size === null || head.size < TRAILER_SIZE)
-      throw new Error('The record is incomplete.');
+    if (head.size === null || head.size < TRAILER_SIZE) throw reportError('record');
     const trailer = await read(head.size - TRAILER_SIZE, TRAILER_SIZE);
     const format = recordFormat(decodeTrailer(trailer.bytes)?.format);
     const value = await read(0, REPORT_TEXT_MAX + 1, reportFormatNode(id, port, format), 'out');
@@ -200,7 +201,7 @@ export async function readReportSlot(
   }
   if (isList(type) || itemOf(type)) {
     const info = await readListInfo(client, source.resultId, source.port, 2, signal);
-    if (!info) throw new Error('The list is incomplete.');
+    if (!info) throw reportError('list');
     const items: string[] = [];
     let remaining = REPORT_TEXT_MAX;
     for (let i = 0; i < Math.min(info.count, 128) && remaining > 0; i++) {
@@ -231,14 +232,16 @@ export async function readReportSlot(
     return {
       kind: 'list',
       items,
-      note: items.length < info.count ? `first ${items.length} of ${info.count} items` : undefined,
+      note:
+        items.length < info.count
+          ? i18n.t(`${K}.notes.items`, { shown: items.length, all: info.count })
+          : undefined,
     };
   }
   const scalar = type === 'number' || type === 'bool';
   const head = await read(0, scalar ? 132 : REPORT_TEXT_MAX + 1, undefined, undefined, !scalar);
   if (!scalar && type !== 'text' && detectImageType(head.bytes)) {
-    if ((head.size ?? head.bytes.length) > REPORT_IMAGE_MAX)
-      throw new Error('The image exceeds 10 MB.');
+    if ((head.size ?? head.bytes.length) > REPORT_IMAGE_MAX) throw reportError('imageSize');
     const size = head.size;
     const bytes = size === null ? new Uint8Array(REPORT_IMAGE_MAX + 1) : new Uint8Array(size);
     bytes.set(head.bytes.subarray(0, bytes.length));
@@ -247,12 +250,11 @@ export async function readReportSlot(
       const next = await read(at, Math.min(REPORT_TEXT_MAX, bytes.length - at));
       bytes.set(next.bytes, at);
       at += next.bytes.length;
-      if (next.size !== null && next.size > REPORT_IMAGE_MAX)
-        throw new Error('The image exceeds 10 MB.');
+      if (next.size !== null && next.size > REPORT_IMAGE_MAX) throw reportError('imageSize');
       if (!next.bytes.length || (next.size !== null && at >= next.size)) break;
     }
     const image = reportImageData(bytes.subarray(0, at));
-    if (!image) throw new Error('The image exceeds the display limits.');
+    if (!image) throw reportError('imageLimits');
     return { kind: 'image', data: image.data };
   }
   if (scalar) return reportWindow(type, head);
@@ -293,13 +295,7 @@ export async function readReportSlot(
 }
 
 export function reportReadError(error: unknown): ReportValue {
-  const text =
-    error instanceof BmError && error.key
-      ? errorText({ key: error.key, values: error.values ?? {}, node: error.node })
-      : error instanceof Error
-        ? error.message
-        : i18n.t('tools.bitsmixer.nodes.report.readFailed');
-  return { kind: 'error', text };
+  return { kind: 'error', text: reportErrorText(error) };
 }
 
 export async function readReportImage(
@@ -308,12 +304,12 @@ export async function readReportImage(
   size: number,
   signal: AbortSignal
 ): Promise<ReportValue> {
-  if (!source || size > REPORT_IMAGE_MAX) return unavailable;
+  if (!source || size > REPORT_IMAGE_MAX) return unavailable();
   if (!isRuntimeSource(source)) {
     const picture = source.form === 'hex' && reportImageData(hexToBytes(source.value));
-    return picture ? { kind: 'image', data: picture.data } : unavailable;
+    return picture ? { kind: 'image', data: picture.data } : unavailable();
   }
   const bytes = await captureSource(client, source, size, signal);
   const picture = bytes && reportImageData(bytes);
-  return picture ? { kind: 'image', data: picture.data } : unavailable;
+  return picture ? { kind: 'image', data: picture.data } : unavailable();
 }

@@ -54,6 +54,7 @@ import {
 } from '../tree/tree-view';
 import { PAGE_ITEMS, readFieldTables } from '../tree/use-record';
 import { clipped, reportReader, REPORT_TEXT_MAX, type ReportSlotSource } from './report-values';
+import { reportError } from './report-errors';
 import { REPORT_IMAGE_MAX, reportImageData } from './report-images';
 import { reportPalette } from './report-palette';
 import type { ReportValue } from './report-render';
@@ -77,7 +78,7 @@ function canvas(width: number, height: number) {
   image.width = width;
   image.height = height;
   const context = image.getContext('2d');
-  if (!context) throw new Error('Canvas drawing is unavailable.');
+  if (!context) throw reportError('canvas');
   return { image, context };
 }
 
@@ -98,10 +99,10 @@ function hexRows(bytes: Uint8Array, size: number) {
 async function treeOutline(read: Read): Promise<ReportValue> {
   const head = await read(0, 1);
   if (head.size === null) throw new BmError('stale', 'The record is still being read.');
-  if (head.size < TRAILER_SIZE) throw new Error('The record is incomplete.');
+  if (head.size < TRAILER_SIZE) throw reportError('record');
   const tail = await read(head.size - TRAILER_SIZE, TRAILER_SIZE);
   const parsed = decodeTrailer(tail.bytes);
-  if (!parsed) throw new Error('The record is incomplete.');
+  if (!parsed) throw reportError('record');
   const trailer = parsed;
   // A Fields record's enum and flags fields show their names, as in the Tree view. Tables that
   // can't be read leave the values in bare hex: the outline is still exported
@@ -130,7 +131,7 @@ async function treeOutline(read: Read): Promise<ReportValue> {
     return recordItemOf(bytes, (index - page) * ITEM_SIZE, trailer);
   }
   const root = await item(trailer.root);
-  if (!root) throw new Error('The record is incomplete.');
+  if (!root) throw reportError('record');
   const children = isContainer(root) ? root.count : 0;
   for (let index = -1; index < children; index++) {
     const row = index < 0 ? root : await item(root.first + index);
@@ -163,7 +164,7 @@ async function treeOutline(read: Read): Promise<ReportValue> {
     kind: 'code',
     text: rows.join('\n'),
     note: clippedOutline
-      ? (clipped(tail.bytes, head.size) ?? 'first 64 KB of the outline')
+      ? (clipped(tail.bytes, head.size) ?? i18n.t('tools.bitsmixer.nodes.report.notes.outline'))
       : undefined,
   };
 }
@@ -175,7 +176,7 @@ async function listOutline(
 ): Promise<ReportValue> {
   const { resultId, port } = source;
   const info = await readListInfo(client, resultId, port, 2, signal);
-  if (!info) throw new Error('The list is incomplete.');
+  if (!info) throw reportError('list');
   const rows: string[] = [];
   let total = 0;
   for (let at = 0; at < info.count; at += 16) {
@@ -185,14 +186,16 @@ async function listOutline(
       )
     );
     for (const [index, item] of batch.entries()) {
-      if (!item) throw new Error('The list is incomplete.');
+      if (!item) throw reportError('list');
       const line = `${at + index}: ${itemPreview(i18n.t.bind(i18n), info.item, item)}`;
       total += encoder.encode(line).length + 1;
       if (total > REPORT_TEXT_MAX) {
         return {
           kind: 'code',
           text: rows.join('\n'),
-          note: clipped(new Uint8Array(), info.size) ?? 'first 64 KB of the outline',
+          note:
+            clipped(new Uint8Array(), info.size) ??
+            i18n.t('tools.bitsmixer.nodes.report.notes.outline'),
         };
       }
       rows.push(line);
@@ -204,10 +207,10 @@ async function listOutline(
 async function recordSummary(read: Read): Promise<ReportValue> {
   const head = await read(0, 1);
   if (head.size === null) throw new BmError('stale', 'The record is still being read.');
-  if (head.size < TRAILER_SIZE) throw new Error('The record is incomplete.');
+  if (head.size < TRAILER_SIZE) throw reportError('record');
   const tail = await read(head.size - TRAILER_SIZE, TRAILER_SIZE);
   const facts = recordFactsOf(tail.bytes, head.size, false);
-  if (!facts) throw new Error('The record is incomplete.');
+  if (!facts) throw reportError('record');
   return { kind: 'code', text: recordLineText(facts) };
 }
 
@@ -267,15 +270,15 @@ async function imagePicture(read: Read, settings: ReportViewSettings): Promise<R
   const chunks: Uint8Array[] = [];
   const first = await read(0, IMAGE_CHUNK);
   const type = detectImageType(first.bytes);
-  if (!type) throw new Error('The value is not an image.');
+  if (!type) throw reportError('notImage');
   const header = headerDimensions(type, first.bytes);
-  if (overLimit(first.size, header)) throw new Error('The image exceeds the display limits.');
+  if (overLimit(first.size, header)) throw reportError('imageLimits');
   let window = first;
   let total = 0;
   for (;;) {
     total += window.bytes.length;
     if (total > REPORT_IMAGE_MAX || (window.size ?? 0) > REPORT_IMAGE_MAX)
-      throw new Error('The image exceeds 10 MB.');
+      throw reportError('imageSize');
     chunks.push(window.bytes);
     if (window.size !== null && total >= window.size) break;
     if (window.state === 'done' && window.bytes.length < IMAGE_CHUNK) break;
@@ -288,7 +291,7 @@ async function imagePicture(read: Read, settings: ReportViewSettings): Promise<R
     header
   );
   try {
-    if (overLimit(total, decoded.dims)) throw new Error('The image exceeds the display limits.');
+    if (overLimit(total, decoded.dims)) throw reportError('imageLimits');
     const dims = drawnSize(decoded.dims);
     const scale = scaleOf(settings.zoom, fitScale(dims, { width: WIDTH, height: settings.height }));
     let data: string;
@@ -305,7 +308,7 @@ async function imagePicture(read: Read, settings: ReportViewSettings): Promise<R
       context.drawImage(decoded.picture, 0, 0, dims.width, dims.height);
       data = image.toDataURL('image/png');
     }
-    if (!data.startsWith('data:image/png')) throw new Error('The image could not be exported.');
+    if (!data.startsWith('data:image/png')) throw reportError('imageExport');
     return { kind: 'image', data, displayWidth: Math.max(1, Math.round(dims.width * scale)) };
   } finally {
     decoded.release();
@@ -332,7 +335,7 @@ export async function readReportViewExport(
   let size: number | null;
   if (item) {
     const info = await readListInfo(client, source.resultId, source.port, 2, signal);
-    if (!info) throw new Error('The list is incomplete.');
+    if (!info) throw reportError('list');
     const first = info.count
       ? await readListItem(
           client,

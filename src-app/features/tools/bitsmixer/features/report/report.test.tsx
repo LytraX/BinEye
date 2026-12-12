@@ -344,10 +344,11 @@ it('gets view choices from monitor ports and removes only view settings in one o
   const options = reportOptions('image', slot.options);
   expect(options.fields.map(field => field.key)).toEqual(['view', 'height', 'zoom']);
   expect(options.fields[0].choices).toEqual(['hex', 'text', 'entropy', 'image']);
-  expect(options.warnings).toContain('as is ignored while a view is set');
-  expect(reportOptions('record', 'view=entropy').warnings).toContain(
-    'Invalid value for view: entropy'
-  );
+  expect(options.warnings).toContainEqual({ code: 'ignored', values: { option: 'as' } });
+  expect(reportOptions('record', 'view=entropy').warnings).toContainEqual({
+    code: 'invalid',
+    values: { option: 'view', typed: 'entropy' },
+  });
   expect(reportOptions('list<bytes>', 'view=hex').fields[0].choices).toEqual([
     'hex',
     'text',

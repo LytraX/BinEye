@@ -203,12 +203,12 @@ export function ReportMonitorView({
   }, []);
   const htmlSave = useMemo(
     () => ({
-      name: 'Report.html',
+      name: t(`${K}.title`) + '.html',
       pieces: async function* () {
         yield new TextEncoder().encode(reportHtml(await colouredReportParts(exportParts)));
       },
     }),
-    [exportParts]
+    [exportParts, t]
   );
   const waiting =
     staleViews ||
@@ -287,7 +287,9 @@ export function ReportMonitorView({
                 save: () =>
                   settleSave(
                     saveMonitorText(
-                      monitorText('Report.md', () => reportMarkdownExport(exportParts()))
+                      monitorText(t(`${K}.title`) + '.md', () =>
+                        reportMarkdownExport(exportParts())
+                      )
                     )
                   ),
               },
@@ -299,7 +301,7 @@ export function ReportMonitorView({
             ref={anchors.get(REPORT_HTML) as React.Ref<HTMLSpanElement>}
             className={styles.output}
           >
-            html
+            {t(`${K}.outputs.html`)}
           </span>
         )}
       </div>

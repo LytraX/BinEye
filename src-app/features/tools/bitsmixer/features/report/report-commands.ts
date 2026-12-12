@@ -1,22 +1,31 @@
+import i18n from 'i18next';
+
+const starter = (name: string) => i18n.t(`tools.bitsmixer.nodes.report.starters.${name}`);
+function emptyTable() {
+  const [column, cell] = [starter('column'), starter('cell')];
+  return `| ${column} | ${column} |\n| --- | --- |\n| ${cell} | ${cell} |`;
+}
+
+/** Each command's mark before and after, and the starter it writes with nothing selected */
 const commands = {
   bold: ['**', '**', ''],
   italic: ['_', '_', ''],
   strike: ['~~', '~~', ''],
-  heading: ['## ', '', 'Heading'],
-  link: ['[', '](https://)', 'Link'],
-  quote: ['> ', '', 'Quote'],
+  heading: ['## ', '', 'heading'],
+  link: ['[', '](https://)', 'link'],
+  quote: ['> ', '', 'quote'],
   code: ['`', '`', ''],
-  image: ['![', '](https://)', 'Image'],
-  table: ['', '', '| Column | Column |\n| --- | --- |\n| Cell | Cell |'],
-  bullet: ['- ', '', 'Item'],
-  numbered: ['1. ', '', 'Item'],
-  task: ['- [ ] ', '', 'Task'],
+  image: ['![', '](https://)', 'image'],
+  table: ['', '', ''],
+  bullet: ['- ', '', 'item'],
+  numbered: ['1. ', '', 'item'],
+  task: ['- [ ] ', '', 'task'],
 } as const;
 
 export type ReportCommand = keyof typeof commands;
 
 export function reportCommand(command: ReportCommand, text: string, start: number, end: number) {
-  const [mark, closer, placeholder] = commands[command];
+  const [mark, closer, empty] = commands[command];
   const selected = text.slice(start, end);
   const fenced = command === 'code' && selected.includes('\n');
   const block =
@@ -28,7 +37,7 @@ export function reportCommand(command: ReportCommand, text: string, start: numbe
   const after = fenced ? '\n' + '`'.repeat(fence) : closer;
   const line = block && start > 0 && text[start - 1] !== '\n' ? '\n' : '';
   const tail = block && end < text.length && text[end] !== '\n' ? '\n' : '';
-  let body = command === 'table' ? placeholder : selected || placeholder;
+  let body = command === 'table' ? emptyTable() : selected || (empty && starter(empty));
   if (['quote', 'bullet', 'numbered', 'task'].includes(command)) {
     const [first, ...rest] = body.split('\n');
     body = [

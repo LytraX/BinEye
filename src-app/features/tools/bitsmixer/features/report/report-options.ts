@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import type { ReportSlotToken } from '@shared/tools/bitsmixer/projection/report-markdown';
 import {
   parseReportOptions,
@@ -7,30 +8,34 @@ import {
   reportViewField,
   reportViewFields,
   type ReportOption,
+  type ReportOptionKey,
+  type ReportOptionWarning,
 } from '@shared/tools/bitsmixer/projection/report-view-options';
 
-function token(key: string, label: string, pattern: RegExp): ReportOption {
-  return { key, label, accepts: value => pattern.test(value) };
+function token(key: ReportOptionKey, pattern: RegExp): ReportOption {
+  return { key, accepts: value => pattern.test(value) };
 }
 
 const dimension = /^(?:[1-9]\d{0,3})(?:px|%)?$/;
 const options: Record<string, readonly ReportOption[]> = {
   text: [
-    choices('as', 'Display as', ['auto', 'text', 'code', 'quote', 'hex']),
-    token('lang', 'Code language', /^[\w+-]{1,32}$/),
+    choices('as', ['auto', 'text', 'code', 'quote', 'hex']),
+    token('lang', /^[\w+-]{1,32}$/),
     reportHeight,
   ],
   image: [
-    token('width', 'Width', dimension),
-    token('height', 'Height', dimension),
-    choices('align', 'Alignment', ['left', 'center', 'right']),
+    token('width', dimension),
+    token('height', dimension),
+    choices('align', ['left', 'center', 'right']),
   ],
-  number: [
-    choices('base', 'Base', ['10', '16', '2']),
-    choices('group', 'Group digits', ['on', 'off']),
-  ],
-  list: [choices('as', 'Display as', ['bullets', 'numbered', 'table'])],
+  number: [choices('base', ['10', '16', '2']), choices('group', ['on', 'off'])],
+  list: [choices('as', ['bullets', 'numbered', 'table'])],
 };
+
+/** A warning in words */
+export function reportWarningText({ code, values }: ReportOptionWarning): string {
+  return i18n.t(`tools.bitsmixer.nodes.report.warnings.${code}`, values);
+}
 
 export function reportOptions(type: string | undefined, raw: string | undefined) {
   const view = readReportView(raw, type)?.view;
@@ -45,8 +50,11 @@ export function reportOptions(type: string | undefined, raw: string | undefined)
     entries,
     fields,
     warnings: view
-      ? warnings.map(warning =>
-          warning === 'Unknown option: as' ? 'as is ignored while a view is set' : warning
+      ? warnings.map(
+          (warning): ReportOptionWarning =>
+            warning.code === 'unknown' && warning.values.option === 'as'
+              ? { ...warning, code: 'ignored' }
+              : warning
         )
       : warnings,
   };

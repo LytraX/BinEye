@@ -1,6 +1,7 @@
 import { detectImageType, headerDimensions, overLimit, type ImageType } from '../image/image-model';
 import { decodeImage } from '../image/use-image-data';
 import { REPORT_IMAGE_MAX } from '@shared/tools/bitsmixer/projection/node-sources';
+import { reportError } from './report-errors';
 
 export { REPORT_IMAGE_MAX };
 const mime: Record<ImageType, string> = {
@@ -67,17 +68,17 @@ export async function embedReportImage(url: string, file?: Blob): Promise<Uint8A
   if (!file) {
     const address = new URL(url);
     if (!['http:', 'https:'].includes(address.protocol) || address.username || address.password)
-      throw new Error('Use an HTTP or HTTPS image address.');
+      throw reportError('address');
     const response = await fetch(address.href, {
       credentials: 'omit',
       redirect: 'error',
       referrerPolicy: 'no-referrer',
     }).catch(() => {
-      throw new Error('Could not fetch the image. The server may disallow cross-origin access.');
+      throw reportError('fetch');
     });
-    if (!response.ok) throw new Error(`The server returned HTTP ${response.status}.`);
+    if (!response.ok) throw reportError('status', { status: String(response.status) });
     const reader = response.body?.getReader();
-    if (!reader) throw new Error('The server returned an empty image.');
+    if (!reader) throw reportError('emptyImage');
     const parts: Uint8Array<ArrayBuffer>[] = [];
     let size = 0;
     try {
@@ -85,7 +86,7 @@ export async function embedReportImage(url: string, file?: Blob): Promise<Uint8A
         const { done, value } = await reader.read();
         if (done) break;
         size += value.length;
-        if (size > REPORT_IMAGE_MAX) throw new Error('The image exceeds 10 MB.');
+        if (size > REPORT_IMAGE_MAX) throw reportError('imageSize');
         parts.push(new Uint8Array(value));
       }
     } finally {
@@ -94,18 +95,17 @@ export async function embedReportImage(url: string, file?: Blob): Promise<Uint8A
     }
     file = new Blob(parts);
   }
-  if (file.size > REPORT_IMAGE_MAX) throw new Error('The image exceeds 10 MB.');
+  if (file.size > REPORT_IMAGE_MAX) throw reportError('imageSize');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const image = reportImageData(bytes);
-  if (!image || image.type === 'bmp' || image.type === 'ico')
-    throw new Error('Choose a PNG, JPEG, GIF, WebP or SVG image within the display limits.');
+  if (!image || image.type === 'bmp' || image.type === 'ico') throw reportError('imageType');
   const decoded = await decodeImage(
     image.type,
     new Blob([bytes], { type: mime[image.type] }),
     headerDimensions(image.type, bytes)
   );
   try {
-    if (overLimit(file.size, decoded.dims)) throw new Error('The image dimensions are too large.');
+    if (overLimit(file.size, decoded.dims)) throw reportError('imageDimensions');
     return bytes;
   } finally {
     decoded.release();

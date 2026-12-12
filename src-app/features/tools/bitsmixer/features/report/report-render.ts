@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import type { Token, Tokens } from 'marked';
 import {
   reportMarkdown,
@@ -65,6 +66,7 @@ export interface ReportRenderCache {
   links?: string;
 }
 
+const K = 'tools.bitsmixer.nodes.report';
 const utf8 = new TextEncoder();
 const integer = /^-?\d+$/;
 export const REPORT_BLOCK_HEIGHT = 360;
@@ -262,17 +264,17 @@ export function renderReport(
     const attrs = { alt, ...(title ? { title } : {}) };
     if (data) return element('img', [], { ...attrs, src: data });
     if (images.has(address) && (!saved || saved.kind === 'waiting'))
-      return element('span', [alt || 'Stored image', ' · Waiting…'], {
+      return element('span', [alt || i18n.t(`${K}.storedImage`), ' · ' + i18n.t(`${K}.waiting`)], {
         class: 'report-slot-waiting',
       });
     if (saved?.kind === 'error')
-      return element('span', [alt || 'Stored image', ' · ', saved.text], {
+      return element('span', [alt || i18n.t(`${K}.storedImage`), ' · ', saved.text], {
         class: 'report-slot-error',
       });
     const url = reportLink(address);
-    if (!url || !/^https?:/.test(url)) return element('span', [alt || 'Image unavailable']);
+    if (!url || !/^https?:/.test(url)) return element('span', [alt || i18n.t(`${K}.noImage`)]);
     return {
-      ...element('span', [alt || 'External image', ' · ', address], {
+      ...element('span', [alt || i18n.t(`${K}.externalImage`), ' · ', address], {
         class: 'report-image-placeholder',
       }),
       imageAddress: address,
@@ -292,7 +294,7 @@ export function renderReport(
     const value = exported || source;
     if (!value) return [element('span', [name], { class: 'report-slot-unwired' })];
     if (value.kind === 'waiting')
-      return [element('span', ['Waiting…'], { class: 'report-slot-waiting' })];
+      return [element('span', [i18n.t(`${K}.waiting`)], { class: 'report-slot-waiting' })];
     if (value.kind === 'error')
       return [element('span', [value.text], { class: 'report-slot-error' })];
     const { entries } = reportOptions(type, token.options);

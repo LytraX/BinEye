@@ -82,10 +82,13 @@ export function outputName(opId: string, port: string): string {
   return opText(opId, `ports.${port}.${i18n.exists(short) ? 'short' : 'label'}`);
 }
 
-/** The i18n key of an engine error: `<op id>.errors.<name>` or `engine.errors.<name>` */
+/**
+ * The i18n key of an error: an op's (`<op id>.errors.<name>`), the engine's (`engine.errors.<name>`)
+ * or a page node's (`nodes.<node>.errors.<name>`)
+ */
 export function errorKey(key: string): TranslationKey {
   return (
-    key.startsWith('engine.') ? `tools.bitsmixer.${key}` : `tools.bitsmixer.ops.${key}`
+    /^(?:engine|nodes)\./.test(key) ? `tools.bitsmixer.${key}` : `tools.bitsmixer.ops.${key}`
   ) as TranslationKey;
 }
 
