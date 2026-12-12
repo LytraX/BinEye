@@ -443,7 +443,7 @@ takes data and callbacks and reads no tool's store.
 | `onAdd(entry, row)` | An entry clicked or chosen by the keys; `row` anchors what the tool opens beside it |
 | `onDrop(entry, at)` | An entry let go on the canvas, at `at.world` on the sheet and `at.client` in the window |
 | `arrange` | Optional: the tool's say on the groups shown (BitsMixer splits its chains in two parts) |
-| `slots` | Optional: the tool's own parts of a row or a group: `mark`, `symbol`, `title`, `trail`, `end`, `rowProps`, `before`, `groupTools`, `groupEmpty` (`ops-sidebar-parts.tsx` says what each is) |
+| `slots` | Optional: the tool's own parts of a row or a group: `mark`, `title`, `trail`, `end`, `rowProps`, `before`, `groupTools`, `groupEmpty` (`ops-sidebar-parts.tsx` says what each is) |
 
 `entries` and `groups` are kept between renders (`useMemo`). The tool mounts the sidebar beside the
 canvas, inside the engine's provider, through a component that takes no props of the sheet, so a

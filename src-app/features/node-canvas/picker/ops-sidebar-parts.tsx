@@ -45,14 +45,9 @@ export type SidebarRowProps = Pick<
 export interface SidebarSlots<E> {
   /** In place of the colour bar, in the row and in the drag's ghost */
   mark?: (entry: E) => ReactNode;
-  /**
-   * Between the bar and the title, in the row and in the drag's ghost. `shown` is what is listed
-   * with it, so that a column can be as wide as its group needs
-   */
-  symbol?: (entry: E, shown: readonly E[]) => ReactNode;
   /** In place of the title and its note */
   title?: (entry: E) => ReactNode;
-  /** After the title (a signature) */
+  /** After the title, at the far right before the pin (a signature, a symbol) */
   trail?: (entry: E) => ReactNode;
   /** The row's end, in place of its pin */
   end?: (entry: E, pinned: boolean) => ReactNode;

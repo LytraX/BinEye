@@ -205,7 +205,6 @@ export function OpsSidebar<E extends SidebarEntry>({
                 {entry => (
                   <SidebarRow
                     entry={entry}
-                    shown={group.entries}
                     pinned={pinnedSet.has(entry.key)}
                     slots={slots}
                     onPress={onPress}
@@ -247,7 +246,7 @@ export function OpsSidebar<E extends SidebarEntry>({
             } as CSSProperties
           }
         >
-          <EntryMark entry={ghost.entry} shown={[ghost.entry]} slots={slots} />
+          <EntryMark entry={ghost.entry} slots={slots} />
           {ghost.entry.title}
         </div>
       )}

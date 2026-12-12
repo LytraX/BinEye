@@ -47,7 +47,7 @@ export function CalculatorSidebarToggles() {
   );
 }
 
-const SLOTS: SidebarSlots<CalculatorEntry> = { symbol: entrySymbol };
+const SLOTS: SidebarSlots<CalculatorEntry> = { trail: entrySymbol };
 
 /** A Number Link that waits for its number sheet */
 interface LinkAsk {

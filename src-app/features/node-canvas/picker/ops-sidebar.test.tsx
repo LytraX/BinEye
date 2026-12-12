@@ -213,8 +213,7 @@ it('draws the tool’s parts in their slots', () => {
     <Menu
       slots={{
         mark: e => e.key === 'soup' && <i data-mark />,
-        symbol: (e, shown) => e.price && <b>{`${e.price} of ${shown.length}`}</b>,
-        trail: e => e.price && <em>hot</em>,
+        trail: e => e.price && <b>{e.price} coins</b>,
         rowProps: e =>
           e.key === 'pie'
             ? { title: 'Its own hover', onKeyDown: ev => ev.key === 'Enter' && ev.preventDefault() }
@@ -225,7 +224,7 @@ it('draws the tool’s parts in their slots', () => {
     />
   );
   expect(row('soup').querySelector('[data-mark]')).not.toBeNull();
-  expect(row('fries').textContent).toContain('3 of 2');
+  expect(row('fries').textContent).toContain('3 coins');
   expect(row('salad').querySelector('b')).toBeNull();
   expect(row('pie').title).toBe('Its own hover');
   expect(row('fries').title).toContain('With salt');

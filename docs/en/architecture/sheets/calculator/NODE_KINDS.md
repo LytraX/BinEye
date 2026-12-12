@@ -145,12 +145,12 @@ The groups and their order are in `palette.ts` (`PALETTE_GROUPS`); one without e
 | --- | --- |
 | `number` | Numbers: Number, Number Link and Switch |
 | `mapper`, `selector`, `composer`, `converter`, `monitor` | Mappers, Selectors, Composers, Converters, Monitors: one entry per kind |
-| `operation-*` | Logic, Math, Bits, Compare, Width and Float: one entry per operation, its symbol (a gate, shift, rotate or composite icon, or its mnemonic in a chip) before its name ([The sidebar](nodes/GATES.md#the-sidebar)) |
+| `operation-*` | Logic, Math, Bits, Compare, Width and Float: one entry per operation, its symbol (a gate, shift, rotate or composite icon, or its mnemonic in a chip) at the row's far right ([The sidebar](nodes/GATES.md#the-sidebar)) |
 
 The sidebar is the node canvas library's
 ([The operations sidebar](../../node-canvas/README.md#the-operations-sidebar)), and
 `sheets/calculator-sheet/` holds Words' part: `sidebar-entries.tsx` turns the entries into rows
-(translated, with the symbol column), and `calculator-sidebar.tsx` adds the nodes, asks for a
+(translated, with the symbol), and `calculator-sidebar.tsx` adds the nodes, asks for a
 Number Link's sheet and keeps the panel's settings (`sheets.calculator.picker`,
 [Other Persisted Data](../../formats/OTHER_PERSISTED_DATA.md#words-settings-tool-words-settings)).
 

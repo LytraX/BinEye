@@ -202,8 +202,7 @@ describe('the symbols', () => {
     BitOperations.FullAdder,
     BitOperations.Mux,
   ];
-  const draw = (key: string, shown = [entryOf(key)]) =>
-    render(<div>{entrySymbol(entryOf(key), shown)}</div>).container;
+  const draw = (key: string) => render(<div>{entrySymbol(entryOf(key))}</div>).container;
 
   it('are icons on the gates, the shifts, the rotates and the composites, and on nothing else', () => {
     const iconed = entries.filter(e => e.palette.icon).map(e => e.key);
@@ -212,7 +211,7 @@ describe('the symbols', () => {
 
   it('every operation has one, no other node does', () => {
     for (const entry of entries) {
-      const drawn = draw(entry.key).querySelector('.symbol') !== null;
+      const drawn = draw(entry.key).querySelector('.symbolIcon, .chip') !== null;
       expect([entry.key, drawn]).toEqual([entry.key, entry.key.startsWith('operation.')]);
     }
   });
@@ -231,16 +230,5 @@ describe('the symbols', () => {
     expect(drawn.textContent).toBe('POPCNT');
     expect(drawn.querySelector('svg')).toBeNull();
     expect(entryOf('operation.popcount').title).toBe('Pop count');
-  });
-
-  it('a column holds the room of the longest chips listed with it', () => {
-    const bits = entries.filter(e => e.group === 'operation-bits');
-    const rooms = (key: string) =>
-      [...draw(key, bits).querySelectorAll<HTMLElement>('.chipRoom')].map(r => r.dataset.chip);
-    expect(rooms('operation.shift-left')).toEqual(['POPCNT', 'PARITY']);
-    expect(rooms('operation.popcount')).toEqual(['PARITY']);
-    expect(rooms('operation.leading-zeros')).toEqual(['POPCNT', 'PARITY']);
-    const logic = entries.filter(e => e.group === 'operation-logic');
-    expect(draw('operation.mux', logic).querySelector('.chipRoom')).toBeNull();
   });
 });

@@ -253,7 +253,7 @@ One drawing set in base units (a gate body 40 tall, pins 16 apart), drawn at two
 | Where | Scale | On screen | Stroke on screen |
 | --- | --- | --- | --- |
 | node corner | 0.45 | AND 22.9 x 19.8, OR 24.8 x 19.8, NOT 21.1 x 19.8; the shift and rotate icons 28 x 20 | about 1.45 px |
-| menu | 0.5 | about 22 tall | 1.5 px |
+| sidebar (`'menu'`) | 0.36 | about 16 tall; the shift and rotate icons 21 x 15 | about 1.25 px |
 
 The corner icon scales with the world, like every border and wire, so at 25% it is about 5 px tall. It is a
 mark, not a reading aid, and at that zoom the header text is not readable either.
@@ -295,14 +295,13 @@ The component must keep the walker's rules:
 
 The operations are in the operations sidebar now ([Palette](../NODE_KINDS.md#palette-palette)); the
 menus and the toolbar's buttons the rest of this section specifies are gone. What stays of it is the
-entry: a symbol column, then the name, with the same icons and the same chip. What's different:
+entry's symbol, the same icons and the same chip. What's different:
 
-- The column is as wide as the widest chip its group lists, not 73 px everywhere: the panel is
-  232 px wide by default, and Math's chips need far less than Width's. A group with icons (Logic,
-  Bits) gives the column at least 35 px, an icon's room. The names still line up down a group, in
-  the search's results too.
+- The name comes first, at the left as every other node's, and the symbol goes to the row's far
+  right, before the pin. There is no symbol column.
+- The icons are smaller: the gates and the composites 16 px tall, the shifts and the rotates 21 x 15.
 - The entries are the sidebar's rows, in `features/sheets/calculator-sheet/sidebar-entries.tsx`
-  (`entrySymbol`) and `calculator-sheet.module.scss`; a row's text reads `ADD Add`.
+  (`entrySymbol`) and `calculator-sheet.module.scss`; a row's text reads `Add ADD`.
 - The thin line before the composites is drawn in the Logic group only, not among the pinned
   entries or a search's results.
 

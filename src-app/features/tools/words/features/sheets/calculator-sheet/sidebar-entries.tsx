@@ -1,10 +1,9 @@
 /**
  * The calculator's entries in the operations sidebar (features/node-canvas/picker/ops-sidebar.tsx):
- * the kinds' palette (node-types/palette.ts) with its texts, and the symbol an operation has before
+ * the kinds' palette (node-types/palette.ts) with its texts, and the symbol an operation has after
  * its name (GATES.md, "The sidebar").
  */
 import type { ReactNode } from 'react';
-import cc from 'classcat';
 import type { TranslationKey } from '@i18n';
 import type {
   SidebarEntry,
@@ -56,36 +55,21 @@ export function calculatorEntries(t: Translate): CalculatorEntry[] {
 }
 
 /**
- * An operation's symbol, its gate icon or its mnemonic in a chip; nothing for an entry without one.
- * The column is as wide as the widest symbol listed with it: each row holds, unseen,
- * the longest chips, and an icon's room where there are icons
+ * An operation's symbol, its gate icon or its mnemonic in a chip, at the row's far right; nothing
+ * for an entry without one
  */
-export function entrySymbol(entry: CalculatorEntry, shown: readonly CalculatorEntry[]): ReactNode {
+export function entrySymbol(entry: CalculatorEntry): ReactNode {
   if (!entry.mnemonic) return undefined;
   const Icon = entry.palette.icon;
-  const chips = shown.flatMap(e => (e.mnemonic && !e.palette.icon ? [e.mnemonic] : []));
-  const longest = Math.max(0, ...chips.map(chip => chip.length));
-  const icons = shown.some(e => e.palette.icon);
+  if (!Icon) return <span className={styles.chip}>{entry.mnemonic}</span>;
+  // The icon reads as the node body's corner (GATES.md, "The icons"): the secondary text colour for
+  // the outline, the entry's accent for the body tint, at full opacity
   return (
-    <span className={cc([styles.symbol, icons && styles.withIcons])}>
-      {Icon ? (
-        // The icon reads as the node body's corner (GATES.md, "The icons"): the secondary text
-        // colour for the outline, the entry's accent for the body tint, at full opacity
-        <span
-          className={styles.symbolIcon}
-          style={{ color: 'var(--joy-palette-text-secondary)', fill: entry.color }}
-        >
-          <Icon />
-        </span>
-      ) : (
-        // A chip is real text: the row's text reads e.g. `ADD Add`
-        <span className={styles.chip}>{entry.mnemonic}</span>
-      )}
-      {chips
-        .filter(chip => chip.length === longest && chip !== entry.mnemonic)
-        .map(chip => (
-          <span key={chip} className={styles.chipRoom} data-chip={chip} aria-hidden />
-        ))}
+    <span
+      className={styles.symbolIcon}
+      style={{ color: 'var(--joy-palette-text-secondary)', fill: entry.color }}
+    >
+      <Icon />
     </span>
   );
 }
