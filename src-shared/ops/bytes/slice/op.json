@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "bytes.range.slice",
-  "version": 2,
+  "version": 1,
   "paramsVersion": 1,
   "category": "bytes",
   "aliases": ["cut", "substring", "take", "skip", "range"],

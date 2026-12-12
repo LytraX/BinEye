@@ -21,7 +21,7 @@
           "expires": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$[1].expires.date"
             }
@@ -73,7 +73,7 @@
           "theme": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$[2].value"
             }

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "analyse.uuid.read",
-  "version": 5,
+  "version": 1,
   "paramsVersion": 1,
   "category": "analyse",
   "aliases": ["uuid", "guid", "parse uuid", "decode uuid", "microsoft guid"],

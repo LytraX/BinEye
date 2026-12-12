@@ -21,7 +21,7 @@
           "alg": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.alg"
             }
@@ -29,7 +29,7 @@
           "issuer": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.iss"
             }
@@ -97,7 +97,7 @@
           "name": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.name"
             }

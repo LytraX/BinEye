@@ -21,7 +21,7 @@
           "reader": {
             "type": "op",
             "op": "record.path.number",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.isoWeekYear"
             }

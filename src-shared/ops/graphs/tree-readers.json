@@ -5,7 +5,7 @@
       "b": {
         "type": "op",
         "op": "record.tree.build",
-        "opVersion": 10,
+        "opVersion": 1,
         "params": {
           "template": "{\"treeVersion\": 1, \"outline\": {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"value\": \"Ann\", \"name\": \"name\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"id\"}, {\"kind\": \"text\", \"slot\": 1, \"name\": \"key\", \"bytes\": \"hex\"}, {\"kind\": \"array\", \"children\": [{\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 2, \"name\": \"tag\"}, {\"kind\": \"text\", \"slot\": 3, \"name\": \"n\"}]}], \"name\": \"items\", \"perItem\": true}, {\"kind\": \"object\", \"children\": [{\"kind\": \"text\", \"slot\": 4, \"name\": \"src\"}], \"name\": \"nested\"}, {\"kind\": \"text\", \"slot\": 0, \"name\": \"label\", \"value\": \"user-${value}\"}]}}"
         }
@@ -65,7 +65,7 @@
       "s4": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 5,
+        "opVersion": 1,
         "params": {}
       },
       "pt": {
@@ -78,13 +78,13 @@
       "p": {
         "type": "op",
         "op": "parse.json.parse",
-        "opVersion": 5,
+        "opVersion": 1,
         "params": {}
       },
       "rb0": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 9,
+        "opVersion": 1,
         "params": {
           "style": "minified"
         }
@@ -92,7 +92,7 @@
       "rp0": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 9,
+        "opVersion": 1,
         "params": {
           "style": "minified"
         }
@@ -100,7 +100,7 @@
       "rb1": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 9,
+        "opVersion": 1,
         "params": {
           "style": "pretty",
           "indent": "four"
@@ -109,7 +109,7 @@
       "rp1": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 9,
+        "opVersion": 1,
         "params": {
           "style": "pretty",
           "indent": "four"
@@ -118,31 +118,31 @@
       "rb2": {
         "type": "op",
         "op": "format.yaml.format",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {}
       },
       "rp2": {
         "type": "op",
         "op": "format.yaml.format",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {}
       },
       "rb3": {
         "type": "op",
         "op": "format.toml.format",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {}
       },
       "rp3": {
         "type": "op",
         "op": "format.toml.format",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {}
       },
       "rb4": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.items[1].tag"
         }
@@ -150,7 +150,7 @@
       "rp4": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.items[1].tag"
         }
@@ -158,7 +158,7 @@
       "rb5": {
         "type": "op",
         "op": "record.path.number",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.id"
         }
@@ -166,7 +166,7 @@
       "rp5": {
         "type": "op",
         "op": "record.path.number",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.id"
         }
@@ -174,7 +174,7 @@
       "rb6": {
         "type": "op",
         "op": "record.path.record",
-        "opVersion": 7,
+        "opVersion": 1,
         "params": {
           "path": "$.nested"
         }
@@ -182,7 +182,7 @@
       "rp6": {
         "type": "op",
         "op": "record.path.record",
-        "opVersion": 7,
+        "opVersion": 1,
         "params": {
           "path": "$.nested"
         }
@@ -190,7 +190,7 @@
       "rb7": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 10,
+        "opVersion": 1,
         "params": {
           "expression": "$.items[*].n"
         }
@@ -198,7 +198,7 @@
       "rp7": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 10,
+        "opVersion": 1,
         "params": {
           "expression": "$.items[*].n"
         }
@@ -206,7 +206,7 @@
       "rb8": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 10,
+        "opVersion": 1,
         "params": {
           "expression": "$..*"
         }
@@ -214,7 +214,7 @@
       "rp8": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 10,
+        "opVersion": 1,
         "params": {
           "expression": "$..*"
         }
@@ -222,7 +222,7 @@
       "rb9": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 10,
+        "opVersion": 1,
         "params": {
           "expression": "$.items[*].tag"
         }
@@ -230,7 +230,7 @@
       "rp9": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 10,
+        "opVersion": 1,
         "params": {
           "expression": "$.items[*].tag"
         }

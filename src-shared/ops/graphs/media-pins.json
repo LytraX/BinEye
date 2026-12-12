@@ -11,12 +11,12 @@
       "media": {
         "type": "op",
         "op": "parse.media.parse",
-        "opVersion": 2
+        "opVersion": 1
       },
       "tagsBytes": {
         "type": "op",
         "op": "record.path.bytes",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {
           "path": "$.tags"
         }
@@ -24,7 +24,7 @@
       "gpsBytes": {
         "type": "op",
         "op": "record.path.bytes",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {
           "path": "$.streams"
         }
@@ -32,7 +32,7 @@
       "tagsText": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {
           "path": "$.tags"
         }
@@ -40,7 +40,7 @@
       "frameBytes": {
         "type": "op",
         "op": "record.path.bytes",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {
           "path": "$.tags.id3v2.frames[0]"
         }
@@ -48,7 +48,7 @@
       "titleText": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {
           "path": "$.tags.id3v2.title"
         }
@@ -56,7 +56,7 @@
       "rootBytes": {
         "type": "op",
         "op": "record.path.bytes",
-        "opVersion": 4,
+        "opVersion": 1,
         "params": {
           "path": "$"
         }

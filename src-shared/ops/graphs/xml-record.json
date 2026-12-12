@@ -16,7 +16,7 @@
       "version": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "/project/version"
         }
@@ -24,7 +24,7 @@
       "threads": {
         "type": "op",
         "op": "record.path.number",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "path": "/project/properties/threads"
         }
@@ -32,7 +32,7 @@
       "fast": {
         "type": "op",
         "op": "record.path.bool",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "//fast"
         }
@@ -40,7 +40,7 @@
       "deps": {
         "type": "op",
         "op": "record.path.record",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "/project/dependencies"
         }
@@ -48,7 +48,7 @@
       "depQuery": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "expression": "count(/dependencies/dependency[scope])"
         }
@@ -56,7 +56,7 @@
       "depCount": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "."
         }
@@ -64,7 +64,7 @@
       "xsi": {
         "type": "op",
         "op": "record.path.bytes",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "/project/artifactId"
         }
@@ -72,7 +72,7 @@
       "tests": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "expression": "//dependency[scope='test']/artifactId"
         }
@@ -80,7 +80,7 @@
       "testNames": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "/*[1]"
         }
@@ -88,7 +88,7 @@
       "count": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "expression": "count(//dependency)"
         }
@@ -96,7 +96,7 @@
       "countText": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "."
         }
@@ -104,7 +104,7 @@
       "json": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 3
+        "opVersion": 1
       },
       "lolz": {
         "type": "input",
@@ -120,7 +120,7 @@
       "check": {
         "type": "op",
         "op": "record.path.check",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "//book[",
           "language": "xpath"
@@ -129,7 +129,7 @@
       "checkOk": {
         "type": "op",
         "op": "record.path.check",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "//book[@id]",
           "language": "xpath"
@@ -138,7 +138,7 @@
       "many": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "path": "//artifactId"
         }
@@ -146,12 +146,12 @@
       "rootXml": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 3
+        "opVersion": 1
       },
       "dollarXml": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "expression": "$.project"
         }
@@ -164,12 +164,12 @@
       "rootJson": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 3
+        "opVersion": 1
       },
       "slashJson": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "expression": "/a"
         }

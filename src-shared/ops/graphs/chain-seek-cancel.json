@@ -5,7 +5,7 @@
       "sha256:rev": {
         "nodes": {
           "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
-          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 2 }
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
         },
         "wires": [{ "from": "i1.out", "to": "rev.in" }],
         "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]

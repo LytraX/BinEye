@@ -12,7 +12,7 @@
           "slice": {
             "type": "op",
             "op": "bytes.range.slice",
-            "opVersion": 2,
+            "opVersion": 1,
             "params": {
               "start": 1
             }
@@ -42,7 +42,7 @@
           "cutting": {
             "type": "op",
             "op": "bytes.range.slice",
-            "opVersion": 2,
+            "opVersion": 1,
             "params": {
               "start": 1
             },
@@ -430,7 +430,7 @@
       "sheetOp": {
         "type": "op",
         "op": "bytes.range.slice",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "start": 1
         },

@@ -23,7 +23,7 @@
           "rho": {
             "type": "op",
             "op": "record.path.bytes",
-            "opVersion": 8,
+            "opVersion": 1,
             "params": {
               "path": "$.rho"
             }

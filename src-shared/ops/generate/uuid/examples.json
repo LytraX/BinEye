@@ -16,7 +16,7 @@
           "encode": {
             "type": "op",
             "op": "text.encoding.encode",
-            "opVersion": 2
+            "opVersion": 1
           },
           "make": {
             "type": "op",

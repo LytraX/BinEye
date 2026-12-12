@@ -1,8 +1,8 @@
 {
   "$schema": "../../op.schema.json",
   "id": "encode.base58.decode",
-  "version": 2,
-  "paramsVersion": 2,
+  "version": 1,
+  "paramsVersion": 1,
   "category": "encode",
   "aliases": ["b58", "bitcoin", "from base58"],
   "since": "4.3.0",

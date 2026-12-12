@@ -16,7 +16,7 @@
           "parseA": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "jsonB": {
             "type": "input",
@@ -28,7 +28,7 @@
           "parseB": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "merge": {
             "type": "op",
@@ -38,7 +38,7 @@
           "format": {
             "type": "op",
             "op": "format.json.format",
-            "opVersion": 6
+            "opVersion": 1
           }
         },
         "wires": [
@@ -94,7 +94,7 @@
           "parseA": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "jsonB": {
             "type": "input",
@@ -106,7 +106,7 @@
           "parseB": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "merge": {
             "type": "op",
@@ -116,7 +116,7 @@
           "format": {
             "type": "op",
             "op": "format.json.format",
-            "opVersion": 6
+            "opVersion": 1
           }
         },
         "wires": [
@@ -172,7 +172,7 @@
           "parseA": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "jsonB": {
             "type": "input",
@@ -184,7 +184,7 @@
           "parseB": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "merge": {
             "type": "op",
@@ -197,7 +197,7 @@
           "format": {
             "type": "op",
             "op": "format.json.format",
-            "opVersion": 6
+            "opVersion": 1
           }
         },
         "wires": [

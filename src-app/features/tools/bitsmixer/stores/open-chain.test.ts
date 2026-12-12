@@ -2426,7 +2426,7 @@ describe('the picker’s chains and the library’s place', () => {
               to: { node: 'c3', port: 'o2' },
               converter: {
                 op: 'text.encoding.decode',
-                opVersion: 3,
+                opVersion: 1,
                 params: { encoding: 'utf-8' },
               },
             },

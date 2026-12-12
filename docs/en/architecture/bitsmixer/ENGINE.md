@@ -9143,6 +9143,10 @@ the allowlist.
 **The CyberChef rule** (`bitsmixer.md` 12): standards first. Never copy code, tests or texts from
 CyberChef or any other project.
 
+**The versions start at 1 in 4.3.0**, the first release with BitsMixer: each op's `version` and
+`paramsVersion` were set back to 1 before it. A version named in an op's section of this document
+is the one it had while it was built.
+
 **Version bumps:** when an op's code or the expected result of one of its vectors changes, raise
 `version`, because cached results are keyed by it. So does a change of the version of the library
 its `op.json` names (`library.vcpkg`, task 140): a compressor's bytes can change with its library,

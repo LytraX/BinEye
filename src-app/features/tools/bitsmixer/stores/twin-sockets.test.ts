@@ -93,8 +93,8 @@ function manifest(sheet: Record<string, unknown>): ManifestDoc {
         pan: { x: 0, y: 0 },
         nodes: [
           { id: 'n1', type: 'source', x: 0, y: 0, source: 'src-1' },
-          { id: 'n2', type: 'op', x: 0, y: 200, op: B64, opVersion: 2, params: {} },
-          { id: 'n3', type: 'op', x: 300, y: 0, op: B64, opVersion: 2, params: {} },
+          { id: 'n2', type: 'op', x: 0, y: 200, op: B64, opVersion: 1, params: {} },
+          { id: 'n3', type: 'op', x: 300, y: 0, op: B64, opVersion: 1, params: {} },
         ],
         edges: [
           { from: { node: 'n1', port: 'out' }, to: { node: 'n2', port: 'in' } },

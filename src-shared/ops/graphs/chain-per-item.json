@@ -33,7 +33,7 @@
           "sp": {
             "type": "op",
             "op": "list.split.split",
-            "opVersion": 4,
+            "opVersion": 1,
             "params": { "by": "separator" }
           },
           "jn": {
@@ -55,7 +55,7 @@
           "sp": {
             "type": "op",
             "op": "list.split.split",
-            "opVersion": 4,
+            "opVersion": 1,
             "params": { "by": "separator" }
           },
           "nb": { "type": "chain", "chain": "sha256:b64rev" },
@@ -105,7 +105,7 @@
       "sha256:split": {
         "nodes": {
           "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
-          "sp": { "type": "op", "op": "list.split.split", "opVersion": 4 }
+          "sp": { "type": "op", "op": "list.split.split", "opVersion": 1 }
         },
         "wires": [{ "from": "i1.out", "to": "sp.in" }],
         "outputs": [{ "port": "o1", "from": "sp.out", "valueType": "list<bytes>" }]

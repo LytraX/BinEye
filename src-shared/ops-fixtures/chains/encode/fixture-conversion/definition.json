@@ -35,7 +35,7 @@
         "x": 220,
         "y": 0,
         "op": "bytes.range.slice",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": { "start": 0, "toEnd": true, "length": 0 }
       },
       {
@@ -44,7 +44,7 @@
         "x": 440,
         "y": 0,
         "op": "bytes.order.reverse",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {},
         "bypass": true
       },
@@ -137,7 +137,7 @@
         "to": { "node": "sl", "port": "in" },
         "converter": {
           "op": "text.encoding.encode",
-          "opVersion": 2,
+          "opVersion": 1,
           "params": { "encoding": "utf-16le", "unencodable": "error", "bom": false }
         }
       }

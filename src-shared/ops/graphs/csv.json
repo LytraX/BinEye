@@ -8,13 +8,13 @@
           "text": "[{\"id\":1,\"name\":\"Ada, Countess\",\"note\":\"says \\\"hi\\\"\",\"tags\":[\"a\",\"b\"],\"ok\":true,\"none\":null},{\"id\":2.5,\"name\":\" padded \",\"note\":\"two\\nlines\",\"extra\":\"Ωmega\"}]"
         }
       },
-      "parseJson": { "type": "op", "op": "parse.json.parse", "opVersion": 3 },
+      "parseJson": { "type": "op", "op": "parse.json.parse", "opVersion": 1 },
       "toCsv": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
       "fromCsv": { "type": "op", "op": "parse.csv.parse", "opVersion": 1 },
       "back": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 7,
+        "opVersion": 1,
         "params": { "style": "minified" }
       },
       "semi": {
@@ -32,7 +32,7 @@
       "semiJson": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 7,
+        "opVersion": 1,
         "params": { "style": "minified" }
       },
       "readComma": {
@@ -42,10 +42,10 @@
         "params": { "delimiter": "comma", "headerLine": 2 }
       },
       "yaml": { "type": "input", "value": { "text": "- a: 1\n  b: .inf\n" } },
-      "parseYaml": { "type": "op", "op": "parse.yaml.parse", "opVersion": 3 },
+      "parseYaml": { "type": "op", "op": "parse.yaml.parse", "opVersion": 1 },
       "yamlCsv": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
       "xml": { "type": "input", "value": { "text": "<rows><row>1</row></rows>" } },
-      "parseXml": { "type": "op", "op": "parse.xml.parse", "opVersion": 3 },
+      "parseXml": { "type": "op", "op": "parse.xml.parse", "opVersion": 1 },
       "xmlCsv": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
       "file": {
         "type": "input",
@@ -55,14 +55,14 @@
       },
       "fileRead": { "type": "op", "op": "parse.csv.parse", "opVersion": 1 },
       "fileBack": { "type": "op", "op": "format.csv.format", "opVersion": 1 },
-      "same": { "type": "op", "op": "bytes.test.equal", "opVersion": 2 },
+      "same": { "type": "op", "op": "bytes.test.equal", "opVersion": 1 },
       "changed": {
         "type": "input",
         "value": {
           "hex": "6e616d652c636974792c6a6f696e65640d0a4164612c4c6f6e646f6e2c313833330d0a22547572696e672c20416c616e222c57696c6d736c6f772c313933370d0a47726163652c4e657720596f726b2c313933340d0a"
         }
       },
-      "differ": { "type": "op", "op": "bytes.test.equal", "opVersion": 2 },
+      "differ": { "type": "op", "op": "bytes.test.equal", "opVersion": 1 },
       "fileLists": {
         "type": "op",
         "op": "parse.csv.parse",

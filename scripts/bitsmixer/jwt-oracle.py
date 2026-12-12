@@ -1182,7 +1182,7 @@ PATH = "record.path.text"
 
 def path_node(path):
     """A Record path to text node: a scenario or an example expects text, not a record"""
-    return {"type": "op", "op": PATH, "opVersion": 7, "params": {"path": path}}
+    return {"type": "op", "op": PATH, "opVersion": 1, "params": {"path": path}}
 
 
 def round_trip_scenario(keys):

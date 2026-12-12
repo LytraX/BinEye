@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "parse.asn1.parse",
-  "version": 5,
+  "version": 1,
   "paramsVersion": 1,
   "category": "parse",
   "aliases": [

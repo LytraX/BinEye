@@ -17,12 +17,12 @@
       "asn1": {
         "type": "op",
         "op": "parse.asn1.parse",
-        "opVersion": 2
+        "opVersion": 1
       },
       "serial": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$[0].children[0].children[1].value"
         }
@@ -42,7 +42,7 @@
       "first": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$[0].subject.text"
         }
@@ -50,7 +50,7 @@
       "second": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$[1].subject.text"
         }
@@ -58,7 +58,7 @@
       "third": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$[2].publicKey.algorithm"
         }
@@ -90,7 +90,7 @@
       "caSpki": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.publicKey.pem"
         }

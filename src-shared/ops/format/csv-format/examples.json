@@ -16,7 +16,7 @@
           "parse": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 3
+            "opVersion": 1
           },
           "csv": {
             "type": "op",
@@ -65,7 +65,7 @@
           "parse": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 3
+            "opVersion": 1
           },
           "csv": {
             "type": "op",

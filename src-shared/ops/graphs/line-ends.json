@@ -19,7 +19,7 @@
       "toLf": {
         "type": "op",
         "op": "text.lines.ends",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "to": "lf"
         }
@@ -27,7 +27,7 @@
       "kind": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.kind"
         }
@@ -35,7 +35,7 @@
       "sameLf": {
         "type": "op",
         "op": "bytes.test.equal",
-        "opVersion": 2
+        "opVersion": 1
       },
       "pem": {
         "type": "input",
@@ -60,12 +60,12 @@
       "asWritten": {
         "type": "op",
         "op": "bytes.test.equal",
-        "opVersion": 2
+        "opVersion": 1
       },
       "toCrlf": {
         "type": "op",
         "op": "text.lines.ends",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {
           "to": "crlf"
         }
@@ -73,7 +73,7 @@
       "samePem": {
         "type": "op",
         "op": "bytes.test.equal",
-        "opVersion": 2
+        "opVersion": 1
       },
       "check": {
         "type": "op",

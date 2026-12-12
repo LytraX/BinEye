@@ -3,17 +3,17 @@
   "graph": {
     "nodes": {
       "bytes": { "type": "input", "value": { "text": "123456789" } },
-      "crc": { "type": "op", "op": "hash.crc.checksum", "opVersion": 2, "params": {} },
+      "crc": { "type": "op", "op": "hash.crc.checksum", "opVersion": 1, "params": {} },
       "invert": {
         "type": "op",
         "op": "math.bits.one",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": { "operation": "not" }
       },
       "rotate": {
         "type": "op",
         "op": "math.bits.shift",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": { "operation": "rotateLeft", "amount": 1 }
       }
     },

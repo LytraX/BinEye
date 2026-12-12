@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "analyse.bytes.distance",
-  "version": 5,
+  "version": 1,
   "paramsVersion": 1,
   "category": "analyse",
   "aliases": [

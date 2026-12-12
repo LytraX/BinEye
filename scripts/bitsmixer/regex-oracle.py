@@ -451,7 +451,7 @@ def graph():
         want = json.dumps(ms, ensure_ascii=False, separators=(",", ":"))
         nodes["in%d" % k] = {"type": "input", "value": {"text": text, "valueType": "text"}}
         nodes["find%d" % k] = {"type": "op", "op": "text.regex.find", "opVersion": 1, "params": {"pattern": pat}}
-        nodes["json%d" % k] = {"type": "op", "op": "format.json.format", "opVersion": 6,
+        nodes["json%d" % k] = {"type": "op", "op": "format.json.format", "opVersion": 1,
                                "params": {"style": "minified"}}
         wires.append({"from": "in%d.out" % k, "to": "find%d.in" % k})
         wires.append({"from": "find%d.matches" % k, "to": "json%d.in" % k})

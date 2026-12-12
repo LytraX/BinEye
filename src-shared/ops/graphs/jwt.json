@@ -68,7 +68,7 @@
       "alg": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.alg"
         }
@@ -76,7 +76,7 @@
       "name": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.name"
         }

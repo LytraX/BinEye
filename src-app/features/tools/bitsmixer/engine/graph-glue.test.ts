@@ -171,7 +171,7 @@ describe('projectGraph', () => {
     expect(g.nodes.b).toEqual({
       type: 'op',
       op: B64,
-      opVersion: 2, // Base64's alphabets
+      opVersion: 1,
       params: { alphabet: 'standard' },
     });
     expect(g.wires).toEqual([
@@ -253,7 +253,7 @@ describe('diffGraphs', () => {
       nodes: {
         f: prev.nodes.f,
         a: prev.nodes.a,
-        r: { type: 'op', op: 'bytes.order.reverse', opVersion: 2, params: { unit: 1 } },
+        r: { type: 'op', op: 'bytes.order.reverse', opVersion: 1, params: { unit: 1 } },
       },
       wires: [
         { from: 'a.out', to: 'r.in' },
@@ -267,7 +267,7 @@ describe('diffGraphs', () => {
           id: 'r',
           type: 'op',
           op: 'bytes.order.reverse',
-          opVersion: 2,
+          opVersion: 1,
           params: { unit: 1 },
         },
       },
@@ -295,7 +295,7 @@ describe('diffGraphs', () => {
   it('another op in a node is a remove and an add, with its wires again', () => {
     const prev = base();
     const next = base();
-    next.nodes.b = { type: 'op', op: 'bytes.order.reverse', opVersion: 2, params: {} };
+    next.nodes.b = { type: 'op', op: 'bytes.order.reverse', opVersion: 1, params: {} };
     const edits = diffGraphs(prev, next);
     expect(edits[0]).toEqual({ removeNode: 'b' });
     expect(edits).toContainEqual({ connect: { from: 'f.out', to: 'b.in' } });

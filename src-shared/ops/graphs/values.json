@@ -33,17 +33,17 @@
       "py": {
         "type": "op",
         "op": "parse.yaml.parse",
-        "opVersion": 2
+        "opVersion": 1
       },
       "pt": {
         "type": "op",
         "op": "parse.toml.parse",
-        "opVersion": 2
+        "opVersion": 1
       },
       "px": {
         "type": "op",
         "op": "parse.xml.parse",
-        "opVersion": 2
+        "opVersion": 1
       },
       "ph": {
         "type": "op",
@@ -53,7 +53,7 @@
       "y1": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$.ports[*]",
           "itemType": "number"
@@ -62,7 +62,7 @@
       "y2": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$.ports[*]",
           "itemType": "text"
@@ -71,7 +71,7 @@
       "y3": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$.tags[*]",
           "itemType": "text"
@@ -80,7 +80,7 @@
       "y4": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$.tags[*]",
           "itemType": "bytes"
@@ -89,7 +89,7 @@
       "y5": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$.debug",
           "itemType": "bool"
@@ -98,7 +98,7 @@
       "y6": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$.ratio",
           "itemType": "number"
@@ -107,7 +107,7 @@
       "ycomments": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$[*]",
           "itemType": "text"
@@ -116,7 +116,7 @@
       "t1": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$.fruit[*].weight",
           "itemType": "number"
@@ -125,7 +125,7 @@
       "t2": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$.fruit[*].name",
           "itemType": "text"
@@ -134,7 +134,7 @@
       "t3": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$.fruit[*].fresh",
           "itemType": "bool"
@@ -143,7 +143,7 @@
       "x1": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "//book/price",
           "itemType": "number",
@@ -155,7 +155,7 @@
       "x2": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "//book/title",
           "itemType": "text"
@@ -164,7 +164,7 @@
       "x3": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "//book/@id",
           "itemType": "bytes"
@@ -173,7 +173,7 @@
       "x4": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "//book/price",
           "itemType": "number",
@@ -184,7 +184,7 @@
       "h1": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "td",
           "itemType": "text"
@@ -193,7 +193,7 @@
       "h2": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "td",
           "itemType": "number",
@@ -203,7 +203,7 @@
       "h3": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "td",
           "itemType": "bool",

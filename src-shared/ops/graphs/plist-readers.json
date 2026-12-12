@@ -8,9 +8,9 @@
           "hex": "62706c6973743030d2010203045c434642756e646c654e616d655f100f434642756e646c6556657273696f6e5b4669656c64204e6f746573523432080d1a2c38000000000000010100000000000000050000000000000000000000000000003b"
         }
       },
-      "p": { "type": "op", "op": "parse.plist.parse", "opVersion": 2 },
-      "x": { "type": "op", "op": "record.xml.to-json", "opVersion": 4 },
-      "j": { "type": "op", "op": "format.json.format", "opVersion": 9 }
+      "p": { "type": "op", "op": "parse.plist.parse", "opVersion": 1 },
+      "x": { "type": "op", "op": "record.xml.to-json", "opVersion": 1 },
+      "j": { "type": "op", "op": "format.json.format", "opVersion": 1 }
     },
     "wires": [
       { "from": "in.out", "to": "p.in" },

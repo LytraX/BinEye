@@ -16,7 +16,7 @@
       "zlist": {
         "type": "op",
         "op": "compress.archive.list",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "format": "sevenZip"
         }
@@ -24,7 +24,7 @@
       "zbig": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"
         }
@@ -32,7 +32,7 @@
       "zex": {
         "type": "op",
         "op": "compress.archive.extract",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "format": "sevenZip",
           "entry": "big.bin",
@@ -53,7 +53,7 @@
       "r5list": {
         "type": "op",
         "op": "compress.archive.list",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "format": "rar"
         }
@@ -61,7 +61,7 @@
       "r5big": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"
         }
@@ -69,7 +69,7 @@
       "r5ex": {
         "type": "op",
         "op": "compress.archive.extract",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "format": "rar",
           "entry": "big.bin",
@@ -90,7 +90,7 @@
       "r4list": {
         "type": "op",
         "op": "compress.archive.list",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "format": "rar"
         }
@@ -98,7 +98,7 @@
       "r4big": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 6,
+        "opVersion": 1,
         "params": {
           "expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"
         }
@@ -106,7 +106,7 @@
       "r4ex": {
         "type": "op",
         "op": "compress.archive.extract",
-        "opVersion": 3,
+        "opVersion": 1,
         "params": {
           "format": "rar",
           "entry": "big.bin",

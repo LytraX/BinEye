@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "math.width.change",
-  "version": 2,
+  "version": 1,
   "paramsVersion": 1,
   "category": "math",
   "aliases": ["width", "sign", "cast", "reinterpret"],

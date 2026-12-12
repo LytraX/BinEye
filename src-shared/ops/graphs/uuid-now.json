@@ -22,12 +22,12 @@
       "analyse": {
         "type": "op",
         "op": "analyse.uuid.read",
-        "opVersion": 2
+        "opVersion": 1
       },
       "time": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.time"
         }

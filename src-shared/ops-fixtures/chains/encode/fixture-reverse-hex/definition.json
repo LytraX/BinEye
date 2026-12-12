@@ -22,7 +22,7 @@
         "x": 220,
         "y": 0,
         "op": "bytes.order.reverse",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": {}
       },
       {

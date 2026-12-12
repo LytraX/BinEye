@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "compress.archive.detect",
-  "version": 8,
+  "version": 1,
   "paramsVersion": 1,
   "category": "compress",
   "internal": true,

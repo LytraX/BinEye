@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "list.shape.item-at",
-  "version": 2,
+  "version": 1,
   "paramsVersion": 1,
   "category": "list",
   "aliases": ["index", "nth", "element", "get", "pick"],

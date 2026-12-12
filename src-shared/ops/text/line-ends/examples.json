@@ -24,7 +24,7 @@
           "kind": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.kind"
             }
@@ -92,7 +92,7 @@
           "kind": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.kind"
             }

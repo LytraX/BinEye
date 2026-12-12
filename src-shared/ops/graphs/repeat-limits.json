@@ -11,7 +11,7 @@
       "enc": {
         "type": "op",
         "op": "encode.base64.encode",
-        "opVersion": 2,
+        "opVersion": 1,
         "repeat": {
           "until": "fails"
         }

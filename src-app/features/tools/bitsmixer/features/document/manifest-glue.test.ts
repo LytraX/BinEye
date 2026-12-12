@@ -267,7 +267,7 @@ describe('the sheets and their manifest', () => {
       x: 300,
       y: 0,
       op: 'cipher.aes.cbc-decrypt',
-      opVersion: 2,
+      opVersion: 1,
       params: { key: { hex: '2b7e151628aed2a6abf7158809cf4f3c' }, iv: { hex: '00'.repeat(16) } },
       forms: { key: 'hex' },
     };
@@ -694,7 +694,7 @@ describe('the sheets and their manifest', () => {
               x: 720,
               y: 60,
               op: 'cipher.aes.cbc-decrypt',
-              opVersion: 2,
+              opVersion: 1,
               params: {
                 key: { hex: '' },
                 iv: { hex: '000102030405060708090a0b0c0d0e0f' },

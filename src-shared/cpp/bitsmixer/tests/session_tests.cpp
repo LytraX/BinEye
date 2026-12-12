@@ -554,7 +554,7 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
                                            "params": { "size": 1024 } },
                                "words": { "type": "input", "value": { "text": "aGk=,!!,eW8=" } },
                                "split": { "type": "op", "op": "list.split.split",
-                                          "opVersion": 4, "params": { "by": "separator" } },
+                                          "opVersion": 1, "params": { "by": "separator" } },
                                "n7": { "type": "chain", "chain": "sha256:d" },
                                "n8": { "type": "chain", "chain": "sha256:d" },
                                "n9": { "type": "chain", "chain": "sha256:d",

@@ -16,7 +16,7 @@
           "parse": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "value": {
             "type": "input",
@@ -28,7 +28,7 @@
           "set": {
             "type": "op",
             "op": "record.path.set",
-            "opVersion": 2,
+            "opVersion": 1,
             "params": {
               "path": "$.name"
             }
@@ -36,7 +36,7 @@
           "format": {
             "type": "op",
             "op": "format.json.format",
-            "opVersion": 6
+            "opVersion": 1
           }
         },
         "wires": [
@@ -88,7 +88,7 @@
           "parse": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "value": {
             "type": "input",
@@ -100,7 +100,7 @@
           "set": {
             "type": "op",
             "op": "record.path.set",
-            "opVersion": 2,
+            "opVersion": 1,
             "params": {
               "path": "$.user.email",
               "create": true
@@ -109,7 +109,7 @@
           "format": {
             "type": "op",
             "op": "format.json.format",
-            "opVersion": 6
+            "opVersion": 1
           }
         },
         "wires": [
@@ -161,7 +161,7 @@
           "parse": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "value": {
             "type": "input",
@@ -173,7 +173,7 @@
           "set": {
             "type": "op",
             "op": "record.path.set",
-            "opVersion": 2,
+            "opVersion": 1,
             "params": {
               "path": "$.items[1]"
             }
@@ -181,7 +181,7 @@
           "format": {
             "type": "op",
             "op": "format.json.format",
-            "opVersion": 6
+            "opVersion": 1
           }
         },
         "wires": [

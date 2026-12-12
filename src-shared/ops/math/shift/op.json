@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "math.bits.shift",
-  "version": 2,
+  "version": 1,
   "paramsVersion": 1,
   "category": "math",
   "aliases": ["shift", "rotate", "bit shift"],

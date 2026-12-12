@@ -19,7 +19,7 @@
       "query": {
         "type": "op",
         "op": "record.path.query",
-        "opVersion": 10,
+        "opVersion": 1,
         "params": {
           "expression": "$.*"
         }
@@ -27,7 +27,7 @@
       "kinds": {
         "type": "op",
         "op": "record.path.kinds",
-        "opVersion": 4
+        "opVersion": 1
       }
     },
     "wires": [

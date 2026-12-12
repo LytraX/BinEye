@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "kdf.pbkdf2.derive",
-  "version": 2,
+  "version": 1,
   "paramsVersion": 1,
   "category": "kdf",
   "aliases": [

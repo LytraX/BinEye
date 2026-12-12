@@ -25,7 +25,7 @@ function manifest(withSides: boolean, sideOut = 'bottom'): ManifestDoc {
             x: 300,
             y: 0,
             op: B64,
-            opVersion: 2,
+            opVersion: 1,
             params: { alphabet: 'standard' },
           },
           reroute,

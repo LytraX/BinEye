@@ -3,7 +3,7 @@
   "graph": {
     "nodes": {
       "text": { "type": "input", "value": { "text": "a%20b\nc%2Bd", "valueType": "text" } },
-      "split": { "type": "op", "op": "list.split.split", "opVersion": 2, "params": {} },
+      "split": { "type": "op", "op": "list.split.split", "opVersion": 1, "params": {} },
       "decode": { "type": "op", "op": "encode.url.decode", "opVersion": 1, "params": {} },
       "join": { "type": "op", "op": "list.join.join", "opVersion": 1, "params": {} }
     },

@@ -12,7 +12,7 @@
       "json": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": { "style": "minified" }
       },
       "released": {
@@ -24,7 +24,7 @@
       "size": {
         "type": "op",
         "op": "record.path.number",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": { "path": "$.tool.targets[1].size" }
       },
       "query": {
@@ -36,12 +36,12 @@
       "names": {
         "type": "op",
         "op": "format.json.format",
-        "opVersion": 2,
+        "opVersion": 1,
         "params": { "style": "minified" }
       },
       "inf": { "type": "input", "value": { "text": "a = -inf\n" } },
       "parseInf": { "type": "op", "op": "parse.toml.parse", "opVersion": 1 },
-      "infJson": { "type": "op", "op": "format.json.format", "opVersion": 2 }
+      "infJson": { "type": "op", "op": "format.json.format", "opVersion": 1 }
     },
     "wires": [
       { "from": "pyproject.out", "to": "parse.in" },

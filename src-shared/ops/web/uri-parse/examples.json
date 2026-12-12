@@ -21,7 +21,7 @@
           "host": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.host"
             }
@@ -29,7 +29,7 @@
           "path": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.decoded.path"
             }
@@ -97,7 +97,7 @@
           "q": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$[0].value"
             }

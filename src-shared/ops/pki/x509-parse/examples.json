@@ -21,7 +21,7 @@
           "subject": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.subject.text"
             }
@@ -29,7 +29,7 @@
           "until": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.validity.notAfter"
             }

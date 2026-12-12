@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "cipher.blowfish.encrypt",
-  "version": 2,
+  "version": 1,
   "paramsVersion": 1,
   "category": "cipher",
   "aliases": ["blowfish", "bf", "schneier", "legacy", "encrypt"],

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "list.reduce.numbers",
-  "version": 2,
+  "version": 1,
   "paramsVersion": 1,
   "category": "list",
   "aliases": ["reduce", "aggregate", "fold", "total", "statistics", "summary"],

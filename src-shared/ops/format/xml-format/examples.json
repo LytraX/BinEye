@@ -16,12 +16,12 @@
           "parse": {
             "type": "op",
             "op": "parse.xml.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "format": {
             "type": "op",
             "op": "format.xml.format",
-            "opVersion": 3,
+            "opVersion": 1,
             "params": {
               "style": "pretty"
             }
@@ -68,12 +68,12 @@
           "parse": {
             "type": "op",
             "op": "parse.json.parse",
-            "opVersion": 2
+            "opVersion": 1
           },
           "format": {
             "type": "op",
             "op": "format.xml.format",
-            "opVersion": 3,
+            "opVersion": 1,
             "params": {
               "convention": "xmltodict"
             }

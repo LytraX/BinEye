@@ -21,7 +21,7 @@
       "bf": {
         "type": "op",
         "op": "bits.logic.xor-bruteforce",
-        "opVersion": 2
+        "opVersion": 1
       }
     },
     "wires": [

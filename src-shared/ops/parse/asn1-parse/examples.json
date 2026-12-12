@@ -26,7 +26,7 @@
           "cn": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$[0].children[0].children[5].children[0].children[0].children[1].value"
             }

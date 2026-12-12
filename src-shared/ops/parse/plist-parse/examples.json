@@ -21,7 +21,7 @@
           "bundleId": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.CFBundleIdentifier"
             }
@@ -72,7 +72,7 @@
           "json": {
             "type": "op",
             "op": "format.json.format",
-            "opVersion": 8
+            "opVersion": 1
           }
         },
         "wires": [
@@ -120,7 +120,7 @@
           "json": {
             "type": "op",
             "op": "format.json.format",
-            "opVersion": 8,
+            "opVersion": 1,
             "params": {
               "style": "minified"
             }

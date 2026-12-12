@@ -2,8 +2,8 @@
  * @jest-environment node
  *
  * The custom alphabet's rule (alphabet.ts), the engine's too (core/alphabet.h); and the encoders'
- * specs with alphabets: their version-1 parameters (an old sheet's) are still valid, and mean what
- * they meant (paramsVersion 2 adds values and a parameter with a default: its migration is none).
+ * specs with alphabets: their first parameters (an old sheet's) are still valid, and mean what
+ * they meant (the values and the parameter added since have a default, so nothing migrates).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,10 +61,8 @@ describe("the encoders' version 2", () => {
     'base58-decode': [{}],
   };
 
-  it.each(Object.keys(old))('%s: version 2, and an old sheet’s parameters are still valid', d => {
+  it.each(Object.keys(old))('%s: an old sheet’s parameters are still valid', d => {
     const s = spec(d);
-    expect(s.version).toBe(2);
-    expect(s.paramsVersion).toBe(2);
     for (const params of old[d]) {
       for (const [k, v] of Object.entries(params)) {
         const p = s.params.find(q => q.id === k);

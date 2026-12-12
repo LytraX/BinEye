@@ -44,16 +44,16 @@ VECTORS = {
     "record.xml.to-json": "src-shared/ops/record/xml-to-json/vectors/made.json",
 }
 PARSERS = {
-    "json": ("parse.json.parse", 2, {}),
-    "json5": ("parse.json.parse", 2, {"dialect": "json5"}),
-    "yaml": ("parse.yaml.parse", 2, {}),
-    "yaml-all": ("parse.yaml.parse", 2, {"document": "all"}),
-    "toml": ("parse.toml.parse", 2, {}),
-    "xml": ("parse.xml.parse", 2, {}),
+    "json": ("parse.json.parse", 1, {}),
+    "json5": ("parse.json.parse", 1, {"dialect": "json5"}),
+    "yaml": ("parse.yaml.parse", 1, {}),
+    "yaml-all": ("parse.yaml.parse", 1, {"document": "all"}),
+    "toml": ("parse.toml.parse", 1, {}),
+    "xml": ("parse.xml.parse", 1, {}),
     "html": ("parse.html.parse", 1, {}),
 }
 VERSIONS = {"format.yaml.format": 1, "format.toml.format": 1, "record.xml.to-json": 1,
-            "record.path.query": 5, "format.json.format": 5}
+            "record.path.query": 1, "format.json.format": 1}
 
 
 def load(name):
@@ -681,7 +681,7 @@ def graph():
                                      "errorValues": c["values"], "errorNode": f"o{i}"}})
         if c["op"] == Y and "out" in c and c.get("back") is not None:
             all_docs = fmt == "yaml-all"
-            nodes[f"b{i}"] = {"type": "op", "op": "parse.yaml.parse", "opVersion": 2}
+            nodes[f"b{i}"] = {"type": "op", "op": "parse.yaml.parse", "opVersion": 1}
             if all_docs:
                 nodes[f"b{i}"]["params"] = {"document": "all"}
             nodes[f"j{i}"] = {"type": "op", "op": "format.json.format",

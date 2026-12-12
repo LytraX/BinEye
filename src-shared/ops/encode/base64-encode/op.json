@@ -1,8 +1,8 @@
 {
   "$schema": "../../op.schema.json",
   "id": "encode.base64.encode",
-  "version": 2,
-  "paramsVersion": 2,
+  "version": 1,
+  "paramsVersion": 1,
   "category": "encode",
   "aliases": ["b64", "btoa", "to base64"],
   "since": "4.3.0",

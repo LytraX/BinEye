@@ -21,7 +21,7 @@
           "time": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.time"
             }
@@ -29,7 +29,7 @@
           "bits": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.randomBits"
             }
@@ -96,7 +96,7 @@
           "text": {
             "type": "op",
             "op": "text.encoding.decode",
-            "opVersion": 3
+            "opVersion": 1
           },
           "analyse": {
             "type": "op",
@@ -109,7 +109,7 @@
           "canonical": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.canonical"
             }

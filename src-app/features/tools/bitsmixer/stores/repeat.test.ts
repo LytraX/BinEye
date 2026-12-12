@@ -104,7 +104,7 @@ describe('the mode as a document has it', () => {
 
   it('writes every field back, and off is the field’s absence', () => {
     const doc = (extra: Record<string, unknown>) =>
-      ({ id: 'n1', type: 'op', x: 0, y: 0, op: B64, opVersion: 2, params: {}, ...extra }) as never;
+      ({ id: 'n1', type: 'op', x: 0, y: 0, op: B64, opVersion: 1, params: {}, ...extra }) as never;
     const on = nodeFromDoc(doc({ repeat: { until: 'count', max: 3 } }));
     expect(on).toMatchObject({ kind: 'op', repeat: { until: 'count', max: 3, pass: 'last' } });
     expect(nodeToDoc(on)).toMatchObject({

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "bytes.test.contains",
-  "version": 2,
+  "version": 1,
   "paramsVersion": 1,
   "category": "bytes",
   "aliases": [

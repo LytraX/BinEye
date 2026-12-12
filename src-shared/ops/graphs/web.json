@@ -17,7 +17,7 @@
       "second": {
         "type": "op",
         "op": "record.path.record",
-        "opVersion": 7,
+        "opVersion": 1,
         "params": {
           "path": "$[1]"
         }
@@ -25,7 +25,7 @@
       "expires": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.expires.date"
         }
@@ -33,7 +33,7 @@
       "expiresText": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.expires.text"
         }
@@ -58,7 +58,7 @@
       "page": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$[1].value"
         }
@@ -83,7 +83,7 @@
       "host": {
         "type": "op",
         "op": "record.path.text",
-        "opVersion": 8,
+        "opVersion": 1,
         "params": {
           "path": "$.host"
         }

@@ -30,7 +30,7 @@
           "exp": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.exp.detail"
             }
@@ -183,7 +183,7 @@
           "exp": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 7,
+            "opVersion": 1,
             "params": {
               "path": "$.exp.detail"
             }

@@ -23,7 +23,7 @@
           "name": {
             "type": "op",
             "op": "record.path.text",
-            "opVersion": 9,
+            "opVersion": 1,
             "params": {
               "path": "$.central_directory[0].name"
             }

@@ -25,7 +25,7 @@
       "rev": {
         "type": "op",
         "op": "bytes.order.reverse",
-        "opVersion": 2,
+        "opVersion": 1,
         "repeat": {
           "until": "count",
           "max": 3
