@@ -76,7 +76,7 @@ the extension's `globalState`:
   "embedAddedMaxBytes": 16777216,
   "sheet": { "dragLock": true, "insertConverters": true },
   "picker": { "width": 232, "open": true, "folded": [], "pinned": [] },
-  "sidebar": { "width": 480, "open": false }
+  "sidebar": { "width": 480, "open": false, "windowPlace": [] }
 }
 ```
 
@@ -100,7 +100,11 @@ the extension's `globalState`:
     listed is open, so a category added later starts open;
   - `pinned`: the entries pinned, by key (an op's id, a node's kind), in pin order, `[]` by default.
 - `sidebar`: the monitor sidebar after the sheet, app state: `width` 280 to 1200 (`480`), `open`
-  (`false`).
+  (`false`), and `windowPlace`, where the sidebar's own window was last
+  ([BitsMixer UI](../bitsmixer/UI.md#the-sidebars-window)): `[x, y, width, height]`, the window's
+  corner on the screens and its content's size, whole CSS pixels. `[]` (the default) until the window
+  is moved or resized; anything else than four numbers with a size is read as that. The web's and the
+  PWA's only.
 
 ## Theme
 

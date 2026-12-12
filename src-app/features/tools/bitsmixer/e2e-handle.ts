@@ -30,7 +30,7 @@ import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { sharedReadCounts } from '@/bitsmixer/engine/shared-reads';
-import { sidebarTabs } from '@/bitsmixer/features/sidebar/sidebar';
+import { sidebarTabs, windowTabs } from '@/bitsmixer/features/sidebar/sidebar';
 
 function wanted(): boolean {
   if (import.meta.env.DEV) return true;
@@ -80,8 +80,10 @@ export function installE2eHandle(): void {
     // The library's entries as the page read them last (the marks come from them)
     useLibraryStore,
     // What the views asked of the engine and what reached it; the sidebar's tabs
+    // and its window's
     sharedReadCounts,
     sidebarTabs,
+    windowTabs,
     // A page's own state of its views (a Text view's item and encoding)
     usePinDrafts,
   };

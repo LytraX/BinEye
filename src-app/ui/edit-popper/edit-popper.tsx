@@ -2,7 +2,8 @@ import { FormControl, FormHelperText, Input } from '@mui/joy';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { Popover } from '@ui/popover/popover';
 import { ControlSurface } from '@ui/control-surface';
-import { ownerDocumentOf } from '@ui/owner-window';
+import { ownerWindowOf } from '@ui/owner-window';
+import { WindowStyles } from '@ui/window-portal/window-styles';
 import { useEditPopperStore } from './edit-popper-store';
 
 export function EditPopper() {
@@ -72,45 +73,48 @@ export function EditPopper() {
         ? anchorEl
         : anchorEl.contextElement
       : undefined;
+  const win = ownerWindowOf(anchorNode);
 
   return (
-    <Popover
-      onDismiss={closePopper}
-      open={open}
-      anchorEl={anchorEl}
-      container={ownerDocumentOf(anchorNode).body}
-      style={{ zIndex: 1000 }}
-      {...popperProps}
-    >
-      <ClickAwayListener onClickAway={closePopper}>
-        <ControlSurface>
-          <FormControl sx={{ maxWidth: 240 }}>
-            <Input
-              autoFocus
-              size="sm"
-              sx={{ minWidth: 160 }}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              onFocus={handleFocus}
-              value={value}
-              color={error ? 'warning' : undefined}
-            />
-            {Boolean(error) && (
-              <FormHelperText
-                sx={{
-                  color: 'var(--joy-palette-warning-plainColor)',
-                  fontSize: '0.8rem',
-                  lineHeight: 1.1,
-                  my: 0.5,
-                  px: 0.5,
-                }}
-              >
-                {error}
-              </FormHelperText>
-            )}
-          </FormControl>
-        </ControlSurface>
-      </ClickAwayListener>
-    </Popover>
+    <WindowStyles win={win}>
+      <Popover
+        onDismiss={closePopper}
+        open={open}
+        anchorEl={anchorEl}
+        container={win.document.body}
+        style={{ zIndex: 1000 }}
+        {...popperProps}
+      >
+        <ClickAwayListener onClickAway={closePopper}>
+          <ControlSurface>
+            <FormControl sx={{ maxWidth: 240 }}>
+              <Input
+                autoFocus
+                size="sm"
+                sx={{ minWidth: 160 }}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onFocus={handleFocus}
+                value={value}
+                color={error ? 'warning' : undefined}
+              />
+              {Boolean(error) && (
+                <FormHelperText
+                  sx={{
+                    color: 'var(--joy-palette-warning-plainColor)',
+                    fontSize: '0.8rem',
+                    lineHeight: 1.1,
+                    my: 0.5,
+                    px: 0.5,
+                  }}
+                >
+                  {error}
+                </FormHelperText>
+              )}
+            </FormControl>
+          </ControlSurface>
+        </ClickAwayListener>
+      </Popover>
+    </WindowStyles>
   );
 }

@@ -7,7 +7,8 @@
  *   with its popover) after them; the temporary one in italics. Tabs of one title have a quiet
  *   description: the source node's title, and its output's name when that is the same too. The
  *   pin is on the tab (tab-strip.tsx). Its menu (a right-click, Shift+F10): *Pin tab* or *Unpin
- *   tab*, *Close tab*, *Reveal monitor on canvas*.
+ *   tab*, *Close tab*, *Reveal monitor on canvas*. At the panel's strip's end, and in its tabs'
+ *   menu: the sidebar's own window (sidebar-window.ts), opened or brought to the front.
  * - **The body:** only the active tab's view is drawn (it reads the value; the others keep their
  *   reading position); "Select a monitor to show it here." when there's no tab; "Connect an
  *   input." for a monitor nothing is wired into.
@@ -15,7 +16,6 @@
  *   the monitor is selected and its node focused. Switching tabs never moves the canvas.
  */
 import React, {
-  Suspense,
   type ReactNode,
   useCallback,
   useEffect,
@@ -26,10 +26,13 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconButton } from '@mui/joy';
+import { LuPictureInPicture2 } from 'react-icons/lu';
 import { themeColor } from '@shared/theme/theme';
 import { SidePanel } from '@ui/side-panel';
 import { TabStrip, type TabMenuAnchor } from '@ui/tab-strip';
 import { ContextMenu } from '@ui/menu';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { BmUiNode, ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -51,13 +54,15 @@ import { EntropyMonitorView } from '@/bitsmixer/features/entropy/entropy-monitor
 import { CheckMonitorView } from '@/bitsmixer/features/check/check-monitor-node';
 import { DiffMonitorView } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { ReportMonitorView } from '@/bitsmixer/features/report/report-monitor-node';
-import { startSidebarSync, sidebarTabs, useSidebar } from './sidebar';
+import { startSidebarSync, sidebarTabs, useSidebar, windowTabs } from './sidebar';
+import { tabKey, type SidebarTabs } from './sidebar-store';
+import { hasSidebarWindow, openSidebarWindow } from './sidebar-window';
+import { useSidebarWindow } from './sidebar-window-state';
 import { tabOrder } from './tab-model';
 import { tabDescriptions } from './tab-descriptions';
 import { watchBar } from './bar-fit';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import { ownerWindowOf } from '@ui/owner-window';
-import { DevSidebarWindow } from './dev-sidebar-window-slot';
 import styles from './monitor-sidebar.module.scss';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
@@ -118,43 +123,62 @@ export function MonitorSidebar() {
   const setSidebar = useBmSettings(s => s.setSidebarSetting);
   const focusAsk = usePanelAsks(s => s.sidebarFocus);
   useEffect(() => startSidebarSync(), []);
-  const { header, body, menu } = useSidebarParts();
+  const { header, body, menu } = useSidebarParts(sidebarTabs, 'panel');
 
   return (
-    <>
-      <SidePanel
-        open={open}
-        focusAsk={focusAsk}
-        width={width}
-        onWidthChange={w => setSidebar('width', w)}
-        min={SIDEBAR_WIDTH.min}
-        max={SIDEBAR_WIDTH.max}
-        defaultWidth={SIDEBAR_WIDTH.default}
-        reserve={picker + CANVAS_KEEPS}
-        label={t('tools.bitsmixer.sidebar.title')}
-        resizeLabel={t('tools.bitsmixer.sidebar.resize')}
-        resizeHint={t('tools.bitsmixer.sidebar.resizeHint')}
-        header={header}
-        dataName="bm-monitors"
-      >
-        {body}
-        {menu}
-      </SidePanel>
-      {DevSidebarWindow && (
-        <Suspense fallback={null}>
-          <DevSidebarWindow />
-        </Suspense>
-      )}
-    </>
+    <SidePanel
+      open={open}
+      focusAsk={focusAsk}
+      width={width}
+      onWidthChange={w => setSidebar('width', w)}
+      min={SIDEBAR_WIDTH.min}
+      max={SIDEBAR_WIDTH.max}
+      defaultWidth={SIDEBAR_WIDTH.default}
+      reserve={picker + CANVAS_KEEPS}
+      label={t('tools.bitsmixer.sidebar.title')}
+      resizeLabel={t('tools.bitsmixer.sidebar.resize')}
+      resizeHint={t('tools.bitsmixer.sidebar.resizeHint')}
+      header={header}
+      dataName="bm-monitors"
+    >
+      {body}
+      {menu}
+    </SidePanel>
+  );
+}
+
+/** The words of the window's button and menu item: it opens the window, or shows the open one */
+function useWindowLabel(): string {
+  const { t } = useTranslation();
+  const open = useSidebarWindow(s => s.win !== null);
+  return t(`tools.bitsmixer.sidebar.window.${open ? 'show' : 'open'}`);
+}
+
+/** The panel's strip's last control */
+function WindowButton() {
+  const label = useWindowLabel();
+  return (
+    <IconButton
+      size="sm"
+      variant="plain"
+      color="neutral"
+      aria-label={label}
+      className={styles.windowButton}
+      data-bm-sidebar-window-button
+      onClick={() => openSidebarWindow()}
+    >
+      <LuPictureInPicture2 />
+      <HoverHint hint={() => label} />
+    </IconButton>
   );
 }
 
 /**
- * The sidebar's strip and its active tab's view in a column that fills its box: the sidebar as a
- * window draws it
+ * The sidebar's strip and its active tab's view in a column that fills its box: the sidebar as its
+ * own window draws it, over the window's tabs
  */
 export function MonitorSidebarColumn() {
-  const { header, body, menu } = useSidebarParts();
+  const { header, body, menu } = useSidebarParts(windowTabs, 'window');
   return (
     <div className={styles.column} data-bm-sidebar-column="">
       <div className={styles.columnHeader}>{header}</div>
@@ -164,13 +188,20 @@ export function MonitorSidebarColumn() {
   );
 }
 
-/** The sidebar's strip, its active tab's view and the tab menu */
-function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNode } {
+/**
+ * The sidebar's strip, its active tab's view and the tab menu, over the tabs of the panel or of
+ * the window
+ */
+function useSidebarParts(
+  store: SidebarTabs,
+  place: 'panel' | 'window'
+): { header: ReactNode; body: ReactNode; menu: ReactNode } {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const bodyId = useId();
-  const tabs = useSidebar(s => s.tabs);
-  const shown = useSidebar(s => s.shown);
+  const tabs = useSidebar(store, s => s.tabs);
+  const shown = useSidebar(store, s => s.shown);
+  const windowLabel = useWindowLabel();
   const order = tabOrder(tabs);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
@@ -179,7 +210,8 @@ function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNod
     id: string;
     at: TabMenuAnchor;
   } | null>(null);
-  const shownKey = shown ? `${shown.doc}\n${shown.sheet}\n${shown.level}` : '';
+  // Each place has its own reading positions for the same monitor
+  const shownKey = shown ? `${place}\n${shown.doc}\n${shown.sheet}\n${shown.level}` : '';
   const viewKey = (id: string) => `${shownKey}\n${id}`;
 
   // The reading positions of the tabs no longer open go
@@ -216,10 +248,10 @@ function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNod
     <TabStrip
       tabs={items}
       activeId={tabs.active}
-      onActivate={id => sidebarTabs.activate(id)}
-      onClose={id => sidebarTabs.close(id)}
-      onPin={id => sidebarTabs.pin(id)}
-      onUnpin={id => sidebarTabs.unpin(id)}
+      onActivate={id => store.activate(id)}
+      onClose={id => store.close(id)}
+      onPin={id => store.pin(id)}
+      onUnpin={id => store.unpin(id)}
       onMenu={(id, at) => setMenu({ id, at })}
       label={t('tools.bitsmixer.sidebar.tabs')}
       temporaryLabel={t('tools.bitsmixer.sidebar.temporary')}
@@ -229,6 +261,7 @@ function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNod
       controls={bodyId}
       surfaceColor={NODE_BACKGROUND}
       surfaceTextColor={MONITOR_TEXT}
+      trail={place === 'panel' && hasSidebarWindow ? <WindowButton /> : undefined}
     />
   );
 
@@ -250,6 +283,8 @@ function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNod
         <SidebarMonitor
           key={`${shownKey}\n${active.id}`}
           node={active}
+          tabs={store}
+          modeKey={shown ? tabKey(shown, active.id) : ''}
           viewKey={viewKey(active.id)}
         />
       ) : (
@@ -270,7 +305,7 @@ function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNod
           label={t('tools.bitsmixer.sidebar.unpin')}
           hint={t('tools.bitsmixer.sidebar.unpinHint')}
           onAction={() => {
-            sidebarTabs.unpin(menu.id);
+            store.unpin(menu.id);
             setMenu(null);
           }}
         />
@@ -279,7 +314,7 @@ function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNod
           label={t('tools.bitsmixer.sidebar.pin')}
           hint={t('tools.bitsmixer.sidebar.pinHint')}
           onAction={() => {
-            sidebarTabs.pin(menu.id);
+            store.pin(menu.id);
             setMenu(null);
           }}
         />
@@ -287,7 +322,7 @@ function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNod
       <ContextMenu.Item
         label={t('tools.bitsmixer.sidebar.closeTab')}
         onAction={() => {
-          sidebarTabs.close(menu.id);
+          store.close(menu.id);
           setMenu(null);
         }}
       />
@@ -300,6 +335,16 @@ function useSidebarParts(): { header: ReactNode; body: ReactNode; menu: ReactNod
           revealOnCanvas(engine, id);
         }}
       />
+      {place === 'panel' && hasSidebarWindow && (
+        <ContextMenu.Item
+          label={windowLabel}
+          onAction={() => {
+            // In the click itself: a browser opens a window only there
+            openSidebarWindow(menu.id);
+            setMenu(null);
+          }}
+        />
+      )}
     </ContextMenu>
   );
   return { header, body, menu: menuElement };
@@ -365,27 +410,40 @@ function useBox(ref: React.RefObject<HTMLElement | null>): MonitorViewSize | nul
   return box;
 }
 
+/** Where a tab's own mode is kept: its place's tabs, and its key there */
+interface TabModes {
+  tabs: SidebarTabs;
+  modeKey: string;
+}
+
 /** A Report in a tab: its mode is the tab's own, everything else the node's */
 function SidebarReport({
   node,
   viewKey,
+  tabs,
+  modeKey,
   ...props
-}: MonitorViewProps<ReportNode> & { viewKey: string }) {
-  const mode = useSidebar(s => s.modes[viewKey]) ?? node.mode;
-  useEffect(() => sidebarTabs.startMode(viewKey, node.mode), [viewKey, node.mode]);
+}: MonitorViewProps<ReportNode> & { viewKey: string } & TabModes) {
+  const mode = useSidebar(tabs, s => s.modes[modeKey]) ?? node.mode;
+  useEffect(() => tabs.startMode(modeKey, node.mode), [tabs, modeKey, node.mode]);
   const settings = useMemo(
     () => ({
       value: { mode },
       set: (change: { mode?: ReportMode }) => {
-        if (change.mode) sidebarTabs.setMode(viewKey, change.mode);
+        if (change.mode) tabs.setMode(modeKey, change.mode);
       },
     }),
-    [mode, viewKey]
+    [mode, tabs, modeKey]
   );
   return <ReportMonitorView node={node} {...props} viewKey={viewKey} settings={settings} />;
 }
 
-function SidebarMonitor({ node, viewKey }: { node: BmUiNode; viewKey: string }) {
+function SidebarMonitor({
+  node,
+  viewKey,
+  tabs,
+  modeKey,
+}: { node: BmUiNode; viewKey: string } & TabModes) {
   const { t } = useTranslation();
   const boxRef = useRef<HTMLDivElement>(null);
   const box = useBox(boxRef);
@@ -426,7 +484,7 @@ function SidebarMonitor({ node, viewKey }: { node: BmUiNode; viewKey: string }) 
         view = <DiffMonitorView node={node} {...props} />;
         break;
       case 'monitor.report':
-        view = <SidebarReport node={node} {...props} />;
+        view = <SidebarReport node={node} tabs={tabs} modeKey={modeKey} {...props} />;
         break;
     }
   }

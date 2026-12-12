@@ -64,6 +64,11 @@ export interface BmSettings {
     width: number;
     /** Open, or closed to its rail (the default) */
     open: boolean;
+    /**
+     * Where its own window was left: `[x, y, width, height]`, the window's top left on the
+     * desktop and its content's size, in CSS pixels; empty until it's been moved or resized
+     */
+    windowPlace: number[];
   };
 }
 
@@ -72,7 +77,7 @@ export function defaultBmSettings(): BmSettings {
     embedAddedMaxBytes: EMBED_ADDED_BYTES.default,
     sheet: { dragLock: true, insertConverters: true },
     picker: { width: PICKER_WIDTH.default, open: true, folded: [], pinned: [] },
-    sidebar: { width: SIDEBAR_WIDTH.default, open: false },
+    sidebar: { width: SIDEBAR_WIDTH.default, open: false, windowPlace: [] },
   };
 }
 
@@ -91,6 +96,19 @@ function readFolded(value: unknown): string[] {
   return [...new Set(value.filter((key): key is string => typeof key === 'string'))];
 }
 
+/** A desktop's coordinates and sizes are within this */
+const PLACE_LIMIT = 1e6;
+
+/** The stored place of the sidebar's window: four whole numbers with a size, or none */
+function readPlace(value: unknown): number[] {
+  if (!Array.isArray(value) || value.length !== 4) return [];
+  const usable = value.every(
+    n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= PLACE_LIMIT
+  );
+  const place = usable ? (value as number[]).map(Math.round) : [];
+  return place[2] > 0 && place[3] > 0 ? place : [];
+}
+
 export const BM_SETTINGS: SettingsDefinition<BmSettings> = {
   key: BM_SETTINGS_KEY,
   version: 1,
@@ -104,7 +122,11 @@ export const BM_SETTINGS: SettingsDefinition<BmSettings> = {
       folded: readFolded(value.picker.folded),
       pinned: readFolded(value.picker.pinned),
     },
-    sidebar: { ...value.sidebar, width: readBounded(value.sidebar.width, SIDEBAR_WIDTH) },
+    sidebar: {
+      ...value.sidebar,
+      width: readBounded(value.sidebar.width, SIDEBAR_WIDTH),
+      windowPlace: readPlace(value.sidebar.windowPlace),
+    },
   }),
   vscode: {
     'bitsmixer.sheet.dragLock': { path: ['sheet', 'dragLock'] },

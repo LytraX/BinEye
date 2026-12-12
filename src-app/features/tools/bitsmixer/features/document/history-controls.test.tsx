@@ -1,5 +1,6 @@
 import '@i18n';
 import { render } from '@testing-library/react';
+import { addOwnerWindow, type OwnerWindow } from '@ui/owner-window';
 import { shortcutManager } from '@services/shortcut-manager';
 import {
   applyHistory,
@@ -92,6 +93,73 @@ it('does not undo when another handler took the key', () => {
   press(container, { key: 'z', ctrlKey: true });
   container.removeEventListener('keydown', taker);
   expect(useSheetStore.getState().nodes.find(n => n.id === id)).toMatchObject({ x: 10, y: 10 });
+});
+
+describe('in another window the app draws into', () => {
+  let win: OwnerWindow;
+  let unlist: () => void;
+  beforeEach(() => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    win = frame.contentWindow as OwnerWindow;
+    win.document.body.innerHTML =
+      '<div data-node-canvas-node="x"><input type="text" data-bm-param="key" aria-label="Key" /></div><p>x</p>';
+    unlist = addOwnerWindow(win);
+  });
+  afterEach(() => {
+    unlist();
+    win.frameElement?.remove();
+  });
+  const field = () => win.document.querySelector('input') as HTMLInputElement;
+  const chord = (target: Element, init: KeyboardEventInit) => {
+    const event = new win.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+  const place = (id: string) => useSheetStore.getState().nodes.find(n => n.id === id);
+
+  it('undoes and redoes the sheet, and leaves a text field its own undo', () => {
+    render(<Harness />);
+    const id = twoSteps();
+    const ground = win.document.querySelector('p') as Element;
+    expect(chord(ground, { key: 'z', ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(place(id)).toMatchObject({ x: 0, y: 0 });
+    chord(ground, { key: 'Z', ctrlKey: true, shiftKey: true });
+    expect(place(id)).toMatchObject({ x: 10, y: 10 });
+    expect(chord(field(), { key: 'z', ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(place(id)).toMatchObject({ x: 10, y: 10 });
+  });
+
+  it('makes one step of typing in a field, named after it, ended by a press in the page', async () => {
+    render(<Harness />);
+    resetHistory();
+    const op = useSheetStore
+      .getState()
+      .addNode({ kind: 'op', op: 'bits.logic.xor' }, { x: 0, y: 0 });
+    flushHistory();
+    const added = useHistoryStore.getState().undo;
+    for (const hex of ['0a', '0a0b', '0a0b0c']) {
+      field().dispatchEvent(new win.Event('input', { bubbles: true }));
+      useSheetStore.getState().setParam(op, 'key', { hex });
+      await tick();
+    }
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(useHistoryStore.getState().undo?.name).toMatchObject({
+      action: 'setParam',
+      subject: 'Key',
+    });
+    expect(applyHistory('undo')).toBe(true);
+    // All three were the one step: the node is as it was added
+    expect(useHistoryStore.getState().undo?.id).toBe(added?.id);
+  });
+
+  it('stops listening there with the page’s controls', () => {
+    const { unmount } = render(<Harness />);
+    const id = twoSteps();
+    unmount();
+    chord(win.document.querySelector('p') as Element, { key: 'z', ctrlKey: true });
+    expect(place(id)).toMatchObject({ x: 10, y: 10 });
+  });
 });
 
 const tick = () => new Promise<void>(resolve => queueMicrotask(() => queueMicrotask(resolve)));

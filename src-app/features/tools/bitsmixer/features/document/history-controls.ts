@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
 import { shortcutManager } from '@services/shortcut-manager';
 import { isMacOS, isVSCode } from '@utils/system';
+import {
+  everyWindow,
+  focusedWindow,
+  isHTMLElement,
+  isInputElement,
+  isNode,
+  isTextAreaElement,
+} from '@ui/owner-window';
 import type { DesktopBindings } from '@shared/host/bindings';
 import {
   applyHistory,
@@ -30,11 +38,10 @@ export function runHistory(direction: HistoryDirection): void {
 /** Fields whose typing makes one history step */
 function typingField(target: EventTarget | null): target is HTMLElement {
   return (
-    target instanceof HTMLElement &&
+    isHTMLElement(target) &&
     (target.isContentEditable ||
-      target instanceof HTMLTextAreaElement ||
-      (target instanceof HTMLInputElement &&
-        /^(text|search|number|password|url|email|tel)$/.test(target.type)))
+      isTextAreaElement(target) ||
+      (isInputElement(target) && /^(text|search|number|password|url|email|tel)$/.test(target.type)))
   );
 }
 
@@ -50,7 +57,8 @@ const TEXT_EDIT_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z']);
 
 /**
  * A pointer press elsewhere or a command chord is an action of its own: the typing before it is
- * a step already, so the action never joins it.
+ * a step already, so the action never joins it. In any window drawn into: the press that ends a
+ * field's typing can be in another one.
  */
 export function installHistoryGestureGuards(): () => void {
   const press = (event: PointerEvent) => {
@@ -58,7 +66,7 @@ export function installHistoryGestureGuards(): () => void {
     if (
       target &&
       event.target !== target &&
-      !(target as Node).contains?.(event.target as Node) &&
+      !(isNode(target) && isNode(event.target) && target.contains(event.target)) &&
       !actionReplacesField(event.target, target)
     )
       flushHistory();
@@ -70,14 +78,21 @@ export function installHistoryGestureGuards(): () => void {
     if (['Control', 'Meta', 'Alt', 'Shift'].includes(event.key)) return;
     flushHistory();
   };
-  document.addEventListener('pointerdown', press, true);
-  document.addEventListener('keydown', chord, true);
-  return () => {
-    document.removeEventListener('pointerdown', press, true);
-    document.removeEventListener('keydown', chord, true);
-  };
+  return everyWindow(({ document: doc }) => {
+    doc.addEventListener('pointerdown', press, true);
+    doc.addEventListener('keydown', chord, true);
+    return () => {
+      doc.removeEventListener('pointerdown', press, true);
+      doc.removeEventListener('keydown', chord, true);
+    };
+  });
 }
 
+/**
+ * The history's keys and the typing that makes its steps, in every window drawn into (the sidebar's
+ * has fields too). The page's shortcuts listen on the page alone (use-menu-shortcuts.ts): in
+ * another window only undo and redo are the app's
+ */
 export function useHistoryControls(): void {
   useEffect(() => {
     const off: (() => void)[] = [];
@@ -119,29 +134,45 @@ export function useHistoryControls(): void {
       if (!bindings.__bmHistoryMenu) return;
       const { undo, redo } = useHistoryStore.getState();
       void bindings
-        .__bmHistoryMenu(textField(document.activeElement), Boolean(undo), Boolean(redo))
+        .__bmHistoryMenu(
+          textField(focusedWindow().document.activeElement),
+          Boolean(undo),
+          Boolean(redo)
+        )
         .catch(console.error);
     };
     const menuCommand = (event: Event) => {
       runHistory((event as CustomEvent<HistoryDirection>).detail);
     };
-    document.addEventListener('input', input, true);
-    document.addEventListener('blur', blur, true);
-    document.addEventListener('focusin', updateMenu);
-    document.addEventListener('focusout', updateMenu);
-    document.addEventListener('keydown', key, true);
-    document.addEventListener('keydown', fieldKey);
+    const chord = (event: KeyboardEvent) => void shortcutManager.handleRegisteredKey(event);
+    off.push(
+      everyWindow(win => {
+        const doc = win.document;
+        doc.addEventListener('input', input, true);
+        doc.addEventListener('blur', blur, true);
+        doc.addEventListener('focusin', updateMenu);
+        doc.addEventListener('focusout', updateMenu);
+        doc.addEventListener('keydown', key, true);
+        doc.addEventListener('keydown', fieldKey);
+        if (win !== window) win.addEventListener('keydown', chord);
+        return () => {
+          doc.removeEventListener('input', input, true);
+          doc.removeEventListener('blur', blur, true);
+          doc.removeEventListener('focusin', updateMenu);
+          doc.removeEventListener('focusout', updateMenu);
+          doc.removeEventListener('keydown', key, true);
+          doc.removeEventListener('keydown', fieldKey);
+          win.removeEventListener('keydown', chord);
+        };
+      })
+    );
+    // eslint-disable-next-line no-restricted-properties -- the desktop's menu tells the page
     window.addEventListener('bineye-history', menuCommand);
     off.push(useHistoryStore.subscribe(updateMenu));
     updateMenu();
     return () => {
       for (const stop of off) stop();
-      document.removeEventListener('input', input, true);
-      document.removeEventListener('blur', blur, true);
-      document.removeEventListener('focusin', updateMenu);
-      document.removeEventListener('focusout', updateMenu);
-      document.removeEventListener('keydown', key, true);
-      document.removeEventListener('keydown', fieldKey);
+      // eslint-disable-next-line no-restricted-properties -- the desktop's menu tells the page
       window.removeEventListener('bineye-history', menuCommand);
       void bindings.__bmHistoryMenu?.(true, false, false).catch(console.error);
     };

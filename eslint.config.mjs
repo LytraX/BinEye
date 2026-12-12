@@ -28,6 +28,9 @@ const SIDEBAR_REACH = [
     'status/**/*.{ts,tsx}',
   ].map(file => `${BM}/features/nodes/${file}`),
   `${BM}/features/save/monitor-save-button.tsx`,
+  `${BM}/features/document/history-controls.ts`,
+  `${BM}/features/sheets/bitsmixer-sheet/sheet-keys.ts`,
+  `${BM}/stores/history.ts`,
   `${BM}/stores/row-selection.ts`,
   ...[
     'side-panel',
@@ -43,6 +46,7 @@ const SIDEBAR_REACH = [
     'controls/splitter',
     'controls/text-field',
     'controls/edge-field',
+    'controls/edge-frame',
     'controls/bytes-field',
     'controls/number-field',
     'controls/segmented',

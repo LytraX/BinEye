@@ -15,6 +15,7 @@ import {
   pruneDestinations,
   setPins,
   unbindDestination,
+  type PinsPlace,
   type SaveBindings,
 } from '@shared/tools/bitsmixer/links/save-bindings';
 
@@ -379,13 +380,24 @@ export function pruneWebSaveDestinations(
   return changeDestinations(doc, map => pruneDestinations(map, owner, live, pins));
 }
 
-/** A sheet's sidebar pins kept for an owner (the same map as the destinations) */
-export async function webPins(doc: string, owner: string, sheet: string): Promise<string[]> {
-  return pinsOf(await readDestinations(doc), owner, sheet);
+/** A sheet's sidebar pins kept for an owner (the same map as the destinations), by place */
+export async function webPins(
+  doc: string,
+  owner: string,
+  sheet: string,
+  place: PinsPlace = 'panel'
+): Promise<string[]> {
+  return pinsOf(await readDestinations(doc), owner, sheet, place);
 }
 
-export function setWebPins(doc: string, owner: string, sheet: string, pins: readonly string[]) {
-  return changeDestinations(doc, map => setPins(map, owner, sheet, pins));
+export function setWebPins(
+  doc: string,
+  owner: string,
+  sheet: string,
+  pins: readonly string[],
+  place: PinsPlace = 'panel'
+) {
+  return changeDestinations(doc, map => setPins(map, owner, sheet, pins, place));
 }
 
 export async function hasWebSaveDestinations(doc: string): Promise<boolean> {

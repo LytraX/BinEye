@@ -9,10 +9,22 @@ import { NodeCanvasEngine, NodeLayout } from './node-canvas-engine';
 
 const NodeCanvasEngineContext = createContext<NodeCanvasEngine | null>(null);
 
-export function NodeCanvasEngineProvider({ children }: { children: React.ReactNode }) {
-  const [engine] = useState(() => new NodeCanvasEngine());
+/**
+ * Gives the canvas's engine to the UI below: one of its own, or the one given (UI drawn outside
+ * the canvas's tree that acts on it)
+ */
+export function NodeCanvasEngineProvider({
+  engine,
+  children,
+}: {
+  engine?: NodeCanvasEngine;
+  children: React.ReactNode;
+}) {
+  const [own] = useState(() => engine ?? new NodeCanvasEngine());
   return (
-    <NodeCanvasEngineContext.Provider value={engine}>{children}</NodeCanvasEngineContext.Provider>
+    <NodeCanvasEngineContext.Provider value={engine ?? own}>
+      {children}
+    </NodeCanvasEngineContext.Provider>
   );
 }
 

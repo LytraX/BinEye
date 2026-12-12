@@ -42,7 +42,8 @@ src-app/features/tools/bitsmixer/
   features/
     surface/             the document's toolbar, the sheet tabs (sheet-strip.tsx), the picker and the sheet
     sidebar/             the monitor sidebar: its tabs (tab-model.ts, sidebar-store.ts), the pins on the
-                         device (pins-host.ts), Show in sidebar and the output's menu
+                         device (pins-host.ts), Show in sidebar and the output's menu; its own
+                         window (sidebar-window.ts, sidebar-window-state.ts, sidebar-window-view.tsx)
     document/
       document.ts        the document: the working copy, Open, Save, Save As, New, the session
       manifest-glue.ts   the sheet and the sources as the manifest, and back
@@ -1463,7 +1464,8 @@ Code's custom editor).
     whose input is unwired keeps its tab, which says "Connect an input.";
   - the tab's menu: Pin or Unpin, Close tab, **Reveal monitor on canvas** (pans only as far as
     needed to bring the monitor in with a margin, selects it and focuses its header). Switching
-    tabs never moves the canvas;
+    tabs never moves the canvas. On the web and in the PWA, **Open in a window** too ("The sidebar's
+    window");
   - each tab shows the monitor's header icon and title, then the header's status icon (the same
     `NodeStatus`, live, with its popover) when the monitor has one;
   - tabs of one title (two Text views) have a quiet description after it: the title of the node
@@ -1523,6 +1525,51 @@ Code's custom editor).
   load. In VS Code a Save As's file opens in a new editor, so the save itself carries the pins
   ([VSCODE.md](VSCODE.md)).
 
+### The sidebar's window
+
+On the web and in the installed PWA the sidebar can also be in a window of its own, for a second
+screen. The desktop app and VS Code don't have it (`hasSidebarWindow`). The window holds the strip and
+the active tab's view at its full size, titled "‹document name› · Sidebar"; the panel stays as it is,
+open or closed.
+
+- **Opening.** The last control of the panel's strip, an icon button: **Open in a window**, or **Show
+  the window** while it's open, which brings it to the front and never closes it. A tab's menu has the
+  same item, which opens the window on that tab. A browser opens a window only in a click's own
+  handler, so it's opened there, before anything else; one the browser blocks is said in a notice. A
+  window with no tab of its own yet starts on the panel's active monitor.
+- **Its page** is `src-app/public/sidebar-window.html`, a static page with no script of the app: the
+  main page draws into it ("Drawn in another window"). It says it's ready at each load, and the
+  sidebar is drawn then. So F5 in the window draws it again, its tabs as they were. With no main page
+  to answer, it closes itself, or goes to the app when it can't. A window whose page hasn't come in
+  10 seconds is closed. It's precached with the app, so the window opens offline.
+- **Its own tabs.** The window's tabs are a second `SidebarTabs` (`windowTabs`) over the same sheet:
+  its pins, its temporary tab, its active tab and its Reports' modes are its own. The monitors are the
+  same nodes, so an edit in one place shows in the other. Its pins are kept beside the panel's on this
+  device, under their own key ([DOCUMENT.md](DOCUMENT.md), "The per-device map"), and come back when it
+  opens again. Both follow the sheet, the chain level and the document shown.
+- **What follows the canvas.** While the window is open a selection and *Show in sidebar* go to its
+  tabs, and the panel stays still; once it closes they go to the panel again. The window isn't brought
+  to the front for it.
+- **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
+  and typing in one is one step. The app's other shortcuts aren't the window's.
+- **Closing.** By its own close button, or with the main page (closed or reloaded). It stays open, and
+  live, while the page shows the settings or another tool: it's drawn above the routes
+  (`AppWindows`, `ui/window-portal/app-windows.tsx`).
+- **Its place** is this device's (`bm-settings.ts`, `sidebar.windowPlace`), kept when the reader moves
+  or resizes it. The first time it opens beside the main window, 520 by 760 px. A saved place is
+  checked by the desktop's rules (`ui/window-portal/window-place.ts`): it fits its screen, and one
+  whose title bar can't be reached is centred.
+  - A page knows only its own screen. For a place on another one the browser asks for the Window
+    Management permission, in the click that opens the window; allowed, the window moves there. Refused,
+    unsupported or failed, it opens beside the main window, the saved place is kept, and the browser
+    isn't asked again while the page is open. Nothing is asked for any other place.
+  - What the page itself does to the window in its first second isn't kept as the reader's move. A
+    content size the browser opens a pixel off is put right then.
+
+Jest: `sidebar/sidebar-window.test.tsx` (the button and the menu, its tabs, pins and modes, following,
+reloads and closing, its place), `ui/window-portal/window-place.test.ts`,
+`ui/window-portal/window-screens.test.ts`, `links/save-bindings.test.ts` (the pins' key).
+
 ### Show in sidebar
 
 An output's menu (a right-click or Shift+F10 on its port's side socket, its twin socket or its
@@ -1536,7 +1583,8 @@ it (Image and Entropy for bytes). Save to file and the Check monitor are never o
   80 px past the output (under the node for a twin socket), placed by drop-to-add's rule
   (`place-new.ts`), wired from the same socket. The add and the wire are one undoable edit; a wire
   the sheet refuses leaves no node. A built-in chain's definition refuses it as any add.
-- It works before the value is ready: the view shows its waiting state. It opens the panel.
+- It works before the value is ready: the view shows its waiting state. It opens the panel, or shows
+  the value in the sidebar's window while that's open.
 
 ### One monitor in two places
 
@@ -1584,7 +1632,7 @@ event), `sidebar/show-in-sidebar.test.ts`, `tree/tree-folds.test.ts`, `engine/sh
 
 The sidebar's body can be drawn into a second, same-origin window. The app stays one: its stores,
 contexts and engine are the page's, and only the elements are in the other window. The window is
-opened by its owner; for now that is a development harness only.
+opened by its owner ("The sidebar's window").
 
 - **The owner window.** `ui/owner-window/`: `useOwnerWindow()` gives the window a piece of UI is
   drawn in (set at the portal's root, the global `window` outside any), `ownerWindowOf(el)` the
@@ -1593,8 +1641,9 @@ opened by its owner; for now that is a development harness only.
   previews, the node status popover) listens, measures, observes, focuses and mounts its Poppers
   in that window. Elements of another window are its own classes' instances, so `instanceof
   HTMLElement` is false for them: `isNode`, `isElement` and `isHTMLElement` answer for any window.
-  Code that serves every window at once (which input came last, for the menus' keys mode) runs for
-  each open window (`everyWindow`); a copy writes through the clipboard of the window that has the
+  Code that serves every window at once (which input came last, for the menus' keys mode; undo's keys
+  and the typing that makes its steps) runs for each open window (`everyWindow`). A window is listed
+  until the last portal that draws into it goes. A copy writes through the clipboard of the window that has the
   focus (`focusedWindow()`), since a document without the focus is refused.
 - **The rule.** An ESLint rule (`eslint.config.mjs`, over the files the sidebar reaches, tests
   aside) refuses the global window there: `window.`/`document.addEventListener`,
@@ -1603,23 +1652,34 @@ opened by its owner; for now that is a development harness only.
   frame, which is the main page's) goes behind `eslint-disable-next-line` with its reason. Timers
   stay global; so do canvases made only to measure or encode.
 - **`WindowPortal`** (`ui/window-portal/`): draws its children into the window through a portal,
-  below the owner-window context. It copies the page's style sheets into the window's head and
-  keeps them in step (a MutationObserver on the page's head; rules a style library adds through
-  the CSS object model are copied from the sheet, looked for every second), copies the root
-  element's attributes (the colour scheme) and the body's classes, and sets the window's title.
-  The styles a style library makes for the children go to the window's head (an emotion cache of
-  its own). React's events from the window stop at the portal's root, so the page's tree (the
-  sheet's keys, the canvas) never sees them; only React's walk stops, and the event goes on in the
-  window's own document. The window closing (its `pagehide` or `beforeunload`, or `closed` found
-  by a poll) is reported once, and the owner unmounts the portal; unmounting leaves the window
-  open.
-- **The harness** (development builds only): `window.__bmTestSidebarWindow()` opens a popup and
-  draws the sidebar's strip and active view there, with the panel's own tab state. Production
-  builds leave it out.
+  below the owner-window context, with the window's title. The window closing (its `pagehide` or
+  `beforeunload`, or `closed` found by a poll) is reported once, and the owner unmounts the portal;
+  unmounting leaves the window open.
+  - **The page's styles** are copied into the window's head in the page's order (`copy-styles.ts`) and
+    kept in step: a sheet added, changed, taken away, switched off (`disabled`) or given another
+    `media`, and the root element's attributes (the colour scheme) and the body's classes. A production
+    build's style library adds its rules through the CSS object model, where no element changes: the
+    copy gets the added rules alone, at once (the library's cache says when it adds one), and is made
+    again only when rules went or moved. The children are drawn once the copied links have loaded, or
+    after 2 seconds.
+  - **The children's styles** are made in the window, by an emotion cache of its own. It inserts right
+    after the copies of the page cache's elements, so what comes after the library's styles in the page
+    (a CSS module) comes after them in the window too, and two rules of equal weight win the same way in
+    both.
+  - **UI the page's tree draws into the window** (the app's one edit popper) is wrapped in
+    `WindowStyles`, which gives it that window's cache. A copied rule isn't enough: a browser reads a
+    rule back without a shorthand set from a variable and partly overridden.
+  - **Events.** React's events from the window stop at the portal's root, so the page's tree (the
+    sheet's keys, the canvas) never sees them; only React's walk stops, and the event goes on in the
+    window's own document. A **capture** handler (`onClickCapture`) above the portal can't be kept out:
+    React runs it on the way down. None may be there, and a development build says so in the console
+    when one is (`captureHandlersAbove`).
 
-Jest: `ui/owner-window/owner-window.test.tsx`, `ui/window-portal/window-portal.test.tsx` (copies,
-a style added later, close), `ui/owner-window/owner-window-lint.test.ts` (the rule fails on the
-old code).
+Jest: `ui/owner-window/owner-window.test.tsx`, `ui/window-portal/window-portal.test.tsx` (the copies
+and their rules, the order, `media` and `disabled`, the window's own styles, events and capture
+handlers, close), `ui/owner-window/owner-window-lint.test.ts` (the rule fails on the old code),
+`document/history-controls.test.tsx` and `bitsmixer-sheet/sheet-keys.test.ts` (another window's
+elements and keys).
 
 ## The node kinds
 

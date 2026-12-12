@@ -2,6 +2,7 @@
  * Whose the sheet's keys are where the focus is: the sheet's (Enter opens, Escape goes up, F2
  * renames) or a control's or a field's (`useSelectionKeys`)
  */
+import { isElement, isHTMLElement } from '@ui/owner-window';
 
 /** What a click focuses that's no field: a button, a link, a menu's item */
 const BUTTONS = 'button, [role="button"], a, [role="menuitem"]';
@@ -11,7 +12,7 @@ const BUTTONS = 'button, [role="button"], a, [role="menuitem"]';
  * Enter is that control's, never the sheet's
  */
 export function onControl(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
+  if (!isElement(target)) return false;
   return !!target.closest(
     `${BUTTONS}, [data-node-canvas-node], [data-bm-picker-list-wrap], [data-bm-sheet-tabs]`
   );
@@ -30,7 +31,7 @@ const OWN_KEYS = '[role="tab"], [data-bm-picker-list-wrap]';
  */
 export function inField(target: EventTarget | null): boolean {
   if (isTyping(target)) return true;
-  if (!(target instanceof Element)) return false;
+  if (!isElement(target)) return false;
   if (target.closest(OWN_KEYS)) return true;
   if (target.closest(BUTTONS)) return false;
   const node = target.closest('[data-node-canvas-node]');
@@ -39,7 +40,7 @@ export function inField(target: EventTarget | null): boolean {
 
 /** Typing in a field: the sheet's own keys leave it alone */
 export function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
+  if (!isHTMLElement(target)) return false;
   const tag = target.tagName.toLowerCase();
   return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
 }

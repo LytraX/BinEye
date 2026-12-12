@@ -92,11 +92,17 @@ export function isTextAreaElement(x: unknown): x is HTMLTextAreaElement {
   return !!view && x instanceof view.HTMLTextAreaElement;
 }
 
+/** Whether `x` is an input, of any window */
+export function isInputElement(x: unknown): x is HTMLInputElement {
+  const view = realmOf(x);
+  return !!view && x instanceof view.HTMLInputElement;
+}
+
 type Stop = (() => void) | undefined;
 type Setup = (win: Window) => Stop;
 
-/** The windows drawn into, besides the global one */
-const others = new Set<Window>();
+/** The windows drawn into, besides the global one, each with how many portals draw into it */
+const others = new Map<Window, number>();
 /** Each `everyWindow` setup, with its clean-up per window */
 const setups = new Map<Setup, Map<Window, Stop>>();
 
@@ -107,20 +113,32 @@ const setups = new Map<Setup, Map<Window, Stop>>();
 export function everyWindow(setup: Setup): () => void {
   const done = new Map<Window, Stop>();
   setups.set(setup, done);
-  for (const win of [window, ...others]) done.set(win, setup(win));
+  for (const win of [window, ...others.keys()]) done.set(win, setup(win));
   return () => {
     setups.delete(setup);
     for (const stop of done.values()) stop?.();
   };
 }
 
-/** Lists a window drawn into while it's open; the returned function unlists it */
+/**
+ * Lists a window while it's drawn into; the returned function takes one portal's listing away, and
+ * the window goes with its last one
+ */
 export function addOwnerWindow(win: Window): () => void {
-  if (win === window || others.has(win)) return () => undefined;
-  others.add(win);
-  for (const [setup, done] of setups) done.set(win, setup(win));
+  if (win === window) return () => undefined;
+  const portals = others.get(win) ?? 0;
+  others.set(win, portals + 1);
+  if (!portals) for (const [setup, done] of setups) done.set(win, setup(win));
+  let listed = true;
   return () => {
-    if (!others.delete(win)) return;
+    if (!listed) return;
+    listed = false;
+    const left = (others.get(win) ?? 1) - 1;
+    if (left) {
+      others.set(win, left);
+      return;
+    }
+    others.delete(win);
     for (const done of setups.values()) {
       done.get(win)?.();
       done.delete(win);
@@ -130,7 +148,7 @@ export function addOwnerWindow(win: Window): () => void {
 
 /** The windows drawn into now, the global one first */
 export function ownerWindows(): OwnerWindow[] {
-  return [window, ...(others as Set<OwnerWindow>)];
+  return [window, ...(others.keys() as Iterable<OwnerWindow>)];
 }
 
 /**
@@ -138,7 +156,7 @@ export function ownerWindows(): OwnerWindow[] {
  * it's focused, else the global one
  */
 export function focusedWindow(): OwnerWindow {
-  for (const win of others) {
+  for (const win of others.keys()) {
     try {
       if (!win.closed && win.document.hasFocus()) return win as OwnerWindow;
     } catch {

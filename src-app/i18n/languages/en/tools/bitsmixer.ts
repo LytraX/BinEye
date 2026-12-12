@@ -170,6 +170,15 @@ export default {
     pinHint: 'Keep this tab: the next monitor chosen opens in a tab of its own',
     unpinHint: 'Make this the tab the next monitor chosen replaces',
     reveal: 'Reveal monitor on canvas',
+    // The sidebar's own window
+    window: {
+      open: 'Open in a window',
+      show: 'Show the window',
+      title: '{{name}} · Sidebar',
+      blocked:
+        'The browser blocked the sidebar’s window. Allow pop-ups for this site, then open it again.',
+      failed: 'The sidebar’s window could not be loaded.',
+    },
     // An output's menu (its port, its result strip)
     show: 'Show in sidebar',
     showHint: 'Show this output in the monitor sidebar, in its {{view}} view',

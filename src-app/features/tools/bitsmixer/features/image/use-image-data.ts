@@ -310,6 +310,9 @@ export function useImageData(
     setData(mine.data);
     return () => {
       mine.views.delete(setData);
+      // A view hidden with its page keeps its state, and is drawn again before it reads again: it
+      // mustn't hold a picture let go
+      setData({ state: 'idle' });
       if (mine.views.size === 0) {
         mine.stop();
         if (reads.get(key) === mine) reads.delete(key);

@@ -48,7 +48,8 @@ export class ShortcutManager {
     }
   }
 
-  handleKeyDown(e: KeyboardEvent): void {
+  /** The keys of an event in a shortcut's order; null for a modifier on its own */
+  private keysOf(e: KeyboardEvent): string[] | null {
     const keys: string[] = [];
 
     if (e.ctrlKey || e.metaKey) keys.push('ctrl');
@@ -59,15 +60,25 @@ export class ShortcutManager {
       keys.push(e.key.toLowerCase());
     }
 
-    if (keys.length === 0 || keys[keys.length - 1] === keys[0]) return;
+    return keys.length === 0 || keys[keys.length - 1] === keys[0] ? null : keys;
+  }
 
-    const exact = this.exact.get(keys.join('+'));
-    if (exact?.when(e)) {
-      e.preventDefault();
-      exact.callback();
-      this.sequenceBuffer = [];
-      return;
-    }
+  /**
+   * Runs the shortcut registered with `registerKey` for the event, if there's one: the keys that
+   * work in every window the app draws into, where the page's menus' shortcuts don't
+   */
+  handleRegisteredKey(e: KeyboardEvent): boolean {
+    const exact = this.exact.get(this.keysOf(e)?.join('+') ?? '');
+    if (!exact?.when(e)) return false;
+    e.preventDefault();
+    exact.callback();
+    this.sequenceBuffer = [];
+    return true;
+  }
+
+  handleKeyDown(e: KeyboardEvent): void {
+    const keys = this.keysOf(e);
+    if (!keys || this.handleRegisteredKey(e)) return;
     this.sequenceBuffer.push(...keys);
 
     if (this.sequenceTimeout) clearTimeout(this.sequenceTimeout);

@@ -8,6 +8,7 @@ import { Picker } from '@/bitsmixer/features/picker/picker';
 import { LibraryPlace } from '@/bitsmixer/features/library/library-place';
 import { BitsMixerSheet } from '@/bitsmixer/features/sheets/bitsmixer-sheet/bitsmixer-sheet';
 import { MonitorSidebar } from '@/bitsmixer/features/sidebar/monitor-sidebar';
+import { SidebarWindowHost } from '@/bitsmixer/features/sidebar/sidebar-window-view';
 import { SheetStrip } from './sheet-strip';
 import styles from './surface.module.scss';
 
@@ -22,6 +23,7 @@ export function Surface() {
         <MonitorSidebar />
       </div>
       <LibraryPlace />
+      <SidebarWindowHost />
     </div>
   );
 }

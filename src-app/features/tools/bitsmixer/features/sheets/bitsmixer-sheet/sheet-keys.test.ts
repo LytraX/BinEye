@@ -1,4 +1,4 @@
-import { inField, onControl } from './sheet-keys';
+import { inField, isTyping, onControl } from './sheet-keys';
 
 /** A document fragment, the element `[data-focus]` in it returned */
 function focusIn(html: string): Element {
@@ -33,6 +33,20 @@ describe('whose the sheet’s keys are', () => {
     expect(
       inField(focusIn('<div data-node-canvas-node="i1"><div tabindex="0" data-focus></div></div>'))
     ).toBe(true);
+  });
+
+  it('answers the same for an element of another window, whose classes aren’t the page’s', () => {
+    document.body.innerHTML = '<iframe></iframe>';
+    const other = document.querySelector('iframe')?.contentDocument as Document;
+    other.body.innerHTML = '<input /><button role="tab">Tab</button><button>Fold</button><p>x</p>';
+    const at = (selector: string) => other.querySelector(selector);
+    expect(isTyping(at('input'))).toBe(true);
+    expect(inField(at('input'))).toBe(true);
+    expect(inField(at('[role="tab"]'))).toBe(true);
+    expect(onControl(at('button'))).toBe(true);
+    // (jsdom says nothing of contenteditable)
+    expect(isTyping(at('p'))).toBeFalsy();
+    expect(inField(at('p'))).toBe(false);
   });
 
   it('leaves Enter to any control', () => {

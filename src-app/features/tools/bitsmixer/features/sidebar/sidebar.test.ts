@@ -31,6 +31,12 @@ jest.mock('./pins-host', () => ({
       return Promise.resolve();
     },
   } satisfies PinsBackend,
+  // The sidebar's window: not open here
+  windowPins: {
+    scope: () => null,
+    read: () => Promise.resolve(null),
+    write: () => Promise.resolve(),
+  } satisfies PinsBackend,
 }));
 
 const viewport = { x: 0, y: 0, zoom: 1 };

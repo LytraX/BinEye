@@ -32,6 +32,26 @@ describe('the per-device map', () => {
     expect(map.get(OWNER)?.get('save-1')).toBe('/out.bin');
   });
 
+  it('keeps the window’s pins apart from the panel’s, copied and pruned as they are', () => {
+    const map: SaveBindings<string> = new Map();
+    setPins(map, OWNER, 's1', ['n1']);
+    setPins(map, OWNER, 's1', ['n2', 'n9'], 'window');
+    setPins(map, OWNER, 'gone', ['n1'], 'window');
+    expect(pinsOf(map, OWNER, 's1')).toEqual(['n1']);
+    expect(pinsOf(map, OWNER, 's1', 'window')).toEqual(['n2', 'n9']);
+    expect(pinsKey('s1', 'window')).toBe('window-pins:s1');
+    copyDestinations(map, OWNER, 'doc /w.bm');
+    expect(pinsOf(map, 'doc /w.bm', 's1', 'window')).toEqual(['n2', 'n9']);
+    expect(bindingOffer(map, 'doc /c.bm', pinsKey('s1', 'window'))).toBeNull();
+    pruneDestinations(map, OWNER, [], { s1: ['n1', 'n2'] });
+    expect([...(map.get(OWNER) ?? [])].sort()).toEqual([
+      ['pins:s1', 'n1'],
+      ['window-pins:s1', 'n2'],
+    ]);
+    setPins(map, OWNER, 's1', [], 'window');
+    expect(pinsOf(map, OWNER, 's1')).toEqual(['n1']);
+  });
+
   it('reads only a list of ids as pins', () => {
     expect(isPinsValue('n1 n2')).toBe(true);
     expect(isPinsValue('n1  n2')).toBe(false);

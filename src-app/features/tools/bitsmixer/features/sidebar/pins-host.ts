@@ -60,7 +60,7 @@ export const hostPins: PinsBackend = {
       return Array.isArray(reply.pins) ? reply.pins.map(String) : [];
     }
     if (!file) return null;
-    return web.webPins(doc, await webOwner(doc, slot, file), sheet);
+    return web.webPins(doc, await webOwner(doc, slot, file), sheet, 'panel');
   },
   async write(key, sheet, pins) {
     const scope = scopes.get(key);
@@ -71,7 +71,27 @@ export const hostPins: PinsBackend = {
     } else if (documents.host === 'vscode') {
       await vs.request({ op: 'saveNodeSetPins', doc, sheet, pins: [...pins] });
     } else if (file) {
-      await web.setWebPins(doc, await webOwner(doc, slot, file), sheet, pins);
+      await web.setWebPins(doc, await webOwner(doc, slot, file), sheet, pins, 'panel');
     }
+  },
+};
+
+/**
+ * The pins of the sidebar's own window, beside the panel's in the same map. Only the web has the
+ * window: on another host there's nothing to read or write
+ */
+export const windowPins: PinsBackend = {
+  scope: () => (documents.host === 'web' ? hostPins.scope() : null),
+  async read(key, sheet) {
+    const scope = scopes.get(key);
+    if (!scope?.file) return null;
+    const { doc, slot, file } = scope;
+    return web.webPins(doc, await webOwner(doc, slot, file), sheet, 'window');
+  },
+  async write(key, sheet, pins) {
+    const scope = scopes.get(key);
+    if (!scope?.file) return;
+    const { doc, slot, file } = scope;
+    await web.setWebPins(doc, await webOwner(doc, slot, file), sheet, pins, 'window');
   },
 };

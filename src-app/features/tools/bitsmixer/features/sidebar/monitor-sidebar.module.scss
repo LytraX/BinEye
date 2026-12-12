@@ -71,3 +71,16 @@
   min-width: 0;
   user-select: none;
 }
+
+// The strip's last control: the sidebar's own window
+.windowButton {
+  position: relative;
+  flex: none;
+  align-self: center;
+  --IconButton-size: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  margin-bottom: 3px;
+  border-radius: 5px;
+  font-size: 15px;
+}

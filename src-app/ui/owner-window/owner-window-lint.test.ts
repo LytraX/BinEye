@@ -76,17 +76,28 @@ function lint(cases: { file: string; text: string }[]): Finding[][] {
 }
 
 it('fails on the old code, in the files the sidebar reaches, and lets a use that is meant pass', () => {
-  const [menu, view, outside, test, meant] = lint([
+  const [menu, view, outside, test, meant, ...more] = lint([
     { file: 'src-app/ui/menu/use-menu-trigger.ts', text: OLD_CODE },
     { file: 'src-app/features/tools/bitsmixer/features/hex/hex-view.tsx', text: OLD_CODE },
     { file: 'src-app/ui/app-layout.tsx', text: OLD_CODE },
     { file: 'src-app/ui/menu/context-menu.test.tsx', text: OLD_CODE },
     { file: 'src-app/ui/flexy-scrollbar/flexy-scrollbar.tsx', text: MEANT },
+    ...[
+      'src-app/ui/controls/edge-frame/edge-frame.tsx',
+      'src-app/features/tools/bitsmixer/stores/history.ts',
+      'src-app/features/tools/bitsmixer/features/document/history-controls.ts',
+      'src-app/features/tools/bitsmixer/features/sheets/bitsmixer-sheet/sheet-keys.ts',
+      'src-app/features/tools/bitsmixer/features/sidebar/sidebar-window-view.tsx',
+    ].map(file => ({ file, text: OLD_CODE })),
   ]);
   const oldLines = OLD_LINES.map((_, i) => FIRST_OLD_LINE + i);
   // Every old line is refused, in the sidebar's ui and in its views
   expect([...new Set(menu?.map(f => f.line))].sort((a, b) => a - b)).toEqual(oldLines);
   expect([...new Set(view?.map(f => f.line))].sort((a, b) => a - b)).toEqual(oldLines);
+  // The keys and the history its fields share with the sheet, and its window's own code
+  expect(more).toHaveLength(5);
+  for (const found of more)
+    expect([...new Set(found.map(f => f.line))].sort((a, b) => a - b)).toEqual(oldLines);
   // Outside the sidebar's reach, and in tests, the rule says nothing
   expect(outside).toEqual([]);
   expect(test).toEqual([]);

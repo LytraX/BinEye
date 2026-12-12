@@ -8,6 +8,9 @@
  * - A user's selection of exactly one such monitor chooses it; any other selection (none,
  *   several, another node, Save to file) leaves the tabs alone. While the panel is closed the tabs
  *   follow all the same, and the panel stays closed.
+ * - **The sidebar's own window** (sidebar-window.ts) has tabs of its own over the same sheet, kept
+ *   in step as the panel's are, the window open or not. A selection, and *Show in sidebar*, go to
+ *   one of the two: the window while it's open, else the panel.
  * - Nothing changes while a document opens; the tabs follow its sheet once it's open.
  * - The document's identity is looked at again on each change of the toolbar's document state,
  *   once the document isn't busy: a save's (a first save, a Save As) takes the session's pins
@@ -21,7 +24,8 @@ import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { hostPins } from './pins-host';
+import { hostPins, windowPins } from './pins-host';
+import { isSidebarWindowOpen } from './sidebar-window-state';
 import { SidebarTabs, type SidebarState } from './sidebar-store';
 
 /** A node the sidebar shows: a monitor with a value to read (Save to file has none) */
@@ -29,12 +33,21 @@ export function isSidebarMonitor(node: BmUiNode | undefined): boolean {
   return !!node && node.kind.startsWith('monitor.') && node.kind !== 'monitor.save';
 }
 
+/** The panel's tabs */
 export const sidebarTabs = new SidebarTabs(hostPins);
+/** The tabs of the sidebar's own window */
+export const windowTabs = new SidebarTabs(windowPins);
+const BOTH = [sidebarTabs, windowTabs];
 // VS Code's Save As carries them to the saved file's editor
 documents.sessionPins = () => sidebarTabs.sessionPins();
 
-export function useSidebar<T>(pick: (s: SidebarState) => T): T {
-  return useStore(sidebarTabs.store, pick);
+export function useSidebar<T>(tabs: SidebarTabs, pick: (s: SidebarState) => T): T {
+  return useStore(tabs.store, pick);
+}
+
+/** Whose tabs a choice made on the canvas goes to */
+function followingTabs(): SidebarTabs {
+  return isSidebarWindowOpen() ? windowTabs : sidebarTabs;
 }
 
 function liveNow(): (id: string) => boolean {
@@ -60,21 +73,23 @@ function levelNow(): string {
  */
 function sync(): void {
   if (useDocStore.getState().busy === 'opening') return;
-  sidebarTabs.show(
-    {
-      doc: `${documents.docId}#${useSheetsStore.getState().documentLoad}`,
-      sheet: useSheetsStore.getState().activeId,
-      level: levelNow(),
-    },
-    liveNow()
-  );
+  const shown = {
+    doc: `${documents.docId}#${useSheetsStore.getState().documentLoad}`,
+    sheet: useSheetsStore.getState().activeId,
+    level: levelNow(),
+  };
+  const live = liveNow();
+  for (const tabs of BOTH) tabs.show(shown, live);
 }
 
-/** Opens the panel with a monitor's tab: *Show in sidebar*, Reveal's counterpart */
+/**
+ * A monitor's tab shown: *Show in sidebar*, Reveal's counterpart. In the sidebar's window while
+ * it's open (the panel stays as it is), else in the panel, opened
+ */
 export function showInSidebar(id: string): void {
   sync();
-  sidebarTabs.choose(id);
-  if (!useBmSettings.getState().sidebar.open)
+  followingTabs().choose(id);
+  if (!isSidebarWindowOpen() && !useBmSettings.getState().sidebar.open)
     useBmSettings.getState().setSidebarSetting('open', true);
 }
 
@@ -90,14 +105,16 @@ function settleIdentity(): void {
   if (identityLoad === null || useDocStore.getState().busy) return;
   const loaded = useSheetsStore.getState().documentLoad !== identityLoad;
   identityLoad = null;
-  if (loaded) sidebarTabs.identityLoaded();
-  else sidebarTabs.identityChanged();
+  for (const tabs of BOTH) {
+    if (loaded) tabs.identityLoaded();
+    else tabs.identityChanged();
+  }
 }
 
 let started = 0;
 let stop: (() => void) | null = null;
 
-/** Keeps the tabs in step while the sidebar is mounted; the returned function stops it */
+/** Keeps the tabs in step while the panel or the window is there; the returned function stops it */
 export function startSidebarSync(): () => void {
   if (started++ === 0) {
     sync();
@@ -123,7 +140,7 @@ export function startSidebarSync(): () => void {
         const node = useSheetStore.getState().nodes.find(n => n.id === selected[0]);
         if (!isSidebarMonitor(node)) return;
         sync();
-        sidebarTabs.choose(selected[0]);
+        followingTabs().choose(selected[0]);
       }),
     ];
     stop = () => {

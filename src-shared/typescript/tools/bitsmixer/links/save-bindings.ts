@@ -5,22 +5,35 @@
  *   path, or a web file handle).
  * - **A sheet's sidebar pins:** keyed `pins:<sheet id>`, its value the pinned monitors' ids in pin
  *   order, separated by spaces (ids never hold one). No key of a node can be one: a node's id has
- *   no colon. A pinned Report's entry holds its tab's mode too, in the id's own letters
+ *   no colon. The sidebar's own window has pins of its own, keyed `window-pins:<sheet id>` beside
+ *   them, under the same rules. A pinned Report's entry holds its tab's mode too, in the id's own letters
  *   (`pinEntry`), so every host keeps it as it keeps an id.
  * Save As copies every entry to the new owner; an open prunes the entries of nodes, sheets and
  * monitors the document doesn't have.
  */
 export type SaveBindings<T> = Map<string, Map<string, T>>;
 
-const PINS_PREFIX = 'pins:';
+/** Where the sidebar is drawn, each with pins of its own: the page's panel, or its own window */
+export type PinsPlace = 'panel' | 'window';
+
+const PINS_PREFIXES: Readonly<Record<PinsPlace, string>> = {
+  panel: 'pins:',
+  window: 'window-pins:',
+};
 
 /** The key of a sheet's pins entry */
-export function pinsKey(sheet: string): string {
-  return PINS_PREFIX + sheet;
+export function pinsKey(sheet: string, place: PinsPlace = 'panel'): string {
+  return PINS_PREFIXES[place] + sheet;
+}
+
+/** The sheet a pins entry is of; null for a destination's key */
+function sheetOfPinsKey(key: string): string | null {
+  const prefix = Object.values(PINS_PREFIXES).find(p => key.startsWith(p));
+  return prefix === undefined ? null : key.slice(prefix.length);
 }
 
 export function isPinsKey(key: string): boolean {
-  return key.startsWith(PINS_PREFIX);
+  return sheetOfPinsKey(key) !== null;
 }
 
 const PIN_MODES = ['edit', 'split', 'preview'] as const;
@@ -94,8 +107,13 @@ export function copyDestinations<T>(map: SaveBindings<T>, from: string, to: stri
 }
 
 /** A sheet's pins as stored for an owner: none when there's no entry */
-export function pinsOf<T>(map: SaveBindings<T | string>, owner: string, sheet: string): string[] {
-  return pinsFromValue(map.get(owner)?.get(pinsKey(sheet)));
+export function pinsOf<T>(
+  map: SaveBindings<T | string>,
+  owner: string,
+  sheet: string,
+  place?: PinsPlace
+): string[] {
+  return pinsFromValue(map.get(owner)?.get(pinsKey(sheet, place)));
 }
 
 /** A sheet's pins stored for an owner; no pins removes the entry */
@@ -103,11 +121,13 @@ export function setPins<T>(
   map: SaveBindings<T | string>,
   owner: string,
   sheet: string,
-  pins: readonly string[]
+  pins: readonly string[],
+  place?: PinsPlace
 ) {
   const value = [...new Set(pins)].join(' ');
-  if (!value) unbindDestination(map, owner, pinsKey(sheet));
-  else if (isPinsValue(value)) bindDestination(map, owner, pinsKey(sheet), value);
+  const key = pinsKey(sheet, place);
+  if (!value) unbindDestination(map, owner, key);
+  else if (isPinsValue(value)) bindDestination(map, owner, key, value);
 }
 
 /**
@@ -123,12 +143,12 @@ export function pruneDestinations<T>(
 ) {
   const keep = new Set(live);
   for (const [key, value] of [...(map.get(owner) ?? [])]) {
-    if (!isPinsKey(key)) {
+    const sheet = sheetOfPinsKey(key);
+    if (sheet === null) {
       if (!keep.has(key)) unbindDestination(map, owner, key);
       continue;
     }
     if (!pins) continue;
-    const sheet = key.slice(PINS_PREFIX.length);
     const monitors = Object.prototype.hasOwnProperty.call(pins, sheet)
       ? new Set(pins[sheet])
       : null;

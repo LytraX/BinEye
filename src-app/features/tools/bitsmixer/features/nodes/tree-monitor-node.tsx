@@ -532,7 +532,7 @@ function TreeMonitorViewImpl({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [end]);
   // The menu's hidden queries are this view's own: the other view's menu closing keeps them
-  const queryOwner = place === 'node' ? NODE_VIEW : 'sidebar';
+  const queryOwner = place === 'node' ? NODE_VIEW : (viewKey ?? 'sidebar');
   // ---- queries from the row (): the menu's Query group, each with its count ----
   const canvas = useNodeCanvasEngine();
   const menuQueries = useMemo(() => {

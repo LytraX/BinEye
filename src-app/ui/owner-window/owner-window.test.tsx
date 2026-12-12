@@ -105,6 +105,25 @@ describe('the open windows', () => {
     expect(cleanUps).toEqual([win, window]);
   });
 
+  it('keeps a window listed until the last of its portals goes', () => {
+    const { win } = secondWindow();
+    const cleanUp = jest.fn();
+    const setup = jest.fn((w: Window) => (w === win ? cleanUp : undefined));
+    const stop = everyWindow(setup);
+    const one = addOwnerWindow(win);
+    const other = addOwnerWindow(win);
+    expect(setup).toHaveBeenCalledTimes(2);
+    one();
+    // The same portal again takes nothing more away
+    one();
+    expect(ownerWindows()).toEqual([window, win]);
+    expect(cleanUp).not.toHaveBeenCalled();
+    other();
+    expect(ownerWindows()).toEqual([window]);
+    expect(cleanUp).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
   it('gives the focused window: a listed one while its document has the focus', () => {
     const { win } = secondWindow();
     const unlist = addOwnerWindow(win);

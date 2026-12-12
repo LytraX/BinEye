@@ -9,6 +9,7 @@ export {
   isElement,
   isHTMLElement,
   isTextAreaElement,
+  isInputElement,
   everyWindow,
   addOwnerWindow,
   ownerWindows,

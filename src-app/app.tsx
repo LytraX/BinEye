@@ -6,6 +6,7 @@ import { CssVarsProvider, extendTheme } from '@mui/joy/styles';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { useAppKeyboardShortcuts } from '@ui/use-menu-shortcuts';
 import { EditPopper } from '@ui/edit-popper';
+import { AppWindows } from '@ui/window-portal/app-windows';
 import { MenuTheme } from '@ui/menu';
 import { showSessionRestoreNotice } from '@/words/stores/session-storage';
 import { VscodeNavigation } from '@services/vscode/vscode-navigation';
@@ -52,6 +53,7 @@ export function App() {
         {isVSCode ? <VscodeNavigation /> : <HostOpenFile />}
         {/* The start's loader: index.html's first stage, taken over in the same place */}
         <StartLoaderHost />
+        <AppWindows />
       </Router>
       <EditPopper />
       <DialogSystem />

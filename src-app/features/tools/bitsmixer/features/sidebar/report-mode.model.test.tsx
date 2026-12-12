@@ -37,6 +37,12 @@ jest.mock('./pins-host', () => {
         return Promise.resolve();
       },
     },
+    // The sidebar's window: not open here
+    windowPins: {
+      scope: () => null,
+      read: () => Promise.resolve(null),
+      write: () => Promise.resolve(),
+    },
   };
 });
 const { device } = jest.requireMock<{

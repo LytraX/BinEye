@@ -12,6 +12,7 @@ import {
   templateRules,
 } from '@shared/tools/bitsmixer/projection/template';
 import type { PortRef } from '@features/node-canvas/graph/edges';
+import { isElement } from '@ui/owner-window';
 import { withTemplateRule } from './template-edits';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { catalogueOf, useChainsStore, type ChainsState } from './chains';
@@ -711,11 +712,7 @@ export function historyTyping(
     typing = target;
     waitingForChange = opensOnChange;
     pending = { before: observed ?? capture() };
-    if (
-      typeof Element !== 'undefined' &&
-      target instanceof Element &&
-      target.closest('[data-bm-param]')
-    ) {
+    if (isElement(target) && target.closest('[data-bm-param]')) {
       pending.name = {
         action: 'setParam',
         subject: target.getAttribute('aria-label') ?? undefined,
@@ -733,10 +730,9 @@ function openTypingStep(target: EventTarget, started: Pending): void {
   const { content, place, shown } = started.before;
   let name = started.name ? nameWithSubject(started.name, shown) : undefined;
   if (!name) {
-    const id =
-      typeof Element !== 'undefined' && target instanceof Element
-        ? target.closest('[data-node-canvas-node]')?.getAttribute('data-node-canvas-node')
-        : null;
+    const id = isElement(target)
+      ? target.closest('[data-node-canvas-node]')?.getAttribute('data-node-canvas-node')
+      : null;
     const node = shown.find(candidate => candidate.id === id);
     name = { action: 'edit', subject: node ? nodeTitle(node) : undefined };
   }

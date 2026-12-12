@@ -201,6 +201,11 @@ it('keeps sidebar pins beside the handles, copied on Save As and pruned on open'
     await setWebPins(doc, a, 's2', ['n8']);
     expect(await webPins(doc, a, 's1')).toEqual(['n1', 'n4']);
     expect((await webSaveDestination(doc, a, 'save')).file).toBe(target);
+    // The window's own, beside them
+    expect(await webPins(doc, a, 's1', 'window')).toEqual([]);
+    await setWebPins(doc, a, 's1', ['n2'], 'window');
+    expect(await webPins(doc, a, 's1', 'window')).toEqual(['n2']);
+    await setWebPins(doc, a, 's1', [], 'window');
     // A pins entry is never a node's file
     expect(await webSaveDestination(doc, b, 'pins:s1')).toEqual({ file: null, offer: null });
     await copyWebSaveDestinations(doc, a, b);

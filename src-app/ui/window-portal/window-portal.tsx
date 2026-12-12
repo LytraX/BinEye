@@ -4,26 +4,33 @@
  * their elements are in the other window.
  * - **Styles:** the page's style sheets are copied into the window and kept in step
  *   (copy-styles.ts); the styles a style library makes for the children go straight into the
- *   window's head (an emotion cache of the window's own).
+ *   window's head (an emotion cache of the window's own), where the page's library has its own.
+ *   What the page's own tree draws there does the same through `WindowStyles` (window-styles.tsx).
+ *   The children are drawn once the copied sheets have loaded, so nothing is laid out without them.
  * - **Content:** the window's title, and the children in a root element of its body, below the
  *   owner-window context (ui/owner-window), so they listen, measure and mount their poppers there.
  * - **Events:** React's events from the window never go on into the page's tree, where the
  *   elements around the portal would act on them (the sheet's keys, a press on the canvas). Only
  *   React's walk stops: the event goes on in the window's own document, where its menus' and drags'
- *   listeners are.
+ *   listeners are. **An ancestor's capture handler (`onClickCapture`) can't be kept out:** React
+ *   runs it on the way down, before anything here. None may be above a portal; a development
+ *   build says so in the console when one is (`captureHandlersAbove`).
  * - **Closing:** the window closing (closed by the reader, reloaded or gone) is reported once, so
  *   the owner unmounts the portal. The portal unmounting leaves the window open: closing it is the
  *   owner's call.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import createCache from '@emotion/cache';
-import { CacheProvider } from '@emotion/react';
+import createCache, { type EmotionCache } from '@emotion/cache';
+import { __unsafe_useEmotionCache as usePageCache, CacheProvider } from '@emotion/react';
 import { addOwnerWindow, OwnerWindowProvider } from '@ui/owner-window';
 import { copyStyles } from './copy-styles';
+import { addWindowCache } from './window-styles';
 
 /** How often the window's `closed` is checked, for a close no event reported */
 export const CLOSED_POLL_MS = 500;
+/** The children are drawn without a copied sheet that hasn't loaded by then */
+export const STYLES_WAIT_MS = 2000;
 
 export interface WindowPortalProps {
   /** The window to draw into: opened, same-origin */
@@ -45,39 +52,79 @@ function stopReactWalk(e: { isPropagationStopped: () => boolean }) {
 }
 
 /** The React events kept out of the page's tree */
-const STOPPED = [
+export const STOPPED = [
   'onKeyDown',
   'onKeyUp',
   'onKeyPress',
   'onMouseDown',
   'onMouseUp',
   'onMouseMove',
+  'onMouseOver',
+  'onMouseOut',
   'onClick',
   'onDoubleClick',
+  'onAuxClick',
   'onContextMenu',
   'onPointerDown',
   'onPointerUp',
   'onPointerMove',
   'onPointerCancel',
+  'onPointerOver',
+  'onPointerOut',
+  'onGotPointerCapture',
+  'onLostPointerCapture',
   'onWheel',
   'onTouchStart',
   'onTouchMove',
   'onTouchEnd',
+  'onTouchCancel',
   'onFocus',
   'onBlur',
   'onInput',
   'onChange',
   'onBeforeInput',
+  'onSelect',
+  'onSubmit',
+  'onReset',
   'onCopy',
   'onCut',
   'onPaste',
+  'onCompositionStart',
+  'onCompositionUpdate',
+  'onCompositionEnd',
+  'onDrag',
   'onDragStart',
+  'onDragEnd',
   'onDragOver',
   'onDragEnter',
   'onDragLeave',
+  'onDragExit',
   'onDrop',
+  'onAnimationStart',
+  'onAnimationIteration',
+  'onAnimationEnd',
+  'onTransitionRun',
+  'onTransitionStart',
+  'onTransitionCancel',
+  'onTransitionEnd',
 ] as const;
 const STOP_HANDLERS = Object.fromEntries(STOPPED.map(name => [name, stopReactWalk]));
+
+/**
+ * The capture handlers React would run on the elements above `place` for an event in a portal drawn
+ * there, as `<element> <handler>`: they can't be kept out, so none may be there
+ */
+export function captureHandlersAbove(place: Element): string[] {
+  const found: string[] = [];
+  for (let el = place.parentElement; el; el = el.parentElement) {
+    const key = Object.keys(el).find(name => name.startsWith('__reactProps$'));
+    const props = key ? (el as unknown as Record<string, Record<string, unknown>>)[key] : {};
+    for (const [name, value] of Object.entries(props))
+      if (/^on[A-Z].*Capture$/.test(name) && value && !/^on(Got|Lost)PointerCapture$/.test(name))
+        found.push(`${el.tagName.toLowerCase()} ${name}`);
+  }
+  return found;
+}
 
 const ROOT_STYLE = {
   position: 'fixed',
@@ -127,31 +174,47 @@ function cacheKey(): string {
 }
 
 export function WindowPortal({ win, title, onClose, children }: WindowPortalProps) {
-  const [root, setRoot] = useState<HTMLElement | null>(null);
+  const [drawn, setDrawn] = useState<{ root: HTMLElement; cache: EmotionCache } | null>(null);
+  const placeRef = useRef<HTMLSpanElement>(null);
+  const pageCache = usePageCache();
   const closeRef = useRef(onClose);
   useLayoutEffect(() => {
     closeRef.current = onClose;
   }, [onClose]);
-  const cache = useMemo(
-    () => createCache({ key: cacheKey(), container: win.document.head }),
-    [win]
-  );
 
   useLayoutEffect(() => {
     const doc = win.document;
-    const stopStyles = copyStyles(document, doc);
-    const element = doc.createElement('div');
-    element.setAttribute('data-window-portal-root', '');
-    doc.body.append(element);
+    const styles = copyStyles(document, doc, pageCache ?? undefined);
+    const cache = createCache({
+      key: cacheKey(),
+      container: doc.head,
+      insertionPoint: styles.point,
+    });
+    const root = doc.createElement('div');
+    root.setAttribute('data-window-portal-root', '');
+    doc.body.append(root);
     const unlist = addOwnerWindow(win);
-    setRoot(element);
-    return () => {
-      unlist();
-      stopStyles();
-      element.remove();
-      setRoot(null);
+    const unlistCache = addWindowCache(win, cache);
+    let waiting = true;
+    const draw = () => {
+      if (!waiting) return;
+      waiting = false;
+      clearTimeout(timer);
+      setDrawn({ root, cache });
     };
-  }, [win]);
+    const timer = setTimeout(draw, STYLES_WAIT_MS);
+    if (styles.waits) void styles.loaded.then(draw);
+    else draw();
+    return () => {
+      waiting = false;
+      clearTimeout(timer);
+      unlist();
+      unlistCache();
+      styles.stop();
+      root.remove();
+      setDrawn(null);
+    };
+  }, [win, pageCache]);
 
   useEffect(() => {
     win.document.title = title;
@@ -159,15 +222,29 @@ export function WindowPortal({ win, title, onClose, children }: WindowPortalProp
 
   useEffect(() => watchClose(win, () => closeRef.current()), [win]);
 
-  if (!root) return null;
-  return createPortal(
-    <OwnerWindowProvider value={win}>
-      <CacheProvider value={cache}>
-        <div style={ROOT_STYLE} {...STOP_HANDLERS}>
-          {children}
-        </div>
-      </CacheProvider>
-    </OwnerWindowProvider>,
-    root
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || !placeRef.current) return;
+    const above = captureHandlersAbove(placeRef.current);
+    if (above.length)
+      console.error(`WindowPortal: the window's events reach the page through ${above.join(', ')}`);
+  });
+
+  return (
+    <>
+      {process.env.NODE_ENV !== 'production' && (
+        <span ref={placeRef} hidden data-window-portal-place />
+      )}
+      {drawn &&
+        createPortal(
+          <OwnerWindowProvider value={win}>
+            <CacheProvider value={drawn.cache}>
+              <div style={ROOT_STYLE} {...STOP_HANDLERS}>
+                {children}
+              </div>
+            </CacheProvider>
+          </OwnerWindowProvider>,
+          drawn.root
+        )}
+    </>
   );
 }

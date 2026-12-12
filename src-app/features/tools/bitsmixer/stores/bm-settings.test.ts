@@ -57,6 +57,17 @@ describe('BitsMixer settings', () => {
     expect(localStorage.getItem(KEY)).toBe(raw);
   });
 
+  it('keeps the sidebar window’s place, and reads one that isn’t a place as none', async () => {
+    const stored = async (windowPlace: unknown) => {
+      localStorage.setItem(KEY, JSON.stringify({ sidebar: { windowPlace } }));
+      return (await load()).useBmSettings.getState().sidebar.windowPlace;
+    };
+    expect((await load()).useBmSettings.getState().sidebar.windowPlace).toEqual([]);
+    expect(await stored([-1200, 40, 600, 700])).toEqual([-1200, 40, 600, 700]);
+    for (const bad of [[1, 2, 3], [1, 2, 0, 4], ['a', 2, 3, 4], 'x', null])
+      expect(await stored(bad)).toEqual([]);
+  });
+
   it('writes a change 100 ms after it', async () => {
     jest.useFakeTimers();
     const { useBmSettings } = await load();
@@ -68,7 +79,7 @@ describe('BitsMixer settings', () => {
       embedAddedMaxBytes: 16 * 1024 * 1024,
       sheet: { dragLock: false, insertConverters: true },
       picker: { width: 232, open: true, folded: [], pinned: [] },
-      sidebar: { width: 480, open: false },
+      sidebar: { width: 480, open: false, windowPlace: [] },
     });
   });
 
@@ -152,7 +163,7 @@ describe('the picker in the BitsMixer settings', () => {
       embedAddedMaxBytes: 16 * 1024 * 1024,
       sheet: { dragLock: true, insertConverters: true },
       picker: { width: 360, open: true, folded: ['bits'], pinned: [] },
-      sidebar: { width: 480, open: false },
+      sidebar: { width: 480, open: false, windowPlace: [] },
     });
   });
 });
@@ -174,18 +185,34 @@ test('the automatic embed setting defaults for older settings and uses the same 
 
 describe('the monitor sidebar in the BitsMixer settings', () => {
   it('closed at 480 px by default; a stored width clamped, a wrong type its default', async () => {
-    expect((await load()).useBmSettings.getState().sidebar).toEqual({ width: 480, open: false });
+    expect((await load()).useBmSettings.getState().sidebar).toEqual({
+      width: 480,
+      open: false,
+      windowPlace: [],
+    });
     localStorage.setItem(KEY, JSON.stringify({ sidebar: { width: 9000, open: true } }));
-    expect((await load()).useBmSettings.getState().sidebar).toEqual({ width: 1200, open: true });
+    expect((await load()).useBmSettings.getState().sidebar).toEqual({
+      width: 1200,
+      open: true,
+      windowPlace: [],
+    });
     localStorage.setItem(KEY, JSON.stringify({ sidebar: { width: 100, open: 'yes' } }));
-    expect((await load()).useBmSettings.getState().sidebar).toEqual({ width: 280, open: false });
+    expect((await load()).useBmSettings.getState().sidebar).toEqual({
+      width: 280,
+      open: false,
+      windowPlace: [],
+    });
     localStorage.setItem(KEY, JSON.stringify({ sidebar: { width: '600' } }));
     expect((await load()).useBmSettings.getState().sidebar.width).toBe(480);
   });
 
   it('a sidebar that is not an object: kept under the unreadable key, the defaults are used', async () => {
     localStorage.setItem(KEY, '{"sidebar":3}');
-    expect((await load()).useBmSettings.getState().sidebar).toEqual({ width: 480, open: false });
+    expect((await load()).useBmSettings.getState().sidebar).toEqual({
+      width: 480,
+      open: false,
+      windowPlace: [],
+    });
     expect(unreadableKeys()).toHaveLength(1);
   });
 });

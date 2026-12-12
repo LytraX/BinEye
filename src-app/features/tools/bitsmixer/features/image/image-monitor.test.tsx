@@ -1,4 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { Activity, useLayoutEffect } from 'react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { nodeSchemaOf } from '@shared/format/bitsmixer';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
@@ -409,6 +410,45 @@ describe('Generate QR into an Image view', () => {
     expect(ready.type).toBe('png');
     expect(ready.dims).toEqual({ width: 296, height: 296 });
     expect(ready.size).toBe(QR_PNG.length);
+  });
+
+  it('holds no picture let go while its page was hidden: none is drawn before it’s read again', async () => {
+    mockRequest.mockReturnValue({
+      result: Promise.resolve({ bytes: QR_PNG, size: QR_PNG.length }),
+      cancel: jest.fn(),
+    });
+    const gone = new Set<unknown>();
+    const decode = jest.fn((): Promise<Decoded> => {
+      const picture = {} as CanvasImageSource;
+      return Promise.resolve({
+        dims: { width: 8, height: 8 },
+        picture,
+        release: () => void gone.add(picture),
+      });
+    });
+    const drawn: boolean[] = [];
+    function View() {
+      const data = useImageData('qr', 'image', 'hidden', decode);
+      const picture = data.state === 'ready' ? data.picture : null;
+      // As the canvas draws: in a layout effect, which runs before the read starts again
+      useLayoutEffect(() => {
+        if (picture) drawn.push(!gone.has(picture));
+      });
+      return null;
+    }
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <View />
+      </Activity>
+    );
+    const { rerender } = render(page('visible'));
+    await waitFor(() => expect(drawn).toEqual([true]));
+    rerender(page('hidden'));
+    expect(gone.size).toBe(1);
+    rerender(page('visible'));
+    await waitFor(() => expect(decode).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(drawn.length).toBeGreaterThan(1));
+    expect(drawn).not.toContain(false);
   });
 
   it('shows other bytes as not an image, with their first bytes', async () => {
