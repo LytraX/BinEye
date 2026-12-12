@@ -87,8 +87,8 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 // A source's state in the header (the document's links, which Jest doesn't load): not ports
 jest.mock('./status/source-status', () => ({
   SourceStatus: () => null,
-  useSourceReason: () => null,
 }));
+jest.mock('./status/use-source-reason', () => ({ useSourceReason: () => null }));
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 
 // The canvas engine's hooks some nodes reach (the header's drag, a resize): not measured here

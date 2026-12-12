@@ -35,7 +35,6 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 jest.mock('./status/source-status', () => ({
   SourceStatus: () => null,
-  useSourceReason: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 

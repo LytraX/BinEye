@@ -2273,7 +2273,7 @@ An Input always says why it has no value, on the node; "no input" alone is never
 | `unsupported-here`                                                       | "This needs a newer BinEye", or the encoding this build lacks                                                                                                                                                                                                                                                                    | "no value: see above"            |
 | `missing`, `needs-permission`, `awaiting-approval`, `blocked`, `changed` | the state's line, as its popover has it (the header's glyph opens the actions)                                                                                                                                                                                                                                                   | "no value: see above"            |
 
-The words are the popover's first line (`useSourceReason`, `source-status.tsx`), so the field and
+The words are the popover's first line (`useSourceReason`, `use-source-reason.ts`), so the field and
 the popover never differ. A state with no line of its own (never expected) says its name: "No
 value (error)". The File node shows the same line under its buttons ("This File’s file isn’t in the
 document: choose one" when its source isn't there), and the List input above its strip ("This
@@ -4577,7 +4577,7 @@ The Save actions show why they are unavailable when the input has no value, fail
   and the notice says so.
 - **A source's save** (an embedded source's Save the data as a file…) ends in the same notice, with
   the same words: its failure, or the "Ready to save" offer, is the save's, never the source's, so
-  the source stays as it was (`source-status.tsx`, `settleSave`).
+  the source stays as it was (`source-actions.ts`, `settleSave`).
 - **Tests:** `save-value.test.ts`: each extension, a window cut inside a character, the names made
   safe, the greyed states, and the chunked write against a stub writer (each window written before
   the next is read, one window held at a time, the end found by size or by a short window, the

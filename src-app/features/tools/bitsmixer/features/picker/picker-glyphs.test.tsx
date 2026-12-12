@@ -26,10 +26,6 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
 
 // The document's links (reached through the sheet's modules), which Jest doesn't load: not here
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
-jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({
-  SourceStatus: () => null,
-  useSourceReason: () => null,
-}));
 
 // What jsdom lacks and the panel's scrollbar uses
 beforeAll(() => {

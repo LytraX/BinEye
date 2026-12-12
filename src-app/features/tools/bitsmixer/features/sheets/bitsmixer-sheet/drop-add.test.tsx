@@ -24,16 +24,6 @@ import { dropCandidates, everyCandidate, firstOutput, type DropCandidate } from 
 
 void i18n;
 
-// What the picker's module graph reaches and Jest doesn't load (as in picker-glyphs.test.tsx)
-jest.mock('@features/node-canvas/engine/engine-context', () => ({
-  useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
-}));
-jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
-jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({
-  SourceStatus: () => null,
-  useSourceReason: () => null,
-}));
-
 beforeAll(() => {
   registerOpTexts();
   window.matchMedia ??= ((q: string) => ({

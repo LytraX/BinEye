@@ -55,7 +55,6 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 // A source's state in the header (the document's links, which Jest doesn't load): not read here
 jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({
   SourceStatus: () => null,
-  useSourceReason: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 
